@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Daily Briefing: A personalized summary of your news, delivered on your schedule"
+description: "NewsBlur Daily Briefing turns your feeds into a personalized summary with customizable sections and keyword topics, delivered in your sidebar or by email."
 tags: ["web"]
 ---
 

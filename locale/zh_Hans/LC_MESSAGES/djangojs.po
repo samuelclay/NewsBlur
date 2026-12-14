@@ -140,6 +140,10 @@ msgid "%(account)s disconnected."
 msgstr "%(account)s 已断开连接。"
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "已于 %(date)s 从你的银行卡扣款 %(amount)s。"
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "%(badge)s 自定义未读天数"
 
@@ -154,8 +158,24 @@ msgid_plural "%(before)s → %(count)s sites"
 msgstr[0] "%(before)s → %(count)s 个网站"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "%(billed)s 计费"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr "已计费 %(billed)s，按当前使用速度，约在 %(date)s 后达到 %(forecast)s"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "已使用 %(billed)s，占每月 %(limit)s 限额"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "%(category)s 主题"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "%(cents)s¢，超出套餐额度的每项费用。"
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -190,6 +210,16 @@ msgstr[0] "将删除 %(count)s 个分类器"
 msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s 条评论"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s 个额度"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "自然语言分类器每月可用 %(count)s 点数"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -325,6 +355,11 @@ msgid_plural "%(count)s hours ago"
 msgstr[0] "%(count)s 小时前"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "剩余 %(count)s，直到 %(date)s"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s 个赞"
@@ -364,6 +399,11 @@ msgctxt "the last item of a list of folders, after the folders it names: how man
 msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "另外 %(count)s 个"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "额外 %(count)s 个额度"
 
 #, python-format
 msgid "%(count)s new story"
@@ -684,6 +724,11 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s 是你喜欢的文章"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] "%(included)s 已包含在 %(plan)s 套餐中。超出的 %(over)s 按每项 %(cents)s¢ 计费：%(cost)s。"
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "已索引 %(indexed)s 个网站，共 %(count)s 个"
@@ -792,20 +837,14 @@ msgid_plural "%(turned_on)s of %(total)s sites turned on"
 msgstr[0] "已开启 %(turned_on)s 个，共 %(total)s 个网站"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr "%(unbilled)s 等待扣费：如果金额至少达到 %(minimum)s，则在下月初扣费；否则在达到 %(immediate)s 时立即扣费。"
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "本月 %(used)s 个额度"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "已使用 %(used)s 个额度，超出套餐包含的 %(included)s 个额度 %(over)s"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "已使用 %(used)s / %(included)s 点数"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "已使用 %(used)s 个积分，占套餐内 %(included)s 个积分"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -826,6 +865,12 @@ msgstr "%(value_1)s前"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s 是高级版功能"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr "%(waiting)s 等待扣款：达到 %(immediate)s 后立即扣款；若达到至少 %(minimum)s，则在下月初扣款。"
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1134,6 +1179,15 @@ msgstr "/月"
 msgid "/year"
 msgstr "/年"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "1 点数 = %(cents)s¢，因此 %(credits)s 点数 = %(dollar)s。"
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "每 %(count)s 篇文章需 1 点数"
+
 msgid "1 hour"
 msgstr "1 小时"
 
@@ -1146,21 +1200,8 @@ msgstr "1 年"
 msgid "10 hours"
 msgstr "10 小时"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "每月 10,000 个额度，用于自然语言分类器"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "自然语言分类器每月 100,000 点数"
-
 msgid "12-hour"
 msgstr "12 小时"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "超出套餐额度后，每 1,000 个积分收费 1 美分，本月约为 %(cost)s。"
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "超出套餐额度后，每 1,000 个积分收费 1 美分。"
 
 msgid "24-hour"
 msgstr "24 小时"
@@ -1211,9 +1252,6 @@ msgstr "由分享文章组成的 Blurblog"
 
 msgid "A clearer, closer sound"
 msgstr "声音更清晰、更贴近"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr "文本分类器处理一篇文章约消耗 1 个额度。图像分类器处理一篇文章约消耗 10 个额度。"
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1525,6 +1563,11 @@ msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
 "styles, and auto mark-as-read."
 msgstr "所有用户都会在热门订阅源中看到聚类的文章。高级归档版可解锁完整控制：切换选项、显示样式以及自动标记为已读。"
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "全部包含在 %(plan)s 套餐附带的 %(included)s 额度内。目前尚未产生任何费用。"
 
 msgid "Allowed Domains"
 msgstr "允许的域名"
@@ -1923,6 +1966,10 @@ msgstr "文章旁边"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "自行车旅行与长途骑行游记"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "每项收费 %(cents)s¢：%(cost)s。"
+
 msgid "Bio"
 msgstr "简介"
 
@@ -2165,6 +2212,9 @@ msgstr "更改文件夹"
 msgid "Change limit"
 msgstr "更改限额"
 
+msgid "Change limit in Usage credits"
+msgstr "在“使用额度”中更改限额"
+
 msgid "Change password"
 msgstr "更改密码"
 
@@ -2179,9 +2229,6 @@ msgstr "更换信用卡"
 
 msgid "Change your profile above"
 msgstr "在上方更改个人资料"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "金额达到 $1 后，于月底扣费。更小的金额会留待之后的月份。"
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "稍后再来查看 NewsBlur 用户添加的热门网站。"
@@ -2291,8 +2338,8 @@ msgstr "分类器范围需要 %(tier_link)s"
 msgid "Classifier type"
 msgstr "分类器类型"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "用量达到此上限时，分类器会暂停。留空表示不设上限。"
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr "按用量计费达到上限后，分类器和 X 订阅源会暂停。留空表示不设上限。"
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude（Anthropic）、GPT（OpenAI）、Gemini（Google）和 Grok（SpaceXSI）。随时在它们之间切换。"
@@ -2600,9 +2647,6 @@ msgstr "创意"
 
 msgid "Credit"
 msgstr "奖励"
-
-msgid "Credits"
-msgstr "额度"
 
 msgid "Current plan"
 msgstr "当前套餐"
@@ -3623,6 +3667,12 @@ msgstr "关注"
 msgid "Follow %(value_1)s"
 msgstr "关注 %(value_1)s"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr "任何套餐均可关注 X 账户，并在套餐点数用完后继续运行自然语言分类器，每点数收费 %(cents)s¢。"
+
 msgid "Follow along"
 msgstr "跟随收听"
 
@@ -4147,9 +4197,6 @@ msgstr "已跳过图标"
 msgid "Identify key people and relationships"
 msgstr "识别重要人物及其关系"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "如果一个月内累计达到 $10，就会立即扣费。"
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "如果未找到 RSS 订阅源，NewsBlur 会提供创建网页订阅源的选项"
 
@@ -4174,6 +4221,9 @@ msgstr "图片分类器"
 
 msgid "Image Preview"
 msgstr "图片预览"
+
+msgid "Image classifier"
+msgstr "图像分类器"
 
 msgid "Image must be smaller than 5MB"
 msgstr "图片必须小于 5MB"
@@ -4509,6 +4559,9 @@ msgstr "左侧"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "未纳入。此文件夹中的内容不会更改。"
+
+msgid "Less than 1"
+msgstr "不到 1"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "让 NewsBlur 整理你的网站"
@@ -4914,6 +4967,9 @@ msgstr "更多"
 msgid "More Features"
 msgstr "更多功能"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "每月增加自然语言分类器的额度"
+
 msgid "More from Reddit"
 msgstr "更多 Reddit 内容"
 
@@ -5044,23 +5100,32 @@ msgstr "自然"
 msgid "Natural Language Classifier"
 msgstr "自然语言分类器"
 
+msgid "Natural language classifiers"
+msgstr "自然语言分类器"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "此服务器上的自然语言分类器和 X 订阅源无需积分即可运行。"
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "自然语言分类器和 X 订阅源使用同一额度。"
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "自然语言分类器会保存，但只会在 %(tier_link)s 上运行。"
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr "自然语言分类器会保存，但只有高级版才能运行。高级版每月含 100 个积分，归档版含 10,000 个，专业版含 100,000 个。"
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "此服务器上的自然语言分类器无需额度即可运行。"
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "自然语言分类器会保存，但仅限高级版使用。"
 
 msgid "Natural language text and image classifier"
 msgstr "自然语言文本和图片分类器"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "自然语言文本和图像分类器，每月含 100 个积分"
+msgid "Natural language text and image classifiers"
+msgstr "自然语言文本和图像分类器"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "自然语言文本和图像分类器，每月 %(count)s 个积分"
 
 msgid "Nature"
 msgstr "自然"
@@ -5460,6 +5525,10 @@ msgid "None"
 msgstr "无"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "额度已用完，直到 %(date)s"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "现在没有文件夹超过 %(size)s。"
@@ -5716,6 +5785,9 @@ msgstr "打开全部"
 msgid "Open Site"
 msgstr "打开网站"
 
+msgid "Open Usage credits"
+msgstr "打开使用积分"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "打开任意文件夹标题，即可一次阅读其中的所有订阅源。“所有网站的文章”汇集了全部内容。"
 
@@ -5871,13 +5943,9 @@ msgstr "正在解析…"
 msgid "Part of a story URL"
 msgstr "文章网址的一部分"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "超出点数额度后，分类器仍会继续运行，费用为每 1,000 点数 1¢。"
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr "超出套餐额度后，分类器将暂停至下月 1 日。启用使用量计费后，按每 1,000 个额度 1¢ 收费，即可继续运行。"
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "套餐积分用完后，分类器仍会继续运行，每个积分收费 %(cents)s 美分。"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "粘贴任意 URL，NewsBlur 就会从页面创建订阅源，即使没有 RSS 也可以。"
@@ -5966,6 +6034,15 @@ msgstr "套餐：%(tier)s。本月已使用 %(used)s / %(limit)s 分钟的新音
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr "套餐：%(tier)s。本周新增音频时长为 %(used)s/%(limit)s 分钟，将于 %(resets)s 重置。"
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "套餐：%(used)s / %(included)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "套餐：已用完全部 %(included)s"
 
 msgid "Platform"
 msgstr "平台"
@@ -6100,8 +6177,9 @@ msgstr "高级版详情"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "高级字体需要%(link_start)s高级账户%(link_end)s"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "高级版每月含 100 个积分，归档版含 10,000 个，专业版含 100,000 个。"
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr "高级版每月包含 %(premium)s 个额度，高级归档版包含 %(archive)s 个额度，高级专业版包含 %(pro)s 个额度。"
 
 msgid "Premium renewal"
 msgstr "高级版续订"
@@ -6271,6 +6349,9 @@ msgstr "已超出配额"
 
 msgid "Quote"
 msgstr "引用"
+
+msgid "Quoted post"
+msgstr "引用的帖子"
 
 msgid "RSS Feed"
 msgstr "RSS 源"
@@ -6796,8 +6877,8 @@ msgid "Saved!"
 msgstr "已保存！"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "已保存。分类器每月达到 %(limit)s 时将暂停。"
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "已保存。分类器和 X 订阅源将在每月达到 %(limit)s 时暂停。"
 
 msgid "Saved. No monthly limit."
 msgstr "已保存。没有月度限额。"
@@ -8031,6 +8112,9 @@ msgstr "文本正则表达式"
 msgid "Text View"
 msgstr "文本视图"
 
+msgid "Text classifier"
+msgstr "文本分类器"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "文本分类器需要 %(tier_link)s"
@@ -8326,11 +8410,6 @@ msgstr "这会匹配整个标题，因此只匹配这篇完全相同的文章。
 
 msgid "This month"
 msgstr "本月"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "本月的 %(count)s 个额度已用完。"
 
 msgid "This proposal can't be changed right now."
 msgstr "目前无法更改此方案。"
@@ -8662,11 +8741,18 @@ msgstr[0] "请启用这些 %(count)s 个网站"
 msgid "Turn on usage billing"
 msgstr "开启按用量计费"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "前往“账户”>“使用积分”开启按用量计费，以关注 X 账户。"
+
 msgid "Turning any page into a feed"
 msgstr "将任意网页转换为订阅源"
 
 msgid "Turning off..."
 msgstr "正在关闭…"
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr "关闭此项后，X 订阅源更新将暂停，并会扣除至少 %(minimum)s 的未结余额。"
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -8956,9 +9042,16 @@ msgid "Usage billing charges"
 msgstr "按用量计费费用"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgstr[0] "用量计费已开启。超出 %(count)s 个额度后，每 1,000 个额度收费 1¢：本月迄今为止已产生 %(cost)s 费用。"
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "已启用按使用量计费。每个额度的费用为 %(cents)s¢。"
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgstr[0] "按用量计费已开启。超出套餐包含的 %(included)s 点数后，每点数收费 %(cents)s¢。"
+
+msgid "Usage credits"
+msgstr "用量点数"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9140,6 +9233,9 @@ msgstr "喜欢、不喜欢和隐藏的作用"
 msgid "What are the main arguments?"
 msgstr "主要论点是什么？"
 
+msgid "What credits cost"
+msgstr "点数收费标准"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "你%(like)s和%(dislike)s这个网站的哪些方面？"
@@ -9257,6 +9353,29 @@ msgstr "适用于社交媒体个人资料、招聘网站、产品页面等"
 
 msgid "Writing style"
 msgstr "写作风格"
+
+msgid "X feeds"
+msgstr "X 订阅源"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr "任何套餐都必须开启按用量计费才能使用 X 订阅源。检查没有新动态的账户不收费，回复和转发不计入。"
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr "X 订阅源使用额度：每条帖子 %(post)s¢，含照片或视频的帖子 %(media)s¢，引用帖额外收取 %(quoted)s¢。未发现新内容的检查免费。"
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "启用按使用量计费后，任何套餐（包括免费套餐）都可使用 X 订阅源。"
+
+msgid "X post"
+msgstr "X 帖子"
+
+msgid "X post with photos or video"
+msgstr "附带照片或视频的 X 帖子"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "XPath 模式用于识别文章区块、标题、链接和图片。"
@@ -9453,8 +9572,14 @@ msgstr "你需要登录后才能回复评论。"
 msgid "You need to be logged in to share a story."
 msgstr "你需要登录后才能分享文章。"
 
-msgid "You only pay for credits past your plan's."
-msgstr "只有超出套餐额度后才需要付费。"
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "你只需为超出套餐包含额度的部分付费。"
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr "你已达到每月 %(limit)s 的限额。自然语言分类器和 X 订阅源已暂停，直到 %(date)s。"
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9528,11 +9653,6 @@ msgstr "你已达到今天的提议上限。"
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "你已达到 %(value_1)s 个网站的上限。请屏蔽部分网站或升级账户以添加更多网站。"
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "本月你已使用 %(used)s/%(included)s 个额度。"
-
 msgid "You:"
 msgstr "你："
 
@@ -9573,6 +9693,12 @@ msgstr "你的应用已暂停，直到你的账户开通高级专业版。"
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "你已归档的文章仍可访问，但新文章将遵循标准保留政策。"
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr "累计金额达到 %(immediate)s 时，或在总额达到 %(minimum)s 的月份结束时，系统会向你的银行卡扣款。较小的金额会暂缓扣款。"
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -9628,10 +9754,6 @@ msgstr "你的姓名"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "你的自然语言分类器已暂停，直到 %(date)s。"
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "你的自然语言分类器已达到每月 %(limit)s 的上限，并暂停至 %(date)s。"
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "你的套餐无法添加更多网站，因此不会添加这些网站。"
 
@@ -9639,6 +9761,9 @@ msgstr "你的套餐无法添加更多网站，因此不会添加这些网站。
 msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "你的套餐还可以添加 %(count)s 个网站。"
+
+msgid "Your plan's credits are used first."
+msgstr "优先使用套餐内的积分。"
 
 msgid "Your premium account is paid until:"
 msgstr "你的高级账户已付费至："
@@ -9806,6 +9931,9 @@ msgstr "刚刚"
 
 msgid "labor unions"
 msgstr "工会"
+
+msgid "less than 1"
+msgstr "少于 1"
 
 msgid "like"
 msgstr "喜欢"

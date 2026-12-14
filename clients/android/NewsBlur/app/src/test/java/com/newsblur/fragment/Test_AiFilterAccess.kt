@@ -13,8 +13,8 @@ import org.junit.Test
 // filter saved or typed, always shows a paid account its credits, shows nothing on a server that
 // counts none, and tests a prompt the same way on every account.
 class Test_AiFilterAccess {
-    private val free = AiCredits(included = 0, isPaused = true, pauseReason = "plan")
-    private val premium = AiCredits(included = 100, used = 20.0)
+    private val free = AiCredits(included = 0.0, isPaused = true, pauseReason = "plan")
+    private val premium = AiCredits(included = 100.0, used = 20.0)
 
     private fun status(
         credits: AiCredits? = free,

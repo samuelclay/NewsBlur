@@ -20,6 +20,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         "click .NB-add-site-podcasts-tab .NB-add-site-search-clear": "clear_podcast_search",
         "click .NB-add-site-try-btn": "try_feed",
         "click .NB-add-site-subscribe-btn": "subscribe_to_feed",
+        "click .NB-add-open-usage-credits": "open_usage_credits",
         "click .NB-add-site-open-btn": "open_subscribed_feed",
         "click .NB-add-site-stats-btn": "open_feed_stats",
         "click .NB-add-site-webfeed-folder-add-icon": "toggle_webfeed_folder_input",
@@ -4931,10 +4932,11 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             return;
         }
 
+        $card.find('.NB-add-site-card-error').remove();
         $btn.addClass('NB-loading').text(gettext('Adding...'));
 
         NEWSBLUR.assets.save_add_url(feed_url, folder, function (data) {
-            if (data.code > 0 || data.feed) {
+            if (data && (data.code > 0 || data.feed)) {
                 $card.addClass('NB-subscribed');
 
                 // Refresh feed list without opening the feed
@@ -4945,14 +4947,32 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     .addClass('NB-add-site-open-btn NB-modal-submit-green')
                     .text(gettext('Open Site'))
                     .data('feed-id', data.feed ? data.feed.id : null);
+            } else if (data && (data.requires_usage_billing || data.x_billing_reason)) {
+                // add_site_view.js: Show an inline notice on the card with a Usage credits button
+                // instead of flashing a transient Error label when subscribing to an X feed fails
+                // due to usage billing.
+                $btn.removeClass('NB-loading').text(gettext('Add'));
+                var $error = $.make('div', { className: 'NB-add-site-card-error' });
+                $error.append(document.createTextNode(
+                    data.message || gettext('Turn on usage billing in Account > Usage credits to follow X accounts.')
+                ));
+                if (NEWSBLUR.AICredits) {
+                    $error.append(NEWSBLUR.AICredits.make_x_billing_action(data));
+                }
+                $card.append($error);
             } else {
                 $btn.removeClass('NB-loading').addClass('NB-error').text(gettext('Error'));
-                console.log('Subscribe error:', data.message);
+                console.log('Subscribe error:', data && data.message);
                 setTimeout(function () {
                     $btn.removeClass('NB-error').text(gettext('Add'));
                 }, 2000);
             }
         });
+    },
+
+    open_usage_credits: function (e) {
+        if (e) e.preventDefault();
+        NEWSBLUR.reader.open_account_modal({ tab: 'aicredits' });
     },
 
     open_subscribed_feed: function (e) {

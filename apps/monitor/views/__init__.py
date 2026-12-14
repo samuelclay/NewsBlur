@@ -22,6 +22,7 @@ from apps.monitor.views.newsblur_redlisten import RedListen
 from apps.monitor.views.newsblur_referrals import Referrals
 from apps.monitor.views.newsblur_reorganize import Reorganize
 from apps.monitor.views.newsblur_scrapingbee import ScrapingBeeUsage
+from apps.monitor.views.newsblur_seo_funnel import SeoFunnel
 from apps.monitor.views.newsblur_stories import Stories
 from apps.monitor.views.newsblur_tasks_codes import TasksCodes
 from apps.monitor.views.newsblur_tasks_pipeline import TasksPipeline
@@ -33,3 +34,4 @@ from apps.monitor.views.newsblur_updates import Updates
 from apps.monitor.views.newsblur_user_searches import UserSearches
 from apps.monitor.views.newsblur_users import Users
 from apps.monitor.views.newsblur_webfeed_usage import WebFeedUsage
+from apps.monitor.views.newsblur_x_api import XApiUsage

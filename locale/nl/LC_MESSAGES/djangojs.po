@@ -145,6 +145,10 @@ msgid "%(account)s disconnected."
 msgstr "%(account)s losgekoppeld."
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "%(amount)s is op %(date)s van je kaart afgeschreven."
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "%(badge)s Dagen met ongelezen artikelen aanpassen"
 
@@ -161,8 +165,24 @@ msgstr[0] "%(before)s → %(count)s site"
 msgstr[1] "%(before)s → %(count)s sites"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "%(billed)s gefactureerd"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr "%(billed)s in rekening gebracht, ongeveer %(forecast)s per %(date)s op basis van je gebruik"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "%(billed)s van je maandlimiet van %(limit)s"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "Onderwerpen in %(category)s"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "%(cents)s¢ per credit boven het aantal van je abonnement."
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -203,6 +223,18 @@ msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s reactie"
 msgstr[1] "%(count)s reacties"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s credit"
+msgstr[1] "%(count)s credits"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "%(count)s credit per maand voor classifiers voor natuurlijke taal"
+msgstr[1] "%(count)s credits per maand voor classifiers voor natuurlijke taal"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -364,6 +396,12 @@ msgstr[0] "%(count)s uur geleden"
 msgstr[1] "%(count)s uur geleden"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "%(count)s over tot %(date)s"
+msgstr[1] "%(count)s over tot %(date)s"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s keer leuk"
@@ -411,6 +449,12 @@ msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "%(count)s meer"
 msgstr[1] "%(count)s meer"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "%(count)s extra credit"
+msgstr[1] "%(count)s extra credits"
 
 #, python-format
 msgid "%(count)s new story"
@@ -785,6 +829,12 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s zijn artikelen die je leuk vindt"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] "%(included)s inbegrepen bij %(plan)s. Voor de overige %(over)s betaal je %(cents)s¢ per stuk: %(cost)s."
+msgstr[1] "%(included)s inbegrepen bij %(plan)s. Voor de overige %(over)s betaal je %(cents)s¢ per stuk: %(cost)s."
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "%(indexed)s van %(count)s site geïndexeerd"
@@ -898,24 +948,16 @@ msgstr[0] "%(turned_on)s van de %(total)s site ingeschakeld"
 msgstr[1] "%(turned_on)s van de %(total)s sites ingeschakeld"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr ""
-"%(unbilled)s wacht op betaling: aan het begin van volgende maand als het bedrag minstens %(minimum)s is, of"
-" meteen op %(immediate)s."
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "%(used)s credit deze maand"
+msgstr[1] "%(used)s credits deze maand"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s credit gebruikt, %(over)s boven de %(included)s van je abonnement"
-msgstr[1] "%(used)s credits gebruikt, %(over)s boven de %(included)s van je abonnement"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "%(used)s van de %(included)s credit gebruikt"
-msgstr[1] "%(used)s van de %(included)s credits gebruikt"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "%(used)s van de %(included)s credit van je abonnement gebruikt"
+msgstr[1] "%(used)s van de %(included)s credits van je abonnement gebruikt"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -936,6 +978,14 @@ msgstr "%(value_1)s geleden"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s is Premium"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr ""
+"%(waiting)s staat klaar om in rekening te worden gebracht: direct zodra het %(immediate)s bereikt, of aan "
+"het begin van volgende maand als het minstens %(minimum)s bedraagt."
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1246,6 +1296,16 @@ msgstr "/maand"
 msgid "/year"
 msgstr "/jaar"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "1 credit = %(cents)s¢, dus %(credits)s credits = %(dollar)s."
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "1 credit per %(count)s artikel"
+msgstr[1] "1 credit per %(count)s artikelen"
+
 msgid "1 hour"
 msgstr "1 uur"
 
@@ -1258,21 +1318,8 @@ msgstr "1 jaar"
 msgid "10 hours"
 msgstr "10 uur"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "10.000 credits per maand voor classifiers in natuurlijke taal"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "100.000 credits per maand voor classifiers voor natuurlijke taal"
-
 msgid "12-hour"
 msgstr "12-uursnotatie"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "1¢ per 1.000 credits boven je abonnementslimiet; deze maand ongeveer %(cost)s."
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "1¢ per 1.000 credits boven je abonnementslimiet."
 
 msgid "24-hour"
 msgstr "24 uur"
@@ -1326,11 +1373,6 @@ msgstr "Een blurblog met gedeelde artikelen"
 
 msgid "A clearer, closer sound"
 msgstr "Een helderder, warmer geluid"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr ""
-"Eén credit staat ongeveer gelijk aan één artikel verwerken met een tekstclassifier. Een "
-"afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel."
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1655,6 +1697,12 @@ msgid ""
 msgstr ""
 "Alle gebruikers zien gegroepeerde artikelen in populaire feeds. Met Premium Archive krijg je volledige "
 "controle: schakelaars, weergavestijlen en automatisch markeren als gelezen."
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "Alles valt binnen de %(included)s die bij %(plan)s inbegrepen zijn. Tot nu toe is er niets gefactureerd."
+msgstr[1] "Alles valt binnen de %(included)s die bij %(plan)s inbegrepen zijn. Tot nu toe is er niets gefactureerd."
 
 msgid "Allowed Domains"
 msgstr "Toegestane domeinen"
@@ -2072,6 +2120,10 @@ msgstr "Naast het artikel"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "Verslagen van fietstochten en langeafstandstochten"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "Gefactureerd voor %(cents)s¢ per stuk: %(cost)s."
+
 msgid "Bio"
 msgstr "Biografie"
 
@@ -2319,6 +2371,9 @@ msgstr "Mappen wijzigen"
 msgid "Change limit"
 msgstr "Limiet wijzigen"
 
+msgid "Change limit in Usage credits"
+msgstr "Limiet wijzigen bij Verbruikscredits"
+
 msgid "Change password"
 msgstr "Wachtwoord wijzigen"
 
@@ -2333,11 +2388,6 @@ msgstr "Je creditcard wijzigen"
 
 msgid "Change your profile above"
 msgstr "Wijzig hierboven je profiel"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr ""
-"Aan het einde van de maand in rekening gebracht, zodra het bedrag $1 bereikt. Kleinere bedragen worden "
-"doorgeschoven naar een volgende maand."
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "Kom later terug om populaire sites te bekijken die door NewsBlur-gebruikers zijn toegevoegd."
@@ -2449,8 +2499,10 @@ msgstr "Het bereik van de classifier vereist %(tier_link)s"
 msgid "Classifier type"
 msgstr "Type classifier"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "Classifiers worden gepauzeerd zodra het gebruik de factureringslimiet bereikt. Laat leeg voor geen limiet."
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr ""
+"Classifiers en X-feeds worden gepauzeerd wanneer betalen naar gebruik deze limiet bereikt. Laat leeg voor "
+"geen limiet."
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr ""
@@ -2771,9 +2823,6 @@ msgstr "Creatief"
 
 msgid "Credit"
 msgstr "Tegoed"
-
-msgid "Credits"
-msgstr "Credits"
 
 msgid "Current plan"
 msgstr "Huidig abonnement"
@@ -3810,6 +3859,14 @@ msgstr "Volgen"
 msgid "Follow %(value_1)s"
 msgstr "Volg %(value_1)s"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr ""
+"Volg X-accounts met elk abonnement en houd classifiers voor natuurlijke taal actief nadat je credits op "
+"zijn, voor %(cents)s¢ per credit."
+
 msgid "Follow along"
 msgstr "Volg mee"
 
@@ -4349,9 +4406,6 @@ msgstr "Pictogram overgeslagen"
 msgid "Identify key people and relationships"
 msgstr "Belangrijke personen en relaties herkennen"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "Als het bedrag binnen een maand $10 bereikt, wordt het meteen in rekening gebracht."
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "Als er geen RSS-feed wordt gevonden, biedt NewsBlur aan een webfeed te maken"
 
@@ -4378,6 +4432,9 @@ msgstr "Afbeeldingsclassifier"
 
 msgid "Image Preview"
 msgstr "Afbeeldingsvoorbeeld"
+
+msgid "Image classifier"
+msgstr "Afbeeldingsclassifier"
 
 msgid "Image must be smaller than 5MB"
 msgstr "De afbeelding moet kleiner zijn dan 5 MB"
@@ -4722,6 +4779,9 @@ msgstr "Links"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Overgeslagen. Er verandert niets in deze map."
+
+msgid "Less than 1"
+msgstr "Minder dan 1"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Laat NewsBlur je sites indelen"
@@ -5139,6 +5199,9 @@ msgstr "Meer"
 msgid "More Features"
 msgstr "Meer functies"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "Meer credits per maand voor classifiers in natuurlijke taal voor tekst"
+
 msgid "More from Reddit"
 msgstr "Meer van Reddit"
 
@@ -5272,25 +5335,33 @@ msgstr "Natuurlijk"
 msgid "Natural Language Classifier"
 msgstr "Classifier voor natuurlijke taal"
 
+msgid "Natural language classifiers"
+msgstr "Classifiers voor natuurlijke taal"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "Classifiers voor natuurlijke taal en X-feeds draaien op deze server zonder credits."
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "Classifiers in natuurlijke taal en X-feeds gebruiken dezelfde credits."
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Classifiers in natuurlijke taal worden opgeslagen, maar draaien alleen op %(tier_link)s."
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr ""
-"Classifiers in natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 100 "
-"credits per maand, Archive 10.000 en Pro 100.000."
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "Classifiers voor natuurlijke taal werken op deze server zonder credits te verbruiken."
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "Classifiers voor natuurlijke taal worden opgeslagen, maar werken alleen met Premium."
 
 msgid "Natural language text and image classifier"
 msgstr "Classifier voor natuurlijke taal, tekst en afbeeldingen"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "Classifiers in natuurlijke taal voor tekst en afbeeldingen, met 100 credits per maand"
+msgid "Natural language text and image classifiers"
+msgstr "Classifiers in natuurlijke taal voor tekst en afbeeldingen"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "Classifiers voor natuurlijke taal voor tekst en afbeeldingen, met %(count)s credit per maand"
+msgstr[1] "Classifiers voor natuurlijke taal voor tekst en afbeeldingen, met %(count)s credits per maand"
 
 msgid "Nature"
 msgstr "Natuur"
@@ -5698,6 +5769,10 @@ msgid "None"
 msgstr "Geen"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "Niets meer over tot %(date)s"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "Geen van je mappen bevat nu meer dan %(size)s."
@@ -5970,6 +6045,9 @@ msgstr "Alles openen"
 msgid "Open Site"
 msgstr "Site openen"
 
+msgid "Open Usage credits"
+msgstr "Gebruikscredits openen"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "Open een mapnaam om alle feeds erin tegelijk te lezen. ‘Artikelen van alle sites’ is de stroom met alles."
 
@@ -6127,15 +6205,9 @@ msgstr "Bezig met verwerken..."
 msgid "Part of a story URL"
 msgstr "Deel van een artikel-URL"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "Als je credits op zijn, blijven classifiers actief voor 1¢ per 1.000 credits."
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr ""
-"Na de credits van je abonnement worden classifiers gepauzeerd tot de 1e. Met facturering op basis van "
-"gebruik blijven ze actief voor 1¢ per 1.000 credits."
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "Als je de credits van je abonnement overschrijdt, blijven classifiers actief voor %(cents)s¢ per credit."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Plak een URL en NewsBlur maakt een feed van de pagina, ook zonder RSS."
@@ -6226,6 +6298,16 @@ msgstr ""
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr "Abonnement: %(tier)s. %(used)s van %(limit)s minuten nieuwe audio deze week, wordt gereset op %(resets)s."
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "Abonnement: %(used)s van %(included)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "Abonnement: alle %(included)s opgebruikt"
+msgstr[1] "Abonnement: alle %(included)s opgebruikt"
 
 msgid "Platform"
 msgstr "Platform"
@@ -6363,8 +6445,9 @@ msgstr "Premiumdetails"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premiumlettertypen vereisen een %(link_start)spremiumaccount%(link_end)s"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium bevat 100 credits per maand, Archive 10.000 en Pro 100.000."
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr "Premium bevat %(premium)s credits per maand, Premium Archive %(archive)s en Premium Pro %(pro)s."
 
 msgid "Premium renewal"
 msgstr "Verlenging van Premium"
@@ -6545,6 +6628,9 @@ msgstr "Quotum overschreden"
 
 msgid "Quote"
 msgstr "Citaat"
+
+msgid "Quoted post"
+msgstr "Geciteerd bericht"
 
 msgid "RSS Feed"
 msgstr "RSS-feed"
@@ -7080,8 +7166,8 @@ msgid "Saved!"
 msgstr "Opgeslagen!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "Opgeslagen. Classifiers worden gepauzeerd bij %(limit)s per maand."
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "Opgeslagen. Classifiers en X-feeds worden gepauzeerd bij %(limit)s per maand."
 
 msgid "Saved. No monthly limit."
 msgstr "Opgeslagen. Geen maandlimiet."
@@ -8343,6 +8429,9 @@ msgstr "Tekstregex"
 msgid "Text View"
 msgstr "Tekstweergave"
 
+msgid "Text classifier"
+msgstr "Tekstclassifier"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "Voor tekstclassifiers is %(tier_link)s vereist"
@@ -8669,12 +8758,6 @@ msgstr ""
 
 msgid "This month"
 msgstr "Deze maand"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "Deze maand is %(count)s credit gebruikt."
-msgstr[1] "Deze maand zijn %(count)s credits gebruikt."
 
 msgid "This proposal can't be changed right now."
 msgstr "Dit voorstel kan nu niet worden gewijzigd."
@@ -9021,11 +9104,20 @@ msgstr[1] "Schakel deze %(count)s sites in"
 msgid "Turn on usage billing"
 msgstr "Betalen op basis van gebruik inschakelen"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "Schakel gebruiksbetaling in via Account > Gebruikscredits om X-accounts te volgen."
+
 msgid "Turning any page into a feed"
 msgstr "Van elke pagina een feed maken"
 
 msgid "Turning off..."
 msgstr "Uitschakelen..."
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr ""
+"Als je dit uitschakelt, worden updates van X-feeds gepauzeerd en wordt elk onbetaald saldo van minstens "
+"%(minimum)s in rekening gebracht."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -9328,14 +9420,21 @@ msgid "Usage billing charges"
 msgstr "Kosten voor betalen op basis van gebruik"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "Facturering op basis van verbruik is ingeschakeld. Credits kosten %(cents)s¢ per stuk."
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
 msgstr[0] ""
-"Betalen naar gebruik is ingeschakeld. Tegoed boven je %(count)s kost 1¢ per 1.000: tot nu toe deze maand "
-"%(cost)s."
+"Betalen naar gebruik is ingeschakeld. Credits boven de %(included)s die bij je abonnement zijn inbegrepen, "
+"worden gefactureerd voor %(cents)s¢ per stuk."
 msgstr[1] ""
-"Betalen naar gebruik is ingeschakeld. Tegoed boven je %(count)s kost 1¢ per 1.000: tot nu toe deze maand "
-"%(cost)s."
+"Betalen naar gebruik is ingeschakeld. Credits boven de %(included)s die bij je abonnement zijn inbegrepen, "
+"worden gefactureerd voor %(cents)s¢ per stuk."
+
+msgid "Usage credits"
+msgstr "Gebruikscredits"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9525,6 +9624,9 @@ msgstr "Wat Vind ik leuk, Vind ik niet leuk en Verbergen doen"
 msgid "What are the main arguments?"
 msgstr "Wat zijn de belangrijkste argumenten?"
 
+msgid "What credits cost"
+msgstr "Wat credits kosten"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "Wat vind je %(like)s en %(dislike)s aan deze site?"
@@ -9644,6 +9746,33 @@ msgstr "Werkt met socialmediaprofielen, vacaturebanken, productpagina's en meer"
 
 msgid "Writing style"
 msgstr "Schrijfstijl"
+
+msgid "X feeds"
+msgstr "X-feeds"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr ""
+"Voor X-feeds is gebruiksbetaling nodig bij elk abonnement. Een account controleren waarop niets nieuws "
+"staat, is gratis. Reacties en retweets worden niet meegerekend."
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"X-feeds gebruiken verbruikscredits: %(post)s¢ per bericht, %(media)s¢ met foto's of video en %(quoted)s¢ "
+"extra voor een geciteerd bericht. Controles die niets nieuws vinden, zijn gratis."
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "X-feeds werken met elk abonnement, ook met Free, zodra facturering op basis van verbruik is ingeschakeld."
+
+msgid "X post"
+msgstr "X-bericht"
+
+msgid "X post with photos or video"
+msgstr "X-bericht met foto's of video"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "XPath-patronen herkennen artikelblokken, koppen, links en afbeeldingen."
@@ -9856,8 +9985,16 @@ msgstr "Je moet ingelogd zijn om op een reactie te antwoorden."
 msgid "You need to be logged in to share a story."
 msgstr "Je moet ingelogd zijn om een artikel te delen."
 
-msgid "You only pay for credits past your plan's."
-msgstr "Je betaalt alleen voor tegoeden boven het aantal van je abonnement."
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "Je betaalt alleen voor credits boven het aantal dat bij je abonnement is inbegrepen."
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr ""
+"Je hebt de maandlimiet van %(limit)s bereikt. Classifiers voor natuurlijke taal en X-feeds zijn gepauzeerd "
+"tot %(date)s."
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9941,12 +10078,6 @@ msgstr ""
 "Je hebt je limiet van %(value_1)s sites bereikt. Demp enkele sites of upgrade je account om er meer toe te "
 "voegen."
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "Je hebt deze maand %(used)s van je %(included)s credit gebruikt."
-msgstr[1] "Je hebt deze maand %(used)s van je %(included)s credits gebruikt."
-
 msgid "You:"
 msgstr "Jij:"
 
@@ -9987,6 +10118,14 @@ msgstr "Je applicaties zijn gepauzeerd totdat je account een actief Premium Pro-
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Je gearchiveerde artikelen blijven toegankelijk, maar voor nieuwe artikelen geldt het standaardbewaarbeleid."
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr ""
+"Je kaart wordt belast zodra het totaal %(immediate)s bereikt, of aan het einde van een maand waarin het "
+"%(minimum)s bereikt. Kleinere bedragen worden uitgesteld."
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -10043,12 +10182,6 @@ msgstr "Je naam"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "Je classifiers voor natuurlijke taal zijn gepauzeerd tot %(date)s."
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr ""
-"Je classifiers voor natuurlijke taal hebben je maandelijkse limiet van %(limit)s bereikt en zijn gepauzeerd"
-" tot %(date)s."
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "Je abonnement biedt geen ruimte voor meer sites, dus deze worden niet toegevoegd."
 
@@ -10057,6 +10190,9 @@ msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "Je abonnement biedt ruimte voor nog %(count)s site."
 msgstr[1] "Je abonnement biedt ruimte voor nog %(count)s sites."
+
+msgid "Your plan's credits are used first."
+msgstr "De credits van je abonnement worden als eerste gebruikt."
 
 msgid "Your premium account is paid until:"
 msgstr "Je Premium-account is betaald tot:"
@@ -10225,6 +10361,9 @@ msgstr "zojuist"
 
 msgid "labor unions"
 msgstr "vakbonden"
+
+msgid "less than 1"
+msgstr "minder dan 1"
 
 msgid "like"
 msgstr "leuk"

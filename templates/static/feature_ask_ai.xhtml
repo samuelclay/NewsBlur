@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-features NB-static-feature-ask-ai{% endblock %}
-{% block title %}{% trans "Ask AI & Daily Briefing - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Ask AI & Daily Briefing" %}{% endblock %}
+{% block title %}{% trans "Ask AI - NewsBlur" %}{% endblock %}
+{% block nav_title %}{% trans "Ask AI" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="AI-powered story analysis and personalized daily summaries from your news feeds. Choose from Claude, GPT, Gemini, or Grok. Get a daily briefing tailored to your interests.">
-    <meta property="og:title" content="Ask AI & Daily Briefing - NewsBlur">
-    <meta property="og:description" content="AI-powered story analysis and personalized daily summaries from your news feeds.">
+    <meta name="description" content="Ask questions about any story in NewsBlur with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or self-hosted OpenAI-compatible providers like Ollama, vLLM, LM Studio, and OpenRouter.">
+    <meta property="og:title" content="Ask AI - NewsBlur">
+    <meta property="og:description" content="AI-powered story analysis with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, self-hosted providers, and voice dictation.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/ask-ai.png">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/ask-ai-models.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Ask AI & Daily Briefing - NewsBlur">
-    <meta name="twitter:description" content="AI-powered story analysis and personalized daily summaries from your news feeds.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/ask-ai.png">
+    <meta name="twitter:title" content="Ask AI - NewsBlur">
+    <meta name="twitter:description" content="AI-powered story analysis with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, self-hosted providers, and voice dictation.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/ask-ai-models.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Which AI models and providers are available?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Claude Sonnet 5.5 (Anthropic), GPT-6 Luna (OpenAI), Gemini 3.8 Flash (Google), and Grok 4.7 (SpaceXSI), plus OpenAI-compatible self-hosted providers including Ollama, vLLM, LM Studio, and OpenRouter. You can switch between them at any time."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Does Ask AI support voice dictation and audio or video stories?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. You can speak questions with voice dictation, and Ask AI can transcribe audio and video content before answering questions about it."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What are the Ask AI usage quotas by plan?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Free and Premium accounts include 1 Ask AI question per week. Premium Archive ($99/year) and Premium Pro ($29/month) include 100 Ask AI questions per day."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does Ask AI work with Daily Briefing?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Ask AI lets you ask questions and follow up on any individual story, while Daily Briefing delivers an AI-curated summary across your feeds in NewsBlur and by email."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -24,54 +64,59 @@
 
     <div class="NB-feature-detail-hero">
         <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Ask AI & Daily Briefing" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "AI-powered story analysis and personalized daily summaries from your news feeds." %}</p>
+        <h1 class="NB-feature-detail-title">{% trans "Ask AI" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "Interrogate any story with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or your own OpenAI-compatible model." %}</p>
+    </div>
+
+    <div class="NB-feature-crossbanner">
+        <img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-coral">
+        {% trans "Looking for scheduled AI summaries across all your feeds?" %} <a href="{% url "feature-daily-briefing" %}">{% trans "See Daily Briefing" %} &rarr;</a>
     </div>
 
     <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-askai">
         <div class="NB-feature-detail-screenshots-left">
             <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/ask-ai.png" alt="{% trans 'Ask AI dialog with model selector showing Claude, GPT, Gemini, and Grok' %}">
-                <div class="NB-feature-detail-caption">{% trans "Ask AI dialog with model selector" %}</div>
+                <img src="{{ MEDIA_URL }}img/features/ask-ai-models.png" alt="{% trans 'Ask AI model selector showing Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, and OpenAI-compatible providers' %}">
+                <div class="NB-feature-detail-caption">{% trans "Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or self-hosted providers" %}</div>
             </div>
             <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/clustering.png" alt="{% trans 'Story clustering grouping related stories together' %}">
-                <div class="NB-feature-detail-caption">{% trans "Story clustering" %}</div>
+                <img src="{{ MEDIA_URL }}img/features/ask-ai.png" alt="{% trans 'Ask AI conversation answering questions about a story' %}">
+                <div class="NB-feature-detail-caption">{% trans "Ask questions and follow up in context" %}</div>
             </div>
         </div>
         <div class="NB-feature-detail-screenshot NB-feature-detail-screenshot-tall">
-            <img src="{{ MEDIA_URL }}img/features/briefing.png" alt="{% trans 'Daily briefing with AI-generated story summaries' %}">
-            <div class="NB-feature-detail-caption">{% trans "Daily briefing with story summaries" %}</div>
+            <img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" alt="{% trans 'Daily Briefing with AI-generated story summaries' %}">
+            <div class="NB-feature-detail-caption">{% trans "Pair with Daily Briefing for scheduled digests" %}</div>
         </div>
     </div>
 
     <div class="NB-feature-detail-how">
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">Select any story and click "Ask AI"</li>
-            <li class="NB-feature-detail-step">{% trans "Choose your preferred AI model: Claude, GPT, Gemini, or Grok" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Ask questions, get summaries, or request key points" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Enable Daily Briefing for an AI-generated summary of your top stories" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Customize briefing sections and delivery schedule" %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Select any story and click "Ask AI"{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% trans "Pick Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or connect an OpenAI-compatible provider like Ollama, vLLM, LM Studio, or OpenRouter" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Use one-click prompts, type custom follow-up questions, or speak with voice dictation" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Transcribe audio and video stories so you can ask questions about podcasts and videos too" %}</li>
+            <li class="NB-feature-detail-step">{% url "feature-daily-briefing" as briefing_url %}{% blocktrans trimmed %}Pair Ask AI with <a href="{{ briefing_url }}">Daily Briefing</a> for scheduled AI summaries across your feeds{% endblocktrans %}</li>
         </ol>
     </div>
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which AI models are available?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). You can switch between them at any time." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Which AI models and providers are available?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Claude Sonnet 5.5 (Anthropic), GPT-6 Luna (OpenAI), Gemini 3.8 Flash (Google), and Grok 4.7 (SpaceXSI), plus OpenAI-compatible self-hosted providers including Ollama, vLLM, LM Studio, and OpenRouter. You can switch between them at any time." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does Ask AI work with audio and video?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, it can transcribe audio and video content and then answer questions about it." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Does Ask AI support voice dictation and audio or video stories?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. You can speak questions with voice dictation, and Ask AI can transcribe audio and video content before answering questions about it." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What is the Daily Briefing?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "An AI-generated summary delivered to your NewsBlur account with sections for top stories, long reads, widely covered topics, and custom sections you define." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "What are the Ask AI usage quotas by plan?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Free and Premium accounts include 1 Ask AI question per week. Premium Archive ($99/year) and Premium Pro ($29/month) include 100 Ask AI questions per day." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Ask AI and Daily Briefing require Premium Archive ($99/year)." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does Ask AI work with Daily Briefing?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% url "feature-daily-briefing" as briefing_url %}{% blocktrans trimmed %}Ask AI lets you ask questions and follow up on any individual story, while <a href="{{ briefing_url }}">Daily Briefing</a> delivers an AI-curated summary across your feeds in NewsBlur and by email.{% endblocktrans %}</p>
         </div>
     </div>
 

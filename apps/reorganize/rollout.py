@@ -24,6 +24,7 @@ from pymongo.errors import PyMongoError
 
 from apps.reorganize import usage
 from apps.statistics.models import MStatistics
+from utils import json_functions as json
 from utils import log as logging
 
 START_KEY = "reorganize_prompt_rollout_start"
@@ -98,3 +99,79 @@ def forget_start():
     between cases, since each case removes the recorded start from the test MongoDB."""
     global _known_start
     _known_start = None
+
+
+# The profile preference that says when the prompt was shown, or made moot by the reader opening
+# Reorganize with AI, as the web's record_organize_seen in
+# media/js/newsblur/reader/reader_growth_prompts.js saves it: Date.now() as a string, as
+# set_preference in apps/profile/views.py stores whatever it is posted.
+PROMPT_PREFERENCE = "growth_prompt_organize_shown"
+# Sites a reader follows, muted ones left out, before the prompt shows (MIN_FEEDS_FOR_ORGANIZE in
+# reader_growth_prompts.js).
+MIN_FEEDS_FOR_PROMPT = 20
+
+# How many times record_prompt_seen() reads and writes the preferences again when another request
+# wrote them in between. The prompt is only shown again if every attempt loses a race.
+PREFERENCE_WRITE_ATTEMPTS = 5
+
+
+def prompt_due(user, feed_count=None):
+    """Whether the iOS and Android apps should show the prompt, as the web's organize_prompt_due()
+    decides it: the reader's id ends in two digits below today's share (page_percent()), the prompt
+    was never shown nor made moot (PROMPT_PREFERENCE), and they follow MIN_FEEDS_FOR_PROMPT sites or
+    more, muted ones left out. `feed_count` is how many active subscriptions they have, counted here
+    when the caller doesn't know (active_count())."""
+    if user.pk % 100 >= page_percent():
+        return False
+    if _preferences(user).get(PROMPT_PREFERENCE):
+        return False
+    if feed_count is None:
+        from apps.reader.models import UserSubscription
+
+        feed_count = UserSubscription.objects.filter(user=user, active=True).count()
+    return feed_count >= MIN_FEEDS_FOR_PROMPT
+
+
+def active_count(feeds):
+    """How many of the sites in a /reader/feeds answer (apps/reader/views.py load_feeds and
+    load_feeds_flat), {feed id: canonical subscription}, are active, the count prompt_due() takes.
+    The flat form leaves muted sites out of `feeds` and the other form keeps them, marked inactive."""
+    return sum(1 for feed in feeds.values() if feed.get("active"))
+
+
+def record_prompt_seen(user):
+    """Save PROMPT_PREFERENCE, unless it is saved already, once the prompt is on screen in an app or
+    the reader opens Reorganize with AI on any client, which makes the prompt moot."""
+    from apps.profile.models import Profile
+
+    profile = user.profile
+    if _preferences(user).get(PROMPT_PREFERENCE):
+        return
+    now = usage.clock().replace(tzinfo=datetime.timezone.utc)
+    seen = str(int(now.timestamp() * 1000))
+    # rollout.py adds its one key to the preferences as stored, and writes them only if nothing else
+    # wrote them since they were read, so a setting the reader saves meanwhile (/profile/set_preference
+    # writes the whole field too) is kept rather than replaced by an older copy.
+    for _ in range(PREFERENCE_WRITE_ATTEMPTS):
+        stored = Profile.objects.filter(pk=profile.pk).values_list("preferences", flat=True).first()
+        preferences = _decode_preferences(stored)
+        if not preferences.get(PROMPT_PREFERENCE):
+            preferences[PROMPT_PREFERENCE] = seen
+            if not Profile.objects.filter(pk=profile.pk, preferences=stored).update(
+                preferences=json.encode(preferences)
+            ):
+                continue
+        profile.preferences = json.encode(preferences)
+        return
+
+
+def _preferences(user):
+    return _decode_preferences(user.profile.preferences)
+
+
+def _decode_preferences(encoded):
+    try:
+        preferences = json.decode(encoded or "{}")
+    except ValueError:
+        return {}
+    return preferences if isinstance(preferences, dict) else {}

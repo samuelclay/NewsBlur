@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-features NB-static-feature-saved{% endblock %}
-{% block title %}{% trans "Saved Stories & Tags - NewsBlur" %}{% endblock %}
+{% block title %}{% trans "Saved Stories, Highlights & Tags - NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Saved Stories & Tags" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Save stories for later and organize them with custom tags. Each tag gets its own RSS feed, so you can pipe curated collections into other tools or share them.">
-    <meta property="og:title" content="Saved Stories & Tags - NewsBlur">
-    <meta property="og:description" content="Save stories for later and organize them with custom tags. Each tag gets its own RSS feed.">
+    <meta name="description" content="Save stories for later with highlights, private notes, Quote &amp; Share, custom tags, and per-tag RSS feeds on NewsBlur. A built-in read-it-later alternative to Pocket.">
+    <meta property="og:title" content="Saved Stories, Highlights &amp; Tags - NewsBlur">
+    <meta property="og:description" content="Save stories with highlights, private notes, Quote &amp; Share, custom tags, and per-tag RSS feeds. A read-it-later alternative to Pocket.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/saved.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Saved Stories & Tags - NewsBlur">
-    <meta name="twitter:description" content="Save stories for later and organize them with custom tags. Each tag gets its own RSS feed.">
+    <meta name="twitter:title" content="Saved Stories, Highlights &amp; Tags - NewsBlur">
+    <meta name="twitter:description" content="Save stories with highlights, private notes, Quote &amp; Share, custom tags, and per-tag RSS feeds. A read-it-later alternative to Pocket.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/saved.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How many stories can I save?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "There's no limit. Save as many stories as you want and they're kept permanently along with your highlights and private notes."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I add highlights, private notes, and quotes?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Highlight passages inside any saved story, attach private notes for your own reference, or use Quote & Share to share a highlighted passage to your blurblog with commentary."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I share tagged collections or use NewsBlur as a Pocket alternative?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur works as a read-it-later alternative to Pocket right alongside your RSS feeds. On Premium and higher, every custom tag generates its own RSS feed so you can share collections or pipe them into IFTTT, Zapier, or other tools."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Saving stories, highlights, private notes, and custom tags work on all plans. Per-tag RSS feeds and full-text search across saved stories require Premium ($36/year) or higher."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -23,9 +63,9 @@
 <div class="NB-feature-detail-container">
 
     <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
+        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free & up" %}</div>
         <h1 class="NB-feature-detail-title">{% trans "Saved Stories & Tags" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Save stories for later and organize them with custom tags. Your personal clipping library, searchable and shareable." %}</p>
+        <p class="NB-feature-detail-subtitle">{% trans "Save stories for later with highlights, private notes, Quote & Share, and custom tags — a built-in read-it-later alternative to Pocket." %}</p>
     </div>
 
     <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
@@ -39,29 +79,29 @@
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
             <li class="NB-feature-detail-step">{% trans "Save any story with one click or a keyboard shortcut" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Add custom tags to organize saved stories by topic" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Browse saved stories by tag in the sidebar" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Search across all saved stories and tags" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Each tag gets its own RSS feed for sharing or piping into other tools" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Highlight passages, add private notes, or use Quote & Share to share an excerpt with your comment" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Organize saved stories with custom tags and browse them from your sidebar" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Search across all saved stories, notes, and tags on Premium and higher" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Publish any tag via its own per-tag RSS feed (Premium+) for sharing or automation" %}</li>
         </ol>
     </div>
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "How many stories can I save?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "There's no limit. Save as many stories as you want and they're kept forever." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "There's no limit. Save as many stories as you want and they're kept permanently along with your highlights and private notes." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I share tagged collections?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Every tag generates its own RSS feed, so you can subscribe to it from another reader, share the link, or pipe it into IFTTT or Zapier." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I add highlights, private notes, and quotes?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Highlight passages inside any saved story, attach private notes for your own reference, or use Quote & Share to share a highlighted passage to your blurblog with commentary." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Are saved stories searchable?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, saved stories and their tags are fully indexed by search." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I share tagged collections or use NewsBlur as a Pocket alternative?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur works as a read-it-later alternative to Pocket right alongside your RSS feeds. On Premium and higher, every custom tag generates its own RSS feed so you can share collections or pipe them into IFTTT, Zapier, or other tools." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Saving stories is available on all plans. Tags and tag RSS feeds require Premium ($36/year) or higher." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "Saving stories, highlights, private notes, and custom tags work on all plans. Per-tag RSS feeds and full-text search across saved stories require Premium ($36/year) or higher." %}</p>
         </div>
     </div>
 

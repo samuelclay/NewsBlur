@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "The NewsBlur CLI Tool, AI Skill, and MCP Server"
+description: "Read feeds, search stories, and train classifiers from your terminal with the NewsBlur CLI, AI agent skill, and hosted MCP server for Claude and Codex."
 tags: ["web"]
 ---
 
