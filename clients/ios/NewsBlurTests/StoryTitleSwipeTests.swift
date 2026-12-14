@@ -49,7 +49,7 @@ import ObjectiveC.runtime
         controller.onReload = { reload.fulfill() }
         pan.testState = .cancelled
         cell.perform(NSSelectorFromString("handlePanGestureRecognizer:"), with: pan)
-        await fulfillment(of: [reload], timeout: 2)
+        await fulfillment(of: [reload], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertNil(controller.swipingStoryHash)
         XCTAssertEqual(controller.tableReloadCount, 1)
     }
@@ -93,7 +93,7 @@ import ObjectiveC.runtime
             XCTAssertNil(controller.swipingStoryHash, "A short or reversed swipe must also release the reload")
             XCTAssertNil(controller.swipingIndexPath)
             XCTAssertEqual(stories.savedHashes, percentage == 0 ? [] : ["reload-swiped-story"])
-            await fulfillment(of: [reload], timeout: 2)
+            await fulfillment(of: [reload], timeout: SimulatorTestTiming.realWorkTimeout)
             XCTAssertEqual(controller.tableReloadCount, 1, "Coalesce the pending refreshes after the original story action")
         }
     }
@@ -150,7 +150,7 @@ import ObjectiveC.runtime
         controller.onReload = { reload.fulfill() }
         currentCell.perform(NSSelectorFromString("notifyDelegate"))
         XCTAssertEqual(stories.savedHashes, ["current-feed-story"])
-        await fulfillment(of: [reload], timeout: 2)
+        await fulfillment(of: [reload], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertEqual(controller.tableReloadCount, 1)
     }
 
