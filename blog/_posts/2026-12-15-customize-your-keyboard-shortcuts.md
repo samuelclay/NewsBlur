@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Customize your keyboard shortcuts, or bring them from Google Reader"
-date: 2026-12-11 09:00:00 -0800
+date: 2026-12-15 00:00:00 -0800
 tags: ["web"]
 image: /assets/keyboard-shortcuts-dialog.png
 ---
