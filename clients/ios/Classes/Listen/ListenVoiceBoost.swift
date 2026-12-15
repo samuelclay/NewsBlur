@@ -19,7 +19,7 @@ import CoreAudio
 /// playback queue carries a tap or an audio mix any more.
 enum ListenVoiceBoost {
     /// Below this the boost is inaudible, so the downloaded file plays as it is.
-    static let minimumGain: Float = 1.001
+    private static let minimumGain: Float = 1.001
 
     /// How much louder than 100% a voice volume from ListenAudioMix.swift is, or 1 when it isn't boosted.
     static func gain(forVoiceVolume volume: Double) -> Float {

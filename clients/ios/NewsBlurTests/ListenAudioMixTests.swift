@@ -101,8 +101,7 @@ final class Test_ListenAudioMix: XCTestCase {
 final class Test_ListenVoiceLimiter: XCTestCase {
     private let sampleRate = 44100.0
 
-    /// Runs `input` through a fresh limiter in 512-sample buffers, like the tap does, and returns the output with the
-    /// lookahead delay removed, so output[i] lines up with input[i].
+    /// Runs `input` through a fresh limiter in 512-sample buffers and strips the lookahead delay.
     private func limited(_ input: [Float], gain: Float) -> [Float] {
         var limiter = ListenVoiceLimiter(sampleRate: sampleRate)
         var samples = input + Array(repeating: 0, count: limiter.latency)
