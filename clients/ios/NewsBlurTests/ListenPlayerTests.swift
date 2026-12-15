@@ -89,6 +89,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
                 if let cappedTier, (parameters as? [String: String])?["index"] == "1" {
                     reply = ["code": -1, "reason": "cap_reached",
                              "message": "Listening resets on January 1.",
+                             "audio_url": "/listen/stream/cap-notice.mp3",
                              "usage": ["tier": cappedTier, "is_archive_tier": true, "seconds_remaining": 0]]
                 } else if (parameters as? [String: String])?["index"] == "2" {
                     deliverLastSegment = { success?(task, reply) }
@@ -291,6 +292,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         try waitUntil(player, "Playback should stop at the denied paragraph") { player.status == .failed }
         let error = try XCTUnwrap(player.playbackError)
         XCTAssertEqual(error.upgrade, .archiveExtra)
+        XCTAssertEqual(error.audioURL?.absoluteString, ListenAPI.shared.baseURL + "/listen/stream/cap-notice.mp3")
         XCTAssertEqual(notices, [error])
         XCTAssertFalse(error.retryable)
         XCTAssertEqual(player.segmentIndex, 1)
@@ -302,6 +304,90 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         server.cappedTier = "pro"
         player.play()
         XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro, .none])
+    }
+
+    func test_limit_notice_plays_server_audio_releases_session_and_stays_silent_without_audio() throws {
+        // ListenPlayerTests.swift: cap notices play ElevenLabs audio from audio_url, clean up on end, and
+        // never fall back to system speech when audio_url is absent or fails to download.
+        final class RecordingPlayer: AVPlayer {
+            var playCount = 0
+            var pauseCount = 0
+            override func play() { playCount += 1 }
+            override func pause() { pauseCount += 1 }
+        }
+
+        let defaults = UserDefaults.standard
+        let oldMix = defaults.object(forKey: ListenAudioMix.playOverOtherAudioKey)
+        let oldVolume = defaults.object(forKey: ListenAudioMix.voiceVolumeKey)
+        ListenAudioMix.playsOverOtherAudio = false
+        ListenAudioMix.voiceVolume = 1
+
+        let audioCopy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: audioCopy)
+
+        var requestedURLs: [URL] = []
+        var createdPlayers: [RecordingPlayer] = []
+        var activations = 0
+        var releases = 0
+        var shouldFailDownload = false
+
+        let notice = ListenLimitNotice(
+            downloadAudio: { url, _, completion in
+                requestedURLs.append(url)
+                if shouldFailDownload {
+                    completion(.failure(ListenAudioDownloadError.empty))
+                } else {
+                    completion(.success(audioCopy))
+                }
+                return nil
+            },
+            makePlayer: { item in
+                let recorder = RecordingPlayer(playerItem: item)
+                createdPlayers.append(recorder)
+                return recorder
+            },
+            activateSession: { activations += 1 },
+            releaseSession: { releases += 1 }
+        )
+        defer {
+            notice.update(nil)
+            defaults.set(oldMix, forKey: ListenAudioMix.playOverOtherAudioKey)
+            defaults.set(oldVolume, forKey: ListenAudioMix.voiceVolumeKey)
+            try? FileManager.default.removeItem(at: audioCopy)
+        }
+
+        let noticeURL = try XCTUnwrap(URL(string: "https://www.newsblur.com/listen/stream/cap-notice.mp3"))
+        notice.update(ListenPlaybackError(message: "Limit reached.", upgrade: .archiveExtra,
+                                          retryable: false, audioURL: noticeURL))
+        XCTAssertEqual(requestedURLs, [noticeURL])
+        XCTAssertTrue(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(activations, 1)
+        XCTAssertEqual(releases, 0)
+        XCTAssertEqual(createdPlayers.count, 1)
+        XCTAssertEqual(createdPlayers[0].playCount, 1)
+
+        // Ending the item releases the audio session and deletes the temp MP3.
+        let item = try XCTUnwrap(createdPlayers[0].currentItem)
+        NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
+        XCTAssertFalse(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(releases, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: audioCopy.path))
+
+        // Failed download stays silent and releases the session without starting a player.
+        shouldFailDownload = true
+        notice.update(ListenPlaybackError(message: "Limit reached.", upgrade: .archiveExtra,
+                                          retryable: false, audioURL: noticeURL))
+        XCTAssertFalse(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(createdPlayers.count, 1)
+        XCTAssertEqual(releases, 2)
+
+        // Missing audio_url stays silent without requesting any download or audio session.
+        notice.update(ListenPlaybackError(message: "Limit reached.", upgrade: .archiveExtra,
+                                          retryable: false, audioURL: nil))
+        XCTAssertFalse(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(requestedURLs.count, 2)
+        XCTAssertEqual(activations, 1)
+        XCTAssertEqual(releases, 2)
     }
 
     func test_podcast_handoff_continues_the_rotation_and_closing_either_player_restarts_it() throws {

@@ -80,63 +80,173 @@ enum ListenPresenter {
     }
 }
 
-/// ListenPresenter.swift reads the server's localized reset and upgrade instructions without requesting
-/// more metered audio. When the screen is locked only the alert waits for the listener to return.
-final class ListenLimitNotice: NSObject, AVSpeechSynthesizerDelegate {
+/// ListenPresenter.swift plays the server's free ElevenLabs spoken cap notice in the reader's voice and
+/// presents the localized reset and upgrade alert. When the screen is locked the voice still plays while
+/// the alert waits for the listener to return; if audio is missing or fails to load, it stays silent.
+final class ListenLimitNotice: NSObject {
     static let shared = ListenLimitNotice()
-    private var speech: AVSpeechSynthesizer?
-    private var utterance: AVSpeechUtterance?
+    /// True while a spoken limit notice is downloading or playing, so ListenPlayer.swift keeps the audio
+    /// session active until the notice finishes.
+    private(set) static var isPlayingAudio = false
+
+    typealias DownloadAudio = (URL, String, @escaping (Result<URL, Error>) -> Void) -> URLSessionDownloadTask?
+    typealias PlayerFactory = (AVPlayerItem) -> AVPlayer
+
+    private let downloadAudio: DownloadAudio
+    private let makePlayer: PlayerFactory
+    private let activateSession: () -> Void
+    private let releaseSession: () -> Void
+
+    private var generation = 0
+    private var downloadTask: URLSessionDownloadTask?
+    private var player: AVPlayer?
+    private var endObserver: NSObjectProtocol?
+    private var failObserver: NSObjectProtocol?
+    private var itemStatusObservation: NSKeyValueObservation?
+    private var tempFiles: [URL] = []
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var holdsSession = false
     private var pending: ListenPlaybackError?
     private weak var alert: UIAlertController?
 
-    override init() {
+    init(downloadAudio: @escaping DownloadAudio = { url, name, completion in
+             ListenAudioDownloader.shared.download(url, name: name, completion: completion)
+         },
+         makePlayer: @escaping PlayerFactory = { AVPlayer(playerItem: $0) },
+         activateSession: @escaping () -> Void = {
+             ListenPlayer.shared.activateAudioSession(forNarration: !ListenMediaPlayer.shared.wantsToPlay)
+         },
+         releaseSession: @escaping () -> Void = {
+             ListenPlayer.shared.audioMixDidChange()
+         }) {
+        self.downloadAudio = downloadAudio
+        self.makePlayer = makePlayer
+        self.activateSession = activateSession
+        self.releaseSession = releaseSession
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(presentIfActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     func update(_ error: ListenPlaybackError?) {
-        endSpeech()
-        speech?.stopSpeaking(at: .immediate)
         alert?.dismiss(animated: false)
         pending = error
-        guard let error else { return }
+        guard let error else {
+            stopAudio(releaseSession: true)
+            return
+        }
         DispatchQueue.main.async { self.presentIfActive() }
-        let line = AVSpeechUtterance(string: error.message)
-        utterance = line
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Listen limit") { self.endSpeech() }
-        let language = NBLocalization.resolvedLanguage
-        // ListenPresenter.swift: the first lookup of installed voices can block while iOS loads its catalog.
-        DispatchQueue.global(qos: .userInitiated).async {
-            let voice = AVSpeechSynthesisVoice(language: language)
-            DispatchQueue.main.async {
-                guard self.utterance === line else { return }
-                line.voice = voice
-                let synthesizer = self.speech ?? AVSpeechSynthesizer()
-                // Let iOS mix the notice with music and release its own session when speech finishes.
-                synthesizer.usesApplicationAudioSession = false
-                synthesizer.delegate = self
-                self.speech = synthesizer
-                synthesizer.speak(line)
+        guard let audioURL = error.audioURL else {
+            stopAudio(releaseSession: true)
+            return
+        }
+        stopAudio(releaseSession: false)
+        holdsSession = true
+        Self.isPlayingAudio = true
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Listen limit") { [weak self] in
+            DispatchQueue.main.async { self?.stopAudio(releaseSession: true) }
+        }
+        let generation = self.generation
+        let name = "limit-notice-\(UUID().uuidString)"
+        downloadTask = downloadAudio(audioURL, name) { [weak self] result in
+            guard let self, self.generation == generation else {
+                if case .success(let file) = result {
+                    try? FileManager.default.removeItem(at: file)
+                }
+                return
+            }
+            self.downloadTask = nil
+            switch result {
+            case .success(let file):
+                self.tempFiles.append(file)
+                self.prepareAndPlay(file, generation: generation)
+            case .failure(let error):
+                NSLog("Listen limit notice failed to download: %@", error as NSError)
+                self.stopAudio(releaseSession: true)
             }
         }
     }
 
-    private func endSpeech() {
-        utterance = nil
+    private func prepareAndPlay(_ file: URL, generation: Int) {
+        let gain = ListenVoiceBoost.gain(forVoiceVolume: ListenAudioMix.effectiveVoiceVolume)
+        guard gain > 1 else {
+            play(file)
+            return
+        }
+        let boostedURL = file.deletingPathExtension().appendingPathExtension("boost.caf")
+        ListenVoiceBoost.render(file, gain: gain, to: boostedURL) { [weak self] result in
+            guard let self, self.generation == generation else {
+                try? FileManager.default.removeItem(at: boostedURL)
+                return
+            }
+            switch result {
+            case .success(let boosted):
+                self.tempFiles.append(boosted)
+                self.play(boosted)
+            case .failure(let error):
+                NSLog("Listen limit notice couldn't be boosted: %@", error as NSError)
+                try? FileManager.default.removeItem(at: boostedURL)
+                self.play(file)
+            }
+        }
+    }
+
+    private func play(_ file: URL) {
+        activateSession()
+        let item = AVPlayerItem(url: file)
+        let player = makePlayer(item)
+        player.volume = Float(min(1, ListenAudioMix.effectiveVoiceVolume))
+        self.player = player
+        endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
+                                                             object: item, queue: .main) { [weak self] _ in
+            self?.stopAudio(releaseSession: true)
+        }
+        failObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.failedToPlayToEndTimeNotification,
+                                                              object: item, queue: .main) { [weak self] _ in
+            self?.stopAudio(releaseSession: true)
+        }
+        itemStatusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            DispatchQueue.main.async { self?.stopAudio(releaseSession: true) }
+        }
+        player.play()
+    }
+
+    private func stopAudio(releaseSession shouldRelease: Bool) {
+        generation += 1
+        downloadTask?.cancel()
+        downloadTask = nil
+        player?.pause()
+        player = nil
+        itemStatusObservation = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+        }
+        endObserver = nil
+        if let failObserver {
+            NotificationCenter.default.removeObserver(failObserver)
+        }
+        failObserver = nil
+        for file in tempFiles {
+            try? FileManager.default.removeItem(at: file)
+        }
+        tempFiles.removeAll()
         if backgroundTask != .invalid {
             UIApplication.shared.endBackgroundTask(backgroundTask)
             backgroundTask = .invalid
         }
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        if utterance === self.utterance { endSpeech() }
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        if utterance === self.utterance { endSpeech() }
+        if shouldRelease {
+            let hadSession = holdsSession
+            holdsSession = false
+            Self.isPlayingAudio = false
+            if hadSession {
+                releaseSession()
+            }
+        }
     }
 
     @objc private func presentIfActive() {
