@@ -52,6 +52,24 @@ class Test_Reader(TransactionTestCase):
         # Database cleanup is handled by the test runner
         pass
 
+    def test_welcome_keeps_reader_skeleton_out_of_crawled_text(self):
+        # test_reader.py: templates/reader/welcome.xhtml carries the reader skeleton for Try out
+        # NewsBlur. Rendered straight into the page it put the feed list's loading and error states
+        # ahead of the hero, and a site audit read the homepage as broken. It has to stay inside a
+        # template element, which a crawler reading the raw HTML skips.
+        response = Client().get(reverse("index"), HTTP_HOST="testserver")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+
+        template_start = html.index('<template id="NB-welcome-feeds-skeleton">')
+        template_end = html.index("</template>", template_start)
+        skeleton = html[template_start:template_end]
+        page = html[:template_start] + html[template_end:]
+
+        self.assertIn("NB-feeds-list-error", skeleton)
+        self.assertNotIn("NB-feeds-list-error", page)
+        self.assertLess(template_end, html.index("NB-welcome-header-heading"))
+
     def test_api_feeds(self):
         self.client.login(username="conesus", password="test")
 

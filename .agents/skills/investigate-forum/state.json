@@ -1,5 +1,19 @@
 {
   "topics": {
+    "13971": {
+      "title": "Feed fetching every 12 hours instead of every 15 minutes since 11/19",
+      "url": "https://forum.newsblur.com/t/feed-fetching-every-12-hours-instead-of-every-15-minutes-since-11-19/13971",
+      "status": "pr-open",
+      "tier": 2,
+      "handled_at": "2026-12-14T18:41:06Z",
+      "last_posted_at": "2026-12-14T18:11:11.263Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2389",
+      "branch": "forum-13971-pro-proxy-schedule",
+      "worktree": ".worktree/forum-13971-pro-proxy-schedule",
+      "note": "Sam replied in post 4. CNBC feed 8707773 returned 403 directly from a worker. Proxy use for search.cnbc.com began Nov 20. The 47-reader feed went from 5 to 720 minutes despite successful proxy fetches. A one-time advance to 21:36 UTC on Dec 14 was replaced by the next successful fetch at 18:30 UTC. Sam chose a three-hour floor for working proxy feeds with a Pro subscription, two or more active readers and recent stories. 124 qualified, 113 had longer intervals. PR #2389 ready at 0125648f1a with green CI and no unresolved review threads. After merge and approval run make deploy and make celery, reschedule CNBC and verify the interval. Draft is an optional follow-up after deployment.",
+      "reply": "I’ve deployed the fix. NewsBlur will now check this CNBC feed about every 3 to 4 hours while it needs the proxy. You can still refresh it manually in between.",
+      "question": null
+    },
     "13991": {
       "title": "Android App. Marking read manually stopped working several updates ago",
       "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",

@@ -58,7 +58,10 @@
 
 {% block header %}
     <script>document.body.style.backgroundColor='#c4a870';if(document.body.classList.contains('NB-dark'))document.body.style.backgroundColor='#1a2525';</script>
-    {% render_feeds_skeleton %}
+    {# welcome.xhtml: the reader skeleton for Try out NewsBlur ships inside a template element, so a crawler reading the raw HTML starts at the hero instead of the reader's loading and error text. #}
+    <template id="NB-welcome-feeds-skeleton">{% render_feeds_skeleton %}</template>
+    {# welcome.xhtml: stamp the skeleton into the page while parsing, before NEWSBLUR.Reader looks for it, and keep it out of search snippets for crawlers that run scripts. #}
+    <script>(function(){var t=document.getElementById('NB-welcome-feeds-skeleton');var c=t.content;for(var n=c.firstElementChild;n;n=n.nextElementSibling){if(n.tagName!=='SCRIPT')n.setAttribute('data-nosnippet','')}t.parentNode.replaceChild(c,t)})()</script>
 {% endblock header %}
 
 {% block content %}
@@ -70,13 +73,17 @@
     <div class="NB-welcome-header">
         <div class="NB-welcome-header-hero">
             <div class="NB-welcome-header-branding">
-                <h1 class="NB-welcome-header-logo">
-                    <a href="/">
-                        <img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" class="NB-welcome-header-logo-light" alt="NewsBlur" width="408" height="100" />
-                        <img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" class="NB-welcome-header-logo-dark" alt="NewsBlur" width="408" height="100" />
-                    </a>
+                {# welcome.xhtml: the wordmark and the category line share the h1, so the page's main heading says what NewsBlur is. #}
+                <h1 class="NB-welcome-header-heading">
+                    <span class="NB-welcome-header-logo">
+                        <a href="/">
+                            <img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" class="NB-welcome-header-logo-light" alt="NewsBlur" width="408" height="100" />
+                            <img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" class="NB-welcome-header-logo-dark" alt="NewsBlur" width="408" height="100" />
+                        </a>
+                    </span>
+                    <span class="NB-welcome-header-tagline">{% trans "Read RSS and web feeds in one place" %}</span>
                 </h1>
-                <div class="NB-welcome-header-tagline">{% trans "A personal news reader bringing people together to talk about the world" %}</div>
+                <p class="NB-welcome-header-subline">{% trans "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters." %}</p>
                 <div class="NB-welcome-header-actions">
                     <div class="NB-button NB-button-tryout">
                         <span class="NB-tryout-chevrons NB-tryout-chevrons-left">
@@ -93,6 +100,27 @@
                         </span>
                     </div>
                 </div>
+                {# welcome.xhtml: a few quotes from the testimonials below, shown one at a time by media/js/newsblur/welcome/welcome.js. The first is visible without scripts. The quotes stay in English, so dir="ltr" keeps their punctuation in place in Arabic and Hebrew. #}
+                {% with m=MEDIA_URL %}
+                <div class="NB-welcome-header-quotes">
+                    <a class="NB-welcome-header-quote NB-active" href="https://pluralistic.net/2024/10/16/keep-it-really-simple-stupid/" target="_blank" rel="noopener">
+                        <span class="NB-welcome-header-quote-text" dir="ltr">&ldquo;I have nothing but praise for NewsBlur. The $36 I send them every year is a very good investment.&rdquo;</span>
+                        <span class="NB-welcome-header-quote-source"><img src="{{ m }}img/testimonials/cory_doctorow.svg" alt=""><strong>Cory Doctorow</strong> {% trans "Author & Journalist" %}</span>
+                    </a>
+                    <a class="NB-welcome-header-quote" href="https://www.pcworld.com/article/452315/review-newsblur-is-a-worthy-powerful-google-reader-replacement.html" target="_blank" rel="noopener">
+                        <span class="NB-welcome-header-quote-text" dir="ltr">&ldquo;NewsBlur is everything Google Reader should have been.&rdquo;</span>
+                        <span class="NB-welcome-header-quote-source"><img src="{{ m }}img/testimonials/pcworld.svg" alt=""><strong>Erez Zukerman</strong> PCWorld</span>
+                    </a>
+                    <a class="NB-welcome-header-quote" href="https://www.wired.com/story/best-rss-feed-readers/" target="_blank" rel="noopener">
+                        <span class="NB-welcome-header-quote-text" dir="ltr">&ldquo;A refreshingly simple old-school RSS reader.&rdquo;</span>
+                        <span class="NB-welcome-header-quote-source"><img src="{{ m }}img/testimonials/wired.svg" alt=""><strong>WIRED</strong> {% trans "Publication" %}</span>
+                    </a>
+                    <a class="NB-welcome-header-quote" href="https://werd.io/2022/inputs" target="_blank" rel="noopener">
+                        <span class="NB-welcome-header-quote-text" dir="ltr">&ldquo;Less interruptive, less antagonizing, and less annoying as an interface, with no upsells or user engagement hacks.&rdquo;</span>
+                        <span class="NB-welcome-header-quote-source"><img src="{{ m }}img/testimonials/ben_werdmuller.svg" alt=""><strong>Ben Werdmuller</strong> {% trans "Tech Entrepreneur" %}</span>
+                    </a>
+                </div>
+                {% endwith %}
             </div>
 
             <div class="NB-welcome-header-formcard">
@@ -151,18 +179,27 @@
                 </div>
             </div>
         </div>
+
+        {# welcome.xhtml: proof strip. The star count and App Store rating are typed in by hand (checked 2026-12-14) and rounded down; feeds fetched is live from MStatistics. #}
+        <ul class="NB-welcome-proof">
+            <li><a href="https://github.com/samuelclay/NewsBlur">{% trans "Open source since 2009" %}</a></li>
+            <li><a href="https://github.com/samuelclay/NewsBlur">{% blocktrans trimmed with stars="7,700+" %}<strong>{{ stars }}</strong> stars on GitHub{% endblocktrans %}</a></li>
+            <li><a href="https://apps.apple.com/app/newsblur/id463981119">{% blocktrans trimmed with rating="★ 4.7" %}<strong>{{ rating }}</strong> on the App Store{% endblocktrans %}</a></li>
+            {% if statistics.feeds_fetched %}
+                <li><span>{% blocktrans trimmed with feeds=statistics.feeds_fetched|commify %}<strong>{{ feeds }}</strong> feeds fetched in the past day{% endblocktrans %}</span></li>
+            {% endif %}
+        </ul>
     </div>
 
     <div class="NB-welcome-platforms">
         <div class="NB-welcome-platforms-header">
-            <h2 class="NB-platforms-heading">{% trans "A new sound of an old instrument" %}</h2>
-            <p class="NB-platforms-subheading">{% trans "RSS and web feeds, synced on every platform you use." %}</p>
+            <h2 class="NB-platforms-heading">{% trans "RSS and web feeds on every platform" %}</h2>
+            <p class="NB-platforms-subheading">{% trans "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync." %}</p>
         </div>
 
         <div class="NB-welcome-platform NB-platform-web">
             <div class="NB-platform-inner">
                 <div class="NB-platform-text">
-                    <div class="NB-platform-badge">{% trans "Web & Mobile Web" %}</div>
                     <div class="NB-platform-title">{% blocktrans trimmed %}The full experience,<br>right in your browser{% endblocktrans %}</div>
                     <div class="NB-platform-description">{% trans "Every layout, every theme, every keyboard shortcut — on desktop and rewritten mobile web. Train your feeds to surface what matters." %}</div>
                 </div>
@@ -175,7 +212,6 @@
         <div class="NB-welcome-platform NB-platform-ios NB-platform-reversed">
             <div class="NB-platform-inner">
                 <div class="NB-platform-text">
-                    <div class="NB-platform-badge">iPhone, iPad &amp; Mac</div>
                     <div class="NB-platform-title">{% blocktrans trimmed %}Built for iOS &amp; macOS<br>from the ground up{% endblocktrans %}</div>
                     <div class="NB-platform-description">{% trans "Swipe through stories, train with a tap, read offline. Native apps for iPhone, iPad, and macOS that feel right at home." %}</div>
                 </div>
@@ -188,7 +224,6 @@
         <div class="NB-welcome-platform NB-platform-android">
             <div class="NB-platform-inner">
                 <div class="NB-platform-text">
-                    <div class="NB-platform-badge">Android</div>
                     <div class="NB-platform-title">{% trans "Native on Android" %}</div>
                     <div class="NB-platform-description">{% trans "Every feature from the web, built natively for Android. Free on the Play Store." %}</div>
                 </div>
@@ -203,7 +238,7 @@
     <div class="NB-welcome-features-wrap">
     <div class="NB-welcome-features-header">
         <h2 class="NB-features-heading">{% trans "Full-featured news reader" %}</h2>
-        <p class="NB-features-subheading">{% trans "Keep the signal, lose the noise." %}</p>
+        <p class="NB-features-subheading">{% trans "Train NewsBlur to show the stories you want and hide the ones you don't." %}</p>
     </div>
 
     <div class="NB-welcome-feature-groups">
@@ -213,7 +248,7 @@
                 <h3 class="NB-feature-group-folder">
                     <span class="NB-folder-caret"></span>
                     <svg class="NB-folder-icon" width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 3.5C1 2.7 1.7 2 2.5 2h4l1.5 2h7.5c.8 0 1.5.7 1.5 1.5v7c0 .8-.7 1.5-1.5 1.5h-13C1.7 14 1 13.3 1 12.5v-9z" fill="currentColor"/></svg>
-                    <span class="NB-folder-name">{% trans "Read Your Way" %}</span>
+                    <span class="NB-folder-name">{% trans "Reading & Layouts" %}</span>
                     <span class="NB-folder-count">8</span>
                 </h3>
                 <div class="NB-feature-group-items">

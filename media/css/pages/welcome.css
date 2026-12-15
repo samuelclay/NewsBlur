@@ -611,7 +611,7 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     z-index: 1;
     max-width: 960px;
     margin: 0 auto;
-    padding: 102px 48px 64px;
+    padding: 102px 48px 40px;
     display: flex;
     align-items: center;
     gap: 64px;
@@ -629,7 +629,8 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
 /* The primary logo (media/img/brand/README.md): the sun with the drawn wordmark alongside, in the
  * version made for the page's theme. */
 .NB-welcome-header .NB-welcome-header-logo {
-    margin: 0 0 22px;
+    display: block;
+    margin: 0 0 20px;
     font-size: 0;
     line-height: 0;
 }
@@ -656,15 +657,144 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.3));
 }
 
+/* welcome.css: the h1 wraps the wordmark and the category line, which keep their own type. */
+.NB-welcome-header .NB-welcome-header-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+}
+
 .NB-welcome-header .NB-welcome-header-tagline {
+    display: block;
     font-family: 'Chronicle Display A', 'Chronicle Display B', Georgia, serif;
     font-style: italic;
-    font-size: 19px;
-    color: rgba(45, 38, 26, 0.68);
-    margin: 0 0 30px;
-    line-height: 1.45;
-    max-width: 340px;
+    font-weight: normal;
+    font-size: 22px;
+    color: rgba(45, 38, 26, 0.75);
+    text-shadow: none;
+    margin: 0 0 8px;
+    line-height: 1.4;
+    max-width: 400px;
     text-wrap: balance;
+}
+
+.NB-welcome-header .NB-welcome-header-subline {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 15px;
+    color: rgba(45, 38, 26, 0.6);
+    margin: 0 0 28px;
+    line-height: 1.5;
+    max-width: 380px;
+    text-wrap: balance;
+}
+
+/* ============================ */
+/* = Header Rotating Quotes   = */
+/* ============================ */
+
+/* welcome.css: every quote sits in the same grid cell, so the tallest one sets the height and nothing shifts when they change. */
+.NB-welcome-header .NB-welcome-header-quotes {
+    display: grid;
+    margin: 28px 0 0;
+    max-width: 400px;
+}
+
+.NB-welcome-header .NB-welcome-header-quote {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: rgba(45, 38, 26, 0.75);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .6s ease, visibility 0s linear .6s;
+}
+
+.NB-welcome-header .NB-welcome-header-quote.NB-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .6s ease, visibility 0s;
+}
+
+.NB-welcome-header .NB-welcome-header-quote-text {
+    font-family: 'Chronicle Display A', 'Chronicle Display B', Georgia, serif;
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1.45;
+    text-wrap: balance;
+}
+
+.NB-welcome-header .NB-welcome-header-quote-source {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 12px;
+    color: rgba(45, 38, 26, 0.55);
+}
+
+.NB-welcome-header .NB-welcome-header-quote-source strong {
+    font-weight: 600;
+    color: rgba(45, 38, 26, 0.8);
+}
+
+.NB-welcome-header .NB-welcome-header-quote-source img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    margin-right: 2px;
+}
+
+.NB-welcome-header .NB-welcome-header-quote:hover .NB-welcome-header-quote-text {
+    color: #2d261a;
+}
+
+/* ================ */
+/* = Proof Strip  = */
+/* ================ */
+
+.NB-welcome-header .NB-welcome-proof {
+    position: relative;
+    z-index: 1;
+    list-style: none;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 48px 56px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 28px;
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 13px;
+    color: rgba(45, 38, 26, 0.6);
+}
+
+.NB-welcome-header .NB-welcome-proof li {
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.NB-welcome-header .NB-welcome-proof a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.NB-welcome-header .NB-welcome-proof a:hover {
+    color: #2d261a;
+}
+
+.NB-welcome-header .NB-welcome-proof strong {
+    font-weight: 600;
+    color: rgba(45, 38, 26, 0.85);
+    font-variant-numeric: tabular-nums;
 }
 
 /* ==================== */
@@ -1066,28 +1196,6 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     flex: 0 0 320px;
 }
 
-/* A plain kicker over a short rule in the sun's gold, in place of a boxed label. */
-.NB-platform-badge {
-    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 2.4px;
-    color: #9a6a12;
-    margin: 0 0 18px;
-    display: block;
-}
-
-.NB-platform-badge::after {
-    content: "";
-    display: block;
-    width: 36px;
-    height: 2px;
-    margin-top: 12px;
-    border-radius: 1px;
-    background: #D9A621;
-}
-
 .NB-platform-title {
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
     font-size: 32px;
@@ -1150,6 +1258,10 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     }
     .NB-welcome-header .NB-welcome-header-tagline {
         max-width: none;
+    }
+    .NB-welcome-header .NB-welcome-proof {
+        padding: 0 24px 40px;
+        gap: 8px 20px;
     }
     .NB-welcome-header-branding {
         display: flex;
@@ -3136,6 +3248,43 @@ a.NB-fgi img {
     color: rgba(251, 232, 190, 0.86);
 }
 
+.NB-dark .NB-welcome-header .NB-welcome-header-subline {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-header-quote {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-header-quote:hover .NB-welcome-header-quote-text {
+    color: white;
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-header-quote-source {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-header-quote-source strong {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-proof {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+/* welcome.css: dark mode colors every link blue, and the strip's links read as plain text until hovered. */
+.NB-dark .NB-welcome-header .NB-welcome-proof a {
+    color: inherit;
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-proof a:hover {
+    color: white;
+}
+
+.NB-dark .NB-welcome-header .NB-welcome-proof strong {
+    color: rgba(255, 255, 255, 0.92);
+}
+
 .NB-dark .NB-welcome-header-formcard {
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.2);
@@ -3246,10 +3395,6 @@ a.NB-fgi img {
 .NB-dark .NB-platforms-subheading {
     color: #FBDB9B;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-}
-
-.NB-dark .NB-platform-badge {
-    color: #E3B341;
 }
 
 .NB-dark .NB-platform-title {

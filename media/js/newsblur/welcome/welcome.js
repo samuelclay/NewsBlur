@@ -14,8 +14,36 @@ NEWSBLUR.Welcome = Backbone.View.extend({
     initialize: function () {
         this.init_webgl_background();
         this.init_testimonials();
+        this.init_header_quotes();
         this.watch_theme_changes();
         NEWSBLUR.reader.$s.$layout.hide();
+    },
+
+    // =================
+    // = Header Quotes =
+    // =================
+
+    init_header_quotes: function () {
+        // welcome.js: show the hero's quotes one at a time. A reader who asked for
+        // reduced motion keeps the first quote, and hovering holds the current one.
+        var $quotes = this.$('.NB-welcome-header-quote');
+        if ($quotes.length < 2) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        var current = 0;
+        var paused = false;
+        this.$('.NB-welcome-header-quotes').on('mouseenter focusin', function () {
+            paused = true;
+        }).on('mouseleave focusout', function () {
+            paused = false;
+        });
+
+        this.header_quotes_interval = setInterval(function () {
+            if (paused || document.hidden) return;
+            $quotes.eq(current).removeClass('NB-active');
+            current = (current + 1) % $quotes.length;
+            $quotes.eq(current).addClass('NB-active');
+        }, 7000);
     },
 
     // ================
