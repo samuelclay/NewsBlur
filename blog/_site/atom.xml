@@ -1,6 +1,83 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-13T20:03:25-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-15T10:18:02-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
 A new sound of an old instrument.
-</subtitle><entry><title type="html">Remove repeated text from your feeds without hiding the stories</title><link href="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/" rel="alternate" type="text/html" title="Remove repeated text from your feeds without hiding the stories" /><published>2026-12-13T12:00:00-05:00</published><updated>2026-12-13T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/"><![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
+</subtitle><entry><title type="html">Customize your keyboard shortcuts, or bring them from Google Reader</title><link href="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/" rel="alternate" type="text/html" title="Customize your keyboard shortcuts, or bring them from Google Reader" /><published>2026-12-15T03:00:00-05:00</published><updated>2026-12-15T03:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/"><![CDATA[<p>NewsBlur has always been built for the keyboard. Press <code class="language-plaintext highlighter-rouge">?</code> and you get the list of every shortcut. But it was only ever a list. If <code class="language-plaintext highlighter-rouge">s</code> wasn’t where your fingers expected saving to be, or the thing you do fifty times a day had no key at all, there was nothing you could do about it. And plenty of you still have Google Reader’s keys in your hands, all these years later.</p>
+
+<p>Now every shortcut on the web can be changed. Click a key to replace it, give an action a second or third key, or pick a whole set of keys from the reader you came from.</p>
+
+<p><img src="/assets/keyboard-shortcuts-dialog.png" alt="The Keyboard shortcuts dialog on the NewsBlur preset. Shortcuts are listed in two columns under Reading &amp; Moving and Story Actions, each with its keys on the right, and several new actions have an Assign key button" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="changing-a-key">Changing a key</h3>
+
+<p>Click any key and press the one you want instead. Click the <code class="language-plaintext highlighter-rouge">+</code> beside an action to give it another key, and the <code class="language-plaintext highlighter-rouge">×</code> on a key to take it away. Modifiers work, so <code class="language-plaintext highlighter-rouge">Shift</code>, <code class="language-plaintext highlighter-rouge">Ctrl</code>, <code class="language-plaintext highlighter-rouge">Option</code> and <code class="language-plaintext highlighter-rouge">Cmd</code> combinations are all fair game.</p>
+
+<p>If the key you press already does something, NewsBlur tells you what, and you choose whether to move it or try another.</p>
+
+<p><img src="/assets/keyboard-shortcuts-conflict.png" alt="Adding a key to Save / unsave story. The f key was pressed, and a notice under the row reads f is already assigned to Full screen, with buttons to Reassign to Save / unsave story or Try another key" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Every change is saved to your account as you make it, so your keys follow you to any browser you sign in on. Each change can be undone right after you make it, each action can go back to its preset, and a <strong>Customized</strong> tab shows only the ones you’ve changed.</p>
+
+<h3 id="two-keys-in-a-row">Two keys in a row</h3>
+
+<p>A shortcut can also be two keys pressed one after the other, like <code class="language-plaintext highlighter-rouge">g</code> then <code class="language-plaintext highlighter-rouge">s</code>. Switch the recorder to <strong>2-key sequence</strong> and press them in order.</p>
+
+<p><img src="/assets/keyboard-shortcuts-sequence.png" alt="Recording a 2-key sequence for Save / unsave story. The z key has been pressed and the recorder reads Now press 2nd key" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>When you press the first key of a sequence while reading, a small panel shows every key that can come next, so there’s nothing to memorize.</p>
+
+<p><img src="/assets/keyboard-shortcuts-chord-hud.png" alt="The panel that appears after pressing g on the Google Reader preset, listing the second keys: h for Dashboard, a for Open Everything, s for Saved Stories, and eight more" style="width: 50%;margin: 24px auto;display: block;" /></p>
+
+<h3 id="presets">Presets</h3>
+
+<p>The <strong>Preset</strong> button at the top of the dialog swaps the whole set of keys at once.</p>
+
+<p><img src="/assets/keyboard-shortcuts-presets.png" alt="The Preset menu open over the dialog, listing NewsBlur, Google Reader, Feedly, Inoreader, and Vim, each with a few of its keys and a one line description" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<ul>
+  <li><strong>NewsBlur</strong> is the default, with the keys you already know.</li>
+  <li><strong>Google Reader</strong> brings back <code class="language-plaintext highlighter-rouge">g</code> then <code class="language-plaintext highlighter-rouge">a</code> for everything, <code class="language-plaintext highlighter-rouge">g</code> then <code class="language-plaintext highlighter-rouge">s</code> for saved stories, <code class="language-plaintext highlighter-rouge">g</code> then <code class="language-plaintext highlighter-rouge">h</code> for the dashboard, and <code class="language-plaintext highlighter-rouge">u</code> for the sidebar.</li>
+  <li><strong>Feedly</strong> and <strong>Inoreader</strong> follow those readers’ keys as closely as NewsBlur’s features allow.</li>
+  <li><strong>Vim</strong> has <code class="language-plaintext highlighter-rouge">gg</code> and <code class="language-plaintext highlighter-rouge">G</code> for the first and last story, <code class="language-plaintext highlighter-rouge">Ctrl+d</code> and <code class="language-plaintext highlighter-rouge">Ctrl+u</code> to scroll, <code class="language-plaintext highlighter-rouge">dd</code> to mark a story read, and <code class="language-plaintext highlighter-rouge">yy</code> to copy its link.</li>
+</ul>
+
+<p>A preset is a starting point. Change any key afterward, and if you switch presets later, NewsBlur asks whether to keep the keys you changed.</p>
+
+<h3 id="35-new-things-to-put-on-a-key">35 new things to put on a key</h3>
+
+<p>While every shortcut was being moved into one place, I went looking for things that should have had one. There are now 78 actions, and 35 of them are new. Some come with a key on the NewsBlur preset:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">1</code>, <code class="language-plaintext highlighter-rouge">2</code>, <code class="language-plaintext highlighter-rouge">3</code> and <code class="language-plaintext highlighter-rouge">4</code> switch to the Original, Feed, Text and Story views</li>
+  <li><code class="language-plaintext highlighter-rouge">[</code> and <code class="language-plaintext highlighter-rouge">]</code> go to the previous and next folder</li>
+  <li><code class="language-plaintext highlighter-rouge">w</code> opens the story in the Text view</li>
+  <li><code class="language-plaintext highlighter-rouge">d</code> cycles through the themes</li>
+  <li><code class="language-plaintext highlighter-rouge">,</code> opens Preferences</li>
+  <li><code class="language-plaintext highlighter-rouge">Shift+C</code> copies the story’s link</li>
+</ul>
+
+<p>The rest are marked <strong>New</strong> and wait for you to give them a key: jump to the first or last story, scroll within a story, copy a story’s text, print it, switch straight to a layout, or open Saved Stories, Read Stories, or Infrequent Site Stories.</p>
+
+<h3 id="arrow-keys-and-the-space-bar">Arrow keys and the space bar</h3>
+
+<p>What the arrow keys and the space bar do used to be set in Preferences. Those settings now live in the dialog’s <strong>Scrolling</strong> tab, next to everything else about the keyboard.</p>
+
+<p><img src="/assets/keyboard-shortcuts-scrolling.png" alt="The Scrolling tab of the Keyboard shortcuts dialog, with drawn cards for what the left and right arrows, the up and down arrows, and the space bar do, and a slider for scroll distance" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="where-to-find-it">Where to find it</h3>
+
+<p>Press <code class="language-plaintext highlighter-rouge">?</code> anywhere in the reader. The dialog is also under <strong>Keyboard</strong> in the manage menu (the gear in the bottom left), and on the Keyboard tab of Preferences.</p>
+
+<div style="display: flex;gap: 16px;justify-content: center;align-items: flex-start;margin: 24px auto;">
+  <img src="/assets/keyboard-shortcuts-manage-menu.png" alt="The manage menu with Keyboard listed under Features &amp; Tips" style="width: 26%;border: 1px solid rgba(0,0,0,0.1);margin: 0;" />
+  <img src="/assets/keyboard-shortcuts-preferences.png" alt="The Keyboard tab of Preferences, showing the active preset, what the arrow keys and space bar are set to, and an Open keyboard shortcuts button" style="width: 68%;border: 1px solid rgba(0,0,0,0.1);margin: 0;" />
+</div>
+
+<p>To move your keys somewhere else or keep a copy, <strong>Import / Export</strong> at the bottom of the dialog gives you the whole keymap as JSON.</p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Anyone can open the dialog and read the list. Changing keys, switching presets, and the Scrolling settings are part of <a href="https://newsblur.com/?next=premium">NewsBlur Premium</a>, along with Premium Archive and Premium Pro.</p>
+
+<p>Customizable shortcuts are live on the web now. If a preset is missing a key you remember from another reader, or there’s something you do all day that still can’t be put on a key, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[NewsBlur has always been built for the keyboard. Press ? and you get the list of every shortcut. But it was only ever a list. If s wasn’t where your fingers expected saving to be, or the thing you do fifty times a day had no key at all, there was nothing you could do about it. And plenty of you still have Google Reader’s keys in your hands, all these years later.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/keyboard-shortcuts-dialog.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/keyboard-shortcuts-dialog.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Remove repeated text from your feeds without hiding the stories</title><link href="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/" rel="alternate" type="text/html" title="Remove repeated text from your feeds without hiding the stories" /><published>2026-12-13T12:00:00-05:00</published><updated>2026-12-13T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/"><![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
 
 <p>Select “Discuss this article in our forums” right in the story and choose <strong>Hide this text</strong>. The trainer opens with those words filled in. You can edit the pattern and see what it removes before you save.</p>
 
@@ -448,75 +525,4 @@ A new sound of an old instrument.
 
 <h3 id="availability">Availability</h3>
 
-<p>It’s been live since November 10. It all happens on NewsBlur’s servers, so it works on the web and in every app without an update. If a subreddit isn’t coming through the way you’d expect, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[Reddit RSS feeds work again on NewsBlur after Reddit's network security blocks. Follow any subreddit, user, multireddit, comment thread, or search feed.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/newsblur_logo_512.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/newsblur_logo_512.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">A rewritten mobile web version of NewsBlur, and feeds that load instantly</title><link href="https://blog.newsblur.com/2026/11/20/mobile-web-version-of-newsblur/" rel="alternate" type="text/html" title="A rewritten mobile web version of NewsBlur, and feeds that load instantly" /><published>2026-11-20T03:00:00-05:00</published><updated>2026-11-20T03:00:00-05:00</updated><id>https://blog.newsblur.com/2026/11/20/mobile-web-version-of-newsblur</id><content type="html" xml:base="https://blog.newsblur.com/2026/11/20/mobile-web-version-of-newsblur/"><![CDATA[<p>NewsBlur has a mobile web version again. On a phone, newsblur.com used to give you the desktop reader squeezed onto a tiny screen. Now it works like the iOS and Android apps, with screens that slide over each other, swiping between stories, and going back the way you’d expect. The web reader also draws your feed list the moment the page loads, instead of waiting on the server.</p>
-
-<h3 id="the-mobile-web-version-of-newsblur">The mobile web version of NewsBlur</h3>
-
-<p>This isn’t the first time. Back in June 2011, I built a mobile web version of NewsBlur at newsblur.com/m/, using an early beta of jQuery Mobile. It was a separate site with its own code, and it was a pain to keep up. I last worked on it in early 2012.</p>
-
-<p>This one is a rewrite, and it isn’t a separate site. It’s the same reader you use on the desktop, laid out for a phone, and it does what phone browsers can now do natively, without a framework in the way. Screens slide over each other with plain CSS, every screen is a real entry in your browser’s history, and Safari’s own back swipe works the way it does on every other site. It’s much better.</p>
-
-<p>On anything 768 pixels wide or narrower, and on a phone held sideways, the web reader switches into its mobile version. Nothing to install, it’s just the website.</p>
-
-<figure class="mobile-release-phone mobile-release-phone--iphone-17">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/web-phone-layout.webp" aria-label="NewsBlur&#39;s website in Safari on an iPhone: tapping the Cooking folder slides in its stories, tapping a story opens it, swiping moves to the next two stories, and the back button returns to the stories and then the feed list">
-        <source src="/assets/web-phone-layout.mp4" type="video/mp4" />
-        <img src="/assets/web-phone-layout.webp" alt="NewsBlur&#39;s website in Safari on an iPhone: tapping the Cooking folder slides in its stories, tapping a story opens it, swiping moves to the next two stories, and the back button returns to the stories and then the feed list" />
-      </video>
-      
-    </div>
-  </div>
-</figure>
-
-<p>Your feed list is the home screen. Tap a folder or site and its stories slide in over it, tap a story and it slides in over those. To go back, tap the back button, swipe in from the left edge, or use your browser’s own back gesture. They all walk the same path.</p>
-
-<ul>
-  <li><strong>Stories.</strong> Swipe left and right to move between them. The top bar switches between Feed, Text, and Story views, and the toolbar has previous, next, save, share (with your phone’s share sheet), mark as read or unread, and <strong>Next unread</strong>, which carries on into the next site with unread stories without leaving the story screen.</li>
-  <li><strong>Layouts.</strong> Each site keeps the layout you chose on the desktop. Split and Full open each story on its own screen, List expands stories in place, and Grid and Magazine show big image cards. The layout button switches between them, and your choice carries back to the desktop.</li>
-  <li><strong>Menus.</strong> Long press a site, folder, or story for its menu, which slides up from the bottom. Share, Save, and Related Stories open the same way. Pull down on a list to refresh it.</li>
-  <li><strong>Dialogs.</strong> The trainer, preferences, Add + Discover, and every other dialog open as a full screen sheet with a close button.</li>
-  <li><strong>Listening.</strong> Listen and podcasts play in a small bar that floats above every screen. Tap it for the full player.</li>
-  <li><strong>Everything else.</strong> Light and dark themes both work, and in Arabic and Hebrew the screens slide in from the other side. Safari’s toolbar shrinks out of the way as you scroll.</li>
-</ul>
-
-<figure class="mobile-release-phone mobile-release-phone--iphone-17">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/web-phone-folder-sheet.webp" alt="Long pressing a folder on the phone website opens its menu as a sheet from the bottom of the screen, with Mark folder as read, Add a site to this folder, Folder settings, and more" loading="lazy" />
-      
-    </div>
-  </div>
-</figure>
-
-<p>The desktop reader is exactly as it was. Narrow a browser window past 768 pixels and it switches to the mobile version on the spot, with the same feed still open, and widening it switches back.</p>
-
-<h3 id="your-feeds-show-up-right-away">Your feeds show up right away</h3>
-
-<p>The web reader used to wait for the server to send your whole feed list before it drew anything. With a few hundred sites that can take several seconds, and the iOS and Android apps never made you wait like that. Now the web keeps a copy of your feed list in your browser and draws it the moment the page loads. You can open a feed while the server’s answer is still on its way. When it arrives, NewsBlur merges it in, and only redraws if something changed since last time, like a site you added on your phone.</p>
-
-<p>Here’s a reload of my own account, with 710 sites. Before, the feed list showed up after about six and a half seconds. Now it’s there in about seven tenths of a second.</p>
-
-<figure class="mobile-release-phone mobile-release-phone--stage">
-  <div class="mobile-release-phone__device" style="aspect-ratio: 1600 / 760">
-    <div class="mobile-release-phone__screen">
-      
-      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/web-feed-list-load.webp" aria-label="Two browser windows reloading NewsBlur. The old reader shows an empty feed list for six and a half seconds, while the new one draws all 710 sites in under a second and loads the dashboard rivers">
-        <source src="/assets/web-feed-list-load.mp4" type="video/mp4" />
-        <img src="/assets/web-feed-list-load.webp" alt="Two browser windows reloading NewsBlur. The old reader shows an empty feed list for six and a half seconds, while the new one draws all 710 sites in under a second and loads the dashboard rivers" />
-      </video>
-      
-    </div>
-  </div>
-</figure>
-
-<p>The copy lives only in your browser and only for your account. It starts with the unread counts you last saw, and fresh counts load right behind it as they always have. Signing out clears it.</p>
-
-<h3 id="availability">Availability</h3>
-
-<p>The mobile web version and the faster feed list are live on the web now.</p>
-
-<p>If the mobile web version does something your phone’s apps wouldn’t, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[NewsBlur on mobile web now gives phones sliding screens, story swiping, and native back gestures, while local caching draws your feed list on page load.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/web-phone-layout.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/web-phone-layout.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
+<p>It’s been live since November 10. It all happens on NewsBlur’s servers, so it works on the web and in every app without an update. If a subreddit isn’t coming through the way you’d expect, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[Reddit RSS feeds work again on NewsBlur after Reddit's network security blocks. Follow any subreddit, user, multireddit, comment thread, or search feed.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/newsblur_logo_512.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/newsblur_logo_512.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
