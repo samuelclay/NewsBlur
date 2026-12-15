@@ -33,7 +33,7 @@ from apps.listen.text import (
 from apps.listen.usage import SAMPLE_SECONDS
 from apps.rss_feeds.models import Feed
 from utils import log as logging
-from utils.languages import account_language
+from utils.languages import account_language, match_language
 from utils.story_functions import html_to_text
 
 MANIFEST_SECONDS = 6 * 60 * 60
@@ -358,5 +358,41 @@ def preview_request(user, story, preferences, voice_id, language=None):
         "cache_key": key,
         "s3_key": storage.object_key(key),
         "seconds": estimate_seconds(text, language),
+        "model": model_id(),
+    }
+
+
+def notice_audio_request(user, text, preferences, manifest=None, language=None, voice_id=None):
+    """Voice, delivery settings and cache key for a free spoken limit notice in the reader's voice
+    (apps/listen/manifest.py). Reuses the active manifest's voice when a story hits the cap mid-play."""
+    active_language = match_language(translation.get_language() or "")
+    message_language = (
+        active_language if active_language in voices.ELEVENLABS_LANGUAGES else account_language(user.profile)
+    )
+    if manifest:
+        resolved_voice_id = manifest["voice_id"]
+        fallback_voice_id = manifest["fallback_voice_id"]
+        voice_settings = manifest["voice_settings"]
+    else:
+        voice_language = language if language in voices.ELEVENLABS_LANGUAGES else message_language
+        if voice_id:
+            chosen_voice_id = voices.usable_voice_id(voice_id, voice_language)
+        else:
+            chosen_voice_id = voices.selected_voices(preferences)[voice_language]
+        voice, _, _ = resolve_voice(chosen_voice_id, voice_language)
+        resolved_voice_id = voice["voice_id"]
+        fallback_voice_id = voices.fallback_voice_id(voice)
+        voice_settings = voices.voice_settings_from(preferences)
+
+    language_code = _elevenlabs_language_code(message_language)
+    key = storage.cache_key(model_id(), resolved_voice_id, voice_settings, language_code, text)
+    return {
+        "text": text,
+        "voice_id": resolved_voice_id,
+        "fallback_voice_id": fallback_voice_id,
+        "voice_settings": voice_settings,
+        "language_code": language_code,
+        "cache_key": key,
+        "s3_key": storage.object_key(key),
         "model": model_id(),
     }

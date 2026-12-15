@@ -149,7 +149,7 @@ final class ListenAPI {
             completion(.failure(.invalidResponse))
             return
         }
-        if let failure = Self.failure(from: json) {
+        if let failure = failure(from: json) {
             completion(.failure(failure))
             return
         }
@@ -165,7 +165,7 @@ final class ListenAPI {
         let nsError = error as NSError
         if let data = nsError.userInfo["com.alamofire.serialization.response.error.data"] as? Data,
            let json = ListenJSON.dictionary(try? JSONSerialization.jsonObject(with: data)),
-           let failure = Self.failure(from: json) {
+           let failure = failure(from: json) {
             completion(.failure(failure))
             return
         }
@@ -173,11 +173,12 @@ final class ListenAPI {
         completion(.failure(.network(error)))
     }
 
-    private static func failure(from json: [String: Any]) -> ListenAPIError? {
+    private func failure(from json: [String: Any]) -> ListenAPIError? {
         guard let code = ListenJSON.int(json["code"]), code < 0 else { return nil }
         let message = ListenJSON.string(json["message"]).flatMap { $0.isEmpty ? nil : $0 }
             ?? NBLocalization.text("Listening isn't available right now.")
+        let audioURL = ListenJSON.string(json["audio_url"]).flatMap { resolve($0) }
         return ListenAPIError(reason: ListenJSON.string(json["reason"]), message: message,
-                              usage: ListenUsage(json: json["usage"]))
+                              usage: ListenUsage(json: json["usage"]), audioURL: audioURL)
     }
 }

@@ -496,6 +496,14 @@ struct ListenAPIError: Error, Equatable {
     let reason: String?
     let message: String
     let usage: ListenUsage?
+    let audioURL: URL?
+
+    init(reason: String?, message: String, usage: ListenUsage?, audioURL: URL? = nil) {
+        self.reason = reason
+        self.message = message
+        self.usage = usage
+        self.audioURL = audioURL
+    }
 
     static let upgradeReasons: Set<String> = ["cap_reached", "sample_limit", "preview_ended", "preview_limit"]
 

@@ -17,6 +17,7 @@ from apps.listen.manifest import (
     first_request,
     load_manifest,
     manifest_allowed,
+    notice_audio_request,
     preview_request,
     public_manifest,
     sample_voice,
@@ -58,11 +59,58 @@ def _unavailable():
     return {"code": -1, "reason": "unavailable", "message": gettext("Listening isn't available right now.")}
 
 
-def _failure(reason, message, tracker=None):
+def _failure(reason, message, tracker=None, audio_url=None):
     response = {"code": -1, "reason": reason, "message": message}
     if tracker:
         response["usage"] = tracker.snapshot()
+    if audio_url:
+        response["audio_url"] = audio_url
     return response
+
+
+def _preferences_with_voice_choices(request):
+    # views.py: the player sends its next voice for each language, since only the manifest
+    # knows the story's detected language. These session choices never change saved preferences.
+    preferences = dict(_preferences(request.user))
+    try:
+        choices = json.loads(request.POST.get("voice_choices") or "{}")
+    except (TypeError, ValueError):
+        choices = {}
+    if isinstance(choices, dict) and choices:
+        selected = voices.selected_voices(preferences)
+        selected.update(
+            {key: value for key, value in choices.items() if key in LANGUAGES and isinstance(value, str)}
+        )
+        preferences["listen_voices"] = json.dumps(selected)
+    return preferences
+
+
+def _cap_notice_audio_url(user, message, preferences, manifest=None, language=None, voice_id=None):
+    """Build or reuse an S3-cached ElevenLabs stream URL for a cap notice without charging user quota."""
+    notice = notice_audio_request(
+        user, message, preferences, manifest=manifest, language=language, voice_id=voice_id
+    )
+    already_charged = was_charged(user.pk, notice["cache_key"])
+    url, cached, _ = stream_job(
+        user_id=user.pk,
+        text=notice["text"],
+        previous_text="",
+        next_text="",
+        voice_id=notice["voice_id"],
+        fallback_voice_id=notice["fallback_voice_id"],
+        voice_settings=notice["voice_settings"],
+        language_code=notice["language_code"],
+        key=notice["cache_key"],
+        s3_key=notice["s3_key"],
+    )
+    if not cached and not already_charged:
+        _record_cost(
+            user.pk,
+            notice["model"],
+            len(notice["text"]),
+            {"cap_notice": True, "voice_id": notice["voice_id"]},
+        )
+    return url
 
 
 def _record_cost(user_id, model, characters, feature_metadata):
@@ -179,25 +227,21 @@ def listen_manifest(request):
     if not story:
         return _failure("not_found", gettext("Story not found"))
 
+    preferences = _preferences_with_voice_choices(request)
     allowed, reason, message = tracker.check_story(story_hash)
     if not allowed:
         logging.user(request, f"~FRListen denied ({reason}): ~SB{story_hash}")
         tracker.record_denied(reason, story_hash=story_hash)
-        return _failure(reason, message, tracker)
-
-    # views.py: the web player sends its next voice for each language, since only the manifest
-    # knows the story's detected language. These session choices never change saved preferences.
-    preferences = dict(_preferences(request.user))
-    try:
-        choices = json.loads(request.POST.get("voice_choices") or "{}")
-    except (TypeError, ValueError):
-        choices = {}
-    if isinstance(choices, dict) and choices:
-        selected = voices.selected_voices(preferences)
-        selected.update(
-            {key: value for key, value in choices.items() if key in LANGUAGES and isinstance(value, str)}
-        )
-        preferences["listen_voices"] = json.dumps(selected)
+        audio_url = None
+        if reason == "cap_reached":
+            audio_url = _cap_notice_audio_url(
+                request.user,
+                message,
+                preferences,
+                language=request.POST.get("language"),
+                voice_id=request.POST.get("voice_id"),
+            )
+        return _failure(reason, message, tracker, audio_url=audio_url)
 
     manifest = build_manifest(
         request.user,
@@ -278,7 +322,10 @@ def _serve_segment(user, manifest, index, tracker):
             manifest_id=manifest["manifest_id"],
             segment_index=index,
         )
-        return _failure(reason, message, tracker)
+        audio_url = None
+        if reason == "cap_reached":
+            audio_url = _cap_notice_audio_url(user, message, _preferences(user), manifest=manifest)
+        return _failure(reason, message, tracker, audio_url=audio_url)
 
     url, cached, duration = stream_job(
         user_id=user.pk,

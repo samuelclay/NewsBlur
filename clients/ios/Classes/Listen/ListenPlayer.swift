@@ -31,6 +31,14 @@ struct ListenPlaybackError: Equatable {
     let message: String
     let upgrade: Upgrade
     let retryable: Bool
+    let audioURL: URL?
+
+    init(message: String, upgrade: Upgrade, retryable: Bool, audioURL: URL? = nil) {
+        self.message = message
+        self.upgrade = upgrade
+        self.retryable = retryable
+        self.audioURL = audioURL
+    }
 }
 
 /// ListenPlayer.swift reads a story aloud: it asks apps/listen for the story's manifest, downloads one segment at a
@@ -1211,7 +1219,6 @@ final class ListenPlayer: NSObject, ObservableObject {
         let announceLimit = wantsToPlay && error.reason == "cap_reached"
         wantsToPlay = false
         player.pause()
-        yieldAudioSessionWhileMixing()
         let upgrade: ListenPlaybackError.Upgrade
         if error.reason == "cap_reached" {
             switch (error.usage ?? usage)?.tier {
@@ -1224,12 +1231,16 @@ final class ListenPlayer: NSObject, ObservableObject {
         }
         playbackError = ListenPlaybackError(message: error.message, upgrade: upgrade,
                                             retryable: !error.isUpgradeReason && error.reason != "no_text"
-                                                && error.reason != "not_found")
+                                                && error.reason != "not_found",
+                                            audioURL: error.audioURL)
         setStatus(.failed)
         updateNowPlaying()
         if announceLimit {
             limitNotice(playbackError)
+        } else {
+            limitNotice(nil)
         }
+        yieldAudioSessionWhileMixing()
         endBackgroundTask()
     }
 
@@ -1356,11 +1367,11 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     /// While Listen mixes, music should only be lowered while the voice speaks, so a paused, finished or failed
     /// story lets go of the audio session and the music comes back up. A voice sample playing in Listen Settings
-    /// keeps it (ListenVoiceSettingsModel.swift).
+    /// (ListenVoiceSettingsModel.swift) or a spoken limit notice (ListenPresenter.swift) keeps it.
     private func yieldAudioSessionWhileMixing() {
         holdsNarrationSession = false
         guard ListenAudioMix.playsOverOtherAudio, !ListenMediaPlayer.shared.isActive,
-              !ListenVoicePreviewPlayer.isPlayingSample else { return }
+              !ListenVoicePreviewPlayer.isPlayingSample, !ListenLimitNotice.isPlayingAudio else { return }
         do {
             try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         } catch {
