@@ -84,6 +84,7 @@ from utils.fields import AutoOneToOneField
 from utils.reddit_fetcher import reddit_fetch_floor_minutes
 from utils.story_functions import (
     create_imageproxy_signed_url,
+    flatten_tumblr_reblogs,
     htmldiff,
     prep_for_search,
     strip_comments,
@@ -3201,6 +3202,11 @@ class Feed(models.Model):
         story["story_title"] = story_title
         if blank_story_title:
             story["story_title_blank"] = True
+        if "tumblr_blog" in story_content and not show_changes:
+            # apps/rss_feeds/models.py: Tumblr reblog chains go to clients as a flat thread.
+            # Only this copy changes, the stored story keeps Tumblr's markup. The story
+            # changes view is left alone because its <ins> and <del> tags mark up that markup.
+            story_content = flatten_tumblr_reblogs(story_content, story_db.story_permalink)
         story["story_content"] = story_content
         story["story_permalink"] = story_db.story_permalink
         story["image_urls"] = story_db.image_urls

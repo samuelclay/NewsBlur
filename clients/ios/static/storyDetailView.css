@@ -882,6 +882,20 @@ a:active {
     background-color: #F4F6F2;
 }
 
+/* storyDetailView.css: Tumblr reblog chains arrive as a flat thread from flatten_tumblr_reblogs
+   in utils/story_functions.py: one .NB-story .NB-tumblr-reblog per post under its author's name,
+   with a rule between posts. The gray is translucent so one rule serves every theme. */
+.NB-story .NB-tumblr-reblog-author {
+    font-weight: bold;
+    margin: 0 0 0.4em;
+}
+.NB-story hr.NB-tumblr-reblog-divider {
+    border: 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.45);
+    height: 0;
+    margin: 1.2em 0;
+}
+
 div + p {
     margin: 20px 0px 20px 0;
 }
