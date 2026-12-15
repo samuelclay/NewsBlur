@@ -749,7 +749,11 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     preview = preview ?: @"";
     BOOL isShapedImage = [ReaderAppearance storyImageHeightForStyle:preview] > 0;
     BOOL isInsetImage = isPreviewShown && [ReaderAppearance storyImageIsInsetForStyle:preview];
-    CGFloat previewHorizMargin = isInsetImage ? 14 : 0;
+    BOOL drawsOwnColorBar = layoutActive && [StoryRowLayout drawsOwnColorBar];
+    // FeedDetailTableCell.m keeps tall left-side previews clear of the leading site color bar (ReaderAppearance.swift).
+    CGFloat previewHorizMargin = isPreviewShown
+        ? [ReaderAppearance storyImageHorizontalMarginForStyle:preview drawsOwnColorBar:drawsOwnColorBar]
+        : 0;
     CGFloat previewVertMargin = isSmall ? 46 : 0;
     CGFloat imageWidth = [ReaderAppearance storyImageWidthForStyle:preview];
     CGFloat imageHeight = r.size.height - previewVertMargin;
@@ -1069,7 +1073,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat feedBarOffset = isHighlighted ? 2 : 0;
     NSString *barStyle = [ReaderAppearance choiceForKey:@"st_bar"];
     // Dateline's rail and Block's block are this bar, redrawn (StoryRowLayout.swift).
-    if (layoutActive && [StoryRowLayout drawsOwnColorBar]) barStyle = @"none";
+    if (drawsOwnColorBar) barStyle = @"none";
     CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1.0);
     if ([barStyle isEqualToString:@"bar"]) {
         // FeedDetailTableCell.m draws the feed color bars on the leading edge.

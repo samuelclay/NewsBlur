@@ -115,7 +115,8 @@ import UIKit
     class func contentWidth(boundsWidth: CGFloat, imageStyle: String, hasImage: Bool) -> CGFloat {
         let left = ["small_left", "large_left"].contains(imageStyle)
         let imageWidth = ReaderAppearance.storyImageWidth(style: imageStyle)
-        let margin: CGFloat = imageStyle != "none" && ReaderAppearance.storyImageIsInset(style: imageStyle) ? 14 : 0
+        let margin = ReaderAppearance.storyImageHorizontalMargin(style: imageStyle,
+                                                                 drawsOwnColorBar: StoryRowLayout.drawsOwnColorBar)
         var width = boundsWidth - 24 - 18 - margin + ReaderAppearance.storyDotShift
         if left || (imageStyle != "none" && hasImage) { width -= imageWidth }
         return width

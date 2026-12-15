@@ -675,12 +675,28 @@ class ReaderAppearance: NSObject {
         ["small", "small_left", "small_right"].contains(style) || !isValue("st_image", "tall")
     }
 
+    /// Leading/trailing margin beside a story image (FeedDetailTableCell.m, StoryTextLayoutCache.swift).
+    /// Inset images (small, square, wide) sit 14pt in; tall left-side images still leave room for the
+    /// active site color bar (`inset`, `bar`, or `hair`) so the bar never draws on top of the preview.
+    @objc(storyImageHorizontalMarginForStyle:drawsOwnColorBar:)
+    static func storyImageHorizontalMargin(style: String, drawsOwnColorBar: Bool) -> CGFloat {
+        guard !style.isEmpty, style != "none" else { return 0 }
+        if storyImageIsInset(style: style) { return 14 }
+        guard ["small_left", "large_left"].contains(style) else { return 0 }
+        if drawsOwnColorBar { return 0 }
+        switch value("st_bar") {
+        case "none": return 0
+        case "bar", "hair": return 6
+        default: return 10
+        }
+    }
+
     /// How far the text moves toward the row's edge when the unread mark is hidden.
     @objc static var storyDotShift: CGFloat { isOn("st_dot") ? 0 : 14 }
 
     /// Every choice that changes a story row's measurements, for cache keys.
     @objc static var storyLayoutSignature: String {
-        ["st_row", "st_title", "st_size", "st_place", "st_site", "st_author", "st_time", "st_dot", "st_psize", "st_pweight", "st_image", "st_read",
+        ["st_row", "st_title", "st_size", "st_place", "st_site", "st_author", "st_time", "st_dot", "st_psize", "st_pweight", "st_image", "st_bar", "st_read",
          titleFontSizeKey, titleSpacingKey].map { value($0) }.joined(separator: ",")
     }
 

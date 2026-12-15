@@ -1782,12 +1782,21 @@ struct RealtimeNewStoryBuffer {
                               into feedDetail: FeedDetailViewController) {
         guard !stories.isEmpty else { return }
         var openStoryHash: String?
+        var insertedStories: [[String: Any]] = []
         feedDetail.presentNewStories(atBottom: list.oldestFirst, insert: { [weak self] in
             // RealtimeUpdates.swift: a newest-first list scrolls to its top first, and may have changed meanwhile.
             guard let self, let appDelegate = self.appDelegate, let collection = appDelegate.storiesCollection,
                   self.openStoryList()?.key == list.key else { return nil }
             openStoryHash = appDelegate.storyPagesViewController?.currentPage?.activeStoryId
+            var seenHashes = Set((collection.activeFeedStories as? [[String: Any]] ?? []).compactMap {
+                $0["story_hash"] as? String
+            })
+            let newlyInserted = stories.filter { story in
+                guard let hash = story["story_hash"] as? String else { return false }
+                return seenHashes.insert(hash).inserted
+            }
             guard collection.insertRealtimeStories(stories) > 0 else { return nil }
+            insertedStories = newlyInserted
             if !profiles.isEmpty { collection.addFeedUserProfiles(profiles) }
             let locations = stories.compactMap { story -> (String, Int)? in
                 guard let hash = story["story_hash"] as? String else { return nil }
@@ -1801,9 +1810,13 @@ struct RealtimeNewStoryBuffer {
             feedDetail.reloadImmediately()
             if let openStoryHash {
                 let location = collection.location(ofStoryId: openStoryHash)
-                if location >= 0 { appDelegate.storyPagesViewController.preserveCurrentPage(atLocation: location) }
+                if location >= 0 { appDelegate.storyPagesViewController?.preserveCurrentPage(atLocation: location) }
             }
-            appDelegate.storyPagesViewController.setNextPreviousButtons()
+            appDelegate.storyPagesViewController?.setNextPreviousButtons()
+            // RealtimeUpdates.swift caches thumbnails only after the reader taps to insert the stories.
+            if !insertedStories.isEmpty {
+                feedDetail.cacheImages(forStories: insertedStories)
+            }
         })
     }
 

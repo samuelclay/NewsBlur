@@ -127,6 +127,7 @@
 //- (void)prepareLoadingCell:(UICollectionViewCell *)cell indexPath:(NSIndexPath *)indexPath;
 
 - (void)renderStories:(NSArray *)newStories;
+- (void)cacheImagesForStories:(NSArray *)stories;
 - (void)scrollViewDidScroll:(UIScrollView *)scroll;
 - (void)scrollViewWillBeginDragging:(UIScrollView *)scroll;
 - (void)scrollViewDidEndDragging:(UIScrollView *)scroll willDecelerate:(BOOL)decelerate;

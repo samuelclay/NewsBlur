@@ -837,7 +837,13 @@ class ReaderAppearancePresenter: NSObject {
         host.rootView = AnyView(ReaderAppearanceView(model: model) { [weak host] in
             host?.dismiss(animated: true)
         })
+        #if targetEnvironment(macCatalyst)
+        // ReaderAppearanceView.swift: keep Mac Style popovers shorter so the feed list, story titles,
+        // and open story stay visible underneath while adjusting styles.
+        host.preferredContentSize = CGSize(width: 440, height: 460)
+        #else
         host.preferredContentSize = CGSize(width: 440, height: 640)
+        #endif
 
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
         if !isPhone, let sourceItem {

@@ -919,8 +919,7 @@ private final class PaginationAppDelegate: NewsBlurAppDelegate {
     @objc(warmStoryPreviewCacheAroundLocation:)
     func suppressBackgroundWarmup(_ location: Int) {}
 
-    @objc(cacheImagesForStories:)
-    func suppressNetworkDownloads(_ stories: Any?) {}
+    override func cacheImages(forStories stories: [Any]!) {}
 
     @objc(updateBottomNextFeedControlForScroll:)
     func suppressNavigationControls(_ scroll: UIScrollView) {}

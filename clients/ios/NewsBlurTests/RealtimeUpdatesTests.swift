@@ -1388,6 +1388,51 @@ import XCTest
                        "Oldest-first catch-up must keep omitted hash tied at maxTimestamp and prune strictly older hash")
     }
 
+    // RealtimeUpdatesTests.swift: realtime stories keep their image_urls from /reader/river_stories?h=, so
+    // thumbnails must wait until the reader taps "N new stories" (saving bandwidth if they leave) and then be
+    // handed to cacheImagesForStories: so every story list style displays them.
+    func test_tappingNewStoriesPillCachesThumbnailsOnlyOnInsert() async {
+        let harness = CatchUpTestHarness(feedIds: ["1"], isRiver: false,
+                                         listedStories: [story("1:old", 100, feedId: 1)])
+        harness.app.stubStoryPages = CatchUpTestHarness.StubStoryPagesViewController()
+        defer { harness.tearDown() }
+
+        await harness.connectSocket()
+        let arrivingTs = Int(harness.now.timeIntervalSince1970)
+        var arriving = story("1:newWithImg", arrivingTs, feedId: 1)
+        arriving["image_urls"] = ["https://example.com/photo.jpg"]
+        harness.socket.receive(frame: #"42["feed:story:new","1:story","1:newWithImg,\#(arrivingTs)"]"#)
+        await harness.waitUntil { !harness.app.requests.isEmpty }
+        harness.popRequest()?.succeed(["stories": [arriving]])
+
+        XCTAssertEqual(hashes(harness.updates.bufferedNewStories), ["1:newWithImg"])
+        XCTAssertTrue(harness.feedDetail.cachedImageStoryHashes.isEmpty,
+                      "Buffering stories for the pill must not download thumbnails before the reader taps to insert them")
+
+        harness.updates.insertBufferedStories()
+
+        XCTAssertEqual(harness.feedDetail.cachedImageStoryHashes, ["1:newWithImg"],
+                       "Tapping the new stories pill must kick off thumbnail caching for inserted realtime stories")
+    }
+
+    // Past the cap, both the newest stories that replace the list and the first page that joins below them
+    // bypass renderStories:, so both must trigger cacheImagesForStories:.
+    func test_tapPastTheCapCachesThumbnailsForNewestAndFirstPageStories() {
+        let (controller, _) = makeStreamController(stories: [story("12:old", 100)])
+        var newestStory = story("12:new0", 1_000)
+        newestStory["image_urls"] = ["https://example.com/newest.jpg"]
+        var firstPageStory = story("12:page0", 500)
+        firstPageStory["image_urls"] = ["https://example.com/page.jpg"]
+
+        controller.replaceWithNewestStories([newestStory], firstPage: nil, profiles: [])
+        XCTAssertEqual(controller.cachedImageStoryHashes, ["12:new0"],
+                       "Replacing the list with newest realtime stories must cache their thumbnails")
+
+        controller.appendFirstPageBelowNewestStories(["stories": [newestStory, firstPageStory]])
+        XCTAssertTrue(controller.cachedImageStoryHashes.contains("12:page0"),
+                      "Appending the first page below newest realtime stories must cache its thumbnails")
+    }
+
     private func story(_ hash: String, _ timestamp: Int, feedId: Int, readStatus: Int = 0,
                        feedScore: Int = 0, tagScore: Int = 0) -> [String: Any] {
         [
@@ -1426,7 +1471,20 @@ import XCTest
 
     final class StubFeedDetail: FeedDetailViewController {
         let stubView = UIView()
+        var cachedImageStoryHashes: [String] = []
         override var viewIfLoaded: UIView? { stubView }
+        override var isLegacyTable: Bool { true }
+        override func reloadTable() {}
+        override func reloadImmediately() {}
+
+        override func cacheImages(forStories stories: [Any]!) {
+            let list = stories as? [[String: Any]] ?? []
+            cachedImageStoryHashes.append(contentsOf: list.compactMap { $0["story_hash"] as? String })
+        }
+    }
+
+    final class StubStoryPagesViewController: StoryPagesViewController {
+        override func setNextPreviousButtons() {}
     }
 
     final class StubFeedsViewController: FeedsViewController {
@@ -1447,10 +1505,12 @@ import XCTest
 
     final class StubAppDelegate: NewsBlurAppDelegate {
         var stubFeedDetail: FeedDetailViewController?
+        var stubStoryPages: StoryPagesViewController?
         var requests: [RecordedRequest] = []
 
         override var url: String! { "https://newsblur.example" }
         override var feedDetailViewController: FeedDetailViewController? { stubFeedDetail }
+        override var storyPagesViewController: StoryPagesViewController? { stubStoryPages }
 
         override func get(_ urlString: String!, parameters: Any!,
                           success: ((URLSessionDataTask?, Any?) -> Void)!,
@@ -1588,11 +1648,17 @@ import XCTest
 /// RealtimeUpdatesTests.swift records the list's page requests instead of sending them.
 @MainActor private final class NewStoriesStreamTestController: FeedDetailViewController {
     var requestedURLs: [String] = []
+    var cachedImageStoryHashes: [String] = []
     override var isLegacyTable: Bool { true }
     override func reloadTable() {}
 
     override func newestStoriesRequestURL(forPage page: Int) -> String! {
         requestedURLs.append(super.newestStoriesRequestURL(forPage: page) ?? "")
         return nil
+    }
+
+    override func cacheImages(forStories stories: [Any]!) {
+        let list = stories as? [[String: Any]] ?? []
+        cachedImageStoryHashes.append(contentsOf: list.compactMap { $0["story_hash"] as? String })
     }
 }

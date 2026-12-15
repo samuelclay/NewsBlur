@@ -24,7 +24,6 @@ class ToolbarDelegate: NSObject {
 extension NSToolbarItem.Identifier {
     static let reloadFeeds = NSToolbarItem.Identifier("com.newsblur.reloadFeeds")
     static let toggleFullScreen = NSToolbarItem.Identifier("com.newsblur.toggleFullScreen")
-    static let feedsStyle = NSToolbarItem.Identifier("com.newsblur.feedsStyle")
     static let feedDetailUnread = NSToolbarItem.Identifier("com.newsblur.feedDetailUnread")
     static let feedDetailSettings = NSToolbarItem.Identifier("com.newsblur.feedDetailSettings")
     static let feedDetailStyle = NSToolbarItem.Identifier("com.newsblur.feedDetailStyle")
@@ -41,7 +40,6 @@ extension ToolbarDelegate: NSToolbarDelegate {
             .toggleFullScreen,
             .space,
             .reloadFeeds,
-            .feedsStyle,
             .space,
             .feedDetailUnread,
             .feedDetailSettings,
@@ -89,14 +87,9 @@ extension ToolbarDelegate: NSToolbarDelegate {
                                        label: NBLocalization.text("Site Settings"),
                                        action: #selector(BaseViewController.openSettingsMenu(_:)))
 
-            // ToolbarDelegate.swift: the Mac has room for the Style screen (ReaderAppearanceView.swift) on the
-            // toolbar itself, once for the feed list, once for the story titles and once for the story.
-            case .feedsStyle:
-                return makeToolbarItem(itemIdentifier,
-                                       image: UIImage(systemName: ReaderStyleButton.symbolName),
-                                       label: NBLocalization.text("Feeds Style"),
-                                       action: #selector(BaseViewController.showFeedsStyle(_:)))
-
+            // ToolbarDelegate.swift: the Mac window toolbar holds Style (ReaderAppearanceView.swift) for
+            // story titles and the open story; the feed list's Style button sits in the feeds top header
+            // (FeedsObjCViewController.m) so two identical icons never appear side by side in the toolbar.
             case .feedDetailStyle:
                 return makeToolbarItem(itemIdentifier,
                                        image: UIImage(systemName: "slider.horizontal.3"),

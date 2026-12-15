@@ -696,8 +696,14 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     [self presentStyleArea:area sender:nil];
 }
 
-// BaseViewController.m: the Mac toolbar's three Style buttons (ToolbarDelegate.swift).
+// BaseViewController.m: opens the feed list, story titles, or story Style screen (ToolbarDelegate.swift & FeedsObjCViewController.m).
 - (IBAction)showFeedsStyle:(id)sender {
+#if TARGET_OS_MACCATALYST
+    if (self.appDelegate.feedsViewController.viewIfLoaded.window) {
+        [self.appDelegate.feedsViewController showFeedListStyle:sender];
+        return;
+    }
+#endif
     [self presentStyleArea:ReaderAppearanceAreaFeeds sender:sender];
 }
 

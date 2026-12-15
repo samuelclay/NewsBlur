@@ -154,6 +154,7 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)loadOfflineFeeds:(BOOL)failed;
 - (void)showUserProfile;
 - (IBAction)showSettingsPopover:(id)sender;
+- (IBAction)showFeedListStyle:(id)sender;
 - (IBAction)showInteractionsPopover:(id)sender;
 - (void)fadeSelectedCell;
 - (void)fadeFeed:(NSString *)feedId;
