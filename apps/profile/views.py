@@ -54,6 +54,10 @@ from apps.profile.forms import (
     RedeemCodeForm,
     StripePlusPaymentForm,
 )
+from apps.profile.keyboard_shortcuts import (
+    normalize_keyboard_shortcuts,
+    normalize_preset,
+)
 from apps.profile.models import (
     GooglePlayIds,
     MGiftCode,
@@ -92,6 +96,14 @@ SPECIAL_PREFERENCES = (
     "autofollow_friends",
     "dashboard_date",
 )
+PREMIUM_KEYBOARD_PREFS = (
+    "keyboard_shortcut_preset",
+    "keyboard_shortcuts",
+    "keyboard_horizontalarrows",
+    "keyboard_verticalarrows",
+    "arrow_scroll_spacing",
+    "space_scroll_spacing",
+)
 
 
 @ajax_login_required
@@ -103,11 +115,37 @@ def set_preference(request):
     new_preferences = request.POST
     if "language" in new_preferences and normalize_language(new_preferences["language"]) is None:
         return dict(code=-1, message=gettext("Unsupported language"))
+    if (
+        any(pref in new_preferences for pref in PREMIUM_KEYBOARD_PREFS)
+        and not request.user.profile.is_premium
+    ):
+        return dict(
+            code=-1,
+            message=gettext("You must have a premium account to customize keyboard shortcuts."),
+        )
+    if (
+        "keyboard_shortcut_preset" in new_preferences
+        and normalize_preset(new_preferences["keyboard_shortcut_preset"]) is None
+    ):
+        return dict(code=-1, message=gettext("Unsupported keyboard shortcut preset"))
+
+    normalized_keyboard_shortcuts = None
+    if "keyboard_shortcuts" in new_preferences:
+        try:
+            normalized_keyboard_shortcuts = normalize_keyboard_shortcuts(
+                new_preferences["keyboard_shortcuts"]
+            )
+        except ValueError as exc:
+            return dict(code=-1, message=str(exc))
 
     preferences = json.decode(request.user.profile.preferences)
     for preference_name, preference_value in list(new_preferences.items()):
         if preference_name == "language":
             preference_value = normalize_language(preference_value)
+        elif preference_name == "keyboard_shortcut_preset":
+            preference_value = normalize_preset(preference_value)
+        elif preference_name == "keyboard_shortcuts":
+            preference_value = normalized_keyboard_shortcuts
         if preference_value in ["true", "false"]:
             preference_value = True if preference_value == "true" else False
         if preference_name in SINGLE_FIELD_PREFS:
