@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Elimina el texto que se repite en tus feeds sin ocultar los artículos. Selecciona una línea como «Ver este correo en el navegador» y elige «Ocultar este texto». Edita el patrón y comprueba en la vista previa qué se eliminará antes de guardar. Usa * en lugar de la parte que cambia. Elige «Mostrar texto oculto» para volver a ver el original. Disponible con Premium Archive y Premium Pro.\n\n«Reorganizar con IA» te sugiere en qué carpetas guardar tus sitios web. Cualquiera puede revisar una propuesta al mes. Con Premium Archive o Premium Pro, puedes aceptar o rechazar cada cambio de carpeta y aplicar solo los que quieras.\n\nEn «Créditos por uso» ahora puedes ver cuánto has gastado de tu presupuesto mensual, incluidos los créditos que consumen los feeds de X y los clasificadores de lenguaje natural."
+  },
+  "macos": {
+    "whats_new": "Elimina el texto que se repite en tus feeds sin ocultar los artículos. Selecciona una línea como «Ver este correo en el navegador» y elige «Ocultar este texto». Edita el patrón y comprueba en la vista previa qué se eliminará antes de guardar. Usa * en lugar de la parte que cambia. Elige «Mostrar texto oculto» para volver a ver el original. Disponible con Premium Archive y Premium Pro.\n\n«Reorganizar con IA» te sugiere en qué carpetas guardar tus sitios web. Cualquiera puede revisar una propuesta al mes. Con Premium Archive o Premium Pro, puedes aceptar o rechazar cada cambio de carpeta y aplicar solo los que quieras.\n\nEn «Créditos por uso» ahora puedes ver cuánto has gastado de tu presupuesto mensual, incluidos los créditos que consumen los feeds de X y los clasificadores de lenguaje natural."
+  },
+  "android": {
+    "release_notes": "Selecciona una línea que se repite en un artículo y elige «Ocultar este texto». Revisa la vista previa y edita el patrón antes de guardar. El artículo sigue en tu feed. Con Premium Archive o Premium Pro, puedes ocultar texto y aplicar los cambios de carpeta que sugiere «Reorganizar con IA». Cualquiera puede revisar una propuesta al mes. «Créditos de uso» ahora muestra cuánto has gastado de tu presupuesto mensual."
+  }
+}

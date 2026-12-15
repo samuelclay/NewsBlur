@@ -518,7 +518,7 @@ class Test_XApiMonitor(TestCase):
 
         # Pro sets is_archive and is_premium too; must be counted strictly under plan="pro".
         u_pro = _make_user("xmon_pro", premium=True, archive=True, pro=True)
-        u_free = _make_user("xmon_free", limit=1)  # $1/mo cap -> 100k credits; free has 0 included
+        u_free = _make_user("xmon_free", limit=1)  # $1/mo cap -> 100 credits; free has 0 included
         u_churned = _make_user("xmon_churned", premium=False)
         u_no_stripe = _make_user("xmon_nostripe", stripe_id="")
         u_unbilled = _make_user("xmon_unbilled", billing=False)
@@ -554,15 +554,15 @@ class Test_XApiMonitor(TestCase):
         UserSubscription.objects.create(user=u_legacy_only, feed=legacy_paused, active=True)
 
         # Spend X credits:
-        # - u_free: 140 posts * $0.0075 = $1.05 (105,000 credits) hits $1.00 limit (overage capped at $1.00).
-        # - u_pro: 10 posts * $0.0075 = $0.075 (7,500 credits), inside 100k included Pro allowance ($0 overage).
-        # - u_churned: 2 posts * $0.0075 = $0.015 (1,500 credits, 100% overage), then turns billing OFF.
+        # - u_free: 140 posts * $0.01 = $1.40 (140 credits) hits $1.00 limit (overage capped at $1.00).
+        # - u_pro: 10 posts * $0.01 = $0.10 (10 credits), inside 1,000 included Pro allowance ($0 overage).
+        # - u_churned: 1 post + 1 photo post = $0.03 (3 credits, 100% overage), then turns billing OFF.
         with patch("apps.profile.tasks.EmailAICreditsPaused.delay"), patch(
             "apps.profile.tasks.ChargeAICreditOverage.delay"
         ):
             ai_credits.spend_x(u_free.pk, live_shared.pk, posts=140, charge_id="chg_free")
             ai_credits.spend_x(u_pro.pk, live_shared.pk, posts=10, charge_id="chg_pro")
-            ai_credits.spend_x(u_churned.pk, live_shared.pk, posts=2, lookups=1, charge_id="chg_churn")
+            ai_credits.spend_x(u_churned.pk, live_shared.pk, posts=2, media_posts=1, charge_id="chg_churn")
         u_churned.profile.is_usage_billing = False
         u_churned.profile.save()
 
@@ -595,15 +595,16 @@ class Test_XApiMonitor(TestCase):
         # All 3 spenders counted including u_churned.
         self.assertIn('x_api{metric="users_spending_x_month"} 3', lines)
         self.assertIn('x_api{metric="users_at_limit"} 1', lines)
-        # Gross: $1.05 + $0.075 + ($0.015 + $0.015) = $1.155 = 115.50 cents.
+        # Gross: $1.40 + $0.10 + $0.03 = $1.53 = 153.00 cents.
         # Overage: $1.00 (capped at u_free's $1 limit) + $0 + $0.03 = $1.03 = 103.00 cents.
-        # Included/absorbed remainder: 12.50 cents.
-        self.assertIn('x_api{metric="billed_x_cents"} 115.50', lines)
+        # Included/absorbed remainder: 50.00 cents.
+        self.assertIn('x_api{metric="billed_x_cents"} 153.00', lines)
         self.assertIn('x_api{metric="billed_x_overage_cents"} 103.00', lines)
-        self.assertIn('x_api{metric="billed_x_included_cents"} 12.50', lines)
-        self.assertIn('x_api{metric="billed_x_credits"} 115500', lines)
+        self.assertIn('x_api{metric="billed_x_included_cents"} 50.00', lines)
+        self.assertIn('x_api{metric="billed_x_credits"} 153', lines)
         self.assertIn('x_api{metric="billed_x_posts"} 152', lines)
-        self.assertIn('x_api{metric="billed_x_lookups"} 1', lines)
+        self.assertIn('x_api{metric="billed_x_media_posts"} 1', lines)
+        self.assertIn('x_api{metric="billed_x_lookups"} 0', lines)
 
 
 # The moment the Reorganize with AI tests read the gauges at, years from any document another test

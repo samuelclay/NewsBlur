@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Remova textos que se repetem nos seus feeds sem ocultar os artigos. Selecione uma linha como “Ver este e-mail no navegador” e escolha “Ocultar este texto”. Edite o padrão e confira na prévia o que será removido antes de salvar. Substitua a parte que muda por um asterisco (*). Escolha “Mostrar texto oculto” para ver o original de novo. Disponível no Premium Archive e no Premium Pro.\n\n“Reorganizar com IA” sugere em quais pastas colocar seus sites. Qualquer pessoa pode analisar uma proposta por mês. Com o Premium Archive ou o Premium Pro, você pode aceitar ou recusar cada mudança de pasta e aplicar só as que quiser.\n\nEm “Créditos de uso”, agora você vê quanto do seu orçamento mensal já gastou, incluindo os créditos usados pelos feeds do X e pelos classificadores de linguagem natural."
+  },
+  "macos": {
+    "whats_new": "Remova textos que se repetem nos seus feeds sem ocultar os artigos. Selecione uma linha como “Ver este e-mail no navegador” e escolha “Ocultar este texto”. Edite o padrão e confira na prévia o que será removido antes de salvar. Substitua a parte que muda por um asterisco (*). Escolha “Mostrar texto oculto” para ver o original de novo. Disponível no Premium Archive e no Premium Pro.\n\n“Reorganizar com IA” sugere em quais pastas colocar seus sites. Qualquer pessoa pode analisar uma proposta por mês. Com o Premium Archive ou o Premium Pro, você pode aceitar ou recusar cada mudança de pasta e aplicar só as que quiser.\n\nEm “Créditos de uso”, agora você vê quanto do seu orçamento mensal já gastou, incluindo os créditos usados pelos feeds do X e pelos classificadores de linguagem natural."
+  },
+  "android": {
+    "release_notes": "Selecione uma linha que se repete em um artigo e escolha “Ocultar este texto”. Confira a prévia e edite o padrão antes de salvar. O artigo continua no seu feed. Com o Premium Archive ou o Premium Pro, você pode ocultar texto e aplicar as mudanças de pasta sugeridas por “Reorganizar com IA”. Qualquer pessoa pode analisar uma proposta por mês. Em “Créditos de uso”, agora você vê quanto do seu orçamento mensal já gastou."
+  }
+}

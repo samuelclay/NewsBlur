@@ -57,6 +57,12 @@ final class NewsBlurUITestHarness {
         }
         UIView.setAnimationsEnabled(ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-animations"))
 
+        if arguments.contains("-newsblur-ui-test-usage-billing") {
+            // NewsBlurUITestHarness.swift shows usage billing's setup, limit and card controls against its fixture
+            // server, which answers no Stripe request, as UsageBillingFeature.swift will once billing ships in the app.
+            UsageBillingFeature.isEnabled = true
+        }
+
         if arguments.contains("-newsblur-ui-test-default-story-menu") {
             // ReaderUITests.swift verifies the real registered default instead of forcing Show actions.
             UserDefaults.standard.removeObject(forKey: "long_press_story_title")
@@ -369,6 +375,7 @@ final class NewsBlurUITestHarness {
         if appDelegate.activeStory?["story_hash"] as? String == "ui-story-swift-1",
            page?.readyForPresentation == true, page?.viewIfLoaded?.window != nil {
             appDelegate.openTrainStory(appDelegate.storyPagesViewController.settingsPresentationBarButton)
+            scrollPresentedScreenWhenAsked(of: appDelegate)
             if ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-ai-draft") {
                 // NewsBlurUITestHarness.swift answers these prompt tests from its fixture server, never a real AI provider.
                 let prompts = appDelegate.trainerViewController.aiPrompts
@@ -530,6 +537,13 @@ final class NewsBlurUITestHarness {
             appDelegate.selectedIntelligence = 1
             appDelegate.feedsViewController.intelligenceControl.selectedSegmentIndex = 2
         }
+        if ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-open-credits") {
+            // NewsBlurUITestHarness.swift opens the usage credits screen (AICreditsView.swift) over the scenario.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                appDelegate.showAICreditsDialogStartingSetup(false)
+                scrollPresentedScreenWhenAsked(of: appDelegate)
+            }
+        }
         switch scenario {
         case .list:
             return
@@ -592,6 +606,43 @@ final class NewsBlurUITestHarness {
     }
 #endif
 
+    /// -newsblur-ui-test-scroll <points> raises the sheet just opened (the trainer or the usage credits screen) to its
+    /// full height and scrolls its longest scroll view down by points, stopping at its end, for screenshots of its
+    /// lower sections.
+    private static func scrollPresentedScreenWhenAsked(of appDelegate: NewsBlurAppDelegate) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-newsblur-ui-test-scroll"), index + 1 < arguments.count,
+              let points = Double(arguments[index + 1]) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            var presented = appDelegate.window?.rootViewController
+            while let next = presented?.presentedViewController { presented = next }
+            presented?.sheetPresentationController?.selectedDetentIdentifier = .large
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                scrollPresentedScreen(presented, by: CGFloat(points))
+            }
+        }
+    }
+
+    /// A List lays out its rows as it scrolls, so its content grows past the first stop; each pass scrolls again,
+    /// up to passes times, until it reaches points.
+    private static func scrollPresentedScreen(_ presented: UIViewController?, by points: CGFloat, passes: Int = 6) {
+        guard let view = presented?.view else { return }
+        var scrollViews: [UIScrollView] = []
+        var pending: [UIView] = [view]
+        while let next = pending.popLast() {
+            if let scrollView = next as? UIScrollView { scrollViews.append(scrollView) }
+            pending.append(contentsOf: next.subviews)
+        }
+        guard let scrollView = scrollViews.max(by: { $0.contentSize.height < $1.contentSize.height }) else { return }
+        let bottom = max(0, scrollView.contentSize.height + scrollView.adjustedContentInset.bottom - scrollView.bounds.height)
+        let top = -scrollView.adjustedContentInset.top
+        scrollView.setContentOffset(CGPoint(x: 0, y: min(bottom, top + points)), animated: false)
+        guard top + points > bottom, passes > 1 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            scrollPresentedScreen(presented, by: points, passes: passes - 1)
+        }
+    }
+
     private static func readerScenario(for screen: String) -> ReaderScenario? {
         switch screen {
         case "reader":
@@ -647,8 +698,7 @@ private enum ReaderUITestFixtures {
     static let swiftClusterRelatedStoryHash = "ui-story-swift-cluster-related"
     private static let bulkReadEnabled = ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-bulk-read")
     // NewsBlurUITestHarness.swift's natural language classifier fixtures (AIClassifiers.swift): saved prompts on Swift
-    // Weekly and matched prompts on its first story. They run on the Archive account's AI credits unless
-    // -newsblur-ui-test-free-account.
+    // Weekly and matched prompts on its first story. They run on the fixture month's usage credits (CreditsFixture).
     private static let aiClassifiersEnabled = ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-ai-classifiers")
     // NewsBlurUITestHarness.swift's podcast fixture (Listen/ListenMediaPlayer.swift): Swift Weekly's first story
     // carries an episode, and /media_player answers with that episode paused at 23:41 on another device and two
@@ -657,7 +707,7 @@ private enum ReaderUITestFixtures {
     static let podcastEpisodeURL = FileManager.default.temporaryDirectory.appendingPathComponent("ui-test-episode-42.wav")
     private static let podcastNextEpisodeURL = FileManager.default.temporaryDirectory.appendingPathComponent("ui-test-episode-41.wav")
     private static let podcastDuration = 2820
-    /// Signs in a free account, whose plan has no AI credits, so its saved AI filters don't score stories.
+    /// Signs in a free account, whose plan has no credits, so its saved classifiers don't score stories.
     private static let freeAccount = ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-free-account")
     /// Moves Swift Weekly out of Tech ▸ Swift to the top level, where the trainer has no folder scope.
     private static let swiftFeedAtTopLevel = ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-top-level-site")
@@ -811,17 +861,16 @@ private enum ReaderUITestFixtures {
             "social_services": [:],
             "user_profile": [
                 "is_premium": freeAccount ? 0 : 1,
-                "is_archive": freeAccount ? 0 : 1,
+                "is_archive": creditsFixture.isArchive ? 1 : 0,
                 "is_pro": 0,
                 "premium_expire": NSNull(),
                 "preferences": [
                     "story_clustering": true,
                     "cluster_mode": "related",
                 ],
-                // apps/profile/models.py runs AI filters on every paid plan's monthly AI credits.
+                // apps/profile/models.py runs natural language classifiers on every paid plan's monthly credits.
                 "can_use_ai_classifiers": !freeAccount,
-                "ai_credits": aiCredits,
-            ],
+            ].merging(creditPayloads) { $1 },
             "activities": [],
             "dashboard_rivers": [],
             "social_feeds": [],
@@ -913,6 +962,8 @@ private enum ReaderUITestFixtures {
             payload = feedListResponse()
         } else if aiClassifiersEnabled, let aiPayload = aiClassifierResponse(for: url.path) {
             payload = aiPayload
+        } else if let creditsPayload = creditsResponse(for: url.path) {
+            payload = creditsPayload
         } else if let mediaPayload = mediaPlayerResponse(for: url.path) {
             payload = mediaPayload
         } else if url.path == "/reader/refresh_feeds" || url.path == "/reader/feed_unread_count" {
@@ -1173,26 +1224,204 @@ private enum ReaderUITestFixtures {
         return matched
     }
 
-    /// apps/analyzer/ai_credits.py state() for the fixture account: an Archive month a quarter used, or a free plan.
-    private static var aiCredits: [String: Any] {
-        [
-            "included": freeAccount ? 0 : 10_000, "used": freeAccount ? 0 : 2_340, "remaining": freeAccount ? 0 : 7_660,
-            "month": "2026-11", "resets_on": "2026-12-01", "is_unlimited": false, "is_billing_available": true,
-            "is_usage_billing": false, "monthly_limit": NSNull(), "overage_credits": 0, "overage_usd": 0.0,
-            "unbilled_usd": 0.0, "minimum_charge_usd": 5.0, "immediate_charge_usd": 5.0,
+    /// NewsBlurUITestHarness.swift's usage credit months (apps/analyzer/ai_credits.py payloads), picked with
+    /// -newsblur-ui-test-credits: quota, an Archive month a quarter used and the default; warning and paused, a
+    /// Premium month running low or used up; billing, usage billing with no limit and two X feeds; limit and
+    /// limit-reached, usage billing under or at a $5 limit; fraction, less than one credit used; unlimited, a server
+    /// that counts none; and legacy, the quota month as a server from before usage_credits sends it, ai_credits alone.
+    /// -newsblur-ui-test-free-account is the free plan.
+    enum CreditsFixture: String {
+        case quota
+        case warning
+        case paused
+        case billing
+        case limit
+        case limitReached = "limit-reached"
+        case fraction
+        case unlimited
+        case legacy
+        case free
+
+        /// Premium Archive, or Premium alone for the months that offer Premium Archive's credits.
+        var isArchive: Bool { self != .warning && self != .paused && self != .free }
+    }
+
+    private static let creditsFixture: CreditsFixture = {
+        if freeAccount { return .free }
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-newsblur-ui-test-credits"), index + 1 < arguments.count else { return .quota }
+        return CreditsFixture(rawValue: arguments[index + 1]) ?? .quota
+    }()
+
+    /// apps/analyzer/ai_credits.py usage_credits for the fixture month, in credits of a cent each.
+    private static var usageCredits: [String: Any] {
+        let fixture = creditsFixture
+        let included: Double = fixture == .free ? 0 : (fixture.isArchive ? 100 : 10)
+        var used = 23.4
+        var xUsed = 0.0
+        var billed = 0.0
+        var forecast: Double? = 62.4
+        var runsOutOn: String?
+        var isUsageBilling = false
+        var limit: Double?
+        var pauseReason: String?
+        var isWarning = false
+        var unbilledUSD = 0.0
+        var hasCompletedCharge = false
+        var feeds: [[String: Any]] = []
+        switch fixture {
+        case .quota, .legacy, .unlimited:
+            break
+        case .fraction:
+            used = 0.4
+            forecast = 1.2
+        case .free:
+            used = 0
+            forecast = nil
+            pauseReason = "plan"
+        case .warning:
+            used = 8.6
+            forecast = 14.2
+            runsOutOn = "2026-12-24"
+            isWarning = true
+        case .paused:
+            used = 10.4
+            forecast = nil
+            pauseReason = "credits"
+        case .billing:
+            used = 166.37
+            xUsed = 98
+            billed = 66.37
+            forecast = 240
+            isUsageBilling = true
+            unbilledUSD = 0.66
+            feeds = [xFeed(910101, "@swiftlang", posts: 61, credits: 72), xFeed(910102, "@newsblur", posts: 22, credits: 26)]
+        case .limit:
+            used = 412
+            xUsed = 290
+            billed = 312
+            forecast = 560
+            isUsageBilling = true
+            limit = 5
+            unbilledUSD = 3.12
+            feeds = [xFeed(910101, "@swiftlang", posts: 180, credits: 214), xFeed(910102, "@newsblur", posts: 64, credits: 76)]
+        case .limitReached:
+            used = 600
+            xUsed = 420
+            billed = 500
+            forecast = 600
+            isUsageBilling = true
+            limit = 5
+            pauseReason = "limit"
+            isWarning = true
+            hasCompletedCharge = true
+            feeds = [xFeed(910101, "@swiftlang", posts: 260, credits: 310), xFeed(910102, "@newsblur", posts: 92, credits: 110)]
+        }
+        let creditUSD = 0.01
+        // apps/analyzer/ai_credits.py pauses X feeds without usage billing, and with it at the monthly limit.
+        let xPauseReason: Any = isUsageBilling ? (pauseReason == "limit" ? "limit" as Any : NSNull()) : "billing"
+        return [
+            "credit_usd": creditUSD, "included": included, "used": used, "ai_used": used - xUsed, "x_used": xUsed,
+            "remaining": max(0, included - used), "overage_credits": billed, "unbilled_credits": unbilledUSD / creditUSD,
+            "month": "2026-12", "resets_on": "2027-01-01", "is_unlimited": fixture == .unlimited,
+            "is_billing_available": true, "is_usage_billing": isUsageBilling, "monthly_limit": limit ?? NSNull(),
+            "overage_usd": billed * creditUSD, "unbilled_usd": unbilledUSD, "has_completed_charge": hasCompletedCharge,
+            "minimum_charge_usd": 5.0, "immediate_charge_usd": hasCompletedCharge ? 10.0 : 5.0,
             "first_immediate_charge_usd": 5.0, "subsequent_immediate_charge_usd": 10.0,
-            "has_completed_charge": false,
-            "is_paused": freeAccount, "pause_reason": freeAccount ? "plan" : NSNull(), "is_warning": false,
-            "credit_usd": 0.00001,
-            "forecast": freeAccount ? NSNull() : ["credits": 6_240, "credits_per_day": 220, "runs_out_on": NSNull(), "overage_usd": 0.0],
+            "is_paused": pauseReason != nil, "pause_reason": pauseReason ?? NSNull(), "is_warning": isWarning,
+            "forecast": forecast.map { ["credits": $0, "credits_per_day": $0 / 31, "runs_out_on": runsOutOn ?? NSNull(),
+                                        "overage_usd": max(0, $0 - included) * creditUSD] as [String: Any] } ?? NSNull(),
+            "upgrade_credits": fixture.isArchive || fixture == .free ? NSNull() : 100.0,
+            "plan_credits": ["free": 0, "premium": 10, "archive": 100, "pro": 1000],
+            "prices": ["credit_usd": creditUSD, "text_classifier_stories_per_credit": 50, "image_classifier_stories_per_credit": 10,
+                       "x_post_credits": 1.0, "x_media_post_credits": 2.0, "x_quoted_post_credits": 1.0],
+            "x_feeds": ["enabled": fixture != .unlimited, "can_use": isUsageBilling,
+                        "pause_reason": xPauseReason,
+                        "used": xUsed, "used_usd": xUsed * creditUSD, "posts": feeds.reduce(0) { $0 + ($1["posts"] as? Int ?? 0) },
+                        "media_posts": isUsageBilling ? 9 : 0, "quoted_posts": isUsageBilling ? 4 : 0, "feeds": feeds],
         ]
+    }
+
+    private static func xFeed(_ feedId: Int, _ title: String, posts: Int, credits: Double) -> [String: Any] {
+        ["feed_id": feedId, "feed_title": title, "feed_address": "https://x.com/\(title.dropFirst())", "posts": posts,
+         "credits": credits, "usd": credits * 0.01]
+    }
+
+    /// ai_credits, the same month counted in thousandths of a cent, as servers from before usage_credits send it and
+    /// every server still sends for older app builds.
+    private static var legacyAICredits: [String: Any] {
+        var month = usageCredits
+        let scale = 1000.0
+        for key in ["included", "used", "ai_used", "x_used", "remaining", "overage_credits", "unbilled_credits", "upgrade_credits"] {
+            if let value = month[key] as? Double { month[key] = value * scale }
+        }
+        if var forecast = month["forecast"] as? [String: Any] {
+            for key in ["credits", "credits_per_day"] {
+                if let value = forecast[key] as? Double { forecast[key] = value * scale }
+            }
+            month["forecast"] = forecast
+        }
+        if var xFeeds = month["x_feeds"] as? [String: Any] {
+            xFeeds["used"] = (xFeeds["used"] as? Double ?? 0) * scale
+            xFeeds["post_credits"] = 1000
+            xFeeds["post_usd"] = 0.01
+            xFeeds["lookup_credits"] = 0
+            xFeeds["lookup_usd"] = 0.0
+            xFeeds["lookups"] = 0
+            xFeeds["feeds"] = (xFeeds["feeds"] as? [[String: Any]] ?? []).map { feed -> [String: Any] in
+                var feed = feed
+                feed["credits"] = (feed["credits"] as? Double ?? 0) * scale
+                return feed
+            }
+            month["x_feeds"] = xFeeds
+        }
+        month["credit_usd"] = 0.00001
+        month.removeValue(forKey: "prices")
+        month.removeValue(forKey: "plan_credits")
+        return month
+    }
+
+    /// The credit keys of /reader/feeds' user_profile and the credit endpoints: both payloads, or ai_credits alone for
+    /// the legacy month.
+    private static var creditPayloads: [String: Any] {
+        creditsFixture == .legacy
+            ? ["ai_credits": legacyAICredits]
+            : ["usage_credits": usageCredits, "ai_credits": legacyAICredits]
+    }
+
+    /// /analyzer/ai_classifier_usage and /profile/usage_billing_history for the fixture month. The usage billing months
+    /// have charges: this month's $5.00 for the limit-reached month, and an older charge from before credits were cents.
+    private static func creditsResponse(for path: String) -> [String: Any]? {
+        switch path {
+        case "/analyzer/ai_classifier_usage":
+            var response: [String: Any] = ["code": 0, "can_use_ai": !freeAccount, "stories_per_month": 300,
+                                           "text_credits_per_month": 6_000, "image_credits_per_month": 30_000]
+            if creditsFixture != .legacy {
+                response["text_usage_credits_per_month"] = 6.0
+                response["image_usage_credits_per_month"] = 30.0
+            }
+            return response.merging(creditPayloads) { $1 }
+        case "/profile/usage_billing_history":
+            var invoices: [[String: Any]] = []
+            if creditsFixture == .limitReached {
+                invoices.append(["date": "2026-12-06", "amount": 5.0, "amount_paid": 5.0, "status": "paid",
+                                 "hosted_invoice_url": "https://invoice.stripe.example/ui-test-2", "invoice_number": "UI-0002",
+                                 "line_items": [["description": "NewsBlur usage credits past your plan: 500 credits at 1 cent each",
+                                                 "quantity": 1, "amount": 5.0]],
+                                 "usage_credits": 500.0])
+            }
+            invoices.append(["date": "2026-11-03", "amount": 6.12, "amount_paid": 6.12, "status": "paid",
+                             "hosted_invoice_url": "https://invoice.stripe.example/ui-test-1", "invoice_number": "UI-0001",
+                             "line_items": [["description": "NewsBlur usage credits past your plan", "quantity": 1, "amount": 6.12]],
+                             "usage_credits": NSNull()])
+            return ["code": 0, "invoices": invoices, "upcoming_invoice": NSNull()].merging(creditPayloads) { $1 }
+        default:
+            return nil
+        }
     }
 
     private static func aiClassifierResponse(for path: String) -> [String: Any]? {
         switch path {
-        case "/analyzer/ai_classifier_usage":
-            return ["code": 0, "can_use_ai": !freeAccount, "ai_credits": aiCredits, "stories_per_month": 300,
-                    "text_credits_per_month": 420, "image_credits_per_month": 3_000]
         case "/classifier/save":
             return ["code": 1]
         case "/classifier/test_prompt":

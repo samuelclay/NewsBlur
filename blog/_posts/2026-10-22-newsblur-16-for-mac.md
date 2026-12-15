@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "NewsBlur 16 for Mac: your dashboard in widgets, your news in notifications"
+description: "NewsBlur 16 for Mac adds per-folder and per-site widgets for your desktop or Notification Center, plus native Mac notifications for the sites you pick."
 tags: ["macos"]
 image: /assets/macos-16-widgets.jpg
 ---

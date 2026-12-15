@@ -8,106 +8,103 @@
 
 import AVFoundation
 import CoreAudio
-import MediaToolbox
 
 /// ListenVoiceBoost.swift makes Listen's voice louder than 100% when the Music / Voice balance (ListenMusicCard.swift)
-/// leans toward the voice. AVPlayer's volume stops at 1, and NewsBlur can't turn another app's music down, so each
-/// segment's audio passes through a processing tap that multiplies it by the boost and runs it through a lookahead
-/// limiter (ListenVoiceLimiter), which keeps the louder voice from clipping.
+/// leans toward the voice. AVPlayer's volume stops at 1, and NewsBlur can't turn another app's music down, so a
+/// boosted segment is rendered to a second file: every sample is multiplied by the boost and run through a lookahead
+/// limiter (ListenVoiceLimiter), which keeps the louder voice from clipping, and ListenPlayer.swift plays that file.
+///
+/// The boost used to be an MTAudioProcessingTap on each segment's player item. On a device, taps on two items queued
+/// back to back in an AVQueuePlayer silenced every other segment while the player kept advancing, so nothing in the
+/// playback queue carries a tap or an audio mix any more.
 enum ListenVoiceBoost {
-    /// The boost the audio thread reads on every buffer. A single aligned Float, written on the main thread and
-    /// read in the tap, so a buffer sees either the old or the new boost.
-    private static let gainStorage: UnsafeMutablePointer<Float> = {
-        let pointer = UnsafeMutablePointer<Float>.allocate(capacity: 1)
-        pointer.initialize(to: 1)
-        return pointer
-    }()
+    /// Below this the boost is inaudible, so the downloaded file plays as it is.
+    private static let minimumGain: Float = 1.001
 
-    static var gain: Float {
-        get { gainStorage.pointee }
-        set { gainStorage.pointee = max(1, newValue.isFinite ? newValue : 1) }
+    /// How much louder than 100% a voice volume from ListenAudioMix.swift is, or 1 when it isn't boosted.
+    static func gain(forVoiceVolume volume: Double) -> Float {
+        let gain = Float(volume.isFinite ? volume : 1)
+        return gain >= minimumGain ? gain : 1
     }
 
-    /// Gives a segment's player item the boosting tap while Listen plays over other audio, the only time the balance
-    /// applies, and takes it off otherwise so the voice plays untouched. ListenPlayer.swift calls this for each new
-    /// segment and for the queued ones when the setting changes. Segments are local files, so the track loads at once.
-    static func update(_ item: AVPlayerItem) {
-        guard ListenAudioMix.playsOverOtherAudio else {
-            item.audioMix = nil
-            return
-        }
-        guard item.audioMix == nil else { return }
-        let asset = item.asset
-        Task { @MainActor in
-            guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
-                  ListenAudioMix.playsOverOtherAudio, item.audioMix == nil, let tap = makeTap() else { return }
-            let parameters = AVMutableAudioMixInputParameters(track: track)
-            parameters.audioTapProcessor = tap
-            let mix = AVMutableAudioMix()
-            mix.inputParameters = [parameters]
-            item.audioMix = mix
+    private static let renderQueue = DispatchQueue(label: "com.newsblur.listen.voice-boost", qos: .userInitiated)
+
+    /// Renders `source` boosted by `gain` to `destination` off the main thread. The completion runs on the main queue.
+    static func render(_ source: URL, gain: Float, to destination: URL,
+                       completion: @escaping (Result<URL, Error>) -> Void) {
+        renderQueue.async {
+            let result = Result { try render(source, gain: gain, to: destination) }
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
-    // MARK: - Processing tap
+    /// Writes `source` to `destination` (a .caf file) with every sample boosted by `gain` and limited. The boosted
+    /// file has exactly as many frames as the source, so the segment's place on the timeline doesn't move.
+    @discardableResult
+    static func render(_ source: URL, gain: Float, to destination: URL) throws -> URL {
+        let input = try AVAudioFile(forReading: source)
+        let format = input.processingFormat
+        let channels = Int(format.channelCount)
+        try? FileManager.default.removeItem(at: destination)
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: channels,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false
+        ]
+        let output = try AVAudioFile(forWriting: destination, settings: settings, commonFormat: format.commonFormat,
+                                     interleaved: format.isInterleaved)
+        var limiters = (0..<channels).map { _ in ListenVoiceLimiter(sampleRate: format.sampleRate) }
+        let capacity: AVAudioFrameCount = 16384
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity), channels > 0,
+              buffer.floatChannelData != nil, !format.isInterleaved else {
+            throw ListenVoiceBoostError.unsupportedFormat
+        }
+        // ListenVoiceBoost.swift: the limiter holds each sample back by its lookahead, so the first `latency` frames
+        // out are dropped and as many frames of silence are pushed through at the end to flush the last of the voice.
+        var framesToDrop = limiters[0].latency
+        var framesToFlush = limiters[0].latency
 
-    /// Per-tap state, owned by the tap from init to finalize: one limiter for each buffer the audio arrives in.
-    private final class TapState {
-        var isFloat = false
-        var limiters: [ListenVoiceLimiter] = []
-    }
-
-    private static func makeTap() -> MTAudioProcessingTap? {
-        let state = Unmanaged.passRetained(TapState()).toOpaque()
-        var callbacks = MTAudioProcessingTapCallbacks(
-            version: kMTAudioProcessingTapCallbacksVersion_0,
-            clientInfo: state,
-            init: { _, clientInfo, tapStorageOut in
-                tapStorageOut.pointee = clientInfo
-            },
-            finalize: { tap in
-                Unmanaged<TapState>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).release()
-            },
-            prepare: { tap, _, format in
-                let state = Unmanaged<TapState>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-                let description = format.pointee
-                state.isFloat = description.mFormatID == kAudioFormatLinearPCM
-                    && description.mFormatFlags & kAudioFormatFlagIsFloat != 0
-                    && description.mBitsPerChannel == 32
-                // ListenVoiceBoost.swift allocates here, never on the audio thread in process. Non-interleaved audio
-                // arrives one channel per buffer; interleaved audio in one buffer, where the channels share a limiter.
-                let isInterleaved = description.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0
-                let channels = max(1, Int(description.mChannelsPerFrame))
-                state.limiters = (0..<(isInterleaved ? 1 : channels)).map { _ in
-                    ListenVoiceLimiter(sampleRate: description.mSampleRate)
+        func process(_ buffer: AVAudioPCMBuffer) throws {
+            guard let data = buffer.floatChannelData else { return }
+            let frames = Int(buffer.frameLength)
+            for channel in 0..<channels {
+                limiters[channel].process(UnsafeMutableBufferPointer(start: data[channel], count: frames), gain: gain)
+            }
+            let dropped = min(framesToDrop, frames)
+            framesToDrop -= dropped
+            guard dropped < frames else { return }
+            if dropped > 0 {
+                for channel in 0..<channels {
+                    memmove(data[channel], data[channel] + dropped, (frames - dropped) * MemoryLayout<Float>.size)
                 }
-            },
-            unprepare: nil,
-            process: { tap, numberFrames, _, bufferList, numberFramesOut, flagsOut in
-                let status = MTAudioProcessingTapGetSourceAudio(tap, numberFrames, bufferList, flagsOut, nil, numberFramesOut)
-                guard status == noErr else { return }
-                let state = Unmanaged<TapState>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
-                guard state.isFloat, !state.limiters.isEmpty else { return }
-                // ListenVoiceBoost.swift limits even at 100%, so the lookahead delay never jumps as the boost changes.
-                let gain = ListenVoiceBoost.gain
-                let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
-                for (index, buffer) in buffers.enumerated() {
-                    guard let data = buffer.mData else { continue }
-                    let count = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
-                    let samples = UnsafeMutableBufferPointer(start: data.assumingMemoryBound(to: Float.self), count: count)
-                    state.limiters[min(index, state.limiters.count - 1)].process(samples, gain: gain)
-                }
-            })
-        var tap: MTAudioProcessingTap?
-        let status = MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
-        guard status == noErr, let tap else {
-            // ListenVoiceBoost.swift: with no tap there's no finalize callback to free the state, so it's freed here.
-            Unmanaged<TapState>.fromOpaque(state).release()
-            NSLog("Listen couldn't create the voice boost tap: %d", status)
-            return nil
+                buffer.frameLength = AVAudioFrameCount(frames - dropped)
+            }
+            try output.write(from: buffer)
         }
-        return tap
+
+        while input.framePosition < input.length {
+            try input.read(into: buffer, frameCount: capacity)
+            guard buffer.frameLength > 0 else { break }
+            try process(buffer)
+        }
+        while framesToFlush > 0, let data = buffer.floatChannelData {
+            let frames = min(framesToFlush, Int(capacity))
+            for channel in 0..<channels {
+                memset(data[channel], 0, frames * MemoryLayout<Float>.size)
+            }
+            buffer.frameLength = AVAudioFrameCount(frames)
+            framesToFlush -= frames
+            try process(buffer)
+        }
+        return destination
     }
+}
+
+enum ListenVoiceBoostError: Error {
+    case unsupportedFormat
 }
 
 /// A lookahead peak limiter for the boosted voice (ListenVoiceBoost.swift). Each boosted sample is held back by the
@@ -124,7 +121,7 @@ struct ListenVoiceLimiter {
     private var delay: [Float]
     private var position = 0
     /// The levels still waiting to play, kept as a queue of falling levels so its front is always the loudest
-    /// (a sliding-window maximum). Fixed-size ring buffers, so the audio thread never allocates.
+    /// (a sliding-window maximum). Fixed-size ring buffers, so processing never allocates.
     private var peakLevels: [Float]
     private var peakTimes: [Int]
     private var peakHead = 0

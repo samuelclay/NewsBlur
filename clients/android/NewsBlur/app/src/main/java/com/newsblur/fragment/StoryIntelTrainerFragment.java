@@ -17,6 +17,7 @@ import com.newsblur.domain.Story;
 import com.newsblur.di.IconLoader;
 import com.newsblur.di.ThumbnailLoader;
 import com.newsblur.network.ClassifierApi;
+import com.newsblur.network.StoryApi;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.preference.PrefsRepo;
 import com.newsblur.util.PrefConstants;
@@ -47,6 +48,9 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
     ClassifierApi classifierApi;
 
     @Inject
+    StoryApi storyApi;
+
+    @Inject
     @ThumbnailLoader
     ImageLoader thumbnailLoader;
 
@@ -61,6 +65,10 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
     private FragmentIntelTrainerSheetBinding binding;
 
     public static StoryIntelTrainerFragment newInstance(Story story, FeedSet fs) {
+        return newInstance(story, fs, null);
+    }
+
+    public static StoryIntelTrainerFragment newInstance(Story story, FeedSet fs, @Nullable String hiddenText) {
         if (story.feedId.equals("0")) {
             throw new IllegalArgumentException("cannot intel train stories with a null/zero feed");
         }
@@ -68,6 +76,7 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
         Bundle args = new Bundle();
         args.putSerializable("story", story);
         args.putSerializable("feedset", fs);
+        args.putString("hidden_text", hiddenText);
         fragment.setArguments(args);
         return fragment;
     }
@@ -106,8 +115,8 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
         IntelTrainerSections.styleSheet(binding, theme, true);
 
         sections = new IntelTrainerSections(this, binding.trainerSections, classifier, story, story.feedId, theme,
-                prefsRepo, dbHelper, classifierApi, thumbnailLoader, iconLoader);
-        sections.bind();
+                prefsRepo, dbHelper, classifierApi, storyApi, thumbnailLoader, iconLoader);
+        sections.bind(getArguments().getString("hidden_text"));
 
         binding.cancelButton.setOnClickListener(v -> dismiss());
         binding.saveButton.setOnClickListener(v -> saveAndDismiss());
@@ -115,7 +124,7 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
 
     private void saveAndDismiss() {
         sections.commit();
-        feedUtils.updateClassifier(story.feedId, classifier, fs, requireActivity());
+        feedUtils.updateClassifier(story.feedId, classifier, fs, story.storyHash, requireActivity());
         dismiss();
     }
 

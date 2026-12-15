@@ -29,6 +29,8 @@ internal data class ReaderMetadataSnapshot(
     val starred: Boolean,
     val starredTimestamp: Long,
     val hasModifications: Boolean,
+    // The "Show hidden text" link beside the date.
+    val hasHiddenText: Boolean,
     val clusters: List<List<Any?>>,
     val promptClassifiers: List<PromptClassifierMatch>,
 ) {
@@ -41,6 +43,7 @@ internal data class ReaderMetadataSnapshot(
         starred = story.starred,
         starredTimestamp = story.starredTimestamp,
         hasModifications = story.hasModifications,
+        hasHiddenText = story.hasHiddenText,
         clusters =
             story.clusterStories.orEmpty().map { cluster ->
                 listOf(

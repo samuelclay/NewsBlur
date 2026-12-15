@@ -186,7 +186,9 @@ final class Test_NewsBlurSocketClient: XCTestCase {
             client.connect(username: "fixture", feeds: [])
         }
 
-        await fulfillment(of: [configured, started], timeout: 2)
+        // LoginViewControllerTests.swift waits for both hops themselves: a busy runner starves utility queues and stalls
+        // main for seconds, so the bound is only a safety net (SimulatorTestTiming).
+        await fulfillment(of: [configured, started], timeout: SimulatorTestTiming.realWorkTimeout)
     }
 
     func test_disconnectDuringConfigurationPreventsADelayedConnection() async {
@@ -204,9 +206,16 @@ final class Test_NewsBlurSocketClient: XCTestCase {
 
         client.connect(username: "fixture", feeds: [])
 
-        await fulfillment(of: [configured], timeout: 2)
-        await fulfillment(of: [started], timeout: 0.1)
+        // LoginViewControllerTests.swift waits for the configuration read itself, with SimulatorTestTiming's bound only
+        // as a safety net against a busy runner.
+        await fulfillment(of: [configured], timeout: SimulatorTestTiming.realWorkTimeout)
+        // LoginViewControllerTests.swift lets the main block that read the configuration finish, since it queues the
+        // connection on the client's worker queue, then reads `connected`, which waits on that queue behind the queued
+        // connection. By then a connection that was going to start has started, so the short inverted wait below is
+        // sure however slow the runner is, and stays quick.
+        await MainActor.run {}
         XCTAssertFalse(client.connected)
+        await fulfillment(of: [started], timeout: 0.1)
     }
 }
 
@@ -746,7 +755,7 @@ final class DetailViewControllerTests: XCTestCase {
             fixture.app.feedsNavigationController.topViewController === fixture.feeds &&
                 fixture.app.feedsNavigationController.transitionCoordinator == nil
         }, object: nil)
-        await fulfillment(of: [feedsSettled], timeout: 2)
+        await fulfillment(of: [feedsSettled], timeout: SimulatorTestTiming.realWorkTimeout)
         fixture.split.simulatedDisplayMode = .oneOverSecondary
         fixture.detail.syncFullscreenSidebarPresentation(for: .oneOverSecondary)
         XCTAssertTrue(fixture.app.feedsNavigationController.topViewController === fixture.feeds)
@@ -759,7 +768,7 @@ final class DetailViewControllerTests: XCTestCase {
             fixture.window.layoutIfNeeded()
             cancelledLayout.fulfill()
         }
-        await fulfillment(of: [cancelledLayout], timeout: 2)
+        await fulfillment(of: [cancelledLayout], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertTrue(fixture.app.feedsNavigationController.topViewController === fixture.feeds,
                       "Cancelling dismissal must leave the visible Feeds overlay intact")
         XCTAssertEqual(fixture.detail.fullscreenSidebarPresentation, .feeds)
@@ -773,7 +782,7 @@ final class DetailViewControllerTests: XCTestCase {
             fixture.window.layoutIfNeeded()
             completedLayout.fulfill()
         }
-        await fulfillment(of: [completedLayout], timeout: 2)
+        await fulfillment(of: [completedLayout], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertTrue(fixture.app.feedsNavigationController.topViewController === fixture.titles,
                       "After native dismissal the next edge gesture must reveal actual story titles, not the previously browsed Feeds screen")
         fixture.split.show(.primary)
@@ -814,7 +823,7 @@ final class DetailViewControllerTests: XCTestCase {
             fixture.window.layoutIfNeeded()
             DispatchQueue.main.async { completedLayout.fulfill() }
         }
-        await fulfillment(of: [completedLayout], timeout: 2)
+        await fulfillment(of: [completedLayout], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertEqual(fixture.detail.fullscreenSidebarPresentation, .feeds,
                        "An outside tap must not dismiss Feeds onto an empty Duo reader")
         XCTAssertTrue(fixture.app.feedsNavigationController.topViewController === fixture.feeds,
@@ -860,7 +869,7 @@ final class DetailViewControllerTests: XCTestCase {
                 fixture.window.layoutIfNeeded()
                 DispatchQueue.main.async { settled.fulfill() }
             }
-            await fulfillment(of: [settled], timeout: 2)
+            await fulfillment(of: [settled], timeout: SimulatorTestTiming.realWorkTimeout)
             XCTAssertEqual(fixture.detail.fullscreenSidebarPresentation, .storyTitles,
                            "An empty reader must not dismiss the selected \(folder ? "folder" : "feed") titles")
             XCTAssertTrue(fixture.app.feedsNavigationController.topViewController === fixture.titles)
@@ -888,15 +897,16 @@ final class DetailViewControllerTests: XCTestCase {
             let firstFrame = expectation(description: "Reader has a committed presentation frame")
             recorder.didRecordFirstFrame = { firstFrame.fulfill() }
             recorder.start()
-            await fulfillment(of: [firstFrame], timeout: 2)
+            await fulfillment(of: [firstFrame], timeout: SimulatorTestTiming.realWorkTimeout)
+            let targetWidth = entering ? fixture.detail.view.bounds.width - 1 : originalWidth
+            let settled = expectation(description: "Fullscreen reader reaches its destination width")
+            recorder.destination = (targetWidth, settled)
             fixture.detail.toggleTemporaryFullScreen(nil)
-            let settled = expectation(description: "Fullscreen reader transition settled")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { settled.fulfill() }
-            await fulfillment(of: [settled], timeout: 2)
+            await fulfillment(of: [settled], timeout: SimulatorTestTiming.realWorkTimeout)
             recorder.stop()
             let endWidth = fixture.readerHost.bounds.width
             XCTAssertEqual(fixture.detail.isDuoFullscreenReader, entering)
-            XCTAssertEqual(endWidth, entering ? fixture.detail.view.bounds.width - 1 : originalWidth, accuracy: 1)
+            XCTAssertEqual(endWidth, targetWidth, accuracy: 1)
             let intermediateWidths = recorder.widths.filter {
                 $0 > min(startWidth, endWidth) + 2 && $0 < max(startWidth, endWidth) - 2
             }
@@ -955,7 +965,7 @@ final class DetailViewControllerTests: XCTestCase {
                     fixture.split.shownColumns.last == expected &&
                         !(fixture.titles.value(forKey: "feedListRevealActive") as? Bool ?? true)
                 }, object: nil)
-                await fulfillment(of: [settled], timeout: 2)
+                await fulfillment(of: [settled], timeout: SimulatorTestTiming.realWorkTimeout)
                 XCTAssertEqual(fixture.split.shownColumns.last, expected,
                                "UIKit may end or cancel a quick edge flick without an intermediate changed event")
                 XCTAssertTrue(table.isScrollEnabled)
@@ -986,7 +996,7 @@ final class DetailViewControllerTests: XCTestCase {
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             !(fixture.titles.value(forKey: "feedListRevealActive") as? Bool ?? true)
         }, object: nil)
-        await fulfillment(of: [settled], timeout: 2)
+        await fulfillment(of: [settled], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertEqual(fixture.split.shownColumns, [.secondary], "Cancellation must close despite distance or forward velocity")
         XCTAssertTrue((fixture.titles.value(forKey: "feedListEdgeSwipeGesture") as? UIGestureRecognizer)?.isEnabled ?? false, "A row drag must not permanently disable the next viewport edge drag")
         XCTAssertEqual(container.transform, .identity)
@@ -2850,6 +2860,7 @@ final class DetailViewControllerTests: XCTestCase {
     private var displayLink: CADisplayLink?
     private(set) var widths: [CGFloat] = []
     var didRecordFirstFrame: (() -> Void)?
+    var destination: (width: CGFloat, reached: XCTestExpectation)?
     init(view: UIView) { observedView = view }
     func start() {
         displayLink = CADisplayLink(target: self, selector: #selector(recordWidth))
@@ -2863,6 +2874,10 @@ final class DetailViewControllerTests: XCTestCase {
             let firstFrame = didRecordFirstFrame
             didRecordFirstFrame = nil
             firstFrame?()
+            if let target = destination, abs(layer.bounds.width - target.width) <= 1 {
+                destination = nil
+                target.reached.fulfill()
+            }
         }
     }
 }

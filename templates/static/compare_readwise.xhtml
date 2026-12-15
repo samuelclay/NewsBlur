@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-compare NB-static-compare-readwise{% endblock %}
-{% block title %}{% trans "NewsBlur vs Readwise Reader - RSS Reader Comparison" %}{% endblock %}
+{% block title %}{% trans "NewsBlur vs Readwise Reader (2026): RSS, AI, Listen & Pricing Compared" %}{% endblock %}
 {% block nav_title %}{% trans "NewsBlur vs Readwise Reader" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Compare NewsBlur and Readwise Reader. Two different approaches to reading: NewsBlur focuses on RSS intelligence training, Readwise Reader combines RSS with read-later and annotations.">
-    <meta property="og:title" content="NewsBlur vs Readwise Reader - Which Reader Is Right for You?">
-    <meta property="og:description" content="Compare NewsBlur and Readwise Reader. RSS intelligence training vs all-in-one reading. Pricing, features, and philosophy compared.">
+    <meta name="description" content="Compare NewsBlur vs Readwise Reader (2026): RSS intelligence training, automated Web Feeds vs URL clipping, Listen &amp; podcasts, multi-model Ask AI, free tier &amp; $36/yr vs $96/yr pricing, and open source.">
+    <meta property="og:title" content="NewsBlur vs Readwise Reader (2026): RSS, AI, Listen &amp; Pricing Compared">
+    <meta property="og:description" content="Compare NewsBlur and Readwise Reader: RSS intelligence training vs all-in-one read-later, Listen &amp; podcasts, Web Feeds, pricing, and open source.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur vs Readwise Reader - Which Reader Is Right for You?">
-    <meta name="twitter:description" content="RSS intelligence training vs all-in-one reading. Pricing, features, and philosophy compared.">
+    <meta name="twitter:title" content="NewsBlur vs Readwise Reader (2026): RSS, AI, Listen &amp; Pricing Compared">
+    <meta name="twitter:description" content="RSS intelligence training vs all-in-one reading. Compare pricing, Web Feeds, Listen, AI, and open source.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is the main difference between NewsBlur and Readwise Reader?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur is a dedicated, MIT-licensed RSS news reader built for high-volume reading with visual intelligence training, natural language classifiers, Story Clustering, automated Web Feeds, Listen + podcasts, and MCP/CLI access. Readwise Reader is a proprietary all-in-one read-later app centered on PDFs, EPUBs, deep highlighting, and Readwise review workflows."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do NewsBlur Web Feeds differ from Readwise Reader's URL saving?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Readwise Reader lets you clip and save individual web URLs one at a time. NewsBlur Web Feeds turns any website without an RSS feed into an ongoing, automatically updated subscription by extracting 3-5 feed variants with AI."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do NewsBlur and Readwise Reader compare on pricing?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur has a free plan (64 sites) plus a 30-day Premium trial, with paid plans at $36/year (Premium), $99/year (Premium Archive), and $29/month (Premium Pro). Readwise Reader has no free tier and costs $96/year."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I use NewsBlur and Readwise together?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Many readers triage hundreds of daily feeds in NewsBlur with intelligence training, then send saved stories or tag RSS feeds into Readwise via IFTTT, Zapier, or NewsBlur's open API."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -24,7 +64,7 @@
 
     <div class="NB-static-compare-hero">
         <h1 class="NB-static-compare-title">{% trans "NewsBlur vs Readwise Reader" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "Two different philosophies: NewsBlur is a dedicated RSS reader with intelligence training. Readwise Reader combines RSS, read-later, and highlights in one app." %}</p>
+        <p class="NB-static-compare-subtitle">{% trans "Two different philosophies: NewsBlur is a dedicated open-source RSS reader with intelligence training and AI workflows. Readwise Reader combines RSS, read-later, PDFs, and highlights." %}</p>
     </div>
 
     <table class="NB-compare-table">
@@ -43,18 +83,43 @@
             </tr>
             <tr>
                 <td>{% trans "Intelligence Training" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, regex" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, Hide, regex & AI" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "No training system" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Read-Later / Highlights" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Save stories, highlight text, tag and organize" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Save stories, highlight text, tag & tag RSS feeds" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "Deep highlighting and annotation" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Ask AI" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Claude, GPT, Gemini, Grok</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Claude, GPT, Gemini, Grok (100/day on Archive)" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> Ghostreader AI</td>
+            </tr>
+            <tr>
+                <td>{% trans "Daily AI Briefing & Clustering" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Scheduled briefings + duplicate story clustering" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
+            </tr>
+            <tr>
+                <td>{% trans "Listen (TTS & Podcasts)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Natural-voice TTS (21 languages), podcasts, voice rotation & over music" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Built-in TTS (no podcast feeds)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Web Feeds (Sites Without RSS)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Automated site-to-feed monitoring (AI extracts 3-5 variants)" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span> {% trans "Clips individual URLs only (no ongoing site monitoring)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Describe Feeds & AI Reorganize" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Find feeds by prompt; AI folder cleanup with 30-day undo" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
+            </tr>
+            <tr>
+                <td>{% trans "MCP Server & CLI" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Hosted MCP (28 tools) & CLI" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
             </tr>
             <tr>
                 <td>{% trans "Full-Text Search" %}</td>
@@ -67,48 +132,43 @@
                 <td><span class="NB-compare-x">&#10007;</span></td>
             </tr>
             <tr>
-                <td>{% trans "Web Feeds (Any Website)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Follow sites without RSS" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Can add any URL" %}</td>
+                <td>{% trans "Email Newsletters" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address (@newsletters.newsblur.com)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Email Newsletters" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
+                <td>{% trans "Reddit & X Feeds" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Native Reddit (RedListen) & X profile feeds" %}</td>
+                <td>{% trans "Saves individual threads/URLs" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Social / Sharing" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public blurblog with comments" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public or private blurblog with comments" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "No social features" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Open Source" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Fully open source (MIT)" %}</td>
+                <td>{% trans "Open Source & Self-Hosted" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "MIT open source + Docker Compose" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "Proprietary" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Self-Hosted Option" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker install" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
+                <td>{% trans "Apps & Platforms" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, Mobile Web, native iOS, iPad, macOS & Android + 3rd-party sync" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, iOS, Android, desktop app (own apps only)" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Third-Party App Support" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, etc." %}</td>
-                <td>{% trans "Limited (own apps only)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Native Mobile Apps" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "iOS and Android" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "iOS and Android" %}</td>
+                <td>{% trans "UI Languages" %}</td>
+                <td>{% trans "21 languages + RTL" %}</td>
+                <td>{% trans "English" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Free Plan" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "64 sites" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "64 sites + 30-day Premium trial" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "No free plan" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Pricing" %}</td>
-                <td>{% trans "$36/year (Premium), $99/year (Archive)" %}</td>
+                <td>{% trans "$36/yr (Premium), $99/yr (Archive), $29/mo (Pro)" %}</td>
                 <td>{% trans "$96/year (full access)" %}</td>
             </tr>
             <tr>
@@ -122,22 +182,42 @@
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Different tools for different needs" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "Readwise Reader is an all-in-one reading app that combines RSS feeds, read-later articles, PDFs, EPUBs, and email newsletters with deep highlighting and annotation. It's built for people who want everything in one place and care deeply about taking notes on what they read. NewsBlur is a dedicated RSS reader built for people who follow many feeds and want intelligent filtering to surface what matters. If your primary need is RSS with powerful training and filtering, NewsBlur is the sharper tool for the job." %}
+            {% trans "Readwise Reader is an all-in-one reading app that combines RSS feeds, saved URLs, PDFs, EPUBs, and newsletters with deep highlighting and annotation. NewsBlur is a dedicated RSS reader built for people who follow dozens or thousands of feeds and want intelligent filtering, automated Web Feeds, Story Clustering, Daily Briefings, Listen + podcasts, and MCP/CLI workflows to surface what matters. Many readers even pair both — triaging high-volume feeds in NewsBlur and exporting saved stories to Readwise." %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Intelligence training vs. manual curation" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur's intelligence training system lets you highlight or hide stories based on author, tag, title keywords, full text content, URLs, and regex patterns. Over time, your feeds become personalized without any algorithmic black box. Readwise Reader has no equivalent system. You manage your reading through manual triage, filters, and folder organization. For high-volume reading across hundreds of feeds, NewsBlur's training is a significant advantage." %}
+            {% trans "NewsBlur's intelligence training system highlights or hides stories based on author, tag, title keywords, full text content, URLs, plain-language AI classifiers (text and images), and regex patterns (title, author, text, and URL on Pro). Over time, your feeds adapt to your interests without an algorithmic black box. Readwise Reader has no equivalent training system, so managing hundreds of active feeds means far more manual triage." %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Free tier and open source" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Free tier, lower starting price, and open source" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur offers a free plan with up to 64 sites, and every new account gets a 30-day premium trial. Readwise Reader requires a paid subscription ($96/year) with no free tier. NewsBlur is also fully open source under the MIT license, so you can self-host your own instance, contribute to development, or audit the code. Readwise Reader is a closed-source service." %}
+            {% trans "NewsBlur offers a free plan with up to 64 sites and a 30-day Premium trial, and NewsBlur Premium starts at $36/year (1,024 sites) — nearly a third the price of Readwise Reader ($96/year, no free plan). Premium Archive ($99/year) adds forever archiving, multi-model Ask AI, Daily Briefing, Listen (1 hr/mo, or 10 hrs/mo with Archive Extra at $159/yr), Web Feeds, Describe Feeds, AI Reorganize, and MCP/CLI; Pro ($29/month) scales to 10,000 sites fetched every 5-15 minutes. NewsBlur is also MIT open source with official native iOS, iPad, macOS, and Android apps plus Mobile Web and third-party sync." %}
         </p>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently Asked Questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What is the main difference between NewsBlur and Readwise Reader?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur is a dedicated, MIT-licensed RSS news reader built for high-volume reading with visual intelligence training, natural language classifiers, Story Clustering, automated Web Feeds, Listen + podcasts, and MCP/CLI access. Readwise Reader is a proprietary all-in-one read-later app centered on PDFs, EPUBs, deep highlighting, and Readwise review workflows." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do NewsBlur Web Feeds differ from Readwise Reader's URL saving?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Readwise Reader lets you clip and save individual web URLs one at a time. NewsBlur Web Feeds turns any website without an RSS feed into an ongoing, automatically updated subscription by extracting 3-5 feed variants with AI." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do NewsBlur and Readwise Reader compare on pricing?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur has a free plan (64 sites) plus a 30-day Premium trial, with paid plans at $36/year (Premium), $99/year (Premium Archive), and $29/month (Premium Pro). Readwise Reader has no free tier and costs $96/year." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I use NewsBlur and Readwise together?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Many readers triage hundreds of daily feeds in NewsBlur with intelligence training, then send saved stories or tag RSS feeds into Readwise via IFTTT, Zapier, or NewsBlur's open API." %}</p>
+        </div>
     </div>
 
     {% include "static/_compare_links.xhtml" %}

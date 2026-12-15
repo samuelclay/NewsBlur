@@ -60,50 +60,84 @@ import XCTest
     }
 }
 
-/// apps/analyzer/ai_credits.py state() for an Archive month, which each test bends into the state it needs.
+/// apps/analyzer/ai_credits.py usage_credits for a Premium Archive month, counted in credits of a cent, which each
+/// test bends into the state it needs.
 private func creditsJSON(_ changes: [String: Any] = [:]) -> [String: Any] {
     var json: [String: Any] = [
-        "included": 10_000, "used": 2_340, "remaining": 7_660, "month": "2026-11", "resets_on": "2026-12-01",
+        "credit_usd": 0.01, "included": 100.0, "used": 23.4, "remaining": 76.6, "month": "2026-11", "resets_on": "2026-12-01",
         "is_unlimited": false, "is_billing_available": true, "is_usage_billing": false, "monthly_limit": NSNull(),
-        "overage_credits": 0, "overage_usd": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 5.0,
+        "overage_credits": 0.0, "overage_usd": 0.0, "unbilled_credits": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 5.0,
         "immediate_charge_usd": 10.0, "first_immediate_charge_usd": 5.0, "subsequent_immediate_charge_usd": 10.0,
         "has_completed_charge": true, "is_paused": false, "pause_reason": NSNull(), "is_warning": false,
-        "credit_usd": 0.00001, "forecast": NSNull(),
+        "forecast": NSNull(), "upgrade_credits": NSNull(),
+        "plan_credits": ["free": 0, "premium": 10, "archive": 100, "pro": 1_000],
+        "prices": ["credit_usd": 0.01, "text_classifier_stories_per_credit": 50, "image_classifier_stories_per_credit": 10,
+                   "x_post_credits": 1.0, "x_media_post_credits": 2.0, "x_quoted_post_credits": 1.0],
     ]
     json.merge(changes) { $1 }
     return json
 }
 
-private func credits(_ changes: [String: Any] = [:]) -> AICredits {
-    AICredits(json: creditsJSON(changes))!
+/// The same month as ai_credits from a server that predates usage_credits: every credit amount in thousandths of a
+/// cent, with no prices or plan amounts, and X posts priced in its own x_feeds.
+private func legacyCreditsJSON(_ month: [String: Any]) -> [String: Any] {
+    let scale = 1_000.0
+    var legacy = month
+    for key in ["included", "used", "ai_used", "x_used", "remaining", "overage_credits", "unbilled_credits", "upgrade_credits"] {
+        if let value = month[key] as? Double { legacy[key] = value * scale }
+    }
+    if var forecast = month["forecast"] as? [String: Any] {
+        forecast["credits"] = (forecast["credits"] as? Double ?? 0) * scale
+        legacy["forecast"] = forecast
+    }
+    var xFeeds = month["x_feeds"] as? [String: Any] ?? ["enabled": true, "can_use": false, "used": 0.0]
+    xFeeds["used"] = (xFeeds["used"] as? Double ?? 0) * scale
+    xFeeds["feeds"] = (xFeeds["feeds"] as? [[String: Any]] ?? []).map { feed -> [String: Any] in
+        var feed = feed
+        feed["credits"] = (feed["credits"] as? Double ?? 0) * scale
+        return feed
+    }
+    xFeeds["post_credits"] = 1_000
+    xFeeds["post_usd"] = 0.01
+    legacy["x_feeds"] = xFeeds
+    legacy["credit_usd"] = 0.00001
+    legacy.removeValue(forKey: "prices")
+    legacy.removeValue(forKey: "plan_credits")
+    return legacy
 }
 
-/// A free plan: filters save and test, but don't score stories.
+private func credits(_ changes: [String: Any] = [:]) -> AICredits {
+    AICredits(usageCredits: creditsJSON(changes))!
+}
+
+/// A free plan: classifiers save and test, but don't score stories.
 private let freeCredits: [String: Any] = [
-    "included": 0, "used": 0.0, "remaining": 0.0, "is_paused": true, "pause_reason": "plan",
+    "included": 0.0, "used": 0.0, "remaining": 0.0, "is_paused": true, "pause_reason": "plan",
 ]
 
 /// Running low on the 20th, at a pace that runs out on the 27th and would cost 62 cents past the plan's credits.
 private let warningCredits: [String: Any] = [
-    "used": 8_300, "remaining": 1_700, "is_warning": true,
-    "forecast": ["credits": 72_000, "credits_per_day": 3_100, "runs_out_on": "2026-11-27", "overage_usd": 0.62],
+    "used": 83.0, "remaining": 17.0, "is_warning": true,
+    "forecast": ["credits": 162.0, "credits_per_day": 4.1, "runs_out_on": "2026-11-27", "overage_usd": 0.62],
 ]
 
 /// The month's credits used up, at the same pace.
 private let pausedCredits: [String: Any] = [
-    "used": 10_000, "remaining": 0, "is_paused": true, "pause_reason": "credits", "is_warning": true,
-    "forecast": ["credits": 72_000, "credits_per_day": 3_100, "runs_out_on": NSNull(), "overage_usd": 0.62],
+    "used": 100.0, "remaining": 0.0, "is_paused": true, "pause_reason": "credits", "is_warning": true,
+    "forecast": ["credits": 162.0, "credits_per_day": 4.1, "runs_out_on": NSNull(), "overage_usd": 0.62],
 ]
 
-/// Usage billing past the plan's credits, with $0.37 waiting for the $1 minimum charge.
+/// Usage billing past the plan's credits with no limit, $0.37 of it waiting to be charged, at a pace that comes to
+/// 240 credits by the 1st.
 private let billingCredits: [String: Any] = [
-    "used": 47_000, "remaining": 0, "is_usage_billing": true, "overage_credits": 37_000, "overage_usd": 0.37,
-    "unbilled_usd": 0.37, "is_warning": true,
+    "used": 137.0, "remaining": 0.0, "is_usage_billing": true, "overage_credits": 37.0, "overage_usd": 0.37,
+    "unbilled_credits": 37.0, "unbilled_usd": 0.37,
+    "forecast": ["credits": 240.0, "credits_per_day": 6.0, "runs_out_on": NSNull(), "overage_usd": 1.4],
 ]
 
 /// Usage billing stopped at the reader's $5 monthly limit.
 private let limitCredits: [String: Any] = [
-    "used": 510_000, "remaining": 0, "is_usage_billing": true, "monthly_limit": 5.0, "overage_credits": 500_000,
+    "used": 600.0, "remaining": 0.0, "is_usage_billing": true, "monthly_limit": 5.0, "overage_credits": 500.0,
     "overage_usd": 5.0, "is_paused": true, "pause_reason": "limit", "is_warning": true,
 ]
 
@@ -493,11 +527,12 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 
     /// Rule: every time the trainer opens it asks for this moment's credits and this site's estimates, so the meter
     /// never shows what the profile held when the feed list last loaded, and it hands them to the profile for the
-    /// AI credits screen and the settings menu.
+    /// usage credits screen and the settings menu.
     func test_reopeningTheTrainerLoadsCreditsAgainAndKeepsTheDraft() throws {
         let transport = RecordingAITransport()
         transport.responses["/analyzer/ai_classifier_usage"] = [
-            "code": 0, "ai_credits": creditsJSON(["used": 4_000]), "text_credits_per_month": 420, "image_credits_per_month": 3_000,
+            "code": 0, "usage_credits": creditsJSON(["used": 40.0]), "text_usage_credits_per_month": 4.2,
+            "image_usage_credits_per_month": 30.0,
         ]
         transport.holdsResponses = true
         var stored: [[String: Any]] = []
@@ -510,16 +545,17 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertEqual(fetches.count, 1, "One open shares one fetch")
         XCTAssertEqual(fetches.first?.method, "GET")
         XCTAssertEqual(fetches.first?.parameters["feed_id"] as? String, "42")
-        XCTAssertEqual(model.credits?.used, 2_340, "The profile's credits show until the server answers")
+        XCTAssertEqual(model.credits?.used, 23.4, "The profile's credits show until the server answers")
         transport.releaseHeldResponses()
-        XCTAssertEqual(model.credits?.used, 4_000)
+        XCTAssertEqual(model.credits?.used, 40)
         XCTAssertEqual(stored.count, 1)
-        XCTAssertEqual(AICredits(json: try XCTUnwrap(stored.first))?.used, 4_000)
+        XCTAssertEqual(AICredits(payload: try XCTUnwrap(stored.first))?.used, 40)
         model.setDraft("Apple earnings coverage", for: .content)
 
         // The reader's filters spend more, then the trainer opens on the same story again.
         transport.responses["/analyzer/ai_classifier_usage"] = [
-            "code": 0, "ai_credits": creditsJSON(pausedCredits), "text_credits_per_month": 420, "image_credits_per_month": 3_000,
+            "code": 0, "usage_credits": creditsJSON(pausedCredits), "text_usage_credits_per_month": 4.2,
+            "image_usage_credits_per_month": 30.0,
         ]
         model.prepare(feedId: "42", storyHash: "42:abc")
         XCTAssertEqual(transport.requests(to: "/analyzer/ai_classifier_usage").count, 2, "Reopening asks again")
@@ -546,7 +582,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         model.scopeBinding(for: saved, currentFolderName: "Apple").wrappedValue = .global
         // A second test and a usage fetch are still out when the reader signs in to another account.
         transport.holdsResponses = true
-        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "ai_credits": creditsJSON(pausedCredits)]
+        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON(pausedCredits)]
         model.setDraft("Apple earnings coverage", for: .image)
         model.runTest(.image, storyHash: "42:abc", feedId: "42")
         model.prepare(feedId: "42", storyHash: "42:abc")
@@ -593,13 +629,14 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertNil(archive.freeNotice(saved: saved))
     }
 
-    /// Rule: the card's credits row shows the month for every plan with credits, before any filter exists, and opens
-    /// the AI credits screen; the estimate line names the kind of filter being written, but only while filters run.
+    /// Rule: the card's credits row shows the month for every plan with credits, before any classifier exists, and
+    /// opens the usage credits screen; the estimate line names the kind of classifier being written, but only while
+    /// classifiers run.
     func test_theCreditsRowShowsTheMonthAndEachModeEstimatesItsKind() throws {
         try withEnglishInterface {
             let transport = RecordingAITransport()
             transport.responses["/analyzer/ai_classifier_usage"] = [
-                "code": 0, "ai_credits": creditsJSON(), "text_credits_per_month": 1_428, "image_credits_per_month": 0,
+                "code": 0, "usage_credits": creditsJSON(), "text_usage_credits_per_month": 14.28, "image_usage_credits_per_month": 0,
             ]
             var opened: [Bool] = []
             let model = makeModel(transport: transport, profile: Self.archiveProfile, openCredits: { opened.append($0) })
@@ -607,20 +644,26 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 
             let notice = try XCTUnwrap(model.creditsNotice)
             XCTAssertEqual(notice.tone, .normal)
-            XCTAssertEqual(notice.meter?.usedText, "2,340 of 10,000 credits used")
-            XCTAssertEqual(try XCTUnwrap(notice.meter?.fraction), 0.234, accuracy: 0.0001)
-            XCTAssertEqual(model.estimateText(.content), "A text classifier on this site uses about 1,428 credits a month")
-            XCTAssertEqual(model.estimateText(.image), "An image classifier on this site uses less than one credit a month",
-                           "A site that published nothing last month still says what a filter would cost")
+            XCTAssertEqual(notice.month?.figure.text, "23 of your plan's 100 credits used")
+            XCTAssertEqual(notice.month?.figure.emphasized, "23", "The number used is the figure's large part")
+            XCTAssertEqual(notice.month?.meter?.mode, .quota)
+            XCTAssertEqual(model.estimateText(.content), "A text classifier on this site uses about 14 credits a month.")
+            XCTAssertEqual(model.estimateText(.image), "An image classifier on this site uses less than one credit a month.",
+                           "A site that published nothing last month still says what a classifier would cost")
             model.perform(.openCredits)
             XCTAssertEqual(opened, [false], "The credits row opens the credits screen")
 
+            transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON()]
+            model.prepare(feedId: "42", storyHash: "42:def")
+            XCTAssertNil(model.estimateText(.content), "A server that sent no estimate shows none, never a made-up one")
+
             transport.responses["/analyzer/ai_classifier_usage"] = [
-                "code": 0, "ai_credits": creditsJSON(pausedCredits), "text_credits_per_month": 420, "image_credits_per_month": 3_000,
+                "code": 0, "usage_credits": creditsJSON(pausedCredits), "text_usage_credits_per_month": 4.2,
+                "image_usage_credits_per_month": 30.0,
             ]
             model.prepare(feedId: "42", storyHash: nil)
             XCTAssertEqual(model.creditsNotice?.tone, .paused)
-            XCTAssertNil(model.estimateText(.content), "Paused filters spend nothing, so there's no estimate to give")
+            XCTAssertNil(model.estimateText(.content), "Paused classifiers spend nothing, so there's no estimate to give")
         }
     }
 
@@ -631,21 +674,20 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         try withEnglishInterface {
             var upgrades = 0
             var archiveUpgrades = 0
-            let premiumCredits = creditsJSON(["included": 100, "used": 40, "upgrade_credits": 10_000])
-            let premium = makeModel(transport: RecordingAITransport(), profile: ["ai_credits": premiumCredits],
+            let premiumCredits = creditsJSON(["included": 10.0, "used": 4.0, "upgrade_credits": 100.0])
+            let premium = makeModel(transport: RecordingAITransport(), profile: ["usage_credits": premiumCredits],
                                     openUpgrade: { upgrades += 1 }, openArchiveUpgrade: { archiveUpgrades += 1 })
             let notice = try XCTUnwrap(premium.creditsNotice)
-            XCTAssertEqual(notice.upgradeText, "Upgrade to Premium Archive for 10,000 credits a month.")
+            XCTAssertEqual(notice.upgradeText, "Upgrade to Premium Archive for 100 credits a month.")
             premium.perform(.upgradeToArchive)
             XCTAssertEqual(archiveUpgrades, 1, "The line opens the premium screen at Premium Archive")
             XCTAssertEqual(upgrades, 0)
 
-            let usedUp = credits(pausedCredits.merging(["included": 100, "used": 100, "upgrade_credits": 10_000]) { $1 })
+            let usedUp = credits(pausedCredits.merging(["included": 10.0, "used": 10.0, "upgrade_credits": 100.0]) { $1 })
             XCTAssertEqual(AICreditsNotice.make(usedUp, offersBilling: false)?.upgradeText,
-                           "Upgrade to Premium Archive for 10,000 credits a month.", "Used up credits are when it matters most")
+                           "Upgrade to Premium Archive for 100 credits a month.", "Used up credits are when it matters most")
 
-            let archive = makeModel(transport: RecordingAITransport(),
-                                    profile: ["ai_credits": creditsJSON(["upgrade_credits": NSNull()])])
+            let archive = makeModel(transport: RecordingAITransport(), profile: ["usage_credits": creditsJSON()])
             XCTAssertNil(try XCTUnwrap(archive.creditsNotice).upgradeText)
         }
     }
@@ -673,27 +715,38 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertEqual(model.mode, .content)
     }
 
-    /// Rule: every credit number shows as a whole credit rounded to the nearest, even from a server that still sends
-    /// decimals, and the amount past the plan compares the rounded numbers.
-    func test_creditNumbersRoundToTheNearestWholeCredit() {
+    /// Rule: credit amounts show as whole credits, rounded and grouped, but a month that has spent only a fraction of
+    /// a credit (a text classifier spends a fiftieth of one a story) reads "Less than 1", never 0, and counts as one
+    /// for its plural form.
+    func test_creditAmountsShowAsWholeCreditsAndLessThanOneNeverReadsAsZero() {
         withEnglishInterface {
-            XCTAssertEqual(credits(["used": 2_340.6]).usedText, "2,341 of 10,000 credits used")
-            XCTAssertEqual(credits(["used": 10_012.6]).usedText, "10,013 credits used, 13 past your plan's 10,000")
-            XCTAssertEqual(credits(["used": 10_000.4]).usedText, "10,000 of 10,000 credits used")
-            XCTAssertEqual(credits(["forecast": ["credits": 16_268.7, "runs_out_on": NSNull(), "overage_usd": 0.0]]).forecastText,
-                           "At this pace, this month will use about 16,269 credits.")
-            XCTAssertEqual(AIClassifierUsage.estimateText(1_427.5, kind: .content),
-                           "A text classifier on this site uses about 1,428 credits a month")
-            XCTAssertEqual(AIClassifierUsage.estimateText(0.6, kind: .image),
-                           "An image classifier on this site uses about 1 credit a month")
+            XCTAssertEqual(credits(["used": 23.6]).figure.text, "24 of your plan's 100 credits used")
+            XCTAssertEqual(credits(["used": 0.4]).figure.text, "Less than 1 of your plan's 100 credits used")
+            let sliver = credits(["included": 0.0, "used": 0.4, "is_usage_billing": true]).figure
+            XCTAssertEqual(sliver.emphasized, "Less than 1")
+            XCTAssertTrue(sliver.text.hasPrefix("Less than 1 credit"), sliver.text)
+            XCTAssertEqual(AICreditsFormat.pluralCount(0.4), 1, "Less than 1 reads as one credit")
+            XCTAssertEqual(AICreditsFormat.pluralCount(0), 0)
+            XCTAssertEqual(credits(["used": 0.0]).figure.text, "0 of your plan's 100 credits used", "Nothing spent is 0")
+            XCTAssertEqual(credits(["used": 12_340.4, "included": 1_000.0, "is_usage_billing": true]).figure.emphasized, "12,340")
+            XCTAssertTrue(AICreditsFormat.creditsText(0.02).hasPrefix("Less than 1 credit"))
+            XCTAssertEqual(AICreditsFormat.creditsText(0), "0 credits")
+            XCTAssertEqual(AICreditsMeterLayout(credits: credits(["used": 0.4, "is_usage_billing": true]))?.planCaption,
+                           "Plan: less than 1 of 100")
+            XCTAssertEqual(credits(["forecast": ["credits": 162.7, "runs_out_on": NSNull()]]).forecastText,
+                           "At this pace you'll use about 163 credits this month.")
+            XCTAssertEqual(AIClassifierUsage.estimateText(14.5, kind: .content),
+                           "A text classifier on this site uses about 15 credits a month.")
+            XCTAssertTrue(AIClassifierUsage.estimateText(0.6, kind: .image).hasPrefix("An image classifier on this site uses about 1 credit"),
+                          "Six tenths of a credit rounds to one")
             XCTAssertEqual(AIClassifierUsage.estimateText(0.4, kind: .content),
-                           "A text classifier on this site uses less than one credit a month")
+                           "A text classifier on this site uses less than one credit a month.")
         }
     }
 
     /// Rule: running low warns with the day credits run out at this pace. While the app may open Stripe it offers to
-    /// keep filters running and says what that would cost this month, leaving the cost out when the pace costs
-    /// nothing; with UsageBillingFeature.swift off it offers nothing to pay.
+    /// keep classifiers running and, in the trainer, says what that would cost this month, leaving the cost out when
+    /// the pace costs nothing; with UsageBillingFeature.swift off it offers nothing to pay.
     func test_runningLowWarnsWhenCreditsRunOutAndOffersBillingWithTheMonthsCost() throws {
         try withEnglishInterface {
             UsageBillingFeature.isEnabled = true
@@ -703,14 +756,17 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             XCTAssertEqual(warning.messages, ["At this pace your credits run out around Nov 27."])
             XCTAssertEqual(warning.button, AICreditsNotice.ActionButton(
                 title: "Keep classifiers running",
-                detail: "Past your credits, classifiers keep running at 1¢ per 1,000 credits. About $0.62 this month at your pace.",
+                detail: "Past your plan's credits, classifiers keep running at 1¢ a credit. About $0.62 this month at your pace.",
                 action: .setUpBilling))
+            XCTAssertEqual(credits(warningCredits).description(offersBilling: true, inScreen: true).actionNote,
+                           "Past your plan's credits, classifiers keep running at 1¢ a credit.",
+                           "The credits screen's usage billing section already says what the month would cost")
 
             var noCost = warningCredits
             noCost["forecast"] = ["credits": 49.0, "credits_per_day": 1.0, "runs_out_on": NSNull(), "overage_usd": 0.0]
             let calm = try XCTUnwrap(AICreditsNotice.make(credits(noCost), offersBilling: true))
             XCTAssertEqual(calm.messages, [], "No run-out day when the pace lasts the month")
-            XCTAssertEqual(calm.button?.detail, "Past your credits, classifiers keep running at 1¢ per 1,000 credits.")
+            XCTAssertEqual(calm.button?.detail, "Past your plan's credits, classifiers keep running at 1¢ a credit.")
 
             var unavailable = warningCredits
             unavailable["is_billing_available"] = false
@@ -718,69 +774,61 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
                          "A server without usage billing has nothing to set up")
 
             var opened: [Bool] = []
-            let model = makeModel(transport: RecordingAITransport(), profile: ["ai_credits": creditsJSON(warningCredits)],
+            let model = makeModel(transport: RecordingAITransport(), profile: ["usage_credits": creditsJSON(warningCredits)],
                                   openCredits: { opened.append($0) })
             model.perform(try XCTUnwrap(model.creditsNotice?.button).action)
             XCTAssertEqual(opened, [true], "Keep classifiers running goes straight on to setting up usage billing")
         }
     }
 
-    /// Rule: paused filters say when they run again and that the month's credits are used. While the app may open
-    /// Stripe they also offer usage billing, with this month's cost, or waiting for the 1st. Test_UsageBillingHold
-    /// covers the release, where they offer nothing.
-    func test_pausedFiltersSayWhenTheyRunAgainAndOfferBillingOnlyWhileTheAppMay() throws {
+    /// Rule: paused classifiers say when they run again, in red over a full quota meter. While the app may open
+    /// Stripe they also offer usage billing at its price. Test_UsageBillingHold covers the release, where they offer
+    /// nothing. A batch that crosses the plan's line is charged whole, so the figure never reads "101 of 100".
+    func test_pausedClassifiersSayWhenTheyRunAgainAndOfferBillingOnlyWhileTheAppMay() throws {
         try withEnglishInterface {
             let paused = try XCTUnwrap(AICreditsNotice.make(credits(pausedCredits), offersBilling: true))
             XCTAssertEqual(paused.tone, .paused)
-            XCTAssertEqual(paused.meter?.fraction, 1)
-            XCTAssertEqual(paused.meter?.usedText, "10,000 of 10,000 credits used")
-            var overshot = pausedCredits
-            overshot["used"] = 10_012
-            let pastPlan = try XCTUnwrap(AICreditsNotice.make(credits(overshot), offersBilling: true)?.meter)
-            XCTAssertEqual(pastPlan.usedText, "10,012 credits used, 12 past your plan's 10,000",
-                           "The last request can run a little past the plan's credits")
-            overshot["used"] = 10_000.4
-            XCTAssertEqual(AICreditsNotice.make(credits(overshot), offersBilling: true)?.meter?.usedText,
-                           "10,000 of 10,000 credits used", "Never \"0 past your plan's 10,000\"")
-            XCTAssertEqual(paused.messages, ["Your natural language classifiers are paused until Dec 1.", "This month's 10,000 credits are used."])
+            XCTAssertEqual(paused.title, "Your natural language classifiers are paused until Dec 1.")
+            XCTAssertEqual(paused.month?.meter?.plan?.fill, 1)
+            XCTAssertEqual(paused.month?.meter?.budgetCaption.text, "None left until Dec 1")
             XCTAssertEqual(paused.button, AICreditsNotice.ActionButton(
-                title: "Turn on usage billing", detail: "1¢ per 1,000 credits past your plan's, about $0.62 this month",
-                action: .setUpBilling))
-            XCTAssertEqual(paused.footnote, "or wait until Dec 1")
+                title: "Turn on usage billing", detail: "1¢ a credit past your plan's.", action: .setUpBilling))
+
+            let overshot = credits(pausedCredits.merging(["used": 101.2]) { $1 })
+            XCTAssertEqual(overshot.figure.text, "101 credits this month")
+            XCTAssertEqual(AICreditsMeterLayout(credits: overshot)?.plan?.fill, 1, "The quota bar stops at full")
         }
     }
 
-    /// Rule: with usage billing on, the meter says how many credits went past the plan's and stays calm (only nearing
-    /// the monthly limit warns), the trainer shows what that has cost this month and what's waiting to be charged,
-    /// and a reached limit names the limit and the day filters run again. Managing either opens the AI credits screen.
+    /// Rule: with usage billing on, the figure says who pays (the plan's credits, then the billed ones at their
+    /// price), the month stays calm unless it nears the monthly limit, and a reached limit names the limit and the day
+    /// classifiers run again. Changing the limit opens the usage credits screen.
     func test_usageBillingShowsTheMonthsCostAndAReachedLimit() throws {
         try withEnglishInterface {
             let billing = try XCTUnwrap(AICreditsNotice.make(credits(billingCredits), offersBilling: true))
-            XCTAssertEqual(billing.meter?.usedText, "47,000 credits used, 37,000 past your plan's 10,000")
+            XCTAssertEqual(billing.month?.figure.text, "137 credits this month")
+            XCTAssertEqual(billing.month?.explain, "100 came with Premium Archive. The other 37 are billed at 1¢ each: $0.37.")
             XCTAssertEqual(billing.tone, .normal, "Going past the plan is what usage billing is for, so nothing warns")
+            XCTAssertNil(billing.button)
+            XCTAssertEqual(credits(billingCredits.merging(["used": 60.0, "overage_credits": 0.0]) { $1 }).figureExplainText,
+                           "All within the 100 that come with Premium Archive. Nothing billed so far.")
+
             var nearLimit = billingCredits
             nearLimit["monthly_limit"] = 0.4
-            XCTAssertEqual(AICreditsNotice.make(credits(nearLimit), offersBilling: true)?.tone, .warning,
-                           "$0.37 of a $0.40 limit is running low")
-            XCTAssertEqual(billing.messages, [
-                "Usage billing is on. Credits past your 10,000 cost 1¢ per 1,000: $0.37 so far this month.",
-                "$0.37 is waiting to be charged: at the start of next month if it's at least $5, or right away at $10.",
-            ])
-            XCTAssertEqual(billing.button?.action, .manageBilling)
-
-            var charged = billingCredits
-            charged["unbilled_usd"] = 0.0
-            XCTAssertEqual(AICreditsNotice.make(credits(charged), offersBilling: true)?.messages.count, 1,
-                           "Nothing waiting, nothing to explain")
+            nearLimit["is_warning"] = true
+            let near = try XCTUnwrap(AICreditsNotice.make(credits(nearLimit), offersBilling: true))
+            XCTAssertEqual(near.tone, .warning, "$0.37 of a $0.40 limit is running low")
+            XCTAssertEqual(near.messages, ["You're close to your $0.40 monthly limit."])
+            XCTAssertEqual(near.button?.action, .changeLimit)
 
             let limit = try XCTUnwrap(AICreditsNotice.make(credits(limitCredits), offersBilling: true))
             XCTAssertEqual(limit.tone, .paused)
-            XCTAssertEqual(limit.messages, ["Your usage credits reached your $5.00 monthly limit. Natural language classifiers and X feeds are paused until Dec 1."])
+            XCTAssertEqual(limit.title, "You reached your $5.00 monthly limit. Natural language classifiers and X feeds are paused until Dec 1.")
             XCTAssertEqual(limit.button?.title, "Change limit")
 
             var opened: [Bool] = []
             let model = makeModel(transport: RecordingAITransport(), profile: Self.archiveProfile, openCredits: { opened.append($0) })
-            model.perform(.manageBilling)
+            model.perform(.changeLimit)
             XCTAssertEqual(opened, [false])
         }
     }
@@ -788,12 +836,13 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     /// Rule: a server that counts no credits, like a self-hosted NewsBlur, shows nothing about them and isn't asked.
     func test_aServerThatCountsNoCreditsShowsNothingAboutThem() {
         let transport = RecordingAITransport()
-        let model = makeModel(transport: transport, profile: ["ai_credits": creditsJSON(["is_unlimited": true])])
+        let model = makeModel(transport: transport, profile: ["usage_credits": creditsJSON(["is_unlimited": true])])
         model.prepare(feedId: "42", storyHash: nil)
         XCTAssertTrue(transport.requests.isEmpty)
         XCTAssertNil(model.creditsNotice)
         XCTAssertNil(model.freeNotice(saved: []))
         XCTAssertNil(model.estimateText(.content))
+        XCTAssertNil(AICreditsMeterLayout(credits: credits(["is_unlimited": true])))
     }
 
     func test_addingDraftSavesItInTheChosenDirection() {
@@ -892,15 +941,15 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         return app
     }
 
-    /// The user_profile /reader/feeds sends: every paid plan runs AI filters on its monthly AI credits.
+    /// The user_profile /reader/feeds sends: every paid plan runs natural language classifiers on its monthly credits.
     private static let freeProfile: [AnyHashable: Any] = [
         "is_premium": false, "is_archive": false, "is_pro": false, "can_use_ai_classifiers": false,
-        "ai_credits": creditsJSON(freeCredits),
+        "usage_credits": creditsJSON(freeCredits),
     ]
 
     private static let archiveProfile: [AnyHashable: Any] = [
         "is_premium": true, "is_archive": true, "is_pro": false, "can_use_ai_classifiers": true,
-        "ai_credits": creditsJSON(),
+        "usage_credits": creditsJSON(),
     ]
 
     private func makeModel(transport: RecordingAITransport, profile: [AnyHashable: Any],
@@ -1910,10 +1959,136 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     }
 }
 
-// MARK: - AI credits screen
+// MARK: - Usage credits payload
 
-/// AIClassifierTests.swift tests the AI credits screen's Stripe paths with UsageBillingFeature.swift turned on, as it
-/// will be once the release hold lifts. Test_UsageBillingHold covers the release with it off.
+/// AIClassifierTests.swift reads the month the way /reader/feeds and the credit endpoints send it: usage_credits from
+/// this server, ai_credits from one that predates it.
+@MainActor final class Test_UsageCreditsPayload: XCTestCase {
+    /// A usage billing month with forecast, an upgrade offer and an X feed, the amounts every screen shows.
+    private let month = creditsJSON(billingCredits.merging([
+        "x_used": 61.5, "ai_used": 75.5, "upgrade_credits": 100.0,
+        "x_feeds": ["enabled": true, "can_use": true, "used": 61.5, "posts": 52,
+                    "feeds": [["feed_id": 704, "feed_title": "@newsblur", "posts": 52, "credits": 61.5, "usd": 0.615]]],
+    ]) { $1 })
+
+    /// Rule: the month comes from usage_credits, and an older server's ai_credits, counted in its own credit_usd,
+    /// converts to the same credits and the same dollars, so every figure, meter and price reads alike from either.
+    func test_readsUsageCreditsAndAnOlderServersAICreditsAsTheSameMonth() throws {
+        try withEnglishInterface {
+            let current = try XCTUnwrap(AICredits(payload: ["usage_credits": month]))
+            let legacy = try XCTUnwrap(AICredits(payload: ["ai_credits": legacyCreditsJSON(month)]))
+            XCTAssertEqual(current.used, 137)
+            XCTAssertEqual(legacy.used, current.used, "A thousandth of a cent becomes a cent")
+            XCTAssertEqual(legacy.creditUSD, current.creditUSD)
+            XCTAssertEqual(legacy.billedUSD, current.billedUSD, accuracy: 0.000001)
+            XCTAssertEqual(legacy.usd(legacy.forecastCredits), current.usd(current.forecastCredits), accuracy: 0.000001)
+            XCTAssertEqual(legacy.upgradeCredits, 100)
+            XCTAssertEqual(legacy.xFeeds.feeds.first?.credits, 61.5)
+            XCTAssertEqual(legacy.figure, current.figure)
+            XCTAssertEqual(AICreditsMeterLayout(credits: legacy), AICreditsMeterLayout(credits: current))
+
+            let both = try XCTUnwrap(AICredits(payload: ["usage_credits": month,
+                                                         "ai_credits": legacyCreditsJSON(creditsJSON(["used": 5.0]))]))
+            XCTAssertEqual(both.used, 137, "usage_credits wins over the ai_credits sent for older app builds")
+            XCTAssertNil(AICredits(payload: ["ai_credits": legacyCreditsJSON(month).merging(["credit_usd": NSNull()]) { $1 }]),
+                         "Without a credit's worth an older month can't be converted, so nothing shows a wrong amount")
+
+            let usage = AIClassifierUsage(json: ["code": 0, "ai_credits": legacyCreditsJSON(month), "text_credits_per_month": 14_280])
+            XCTAssertEqual(try XCTUnwrap(usage.textCreditsPerMonth), 14.28, accuracy: 0.001,
+                           "An older server's estimate converts with its month")
+            XCTAssertNil(usage.imageCreditsPerMonth)
+            XCTAssertEqual(AICredits.payload(in: ["code": 0, "ai_credits": legacyCreditsJSON(month)])?.keys.sorted(), ["ai_credits"],
+                           "AICreditsStore gets only the keys the server sent, so a stale usage_credits is cleared")
+        }
+    }
+
+    /// Rule: nothing shows a price or plan amount the server didn't send. An older server's month has a credit's
+    /// worth and an X post's price, so the rate card keeps those rows alone, and the plan lines name no amounts; a
+    /// server that sends other amounts is shown its own.
+    func test_noPriceOrPlanAmountShowsUnlessTheServerSentIt() throws {
+        try withEnglishInterface {
+            let legacy = try XCTUnwrap(AICredits(payload: ["ai_credits": legacyCreditsJSON(creditsJSON(freeCredits))]))
+            let prices = try XCTUnwrap(legacy.prices)
+            XCTAssertEqual(prices.creditUSD, 0.01)
+            XCTAssertEqual(prices.xPostCredits, 1)
+            XCTAssertNil(prices.xMediaPostCredits)
+            XCTAssertNil(prices.xQuotedPostCredits)
+            XCTAssertNil(prices.textStoriesPerCredit)
+            XCTAssertNil(prices.imageStoriesPerCredit)
+            XCTAssertNil(legacy.planCreditsText)
+            XCTAssertEqual(legacy.planLineText(offersBilling: false), "Natural language classifiers are saved but only run on Premium.")
+            XCTAssertEqual(PremiumView.classifierCreditsText(nil, isPremium: true), "Natural language text and image classifiers")
+            XCTAssertEqual(PremiumView.classifierCreditsText(nil, isPremium: false),
+                           "More credits a month for natural language classifiers")
+            XCTAssertNil(credits(["prices": NSNull()]).prices, "No prices, no rate card")
+
+            let repriced = credits(freeCredits.merging(["plan_credits": ["free": 0, "premium": 12, "archive": 150, "pro": 2_000]]) { $1 })
+            XCTAssertEqual(repriced.planCreditsText,
+                           "Premium includes 12 credits a month, Premium Archive 150 and Premium Pro 2,000.")
+            XCTAssertEqual(PremiumView.classifierCreditsText(repriced.planCredits?.premium, isPremium: true),
+                           "Natural language text and image classifiers, with 12 credits a month")
+            XCTAssertEqual(PremiumView.classifierCreditsText(repriced.planCredits?.pro, isPremium: false),
+                           "2,000 credits a month for natural language classifiers")
+
+            let unscheduled = credits(billingCredits.merging(["minimum_charge_usd": NSNull(), "immediate_charge_usd": NSNull(),
+                                                              "first_immediate_charge_usd": NSNull(),
+                                                              "subsequent_immediate_charge_usd": NSNull()]) { $1 })
+            XCTAssertNil(unscheduled.chargeCadenceText, "No charge amounts, no charge schedule")
+            XCTAssertNil(unscheduled.waitingText)
+        }
+    }
+
+    /// Rule: the meter measures the month against the reader's own budget. Without usage billing it is the plan's
+    /// credits alone (quota); with a monthly limit the billing stretch ends at the limit (budget); without one it has
+    /// no far end and leaves room past the pace (open), so a reader with usage billing and one X feed never sees a
+    /// full bar.
+    func test_theMeterPicksItsModeAndSpansFromTheReadersBudget() throws {
+        try withEnglishInterface {
+            let quota = try XCTUnwrap(AICreditsMeterLayout(credits: credits(["forecast": ["credits": 62.4]])))
+            XCTAssertEqual(quota.mode, .quota)
+            XCTAssertNil(quota.billing)
+            XCTAssertEqual(quota.plan?.share, 1)
+            XCTAssertEqual(try XCTUnwrap(quota.plan?.fill), 0.234, accuracy: 0.0001)
+            XCTAssertEqual(try XCTUnwrap(quota.plan?.forecast), 0.624, accuracy: 0.0001, "The pace shows striped past what's used")
+            XCTAssertNil(quota.planCaption)
+            XCTAssertEqual(quota.budgetCaption.text, "77 left until Dec 1")
+
+            let budget = try XCTUnwrap(AICreditsMeterLayout(credits: credits(billingCredits.merging(["monthly_limit": 5.0]) { $1 })))
+            XCTAssertEqual(budget.mode, .budget)
+            XCTAssertEqual(try XCTUnwrap(budget.billing?.fill), 37.0 / 500, accuracy: 0.0001, "$0.37 of a $5 limit")
+            XCTAssertEqual(try XCTUnwrap(budget.plan?.share), 100.0 / 600, accuracy: 0.0001)
+            XCTAssertEqual(budget.planCaption, "Plan: all 100 used")
+            XCTAssertEqual(budget.budgetCaption.text, "$0.37 of your $5.00 monthly limit")
+            XCTAssertEqual(budget.budgetCaption.emphasized, "$0.37")
+            let hugeLimit = try XCTUnwrap(AICreditsMeterLayout(credits: credits(billingCredits.merging(["monthly_limit": 1_000.0]) { $1 })))
+            XCTAssertEqual(hugeLimit.plan?.share, 0.08, "The plan's stretch stays visible however large the limit")
+
+            let open = try XCTUnwrap(AICreditsMeterLayout(credits: credits(billingCredits)))
+            XCTAssertEqual(open.mode, .open)
+            XCTAssertLessThan(try XCTUnwrap(open.billing?.forecast), 1, "Room past where the pace ends the month")
+            XCTAssertEqual(open.budgetCaption.text, "$0.37 billed, about $1.40 by Dec 1 at your pace")
+
+            // A Free reader who turned on usage billing to follow one X feed, early and late in the month.
+            for (used, forecast) in [(1.0, 1.0), (3.0, 40.0), (480.0, 900.0), (900.0, 900.0)] {
+                let oneFeed = credits(freeCredits.merging([
+                    "used": used, "x_used": used, "overage_credits": used, "is_usage_billing": true, "is_paused": false,
+                    "pause_reason": NSNull(), "forecast": ["credits": forecast],
+                ]) { $1 })
+                let meter = try XCTUnwrap(AICreditsMeterLayout(credits: oneFeed))
+                XCTAssertNil(meter.plan, "A plan without credits has no plan stretch")
+                XCTAssertEqual(meter.billing?.share, 1)
+                XCTAssertLessThan(try XCTUnwrap(meter.billing?.fill), 0.8, "\(used) credits of X posts is never a full bar")
+            }
+
+            XCTAssertNil(AICreditsMeterLayout(credits: credits(freeCredits)), "No plan credits and no usage billing, nothing to measure")
+        }
+    }
+}
+
+// MARK: - Usage credits screen
+
+/// AIClassifierTests.swift tests the usage credits screen's Stripe paths with UsageBillingFeature.swift turned on, as
+/// it will be once the release hold lifts. Test_UsageBillingHold covers the release with it off.
 @MainActor final class Test_AICreditsScreen: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -1926,30 +2101,33 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     }
 
     /// Rule: the screen shows the profile's credits at once, then this moment's from the server, which it hands to the
-    /// profile; invoices load only for a reader with usage billing, since nobody else has any.
+    /// profile; charges load only for a reader with usage billing, since nobody else has any, and this month's paid
+    /// charge is the one the billing section names.
     func test_loadShowsTheProfilesCreditsThenTheServersAndInvoicesOnlyWithBilling() throws {
         let transport = RecordingAITransport()
-        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "ai_credits": creditsJSON(["used": 6_000])]
+        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON(["used": 60.0])]
         transport.holdsResponses = true
         var stored: [[String: Any]] = []
         let model = makeModel(transport: transport, credits: credits(), storeCredits: { stored.append($0) })
 
         model.load()
-        XCTAssertEqual(model.credits?.used, 2_340)
+        XCTAssertEqual(model.credits?.used, 23.4)
         XCTAssertEqual(transport.requests.map(\.path), ["/analyzer/ai_classifier_usage"], "No invoices without usage billing")
         XCTAssertEqual(transport.requests.first?.parameters["feed_id"] as? String, "0")
         transport.releaseHeldResponses()
-        XCTAssertEqual(model.credits?.used, 6_000)
-        XCTAssertEqual(AICredits(json: try XCTUnwrap(stored.first))?.used, 6_000)
+        XCTAssertEqual(model.credits?.used, 60)
+        XCTAssertEqual(AICredits(payload: try XCTUnwrap(stored.first))?.used, 60)
         XCTAssertEqual(model.historyState, .notSetUp)
 
         transport.holdsResponses = false
-        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "ai_credits": creditsJSON(billingCredits)]
+        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON(billingCredits)]
         transport.responses["/profile/usage_billing_history"] = [
-            "code": 0, "ai_credits": creditsJSON(billingCredits), "upcoming_invoice": NSNull(),
-            "invoices": [["date": "2026-11-01", "amount": 3.0, "amount_paid": 2.75, "status": "paid",
+            "code": 0, "usage_credits": creditsJSON(billingCredits), "upcoming_invoice": NSNull(),
+            "invoices": [["date": "2026-11-04", "amount": 3.0, "amount_paid": 2.75, "status": "paid",
                           "hosted_invoice_url": "https://invoice.stripe.com/i/acct/test",
-                          "line_items": [["description": "Credits", "quantity": 275, "amount": 2.75]]]],
+                          "line_items": [["description": "Credits", "quantity": 275, "amount": 2.75]], "usage_credits": 275.0],
+                         ["date": "2026-10-01", "amount": 6.12, "amount_paid": 6.12, "status": "paid",
+                          "line_items": [["description": "Credits", "quantity": 1, "amount": 6.12]], "usage_credits": NSNull()]],
         ]
         let billing = makeModel(transport: transport, credits: credits(billingCredits))
         billing.load()
@@ -1958,7 +2136,9 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertEqual(history.invoices.first?.lineItems,
                        [UsageBillingHistory.LineItem(description: "Credits", quantity: 275, amount: 2.75)])
         XCTAssertEqual(history.invoices.first?.hostedInvoiceURL?.absoluteString, "https://invoice.stripe.com/i/acct/test")
+        XCTAssertEqual(history.invoices.map(\.credits), [275, nil], "A charge from before credits were cents has no count")
         XCTAssertNil(history.upcomingInvoice)
+        XCTAssertEqual(billing.monthCharge?.amount, 2.75, "November's charge is the month's")
 
         transport.responses["/analyzer/ai_classifier_usage"] = nil
         let offline = makeModel(transport: transport, credits: nil)
@@ -1970,7 +2150,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         withEnglishInterface {
             let transport = RecordingAITransport()
             transport.responses["/profile/save_usage_billing_limit"] = [
-                "code": 1, "limit": 25.5, "ai_credits": creditsJSON(billingCredits.merging(["monthly_limit": 25.5]) { $1 }),
+                "code": 1, "limit": 25.5, "usage_credits": creditsJSON(billingCredits.merging(["monthly_limit": 25.5]) { $1 }),
             ]
             var stored: [[String: Any]] = []
             let model = makeModel(transport: transport, credits: credits(billingCredits), storeCredits: { stored.append($0) })
@@ -1982,14 +2162,16 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             XCTAssertEqual(model.limitText, "25.5")
             XCTAssertEqual(model.credits?.monthlyLimit, 25.5)
             XCTAssertEqual(stored.count, 1, "The trainer sees the new limit too")
-            XCTAssertEqual(model.limitMessage, AICreditsModel.Message(text: "Saved", isError: false))
+            XCTAssertEqual(model.limitMessage,
+                           AICreditsModel.Message(text: "Saved. Classifiers and X feeds pause at $25.50 a month.", isError: false))
 
-            transport.responses["/profile/save_usage_billing_limit"] = ["code": 1, "limit": NSNull(), "ai_credits": creditsJSON(billingCredits)]
+            transport.responses["/profile/save_usage_billing_limit"] = ["code": 1, "limit": NSNull(), "usage_credits": creditsJSON(billingCredits)]
             model.editLimit("")
             model.saveLimit()
             XCTAssertEqual(transport.requests(to: "/profile/save_usage_billing_limit").last?.parameters as NSDictionary?, ["limit": ""])
             XCTAssertEqual(model.limitText, "")
             XCTAssertNil(model.credits?.monthlyLimit)
+            XCTAssertEqual(model.limitMessage, AICreditsModel.Message(text: "Saved. No monthly limit.", isError: false))
 
             transport.responses["/profile/save_usage_billing_limit"] = ["code": -1, "message": "Limit cannot exceed $10,000"]
             model.editLimit("20000")
@@ -2059,11 +2241,44 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertEqual(transport.requests(to: "/analyzer/ai_classifier_usage").count, 1)
     }
 
+    /// Rule: a monthly limit typed before setting up usage billing is saved before checkout opens, so the very first
+    /// month is capped, and a limit the server rejects opens no checkout.
+    func test_aLimitTypedBeforeSetupIsSavedFirst() {
+        withEnglishInterface {
+            let transport = RecordingAITransport()
+            transport.responses["/profile/setup_usage_billing/"] = ["code": 0, "url": "https://checkout.stripe.com/c/pay/cs_test_app"]
+            transport.responses["/profile/save_usage_billing_limit"] = ["code": -1, "message": "Limit must be at least $1"]
+            let browser = RecordingBillingBrowser()
+            let model = makeModel(transport: transport, credits: credits(pausedCredits), browser: browser)
+            XCTAssertTrue(model.canEditLimit, "The limit field shows before usage billing is on")
+
+            model.editLimit("0.5")
+            model.openStripe()
+            XCTAssertEqual(transport.requests.map(\.path), ["/profile/save_usage_billing_limit"])
+            XCTAssertNil(browser.openedURL, "A rejected limit opens no checkout")
+            XCTAssertEqual(model.limitMessage, AICreditsModel.Message(text: "Limit must be at least $1", isError: true))
+
+            transport.responses["/profile/save_usage_billing_limit"] = ["code": 1, "limit": 20.0,
+                                                                         "usage_credits": creditsJSON(pausedCredits.merging(["monthly_limit": 20.0]) { $1 })]
+            model.editLimit("20")
+            model.openStripe()
+            XCTAssertEqual(transport.requests.map(\.path).suffix(2),
+                           ["/profile/save_usage_billing_limit", "/profile/setup_usage_billing/"])
+            XCTAssertEqual(transport.requests(to: "/profile/save_usage_billing_limit").last?.parameters as NSDictionary?, ["limit": "20"])
+            XCTAssertNotNil(browser.openedURL)
+
+            let untouched = RecordingAITransport()
+            untouched.responses["/profile/setup_usage_billing/"] = ["code": 0, "url": "https://checkout.stripe.com/c/pay/cs_test_app"]
+            makeModel(transport: untouched, credits: credits(pausedCredits), browser: RecordingBillingBrowser()).openStripe()
+            XCTAssertEqual(untouched.requests.map(\.path), ["/profile/setup_usage_billing/"], "No limit typed, nothing to save")
+        }
+    }
+
     /// Rule: Stripe's webhook can land after checkout returns, so the screen keeps billing on until the profile agrees.
     func test_setupKeepsBillingOnUntilTheWebhookReachesTheProfile() {
         let transport = RecordingAITransport()
         transport.responses["/profile/setup_usage_billing/"] = ["code": 0, "url": "https://checkout.stripe.com/c/pay/cs_test_app"]
-        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "ai_credits": creditsJSON(pausedCredits)]
+        transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON(pausedCredits)]
         let browser = RecordingBillingBrowser()
         var profile = credits(pausedCredits)
         var profileRefreshes = 0
@@ -2153,7 +2368,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             XCTAssertEqual(model.stripeMessage, AICreditsModel.Message(text: "Couldn't turn off usage billing. Please try again.", isError: true))
             XCTAssertEqual(model.credits?.status, .usageBilling)
 
-            transport.responses["/profile/cancel_usage_billing"] = ["code": 0, "ai_credits": creditsJSON(pausedCredits)]
+            transport.responses["/profile/cancel_usage_billing"] = ["code": 0, "usage_credits": creditsJSON(pausedCredits)]
             model.turnOffUsageBilling()
             XCTAssertEqual(transport.requests(to: "/profile/cancel_usage_billing").last?.method, "POST")
             XCTAssertEqual(model.credits?.status, .pausedForCredits)
@@ -2170,44 +2385,28 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertNil(makeModel(transport: RecordingAITransport(), credits: credits(["is_billing_available": false])).stripeAction)
     }
 
-    func test_parsesXFeedsBreakdownPricingAndFirstChargeCadence() throws {
-        try withEnglishInterface {
-            let parsed = credits([
-                "included": 0,
-                "used": 9_000,
-                "ai_used": 0,
-                "x_used": 9_000,
-                "is_usage_billing": true,
-                "has_completed_charge": false,
-                "immediate_charge_usd": 5.0,
-                "x_feeds": [
-                    "enabled": true,
-                    "can_use": true,
-                    "used": 9_000,
-                    "used_usd": 0.09,
-                    "posts": 10,
-                    "lookups": 1,
-                    "post_credits": 750,
-                    "post_usd": 0.0075,
-                    "lookup_credits": 1_500,
-                    "lookup_usd": 0.015,
-                    "markup": 1.5,
-                    "feeds": [
-                        ["feed_id": 704, "feed_title": "@NewsBlur on X", "posts": 10, "credits": 9_000, "usd": 0.09],
-                    ],
-                ],
-            ])
-            XCTAssertEqual(parsed.usedText, "9,000 credits used")
-            XCTAssertEqual(parsed.xFeeds.postCredits, 750)
-            XCTAssertEqual(AICreditsFormat.unitMoney(parsed.xFeeds.postUSD), "$0.0075")
-            XCTAssertEqual(AICreditsFormat.unitMoney(parsed.xFeeds.lookupUSD), "$0.015")
-            XCTAssertEqual(parsed.xFeeds.feeds.first?.feedTitle, "@NewsBlur on X")
-            XCTAssertTrue(parsed.chargeScheduleText.contains("$5"))
-            XCTAssertTrue(parsed.chargeScheduleText.contains("$10"))
-        }
+    /// Rule: each X feed's credits and the X prices come from the payload, and the next charge is the first charge's
+    /// amount until one completes, then the later one.
+    func test_parsesXFeedsBreakdownPricingAndTheNextChargeAmount() throws {
+        let parsed = credits([
+            "included": 0.0, "used": 90.0, "ai_used": 0.0, "x_used": 90.0, "is_usage_billing": true,
+            "has_completed_charge": false, "immediate_charge_usd": NSNull(),
+            "x_feeds": [
+                "enabled": true, "can_use": true, "used": 90.0, "used_usd": 0.9, "posts": 61, "media_posts": 20, "quoted_posts": 9,
+                "feeds": [["feed_id": 704, "feed_title": "@NewsBlur on X", "posts": 61, "credits": 90.0, "usd": 0.9]],
+            ],
+        ])
+        XCTAssertEqual(parsed.xFeeds.feeds.first?.feedTitle, "@NewsBlur on X")
+        XCTAssertEqual(parsed.xFeeds.feeds.first?.credits, 90)
+        XCTAssertEqual(parsed.xFeeds.mediaPosts, 20)
+        XCTAssertEqual(parsed.prices?.xMediaPostCredits, 2)
+        XCTAssertEqual(parsed.prices?.xQuotedPostCredits, 1)
+        XCTAssertEqual(parsed.immediateChargeUSD, 5, "The first charge comes at $5")
+        XCTAssertEqual(credits(["has_completed_charge": true, "immediate_charge_usd": NSNull()]).immediateChargeUSD, 10)
     }
 
-    /// Rule: the trainer's Keep filters running and Turn on usage billing open the screen straight into checkout, once.
+    /// Rule: the trainer's Keep classifiers running and Turn on usage billing open the screen straight into checkout,
+    /// once.
     func test_openingTheScreenToSetUpGoesStraightToCheckoutOnce() {
         let transport = RecordingAITransport()
         transport.responses["/profile/setup_usage_billing/"] = ["code": 0, "url": "https://checkout.stripe.com/c/pay/cs_test_app"]
@@ -2253,7 +2452,8 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 // MARK: - Usage billing held out of the release
 
 /// AIClassifierTests.swift checks that with UsageBillingFeature.swift off, as it ships in this release, readers still
-/// see their credits, the forecast and why filters are paused, but nothing opens Stripe or points them anywhere to pay.
+/// see their credits, the forecast and why classifiers are paused, but nothing opens Stripe or points them anywhere to
+/// pay.
 /// Each test turns the switch on once too, to show it finds the way to pay it then checks is gone.
 @MainActor final class Test_UsageBillingHold: XCTestCase {
     override func tearDown() {
@@ -2265,14 +2465,14 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         XCTAssertFalse(UsageBillingFeature.isEnabled)
     }
 
-    /// Rule: the settings menu lists AI Credits for plans that include them and readers with usage billing, whatever
-    /// the switch says, since the screen reads fully without Stripe.
+    /// Rule: the settings menu lists Usage credits for plans that include them and readers with usage billing,
+    /// whatever the switch says, since the screen reads fully without Stripe.
     func test_theSettingsMenuListsAICreditsForPlansThatIncludeThem() throws {
         try withEnglishInterface {
             XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON()).contains("Usage credits"))
             XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON(freeCredits.merging(["is_usage_billing": true,
                                                                                          "pause_reason": NSNull()]) { $1 }))
-                .contains("Usage credits"), "A free account billed for its filters or X feeds sees what they cost")
+                .contains("Usage credits"), "A free account billed for its X feeds sees what they cost")
             XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("Usage credits"))
             XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(["is_unlimited": true])).contains("Usage credits"),
                            "A server that counts no credits has nothing to list")
@@ -2282,40 +2482,39 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     }
 
     /// Rule: with the switch off the trainer tells every credit state, but its only button is Upgrade, the App Store
-    /// purchase; nothing offers usage billing, its card or its limit, or waiting as the alternative to paying.
+    /// purchase; nothing offers usage billing, its card or its limit. Readers who turned usage billing on elsewhere
+    /// still hear they're close to their limit.
     func test_theTrainerTellsEveryCreditStateWithoutAWayToPay() throws {
         try withEnglishInterface {
-            let states = [warningCredits, pausedCredits, billingCredits, limitCredits]
+            let nearLimit = billingCredits.merging(["monthly_limit": 0.4, "is_warning": true]) { $1 }
+            let states = [warningCredits, pausedCredits, nearLimit, limitCredits]
             for state in states {
                 let notice = try XCTUnwrap(trainerNotice(state))
                 XCTAssertNil(notice.button, "\(notice.messages)")
-                XCTAssertNil(notice.footnote)
             }
-            XCTAssertEqual(try trainerNotice(pausedCredits)?.messages,
-                           ["Your natural language classifiers are paused until Dec 1.", "This month's 10,000 credits are used."])
+            XCTAssertEqual(try trainerNotice(pausedCredits)?.title, "Your natural language classifiers are paused until Dec 1.")
             XCTAssertEqual(try trainerNotice(warningCredits)?.messages, ["At this pace your credits run out around Nov 27."])
-            var billingWithLimit = billingCredits
-            billingWithLimit["monthly_limit"] = 5.0
-            XCTAssertEqual(try trainerNotice(billingWithLimit)?.messages.last, "Monthly limit: $5.00",
-                           "Usage billing turned on elsewhere shows its limit as text")
+            XCTAssertEqual(try trainerNotice(nearLimit)?.messages, ["You're close to your $0.40 monthly limit."])
             XCTAssertEqual(try trainerNotice(freeCredits, kind: .content, draft: "Charts")?.button?.action, .upgrade)
+            XCTAssertEqual(try trainerNotice(freeCredits, kind: .content, draft: "Charts")?.messages,
+                           ["Natural language classifiers are saved but only run on Premium. Premium includes 10 credits a month, Premium Archive 100 and Premium Pro 1,000."])
+            XCTAssertNil(credits(pausedCredits).description(offersBilling: false, inScreen: true).action,
+                         "The credits screen's pause offers nothing either")
 
             UsageBillingFeature.isEnabled = true
             for state in states {
                 XCTAssertNotNil(try trainerNotice(state)?.button)
             }
-            XCTAssertNotEqual(try trainerNotice(billingWithLimit)?.messages.last, "Monthly limit: $5.00",
-                              "The limit is edited on the credits screen instead")
         }
     }
 
-    /// Rule: with the switch off the AI credits screen opens nothing on Stripe, doesn't edit the limit, and keeps
+    /// Rule: with the switch off the usage credits screen opens nothing on Stripe, doesn't edit the limit, and keeps
     /// usage billing on.
     func test_theCreditsScreenOpensNoStripeWhileTheSwitchIsOff() {
         let transport = RecordingAITransport()
         transport.responses["/profile/setup_usage_billing/"] = ["code": 0, "url": "https://checkout.stripe.com/c/pay/cs_test_app"]
         transport.responses["/profile/manage_usage_billing/"] = ["code": 0, "url": "https://billing.stripe.com/p/session/test_app"]
-        transport.responses["/profile/cancel_usage_billing"] = ["code": 0, "ai_credits": creditsJSON(pausedCredits)]
+        transport.responses["/profile/cancel_usage_billing"] = ["code": 0, "usage_credits": creditsJSON(pausedCredits)]
         let browser = RecordingBillingBrowser()
         var models: [AICreditsModel] = []
         for state in [pausedCredits, billingCredits] {
@@ -2340,7 +2539,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 
     private func trainerNotice(_ state: [String: Any], kind: PromptClassifierKind = .content,
                                draft: String = "") throws -> AICreditsNotice? {
-        let profile: [AnyHashable: Any] = ["ai_credits": creditsJSON(state)]
+        let profile: [AnyHashable: Any] = ["usage_credits": creditsJSON(state)]
         let model = TrainerAIPromptModel(api: AIClassifierAPI(transport: RecordingAITransport()), userProfile: { profile })
         model.setDraft(draft, for: kind)
         return model.freeNotice(saved: []) ?? model.creditsNotice
@@ -2349,7 +2548,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     /// The titles FeedsObjCViewController.m puts in the feed list's settings menu for an account with these credits.
     private func settingsMenuTitles(credits: [String: Any]) throws -> [String] {
         let app = NewsBlurAppDelegate()
-        app.dictUserProfile = ["is_premium": 1, "ai_credits": credits]
+        app.dictUserProfile = ["is_premium": 1, "usage_credits": credits]
         let feeds = BillingMenuFeedsController()
         feeds.appDelegate = app
         let navigation = BillingMenuNavigationController(rootViewController: feeds)

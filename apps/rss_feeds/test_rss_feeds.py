@@ -8113,10 +8113,44 @@ class Test_ForbiddenFeedScheduling(TestCase):
 
         self.assertGreaterEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 24)
 
-    def test_multi_subscriber_forbidden_feed_keeps_twelve_hour_floor(self):
+    def test_multi_subscriber_forbidden_feed_without_pro_keeps_twelve_hour_floor(self):
         feed = self._forbidden_feed(2)
+        feed.pro_subscribers = 0
 
         self.assertEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 12)
+
+    @patch("apps.rss_feeds.models.redis")
+    def test_shared_feed_with_one_pro_reader_returns_to_three_hour_schedule(self, mock_redis):
+        feed = self._forbidden_feed(47)
+        feed.active_subscribers = 12
+        feed.active_premium_subscribers = 11
+        feed.pro_subscribers = 1
+        feed.min_to_decay = 60 * 12
+        feed.save()
+        mock_redis.Redis.return_value.get.return_value = None
+        mock_redis.Redis.return_value.zscore.return_value = None
+
+        feed.set_next_scheduled_update()
+
+        feed.refresh_from_db()
+        self.assertEqual(feed.min_to_decay, 60 * 3)
+        self.assertLess(feed.next_scheduled_update, datetime.datetime.utcnow() + datetime.timedelta(hours=4))
+
+    def test_one_failed_direct_retry_does_not_put_a_shared_pro_feed_back_on_the_slow_schedule(self):
+        feed = self._forbidden_feed(2)
+        feed.errors_since_good = 1
+
+        self.assertEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 3)
+
+    def test_pro_proxy_schedule_requires_active_readers_recent_stories_and_a_working_feed(self):
+        feed = self._forbidden_feed(2)
+        feed.pro_subscribers = 1
+        for active, stories, errors in [(1, 30, 0), (2, 0, 0), (2, 30, 2)]:
+            with self.subTest(active=active, stories=stories, errors=errors):
+                feed.active_subscribers = feed.active_premium_subscribers = active
+                feed.stories_last_month = stories
+                feed.errors_since_good = errors
+                self.assertEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 12)
 
 
 class Test_DormantSoleSubscriber(TestCase):

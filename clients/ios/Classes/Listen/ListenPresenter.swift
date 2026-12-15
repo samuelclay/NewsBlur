@@ -6,6 +6,8 @@
 //  Copyright © 2026 NewsBlur. All rights reserved.
 //
 
+import AVFoundation
+import StoreKit
 import SwiftUI
 import UIKit
 
@@ -47,10 +49,11 @@ enum ListenPresenter {
     static func showUpgrade(_ upgrade: ListenPlaybackError.Upgrade) {
         guard let appDelegate = NewsBlurAppDelegate.shared() else { return }
         dismissNowPlaying {
-            if upgrade == .pro {
-                appDelegate.showPremiumDialogForPro()
-            } else {
-                appDelegate.showPremiumDialogForArchive()
+            switch upgrade {
+            case .archive: appDelegate.showPremiumDialogForArchive()
+            case .archiveExtra: appDelegate.showPremiumDialogForArchiveExtra()
+            case .pro: appDelegate.showPremiumDialogForPro()
+            case .none: break
             }
         }
     }
@@ -74,6 +77,122 @@ enum ListenPresenter {
             top = presented
         }
         top?.present(controller, animated: true)
+    }
+}
+
+/// ListenPresenter.swift reads the server's localized reset and upgrade instructions without requesting
+/// more metered audio. When the screen is locked only the alert waits for the listener to return.
+final class ListenLimitNotice: NSObject, AVSpeechSynthesizerDelegate {
+    static let shared = ListenLimitNotice()
+    private var speech: AVSpeechSynthesizer?
+    private var utterance: AVSpeechUtterance?
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var pending: ListenPlaybackError?
+    private weak var alert: UIAlertController?
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(presentIfActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    func update(_ error: ListenPlaybackError?) {
+        endSpeech()
+        speech?.stopSpeaking(at: .immediate)
+        alert?.dismiss(animated: false)
+        pending = error
+        guard let error else { return }
+        DispatchQueue.main.async { self.presentIfActive() }
+        let line = AVSpeechUtterance(string: error.message)
+        utterance = line
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Listen limit") { self.endSpeech() }
+        let language = NBLocalization.resolvedLanguage
+        // ListenPresenter.swift: the first lookup of installed voices can block while iOS loads its catalog.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let voice = AVSpeechSynthesisVoice(language: language)
+            DispatchQueue.main.async {
+                guard self.utterance === line else { return }
+                line.voice = voice
+                let synthesizer = self.speech ?? AVSpeechSynthesizer()
+                // Let iOS mix the notice with music and release its own session when speech finishes.
+                synthesizer.usesApplicationAudioSession = false
+                synthesizer.delegate = self
+                self.speech = synthesizer
+                synthesizer.speak(line)
+            }
+        }
+    }
+
+    private func endSpeech() {
+        utterance = nil
+        if backgroundTask != .invalid {
+            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask = .invalid
+        }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        if utterance === self.utterance { endSpeech() }
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        if utterance === self.utterance { endSpeech() }
+    }
+
+    @objc private func presentIfActive() {
+        guard let error = pending, UIApplication.shared.applicationState == .active,
+              let app = NewsBlurAppDelegate.shared(), var top = app.splitViewController as UIViewController? else { return }
+        while let presented = top.presentedViewController, !presented.isBeingDismissed {
+            top = presented
+        }
+        if let transition = top.transitionCoordinator,
+           transition.animate(alongsideTransition: nil, completion: { _ in
+               DispatchQueue.main.async { self.presentIfActive() }
+           }) { return }
+        guard top.viewIfLoaded?.window != nil, !(top is UIAlertController) else { return }
+        pending = nil
+        let alert = UIAlertController(title: NBLocalization.text("Listening limit reached"),
+                                      message: error.message, preferredStyle: .alert)
+        alert.overrideUserInterfaceStyle = ListenColors.interfaceStyle
+        if let title = error.upgrade.title {
+            alert.addAction(UIAlertAction(title: title, style: .default) { [weak alert] _ in
+                let upgrade = { ListenPresenter.showUpgrade(error.upgrade) }
+                if let transition = alert?.transitionCoordinator,
+                   transition.animate(alongsideTransition: nil, completion: { _ in upgrade() }) { return }
+                upgrade()
+            })
+            alert.addAction(UIAlertAction(title: NBLocalization.text("Cancel"), style: .cancel))
+        } else {
+            alert.addAction(UIAlertAction(title: NBLocalization.text("OK"), style: .default))
+        }
+        self.alert = alert
+        top.present(alert, animated: true)
+        if error.upgrade == .archiveExtra, let manager = app.premiumManager {
+            let updatePrice = { [weak alert, weak manager] in
+                guard let alert, let manager, let price = Self.extraPrice(manager) else { return }
+                alert.message = error.message + "\n\n" + price
+            }
+            updatePrice()
+            if manager.premiumArchiveExtraProduct == nil || manager.premiumArchiveProduct == nil {
+                manager.loadProducts(completion: updatePrice)
+            }
+        }
+    }
+
+    /// The difference between annual prices, not a quote for Apple's prorated charge today.
+    static func extraPrice(_ manager: PremiumManager) -> String? {
+        guard let extra = manager.premiumArchiveExtraProduct else { return nil }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = extra.priceLocale
+        guard let price = formatter.string(from: extra.price) else { return nil }
+        guard let archive = manager.premiumArchiveProduct,
+              let currency = extra.priceLocale.currency, currency == archive.priceLocale.currency,
+              extra.price.compare(archive.price) == .orderedDescending,
+              let difference = formatter.string(from: extra.price.subtracting(archive.price)) else {
+            return String(format: NBLocalization.text("%@/year"), price)
+        }
+        return String(format: NBLocalization.text("%1$@ per year (%2$@ more per year)"), price, difference)
     }
 }
 

@@ -31,6 +31,47 @@ final class StoryReadyMessageHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// StoryDetailObjCViewController.m uses this web view for story pages on iOS and Mac Catalyst.
+@objc(StoryTextWebView)
+final class StoryTextWebView: WKWebView {
+    weak var storyPage: StoryDetailViewController?
+
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard builder.system === UIMenuSystem.context,
+              let page = storyPage, let hash = page.activeStoryId,
+              page.canHideText(in: hash) else { return }
+
+        let hide = UIAction(title: NBLocalization.text("Hide this text"), image: UIImage(systemName: "eye.slash")) {
+            [weak self] _ in
+            self?.hideSelectedText(in: hash)
+        }
+        let menu = UIMenu(options: .displayInline, children: [hide])
+        if builder.menu(for: .standardEdit) != nil {
+            builder.insertSibling(menu, afterMenu: .standardEdit)
+        } else {
+            builder.insertChild(menu, atStartOfMenu: .root)
+        }
+    }
+
+    private func hideSelectedText(in hash: String) {
+        // StoryDetailObjCViewController.m also renders comments and related stories outside #NB-story.
+        let script = """
+        (() => {
+            const selection = window.getSelection();
+            const story = document.getElementById('NB-story');
+            if (!story || !selection.rangeCount || !story.contains(selection.getRangeAt(0).commonAncestorContainer)) return '';
+            return selection.toString().trim();
+        })()
+        """
+        evaluateJavaScript(script) { [weak self] result, _ in
+            guard let self, let page = self.storyPage, let app = page.appDelegate, page.webView === self,
+                  page.canHideText(in: hash), let text = result as? String, !text.isEmpty else { return }
+            app.openTrainStory(app.storyPagesViewController.settingsPresentationBarButton, hiddenText: text)
+        }
+    }
+}
+
 /// An individual story.
 class StoryDetailViewController: StoryDetailObjCViewController {
     var openingImage = false
@@ -47,6 +88,7 @@ class StoryDetailViewController: StoryDetailObjCViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        (webView as? StoryTextWebView)?.storyPage = self
         listenObservePlayer()
         let longPress = UILongPressGestureRecognizer(target: self, action: #selector(longPressImage(_:)))
         longPress.delegate = self
@@ -72,6 +114,14 @@ class StoryDetailViewController: StoryDetailObjCViewController {
         let offset = webView.scrollView.contentOffset
         webView.evaluateJavaScript("newsblurOpenImageAt(\(point.x), \(point.y), \(offset.x), \(offset.y), \(webView.bounds.width), true)")
     }
+    fileprivate func canHideText(in hash: String) -> Bool {
+        guard let app = appDelegate, app.isPremiumArchive,
+              app.storyPagesViewController?.currentPage === self,
+              activeStoryId == hash, app.activeStory?["story_hash"] as? String == hash,
+              let feedID = app.activeStory?["story_feed_id"] else { return false }
+        return (Int(String(describing: feedID)) ?? 0) > 0
+    }
+
     /// Convenience initializer to load a new instance of this class from the XIB.
     ///
     /// - Parameter pageIndex: The page index of the story.

@@ -101,8 +101,7 @@ final class Test_ListenAudioMix: XCTestCase {
 final class Test_ListenVoiceLimiter: XCTestCase {
     private let sampleRate = 44100.0
 
-    /// Runs `input` through a fresh limiter in 512-sample buffers, like the tap does, and returns the output with the
-    /// lookahead delay removed, so output[i] lines up with input[i].
+    /// Runs `input` through a fresh limiter in 512-sample buffers and strips the lookahead delay.
     private func limited(_ input: [Float], gain: Float) -> [Float] {
         var limiter = ListenVoiceLimiter(sampleRate: sampleRate)
         var samples = input + Array(repeating: 0, count: limiter.latency)
@@ -155,61 +154,61 @@ final class Test_ListenVoiceLimiter: XCTestCase {
     }
 }
 
-final class Test_ListenVoiceBoostTap: XCTestCase {
-    private var savedPlayOver: Any?
-
-    override func setUp() {
-        super.setUp()
-        savedPlayOver = UserDefaults.standard.object(forKey: ListenAudioMix.playOverOtherAudioKey)
-    }
-
-    override func tearDown() {
-        if let savedPlayOver {
-            UserDefaults.standard.set(savedPlayOver, forKey: ListenAudioMix.playOverOtherAudioKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: ListenAudioMix.playOverOtherAudioKey)
-        }
-        super.tearDown()
-    }
-
-    /// A tenth of a second of silence, standing in for a downloaded Listen segment.
-    private func segmentFile() throws -> URL {
+final class Test_ListenVoiceBoostRender: XCTestCase {
+    /// One second of a 220 Hz tone at `amplitude`, standing in for a downloaded Listen segment.
+    private func segmentFile(amplitude: Float, frames: Int = 44100) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("listen-boost-\(UUID().uuidString).caf")
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1))
-        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4410))
-        buffer.frameLength = 4410
-        let file = try AVAudioFile(forWriting: url, settings: format.settings)
-        try file.write(from: buffer)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)))
+        buffer.frameLength = AVAudioFrameCount(frames)
+        let samples = try XCTUnwrap(buffer.floatChannelData)[0]
+        for index in 0..<frames {
+            samples[index] = amplitude * sin(Float(index) * 2 * .pi * 220 / 44100)
+        }
+        try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
         return url
     }
 
-    private func waitUntil(_ condition: @escaping () -> Bool) {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-        wait(for: [expectation], timeout: SimulatorTestTiming.realWorkTimeout)
+    private func samples(of url: URL) throws -> [Float] {
+        let file = try AVAudioFile(forReading: url)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat,
+                                                    frameCapacity: AVAudioFrameCount(file.length)))
+        var samples: [Float] = []
+        while file.framePosition < file.length {
+            try file.read(into: buffer)
+            guard buffer.frameLength > 0 else { break }
+            samples += UnsafeBufferPointer(start: try XCTUnwrap(buffer.floatChannelData)[0], count: Int(buffer.frameLength))
+        }
+        return samples
     }
 
-    func test_the_voice_plays_untouched_unless_listen_plays_over_other_audio() throws {
-        let file = try segmentFile()
-        defer { try? FileManager.default.removeItem(at: file) }
-
-        ListenAudioMix.playsOverOtherAudio = false
-        let untouched = AVPlayerItem(url: file)
-        ListenVoiceBoost.update(untouched)
-        // ListenAudioMixTests.swift: give an attach that shouldn't happen the same chance as one that should.
-        let boosted = AVPlayerItem(url: file)
-        ListenAudioMix.playsOverOtherAudio = true
-        ListenVoiceBoost.update(boosted)
-        if !ListenAudioMix.isAvailable {
-            // ListenAudioMixTests.swift: Mac mixes apps itself, so the iOS boost must never attach there.
-            XCTAssertNil(untouched.audioMix)
-            XCTAssertNil(boosted.audioMix)
-            return
+    func test_a_boosted_segment_is_louder_and_lines_up_with_the_original() throws {
+        // ListenAudioMixTests.swift: longer than one render buffer, so the lookahead is dropped once, not per buffer.
+        let source = try segmentFile(amplitude: 0.05, frames: 50000)
+        let boosted = source.deletingPathExtension().appendingPathExtension("boosted.caf")
+        defer {
+            try? FileManager.default.removeItem(at: source)
+            try? FileManager.default.removeItem(at: boosted)
         }
-        waitUntil { boosted.audioMix != nil }
-        XCTAssertNil(untouched.audioMix, "Without Play over other audio, no tap or limiter touches the voice")
+        try ListenVoiceBoost.render(source, gain: 4, to: boosted)
+        let original = try samples(of: source)
+        let output = try samples(of: boosted)
+        XCTAssertEqual(output.count, original.count, "A boosted segment must keep its length, or the timeline drifts")
+        for index in stride(from: 0, to: original.count, by: 97) {
+            XCTAssertEqual(output[index], original[index] * 4, accuracy: 0.001, "Sample \(index)")
+        }
+    }
 
-        ListenAudioMix.playsOverOtherAudio = false
-        ListenVoiceBoost.update(boosted)
-        XCTAssertNil(boosted.audioMix, "Turning Play over off takes the tap off queued segments")
+    func test_a_loud_segment_at_full_boost_never_clips() throws {
+        let source = try segmentFile(amplitude: 0.9)
+        let boosted = source.deletingPathExtension().appendingPathExtension("boosted.caf")
+        defer {
+            try? FileManager.default.removeItem(at: source)
+            try? FileManager.default.removeItem(at: boosted)
+        }
+        try ListenVoiceBoost.render(source, gain: Float(ListenAudioMix.maximumVoiceVolume), to: boosted)
+        let peak = try samples(of: boosted).map(abs).max() ?? 0
+        XCTAssertLessThanOrEqual(peak, ListenVoiceLimiter.ceiling + 0.001)
+        XCTAssertGreaterThan(peak, 0.8, "Limited speech should still be loud")
     }
 }

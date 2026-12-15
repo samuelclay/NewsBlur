@@ -502,4 +502,10 @@ import SwiftUI
     var urlPattern = ""
     var authorIsRegex = false
     var authorPattern = ""
+    /// TrainerHiddenTextSection.swift's typed Hide Text pattern.
+    var startsWithHiddenText = false
+    var hiddenTextIsRegex = false
+    var hiddenTextPattern = ""
+    /// TrainerHiddenTextSection.swift's copy of the trained story with the text saved patterns removed put back.
+    var hiddenTextRevealedStory: (hash: String, html: String)?
 }

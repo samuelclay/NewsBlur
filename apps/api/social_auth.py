@@ -455,6 +455,13 @@ def complete(request):
     return complete_ticket(request, ticket, verifier)
 
 
+def _record_social_signup_method(user_id, request, provider):
+    from apps.static.acquisition import MUserAcquisition
+
+    prefix = "api" if getattr(request, "path", "").startswith("/api/") else "web"
+    MUserAcquisition.record_signup(user_id, request=request, signup_method="%s_%s" % (prefix, provider))
+
+
 def complete_ticket(request, ticket, verifier):
     # web_social_auth.py shares native account creation and linking without exposing browser tickets.
     if not ticket or not secrets.compare_digest(
@@ -638,6 +645,12 @@ def complete_ticket(request, ticket, verifier):
                     user.set_unusable_password()
                     user.save(update_fields=["password"])
                     SocialIdentity.objects.create(user=user, **identity)
+                    provider_name = identity["provider"]
+                    transaction.on_commit(
+                        lambda uid=user.pk, prov=provider_name: _record_social_signup_method(
+                            uid, request, prov
+                        )
+                    )
                     created = True
             except (IntegrityError, forms.ValidationError):
                 return failure("That account was just updated. Please sign in again.")

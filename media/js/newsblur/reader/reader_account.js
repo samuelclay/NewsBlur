@@ -903,17 +903,18 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
         ]);
     },
 
-    // reader_account.js: The AI credits tab, from /profile/usage_billing_history. Stripe sends the
-    // reader back here with ?usage_billing=setup_complete as soon as checkout finishes, which
-    // can be a moment before its webhook turns usage billing on, so this asks again until it is.
+    // reader_account.js: The Usage credits tab, from /profile/usage_billing_history (its
+    // usage_credits payload, in credits that are cents). Stripe sends the reader back here with
+    // ?usage_billing=setup_complete as soon as checkout finishes, which can be a moment before
+    // its webhook turns usage billing on, so this asks again until it is.
     fetch_ai_credits: function (attempt) {
         var self = this;
         attempt = attempt || 0;
         this.model.fetch_usage_billing_history(function (data) {
-            if (!data || data.code !== 0 || !self.$modal) return;
-            NEWSBLUR.AICredits.update(data.ai_credits);
+            if (!data || data.code !== 0 || !self.$modal || !data.usage_credits) return;
+            NEWSBLUR.AICredits.update(data.usage_credits);
             self.ai_credits_history = data;
-            var waiting = $.getQueryString('usage_billing') === 'setup_complete' && !data.ai_credits.is_usage_billing;
+            var waiting = $.getQueryString('usage_billing') === 'setup_complete' && !data.usage_credits.is_usage_billing;
             self.render_ai_credits(waiting && attempt < 10);
             if (waiting && attempt < 10) {
                 _.delay(function () { self.fetch_ai_credits(attempt + 1); }, 2000);
@@ -1016,6 +1017,10 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
         $.targetIs(e, { tagSelector: '.NB-ai-credits-open-settings' }, function ($t) {
             e.preventDefault();
             self.switch_tab('aicredits');
+        });
+        $.targetIs(e, { tagSelector: '.NB-ai-credits-focus-limit' }, function ($t) {
+            e.preventDefault();
+            NEWSBLUR.AICredits.focus_limit($('.NB-tab-aicredits', self.$modal));
         });
         $.targetIs(e, { tagSelector: '.NB-ai-credits-upgrade-link' }, function ($t) {
             e.preventDefault();

@@ -11,7 +11,7 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
-/** What the AI credits screen's usage billing button does, following media/js/newsblur/reader/reader_account.js. */
+/** What the usage credits screen's usage billing button does, following media/js/newsblur/reader/reader_ai_credits.js. */
 enum class UsageBillingAction {
     SET_UP,
     MANAGE,
@@ -28,9 +28,10 @@ enum class UsageBillingReturn(
 }
 
 /**
- * Usage billing keeps AI filters running past the plan's monthly AI credits, at 1 cent per 1,000
- * credits, charged by Stripe (apps/analyzer/ai_credits.py). Setting it up and managing it open Stripe in a
- * Custom Tab that returns to activity/AiCreditsActivity.kt.
+ * Usage billing keeps natural language classifiers running past the plan's monthly credits, and
+ * pays for X feeds, at the price the server sends (apps/analyzer/ai_credits.py), charged by Stripe.
+ * Setting it up and managing it open Stripe in a Custom Tab that returns to
+ * activity/AiCreditsActivity.kt.
  */
 object UsageBilling {
     const val CALLBACK_HOST = "usage-billing"
@@ -108,19 +109,17 @@ object UsageBilling {
         return format.format(amount)
     }
 
-    /** Sub-cent per-unit USD price keeping precision up to 4 decimals (e.g. $0.0075, $0.015, $0.01). */
+    /** A whole number of US dollars without cents, such as $1 for "100 credits = $1". */
     @JvmStatic
-    fun formatUnitDollars(
+    fun formatWholeDollars(
         amount: Double,
         locale: Locale,
     ): String {
-        val scaled = BigDecimal.valueOf(amount).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros()
-        val decimals = scaled.scale().coerceIn(2, 4)
         val format = NumberFormat.getCurrencyInstance(locale)
         format.currency = Currency.getInstance("USD")
-        format.minimumFractionDigits = decimals
-        format.maximumFractionDigits = decimals
-        return format.format(scaled.toDouble())
+        format.minimumFractionDigits = 0
+        format.maximumFractionDigits = 0
+        return format.format(amount)
     }
 
     private val LIMIT_PATTERN = Regex("""(\d*)(?:[.,](\d{0,2}))?""")

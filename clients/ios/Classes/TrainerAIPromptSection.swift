@@ -9,7 +9,7 @@
 import SwiftUI
 
 /// TrainerAIPromptSection.swift keeps the trainer's natural language classifier state: the prompt being written,
-/// prompt tests, which kind of filter the AI filter card writes, and the reader's AI credits with estimates for this site. TrainerViewController.swift owns one model
+/// prompt tests, which kind of classifier the card writes, and the reader's usage credits with estimates for this site. TrainerViewController.swift owns one model
 /// so the state survives the TrainerView reload that follows every classifier save.
 @MainActor final class TrainerAIPromptModel: ObservableObject {
     enum TestState: Equatable {
@@ -47,8 +47,8 @@ import SwiftUI
     let api: AIClassifierAPI
     /// The signed in account's user_profile from /reader/feeds.
     var userProfile: () -> [AnyHashable: Any]?
-    /// Keeps fresh credits in the profile (AIClassifiers.swift AICreditsStore), so the AI credits screen and the
-    /// settings menu agree with the trainer.
+    /// Keeps a response's credit keys in the profile (AIClassifiers.swift AICreditsStore), so the usage credits screen
+    /// and the settings menu agree with the trainer.
     var storeCredits: ([String: Any]) -> Void
     /// The signed in account and the server it's on.
     var signedInAccount: () -> (username: String, host: String)
@@ -138,7 +138,7 @@ import SwiftUI
             self.usageFetchGeneration = nil
             guard let usage else { return }
             self.usage = usage
-            if let json = usage.creditsJSON, usage.credits != nil { self.storeCredits(json) }
+            if let payload = usage.creditsPayload { self.storeCredits(payload) }
         }
     }
 
@@ -304,22 +304,22 @@ import SwiftUI
         return imageMatches[index]
     }
 
-    // MARK: AI credits
+    // MARK: Usage credits
 
     /// This moment's credits from the usage fetch, or the profile's until it answers.
     var credits: AICredits? {
         usage?.credits ?? AICredits(profile: userProfile())
     }
 
-    /// The credits row at the bottom of the AI filter card: the month's meter and what it means, for plans with credits.
-    /// A server that counts no credits shows nothing.
+    /// The credits row at the bottom of the classifier card: the month's figure and meter and what they mean, for
+    /// plans with credits. A server that counts no credits shows nothing.
     var creditsNotice: AICreditsNotice? {
         guard let credits, credits.status != .free else { return nil }
         return AICreditsNotice.make(credits, offersBilling: UsageBillingFeature.isEnabled)
     }
 
-    /// A plan without credits is told so, with a way to upgrade, once it has an AI filter saved or is writing one,
-    /// since those won't score stories. Every account can still write, save and test filters.
+    /// A plan without credits is told so, with a way to upgrade, once it has a classifier saved or is writing one,
+    /// since those won't score stories. Every account can still write, save and test classifiers.
     func freeNotice(saved: [PromptClassifier]) -> AICreditsNotice? {
         guard let credits, credits.status == .free else { return nil }
         let hasFilter = saved.contains { $0.score != 0 } || PromptClassifierKind.allCases.contains { !trimmedDraft($0).isEmpty }
@@ -327,12 +327,12 @@ import SwiftUI
         return AICreditsNotice.make(credits, offersBilling: UsageBillingFeature.isEnabled)
     }
 
-    /// About what a filter of this kind on this site spends a month, while the reader's filters run. A blurblog or
-    /// river has no site of its own to estimate.
+    /// About what a classifier of this kind on this site spends a month, while the reader's classifiers run. A
+    /// blurblog or river has no site of its own to estimate, and a server that sent no estimate shows none.
     func estimateText(_ kind: PromptClassifierKind) -> String? {
         guard let usage, let credits, [.running, .warning, .usageBilling].contains(credits.status),
-              (Int(context?.feedId ?? "") ?? 0) > 0 else { return nil }
-        return AIClassifierUsage.estimateText(usage.creditsPerMonth(for: kind), kind: kind)
+              (Int(context?.feedId ?? "") ?? 0) > 0, let perMonth = usage.creditsPerMonth(for: kind) else { return nil }
+        return AIClassifierUsage.estimateText(perMonth, kind: kind)
     }
 
     func perform(_ action: AICreditsNotice.Action) {
@@ -340,7 +340,7 @@ import SwiftUI
         case .upgrade: openUpgrade()
         case .upgradeToArchive: openArchiveUpgrade()
         case .setUpBilling: openCredits(true)
-        case .manageBilling, .openCredits: openCredits(false)
+        case .changeLimit, .openCredits: openCredits(false)
         }
     }
 }
@@ -625,44 +625,54 @@ struct TrainerAIFilterHeader: View {
 
 // MARK: - Credits
 
-/// TrainerAIPromptSection.swift's credits row at the bottom of the AI filter card (AIClassifiers.swift
-/// AICreditsNotice): the month's summary with a chevron to the AI credits screen, a thin meter, and at most one short
-/// state line in the meter's color, with its action under it while UsageBillingFeature.swift offers one. A Premium
-/// reader also gets a link to Premium Archive's credits at the bottom.
+/// TrainerAIPromptSection.swift's credits row at the bottom of the classifier card (AIClassifiers.swift
+/// AICreditsNotice), the trainer strip of media/js/newsblur/reader/reader_ai_credits.js made compact: the month's
+/// figure with a chevron to the usage credits screen, who pays for it, the budget meter, then any pause or warning in
+/// the meter's color with its action while UsageBillingFeature.swift offers one. A Premium reader also gets a link
+/// to Premium Archive's credits at the bottom.
 struct TrainerAICreditsRow: View {
     let notice: AICreditsNotice
     let fontBuilder: (String, CGFloat) -> Font
     let perform: (AICreditsNotice.Action) -> Void
 
+    var typography: AICreditsTypography {
+        AICreditsTypography(number: fontBuilder("WhitneySSm-Semibold", 16).monospacedDigit(),
+                            sentence: fontBuilder("WhitneySSm-Semibold", 12).monospacedDigit(),
+                            body: fontBuilder("WhitneySSm-Medium", 12).monospacedDigit(),
+                            title: fontBuilder("WhitneySSm-Semibold", 12),
+                            caption: fontBuilder("WhitneySSm-Medium", 11).monospacedDigit())
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button { perform(.openCredits) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(notice.meter?.usedText ?? NBLocalization.text("Credits"))
-                            .font(fontBuilder("WhitneySSm-Medium", 12))
-                            .foregroundColor(TrainerAIPalette.text)
-                            // A button label centers wrapped lines; the summary reads from the leading edge.
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.forward")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(TrainerAIPalette.secondaryText)
-                    }
-                    if let meter = notice.meter {
-                        AICreditsMeter(fraction: meter.fraction, fill: meterFill, height: 4)
-                    }
+            if let month = notice.month {
+                Button { perform(.openCredits) } label: {
+                    AICreditsFigureView(figure: month.figure, resetText: month.resetText, explain: month.explain,
+                                        typography: typography, showsChevron: true)
+                        .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(BorderlessButtonStyle())
+                .accessibilityIdentifier("trainer-ai-credits-figure")
+
+                if let meter = month.meter {
+                    AICreditsMeterView(layout: meter, typography: typography, isCompact: true)
+                        .accessibilityIdentifier("trainer-ai-credits-meter")
+                }
             }
-            .buttonStyle(BorderlessButtonStyle())
-            .accessibilityIdentifier("trainer-ai-credits-meter")
+
+            if let title = notice.title {
+                Text(title)
+                    .font(typography.title)
+                    .foregroundColor(titleColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("trainer-ai-credits-title")
+            }
 
             ForEach(Array(notice.messages.enumerated()), id: \.offset) { _, message in
                 Text(message)
-                    .font(fontBuilder("WhitneySSm-Medium", 11))
-                    .foregroundColor(stateColor)
+                    .font(typography.body)
+                    .foregroundColor(AICreditsPalette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -672,18 +682,12 @@ struct TrainerAICreditsRow: View {
                     .padding(.top, 2)
             }
 
-            if let footnote = notice.footnote {
-                Text(footnote)
-                    .font(fontBuilder("WhitneySSm-Medium", 11))
-                    .foregroundColor(TrainerAIPalette.secondaryText)
-            }
-
             if let upgradeText = notice.upgradeText {
                 Button { perform(.upgradeToArchive) } label: {
                     Text(upgradeText)
-                        .font(fontBuilder("WhitneySSm-Medium", 11))
+                        .font(fontBuilder("WhitneySSm-Semibold", 12))
                         .foregroundColor(TrainerAIPalette.link)
-                        // TrainerAIPromptSection.swift reads a wrapped upgrade line from the leading edge too.
+                        // TrainerAIPromptSection.swift reads a wrapped upgrade line from the leading edge.
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -697,20 +701,12 @@ struct TrainerAICreditsRow: View {
         .accessibilityIdentifier("trainer-ai-credits")
     }
 
-    /// Green while credits last, amber running low, red paused, over the meter's gray track.
-    var meterFill: Color {
+    /// A pause in red and a warning in amber, like the meter's fill.
+    var titleColor: Color {
         switch notice.tone {
-        case .paused: return AICreditsPalette.red
-        case .warning: return AICreditsPalette.amber
-        case .normal, .upgrade: return AICreditsPalette.green
-        }
-    }
-
-    var stateColor: Color {
-        switch notice.tone {
-        case .paused: return TrainerAIPalette.pausedText
-        case .warning: return AICreditsPalette.warningText
-        case .normal, .upgrade: return TrainerAIPalette.secondaryText
+        case .paused: return AICreditsPalette.out
+        case .warning: return AICreditsPalette.warn
+        case .normal, .upgrade: return AICreditsPalette.ink
         }
     }
 }
@@ -741,8 +737,8 @@ struct TrainerAIFreeBanner: View {
     }
 }
 
-/// A small button for a credit notice's action. With a description, such as what usage billing would cost, it spans
-/// the card so the cost reads before the tap.
+/// A small button for a credit notice's action, with its note, such as what a credit costs past the plan's, under
+/// it. Upgrading and usage billing are green; changing the limit is quieter.
 struct TrainerAIActionButton: View {
     let button: AICreditsNotice.ActionButton
     let fontBuilder: (String, CGFloat) -> Font
@@ -750,31 +746,30 @@ struct TrainerAIActionButton: View {
 
     var body: some View {
         let isPrimary = button.action == .upgrade || button.action == .setUpBilling
-        Button { perform(button.action) } label: {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
+            Button { perform(button.action) } label: {
                 HStack(spacing: 5) {
                     Text(button.title)
                         .font(fontBuilder("WhitneySSm-Semibold", 12))
                     Image(systemName: "chevron.forward")
                         .font(.system(size: 9, weight: .bold))
                 }
-                if let detail = button.detail {
-                    Text(detail)
-                        .font(fontBuilder("WhitneySSm-Medium", 11))
-                        .opacity(0.92)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .foregroundColor(isPrimary ? .white : AICreditsPalette.ink)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 6).fill(isPrimary ? TrainerAIPalette.green : AICreditsPalette.track))
             }
-            .foregroundColor(isPrimary ? .white : TrainerAIPalette.link)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .frame(maxWidth: button.detail == nil ? nil : .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(isPrimary ? TrainerAIPalette.green : TrainerAIPalette.fieldBackground))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(isPrimary ? Color.clear : TrainerAIPalette.fieldBorder, lineWidth: 1))
+            .buttonStyle(BorderlessButtonStyle())
+            .accessibilityIdentifier("trainer-ai-credits-action")
+            if let detail = button.detail {
+                Text(detail)
+                    .font(fontBuilder("WhitneySSm-Medium", 11))
+                    .foregroundColor(AICreditsPalette.muted)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
-        .buttonStyle(BorderlessButtonStyle())
-        .accessibilityIdentifier("trainer-ai-credits-action")
     }
 }
 

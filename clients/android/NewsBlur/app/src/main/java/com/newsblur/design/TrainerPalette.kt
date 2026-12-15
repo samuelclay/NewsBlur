@@ -69,6 +69,15 @@ object TrainerPalette {
         val promptAccent: Int = 0xFF5A6BD9.toInt(),
         val scopeFolderActive: Int = 0xFF3B82F6.toInt(),
         val scopeGlobalActive: Int = 0xFF8B5CF6.toInt(),
+        // fragment/TrainerHiddenTextSection.kt: a Hide Text capsule that's on, the dark gray of the
+        // web's .NB-classifier-hidden_text.NB-classifier-like, and its dashed border as a regex.
+        val hiddenTextOn: Int = 0xFF5F6359.toInt(),
+        val hiddenTextOnBorder: Int = 0xFF3B3E37.toInt(),
+        // The passages a typed pattern would remove, pink like a story change deletion.
+        val hiddenTextPassage: Int = 0xFFF5C3C3.toInt(),
+        val hiddenTextPassageText: Int = 0xFF333333.toInt(),
+        // The note that a regex pattern only applies with Premium Pro, the web's amber.
+        val hiddenTextProNote: Int = 0xFFB26B00.toInt(),
     )
 
     private val light =
@@ -177,6 +186,12 @@ object TrainerPalette {
             errorText = 0xFFEF9A9A.toInt(),
             errorBorder = 0xFF6D3A3A.toInt(),
             capsuleDislike = 0xFFFF453A.toInt(),
+            // An on capsule lighter than the off one's #595959, so the two stay apart on a dark sheet.
+            hiddenTextOn = 0xFF777C70.toInt(),
+            hiddenTextOnBorder = 0xFF50544B.toInt(),
+            hiddenTextPassage = 0xFF5C2B2B.toInt(),
+            hiddenTextPassageText = 0xFFE0E0E0.toInt(),
+            hiddenTextProNote = 0xFFE09A3E.toInt(),
         )
 
     private val black =

@@ -15,10 +15,12 @@ from django.views.decorators.http import require_POST
 from mongoengine.queryset import NotUniqueError
 
 from apps.analyzer.forms import PopularityQueryForm
+from apps.analyzer.hidden_text import compile_hidden_text_pattern
 from apps.analyzer.models import (
     SCOPED_CLASSIFIER_CLASSES,
     MClassifierAuthor,
     MClassifierFeed,
+    MClassifierHiddenText,
     MClassifierPrompt,
     MClassifierTag,
     MClassifierText,
@@ -38,6 +40,18 @@ from utils import log as logging
 from utils.ratelimit import ratelimit
 from utils.user_functions import ajax_login_required, get_user
 from vendor.timezones.utilities import localtime_for_timezone
+
+# save_classifier's Hide Text keys: (is_regex, score). Score 0 removes the pattern. They
+# follow the like_<type> naming of the other classifiers so the trainers' generic save
+# code works for them, though a Hide Text pattern is only ever on or off.
+HIDDEN_TEXT_KEYS = {
+    "like_hidden_text": (False, 1),
+    "like_hidden_text_regex": (True, 1),
+    "remove_like_hidden_text": (False, 0),
+    "remove_like_hidden_text_regex": (True, 0),
+}
+# save_classifier keys that say where a classifier goes rather than what it is.
+SAVE_CONTEXT_KEYS = ("feed_id", "scope", "folder_name", "story_id")
 
 
 def index(request):
@@ -85,16 +99,30 @@ def save_classifier(request):
     if scope != "feed" and not request.user.profile.is_archive:
         return dict(code=-1, message=gettext("Premium Archive required for folder and global classifiers"))
 
+    # Hide Text patterns can quote a private feed's text, so the log counts them instead.
+    logged_post = {
+        key: ("[%s hidden text]" % len(post.getlist(key)) if key in HIDDEN_TEXT_KEYS else post.getlist(key))
+        for key in post.keys()
+    }
     logging.user(
         request,
         "~FGSaving classifier: ~SB%s~SN (scope=%s%s) ~FW%s"
-        % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", post),
+        % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", logged_post),
+    )
+
+    # Hide Text patterns change what a story shows, not its score, so a save of only those
+    # skips the unread recount below. A save with no changes at all still marks the site
+    # trained, as it did before Hide Text.
+    only_hidden_text = any(key in HIDDEN_TEXT_KEYS for key in post.keys()) and all(
+        key in HIDDEN_TEXT_KEYS or key in SAVE_CONTEXT_KEYS for key in post.keys()
     )
 
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None
     socialsub = None
-    if social_user_id:
+    if only_hidden_text:
+        pass
+    elif social_user_id:
         socialsub = MSocialSubscription.objects.get(
             user_id=request.user.pk, subscription_user_id=social_user_id
         )
@@ -207,6 +235,39 @@ def save_classifier(request):
     _save_classifier(MClassifierUrl, "url")
     _save_classifier(MClassifierFeed, "feed")
 
+    # Hide Text patterns (apps/analyzer/hidden_text.py) are Premium Archive, checked here
+    # like classifier scope. Regex patterns save like other regex classifiers and only
+    # apply for Premium Pro (HiddenTextFilters), so a lapsed Pro account can re-save them.
+    hidden_text_error = None
+    for key, (is_regex, score) in HIDDEN_TEXT_KEYS.items():
+        for pattern in post.getlist(key):
+            pattern = pattern.strip()
+            if not pattern:
+                continue
+            if score:
+                if not request.user.profile.is_archive:
+                    hidden_text_error = gettext("Hide Text requires Premium Archive")
+                    continue
+                if (
+                    len(pattern) > MClassifierHiddenText._fields["text"].max_length
+                    or compile_hidden_text_pattern(pattern, is_regex) is None
+                ):
+                    hidden_text_error = gettext('"%(pattern)s" can\'t be used to hide text.') % {
+                        "pattern": pattern
+                    }
+                    continue
+            identity = {
+                "user_id": request.user.pk,
+                "feed_id": 0 if scope != "feed" else (feed_id or 0),
+                "social_user_id": social_user_id or 0,
+                "text": pattern,
+                "is_regex": is_regex,
+            }
+            if scope != "feed":
+                identity["scope"] = scope
+                identity["folder_name"] = scope_folder_name if scope == "folder" else ""
+            save_classifier_score(MClassifierHiddenText, identity, score)
+
     # Handle AI prompt classifiers (content and image)
     # Content prompts: like_prompt / dislike_prompt (include_images=False)
     # Image prompts: like_image_prompt / dislike_image_prompt (include_images=True)
@@ -249,12 +310,18 @@ def save_classifier(request):
     r.publish(request.user.username, "feed:%s" % feed_id)
 
     story_id = post.get("story_id")
-    has_positive_classifier = any(key.startswith("like_") and post.getlist(key) for key in post.keys())
+    # Hiding a story's boilerplate isn't praise for the story, so Hide Text keys don't count.
+    has_positive_classifier = any(
+        key.startswith("like_") and key not in HIDDEN_TEXT_KEYS and post.getlist(key) for key in post.keys()
+    )
     if story_id and feed_id and has_positive_classifier:
         story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
         if story:
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
 
+    if hidden_text_error:
+        code = -1
+        message = hidden_text_error
     if scope_conflicts:
         code = -1
         message = gettext(
@@ -388,7 +455,10 @@ def test_prompt_classifier(request):
     if not story_hash:
         return {"code": -1, "message": gettext("Missing story_hash")}
     if not jev.is_configured():
-        return {"code": -1, "message": gettext("Natural language classifiers aren't available on this server")}
+        return {
+            "code": -1,
+            "message": gettext("Natural language classifiers aren't available on this server"),
+        }
 
     try:
         story_db = MStory.objects.get(story_hash=story_hash)
@@ -735,31 +805,40 @@ def popularity_query(request):
 @ajax_login_required
 @json.json_view
 def get_ai_classifier_usage(request):
-    """This month's AI credits, and about how many a month AI filters on a site spend.
+    """This month's usage credits, and about how many a month classifiers on a site spend.
 
-    views.py: The trainer shows the estimate next to each AI filter section. avg_cost_per_text,
-    avg_cost_per_image, current_cycle_spend, usage_billing_limit and is_limit_reached are
-    for iOS and Android builds from before AI credits, which still read them.
+    views.py: The trainer shows the estimate next to each classifier section. usage_credits and
+    the *_usage_credits_per_month estimates are in credits (cents). ai_credits and the
+    *_credits_per_month estimates are in millicents for iOS and Android builds that count 1,000
+    credits to the cent. avg_cost_per_text, avg_cost_per_image, current_cycle_spend,
+    usage_billing_limit and is_limit_reached are for builds from before credits, which still
+    read them (apps/analyzer/ai_credits.py).
     """
     from apps.analyzer import ai_credits
 
     profile = request.user.profile
-    credits = ai_credits.state(profile)
+    credit_payloads = ai_credits.payloads(profile)
+    credits = credit_payloads["usage_credits"]
     feed_id = int(request.GET.get("feed_id", 0) or request.POST.get("feed_id", 0) or 0)
     stories_per_month = 0
     if feed_id:
         feed = Feed.get_by_id(feed_id)
         stories_per_month = (feed and feed.stories_last_month) or 0
+    text_micro = ai_credits.estimate_monthly_microdollars(stories_per_month, False)
+    image_micro = ai_credits.estimate_monthly_microdollars(stories_per_month, True)
 
     return {
         "code": 0,
         "can_use_ai": profile.can_use_ai_classifiers,
-        "ai_credits": credits,
+        "usage_credits": credits,
+        "ai_credits": credit_payloads["ai_credits"],
         "stories_per_month": stories_per_month,
-        "text_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, False),
-        "image_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, True),
-        "avg_cost_per_text": ai_credits.TEXT_STORY_CREDITS * ai_credits.CREDIT_USD,
-        "avg_cost_per_image": ai_credits.IMAGE_STORY_CREDITS * ai_credits.CREDIT_USD,
+        "text_usage_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, False),
+        "image_usage_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, True),
+        "text_credits_per_month": text_micro // ai_credits.MICRODOLLARS_PER_MILLICENT,
+        "image_credits_per_month": image_micro // ai_credits.MICRODOLLARS_PER_MILLICENT,
+        "avg_cost_per_text": ai_credits.TEXT_STORY_MICRODOLLARS / 1_000_000,
+        "avg_cost_per_image": ai_credits.IMAGE_STORY_MICRODOLLARS / 1_000_000,
         "current_cycle_spend": credits["overage_usd"],
         "usage_billing_limit": credits["monthly_limit"],
         "is_limit_reached": credits["pause_reason"] == "limit",

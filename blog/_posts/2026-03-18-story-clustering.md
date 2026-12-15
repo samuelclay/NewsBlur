@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Story clustering: automatically group duplicate stories across your feeds"
+description: "NewsBlur Story Clustering groups duplicate stories across your feeds with title and semantic matching, folding extra sources under the top version."
 date: 2026-03-18
 tags: ["web"]
 ---

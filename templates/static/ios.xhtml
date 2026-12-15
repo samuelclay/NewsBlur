@@ -1,202 +1,179 @@
 {% extends 'base.html' %}
 {% load i18n %}
-
 {% load utils_tags %}
-
-{% block bodyclass %}NB-static NB-static-iphone{% endblock %}
-
-{% block title %}{% trans "The NewsBlur iPad & iPhone App" %}{% endblock %}
-
+{% block bodyclass %}NB-static NB-static-features NB-static-ios{% endblock %}
+{% block title %}{% trans "NewsBlur for iPhone & iPad (v17) — Native iOS RSS Reader App" %}{% endblock %}
+{% block nav_title %}{% trans "NewsBlur for iOS" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="NewsBlur for iOS. A personal news reader with intelligence training, full-text search, and more.">
-    <meta property="og:title" content="NewsBlur iOS App">
-    <meta property="og:description" content="NewsBlur for iOS. A personal news reader with intelligence training, full-text search, and more.">
+    <meta name="description" content="Download NewsBlur v17 for iPhone and iPad. A native Swift and Objective-C RSS reader with iPad 3-column split &amp; Magazine views, offline reading, Listen &amp; Podcasts, Ask AI, Daily Briefing, and 21 languages.">
+    <meta property="og:title" content="NewsBlur for iPhone &amp; iPad (v17) — Native iOS RSS Reader App">
+    <meta property="og:description" content="A fast, open-source native iPhone and iPad RSS reader with offline reading, Listen &amp; Podcasts, Ask AI, Daily Briefing, intelligence training, and 24 custom app icons.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/ios-ipad-magazine.png">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur iOS App">
-    <meta name="twitter:description" content="NewsBlur for iOS. A personal news reader with intelligence training, full-text search, and more.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <meta name="twitter:title" content="NewsBlur for iPhone &amp; iPad (v17) — Native iOS RSS Reader App">
+    <meta name="twitter:description" content="Native iPhone &amp; iPad RSS reader with iPad 3-column split &amp; Magazine views, offline reading, Listen &amp; Podcasts, Ask AI, and Daily Briefing.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/ios-ipad-magazine.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "NewsBlur",
+        "operatingSystem": "iOS, iPadOS",
+        "applicationCategory": "NewsApplication",
+        "softwareVersion": "17",
+        "url": "https://www.newsblur.com/ios",
+        "downloadUrl": "https://apps.apple.com/app/newsblur/id463981119",
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Samuel Clay",
+            "url": "https://www.samuelclay.com"
+        }
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
 
-  <div class="NB-static-title">
-    {% trans "The NewsBlur iPad & iPhone App" %}
-  </div>
+<div class="NB-feature-detail-container">
 
-  <div class="NB-ios-mockup">
-      <div class="NB-ios-ipad-skeleton">
-        <img src="{{ MEDIA_URL }}img/iphone/iPad skeleton.png">
-      </div>
-      <ul class="NB-ios-features NB-ios-features-ipad">
-        
-      </ul>
-      <div class="NB-ios-iphone-skeleton">
-        <img src="{{ MEDIA_URL }}img/iphone/iPhone 5 skeleton.png">
-      </div>
-      <ul class="NB-ios-features NB-ios-features-iphone">
-        
-      </ul>
-  </div>
-  
-  <div class="NB-ios-main">
-    
-    <div class="NB-ios-title">
-        <div>{% blocktrans trimmed %}<a href="/">NewsBlur</a> is a personal news reader.{% endblocktrans %}</div>
-        <div class="NB-ios-subtitle">{% blocktrans trimmed %}Built <a href="http://github.com/samuelclay/">in the open</a> in New York and San Francisco.{% endblocktrans %}</div>
-        
+    <div class="NB-feature-detail-hero">
+        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "iOS & iPadOS · v17" %}</div>
+        <h1 class="NB-feature-detail-title">{% trans "NewsBlur for iPhone & iPad" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "A native Swift and Objective-C RSS reader built for iPhone and iPad—never a web wrapper. Fast story lists, offline reading, Listen & Podcasts, Ask AI, Daily Briefing, and full intelligence training." %}</p>
+        <div class="NB-feature-detail-cta" style="padding: 24px 0 0;">
+            <a href="https://apps.apple.com/app/newsblur/id463981119" class="NB-feature-detail-cta-primary">{% trans "Download on the App Store" %}</a>
+            <a href="https://github.com/samuelclay/NewsBlur" class="NB-feature-detail-cta-secondary">{% trans "Open Source on GitHub" %}</a>
+        </div>
     </div>
-    
-    <div class="NB-ios-stripe-wrapper">
-    <div class="NB-ios-stripe">
-    <a href="http://itunes.apple.com/us/app/newsblur/id463981119"  class="NB-ios-download">
-        <button>
-            <img src="{{ MEDIA_URL }}img/reader/download.png" />
-          {% blocktrans trimmed with store="iOS App Store" %}Download the free NewsBlur iOS app on the<br /><span class="NB-big">{{ store }}</span>{% endblocktrans %}
-        </button>
-    </a>
-    </div>
-    </div>
-    <br />
-    <ul class="NB-ios-features">
-        <li class="NB-ios-feature" data-screenshot="1">
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPad - 1.png" class="NB-ios-ipad-screenshot" />
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPhone 5 - 1.png" class="NB-ios-iphone-screenshot" />
-            <div class="NB-ios-feature-title">{% trans "Sites & Friends" %}</div>
-            {# <div class="NB-ios-feature-subtitle">{% trans "Read" %}</div> #}
-        </li>
-        <li class="NB-ios-feature" data-screenshot="2">
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPad - 2.png" class="NB-ios-ipad-screenshot" />
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPhone 5 - 2.png" class="NB-ios-iphone-screenshot" />
-            <div class="NB-ios-feature-title">{% trans "River of News" %}</div>
-            {# <div class="NB-ios-feature-subtitle">{% trans "Read" %}</div> #}
-        </li>
-        <li class="NB-ios-feature" data-screenshot="3">
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPad - 3.png" class="NB-ios-ipad-screenshot" />
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPhone 5 - 3.png" class="NB-ios-iphone-screenshot" />
-            <div class="NB-ios-feature-title">{% trans "Easy reading" %}</div>
-            {# <div class="NB-ios-feature-subtitle">{% trans "Read" %}</div> #}
-        </li>
-    </ul>
-    <br />
-    <ul class="NB-ios-features">
-        <li class="NB-ios-feature" data-screenshot="4">
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPad - 4.png" class="NB-ios-ipad-screenshot" />
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPhone 5 - 4.png" class="NB-ios-iphone-screenshot" />
-            <div class="NB-ios-feature-title">{% trans "Expand your network" %}</div>
-            {# <div class="NB-ios-feature-subtitle">{% trans "Read" %}</div> #}
-        </li>
-        <li class="NB-ios-feature" data-screenshot="5">
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPad - 5.png" class="NB-ios-ipad-screenshot" />
-            <img src="{{ MEDIA_URL }}img/iphone/v2.0 - iPhone 5 - 5.png" class="NB-ios-iphone-screenshot" />
-            <div class="NB-ios-feature-title">{% trans "Comments from friends" %}</div>
-            {# <div class="NB-ios-feature-subtitle">{% trans "Read" %}</div> #}
-        </li>
-        <li class="NB-ios-feature NB-active" data-screenshot="6">
-            <img src="{{ MEDIA_URL }}img/iphone/iPad Default.png" class="NB-ios-ipad-screenshot" />
-            <img src="{{ MEDIA_URL }}img/iphone/Default-568h@2x.png" class="NB-ios-iphone-screenshot" />
-            <div class="NB-ios-feature-title">{% blocktrans trimmed %}The NewsBlur<br />iOS App{% endblocktrans %}</div>
-            {# <div class="NB-ios-feature-subtitle">{% trans "Read" %}</div> #}
-        </li>
-    </ul>
 
-  </div>
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" alt="{% trans "NewsBlur v17 on iPad showing the Magazine view with rich story cards, thumbnails, and the feed sidebar" %}">
+            <div class="NB-feature-detail-caption">{% trans "iPad Magazine view alongside your feed list and reading controls" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-screenshots">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/ios-story-list.png" alt="{% trans "NewsBlur v17 on iPhone showing the story list with article thumbnails and floating glass bottom toolbar" %}">
+            <div class="NB-feature-detail-caption">{% trans "Fast iPhone story list with the floating glass bottom toolbar" %}</div>
+        </div>
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/ios-reader.png" alt="{% trans "NewsBlur v17 article reader on iPhone displaying crisp typography and auto-hiding reading controls" %}">
+            <div class="NB-feature-detail-caption">{% trans "Distraction-free iPhone reader with native image zoom and full-text view" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-about-section">
+        <h2 class="NB-about-section-title">{% trans "Everything built natively for iPhone & iPad" %}</h2>
+        <div class="NB-about-cards">
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/lightning-bolt.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Native Swift & Objective-C" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Built directly on UIKit and Swift—not a web wrapper—with sub-second feed loading, smooth v17 motion (plus Reduce Motion support), floating glass toolbars, and native long-press menus." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/layout-magazine.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "iPad 3-Column Split, Magazine & Grid" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Use iPad's full canvas with a 3-column split view, Magazine view, or Grid view. Tap any photo for a full-screen pinch-to-zoom image viewer across all three columns, or long press for alt text." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/archive.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Offline Reading & Background Sync" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Stories, article text, and images sync in the background for offline reading on flights and subways, with automatic cache cleanup so NewsBlur stays within your chosen storage limit." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Listen & Podcasts" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Have any story read aloud in 21 languages or play podcast episodes in the shared <a href="/features/listen">Listen</a> player—with Listen over your music, lock screen and Control Center controls, AirPlay, and a synced Up Next queue.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/ai-brain.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Ask AI & Daily Briefing" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Open <a href="/features/ask-ai">Ask AI</a> on any story using Claude, GPT, Gemini, or Grok, and catch up with your scheduled <a href="/features/daily-briefing">Daily Briefing</a> right in your sidebar.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/discover.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Add + Discover + Describe" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Browse 63,000+ curated RSS feeds, YouTube channels, subreddits, newsletters, and podcasts, Try any site before subscribing, or use <a href="/features/discover">Describe Feeds</a> in plain English.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Intelligence Training, Themes & 24 Icons" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Train authors, tags, titles, and full text right on iOS. Read in Light, Sepia, Gray, or Dark themes, and customize your home screen with 24 app icons across 12 color flavors." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/world.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "21 Languages, Sign In & Open Source" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Localized in 21 languages including right-to-left Arabic and Hebrew, with Sign in with Apple and Google, and MIT-licensed open source code on GitHub." %}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "Independent and open source" %}</h2>
+        <p class="NB-compare-section-text">
+            {% blocktrans trimmed %}NewsBlur for iPhone and iPad is free to download on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and built in the open under the MIT license by <a href="https://www.samuelclay.com">Samuel Clay</a> in San Francisco and Western Massachusetts. Inspect the code or contribute on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>.{% endblocktrans %}
+        </p>
+    </div>
+
+    <div class="NB-pricing-crosslinks">
+        <h2>{% trans "NewsBlur on every platform" %}</h2>
+        <div class="NB-pricing-crosslinks-grid">
+            <a href="{% url "mac-static" %}" class="NB-pricing-crosslink NB-pricing-crosslink-premium">
+                <div class="NB-pricing-crosslink-header">
+                    <span class="NB-pricing-crosslink-name">{% trans "NewsBlur for Mac" %}</span>
+                </div>
+                <div class="NB-pricing-crosslink-desc">{% trans "Desktop & Notification Center widgets, native macOS alerts, and full keyboard navigation." %}</div>
+                <div class="NB-pricing-crosslink-arrow">{% trans "Explore Mac app" %} &rarr;</div>
+            </a>
+            <a href="{% url "android-static" %}" class="NB-pricing-crosslink NB-pricing-crosslink-archive">
+                <div class="NB-pricing-crosslink-header">
+                    <span class="NB-pricing-crosslink-name">{% trans "NewsBlur for Android" %}</span>
+                </div>
+                <div class="NB-pricing-crosslink-desc">{% trans "Home screen news widgets, tablet & foldable split layouts, and OLED Black theme." %}</div>
+                <div class="NB-pricing-crosslink-arrow">{% trans "Explore Android app" %} &rarr;</div>
+            </a>
+            <a href="{% url "feature-native-apps" %}" class="NB-pricing-crosslink NB-pricing-crosslink-pro">
+                <div class="NB-pricing-crosslink-header">
+                    <span class="NB-pricing-crosslink-name">{% trans "All Native Apps" %}</span>
+                </div>
+                <div class="NB-pricing-crosslink-desc">{% trans "See how NewsBlur syncs seamlessly across web, iPhone, iPad, Mac, and Android." %}</div>
+                <div class="NB-pricing-crosslink-arrow">{% trans "Native Apps overview" %} &rarr;</div>
+            </a>
+        </div>
+    </div>
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
 
 {% endblock content %}
-
-
-{% block extra_head_js %}
-<script>
-$(document).ready(function() {
-    var $features = $('.NB-ios-main .NB-ios-feature');
-    var iphone_width, ipad_width;
-    
-    var copy_features_to_mockup = function() {
-        var $mockup = $('.NB-ios-mockup .NB-ios-features-iphone');
-        var $mockup_ipad = $('.NB-ios-mockup .NB-ios-features-ipad');
-        $mockup.append($features.clone());
-        $mockup.find('.NB-ios-feature-title, .NB-ios-feature-subtitle').remove();
-        
-        $mockup_ipad.append($mockup.children().clone());
-        iphone_width = $('.NB-ios-mockup .NB-ios-iphone-screenshot').first().width();
-        ipad_width = $('.NB-ios-mockup .NB-ios-ipad-screenshot').first().width();
-        $mockup.children().not(':last').css('left', iphone_width);
-        $mockup_ipad.children().not(':last').css('left', ipad_width);
-
-        $mockup.find('.NB-ios-ipad-screenshot').remove();
-        $mockup_ipad.find('.NB-ios-iphone-screenshot').remove();
-        
-        $mockup.children().addClass("NB-ios-iphone");
-        $mockup_ipad.children().addClass("NB-ios-ipad");
-    };
-    
-    var hover_features = function() {
-        $features.bind('mouseenter', function() {
-            select_feature($(this));
-        });
-    };
-    
-    var select_feature = function($feature) {
-        var $mockup = $('.NB-ios-mockup .NB-ios-feature');
-        var $other_features = $features.not($feature);
-        var screenshots = $other_features.map(function() { return $(this).data('screenshot'); });
-        $features.removeClass('NB-active');
-        $feature.addClass('NB-active');
-        $mockup.each(function() {
-            var $this = $(this);
-            var screenshot_filtered = _.contains(screenshots, $this.data('screenshot'));
-            var feature_width = $this.hasClass('NB-ios-iphone') ? iphone_width : ipad_width;
-            var left = -1 * (feature_width + 1);
-            if (screenshot_filtered) {  
-                if (parseInt($this.css('left'), 10) > 0) left = feature_width;
-                $this.animate({'left': left}, {'duration': 320, 'queue': false, 'easing': 'easeInOutQuad'});
-            } else if (!screenshot_filtered) {
-                if (parseInt($this.css('left'), 10) <= (-1 * feature_width)) {
-                    $this.css({
-                        'left': feature_width
-                    });
-                }
-                $this.animate({'left': 0}, {'duration': 320, 'queue': false, 'easing': 'easeInOutQuad'});
-            }
-        });
-    };
-    
-    var rotation_interval;
-    var user_on_features = false;
-    var rotate_features = function() {
-        $('.NB-ios-main .NB-ios-features').bind('mouseenter', function() {
-            user_on_features = true;
-        }).bind('mouseleave', function() {
-            user_on_features = false;
-            clearInterval(rotation_interval);
-            start_rotation(1000);
-        });
-    };
-    var start_rotation = function(duration) {
-        clearInterval(rotation_interval);
-        rotation_interval = setInterval(function() {
-            if (!user_on_features) {
-                var current_feature = parseInt($features.filter('.NB-active').data('screenshot'), 10);
-                var next_feature = ((current_feature) % 6); // Off by 1, so no need to +1
-                var $next_feature = $features.eq(next_feature);
-                select_feature($next_feature);
-            }
-            if (duration != 3000) start_rotation(3000);
-        }, duration);
-    };
-    
-    copy_features_to_mockup();
-    hover_features();
-    rotate_features();
-    start_rotation(1000);
-    
-});
-</script>
-{% endblock %}
-
 {% block footer %}
     {% render_footer "ios" %}
 {% endblock footer %}

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "A rewritten mobile web version of NewsBlur, and feeds that load instantly"
+description: "NewsBlur on mobile web now gives phones sliding screens, story swiping, and native back gestures, while local caching draws your feed list on page load."
 date: 2026-11-20 00:00:00 -0800
 tags: ["web"]
 image: /assets/web-phone-layout.jpg

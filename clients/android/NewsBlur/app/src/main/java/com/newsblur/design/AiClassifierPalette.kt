@@ -1,14 +1,15 @@
 package com.newsblur.design
 
-import com.newsblur.util.AiCreditsMeterLevel
+import com.newsblur.util.AiCreditsTone
 import com.newsblur.util.PrefConstants.ThemeValue
 
 /**
  * Colors for the trainer's natural language classifier sections (fragment/AiClassifierSections.kt),
- * their AI credit meter and notices, the AI credits screen (activity/AiCreditsActivity.kt) and the
- * Premium screen's AI credits card, one set per theme. The light values follow
- * media/css/reader/reader.css and the dark ones media/css/reader/darkmode.css. A new theme only
- * needs a new branch in colors().
+ * the usage credits month (view/AiCreditsMonthView.kt and view/AiCreditsMeterView.kt) on the
+ * trainer, the usage credits screen (activity/AiCreditsActivity.kt) and the Premium screen, one set
+ * per theme. The light values follow media/css/reader/reader.css and the dark ones
+ * media/css/reader/darkmode.css; the meter's follow media/css/reader/ai_credits.css. A new theme
+ * only needs a new set and a branch in colors().
  */
 object AiClassifierPalette {
     data class Colors(
@@ -26,27 +27,17 @@ object AiClassifierPalette {
         val neutralBackground: Int,
         val neutralText: Int,
         val badgeBackground: Int,
-        // A free account's notice that AI filters only run on a paid plan, leading to the upgrade screen.
+        // A free account's notice that natural language classifiers only run on a paid plan, leading to the upgrade screen.
         val upgradeBackground: Int,
         val upgradeBorder: Int,
         val upgradeText: Int,
-        // Most of the month's credits are used.
-        val warningBackground: Int,
-        val warningBorder: Int,
-        val warningText: Int,
-        // Filters are paused until the 1st.
-        val pausedBackground: Int,
-        val pausedBorder: Int,
-        val pausedText: Int,
-        // Usage billing is on and filters run past the credits.
-        val billingBackground: Int,
-        val billingBorder: Int,
-        val billingText: Int,
-        // view/AiCreditsBarView.kt: the track, and the fill for each AiCreditsMeterLevel.
+        // view/AiCreditsMeterView.kt: the empty track, the plan's credits beside usage billing, and
+        // each AiCreditsTone, which also colors a pause's title and the captions' swatches.
         val meterTrack: Int,
-        val meterFill: Int,
-        val meterWarning: Int,
-        val meterPaused: Int,
+        val meterPlan: Int,
+        val meterOk: Int,
+        val meterWarn: Int,
+        val meterOut: Int,
         val matchBackground: Int,
         val matchText: Int,
         val matchBorder: Int,
@@ -61,11 +52,11 @@ object AiClassifierPalette {
         val accent: Int = 0xFF709E5D.toInt(),
         val accentText: Int = 0xFFFFFFFF.toInt(),
     ) {
-        fun meterColor(level: AiCreditsMeterLevel): Int =
-            when (level) {
-                AiCreditsMeterLevel.NORMAL -> meterFill
-                AiCreditsMeterLevel.WARNING -> meterWarning
-                AiCreditsMeterLevel.PAUSED -> meterPaused
+        fun toneColor(tone: AiCreditsTone): Int =
+            when (tone) {
+                AiCreditsTone.OK -> meterOk
+                AiCreditsTone.WARN -> meterWarn
+                AiCreditsTone.OUT -> meterOut
             }
     }
 
@@ -87,19 +78,11 @@ object AiClassifierPalette {
             upgradeBackground = 0xFFF4EEFC.toInt(),
             upgradeBorder = 0xFFD5C2F2.toInt(),
             upgradeText = 0xFF4E3482.toInt(),
-            warningBackground = 0xFFFFF8E1.toInt(),
-            warningBorder = 0xFFFFC107.toInt(),
-            warningText = 0xFF6D5A00.toInt(),
-            pausedBackground = 0xFFFFEBEE.toInt(),
-            pausedBorder = 0xFFEF9A9A.toInt(),
-            pausedText = 0xFFB71C1C.toInt(),
-            billingBackground = 0xFFEEF3FA.toInt(),
-            billingBorder = 0xFFC9D8EE.toInt(),
-            billingText = 0xFF2F5A8F.toInt(),
-            meterTrack = 0xFFE6E8E3.toInt(),
-            meterFill = 0xFF709E5D.toInt(),
-            meterWarning = 0xFFE0A030.toInt(),
-            meterPaused = 0xFFC62828.toInt(),
+            meterTrack = 0xFFE6E7E2.toInt(),
+            meterPlan = 0xFF8FA3B8.toInt(),
+            meterOk = 0xFF34912E.toInt(),
+            meterWarn = 0xFFC98A0B.toInt(),
+            meterOut = 0xFFA90103.toInt(),
             matchBackground = 0xFFE8F5E9.toInt(),
             matchText = 0xFF2E7D32.toInt(),
             matchBorder = 0xFFA5D6A7.toInt(),
@@ -126,8 +109,7 @@ object AiClassifierPalette {
             scopeInactive = 0xFFB9AC9A.toInt(),
             upgradeBackground = 0xFFF3EAF2.toInt(),
             upgradeBorder = 0xFFD8C4D6.toInt(),
-            billingBackground = 0xFFEEEFEF.toInt(),
-            billingBorder = 0xFFCFD3D6.toInt(),
+            // The light meter on a warm card, with a track that matches it.
             meterTrack = 0xFFE6DCCB.toInt(),
         )
 
@@ -149,20 +131,12 @@ object AiClassifierPalette {
             upgradeBackground = 0xFF2A2238.toInt(),
             upgradeBorder = 0xFF4E3D6E.toInt(),
             upgradeText = 0xFFD9C8F5.toInt(),
-            warningBackground = 0xFF2A2510.toInt(),
-            warningBorder = 0xFF6D5A00.toInt(),
-            warningText = 0xFFE6C84A.toInt(),
-            pausedBackground = 0xFF2E1A1A.toInt(),
-            pausedBorder = 0xFF6D3A3A.toInt(),
-            pausedText = 0xFFEF9A9A.toInt(),
-            billingBackground = 0xFF1A2433.toInt(),
-            billingBorder = 0xFF2E4366.toInt(),
-            billingText = 0xFFA9C4EC.toInt(),
             // Lighter than the trainer's and the credits screen's cards, so the empty part of the meter shows.
             meterTrack = 0xFF56565A.toInt(),
-            meterFill = 0xFF7ECE72.toInt(),
-            meterWarning = 0xFFE6A040.toInt(),
-            meterPaused = 0xFFEF5350.toInt(),
+            meterPlan = 0xFF7C93AB.toInt(),
+            meterOk = 0xFF4CAF46.toInt(),
+            meterWarn = 0xFFE0A33A.toInt(),
+            meterOut = 0xFFE0605C.toInt(),
             matchBackground = 0xFF1A2E1A.toInt(),
             matchText = 0xFF66BB6A.toInt(),
             matchBorder = 0xFF2E7D32.toInt(),
@@ -187,10 +161,7 @@ object AiClassifierPalette {
             neutralBackground = 0xFF262626.toInt(),
             upgradeBackground = 0xFF1C1626.toInt(),
             upgradeBorder = 0xFF3E3158.toInt(),
-            warningBackground = 0xFF1F1B0A.toInt(),
-            pausedBackground = 0xFF221313.toInt(),
-            billingBackground = 0xFF121A26.toInt(),
-            billingBorder = 0xFF26385A.toInt(),
+            // The dark meter on a black card, with a track that still shows against it.
             meterTrack = 0xFF3A3A3C.toInt(),
         )
 

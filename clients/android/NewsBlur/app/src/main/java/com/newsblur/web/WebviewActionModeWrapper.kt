@@ -8,6 +8,7 @@ import com.newsblur.R
 class WebviewActionModeWrapper(
     private val wrapped: ActionMode.Callback?,
     private val delegate: WebviewActionDelegate?,
+    private val canHideText: Boolean,
     private val selectionProvider: JsSelectionProvider, // should already handle any snapshot fallback internally
 ) : ActionMode.Callback {
     override fun onCreateActionMode(
@@ -36,11 +37,12 @@ class WebviewActionModeWrapper(
             when (item.itemId) {
                 ID_MENU_WEB_SEARCH -> WebviewActionType.WEB_SEARCH
                 ID_MENU_HIGHLIGHT -> WebviewActionType.HIGHLIGHT
+                ID_MENU_HIDE_TEXT -> WebviewActionType.HIDE_TEXT
                 else -> null
             } ?: return wrapped?.onActionItemClicked(mode, item) ?: false
 
         selectionProvider.getSelectedText { text ->
-            delegate?.onAction(action, text)
+            if (text.isNotBlank()) delegate?.onAction(action, text)
             mode.finish()
         }
         return true
@@ -56,6 +58,11 @@ class WebviewActionModeWrapper(
                 .add(Menu.NONE, ID_MENU_HIGHLIGHT, Menu.NONE, R.string.menu_highlight)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
         }
+        if (canHideText && menu.findItem(ID_MENU_HIDE_TEXT) == null) {
+            menu
+                .add(Menu.NONE, ID_MENU_HIDE_TEXT, Menu.NONE, R.string.menu_hide_text)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+        }
         if (menu.findItem(ID_MENU_WEB_SEARCH) == null) {
             menu
                 .add(Menu.NONE, ID_MENU_WEB_SEARCH, Menu.NONE, R.string.menu_web_search)
@@ -66,5 +73,6 @@ class WebviewActionModeWrapper(
     companion object {
         const val ID_MENU_WEB_SEARCH: Int = 0xA11CE001.toInt()
         const val ID_MENU_HIGHLIGHT: Int = 0xA11CE002.toInt()
+        const val ID_MENU_HIDE_TEXT: Int = 0xA11CE003.toInt()
     }
 }

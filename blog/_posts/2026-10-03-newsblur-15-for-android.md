@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "NewsBlur 15 for Android: faster scrolling, a tablet layout, and Add + Discover Sites"
+description: "NewsBlur 15 for Android brings smoother scrolling, floating controls, a side-by-side tablet layout, a full-screen image viewer, and Add + Discover Sites."
 tags: ["android"]
 image: /assets/android-15-story-list.png
 mobile_release: true

@@ -6,9 +6,9 @@ import com.newsblur.network.domain.AiCredits
 import com.newsblur.util.AiCreditsStage
 import com.newsblur.util.AiCreditsStatus
 
-/** What the trainer's AI filter card (AiClassifierSections.kt) shows. */
+/** What the trainer's natural language classifier card (AiClassifierSections.kt) shows. */
 internal data class AiSectionStatus(
-    // The card's AI credit state (util/AiCreditsStatus.kt), or HIDDEN for none.
+    // The card's usage credit state (util/AiCreditsStatus.kt), or HIDDEN for none.
     val creditsStage: AiCreditsStage,
     // The test button shows when there is a story to test, and in Images mode, images in it.
     val showsTestButton: Boolean,
@@ -16,11 +16,11 @@ internal data class AiSectionStatus(
 )
 
 /**
- * AiFilterAccess.kt: every paid plan includes AI credits each month, and AI filters run until
- * they're used (apps/analyzer/ai_credits.py). Any account can save and test filters. A paid
- * account always sees its credits and any warning or pause, while a free account only hears
- * that filters need a paid plan once it has an AI filter saved or typed, of either kind. Testing
- * a prompt never depends on the account.
+ * AiFilterAccess.kt: every paid plan includes usage credits each month, and natural language
+ * classifiers run until they're used (apps/analyzer/ai_credits.py). Any account can save and test
+ * classifiers. A paid account always sees its credits and any warning or pause, while a free
+ * account only hears that classifiers need a paid plan once it has one saved or typed, of either
+ * kind. Testing a prompt never depends on the account.
  */
 internal object AiFilterAccess {
     fun status(

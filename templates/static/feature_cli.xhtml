@@ -5,17 +5,65 @@
 {% block title %}{% trans "CLI Tool - NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "CLI Tool" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Manage your NewsBlur from the terminal. Read feeds, search stories, train classifiers, and automate workflows with the NewsBlur CLI.">
+    <meta name="description" content="Manage NewsBlur from the terminal with 25 commands in newsblur-cli. Read feeds, search stories, train classifiers, lock down writes with newsblur auth readonly, pipe --json to jq, and install the AI skill.">
     <meta property="og:title" content="CLI Tool - NewsBlur">
-    <meta property="og:description" content="Manage your NewsBlur from the terminal. Read feeds, search stories, train classifiers, and automate workflows.">
+    <meta property="og:description" content="Manage NewsBlur from the terminal with 25 commands, readonly safety mode, --json scripting, and an AI agent skill.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/mcp-cli.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
     <meta name="twitter:title" content="CLI Tool - NewsBlur">
-    <meta name="twitter:description" content="Manage your NewsBlur from the terminal. Read feeds, search stories, train classifiers, and automate workflows.">
+    <meta name="twitter:description" content="Manage NewsBlur from the terminal with 25 commands, readonly safety mode, --json scripting, and an AI agent skill.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/mcp-cli.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How does authentication and readonly safety mode work?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Running newsblur auth login opens your browser for OAuth authorization, storing your token locally at ~/.config/newsblur/. Turn on newsblur auth readonly --on to block all write commands (saving, sharing, training, subscribing, marking read); turning readonly off logs you out and requires browser re-authentication."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "CLI access requires a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I use it with a self-hosted instance?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Pass --server https://your-instance.com to any command, or set the NEWSBLUR_SERVER environment variable."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What's the difference between the CLI and the MCP server?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "The CLI (newsblur-cli) is a standalone terminal tool with 25 commands, structured --json output, and a readonly safety mode for scripts and local agents. The hosted MCP server at https://newsblur.com/mcp/ exposes 28 tools directly to AI clients like Claude and Codex, including Reading Archive search, shared and trending stories, and notification management."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Want more CLI features?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Have an idea for a new command or workflow? Post it on the NewsBlur support forum and we'll consider it for a future release."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -25,12 +73,19 @@
     <div class="NB-feature-detail-hero">
         <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Premium Archive" %}</div>
         <h1 class="NB-feature-detail-title">{% trans "CLI Tool" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and train classifiers. Pipe to jq, script your workflows, or just browse your feeds." %}</p>
+        <p class="NB-feature-detail-subtitle">{% trans "Manage your NewsBlur account from the terminal with 25 commands. Read feeds, search stories, manage subscriptions, train classifiers, lock down writes with readonly mode, and pipe structured JSON into scripts." %}</p>
     </div>
 
     <div class="NB-feature-crossbanner">
         <img src="{{ MEDIA_URL }}embed/icons/nouns/mcp-agent.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-indigo">
-        {% trans "Looking for the AI agent integration?" %} <a href="{% url "feature-mcp" %}">{% trans "See the MCP Server" %} &rarr;</a>
+        {% trans "Looking for the hosted AI agent integration (28 tools)?" %} <a href="{% url "feature-mcp" %}">{% trans "See the MCP Server" %} &rarr;</a>
+    </div>
+
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/mcp-cli.png" alt="{% trans 'NewsBlur CLI commands running in a terminal' %}">
+            <div class="NB-feature-detail-caption">{% trans "25 terminal commands with structured --json output and readonly mode" %}</div>
+        </div>
     </div>
 
     <div class="NB-feature-detail-how NB-cli-section">
@@ -38,7 +93,9 @@
         <div class="NB-cli-steps">
             <div class="NB-cli-step">
                 <h3>{% trans "Install" %}</h3>
-                <pre class="NB-feature-detail-code">uv pip install newsblur-cli</pre>
+                <pre class="NB-feature-detail-code">uv pip install newsblur-cli
+# or
+pip install newsblur-cli</pre>
             </div>
 
             <div class="NB-cli-step">
@@ -47,6 +104,14 @@
                 <p class="NB-cli-step-note">{% blocktrans trimmed with path="~/.config/newsblur/" %}Opens your browser to authorize via OAuth. Token stored locally at <code>{{ path }}</code>.{% endblocktrans %}</p>
             </div>
         </div>
+    </div>
+
+    <div class="NB-feature-detail-how NB-cli-commands-section">
+        <h2>{% trans "Readonly safety mode" %}</h2>
+        <p class="NB-feature-detail-subtitle">{% trans "Block all write operations (saving, sharing, training, subscribing, and marking read) when handing the CLI to an AI agent or untrusted script. Turning readonly off logs you out and requires browser re-authentication." %}</p>
+        <pre class="NB-feature-detail-code">newsblur auth readonly --on                    # block all write commands
+newsblur auth readonly                         # check current readonly status
+newsblur auth readonly --off                   # logs out; requires browser re-login</pre>
     </div>
 
     <div class="NB-feature-detail-how NB-cli-commands-section">
@@ -128,8 +193,8 @@ newsblur stories list --folder Tech --json | \
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How does authentication work?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed with command="newsblur auth login" path="~/.config/newsblur/" %}Running <code>{{ command }}</code> opens your browser for OAuth authorization, the same flow used by third-party apps. Your token is stored locally at <code>{{ path }}</code> and never sent anywhere except the NewsBlur API.{% endblocktrans %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does authentication and readonly safety mode work?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed with login_cmd="newsblur auth login" readonly_cmd="newsblur auth readonly --on" path="~/.config/newsblur/" %}Running <code>{{ login_cmd }}</code> opens your browser for OAuth authorization, storing your token locally at <code>{{ path }}</code>. Turn on <code>{{ readonly_cmd }}</code> to block all write commands (saving, sharing, training, subscribing, marking read); turning readonly off logs you out and requires browser re-authentication.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>
@@ -140,8 +205,8 @@ newsblur stories list --folder Tech --json | \
             <p class="NB-feature-detail-faq-a">{% blocktrans trimmed with server_flag="--server https://your-instance.com" variable="NEWSBLUR_SERVER" %}Yes. Pass <code>{{ server_flag }}</code> to any command, or set the <code>{{ variable }}</code> environment variable.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What's the difference between CLI and MCP?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% url "feature-mcp" as mcp_url %}{% blocktrans trimmed %}The CLI is a standalone terminal tool you run directly. The <a href="{{ mcp_url }}">MCP server</a> lets AI agents like Claude and Codex connect to your NewsBlur on your behalf. Both use the same underlying API and have the same capabilities.{% endblocktrans %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "What's the difference between the CLI and the MCP server?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% url "feature-mcp" as mcp_url %}{% blocktrans trimmed %}The CLI (<code>newsblur-cli</code>) is a standalone terminal tool with 25 commands, structured <code>--json</code> output, and a readonly safety mode for scripts and local agents. The hosted <a href="{{ mcp_url }}">MCP server</a> at <code>https://newsblur.com/mcp/</code> exposes 28 tools directly to AI clients like Claude and Codex, including Reading Archive search, shared and trending stories, and notification management.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Want more CLI features?" %}</h3>

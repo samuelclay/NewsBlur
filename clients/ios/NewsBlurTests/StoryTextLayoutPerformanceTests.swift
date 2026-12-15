@@ -99,35 +99,38 @@ import ObjectiveC.runtime
                     for spacing in ["compact", "comfortable"] {
                         defaults.set(spacing, forKey: "feed_list_spacing")
                         for imageStyle in ["none", "small_left", "small_right", "large_left", "large_right"] {
-                            defaults.set(imageStyle, forKey: "story_list_preview_images_size")
-                            let cell = makeCell(app: app)
-                            cell.textSize = FeedDetailTextSize(rawValue: UInt(cases % 4))!
-                            cell.isShort = cases % 3 == 0
-                            cell.isRiverOrSocial = cases % 2 == 0
-                            cell.isRead = cases % 3 == 1
-                            cell.isSaved = cases % 7 == 0
-                            cell.isShared = cases % 11 == 0
-                            cell.isHighlighted = cases % 5 == 0
-                            if cell.textSize.rawValue == 0 { cell.storyContent = nil }
-                            app.image = cases % 4 == 0 ? nil : fixtureImage()
-                            let size = CGSize(width: width, height: cell.isShort ? 110 : 190)
-                            cell.storyTextLayoutCache = cache
-                            cache.prefetch([layoutRequest(cell, size: size, app: app, spacing: spacing, imageStyle: imageStyle)],
-                                           identifier: "parity-row")
-                            queue.sync {}
-                            let actualView = makeContentView(cell, app: app, size: size)
-                            let mainBefore = probe.counts.main
-                            let actualPixels = bitmap(actualView)
-                            XCTAssertEqual(probe.counts.main, mainBefore, "A prepared matrix case should not measure during drawRect.")
-                            let actualSizes = layoutSizes(actualView)
-                            let expected = try withOldLayout { () -> (Data, [NSValue]) in
-                                let view = makeContentView(cell, app: app, size: size)
-                                return (bitmap(view), layoutSizes(view))
+                            // StoryTextLayoutPerformanceTests.swift draws two full bitmaps per case. Release both before drawing the next pair.
+                            try autoreleasepool {
+                                defaults.set(imageStyle, forKey: "story_list_preview_images_size")
+                                let cell = makeCell(app: app)
+                                cell.textSize = FeedDetailTextSize(rawValue: UInt(cases % 4))!
+                                cell.isShort = cases % 3 == 0
+                                cell.isRiverOrSocial = cases % 2 == 0
+                                cell.isRead = cases % 3 == 1
+                                cell.isSaved = cases % 7 == 0
+                                cell.isShared = cases % 11 == 0
+                                cell.isHighlighted = cases % 5 == 0
+                                if cell.textSize.rawValue == 0 { cell.storyContent = nil }
+                                app.image = cases % 4 == 0 ? nil : fixtureImage
+                                let size = CGSize(width: width, height: cell.isShort ? 110 : 190)
+                                cell.storyTextLayoutCache = cache
+                                cache.prefetch([layoutRequest(cell, size: size, app: app, spacing: spacing, imageStyle: imageStyle)],
+                                               identifier: "parity-row")
+                                queue.sync {}
+                                let actualView = makeContentView(cell, app: app, size: size)
+                                let mainBefore = probe.counts.main
+                                let actualPixels = bitmap(actualView)
+                                XCTAssertEqual(probe.counts.main, mainBefore, "A prepared matrix case should not measure during drawRect.")
+                                let actualSizes = layoutSizes(actualView)
+                                let expected = try withOldLayout { () -> (Data, [NSValue]) in
+                                    let view = makeContentView(cell, app: app, size: size)
+                                    return (bitmap(view), layoutSizes(view))
+                                }
+                                let context = "\(theme) \(pointSize)pt \(width) \(spacing) \(imageStyle) case \(cases)"
+                                XCTAssertEqual(actualSizes, expected.1, context)
+                                XCTAssertEqual(actualPixels, expected.0, context)
+                                cases += 1
                             }
-                            let context = "\(theme) \(pointSize)pt \(width) \(spacing) \(imageStyle) case \(cases)"
-                            XCTAssertEqual(actualSizes, expected.1, context)
-                            XCTAssertEqual(actualPixels, expected.0, context)
-                            cases += 1
                         }
                     }
                 }
@@ -202,7 +205,7 @@ import ObjectiveC.runtime
                 let cell = makeCell(app: app)
                 cell.isClusterStory = true
                 cell.clusterTier = tier
-                app.image = fixtureImage()
+                app.image = fixtureImage
                 let view = makeContentView(cell, app: app, size: CGSize(width: 390, height: 42))
                 let actual = bitmap(view)
                 let expected = try withOldLayout { bitmap(makeContentView(cell, app: app, size: view.bounds.size)) }
@@ -255,7 +258,7 @@ import ObjectiveC.runtime
         cell.storyContent = preview
         cell.storyDate = "3m"
         cell.siteTitle = "Text layout"
-        cell.siteFavicon = fixtureImage()
+        cell.siteFavicon = fixtureImage
         cell.feedColorBar = .blue
         cell.feedColorBarTopBorder = .cyan
         cell.textSize = FeedDetailTextSize(rawValue: 2)!
@@ -304,12 +307,12 @@ import ObjectiveC.runtime
          NSNumber(value: view.value(forKey: "cachedRegularContentGap") as! Double)]
     }
 
-    private func fixtureImage() -> UIImage {
+    private lazy var fixtureImage: UIImage = {
         UIGraphicsImageRenderer(size: CGSize(width: 20, height: 30)).image { context in
             UIColor.orange.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
         }
-    }
+    }()
 
     private func withOldLayout<T>(_ body: () throws -> T) throws -> T {
         let selector = NSSelectorFromString("updateRegularLayoutCacheWithBounds:contentRect:fontDescriptor:paragraphStyle:comfortMargin:riverPadding:hasCachedImage:")
