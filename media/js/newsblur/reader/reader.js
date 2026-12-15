@@ -5057,8 +5057,12 @@
             NEWSBLUR.mark_read = new NEWSBLUR.ReaderMarkRead(options);
         },
 
-        open_keyboard_shortcuts_modal: function () {
-            NEWSBLUR.keyboard = new NEWSBLUR.ReaderKeyboard();
+        open_keyboard_shortcuts_modal: function (options) {
+            if (NEWSBLUR.KeyboardShortcuts && NEWSBLUR.KeyboardShortcuts.is_keyboard_modal_open()) {
+                $.modal.close();
+                return;
+            }
+            NEWSBLUR.keyboard = new NEWSBLUR.ReaderKeyboard(options);
         },
 
         open_goodies_modal: function () {
@@ -6311,8 +6315,11 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     story.story_share_menu_view.mark_story_as_shared({ 'source': 'menu' });
                 }, this);
-                $('.NB-sideoption-share-comments', $manage_menu_container).bind('keydown', 'ctrl+return', share);
-                $('.NB-sideoption-share-comments', $manage_menu_container).bind('keydown', 'meta+return', share);
+                $('.NB-sideoption-share-comments', $manage_menu_container).on('keydown.story_share_submit', function (e) {
+                    if (NEWSBLUR.KeyboardShortcuts && NEWSBLUR.KeyboardShortcuts.matches_editor_shortcut(e, 'submit_comment')) {
+                        share(e);
+                    }
+                });
             }
 
             // Hide menu on scroll.
@@ -10807,372 +10814,517 @@
 
         },
 
+        copy_text_to_clipboard: function (text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).catch(function () {});
+                return;
+            }
+            var $temp = $('<textarea>').val(text).css({
+                position: 'fixed',
+                left: '-9999px',
+                top: '0'
+            }).appendTo('body');
+            $temp[0].select();
+            try { document.execCommand('copy'); } catch (err) {}
+            $temp.remove();
+        },
+
+        open_adjacent_folder: function (direction) {
+            var $feed_list = this.$s.$feed_list.add(this.$s.$social_feeds);
+            var $folders = $('li.folder:visible:not(.NB-empty)', $feed_list);
+            if (!$folders.length) return;
+
+            var $current = $('.folder.NB-selected', $feed_list);
+            var next_index;
+            if (!$current.length) {
+                next_index = direction < 0 ? $folders.length - 1 : 0;
+            } else {
+                var current_index = 0;
+                $folders.each(function (i) {
+                    if (this === $current[0]) {
+                        current_index = i;
+                        return false;
+                    }
+                });
+                next_index = ((current_index + direction) % $folders.length + $folders.length) % $folders.length;
+            }
+
+            var $next_folder = $folders.eq(next_index);
+            if (!$next_folder.length) return;
+            var folder_view = NEWSBLUR.assets.folders.get_view($next_folder);
+            this.open_river_stories($next_folder, folder_view && folder_view.model);
+        },
+
+        toggle_sort_order: function () {
+            if (!this.active_feed || this.active_feed === 'river:global') return;
+            var current_order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
+            var next_order = current_order === 'oldest' ? 'newest' : 'oldest';
+            var changed = NEWSBLUR.assets.view_setting(this.active_feed, { 'order': next_order });
+            if (!changed) return;
+            this.reload_feed({ 'order': next_order });
+            if (NEWSBLUR.KeyboardShortcuts) {
+                NEWSBLUR.KeyboardShortcuts.show_action_toast(
+                    next_order === 'oldest' ? gettext('Order: Oldest first') : gettext('Order: Newest first')
+                );
+            }
+        },
+
+        switch_layout_with_feedback: function (layout) {
+            var labels = {
+                'split': gettext('Layout: Split'),
+                'full': gettext('Layout: Full'),
+                'list': gettext('Layout: List'),
+                'grid': gettext('Layout: Grid'),
+                'magazine': gettext('Layout: Magazine')
+            };
+            this.switch_story_layout(layout);
+            if (NEWSBLUR.KeyboardShortcuts && labels[layout]) {
+                NEWSBLUR.KeyboardShortcuts.show_action_toast(labels[layout]);
+            }
+        },
+
+        cycle_story_layout: function () {
+            var layouts = ['split', 'full', 'list', 'grid', 'magazine'];
+            var current = NEWSBLUR.assets.view_setting(this.active_feed, 'layout') || this.story_layout || 'split';
+            var idx = layouts.indexOf(current);
+            var next = layouts[(idx + 1) % layouts.length];
+            this.switch_layout_with_feedback(next);
+        },
+
+        cycle_color_theme: function () {
+            var themes = ['light', 'sepia', 'gray', 'dark'];
+            var labels = {
+                'light': gettext('Theme: Light'),
+                'sepia': gettext('Theme: Sepia'),
+                'gray': gettext('Theme: Gray'),
+                'dark': gettext('Theme: Dark')
+            };
+            var current = NEWSBLUR.assets.theme();
+            var idx = themes.indexOf(current);
+            var next = themes[(idx + 1) % themes.length];
+            this.switch_theme(next);
+            if (NEWSBLUR.KeyboardShortcuts && labels[next]) {
+                NEWSBLUR.KeyboardShortcuts.show_action_toast(labels[next]);
+            }
+        },
+
         handle_keystrokes: function () {
             var self = this;
-            var $document = $(document);
 
+            // reader.js: keep NEWSBLUR.hotkeys modifier state active for mouse click handlers
+            // (story_title_view.js, story_detail_view.js) while dispatching all shortcuts
+            // through NEWSBLUR.KeyboardShortcuts (common/keyboard_shortcuts.js).
             NEWSBLUR.hotkeys.initialize();
 
-            $document.bind('keydown', '?', function (e) {
-                e.preventDefault();
-                self.open_keyboard_shortcuts_modal();
-            });
-            $document.bind('keydown', 'shift+/', function (e) {
-                e.preventDefault();
-                self.open_keyboard_shortcuts_modal();
-            });
-            $document.bind('keydown', 'down', function (e) {
-                e.preventDefault();
-                if (NEWSBLUR.assets.preference('keyboard_verticalarrows') == 'scroll') {
-                    var amount = NEWSBLUR.assets.preference('arrow_scroll_spacing');
-                    self.scroll_in_story(amount, 1);
-                } else {
-                    self.show_next_story(1);
-                }
-            });
-            $document.bind('keydown', 'up', function (e) {
-                e.preventDefault();
-                if (NEWSBLUR.assets.preference('keyboard_verticalarrows') == 'scroll') {
-                    var amount = NEWSBLUR.assets.preference('arrow_scroll_spacing');
-                    self.scroll_in_story(amount, -1);
-                } else {
-                    self.show_next_story(-1);
-                }
-            });
-            $document.bind('keydown', 'j', function (e) {
-                e.preventDefault();
-                self.show_next_story(1);
-            });
-            $document.bind('keydown', 'k', function (e) {
-                e.preventDefault();
-                self.show_next_story(-1);
-            });
-            $document.bind('keydown', 'shift+j', function (e) {
-                e.preventDefault();
-                self.show_next_feed(1);
-            });
-            $document.bind('keydown', 'shift+k', function (e) {
-                e.preventDefault();
-                self.show_next_feed(-1);
-            });
-            $document.bind('keydown', 'shift+n', function (e) {
-                e.preventDefault();
-                self.show_next_feed(1);
-            });
-            $document.bind('keydown', 'shift+p', function (e) {
-                e.preventDefault();
-                self.show_next_feed(-1);
-            });
-            $document.bind('keydown', 'shift+down', function (e) {
-                e.preventDefault();
-                self.show_next_feed(1);
-            });
-            $document.bind('keydown', 'shift+up', function (e) {
-                e.preventDefault();
-                self.show_next_feed(-1);
-            });
-            $document.bind('keydown', 'left', function (e) {
-                e.preventDefault();
-                if (NEWSBLUR.assets.preference('keyboard_horizontalarrows') == 'site') {
-                    self.show_next_feed(-1);
-                } else {
-                    // reader.js: the view tabs are mirrored in RTL, so the left arrow moves to the next tab there.
-                    self.switch_taskbar_view_direction(NEWSBLUR.utils.is_rtl() ? 1 : -1);
-                }
-            });
-            $document.bind('keydown', 'right', function (e) {
-                e.preventDefault();
-                if (NEWSBLUR.assets.preference('keyboard_horizontalarrows') == 'site') {
+            var handlers = {
+                open_keyboard_shortcuts: function () {
+                    self.open_keyboard_shortcuts_modal();
+                },
+                next_story: function (e, matched_spec) {
+                    if (matched_spec === 'down' && NEWSBLUR.assets.preference('keyboard_verticalarrows') == 'scroll') {
+                        var amount = NEWSBLUR.assets.preference('arrow_scroll_spacing');
+                        self.scroll_in_story(amount, 1);
+                    } else {
+                        self.show_next_story(1);
+                    }
+                },
+                previous_story: function (e, matched_spec) {
+                    if (matched_spec === 'up' && NEWSBLUR.assets.preference('keyboard_verticalarrows') == 'scroll') {
+                        var amount = NEWSBLUR.assets.preference('arrow_scroll_spacing');
+                        self.scroll_in_story(amount, -1);
+                    } else {
+                        self.show_next_story(-1);
+                    }
+                },
+                next_unread_story: function () {
+                    self.open_next_unread_story_across_feeds();
+                },
+                previous_visited_story: function () {
+                    self.show_previous_story();
+                },
+                oldest_unread_story: function () {
+                    self.show_last_unread_story();
+                },
+                page_down: function () {
+                    var amount = NEWSBLUR.assets.preference('space_scroll_spacing');
+                    self.page_in_story(amount, 1);
+                },
+                page_up: function () {
+                    var amount = NEWSBLUR.assets.preference('space_scroll_spacing');
+                    self.page_in_story(amount, -1);
+                },
+                scroll_story_down: function () {
+                    var amount = NEWSBLUR.assets.preference('arrow_scroll_spacing') || 100;
+                    self.scroll_in_story(amount * 2, 1);
+                },
+                scroll_story_up: function () {
+                    var amount = NEWSBLUR.assets.preference('arrow_scroll_spacing') || 100;
+                    self.scroll_in_story(amount * 2, -1);
+                },
+                first_story: function () {
+                    var visible = NEWSBLUR.assets.stories.visible();
+                    if (visible.length) {
+                        visible[0].set('selected', true);
+                    }
+                },
+                last_story: function () {
+                    var visible = NEWSBLUR.assets.stories.visible();
+                    if (visible.length) {
+                        visible[visible.length - 1].set('selected', true);
+                    }
+                },
+
+                toggle_read: function () {
+                    self.mark_active_story_read();
+                },
+                mark_above_read: function () {
+                    if (!NEWSBLUR.reader.active_story) return;
+                    var story = NEWSBLUR.assets.get_story(NEWSBLUR.reader.active_story);
+                    if (!story) return;
+                    var timestamp = story.get('story_timestamp');
+                    var direction = 'newer';
+                    var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
+                    if (order == 'oldest') direction = 'older';
+
+                    if (self.flags.river_view && !self.flags.social_view) {
+                        self.mark_folder_as_read(self.active_folder, timestamp, direction);
+                    } else {
+                        self.mark_feed_as_read(self.active_feed, timestamp, direction);
+                    }
+                },
+                mark_below_read: function () {
+                    if (!NEWSBLUR.reader.active_story) return;
+                    var story = NEWSBLUR.assets.get_story(NEWSBLUR.reader.active_story);
+                    if (!story) return;
+                    var timestamp = story.get('story_timestamp');
+                    var direction = 'older';
+                    var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
+                    if (order == 'oldest') direction = 'newer';
+
+                    if (self.flags.river_view && !self.flags.social_view) {
+                        self.mark_folder_as_read(self.active_folder, timestamp, direction);
+                    } else {
+                        self.mark_feed_as_read(self.active_feed, timestamp, direction);
+                    }
+                },
+                toggle_save: function () {
+                    if (self.active_story) {
+                        var story = NEWSBLUR.assets.get_story(self.active_story.id);
+                        if (story) story.toggle_starred();
+                    }
+                },
+                open_story_new_tab: function () {
+                    var story_id = self.active_story;
+                    if (!story_id) return;
+                    var story = self.model.get_story(story_id);
+                    if (story) story.open_story_in_new_tab(true);
+                },
+                open_story_new_window: function () {
+                    var story_id = self.active_story;
+                    if (!story_id) return;
+                    var story = self.model.get_story(story_id);
+                    if (story) story.open_story_in_new_tab();
+                },
+                open_story_view: function () {
+                    // reader.js: opening or closing Story view by hand slides the pane.
+                    if (self.flags['feed_view_showing_story_view']) {
+                        self.switch_to_correct_view({ slide: true });
+                    } else {
+                        NEWSBLUR.app.story_tab_view.prepare_story(null, true, { slide: true });
+                        NEWSBLUR.app.story_tab_view.open_story();
+                    }
+                },
+                open_text_view_temp: function () {
+                    if (_.contains(['list', 'grid'],
+                        NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
+                        if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
+                        if (self.active_story && self.active_story.story_title_view) {
+                            self.active_story.story_title_view.render_inline_story_detail(true);
+                        }
+                    } else if (self.flags['temporary_story_view']) {
+                        self.switch_to_correct_view({ slide: true });
+                    } else {
+                        NEWSBLUR.app.text_tab_view.fetch_and_render(null, true, { slide: true });
+                    }
+                },
+                toggle_collapse_story: function () {
+                    var story = NEWSBLUR.reader.active_story;
+                    if (story && story.get('selected')) {
+                        story.set('selected', false);
+                    } else if (story && !story.get('selected')) {
+                        story.set('selected', true);
+                    }
+                },
+                expand_story: function () {
+                    if (NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.story_view) {
+                        NEWSBLUR.reader.active_story.story_view.expand_story();
+                    }
+                },
+                share_story: function (e) {
+                    if (self.active_story) {
+                        var view = 'feed';
+                        if (_.contains(['split', 'full'],
+                            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')) &&
+                            _.contains(['page', 'story'], self.story_view)) {
+                            view = 'title';
+                        }
+                        self.active_story.open_share_dialog(e, view);
+                    }
+                },
+                email_story: function () {
+                    var story = self.active_story;
+                    if (!story) return;
+                    self.send_story_to_email(story);
+                },
+                copy_story_url: function () {
+                    if (!self.active_story) return;
+                    var story = self.model.get_story(self.active_story);
+                    if (!story || !story.get('story_permalink')) return;
+                    self.copy_text_to_clipboard(story.get('story_permalink'));
+                    NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
+                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story link'));
+                },
+                copy_story_text: function () {
+                    if (!self.active_story) return;
+                    var story = self.model.get_story(self.active_story);
+                    if (!story) return;
+                    var content_html = story.get('story_content') || '';
+                    var plain = $('<div>').html(content_html).text();
+                    var full_text = (story.get('story_title') || '') + '\n\n' +
+                        (story.get('story_permalink') || '') + '\n\n' + plain;
+                    self.copy_text_to_clipboard(full_text);
+                    NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
+                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story text'));
+                },
+                print_story: function () {
+                    if (!self.active_story) return;
+                    self.send_story_to_print(self.active_story);
+                },
+                scroll_to_comments: function () {
+                    if (!self.active_story) return;
+                    NEWSBLUR.app.story_list.scroll_to_selected_story(self.active_story, {
+                        scroll_to_comments: true,
+                        scroll_offset: -50
+                    });
+                },
+                open_story_trainer: function () {
+                    self.open_story_trainer();
+                },
+                ask_ai: function () {
+                    self.open_ask_ai_menu();
+                },
+                listen_story: function () {
+                    self.toggle_listen();
+                },
+
+                next_feed: function () {
                     self.show_next_feed(1);
-                } else {
-                    self.switch_taskbar_view_direction(NEWSBLUR.utils.is_rtl() ? -1 : 1);
-                }
-            });
-            $document.bind('keydown', 'h', function (e) {
-                e.preventDefault();
-                self.switch_taskbar_view_direction(-1);
-            });
-            $document.bind('keydown', 'l', function (e) {
-                e.preventDefault();
-                self.switch_taskbar_view_direction(1);
-            });
-            $document.bind('keydown', 'r', function (e) {
-                e.preventDefault();
-                if (self.active_feed) {
-                    self.reload_feed();
-                }
-            });
-            $document.bind('keydown', 'shift+r', function (e) {
-                e.preventDefault();
-                if (self.active_feed) {
-                    self.force_instafetch_stories();
-                }
-            });
-            // reader.js: Enter and Shift+Enter open or close the Story and Text views by hand, so the pane slides.
-            $document.bind('keydown', 'enter', function (e) {
-                e.preventDefault();
-                if (self.flags['feed_view_showing_story_view']) {
-                    self.switch_to_correct_view({ slide: true });
-                } else {
-                    NEWSBLUR.app.story_tab_view.prepare_story(null, true, { slide: true });
-                    NEWSBLUR.app.story_tab_view.open_story();
-                }
-            });
-            $document.bind('keydown', 'return', function (e) {
-                e.preventDefault();
-                if (self.flags['feed_view_showing_story_view']) {
-                    self.switch_to_correct_view({ slide: true });
-                } else {
-                    NEWSBLUR.app.story_tab_view.prepare_story(null, true, { slide: true });
-                    NEWSBLUR.app.story_tab_view.open_story();
-                }
-            });
-            $document.bind('keydown', 'shift+enter', function (e) {
-                e.preventDefault();
-                if (_.contains(['list', 'grid'],
-                    NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
-                    if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
-                    self.active_story.story_title_view.render_inline_story_detail(true);
-                } else if (self.flags['temporary_story_view']) {
-                    self.switch_to_correct_view({ slide: true });
-                } else {
-                    NEWSBLUR.app.text_tab_view.fetch_and_render(null, true, { slide: true });
-                }
-            });
-            $document.bind('keydown', 'shift+return', function (e) {
-                e.preventDefault();
-                if (_.contains(['list', 'grid'],
-                    NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
-                    if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
-                    self.active_story.story_title_view.render_inline_story_detail(true);
-                } else if (self.flags['temporary_story_view']) {
-                    self.switch_to_correct_view({ slide: true });
-                } else {
-                    NEWSBLUR.app.text_tab_view.fetch_and_render(null, true, { slide: true });
-                }
-            });
-            $document.bind('keydown', 'space', function (e) {
-                e.preventDefault();
-                var amount = NEWSBLUR.assets.preference('space_scroll_spacing');
-                self.page_in_story(amount, 1);
-            });
-            $document.bind('keydown', 'shift+space', function (e) {
-                e.preventDefault();
-                var amount = NEWSBLUR.assets.preference('space_scroll_spacing');
-                self.page_in_story(amount, -1);
-            });
-            $document.bind('keydown', 'shift+u', function (e) {
-                e.preventDefault();
-                self.toggle_sidebar();
-            });
-            $document.bind('keydown', 'shift+f', function (e) {
-                e.preventDefault();
-                self.toggle_sidebar();
-                self.toggle_story_titles_pane(true);
-            });
-            $document.bind('keydown', 'n', function (e) {
-                e.preventDefault();
-                self.open_next_unread_story_across_feeds();
-            });
-            $document.bind('keydown', 'p', function (e) {
-                e.preventDefault();
-                self.show_previous_story();
-            });
-            $document.bind('keydown', 'c', function (e) {
-                e.preventDefault();
-                NEWSBLUR.app.story_list.scroll_to_selected_story(self.active_story, {
-                    scroll_to_comments: true,
-                    scroll_offset: -50
-                });
-            });
-            $document.bind('keydown', 'i', function (e) {
-                e.preventDefault();
-                self.open_ask_ai_menu();
-            });
-            $document.bind('keydown', 'x', function (e) {
-                e.preventDefault();
-                var story = NEWSBLUR.reader.active_story;
-                if (story && story.get('selected')) {
-                    NEWSBLUR.reader.active_story.set('selected', false);
-                } else if (story && !story.get('selected')) {
-                    NEWSBLUR.reader.active_story.set('selected', true);
-                }
-            });
-            $document.bind('keydown', 'shift+x', function (e) {
-                e.preventDefault();
-                NEWSBLUR.reader.active_story.story_view.expand_story();
-            });
-            $document.bind('keydown', 'y', function (e) {
-                e.preventDefault();
-                self.toggle_listen();
-            });
-            $document.bind('keydown', 'shift+y', function (e) {
-                e.preventDefault();
-                if (!NEWSBLUR.reader.active_story) return;
-                var story = NEWSBLUR.assets.get_story(NEWSBLUR.reader.active_story);
-                var timestamp = story.get('story_timestamp');
-                var direction = 'newer';
-                var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
-                if (order == 'oldest') direction = 'older';
+                },
+                previous_feed: function () {
+                    self.show_next_feed(-1);
+                },
+                next_folder: function () {
+                    self.open_adjacent_folder(1);
+                },
+                previous_folder: function () {
+                    self.open_adjacent_folder(-1);
+                },
 
-                if (self.flags.river_view && !self.flags.social_view) {
-                    self.mark_folder_as_read(self.active_folder, timestamp, direction);
-                } else {
-                    self.mark_feed_as_read(self.active_feed, timestamp, direction);
-                }
-            });
-            $document.bind('keydown', 'shift+b', function (e) {
-                e.preventDefault();
-                if (!NEWSBLUR.reader.active_story) return;
-                var story = NEWSBLUR.assets.get_story(NEWSBLUR.reader.active_story);
-                var timestamp = story.get('story_timestamp');
-                var direction = 'older';
-                var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
-                if (order == 'oldest') direction = 'newer';
-
-                if (self.flags.river_view && !self.flags.social_view) {
-                    self.mark_folder_as_read(self.active_folder, timestamp, direction);
-                } else {
-                    self.mark_feed_as_read(self.active_feed, timestamp, direction);
-                }
-            });
-            $document.bind('keydown', 'm', function (e) {
-                e.preventDefault();
-                // self.show_last_unread_story();
-                self.mark_active_story_read();
-            });
-            $document.bind('keydown', 'shift+m', function (e) {
-                e.preventDefault();
-                self.show_last_unread_story();
-            });
-            $document.bind('keydown', 'b', function (e) {
-                e.preventDefault();
-                self.show_previous_story();
-            });
-            $document.bind('keydown', 's', function (e) {
-                e.preventDefault();
-                if (self.active_story) {
-                    var story_id = self.active_story.id;
-                    var story = NEWSBLUR.assets.get_story(story_id);
-                    story.toggle_starred();
-                }
-            });
-            $document.bind('keypress', '+', function (e) {
-                e.preventDefault();
-                self.move_intelligence_slider(1);
-            });
-            $document.bind('keypress', '-', function (e) {
-                e.preventDefault();
-                self.move_intelligence_slider(-1);
-            });
-            $document.bind('keypress', 'shift+l', function (e) {
-                e.preventDefault();
-                self.toggle_read_filter();
-            });
-            $document.bind('keypress', 'shift+d', function (e) {
-                e.preventDefault();
-                self.show_splash_page();
-            });
-            $document.bind('keydown', 'esc', function (e) {
-                e.preventDefault();
-                if (NEWSBLUR.assets.preference("keyboard-ignore-esc")) return;
-
-                // Check if any Ask AI view is recording and cancel it
-                var $ask_ai_views = $('.NB-story-ask-ai-inline, .NB-story-ask-ai-pane');
-                var recording_cancelled = false;
-                $ask_ai_views.each(function () {
-                    var view = $(this).data('view');
-                    if (view && view.is_recording && view.is_recording()) {
-                        view.cancel_recording();
-                        recording_cancelled = true;
-                        return false; // break the loop
+                mark_all_read: function () {
+                    self.maybe_mark_all_as_read();
+                },
+                mark_read_by_date: function () {
+                    self.open_mark_read_modal();
+                },
+                reload_feed: function () {
+                    if (self.active_feed) {
+                        self.reload_feed();
                     }
-                });
-                if (recording_cancelled) return;
+                },
+                force_instafetch: function () {
+                    if (self.active_feed) {
+                        self.force_instafetch_stories();
+                    }
+                },
+                open_feed_trainer: function () {
+                    self.open_feed_intelligence_modal(1);
+                },
+                search_feed: function () {
+                    if (NEWSBLUR.app.story_titles_header && NEWSBLUR.app.story_titles_header.search_view) {
+                        NEWSBLUR.app.story_titles_header.search_view.focus();
+                    }
+                },
+                toggle_read_filter: function () {
+                    self.toggle_read_filter();
+                },
+                toggle_sort_order: function () {
+                    self.toggle_sort_order();
+                },
+                intelligence_up: function () {
+                    self.move_intelligence_slider(1);
+                },
+                intelligence_down: function () {
+                    self.move_intelligence_slider(-1);
+                },
+                open_feed_settings: function () {
+                    if (!self.active_feed) return;
+                    if (_.isString(self.active_feed) && self.active_feed.indexOf('river:') === 0) {
+                        var folder_title = self.active_feed.replace('river:', '');
+                        if (folder_title && !_.contains(['global', 'blurblogs', 'infrequent'], folder_title)) {
+                            self.open_feed_exception_modal(folder_title, { folder_title: folder_title });
+                        }
+                    } else if (!_.isString(self.active_feed)) {
+                        self.open_feed_exception_modal(self.active_feed);
+                    }
+                },
+                open_feed_statistics: function () {
+                    if (self.active_feed && !_.isString(self.active_feed)) {
+                        self.open_feed_statistics_modal(self.active_feed);
+                    }
+                },
+                open_feed_notifications: function () {
+                    var feed_id = (self.active_feed && !_.isString(self.active_feed)) ? self.active_feed : null;
+                    self.open_notifications_modal(feed_id);
+                },
 
-                if (!_.keys($.modal.impl.d).length &&
-                    !NEWSBLUR.ReaderPopover.is_open() &&
-                    !self.flags['feed_list_showing_manage_menu']) {
+                prev_view: function (e, matched_spec) {
+                    if (matched_spec === 'left' && NEWSBLUR.assets.preference('keyboard_horizontalarrows') == 'site') {
+                        self.show_next_feed(-1);
+                    } else if (matched_spec === 'left') {
+                        // reader.js: view tabs are mirrored in RTL, so left arrow moves forward there.
+                        self.switch_taskbar_view_direction(NEWSBLUR.utils.is_rtl() ? 1 : -1);
+                    } else {
+                        self.switch_taskbar_view_direction(-1);
+                    }
+                },
+                next_view: function (e, matched_spec) {
+                    if (matched_spec === 'right' && NEWSBLUR.assets.preference('keyboard_horizontalarrows') == 'site') {
+                        self.show_next_feed(1);
+                    } else if (matched_spec === 'right') {
+                        self.switch_taskbar_view_direction(NEWSBLUR.utils.is_rtl() ? -1 : 1);
+                    } else {
+                        self.switch_taskbar_view_direction(1);
+                    }
+                },
+                view_original: function () {
+                    self.switch_taskbar_view('page', { slide: true });
+                },
+                view_feed: function () {
+                    self.switch_taskbar_view('feed', { slide: true });
+                },
+                view_text: function () {
+                    self.switch_taskbar_view('text', { slide: true });
+                },
+                view_story: function () {
+                    self.switch_taskbar_view('story', { slide: true });
+                },
+
+                toggle_sidebar: function () {
+                    self.toggle_sidebar();
+                },
+                toggle_fullscreen: function () {
+                    self.toggle_sidebar();
+                    self.toggle_story_titles_pane(true);
+                },
+                cycle_layout: function () {
+                    self.cycle_story_layout();
+                },
+                layout_full: function () {
+                    self.switch_layout_with_feedback('full');
+                },
+                layout_split: function () {
+                    self.switch_layout_with_feedback('split');
+                },
+                layout_list: function () {
+                    self.switch_layout_with_feedback('list');
+                },
+                layout_grid: function () {
+                    self.switch_layout_with_feedback('grid');
+                },
+                layout_magazine: function () {
+                    self.switch_layout_with_feedback('magazine');
+                },
+                cycle_theme: function () {
+                    self.cycle_color_theme();
+                },
+
+                open_dashboard: function (e, matched_spec) {
+                    if (matched_spec === 'esc') {
+                        if (NEWSBLUR.assets.preference('keyboard-ignore-esc')) return;
+
+                        // Check if any Ask AI view is recording and cancel it.
+                        var $ask_ai_views = $('.NB-story-ask-ai-inline, .NB-story-ask-ai-pane');
+                        var recording_cancelled = false;
+                        $ask_ai_views.each(function () {
+                            var view = $(this).data('view');
+                            if (view && view.is_recording && view.is_recording()) {
+                                view.cancel_recording();
+                                recording_cancelled = true;
+                                return false;
+                            }
+                        });
+                        if (recording_cancelled) {
+                            e.preventDefault();
+                            return;
+                        }
+
+                        if (!_.keys($.modal.impl.d).length &&
+                            !NEWSBLUR.ReaderPopover.is_open() &&
+                            !self.flags['feed_list_showing_manage_menu']) {
+                            e.preventDefault();
+                            self.show_splash_page();
+                        }
+                        return;
+                    }
                     self.show_splash_page();
-                }
-            });
-            $document.bind('keypress', 't', function (e) {
-                e.preventDefault();
-                self.open_story_trainer();
-            });
-            $document.bind('keypress', 'shift+t', function (e) {
-                e.preventDefault();
-                self.open_feed_intelligence_modal(1);
-            });
-            $document.bind('keypress', 'i', function (e) {
-                e.preventDefault();
-                self.open_ask_ai_menu();
-            });
-            $document.bind('keypress', 'a', function (e) {
-                e.preventDefault();
-                self.open_add_feed_modal();
-            });
-            $document.bind('keypress', 'o', function (e) {
-                e.preventDefault();
-                var story_id = self.active_story;
-                if (!story_id) return;
-                var story = self.model.get_story(story_id);
-                story.open_story_in_new_tab(true);
-            });
-            $document.bind('keypress', 'v', function (e) {
-                e.preventDefault();
-                var story_id = self.active_story;
-                if (!story_id) return;
-                var story = self.model.get_story(story_id);
-                story.open_story_in_new_tab(true);
-            });
-            $document.bind('keypress', 'shift+v', function (e) {
-                e.preventDefault();
-                var story_id = self.active_story;
-                if (!story_id) return;
-                var story = self.model.get_story(story_id);
-                story.open_story_in_new_tab();
-            });
-            $document.bind('keypress', 'e', function (e) {
-                e.preventDefault();
-                var story = self.active_story;
-                if (!story) return;
-                self.send_story_to_email(story);
-            });
-            $document.bind('keydown', 'shift+a', function (e) {
-                e.preventDefault();
-                self.maybe_mark_all_as_read();
-            });
-            $document.bind('keydown', 'shift+e', function (e) {
-                e.preventDefault();
-                self.open_river_stories();
-            });
-            $document.bind('keydown', 'u', function (e) {
-                e.preventDefault();
-                self.mark_active_story_read();
-            });
-            $document.bind('keydown', 'g', function (e) {
-                e.preventDefault();
-                NEWSBLUR.app.feed_selector.toggle();
-            });
-            $document.bind('keydown', '/', function (e) {
-                e.preventDefault();
-                if (NEWSBLUR.app.story_titles_header.search_view) {
-                    NEWSBLUR.app.story_titles_header.search_view.focus();
-                }
-            });
-            $document.bind('keydown', 'shift+s', function (e) {
-                e.preventDefault();
-                if (self.active_story) {
-                    var view = 'feed';
-                    if (_.contains(['split', 'full'],
-                        NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')) &&
-                        _.contains(['page', 'story'], self.story_view)) {
-                        view = 'title';
+                },
+                open_everything: function () {
+                    self.open_river_stories();
+                },
+                open_daily_briefing: function () {
+                    self.open_daily_briefing();
+                },
+                open_saved_stories: function () {
+                    self.open_starred_stories();
+                },
+                open_read_stories: function () {
+                    self.open_read_stories();
+                },
+                open_shared_stories: function () {
+                    self.open_river_blurblogs_stories();
+                },
+                open_global_shared: function () {
+                    self.open_river_blurblogs_stories({ global: true });
+                },
+                open_infrequent_stories: function () {
+                    self.open_river_stories(null, null, {
+                        infrequent: NEWSBLUR.assets.preference('infrequent_stories_per_month')
+                    });
+                },
+                open_trending: function () {
+                    self.open_trending_stories();
+                },
+                open_archive: function () {
+                    self.open_archive();
+                },
+
+                quick_search_site: function () {
+                    if (NEWSBLUR.app.feed_selector) {
+                        NEWSBLUR.app.feed_selector.toggle();
                     }
-                    self.active_story.open_share_dialog(e, view);
+                },
+                add_site: function () {
+                    self.open_add_feed_modal();
+                },
+                open_preferences: function () {
+                    self.open_preferences_modal();
+                },
+                open_organizer: function () {
+                    self.open_organizer_modal();
                 }
-            });
+            };
+
+            NEWSBLUR.KeyboardShortcuts.attach(this, handlers);
         }
 
     });

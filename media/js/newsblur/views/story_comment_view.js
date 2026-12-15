@@ -173,12 +173,13 @@ NEWSBLUR.Views.StoryComment = Backbone.View.extend({
             this.$el.append($form);
         }
 
-        $('.NB-story-comment-reply-comments', $form).bind('keydown', 'return',
-            _.bind(this.save_social_comment_reply, this));
-        $('.NB-story-comment-reply-comments', $form).bind('keydown', 'ctrl+return',
-            _.bind(this.save_social_comment_reply, this));
-        $('.NB-story-comment-reply-comments', $form).bind('keydown', 'meta+return',
-            _.bind(this.save_social_comment_reply, this));
+        var save_reply = _.bind(this.save_social_comment_reply, this);
+        $('.NB-story-comment-reply-comments', $form).bind('keydown', 'return', save_reply);
+        $('.NB-story-comment-reply-comments', $form).on('keydown.comment_reply_submit', function (e) {
+            if (NEWSBLUR.KeyboardShortcuts && NEWSBLUR.KeyboardShortcuts.matches_editor_shortcut(e, 'submit_comment')) {
+                save_reply(e);
+            }
+        });
         $('.NB-story-comment-reply-comments', $form).bind('keydown', 'esc', _.bind(function (e) {
             e.preventDefault();
             this.remove_social_comment_reply_form();
