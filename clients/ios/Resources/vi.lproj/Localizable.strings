@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "Đã lập chỉ mục %1$@ trên %2$@ trang web";
 "%1$@ of %2$@ story previews used today" = "Đã dùng %1$@ trên %2$@ lượt nghe thử bài viết hôm nay";
 "%1$@ of your %2$@ monthly limit" = "%1$@ trên giới hạn hàng tháng %2$@ của bạn";
+"%1$@ per year (%2$@ more per year)" = "%1$@ mỗi năm (thêm %2$@ mỗi năm)";
 "%1$@ re-shared %2$@." = "%1$@ đã chia sẻ lại %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ đã chia sẻ lại %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ đã trả lời %2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần";
 "Listen to story" = "Nghe bài viết";
 "Listening isn't available right now." = "Hiện không thể nghe.";
+"Listening limit reached" = "Đã đạt giới hạn nghe";
 "Loading Google News topics..." = "Đang tải các chủ đề Google News...";
 "Loading feeds to choose from…" = "Đang tải các nguồn cấp để bạn chọn…";
 "Loading image…" = "Đang tải hình ảnh…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "Nâng cấp lên Archive";
 "Upgrade to Premium" = "Nâng cấp lên Premium";
 "Upgrade to Premium Archive" = "Nâng cấp lên Premium Archive";
+"Upgrade to Premium Archive Extra" = "Nâng cấp lên Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Nâng cấp lên gói Premium Archive để nhận %@ tín dụng mỗi tháng.";
 "Upgrade to Premium Pro" = "Nâng cấp lên Premium Pro";
 "Usage billing" = "Tính phí theo mức sử dụng";

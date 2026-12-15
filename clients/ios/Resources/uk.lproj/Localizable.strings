@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "Проіндексовано сайтів: %1$@ із %2$@";
 "%1$@ of %2$@ story previews used today" = "Сьогодні використано попередніх прослуховувань статей: %1$@ із %2$@";
 "%1$@ of your %2$@ monthly limit" = "%1$@ із вашого місячного ліміту %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ на рік (на %2$@ більше на рік)";
 "%1$@ re-shared %2$@." = "%1$@ повторно поширює %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ повторно поширює %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ відповідає користувачу %2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Слухайте озвучення статей до 10 годин на тиждень";
 "Listen to story" = "Прослухати статтю";
 "Listening isn't available right now." = "Прослуховування зараз недоступне.";
+"Listening limit reached" = "Вичерпано ліміт прослуховування";
 "Loading Google News topics..." = "Завантаження тем Google News...";
 "Loading feeds to choose from…" = "Завантаження стрічок для вибору…";
 "Loading image…" = "Завантаження зображення…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "Перейти на Archive";
 "Upgrade to Premium" = "Перейдіть на Premium";
 "Upgrade to Premium Archive" = "Перейдіть на Premium Archive";
+"Upgrade to Premium Archive Extra" = "Перейдіть на Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Перейдіть на Premium Archive за %@ кредитів на місяць.";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Usage billing" = "Оплата за використання";

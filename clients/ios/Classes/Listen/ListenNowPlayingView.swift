@@ -209,9 +209,10 @@ struct ListenNowPlayingView: View {
         Button {
             ListenPresenter.showUpgrade(upgrade)
         } label: {
-            Text(upgrade == .pro ? NBLocalization.text("Upgrade to Premium Pro")
-                                 : NBLocalization.text("Upgrade to Premium Archive"))
+            Text(upgrade.title ?? "")
                 .font(.system(size: 15, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)

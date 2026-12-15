@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%1$@ / %2$@개 사이트 색인 완료";
 "%1$@ of %2$@ story previews used today" = "오늘 사용한 스토리 미리보기 %1$@/%2$@회";
 "%1$@ of your %2$@ monthly limit" = "월간 한도 %2$@ 중 %1$@";
+"%1$@ per year (%2$@ more per year)" = "연간 %1$@ (연간 %2$@ 추가)";
 "%1$@ re-shared %2$@." = "%1$@님이 %2$@을(를) 다시 공유했습니다.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@님이 %2$@을(를) 다시 공유했습니다:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@님이 %2$@님에게 답글을 남겼습니다: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "일주일에 스토리를 소리 내어 읽어주는 기능을 10시간 이용";
 "Listen to story" = "스토리 듣기";
 "Listening isn't available right now." = "현재 듣기 기능을 사용할 수 없습니다.";
+"Listening limit reached" = "듣기 한도에 도달했습니다";
 "Loading Google News topics..." = "Google 뉴스 주제 불러오는 중...";
 "Loading feeds to choose from…" = "선택할 피드 불러오는 중…";
 "Loading image…" = "이미지 로드 중…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "아카이브로 업그레이드";
 "Upgrade to Premium" = "프리미엄으로 업그레이드";
 "Upgrade to Premium Archive" = "프리미엄 아카이브로 업그레이드";
+"Upgrade to Premium Archive Extra" = "프리미엄 아카이브 엑스트라로 업그레이드";
 "Upgrade to Premium Archive for %@ credits a month." = "월 %@크레딧을 이용하려면 프리미엄 아카이브로 업그레이드하세요.";
 "Upgrade to Premium Pro" = "프리미엄 프로로 업그레이드";
 "Usage billing" = "사용량 과금";

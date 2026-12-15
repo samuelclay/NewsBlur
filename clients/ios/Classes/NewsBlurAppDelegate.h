@@ -342,6 +342,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)showDashboardSites:(NSString *)selectedRiverId;
 - (void)showPremiumDialog;
 - (void)showPremiumDialogForArchive;
+- (void)showPremiumDialogForArchiveExtra;
 - (void)showPremiumDialogForPro;
 - (void)updatePremiumTiersFromProfile:(NSDictionary *)profile;
 - (void)showAICreditsDialogStartingSetup:(BOOL)startingSetup;

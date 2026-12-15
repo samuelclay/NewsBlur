@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "已索引 %1$@ / %2$@ 个网站";
 "%1$@ of %2$@ story previews used today" = "今天已使用 %1$@ / %2$@ 次文章试听";
 "%1$@ of your %2$@ monthly limit" = "已使用 %2$@ 每月限额的 %1$@";
+"%1$@ per year (%2$@ more per year)" = "每年 %1$@（每年多付 %2$@）";
 "%1$@ re-shared %2$@." = "%1$@ 重新分享了 %2$@。";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ 重新分享了 %2$@：\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ 回复了 %2$@：\n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "每周可收听 10 小时文章朗读";
 "Listen to story" = "收听文章";
 "Listening isn't available right now." = "目前无法收听。";
+"Listening limit reached" = "已达到收听时长上限";
 "Loading Google News topics..." = "正在加载 Google 新闻主题…";
 "Loading feeds to choose from…" = "正在加载可供选择的订阅源…";
 "Loading image…" = "正在加载图片…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "升级到归档版";
 "Upgrade to Premium" = "升级到高级版";
 "Upgrade to Premium Archive" = "升级到高级归档版";
+"Upgrade to Premium Archive Extra" = "升级到高级归档版额外订阅";
 "Upgrade to Premium Archive for %@ credits a month." = "升级到高级归档版，每月可获得 %@ 个积分。";
 "Upgrade to Premium Pro" = "升级到高级专业版";
 "Usage billing" = "按用量计费";

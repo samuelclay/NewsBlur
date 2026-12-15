@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "تمت فهرسة %1$@ من أصل %2$@ موقعًا";
 "%1$@ of %2$@ story previews used today" = "تم استخدام %1$@ من أصل %2$@ معاينة قصة اليوم";
 "%1$@ of your %2$@ monthly limit" = "%1$@ من حدك الشهري البالغ %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ سنويًا (بزيادة %2$@ سنويًا)";
 "%1$@ re-shared %2$@." = "أعاد %1$@ مشاركة %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "أعاد %1$@ مشاركة %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "ردّ %1$@ على %2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "استمع إلى القصص المقروءة بصوت عالٍ لمدة 10 ساعات أسبوعيًا";
 "Listen to story" = "استمع إلى القصة";
 "Listening isn't available right now." = "الاستماع غير متاح الآن.";
+"Listening limit reached" = "بلغت حدّ الاستماع";
 "Loading Google News topics..." = "جارٍ تحميل مواضيع Google News...";
 "Loading feeds to choose from…" = "جارٍ تحميل الخلاصات للاختيار منها…";
 "Loading image…" = "جارٍ تحميل الصورة…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "الترقية إلى Archive";
 "Upgrade to Premium" = "الترقية إلى Premium";
 "Upgrade to Premium Archive" = "الترقية إلى Premium Archive";
+"Upgrade to Premium Archive Extra" = "الترقية إلى Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.";
 "Upgrade to Premium Pro" = "الترقية إلى Premium Pro";
 "Usage billing" = "فوترة الاستخدام";

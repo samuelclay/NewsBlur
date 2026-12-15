@@ -1073,7 +1073,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (void)showPremiumDialog {
-    [self showPremiumDialogScrollTo:nil];
+    [self showPremiumDialogScrollTo:PremiumTierPremium];
 }
 
 // NewsBlurAppDelegate.m reads the tier flags from /reader/feeds (FeedsObjCViewController.m) and from
@@ -1091,23 +1091,25 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (void)showPremiumDialogForArchive {
-    [self showPremiumDialogScrollTo:@"archive"];
+    [self showPremiumDialogScrollTo:PremiumTierArchive];
+}
+
+- (void)showPremiumDialogForArchiveExtra {
+    [self showPremiumDialogScrollTo:PremiumTierArchiveExtra];
 }
 
 - (void)showPremiumDialogForPro {
-    [self showPremiumDialogScrollTo:@"pro"];
+    [self showPremiumDialogScrollTo:PremiumTierPro];
 }
 
-- (void)showPremiumDialogScrollTo:(NSString *)section {
+- (void)showPremiumDialogScrollTo:(PremiumTier)section {
     if (self.premiumNavigationController == nil) {
         self.premiumNavigationController = [[UINavigationController alloc]
                                             initWithRootViewController:self.premiumViewController];
     }
     self.premiumNavigationController.navigationBarHidden = YES;
 
-    BOOL scrollToArchive = [section isEqualToString:@"archive"];
-    BOOL scrollToPro = [section isEqualToString:@"pro"];
-    [self.premiumViewController configureScrollToArchive:scrollToArchive scrollToPro:scrollToPro];
+    [self.premiumViewController configureForSection:section];
 
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     premiumNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;

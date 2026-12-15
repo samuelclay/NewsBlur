@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%1$@ siti indicizzati su %2$@";
 "%1$@ of %2$@ story previews used today" = "%1$@ di %2$@ anteprime di articoli utilizzate oggi";
 "%1$@ of your %2$@ monthly limit" = "%1$@ del tuo limite mensile di %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ all’anno (%2$@ in più all’anno)";
 "%1$@ re-shared %2$@." = "%1$@ ha ricondiviso %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ ha ricondiviso %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ ha risposto a %2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Ascolta 10 ore di articoli letti ad alta voce a settimana";
 "Listen to story" = "Ascolta l’articolo";
 "Listening isn't available right now." = "L’ascolto non è disponibile al momento.";
+"Listening limit reached" = "Limite di ascolto raggiunto";
 "Loading Google News topics..." = "Caricamento degli argomenti di Google News...";
 "Loading feeds to choose from…" = "Caricamento dei feed tra cui scegliere…";
 "Loading image…" = "Caricamento immagine…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "Passa ad Archive";
 "Upgrade to Premium" = "Passa a Premium";
 "Upgrade to Premium Archive" = "Passa a Premium Archive";
+"Upgrade to Premium Archive Extra" = "Passa a Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Passa a Premium Archive per %@ crediti al mese.";
 "Upgrade to Premium Pro" = "Passa a Premium Pro";
 "Usage billing" = "Fatturazione a consumo";

@@ -67,6 +67,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
     // ListenPlayerTests.swift: resolve the narrator from the actual manifest request, without downloading speech.
     private final class Server: AFHTTPSessionManager {
         var segmentFile: URL?
+        var cappedTier: String?
         var deliverLastSegment: (() -> Void)?
 
         override func post(_ url: String, parameters: Any?, progress: ((Progress) -> Void)?,
@@ -85,7 +86,11 @@ final class Test_ListenNarratorHandoff: XCTestCase {
             }
             if url.hasSuffix("/listen/segment"), let segmentFile {
                 reply["url"] = segmentFile.absoluteString
-                if (parameters as? [String: String])?["index"] == "2" {
+                if let cappedTier, (parameters as? [String: String])?["index"] == "1" {
+                    reply = ["code": -1, "reason": "cap_reached",
+                             "message": "Listening resets on January 1.",
+                             "usage": ["tier": cappedTier, "is_archive_tier": true, "seconds_remaining": 0]]
+                } else if (parameters as? [String: String])?["index"] == "2" {
                     deliverLastSegment = { success?(task, reply) }
                     return task
                 }
@@ -254,6 +259,49 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         player.pause()
         try waitUntil(player, "The queued paragraph should become current while paused") { player.segmentIndex == 1 }
         XCTAssertEqual(queue.playbackRequests, requests, "A pause at the paragraph boundary must be respected")
+    }
+
+    func test_archive_cap_waits_for_the_playing_paragraph_then_offers_extra() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let queue = NarrationQueue()
+        var notices: [ListenPlaybackError] = []
+        let player = ListenPlayer(player: queue, limitNotice: { if let error = $0 { notices.append(error) } },
+                                  activateSession: { _ in })
+        let server = Server()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: url)
+        server.segmentFile = url
+        server.cappedTier = "archive"
+        let oldManager = app.networkManager
+        app.networkManager = server
+        defer {
+            player.stop(saving: false)
+            app.networkManager = oldManager
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        player.start(story: ["story_hash": "1:listen-cap", "story_feed_id": 1])
+        try waitUntil(player, "The next segment should hit the cap during playback") {
+            player.usage?.secondsRemaining == 0 && queue.playbackRequests > 0
+        }
+        XCTAssertTrue(player.wantsToPlay)
+        XCTAssertNil(player.playbackError)
+        XCTAssertTrue(notices.isEmpty)
+        try queue.finishCurrentItem()
+        try waitUntil(player, "Playback should stop at the denied paragraph") { player.status == .failed }
+        let error = try XCTUnwrap(player.playbackError)
+        XCTAssertEqual(error.upgrade, .archiveExtra)
+        XCTAssertEqual(notices, [error])
+        XCTAssertFalse(error.retryable)
+        XCTAssertEqual(player.segmentIndex, 1)
+
+        // The new denial takes precedence over the last known tier after an upgrade.
+        server.cappedTier = "archive_extra"
+        player.play()
+        XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro])
+        server.cappedTier = "pro"
+        player.play()
+        XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro, .none])
     }
 
     func test_podcast_handoff_continues_the_rotation_and_closing_either_player_restarts_it() throws {

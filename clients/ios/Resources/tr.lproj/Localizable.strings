@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%2$@ siteden %1$@ tanesi dizine eklendi";
 "%1$@ of %2$@ story previews used today" = "Bugün kullanılan haber önizlemelerinin %1$@ / %2$@ kadarı";
 "%1$@ of your %2$@ monthly limit" = "Aylık %2$@ sınırınızın %1$@ kadarı";
+"%1$@ per year (%2$@ more per year)" = "Yıllık %1$@ (yılda %2$@ daha fazla)";
 "%1$@ re-shared %2$@." = "%1$@, %2$@ haberini yeniden paylaştı.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@, %2$@ haberini yeniden paylaştı:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@, %2$@ kişisine yanıt verdi: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Haftada 10 saat haberleri sesli dinleyin";
 "Listen to story" = "Haberi dinle";
 "Listening isn't available right now." = "Dinleme şu anda kullanılamıyor.";
+"Listening limit reached" = "Dinleme sınırına ulaştınız";
 "Loading Google News topics..." = "Google Haberler konuları yükleniyor...";
 "Loading feeds to choose from…" = "Seçilebilecek akışlar yükleniyor…";
 "Loading image…" = "Görsel yükleniyor…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "Archive'a yükselt";
 "Upgrade to Premium" = "Premium'a yükselt";
 "Upgrade to Premium Archive" = "Premium Archive'a yükselt";
+"Upgrade to Premium Archive Extra" = "Premium Archive Ekstra’ya yükselt";
 "Upgrade to Premium Archive for %@ credits a month." = "Ayda %@ kredi karşılığında Premium Archive'a yükseltin.";
 "Upgrade to Premium Pro" = "Premium Pro'ya yükselt";
 "Usage billing" = "Kullanım başına faturalandırma";

@@ -15,7 +15,17 @@ struct ListenPlaybackError: Equatable {
     enum Upgrade: Equatable {
         case none
         case archive
+        case archiveExtra
         case pro
+
+        var title: String? {
+            switch self {
+            case .archive: return NBLocalization.text("Upgrade to Premium Archive")
+            case .archiveExtra: return NBLocalization.text("Upgrade to Premium Archive Extra")
+            case .pro: return NBLocalization.text("Upgrade to Premium Pro")
+            case .none: return nil
+            }
+        }
     }
 
     let message: String
@@ -64,6 +74,7 @@ final class ListenPlayer: NSObject, ObservableObject {
     private(set) var story: [String: Any]?
 
     private let player: AVQueuePlayer
+    private let limitNotice: (ListenPlaybackError?) -> Void
     private let activateSession: (AVAudioSession) throws -> Void
     private var itemSegments: [ObjectIdentifier: Int] = [:]
     private var itemObservations: [ObjectIdentifier: NSKeyValueObservation] = [:]
@@ -102,8 +113,10 @@ final class ListenPlayer: NSObject, ObservableObject {
     private var appDelegate: NewsBlurAppDelegate? { NewsBlurAppDelegate.shared() }
 
     init(player: AVQueuePlayer = AVQueuePlayer(),
+         limitNotice: @escaping (ListenPlaybackError?) -> Void = ListenLimitNotice.shared.update,
          activateSession: @escaping (AVAudioSession) throws -> Void = { try $0.setActive(true) }) {
         self.player = player
+        self.limitNotice = limitNotice
         self.activateSession = activateSession
         super.init()
         player.actionAtItemEnd = .advance
@@ -299,6 +312,7 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     func pause() {
         guard isActive else { return }
+        if status == .failed { limitNotice(nil) }
         wantsToPlay = false
         player.pause()
         yieldAudioSessionWhileMixing()
@@ -458,6 +472,7 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     func retry() {
         guard let story else { return }
+        limitNotice(nil)
         playbackError = nil
         guard manifest != nil else {
             start(story: story)
@@ -682,6 +697,11 @@ final class ListenPlayer: NSObject, ObservableObject {
     }
 
     private func move(to segment: Int, offset: TimeInterval) {
+        if status == .failed {
+            limitNotice(nil)
+            playbackError = nil
+            setStatus(wantsToPlay ? .buffering : .paused)
+        }
         lastPlayedPosition = nil
         player.volume = voiceVolume
         if let item = player.currentItem, itemSegments[ObjectIdentifier(item)] == segment, pendingStart == nil {
@@ -1188,31 +1208,33 @@ final class ListenPlayer: NSObject, ObservableObject {
     }
 
     private func fail(_ error: ListenAPIError) {
+        let announceLimit = wantsToPlay && error.reason == "cap_reached"
         wantsToPlay = false
         player.pause()
         yieldAudioSessionWhileMixing()
         let upgrade: ListenPlaybackError.Upgrade
-        if error.isUpgradeReason {
-            let tierUsage = error.usage ?? usage
-            if error.reason == "cap_reached", tierUsage?.isPro == true {
-                upgrade = .none
-            } else if error.reason == "cap_reached", tierUsage?.isArchiveTier == true {
-                upgrade = .pro
-            } else {
-                upgrade = .archive
+        if error.reason == "cap_reached" {
+            switch (error.usage ?? usage)?.tier {
+            case "archive": upgrade = .archiveExtra
+            case "archive_extra": upgrade = .pro
+            default: upgrade = .none
             }
         } else {
-            upgrade = .none
+            upgrade = error.isUpgradeReason ? .archive : .none
         }
         playbackError = ListenPlaybackError(message: error.message, upgrade: upgrade,
                                             retryable: !error.isUpgradeReason && error.reason != "no_text"
                                                 && error.reason != "not_found")
         setStatus(.failed)
         updateNowPlaying()
+        if announceLimit {
+            limitNotice(playbackError)
+        }
         endBackgroundTask()
     }
 
     private func resetPlayback() {
+        if status == .failed { limitNotice(nil) }
         player.pause()
         clearQueue()
         for task in downloadTasks.values {

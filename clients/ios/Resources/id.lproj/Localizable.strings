@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%1$@ dari %2$@ situs telah diindeks";
 "%1$@ of %2$@ story previews used today" = "%1$@ dari %2$@ pratinjau artikel digunakan hari ini";
 "%1$@ of your %2$@ monthly limit" = "%1$@ dari batas bulanan %2$@ Anda";
+"%1$@ per year (%2$@ more per year)" = "%1$@ per tahun (tambahan %2$@ per tahun)";
 "%1$@ re-shared %2$@." = "%1$@ membagikan ulang %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ membagikan ulang %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ membalas %2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Dengarkan artikel yang dibacakan hingga 10 jam per minggu";
 "Listen to story" = "Dengarkan artikel";
 "Listening isn't available right now." = "Fitur mendengarkan sedang tidak tersedia.";
+"Listening limit reached" = "Batas waktu mendengarkan tercapai";
 "Loading Google News topics..." = "Memuat topik Google News...";
 "Loading feeds to choose from…" = "Memuat feed untuk dipilih…";
 "Loading image…" = "Memuat gambar…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "Tingkatkan ke Archive";
 "Upgrade to Premium" = "Tingkatkan ke Premium";
 "Upgrade to Premium Archive" = "Tingkatkan ke Premium Archive";
+"Upgrade to Premium Archive Extra" = "Tingkatkan ke Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Tingkatkan ke Premium Archive untuk %@ kredit per bulan.";
 "Upgrade to Premium Pro" = "Tingkatkan ke Premium Pro";
 "Usage billing" = "Penagihan berdasarkan penggunaan";

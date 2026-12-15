@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%2$@ में से %1$@ साइटें अनुक्रमित हुईं";
 "%1$@ of %2$@ story previews used today" = "आज %2$@ में से %1$@ लेख पूर्वावलोकन इस्तेमाल किए गए";
 "%1$@ of your %2$@ monthly limit" = "आपकी %2$@ मासिक सीमा में से %1$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ प्रति वर्ष (हर साल %2$@ अधिक)";
 "%1$@ re-shared %2$@." = "%1$@ ने %2$@ फिर से साझा किया।";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ ने %2$@ फिर से साझा किया:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ ने %2$@ को जवाब दिया: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "हर सप्ताह लेखों को पढ़कर सुनाने के लिए 10 घंटे सुनें";
 "Listen to story" = "लेख सुनें";
 "Listening isn't available right now." = "अभी सुनने की सुविधा उपलब्ध नहीं है।";
+"Listening limit reached" = "सुनने की सीमा पूरी हो गई";
 "Loading Google News topics..." = "Google News के विषय लोड हो रहे हैं...";
 "Loading feeds to choose from…" = "चुनने के लिए फ़ीड लोड हो रही हैं…";
 "Loading image…" = "छवि लोड हो रही है…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "Archive में अपग्रेड करें";
 "Upgrade to Premium" = "Premium में अपग्रेड करें";
 "Upgrade to Premium Archive" = "Premium Archive में अपग्रेड करें";
+"Upgrade to Premium Archive Extra" = "Premium Archive Extra में अपग्रेड करें";
 "Upgrade to Premium Archive for %@ credits a month." = "%@ क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।";
 "Upgrade to Premium Pro" = "Premium Pro में अपग्रेड करें";
 "Usage billing" = "उपयोग-आधारित बिलिंग";

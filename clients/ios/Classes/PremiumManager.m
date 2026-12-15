@@ -18,6 +18,7 @@
 
 @property (nonatomic, readonly) NewsBlurAppDelegate *appDelegate;
 @property (nonatomic, strong) SKProductsRequest *request;
+@property (nonatomic, copy) void (^productsLoaded)(void);
 
 @end
 
@@ -42,6 +43,13 @@
 }
 
 - (void)loadProducts {
+    [self loadProductsWithCompletion:nil];
+}
+
+- (void)loadProductsWithCompletion:(void (^)(void))completion {
+    // PremiumManager.m shares the request when the listener opens Premium before prices arrive.
+    if (completion) self.productsLoaded = completion;
+    if (self.request) return;
     if ([SKPaymentQueue canMakePayments]){
         SKProductsRequest *productsRequest = [[SKProductsRequest alloc]
                                               initWithProductIdentifiers:[NSSet setWithObjects:
@@ -54,15 +62,24 @@
         self.request = productsRequest;
         [productsRequest start];
     } else {
-        NSLog(@"User cannot make payments due to parental controls");
+        [self finishLoadingProducts:@[]];
     }
 }
 
-- (void)productsRequest:(SKProductsRequest *)request didReceiveResponse:(SKProductsResponse *)response{
-    SKProduct *validProduct = nil;
-    NSUInteger count = [response.products count];
-    if (count > 0) {
-        for (SKProduct *product in response.products) {
+- (void)productsRequest:(SKProductsRequest *)request didReceiveResponse:(SKProductsResponse *)response {
+    [self finishLoadingProducts:response.products];
+}
+
+- (void)request:(SKRequest *)request didFailWithError:(NSError *)error {
+    [self finishLoadingProducts:@[]];
+}
+
+- (void)finishLoadingProducts:(NSArray<SKProduct *> *)products {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self.request = nil;
+        self.premiumArchiveProduct = nil;
+        self.premiumArchiveExtraProduct = nil;
+        for (SKProduct *product in products) {
             if ([product.productIdentifier isEqualToString:kPremium36ProductIdentifier]) {
                 self.premiumProduct = product;
             } else if ([product.productIdentifier isEqualToString:kPremiumArchiveProductIdentifier]) {
@@ -74,13 +91,11 @@
             }
         }
 
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self.appDelegate.premiumViewController loadedProducts];
-        });
-    } else if (!validProduct) {
-        NSLog(@"No products available");
-        //this is called if your product id is not valid, this shouldn't be called unless that happens.
-    }
+        [self.appDelegate.premiumViewController loadedProducts];
+        void (^completion)(void) = self.productsLoaded;
+        self.productsLoaded = nil;
+        if (completion) completion();
+    });
 }
 
 - (void)purchase:(SKProduct *)product {

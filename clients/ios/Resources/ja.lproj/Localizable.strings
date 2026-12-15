@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%2$@件中%1$@件のサイトをインデックス済み";
 "%1$@ of %2$@ story previews used today" = "本日使用した記事のプレビュー：%1$@／%2$@";
 "%1$@ of your %2$@ monthly limit" = "月間上限%2$@のうち%1$@";
+"%1$@ per year (%2$@ more per year)" = "年額%1$@（年間%2$@の追加）";
 "%1$@ re-shared %2$@." = "%1$@が%2$@を再共有しました。";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@が%2$@を再共有しました：\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@さんが%2$@さんに返信しました：\n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "読み上げ記事を週10時間聴取";
 "Listen to story" = "記事を聴く";
 "Listening isn't available right now." = "現在、読み上げは利用できません。";
+"Listening limit reached" = "再生時間の上限に達しました";
 "Loading Google News topics..." = "Google ニュースのトピックを読み込み中...";
 "Loading feeds to choose from…" = "選択できるフィードを読み込み中…";
 "Loading image…" = "画像を読み込み中…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "アーカイブにアップグレード";
 "Upgrade to Premium" = "プレミアムにアップグレード";
 "Upgrade to Premium Archive" = "プレミアムアーカイブにアップグレード";
+"Upgrade to Premium Archive Extra" = "プレミアムアーカイブ追加にアップグレード";
 "Upgrade to Premium Archive for %@ credits a month." = "月間 %@ クレジットのプレミアムアーカイブにアップグレード";
 "Upgrade to Premium Pro" = "プレミアム Pro にアップグレード";
 "Usage billing" = "従量課金";

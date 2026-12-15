@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "אונדקסו %1$@ מתוך %2$@ אתרים";
 "%1$@ of %2$@ story previews used today" = "נעשה שימוש היום בתצוגות מקדימות של %1$@ מתוך %2$@ כתבות";
 "%1$@ of your %2$@ monthly limit" = "%1$@ מתוך המגבלה החודשית שלך, %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ לשנה (תוספת של %2$@ לשנה)";
 "%1$@ re-shared %2$@." = "%1$@ שיתף/ה מחדש את %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ שיתף/ה מחדש את %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ השיב/ה ל־%2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "האזנה להקראה של כתבות במשך 10 שעות בשבוע";
 "Listen to story" = "האזנה לכתבה";
 "Listening isn't available right now." = "האזנה אינה זמינה כרגע.";
+"Listening limit reached" = "הגעתם למגבלת ההאזנה";
 "Loading Google News topics..." = "טוען נושאים מ-Google News...";
 "Loading feeds to choose from…" = "טוען פידים לבחירה…";
 "Loading image…" = "טוען תמונה…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "שדרוג ל־Archive";
 "Upgrade to Premium" = "שדרוג ל-Premium";
 "Upgrade to Premium Archive" = "שדרגו ל-Premium Archive";
+"Upgrade to Premium Archive Extra" = "שדרגו ל-Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "שדרוג ל־Premium Archive תמורת %@ קרדיטים בחודש.";
 "Upgrade to Premium Pro" = "שדרוג ל־Premium Pro";
 "Usage billing" = "חיוב לפי שימוש";

@@ -1,3 +1,4 @@
+import StoreKit
 import XCTest
 
 @testable import NewsBlur
@@ -5,6 +6,22 @@ import XCTest
 /// PremiumArchiveCardTests.swift: what the Premium Archive card sells on the premium screen (PremiumView.swift) once
 /// the 1 hour / 10 hours Listen toggle can turn it into Premium Archive Extra.
 final class Test_PremiumArchiveCard: XCTestCase {
+    func test_listenUpgradeWaitsForExtraWithoutOfferingTheOneHourProduct() {
+        let model = PremiumViewModel(section: .archiveExtra)
+        model.isPremium = true
+        model.isPremiumArchive = true
+        model.isPremiumArchiveExtra = false
+        model.isPremiumPro = false
+        model.archiveExtraProduct = nil
+        XCTAssertEqual(model.archiveCard.plan, .archiveExtra)
+        XCTAssertEqual(model.archiveCard.status, .unavailable)
+
+        model.archiveExtraProduct = SKProduct()
+        XCTAssertEqual(model.archiveCard.status, .purchase(.archiveExtra, upgradeFrom: .archive))
+        model.chosenArchivePlan = .archive
+        XCTAssertEqual(model.archiveCard.status, .active)
+    }
+
     func test_withoutTheExtraProductTheCardStaysPlainPremiumArchive() {
         // A choice left on the toggle must not sell a product StoreKit didn't return.
         let free = PremiumArchiveCard(chosenPlan: .archiveExtra)

@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%1$@ of %2$@ sites indexed";
 "%1$@ of %2$@ story previews used today" = "%1$@ of %2$@ story previews used today";
 "%1$@ of your %2$@ monthly limit" = "%1$@ of your %2$@ monthly limit";
+"%1$@ per year (%2$@ more per year)" = "%1$@ per year (%2$@ more per year)";
 "%1$@ re-shared %2$@." = "%1$@ re-shared %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ re-shared %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ replied to %2$@: \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Listen to 10 hours of stories read aloud a week";
 "Listen to story" = "Listen to story";
 "Listening isn't available right now." = "Listening isn't available right now.";
+"Listening limit reached" = "Listening limit reached";
 "Loading Google News topics..." = "Loading Google News topics...";
 "Loading feeds to choose from…" = "Loading feeds to choose from…";
 "Loading image…" = "Loading image…";
@@ -1601,6 +1603,7 @@
 "Upgrade to Archive" = "Upgrade to Archive";
 "Upgrade to Premium" = "Upgrade to Premium";
 "Upgrade to Premium Archive" = "Upgrade to Premium Archive";
+"Upgrade to Premium Archive Extra" = "Upgrade to Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Upgrade to Premium Archive for %@ credits a month.";
 "Upgrade to Premium Pro" = "Upgrade to Premium Pro";
 "Usage billing" = "Usage billing";

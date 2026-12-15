@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "已索引 %1$@ / %2$@ 個網站";
 "%1$@ of %2$@ story previews used today" = "今天已使用 %1$@／%2$@ 次文章預覽";
 "%1$@ of your %2$@ monthly limit" = "已使用 %2$@ 每月上限的 %1$@";
+"%1$@ per year (%2$@ more per year)" = "每年 %1$@（每年多付 %2$@）";
 "%1$@ re-shared %2$@." = "%1$@ 重新分享了 %2$@。";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ 重新分享了 %2$@：\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ 回覆了 %2$@： \n \n%3$@";
@@ -724,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "每週聆聽朗讀文章最多 10 小時";
 "Listen to story" = "聆聽文章";
 "Listening isn't available right now." = "目前無法使用聆聽功能。";
+"Listening limit reached" = "已達收聽時數上限";
 "Loading Google News topics..." = "正在載入 Google 新聞主題…";
 "Loading feeds to choose from…" = "正在載入可供選擇的訂閱來源…";
 "Loading image…" = "正在載入圖片…";
@@ -1600,6 +1602,7 @@
 "Upgrade to Archive" = "升級至 Archive";
 "Upgrade to Premium" = "升級至 Premium";
 "Upgrade to Premium Archive" = "升級至 Premium Archive";
+"Upgrade to Premium Archive Extra" = "升級至 Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "升級至 Premium Archive，每月可享有 %@ 點數。";
 "Upgrade to Premium Pro" = "升級至 Premium Pro";
 "Usage billing" = "依用量計費";
