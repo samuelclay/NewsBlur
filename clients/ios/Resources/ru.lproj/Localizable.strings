@@ -19,6 +19,7 @@
 "%1$@ of %2$@ sites indexed" = "Проиндексировано %1$@ из %2$@ сайтов";
 "%1$@ of %2$@ story previews used today" = "Сегодня использовано %1$@ из %2$@ предпрослушиваний статей";
 "%1$@ of your %2$@ monthly limit" = "%1$@ из вашего месячного лимита %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ в год (на %2$@ больше в год)";
 "%1$@ re-shared %2$@." = "%1$@ повторно делится статьёй %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ повторно делится статьёй %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ отвечает пользователю %2$@: \n \n%3$@";
@@ -186,6 +187,7 @@
 "Add it directly to your selected folder." = "Добавьте её прямо в выбранную папку.";
 "Add keyword section" = "Добавить раздел ключевых слов";
 "Add site" = "Добавить сайт";
+"Add some text besides *" = "Добавьте текст помимо *";
 "Add the folder %@" = "Добавить папку %@";
 "Add these %@ sites" = "Добавить эти сайты: %@";
 "Add this site" = "Добавить этот сайт";
@@ -515,6 +517,7 @@
 "Enter a web page URL..." = "Введите URL веб-страницы...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Укажите URL любой веб-страницы, и NewsBlur с помощью ИИ проанализирует её структуру, найдёт статьи и создаст персональную RSS-ленту, на которую можно подписаться.";
 "Enter author phrase..." = "Введите часть имени автора…";
+"Enter text above" = "Введите текст выше";
 "Enter text phrase..." = "Введите текстовую фразу...";
 "Enter the name of the new folder." = "Введите название новой папки.";
 "Enter title phrase..." = "Введите фразу из заголовка...";
@@ -656,12 +659,16 @@
 "Hide Changes" = "Скрыть изменения";
 "Hide Sidebar" = "Скрыть боковую панель";
 "Hide Story Titles" = "Скрыть заголовки статей";
+"Hide Text" = "Скрыть текст";
 "Hide [training level]" = "Скрыть";
 "Hide beats any number of likes:" = "«Скрыть» важнее любого количества отметок «Нравится»:";
 "Hide hidden stories" = "Скрыть скрытые статьи";
 "Hide status bar" = "Скрыть строку состояния";
+"Hide text again" = "Снова скрыть текст";
 "Hide them" = "Скрыть их";
+"Hide this text" = "Скрыть этот текст";
 "Hide toolbars when reading" = "Скрывать панели инструментов при чтении";
+"Hides %@ passages in this story" = "Скрывает %@ фрагментов в этой статье";
 "Hides the music settings" = "Скрывает настройки музыки";
 "Highlight the paragraph being read" = "Подсвечивать читаемый абзац";
 "How much emotion" = "Насколько эмоционально";
@@ -708,6 +715,7 @@
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Вместо системной тёмной или светлой темы автоматически переключать оформление в зависимости от яркости экрана. Полезно для подстройки темы под окружающее освещение.";
 "Interactions" = "Взаимодействия";
 "Into %@, then removed" = "В %@, затем удалено";
+"Invalid regex" = "Недопустимое регулярное выражение";
 "Invalid: %@" = "Недопустимо: %@";
 "Invoice" = "Счёт";
 "It has never had a story." = "В нём никогда не было статей.";
@@ -773,6 +781,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Слушайте озвученные статьи до 10 часов в неделю";
 "Listen to story" = "Прослушать статью";
 "Listening isn't available right now." = "Прослушивание сейчас недоступно.";
+"Listening limit reached" = "Достигнут лимит прослушивания";
 "Loading Google News topics..." = "Загрузка тем Google News...";
 "Loading feeds to choose from…" = "Загрузка лент для выбора…";
 "Loading image…" = "Загрузка изображения…";
@@ -866,7 +875,6 @@
 "Match score %@" = "Оценка соответствия: %@";
 "Matched “%@”" = "Совпадение: «%@»";
 "Matches story" = "Совпадает со статьёй";
-"Maybe later" = "Может быть, позже";
 "Meadow Sage" = "Луговой шалфей";
 "Medium" = "Средний";
 "Medium [grid height]" = "Средняя";
@@ -1000,6 +1008,7 @@
 "None left until %@" = "До %@ ничего не осталось";
 "None of your folders is over %@ now." = "Теперь ни одна из ваших папок не превышает лимит %@.";
 "Normal" = "Обычный";
+"Not found in story" = "Не найдено в статье";
 "Not included in bundle" = "Не входит в подборку";
 "Not the stories you wanted?" = "Это не те статьи, которые вы искали?";
 "Nothing changed." = "Изменений нет.";
@@ -1182,6 +1191,8 @@
 "Refresh site" = "Обновить сайт";
 "Regex" = "Регулярное выражение";
 "Regex Patterns" = "Шаблоны регулярных выражений";
+"Regex patterns only apply with Premium Pro" = "Регулярные выражения доступны только с Premium Pro";
+"Regex requires %@" = "Регулярное выражение должно содержать %@";
 "Registering..." = "Регистрация...";
 "Regular" = "Обычный";
 "Regular weight" = "Обычное начертание";
@@ -1198,6 +1209,7 @@
 "Remove This List" = "Удалить этот список";
 "Remove from Up Next" = "Убрать из очереди «Далее»";
 "Remove from history" = "Удалить из истории";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Удаляйте повторяющийся текст из содержимого статей, не скрывая сами статьи. Используйте *, чтобы подставить любой текст внутри абзаца.";
 "Remove the folder %@" = "Удалить папку %@";
 "Removed from Up Next" = "Убрано из очереди «Далее»";
 "Rename" = "Переименовать";
@@ -1219,6 +1231,7 @@
 "Reply" = "Ответить";
 "Reply to %@" = "Ответить %@";
 "Replying" = "Отправка ответа";
+"Requires %@" = "Требуется %@";
 "Reset" = "Сбросить";
 "Resets %@" = "Сброс через %@";
 "Resets on %@" = "Сбросится %@";
@@ -1350,6 +1363,7 @@
 "Show feed list" = "Показать список лент";
 "Show feeds after being read" = "Показывать ленты после прочтения";
 "Show hidden stories" = "Показать скрытые статьи";
+"Show hidden text" = "Показать скрытый текст";
 "Show new stories as they arrive" = "Показывать новые статьи по мере их поступления";
 "Show original story" = "Показать исходную статью";
 "Show original text" = "Показать исходный текст";
@@ -1706,6 +1720,7 @@
 "Upgrade to Archive" = "Перейти на Archive";
 "Upgrade to Premium" = "Перейти на Premium";
 "Upgrade to Premium Archive" = "Перейти на Premium Archive";
+"Upgrade to Premium Archive Extra" = "Перейти на Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Перейдите на Premium Archive за %@ кредитов в месяц.";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Usage billing" = "Оплата за использование";
@@ -1829,6 +1844,7 @@
 "e.g. %@" = "например, %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "например, «ИИ и машинное обучение» или «местная политика»";
 "e.g., \"food photography\" or \"charts and graphs\"" = "Например: «фуд-фотография» или «диаграммы и графики»";
+"e.g., The post * appeared first on *" = "например, Статья * впервые опубликована на *";
 "less than 1" = "меньше 1";
 "like" = "нравится";
 "no content" = "нет содержимого";

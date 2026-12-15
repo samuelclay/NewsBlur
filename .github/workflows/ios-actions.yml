@@ -1,8 +1,7 @@
 name: iOS Tests
 
-# Pull requests run this once (pull_request), and only when they touch the iOS
-# client or this workflow. Branch pushes no longer start a second copy of the
-# same job; main still runs after every iOS merge.
+# ios-actions.yml runs once per PR update touching the iOS client or this
+# workflow. Main runs after every iOS merge.
 on:
   push:
     branches: [main]
@@ -25,6 +24,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Package.swift tests need no simulator. Run them alongside the Xcode build
+  # on a separate runner so they don't contend with simulator startup.
+  swift-package-tests:
+    name: iOS Swift package tests
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Run iOS Swift package tests
+        working-directory: clients/ios
+        run: swift test --parallel
+
   ios-tests:
     name: iOS Tests
     runs-on: macos-latest
@@ -36,7 +47,7 @@ jobs:
         uses: actions/checkout@v5
 
       # Booting a fresh simulator spends minutes on data migration, so start it
-      # here and let it finish while the package tests and the app build run.
+      # here and let it finish while the app builds.
       - name: Select iOS simulator and start booting it
         run: |
           IOS_SIMULATOR_UDID="$(
@@ -68,9 +79,6 @@ jobs:
 
           echo "IOS_SIMULATOR_UDID=$IOS_SIMULATOR_UDID" >> "$GITHUB_ENV"
           nohup xcrun simctl boot "$IOS_SIMULATOR_UDID" > "$RUNNER_TEMP/simulator-boot.log" 2>&1 &
-
-      - name: Run iOS Swift package tests
-        run: swift test --parallel
 
       - name: Build iOS Xcode test bundles
         run: |
@@ -104,28 +112,6 @@ jobs:
             RUN_CLANG_STATIC_ANALYZER=NO \
             -resultBundlePath TestResults/NewsBlurTests.xcresult
 
-      # The full UI suite takes about an hour on GitHub's simulators, so pull
-      # requests run a few core flows for visibility and main runs everything
-      # in the iOS UI Tests job below. Neither blocks the workflow.
-      - name: Run iOS UI smoke tests
-        if: ${{ github.event_name == 'pull_request' }}
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          xcodebuild test-without-building \
-            -project NewsBlur.xcodeproj \
-            -scheme NewsBlur \
-            -destination "id=$IOS_SIMULATOR_UDID" \
-            -derivedDataPath DerivedData \
-            -parallel-testing-enabled NO \
-            -only-testing:NewsBlurUITests/AddSiteUITests/test_addSiteSheetLaunchesInUiTestMode \
-            -only-testing:NewsBlurUITests/ReaderUITests/test_experimentalTitlesTappingStoryOpensDetail \
-            -only-testing:NewsBlurUITests/ReaderUITests/test_defaultStorySwipesToggleReadAndReturnToFeeds \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            RUN_CLANG_STATIC_ANALYZER=NO \
-            -resultBundlePath TestResults/NewsBlurUISmokeTests.xcresult
-
       - name: Upload iOS xcresult
         uses: actions/upload-artifact@v6
         if: ${{ always() }}
@@ -134,9 +120,10 @@ jobs:
           path: clients/ios/TestResults/*.xcresult
           if-no-files-found: ignore
 
+  # ios-actions.yml runs gestures on a fresh simulator. After the hosted suite,
+  # a slow runner can coalesce a whole drag into a tap.
   ios-ui-tests:
     name: iOS UI Tests
-    if: ${{ github.event_name != 'pull_request' }}
     runs-on: macos-latest
     timeout-minutes: 120
     defaults:
@@ -196,10 +183,30 @@ jobs:
           cat "$RUNNER_TEMP/simulator-boot.log" || true
           xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
 
+      - name: Run iOS UI smoke tests
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          xcodebuild test-without-building \
+            -project NewsBlur.xcodeproj \
+            -scheme NewsBlur \
+            -destination "id=$IOS_SIMULATOR_UDID" \
+            -derivedDataPath DerivedData \
+            -parallel-testing-enabled NO \
+            -only-testing:NewsBlurUITests/AddSiteUITests/test_addSiteSheetLaunchesInUiTestMode \
+            -only-testing:NewsBlurUITests/ReaderUITests/test_experimentalTitlesTappingStoryOpensDetail \
+            -only-testing:NewsBlurUITests/ReaderUITests/test_defaultStorySwipesToggleReadAndReturnToFeeds \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            RUN_CLANG_STATIC_ANALYZER=NO \
+            -resultBundlePath TestResults/NewsBlurUISmokeTests.xcresult
+
       # UI tests are flaky on GitHub Actions simulators (different test times
       # out each run due to slow CI hardware). Run the whole suite for
       # visibility but don't fail the workflow on it.
       - name: Run iOS UI tests
+        if: ${{ github.event_name != 'pull_request' }}
         continue-on-error: true
         timeout-minutes: 100
         run: |

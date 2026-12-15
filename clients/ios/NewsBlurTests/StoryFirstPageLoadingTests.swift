@@ -753,7 +753,7 @@ import XCTest
                 fixture.app.recentlyReadStories["first-page-3"] = true
                 fixture.controller.redrawUnreadStory()
             }
-            await fulfillment(of: [ready, finished], timeout: 5)
+            await fulfillment(of: [ready, finished], timeout: SimulatorTestTiming.realWorkTimeout)
             fixture.controller.scrollAnimationFinished = nil
             recorder.stop()
             let samples = recorder.offsets
@@ -1567,7 +1567,7 @@ import XCTest
         let cacheLoaded = expectation(description: "Cached stories are published before checking provisional read ownership")
         fixture.controller.cacheLookupFinished = { cacheLoaded.fulfill() }
         fixture.open()
-        await fulfillment(of: [cacheLoaded], timeout: 5)
+        await fulfillment(of: [cacheLoaded], timeout: SimulatorTestTiming.realWorkTimeout)
         fixture.controller.cacheLookupFinished = nil
         let first = try XCTUnwrap((fixture.stories.activeFeedStories as? [[AnyHashable: Any]])?.first)
         let second = try XCTUnwrap((fixture.stories.activeFeedStories as? [[AnyHashable: Any]])?.dropFirst().first)
@@ -1852,7 +1852,7 @@ import XCTest
             fixture.controller.cacheLookupFinished = { cacheLoaded.fulfill() }
             fixture.open()
             // StoryFirstPageLoadingTests.swift waits for the utility-queue cache callback, not a main-queue delay.
-            await fulfillment(of: [cacheLoaded], timeout: 5)
+            await fulfillment(of: [cacheLoaded], timeout: SimulatorTestTiming.realWorkTimeout)
             fixture.controller.cacheLookupFinished = nil
             let cached = try XCTUnwrap(fixture.stories.activeFeedStories as? [[AnyHashable: Any]])
             fixture.app.activeStory = cached[5]
@@ -2427,11 +2427,22 @@ import XCTest
                 guard fixture.app.requests.indices.contains(index) else { return nil }
                 return URLComponents(string: fixture.app.requests[index].url)?.queryItems?.first { $0.name == "query" }?.value
             }
+            func searchRequest(_ text: String, afterEdit: () -> Void = {}) async throws -> Int {
+                let submitted = expectation(description: "Debounced search for \(text)")
+                let firstNewIndex = fixture.app.requests.count
+                fixture.app.didCaptureGET = { url in
+                    if self.query("query", in: url) == text { submitted.fulfill() }
+                }
+                defer { fixture.app.didCaptureGET = nil }
+                edit(text)
+                afterEdit()
+                await fulfillment(of: [submitted], timeout: SimulatorTestTiming.realWorkTimeout)
+                let index = try XCTUnwrap(fixture.app.requests.indices.last { $0 >= firstNewIndex })
+                XCTAssertEqual(query(in: index), text)
+                return index
+            }
 
-            edit("breeding ground for malicious")
-            await settleSearchDebounce()
-            let firstSearch = fixture.app.requests.count - 1
-            XCTAssertEqual(query(in: firstSearch), "breeding ground for malicious")
+            let firstSearch = try await searchRequest("breeding ground for malicious")
             XCTAssertNil(fixture.controller.value(forKey: "firstPageLoad"))
             fixture.app.reply(to: firstSearch, with: response(stories: makeStories(100..<102)))
             await settle()
@@ -2441,14 +2452,12 @@ import XCTest
             search.text = ""
             let clearedRequest = fixture.app.requests.count - 1
             XCTAssertNil(query(in: clearedRequest))
-            edit("Container for Chaos")
-            _ = delegate.textFieldShouldReturn?(search)
-            // StoryFirstPageLoadingTests.swift holds the clear-triggered normal response until the query already changed, then lets the real one-second search debounce run.
-            fixture.app.reply(to: clearedRequest, with: response(stories: makeStories(200..<202)))
-            await settleSearchDebounce()
-            let replacement = fixture.app.requests.count - 1
+            let replacement = try await searchRequest("Container for Chaos") {
+                _ = delegate.textFieldShouldReturn?(search)
+                // StoryFirstPageLoadingTests.swift delivers the old response during the real search debounce.
+                fixture.app.reply(to: clearedRequest, with: response(stories: makeStories(200..<202)))
+            }
             XCTAssertGreaterThan(replacement, clearedRequest)
-            XCTAssertEqual(query(in: replacement), "Container for Chaos")
             XCTAssertNil(fixture.controller.value(forKey: "firstPageLoad"))
             fixture.app.reply(to: replacement, with: response(stories: makeStories(300..<302)))
             await settle()
@@ -2456,12 +2465,10 @@ import XCTest
             XCTAssertFalse(fixture.controller.pageFetching)
 
             while !(search.text ?? "").isEmpty { edit(String((search.text ?? "").dropLast())) }
-            edit("\"container for chaos\"")
-            _ = delegate.textFieldShouldReturn?(search)
-            await settleSearchDebounce()
-            let quoted = fixture.app.requests.count - 1
+            let quoted = try await searchRequest("\"container for chaos\"") {
+                _ = delegate.textFieldShouldReturn?(search)
+            }
             XCTAssertGreaterThan(quoted, replacement)
-            XCTAssertEqual(query(in: quoted), "\"container for chaos\"")
             fixture.app.reply(to: quoted, with: response(stories: makeStories(400..<402)))
             fixture.app.reply(to: firstSearch, with: response(stories: makeStories(100..<102)))
             fixture.app.fail(to: clearedRequest, code: NSURLErrorCancelled)
@@ -2507,32 +2514,28 @@ import XCTest
         await settle()
     }
 
-    private func settleSearchDebounce() async {
-        let reloaded = expectation(description: "Real search debounce submits the latest edit")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.15) { reloaded.fulfill() }
-        await fulfillment(of: [reloaded], timeout: 2)
-    }
-
     private func prime(_ fixture: FirstPageFixture, stories: [[String: Any]]? = nil) async throws {
         fixture.open()
         fixture.app.releaseReadFlush()
         fixture.app.releaseSavedFlush()
-        await settle()
+        // NewsBlurAppDelegate.m queues the GET on main. StoryFirstPageCache.swift queues the write
+        // during the reply. Only a table attached to a window has a presentation to settle here.
+        await settle(waitForRendering: false)
         XCTAssertEqual(fixture.app.requests.count, 1)
         fixture.app.reply(to: 0, with: response(stories: stories))
-        await settle()
+        await settle(waitForRendering: fixture.table.window != nil)
     }
 
-    private func settle() async {
+    private func settle(waitForRendering: Bool = true) async {
         // StoryFirstPageLoadingTests.swift leaves queued POST callbacks withheld. After the rendering turn,
         // wait for the actual utility-queue cache work and its main publication, with the same cold-CI budget as WebKit readiness.
         let drained = expectation(description: "main queue and cache callbacks")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (waitForRendering ? 0.15 : 0)) {
             StoryFirstPageCache.shared.queue.async {
                 DispatchQueue.main.async { drained.fulfill() }
             }
         }
-        await fulfillment(of: [drained], timeout: 30)
+        await fulfillment(of: [drained], timeout: SimulatorTestTiming.realWorkTimeout)
     }
 
     private func startEmptyTryFeed(_ fixture: FirstPageFixture) async {
@@ -2881,6 +2884,7 @@ private final class FirstPageLoadingAppDelegate: NewsBlurAppDelegate {
         let failure: (URLSessionDataTask?, NSError?) -> Void
     }
     var requests: [CapturedRequest] = []
+    var didCaptureGET: ((String) -> Void)?
     var readFlushes: [() -> Void] = []
     var postResults: [(Bool) -> Void] = []
     var postURLs: [String] = []
@@ -2967,6 +2971,7 @@ private final class FirstPageLoadingAppDelegate: NewsBlurAppDelegate {
             task = URLSession.shared.dataTask(with: requestURL)
         }
         requests.append(CapturedRequest(url: url, parameters: parameters as? [String: Any], task: task, success: success, failure: failure))
+        didCaptureGET?(url)
         return task
     }
     @objc(nb_test_GETWithoutTask:parameters:success:failure:)

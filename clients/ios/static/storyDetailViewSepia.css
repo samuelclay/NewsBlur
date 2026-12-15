@@ -37,7 +37,8 @@ body {
 .NB-story-permalink {
     color: #3C3226;
 }
-.NB-story-toggle-changes {
+.NB-story-toggle-changes,
+.NB-story-toggle-hidden-text {
     color: #8B7B6B;
 }
 .NB-story-date {
@@ -375,4 +376,10 @@ body {
 .NB-header {
     --sd-site-ink: color-mix(in srgb, var(--sd-site) 70%, #2b2318);
     --sd-night: #2b2318;
+}
+
+/* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */
+del.NB-hidden-text,
+.NB-story del.NB-hidden-text {
+    text-decoration: none;
 }

@@ -324,7 +324,7 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
                     feed_count), { count: Inflector.commas(feed_count) }, true)),
                 $.make('div', { className: 'NB-growth-prompt-actions' }, [
                     $.make('button', { type: 'button', className: 'NB-growth-prompt-cta' }, gettext('See a proposal')),
-                    $.make('button', { type: 'button', className: 'NB-growth-prompt-dismiss' }, gettext('Maybe later'))
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-dismiss' }, gettext('No thanks'))
                 ])
             ])
         ]);

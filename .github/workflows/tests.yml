@@ -31,6 +31,9 @@ jobs:
       - name: Test reader keyboard shortcuts
         run: node --test node/tests/reader_hotkeys.test.js
 
+      - name: Test Hide Text in the reader
+        run: node --test node/tests/hidden_text_refresh.test.js
+
       - name: Test read state in Daily Briefing
         run: node --test node/tests/briefing_story_read_status.test.js
 

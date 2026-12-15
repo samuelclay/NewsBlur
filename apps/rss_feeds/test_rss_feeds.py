@@ -7041,6 +7041,153 @@ class Test_StoryImageInjection(TestCase):
         self.assertIn("<p>No inline image.</p>", rendered["story_content"])
 
 
+class Test_TumblrReblogChains(TestCase):
+    """Tumblr's RSS nests every reblog in another blockquote, which leaves a long chain
+    one character wide on a phone. format_story should hand clients the
+    chain as a flat thread, oldest post first, each part under its author's name.
+
+    The markup below is copied from teaboot.tumblr.com/rss, trimmed of image srcsets.
+    """
+
+    # A four-reblog chain. Tumblr hoists the original post's video above the chain.
+    FOUR_DEEP = (
+        "<video poster='https://64.media.tumblr.com/poster.jpg' controls>"
+        '<source src="https://va.media.tumblr.com/clip_480.mp4" type="video/mp4"></video>\n<br/><br/>'
+        '<p><a href="https://nethilia.tumblr.com/post/798160668213837825/kanakalala458" '
+        'class="tumblr_blog">nethilia</a>:</p>\n\n'
+        '<blockquote><p><a href="https://kanakalala458.tumblr.com/post/611959457432354816/snack" '
+        'class="tumblr_blog">kanakalala458</a>:</p><blockquote>\n'
+        '<p><a href="https://fuckyeahsnackables.tumblr.com/post/186752219980/tracer" '
+        'class="tumblr_blog">fuckyeahsnackables</a>:</p>\n\n'
+        "<blockquote>\n"
+        '<p><a href="https://tracer-isms.tumblr.com/post/186258224406/i-was-thinking" '
+        'class="tumblr_blog">tracer-isms</a>:</p>\n'
+        "<blockquote><p>I was thinking this guy was fortnite dancing</p></blockquote>\n\n"
+        "<p>Donald Faison improvised this dance on Scrubs</p>\n"
+        "</blockquote>\n\n\n"
+        "<p>He also wasn’t compensated or credited</p>\n"
+        "</blockquote>\n\n\n"
+        "<p>the fact this clip has the original song removed</p><p>stay woke. </p>"
+        "</blockquote>"
+    )
+
+    # Somebody else's post, reblogged once with nothing added.
+    PLAIN_REBLOG = (
+        '<p><a class="tumblr_blog" href="https://www.tumblr.com/anastasiatrusova-artist/8212731978">'
+        "anastasiatrusova-artist</a>:</p><blockquote><p>Acrylic on canvas 60*50 cm</p>"
+        '<div class="npf_row"><figure class="tmblr-full"><img src="https://64.media.tumblr.com/a.jpg"/>'
+        "</figure></div></blockquote>"
+    )
+
+    def format(self, content, permalink="https://www.tumblr.com/teaboot/835918747123449856"):
+        story = MStory(
+            story_feed_id=1,
+            story_title="A Tumblr post",
+            story_permalink=permalink,
+            story_date=datetime.datetime.utcnow(),
+        )
+        story.story_content_z = zlib.compress(content.encode("utf-8"))
+        return Feed.format_story(story)["story_content"]
+
+    def assert_in_order(self, content, pieces):
+        positions = [content.find(piece) for piece in pieces]
+        self.assertNotIn(-1, positions, "Missing one of %r in %r" % (pieces, content))
+        self.assertEqual(positions, sorted(positions), "Out of order: %r in %r" % (pieces, content))
+
+    def test_reblog_chain_becomes_a_flat_thread_oldest_first(self):
+        content = self.format(self.FOUR_DEEP)
+
+        self.assertNotIn("<blockquote", content)
+        self.assert_in_order(
+            content,
+            [
+                "clip_480.mp4",
+                ">tracer-isms</a>",
+                "I was thinking this guy was fortnite dancing",
+                ">fuckyeahsnackables</a>",
+                "Donald Faison improvised this dance on Scrubs",
+                ">kanakalala458</a>",
+                "He also wasn’t compensated or credited",
+                ">nethilia</a>",
+                "the fact this clip has the original song removed",
+                "stay woke.",
+            ],
+        )
+        # One rule between each pair of the four posts, none before the first or after the last
+        self.assertEqual(content.count("<hr"), 3)
+        self.assertIn('href="https://tracer-isms.tumblr.com/post/186258224406/i-was-thinking"', content)
+
+    def test_single_reblog_loses_its_blockquote_and_keeps_its_media(self):
+        content = self.format(self.PLAIN_REBLOG)
+
+        self.assertNotIn("<blockquote", content)
+        self.assertEqual(content.count("<hr"), 0)
+        self.assert_in_order(
+            content, [">anastasiatrusova-artist</a>", "Acrylic on canvas", "64.media.tumblr.com/a.jpg"]
+        )
+
+    def test_comment_added_by_the_blog_itself_is_the_last_post_under_its_name(self):
+        """Whatever follows the outermost blockquote is the reblogging blog's own
+        addition. Tumblr leaves its name out, so it comes from the story's permalink."""
+        added = self.PLAIN_REBLOG + "<p>hanging this in my hallway</p>"
+
+        for permalink in (
+            "https://www.tumblr.com/teaboot/835919011787292672",
+            "https://teaboot.tumblr.com/post/835919011787292672/acrylic-on-canvas",
+        ):
+            content = self.format(added, permalink=permalink)
+            self.assertEqual(content.count("<hr"), 1)
+            self.assert_in_order(
+                content,
+                [
+                    ">anastasiatrusova-artist</a>",
+                    "Acrylic on canvas",
+                    "<hr",
+                    ">teaboot</a>",
+                    "hanging this in",
+                ],
+            )
+
+    def test_blockquote_the_author_wrote_inside_a_post_is_kept(self):
+        quoted = (
+            '<p><a class="tumblr_blog" href="https://enkephalinpilled.tumblr.com/post/8114">'
+            "enkephalinpilled</a>:</p><blockquote><p>as the poet said</p>"
+            "<blockquote><p>so much depends upon a red wheel barrow</p></blockquote>"
+            "<p>and I agree</p></blockquote>"
+        )
+
+        content = self.format(quoted)
+
+        self.assertEqual(content.count("<blockquote"), 1)
+        self.assertIn("<blockquote><p>so much depends upon a red wheel barrow</p></blockquote>", content)
+        self.assert_in_order(
+            content, [">enkephalinpilled</a>", "as the poet said", "red wheel", "and I agree"]
+        )
+
+    def test_content_that_only_mentions_a_tumblr_blog_comes_back_byte_for_byte(self):
+        """A tumblr_blog link in running text is not a reblog header, so the blockquote
+        after it is the author's own and the markup is not even re-serialized."""
+        mention = (
+            '<p>via <a class="tumblr_blog" href="https://teaboot.tumblr.com/">teaboot</a>, who said:</p>'
+            "<blockquote><p>first<br/>second &amp; third</p><blockquote><p>fourth</p></blockquote></blockquote>"
+        )
+
+        self.assertEqual(self.format(mention), mention)
+
+    def test_stored_story_content_is_not_rewritten(self):
+        story = MStory(
+            story_feed_id=1,
+            story_title="A Tumblr post",
+            story_permalink="https://www.tumblr.com/teaboot/835918747123449856",
+            story_date=datetime.datetime.utcnow(),
+        )
+        story.story_content_z = zlib.compress(self.FOUR_DEEP.encode("utf-8"))
+
+        Feed.format_story(story)
+
+        self.assertEqual(smart_str(zlib.decompress(story.story_content_z)), self.FOUR_DEEP)
+
+
 class Test_PreProcessStoryContentSelection(TestCase):
     """Verify pre_process_story picks the real article body when feedparser
     returns multiple entry.content items (e.g. media:description + content:encoded)."""
@@ -8113,10 +8260,44 @@ class Test_ForbiddenFeedScheduling(TestCase):
 
         self.assertGreaterEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 24)
 
-    def test_multi_subscriber_forbidden_feed_keeps_twelve_hour_floor(self):
+    def test_multi_subscriber_forbidden_feed_without_pro_keeps_twelve_hour_floor(self):
         feed = self._forbidden_feed(2)
+        feed.pro_subscribers = 0
 
         self.assertEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 12)
+
+    @patch("apps.rss_feeds.models.redis")
+    def test_shared_feed_with_one_pro_reader_returns_to_three_hour_schedule(self, mock_redis):
+        feed = self._forbidden_feed(47)
+        feed.active_subscribers = 12
+        feed.active_premium_subscribers = 11
+        feed.pro_subscribers = 1
+        feed.min_to_decay = 60 * 12
+        feed.save()
+        mock_redis.Redis.return_value.get.return_value = None
+        mock_redis.Redis.return_value.zscore.return_value = None
+
+        feed.set_next_scheduled_update()
+
+        feed.refresh_from_db()
+        self.assertEqual(feed.min_to_decay, 60 * 3)
+        self.assertLess(feed.next_scheduled_update, datetime.datetime.utcnow() + datetime.timedelta(hours=4))
+
+    def test_one_failed_direct_retry_does_not_put_a_shared_pro_feed_back_on_the_slow_schedule(self):
+        feed = self._forbidden_feed(2)
+        feed.errors_since_good = 1
+
+        self.assertEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 3)
+
+    def test_pro_proxy_schedule_requires_active_readers_recent_stories_and_a_working_feed(self):
+        feed = self._forbidden_feed(2)
+        feed.pro_subscribers = 1
+        for active, stories, errors in [(1, 30, 0), (2, 0, 0), (2, 30, 2)]:
+            with self.subTest(active=active, stories=stories, errors=errors):
+                feed.active_subscribers = feed.active_premium_subscribers = active
+                feed.stories_last_month = stories
+                feed.errors_since_good = errors
+                self.assertEqual(feed.get_next_scheduled_update(force=True, verbose=False), 60 * 12)
 
 
 class Test_DormantSoleSubscriber(TestCase):

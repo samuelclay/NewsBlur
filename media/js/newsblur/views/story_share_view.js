@@ -154,8 +154,11 @@ NEWSBLUR.Views.StoryShareView = Backbone.View.extend({
             }, this);
             var $comments = $('.NB-sideoption-share-comments', $share);
             $comments.unbind('keydown.story_share').unbind('keypress.story_share')
-                .bind('keydown.story_share', 'ctrl+return', share)
-                .bind('keydown.story_share', 'meta+return', share)
+                .on('keydown.story_share', function (e) {
+                    if (NEWSBLUR.KeyboardShortcuts && NEWSBLUR.KeyboardShortcuts.matches_editor_shortcut(e, 'submit_comment')) {
+                        share(e);
+                    }
+                })
                 .bind('keypress.story_share', 'esc', blur);
             $comments.focus();
         }

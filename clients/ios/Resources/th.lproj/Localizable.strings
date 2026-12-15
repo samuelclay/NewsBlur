@@ -19,6 +19,7 @@
 "%1$@ of %2$@ sites indexed" = "จัดทำดัชนีแล้ว %1$@ จาก %2$@ เว็บไซต์";
 "%1$@ of %2$@ story previews used today" = "ใช้ตัวอย่างบทความไปแล้ว %1$@ จาก %2$@ รายการในวันนี้";
 "%1$@ of your %2$@ monthly limit" = "ใช้ไป %1$@ จากขีดจำกัดรายเดือน %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ ต่อปี (เพิ่มขึ้น %2$@ ต่อปี)";
 "%1$@ re-shared %2$@." = "%1$@ แชร์ต่อ %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ แชร์ต่อ %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ ตอบกลับ %2$@: \n \n%3$@";
@@ -186,6 +187,7 @@
 "Add it directly to your selected folder." = "เพิ่มลงในโฟลเดอร์ที่เลือกโดยตรง";
 "Add keyword section" = "เพิ่มส่วนคำสำคัญ";
 "Add site" = "เพิ่มเว็บไซต์";
+"Add some text besides *" = "เพิ่มข้อความอื่นนอกเหนือจาก *";
 "Add the folder %@" = "เพิ่มโฟลเดอร์ %@";
 "Add these %@ sites" = "เพิ่มเว็บไซต์ %@ แห่งนี้";
 "Add this site" = "เพิ่มเว็บไซต์นี้";
@@ -515,6 +517,7 @@
 "Enter a web page URL..." = "ป้อน URL ของหน้าเว็บ...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "ป้อน URL ของหน้าเว็บใดก็ได้ แล้ว NewsBlur จะใช้ AI วิเคราะห์โครงสร้างของหน้า ค้นหาบทความ และสร้างฟีด RSS แบบกำหนดเองที่คุณสมัครรับได้";
 "Enter author phrase..." = "ป้อนวลีชื่อผู้เขียน...";
+"Enter text above" = "ป้อนข้อความด้านบน";
 "Enter text phrase..." = "ป้อนวลีข้อความ...";
 "Enter the name of the new folder." = "ป้อนชื่อโฟลเดอร์ใหม่";
 "Enter title phrase..." = "ป้อนวลีในชื่อเรื่อง...";
@@ -656,12 +659,16 @@
 "Hide Changes" = "ซ่อนการเปลี่ยนแปลง";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
 "Hide Story Titles" = "ซ่อนชื่อเรื่อง";
+"Hide Text" = "ซ่อนข้อความ";
 "Hide [training level]" = "ซ่อน";
 "Hide beats any number of likes:" = "“ซ่อน” มีน้ำหนักมากกว่าการกดชอบจำนวนเท่าใดก็ได้:";
 "Hide hidden stories" = "ซ่อนบทความที่ซ่อนไว้";
 "Hide status bar" = "ซ่อนแถบสถานะ";
+"Hide text again" = "ซ่อนข้อความอีกครั้ง";
 "Hide them" = "ซ่อน";
+"Hide this text" = "ซ่อนข้อความนี้";
 "Hide toolbars when reading" = "ซ่อนแถบเครื่องมือขณะอ่าน";
+"Hides %@ passages in this story" = "ซ่อนข้อความ %@ ตำแหน่งในบทความนี้";
 "Hides the music settings" = "ซ่อนการตั้งค่าเพลง";
 "Highlight the paragraph being read" = "ไฮไลต์ย่อหน้าที่กำลังอ่าน";
 "How much emotion" = "ระดับอารมณ์";
@@ -708,6 +715,7 @@
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "แทนที่จะใช้โหมดมืด/สว่างของระบบ ให้สลับธีมโดยอัตโนมัติตามระดับความสว่างของหน้าจอ เหมาะสำหรับการสลับธีมตามแสงโดยรอบ";
 "Interactions" = "การโต้ตอบ";
 "Into %@, then removed" = "ไปยัง %@ แล้วนำออก";
+"Invalid regex" = "Regex ไม่ถูกต้อง";
 "Invalid: %@" = "ไม่ถูกต้อง: %@";
 "Invoice" = "ใบแจ้งหนี้";
 "It has never had a story." = "ไม่เคยมีบทความเลย";
@@ -773,6 +781,7 @@
 "Listen to 10 hours of stories read aloud a week" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์";
 "Listen to story" = "ฟังบทความ";
 "Listening isn't available right now." = "ยังไม่สามารถฟังได้ในขณะนี้";
+"Listening limit reached" = "ครบเวลาฟังแล้ว";
 "Loading Google News topics..." = "กำลังโหลดหัวข้อ Google News...";
 "Loading feeds to choose from…" = "กำลังโหลดฟีดให้เลือก…";
 "Loading image…" = "กำลังโหลดรูปภาพ…";
@@ -866,7 +875,6 @@
 "Match score %@" = "คะแนนความตรงกัน %@";
 "Matched “%@”" = "ตรงกับ “%@”";
 "Matches story" = "ตรงกับบทความ";
-"Maybe later" = "ไว้ทีหลัง";
 "Meadow Sage" = "เขียวเสจ";
 "Medium" = "ปานกลาง";
 "Medium [grid height]" = "ปานกลาง";
@@ -1000,6 +1008,7 @@
 "None left until %@" = "ไม่เหลือจนถึง %@";
 "None of your folders is over %@ now." = "ตอนนี้ไม่มีโฟลเดอร์ใดมีจำนวนเกิน %@";
 "Normal" = "ปกติ";
+"Not found in story" = "ไม่พบบทความนี้";
 "Not included in bundle" = "ไม่รวมอยู่ในชุด";
 "Not the stories you wanted?" = "บทความไม่ตรงกับที่ต้องการใช่ไหม";
 "Nothing changed." = "ไม่มีอะไรเปลี่ยนแปลง";
@@ -1182,6 +1191,8 @@
 "Refresh site" = "รีเฟรชเว็บไซต์";
 "Regex" = "Regex";
 "Regex Patterns" = "รูปแบบ Regex";
+"Regex patterns only apply with Premium Pro" = "รูปแบบ Regex ใช้ได้เฉพาะกับ Premium Pro";
+"Regex requires %@" = "Regex ต้องมี %@";
 "Registering..." = "กำลังลงทะเบียน...";
 "Regular" = "ปกติ";
 "Regular weight" = "น้ำหนักปกติ";
@@ -1198,6 +1209,7 @@
 "Remove This List" = "นำรายการนี้ออก";
 "Remove from Up Next" = "นำออกจากคิวถัดไป";
 "Remove from history" = "นำออกจากประวัติ";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "นำข้อความซ้ำออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า";
 "Remove the folder %@" = "นำโฟลเดอร์ %@ ออก";
 "Removed from Up Next" = "นำออกจากคิวถัดไปแล้ว";
 "Rename" = "เปลี่ยนชื่อ";
@@ -1219,6 +1231,7 @@
 "Reply" = "ตอบกลับ";
 "Reply to %@" = "ตอบกลับ %@";
 "Replying" = "กำลังตอบกลับ";
+"Requires %@" = "ต้องใช้ %@";
 "Reset" = "รีเซ็ต";
 "Resets %@" = "รีเซ็ต %@";
 "Resets on %@" = "รีเซ็ตวันที่ %@";
@@ -1350,6 +1363,7 @@
 "Show feed list" = "แสดงรายการฟีด";
 "Show feeds after being read" = "แสดงฟีดหลังจากอ่านแล้ว";
 "Show hidden stories" = "แสดงบทความที่ซ่อนไว้";
+"Show hidden text" = "แสดงข้อความที่ซ่อนไว้";
 "Show new stories as they arrive" = "แสดงบทความใหม่เมื่อเข้ามา";
 "Show original story" = "แสดงบทความต้นฉบับ";
 "Show original text" = "แสดงข้อความต้นฉบับ";
@@ -1706,6 +1720,7 @@
 "Upgrade to Archive" = "อัปเกรดเป็น Archive";
 "Upgrade to Premium" = "อัปเกรดเป็น Premium";
 "Upgrade to Premium Archive" = "อัปเกรดเป็น Premium Archive";
+"Upgrade to Premium Archive Extra" = "อัปเกรดเป็น Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "อัปเกรดเป็น Premium Archive เพื่อรับ %@ เครดิตต่อเดือน";
 "Upgrade to Premium Pro" = "อัปเกรดเป็น Premium Pro";
 "Usage billing" = "การเรียกเก็บเงินตามการใช้งาน";
@@ -1829,6 +1844,7 @@
 "e.g. %@" = "เช่น %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "เช่น \"AI และการเรียนรู้ของเครื่อง\" หรือ \"การเมืองท้องถิ่น\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "เช่น \"ภาพถ่ายอาหาร\" หรือ \"แผนภูมิและกราฟ\"";
+"e.g., The post * appeared first on *" = "เช่น The post * appeared first on *";
 "less than 1" = "น้อยกว่า 1";
 "like" = "ชอบ";
 "no content" = "ไม่มีเนื้อหา";

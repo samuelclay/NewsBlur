@@ -15,7 +15,17 @@ struct ListenPlaybackError: Equatable {
     enum Upgrade: Equatable {
         case none
         case archive
+        case archiveExtra
         case pro
+
+        var title: String? {
+            switch self {
+            case .archive: return NBLocalization.text("Upgrade to Premium Archive")
+            case .archiveExtra: return NBLocalization.text("Upgrade to Premium Archive Extra")
+            case .pro: return NBLocalization.text("Upgrade to Premium Pro")
+            case .none: return nil
+            }
+        }
     }
 
     let message: String
@@ -64,17 +74,15 @@ final class ListenPlayer: NSObject, ObservableObject {
     private(set) var story: [String: Any]?
 
     private let player: AVQueuePlayer
+    private let limitNotice: (ListenPlaybackError?) -> Void
     private let activateSession: (AVAudioSession) throws -> Void
     private var itemSegments: [ObjectIdentifier: Int] = [:]
     private var itemObservations: [ObjectIdentifier: NSKeyValueObservation] = [:]
     private var pendingItemSeeks: [ObjectIdentifier: TimeInterval] = [:]
     private var files: [Int: URL] = [:]
-    /// Copies of downloaded segments with the voice boost baked in (ListenVoiceBoost.swift), and the boost each was
-    /// rendered at. A segment plays from here while the Music / Voice balance leans toward the voice.
-    private var boostedFiles: [Int: (gain: Float, file: URL)] = [:]
-    private var boostRenders: [Int: (token: UUID, gain: Float)] = [:]
-    /// The boost baked into each queued item, 1 for a downloaded file playing as it is.
-    private var itemGains: [ObjectIdentifier: Float] = [:]
+    private var boostGain = ListenVoiceBoost.gain(forVoiceVolume: ListenAudioMix.effectiveVoiceVolume)
+    private var boostedFiles: [Int: URL] = [:]
+    private var boostRenders: [Int: URL] = [:]
     private var boostSettleWork: DispatchWorkItem?
     private var knownDurations: [Int: TimeInterval] = [:]
     private var requests: [Int: UUID] = [:]
@@ -105,12 +113,15 @@ final class ListenPlayer: NSObject, ObservableObject {
     private var appDelegate: NewsBlurAppDelegate? { NewsBlurAppDelegate.shared() }
 
     init(player: AVQueuePlayer = AVQueuePlayer(),
+         limitNotice: @escaping (ListenPlaybackError?) -> Void = ListenLimitNotice.shared.update,
          activateSession: @escaping (AVAudioSession) throws -> Void = { try $0.setActive(true) }) {
         self.player = player
+        self.limitNotice = limitNotice
         self.activateSession = activateSession
         super.init()
         player.actionAtItemEnd = .advance
-        player.automaticallyWaitsToMinimizeStalling = false
+        // ListenPlayer.swift: let a briefly empty buffer wait and resume instead of dropping the rate to zero.
+        player.automaticallyWaitsToMinimizeStalling = true
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 10), queue: .main) { [weak self] _ in
             self?.tick()
         }
@@ -301,6 +312,7 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     func pause() {
         guard isActive else { return }
+        if status == .failed { limitNotice(nil) }
         wantsToPlay = false
         player.pause()
         yieldAudioSessionWhileMixing()
@@ -460,6 +472,7 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     func retry() {
         guard let story else { return }
+        limitNotice(nil)
         playbackError = nil
         guard manifest != nil else {
             start(story: story)
@@ -684,10 +697,14 @@ final class ListenPlayer: NSObject, ObservableObject {
     }
 
     private func move(to segment: Int, offset: TimeInterval) {
+        if status == .failed {
+            limitNotice(nil)
+            playbackError = nil
+            setStatus(wantsToPlay ? .buffering : .paused)
+        }
         lastPlayedPosition = nil
         player.volume = voiceVolume
-        if let item = player.currentItem, itemSegments[ObjectIdentifier(item)] == segment, pendingStart == nil,
-           itemGains[ObjectIdentifier(item)] == boostGain {
+        if let item = player.currentItem, itemSegments[ObjectIdentifier(item)] == segment, pendingStart == nil {
             seek(item: item, to: offset)
             elapsed = segmentStart(segment) + offset
             if wantsToPlay {
@@ -711,6 +728,7 @@ final class ListenPlayer: NSObject, ObservableObject {
         for index in requests.keys where index != segment && index != segment + 1 {
             requests[index] = nil
         }
+        discardBoosts(except: segment)
         let changed = segment != segmentIndex
         segmentIndex = segment
         elapsed = segmentStart(segment) + offset
@@ -760,7 +778,6 @@ final class ListenPlayer: NSObject, ObservableObject {
         item.audioTimePitchAlgorithm = .timeDomain
         let identifier = ObjectIdentifier(item)
         itemSegments[identifier] = segment
-        itemGains[identifier] = boostedFiles[segment].flatMap { $0.file == file ? $0.gain : nil } ?? 1
         itemObservations[identifier] = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             DispatchQueue.main.async { self?.itemStatusChanged(item) }
         }
@@ -783,7 +800,6 @@ final class ListenPlayer: NSObject, ObservableObject {
         itemSegments.removeAll()
         itemObservations.removeAll()
         pendingItemSeeks.removeAll()
-        itemGains.removeAll()
     }
 
     private func seek(item: AVPlayerItem, to offset: TimeInterval) {
@@ -804,7 +820,7 @@ final class ListenPlayer: NSObject, ObservableObject {
             return
         }
         guard let manifest, !isLoadingManifest, !isSettlingSeek, index >= 0, index < manifest.segments.count,
-              files[index] == nil, requests[index] == nil else { return }
+              requests[index] == nil else { return }
         let token = UUID()
         requests[index] = token
         let generation = self.generation
@@ -865,8 +881,8 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     /// A stream error gets one fresh /listen/segment request; the server doesn't charge twice within an hour.
     private func streamFailed(_ index: Int) {
-        files[index] = nil
         discardBoost(index)
+        files[index] = nil
         if !retriedSegments.contains(index) {
             retriedSegments.insert(index)
             requestSegment(index)
@@ -908,100 +924,71 @@ final class ListenPlayer: NSObject, ObservableObject {
 
     // MARK: - Voice boost
 
-    /// How much louder than 100% the voice plays, from the Music / Voice balance (ListenAudioMix.swift), or 1.
-    private var boostGain: Float {
-        ListenVoiceBoost.gain(forVoiceVolume: ListenAudioMix.effectiveVoiceVolume)
-    }
-
-    /// The file `segment` plays from: its download, or its boosted copy while the voice is boosted, which is nil
-    /// until ListenVoiceBoost.swift has rendered it at the current boost.
+    /// Keep the original MP3 for replay and seeking. Only the current and next segments need uncompressed copies.
     private func playableFile(_ segment: Int) -> URL? {
-        guard let file = files[segment] else { return nil }
-        let gain = boostGain
-        if gain == 1 {
-            return file
-        }
-        if let boosted = boostedFiles[segment], boosted.gain == gain {
-            return boosted.file
-        }
-        return nil
+        boostGain > 1 ? boostedFiles[segment] : files[segment]
     }
 
     private func discardBoost(_ segment: Int) {
         boostRenders[segment] = nil
-        if let boosted = boostedFiles.removeValue(forKey: segment), boosted.file != files[segment] {
-            try? FileManager.default.removeItem(at: boosted.file)
+        if let copy = boostedFiles.removeValue(forKey: segment), copy != files[segment] {
+            try? FileManager.default.removeItem(at: copy)
         }
     }
 
-    /// Renders a downloaded segment's boosted copy when the voice is boosted and the copy isn't here or on its way.
+    private func discardBoosts(except segment: Int? = nil) {
+        for index in Set(boostedFiles.keys).union(boostRenders.keys) {
+            if let segment, index == segment || index == segment + 1 { continue }
+            discardBoost(index)
+        }
+    }
+
     private func renderBoostIfNeeded(_ segment: Int) {
-        guard let manifest, let file = files[segment], playableFile(segment) == nil else { return }
-        let gain = boostGain
-        guard boostRenders[segment]?.gain != gain else { return }
-        let token = UUID()
-        boostRenders[segment] = (token, gain)
-        let generation = self.generation
-        // ListenPlayer.swift names the copy after the manifest, so resetPlayback's cleanup removes it with the downloads.
-        let destination = ListenAudioDownloader.shared.directory
-            .appendingPathComponent("\(manifest.manifestId)-\(segment)-boost-\(token.uuidString)")
-            .appendingPathExtension("caf")
-        ListenVoiceBoost.render(file, gain: gain, to: destination) { [weak self] result in
-            guard let self, generation == self.generation, self.boostRenders[segment]?.token == token,
-                  self.files[segment] == file else {
+        guard boostGain > 1, boostedFiles[segment] == nil, boostRenders[segment] == nil,
+              let file = files[segment] else { return }
+        // ListenPlayer.swift uses a unique destination so a render finishing after a seek, gain or story change
+        // can delete only its own output. Each file shares its manifest prefix with the original download.
+        let destination = file.deletingPathExtension().appendingPathExtension("\(UUID().uuidString).caf")
+        boostRenders[segment] = destination
+        ListenVoiceBoost.render(file, gain: boostGain, to: destination) { [weak self] result in
+            guard let self, self.boostRenders[segment] == destination else {
                 try? FileManager.default.removeItem(at: destination)
                 return
             }
-            self.discardBoost(segment)
+            self.boostRenders[segment] = nil
             switch result {
             case .success(let boosted):
-                self.boostedFiles[segment] = (gain, boosted)
+                self.boostedFiles[segment] = boosted
             case .failure(let error):
-                // ListenPlayer.swift: a segment that can't be boosted still plays, at 100%.
                 NSLog("Listen segment %ld couldn't be boosted: %@", segment, error as NSError)
-                self.boostedFiles[segment] = (gain, file)
+                try? FileManager.default.removeItem(at: destination)
+                self.boostedFiles[segment] = file
             }
-            if self.playableFile(segment) != nil {
-                self.segmentReady(segment)
-            } else {
-                // ListenPlayer.swift: the balance moved while this rendered, so render at the boost it rests on.
-                self.renderBoostIfNeeded(segment)
-            }
+            self.segmentReady(segment)
         }
     }
 
-    /// The boost changed (the balance settled, or playing over other audio was switched): copies rendered at another
-    /// boost are dropped, and the segment playing is swapped at the same position for one at the new boost.
+    /// Change the render gain only when the balance settles. Rebuild the queue from the same place without
+    /// asking the server for a segment we already downloaded.
     private func applyBoost() {
         boostSettleWork?.cancel()
         boostSettleWork = nil
-        let gain = boostGain
-        for segment in boostedFiles.keys.filter({ boostedFiles[$0]?.gain != gain }) {
-            discardBoost(segment)
-        }
+        let gain = ListenVoiceBoost.gain(forVoiceVolume: ListenAudioMix.effectiveVoiceVolume)
+        guard gain != boostGain else { return }
+        boostGain = gain
+        discardBoosts()
         guard manifest != nil, !isLoadingManifest else { return }
+        guard status != .failed, status != .finished, status != .previewEnded else {
+            clearQueue()
+            return
+        }
         if let pendingStart {
-            requestSegment(pendingStart.segment)
-            return
+            prepare(segment: pendingStart.segment, offset: pendingStart.offset)
+        } else if let item = player.currentItem, let segment = itemSegments[ObjectIdentifier(item)] {
+            let time = item.currentTime().seconds
+            let offset = pendingItemSeeks[ObjectIdentifier(item)] ?? (time.isFinite ? max(0, time) : 0)
+            prepare(segment: segment, offset: offset)
         }
-        guard status != .finished, status != .previewEnded, status != .failed,
-              let item = player.currentItem, let segment = itemSegments[ObjectIdentifier(item)] else { return }
-        if itemGains[ObjectIdentifier(item)] == gain {
-            // ListenPlayer.swift: the segment playing is right; one queued behind it at another boost is replaced.
-            for queued in player.items().dropFirst() where itemGains[ObjectIdentifier(queued)] != gain {
-                let identifier = ObjectIdentifier(queued)
-                player.remove(queued)
-                itemSegments[identifier] = nil
-                itemObservations[identifier] = nil
-                pendingItemSeeks[identifier] = nil
-                itemGains[identifier] = nil
-            }
-            requestSegment(segment + 1)
-            appendNextIfReady()
-            return
-        }
-        let time = item.currentTime().seconds
-        prepare(segment: segment, offset: time.isFinite ? max(0, time) : 0)
     }
 
     private func segmentReady(_ index: Int) {
@@ -1042,6 +1029,11 @@ final class ListenPlayer: NSObject, ObservableObject {
         if segment != segmentIndex {
             segmentIndex = segment
             elapsed = segmentStart(segment)
+            // ListenPlayer.swift: AVQueuePlayer can advance to the queued paragraph with the rate still zero.
+            // Retry only at this handoff, never after a pause, call, or unplug while staying on the same item.
+            if wantsToPlay, player.timeControlStatus == .paused {
+                startPlayback()
+            }
             NotificationCenter.default.post(name: Self.segmentDidChange, object: self)
             requestSegment(segment + 1)
             appendNextIfReady()
@@ -1094,8 +1086,6 @@ final class ListenPlayer: NSObject, ObservableObject {
             if let file = files[segment] {
                 try? FileManager.default.removeItem(at: file)
             }
-            discardBoost(segment)
-            files[segment] = nil
             if player.currentItem === item {
                 pendingStart = (segment, offset.isFinite ? offset : 0)
                 clearQueue()
@@ -1116,8 +1106,6 @@ final class ListenPlayer: NSObject, ObservableObject {
         guard let item = notification.object as? AVPlayerItem else { return }
         DispatchQueue.main.async {
             guard let segment = self.itemSegments[ObjectIdentifier(item)] else { return }
-            self.discardBoost(segment)
-            self.files[segment] = nil
             self.pendingStart = (segment, 0)
             self.clearQueue()
             self.streamFailed(segment)
@@ -1129,7 +1117,7 @@ final class ListenPlayer: NSObject, ObservableObject {
         let identifier = ObjectIdentifier(item)
         itemSegments[identifier] = nil
         itemObservations[identifier] = nil
-        itemGains[identifier] = nil
+        discardBoost(segment)
         if segment >= manifest.segments.count - 1 {
             if manifest.preview.isPreview {
                 endPreview()
@@ -1220,31 +1208,33 @@ final class ListenPlayer: NSObject, ObservableObject {
     }
 
     private func fail(_ error: ListenAPIError) {
+        let announceLimit = wantsToPlay && error.reason == "cap_reached"
         wantsToPlay = false
         player.pause()
         yieldAudioSessionWhileMixing()
         let upgrade: ListenPlaybackError.Upgrade
-        if error.isUpgradeReason {
-            let tierUsage = error.usage ?? usage
-            if error.reason == "cap_reached", tierUsage?.isPro == true {
-                upgrade = .none
-            } else if error.reason == "cap_reached", tierUsage?.isArchiveTier == true {
-                upgrade = .pro
-            } else {
-                upgrade = .archive
+        if error.reason == "cap_reached" {
+            switch (error.usage ?? usage)?.tier {
+            case "archive": upgrade = .archiveExtra
+            case "archive_extra": upgrade = .pro
+            default: upgrade = .none
             }
         } else {
-            upgrade = .none
+            upgrade = error.isUpgradeReason ? .archive : .none
         }
         playbackError = ListenPlaybackError(message: error.message, upgrade: upgrade,
                                             retryable: !error.isUpgradeReason && error.reason != "no_text"
                                                 && error.reason != "not_found")
         setStatus(.failed)
         updateNowPlaying()
+        if announceLimit {
+            limitNotice(playbackError)
+        }
         endBackgroundTask()
     }
 
     private func resetPlayback() {
+        if status == .failed { limitNotice(nil) }
         player.pause()
         clearQueue()
         for task in downloadTasks.values {
@@ -1255,6 +1245,7 @@ final class ListenPlayer: NSObject, ObservableObject {
         files.removeAll()
         boostedFiles.removeAll()
         boostRenders.removeAll()
+        boostGain = ListenVoiceBoost.gain(forVoiceVolume: ListenAudioMix.effectiveVoiceVolume)
         boostSettleWork?.cancel()
         boostSettleWork = nil
         knownDurations.removeAll()

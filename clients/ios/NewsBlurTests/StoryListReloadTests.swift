@@ -384,6 +384,22 @@ import WebKit
 }
 
 @MainActor final class Test_TrainerContext: XCTestCase {
+    func test_selected_passage_survives_trainer_reload_but_not_the_next_open() throws {
+        try withRetainedArticleAndBrowsedFeed { trainer, _, _ in
+            trainer.beginStoryTraining(hiddenText: "  A \"quoted\"\nfooter ")
+            try withMountedTrainerView(trainer) {
+                XCTAssertEqual(trainer.storyCache.hiddenTextPattern, "A \"quoted\" footer")
+                XCTAssertFalse(trainer.storyCache.hiddenTextIsRegex)
+                trainer.storyCache.hiddenTextPattern = "A * footer"
+                trainer.reload()
+                XCTAssertEqual(trainer.storyCache.hiddenTextPattern, "A * footer")
+            }
+            trainer.beginStoryTraining(hiddenText: nil)
+            XCTAssertTrue(trainer.storyCache.hiddenTextPattern.isEmpty)
+            XCTAssertFalse(trainer.storyCache.startsWithHiddenText)
+        }
+    }
+
     func test_mountedStoryTrainerPreservesRetainedArticleAfterSwiftUIAppears() throws {
         try withRetainedArticleAndBrowsedFeed { trainer, listCache, collection in
             trainer.isStoryTrainer = true

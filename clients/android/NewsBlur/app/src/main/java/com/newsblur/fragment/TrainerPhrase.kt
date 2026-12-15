@@ -90,23 +90,39 @@ object TrainerPhrase {
     ): RegexMatch {
         if (checkRegex(pattern) != RegexCheck.Valid) return RegexMatch.INVALID
         val matcher = Pattern.compile(pattern.trim(), Pattern.CASE_INSENSITIVE)
+        return when (runWithinBudget(budgetMillis) { deadline -> matcher.matcher(DeadlineText(text.orEmpty(), deadline)).find() }) {
+            true -> RegexMatch.MATCH
+            false -> RegexMatch.NO_MATCH
+            null -> RegexMatch.TIMED_OUT
+        }
+    }
+
+    /**
+     * Runs [search] on one of the trainer's regex threads and returns its result, or null when it
+     * runs past [budgetMillis]. [search] gets the deadline to hand to [DeadlineText]. This waits up
+     * to the budget, so call it off the main thread. TrainerHiddenText.kt previews its matches here too.
+     */
+    internal fun <T : Any> runWithinBudget(
+        budgetMillis: Long,
+        search: (deadline: Long) -> T,
+    ): T? {
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(budgetMillis)
-        val search =
+        val running =
             try {
-                regexThreads.submit(Callable { matcher.matcher(DeadlineText(text.orEmpty(), deadline)).find() })
+                regexThreads.submit(Callable { search(deadline) })
             } catch (_: RejectedExecutionException) {
                 // Both threads are still stuck on earlier patterns, so this one can't be checked.
-                return RegexMatch.TIMED_OUT
+                return null
             }
         return try {
-            if (search.get(budgetMillis, TimeUnit.MILLISECONDS)) RegexMatch.MATCH else RegexMatch.NO_MATCH
+            running.get(budgetMillis, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
-            search.cancel(true)
-            RegexMatch.TIMED_OUT
+            running.cancel(true)
+            null
         } catch (_: ExecutionException) {
             // DeadlineText stopped the search at the deadline, or the engine gave up on its own,
             // like the StackOverflowError deep backtracking can throw on long text.
-            RegexMatch.TIMED_OUT
+            null
         }
     }
 
@@ -126,7 +142,7 @@ object TrainerPhrase {
      * Text that ends a search at [deadline]. The JVM's java.util.regex reads every character
      * through charAt, so there an abandoned search stops and frees its thread right away.
      */
-    private class DeadlineText(
+    internal class DeadlineText(
         private val text: CharSequence,
         private val deadline: Long,
     ) : CharSequence {

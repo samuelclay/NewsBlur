@@ -126,6 +126,9 @@ msgstr " — Due o più lettere maiuscole"
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — Solo la parola intera \"%(word)s\""
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr ""
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -244,6 +247,12 @@ msgid "%(count)s curated story"
 msgid_plural "%(count)s curated stories"
 msgstr[0] "%(count)s articolo selezionato"
 msgstr[1] "%(count)s articoli selezionati"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "%(count)s day"
@@ -872,12 +881,36 @@ msgstr[0] "%(indexed)s di %(count)s sito indicizzato. Indicizza i feed rimanenti
 msgstr[1] "%(indexed)s di %(count)s siti indicizzati. Indicizza i feed rimanenti per ottenere consigli migliori."
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr ""
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr ""
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr ""
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr ""
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s Passa a un piano superiore per vedere gli articoli correlati di tutto il tuo archivio."
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)s ha condiviso un articolo: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr ""
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr ""
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1311,6 +1344,9 @@ msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s altro sito"
 msgstr[1] "+ %(value_1)s altri siti"
 
+msgid "+ Assign key"
+msgstr ""
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1345,6 +1381,9 @@ msgstr "10 ore"
 
 msgid "12-hour"
 msgstr "12 ore"
+
+msgid "2-key sequence"
+msgstr ""
 
 msgid "24-hour"
 msgstr "24 ore"
@@ -1511,6 +1550,9 @@ msgstr "Azioni"
 msgid "Active"
 msgstr "Attivo"
 
+msgid "Active preset"
+msgstr ""
+
 msgid "Active readers · 7 days"
 msgstr "Lettori attivi · 7 giorni"
 
@@ -1570,6 +1612,9 @@ msgstr "Aggiungi cartella"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "Aggiungilo a Claude Code con: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr ""
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr ""
 "Aggiungi filtri per parole chiave che creano una sezione dedicata nel briefing. Tutte le parole chiave "
@@ -1581,8 +1626,11 @@ msgstr "Aggiungi sezione di parole chiave"
 msgid "Add site"
 msgstr "Aggiungi sito"
 
-msgid "Add site/folder"
-msgstr "Aggiungi sito/cartella"
+msgid "Add site / folder"
+msgstr ""
+
+msgid "Add some text besides *"
+msgstr "Aggiungi del testo oltre a *"
 
 msgid "Add story list"
 msgstr "Aggiungi elenco di articoli"
@@ -1707,6 +1755,9 @@ msgstr "Fatto!"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tutti i feed vengono aggiornati ogni 5-15 minuti"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr ""
 
 msgid "All moves"
 msgstr "Tutti gli spostamenti"
@@ -1868,6 +1919,9 @@ msgstr "Nome dell'applicazione"
 msgid "Application website"
 msgstr "Sito web dell'applicazione"
 
+msgid "Applied"
+msgstr ""
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -1904,6 +1958,9 @@ msgstr[1] "Applicare %(count)s modifiche?"
 
 msgid "Apply All Merges"
 msgstr "Applica tutte le unioni"
+
+msgid "Apply JSON"
+msgstr ""
 
 msgid "Apply Split"
 msgstr "Applica divisione"
@@ -1967,8 +2024,14 @@ msgstr[1] "In arrivo %(count)s"
 msgid "Arrow"
 msgstr "Freccia"
 
+msgid "Arrow & spacebar scrolling"
+msgstr ""
+
 msgid "Arrow keys"
 msgstr "Tasti freccia"
+
+msgid "Arrow scroll distance in pixels"
+msgstr ""
 
 msgid "Arrows"
 msgstr "Frecce"
@@ -2027,6 +2090,16 @@ msgstr ""
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "Fai domande, ottieni riepiloghi o chiedi i punti chiave"
+
+msgid "Assign anyway"
+msgstr ""
+
+msgid "Assign the Escape key itself"
+msgstr ""
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr ""
 
 msgid "At rest"
 msgstr "A riposo"
@@ -2196,6 +2269,9 @@ msgstr "Diari di viaggi in bicicletta e di tour a lunga distanza"
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "Fatturato a %(cents)s¢ ciascuno: %(cost)s."
+
+msgid "Bind Esc"
+msgstr ""
 
 msgid "Bio"
 msgstr "Biografia"
@@ -2571,6 +2647,9 @@ msgstr "Scegli modello"
 msgid "Choose sites"
 msgstr "Scegli i siti"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr ""
+
 msgid "Choose when stories are marked as read"
 msgstr "Scegli quando segnare gli articoli come letti"
 
@@ -2600,6 +2679,11 @@ msgstr "Scelta delle icone delle cartelle"
 
 msgid "Choosing sites for each folder"
 msgstr "Scelta dei siti per ogni cartella"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr ""
 
 msgid "Classifier filter scope"
 msgstr "Ambito del filtro del classificatore"
@@ -2636,6 +2720,9 @@ msgstr "Rimuovi tutte le eccezioni"
 msgid "Clear classifier filter"
 msgstr "Rimuovi il filtro del classificatore"
 
+msgid "Clear conflicting & assign"
+msgstr ""
+
 msgid "Clear custom range"
 msgstr "Cancella intervallo personalizzato"
 
@@ -2660,6 +2747,9 @@ msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "Rimosso %(count)s override."
 msgstr[1] "Rimossi %(count)s override."
 
+msgid "Click any key to rebind · Press / to search"
+msgstr ""
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "Fai clic su una scheda di origine qualsiasi di un articolo raggruppato per leggere quella versione."
 
@@ -2668,6 +2758,9 @@ msgstr "Fai clic su una fonte per leggere quella versione, oppure segna tutte le
 
 msgid "Click to block"
 msgstr "Clicca per bloccare"
+
+msgid "Click to rebind shortcut"
+msgstr ""
 
 msgid "Clicks"
 msgstr "Clic"
@@ -2687,6 +2780,9 @@ msgstr "Chiudi"
 msgid "Close Training and Start Reading"
 msgstr "Chiudi l’addestramento e inizia a leggere"
 
+msgid "Close keyboard shortcuts"
+msgstr ""
+
 msgid "Close player"
 msgstr "Chiudi il lettore"
 
@@ -2705,6 +2801,9 @@ msgstr "Raggruppa gli articoli correlati"
 msgid "Clustered stories in the titles view"
 msgstr "Articoli raggruppati nella vista titoli"
 
+msgid "Collapse / toggle story"
+msgstr ""
+
 msgid "Collapse All Folders"
 msgstr "Comprimi tutte le cartelle"
 
@@ -2713,9 +2812,6 @@ msgstr "Comprimi cartella"
 
 msgid "Collapse all"
 msgstr "Comprimi tutto"
-
-msgid "Collapse story"
-msgstr "Comprimi l’articolo"
 
 msgid "Collapsed"
 msgstr "Compresso"
@@ -2750,6 +2846,9 @@ msgstr "I comandi restituiscono JSON che puoi passare direttamente a jq."
 msgid "Comment"
 msgstr "Commento"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr ""
+
 msgid "Comments"
 msgstr "Commenti"
 
@@ -2768,8 +2867,15 @@ msgstr "Pieno controllo dei dati"
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "Punti elenco concisi che evidenziano i concetti chiave di ogni articolo"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr ""
+
 msgid "Confirming mark as read"
 msgstr "Conferma prima di segnare come letto"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr ""
 
 msgid "Congratulations! You're done."
 msgstr "Congratulazioni! Hai finito."
@@ -2832,6 +2938,9 @@ msgstr ""
 "Controlla il raggruppamento per ogni feed dal menu delle opzioni del feed oppure globalmente in Preferenze "
 "> Articoli."
 
+msgid "Control when paging down advances to the next unread story"
+msgstr ""
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Scegli quali siti web archiviare. I siti bloccati non verranno salvati dall'estensione del browser."
 
@@ -2841,6 +2950,12 @@ msgstr "Copiato"
 msgid "Copied URL"
 msgstr "URL copiato"
 
+msgid "Copied story link"
+msgstr ""
+
+msgid "Copied story text"
+msgstr ""
+
 msgid "Copied text"
 msgstr "Testo copiato"
 
@@ -2849,6 +2964,9 @@ msgstr "Copiato!"
 
 msgid "Copy"
 msgstr "Copia"
+
+msgid "Copy JSON"
+msgstr ""
 
 msgid "Copy Text"
 msgstr "Copia testo"
@@ -2864,6 +2982,18 @@ msgstr "Copia da %(folder)s"
 msgid "Copy offered to %(folder)s"
 msgstr "Copia proposta in %(folder)s"
 
+msgid "Copy story link"
+msgstr ""
+
+msgid "Copy story text"
+msgstr ""
+
+msgid "Copy the active story URL to your clipboard"
+msgstr ""
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr ""
+
 msgid "Copy undecided"
 msgstr "Copia da decidere"
 
@@ -2872,6 +3002,9 @@ msgstr "Copia subito il segreto client. Potrai visualizzarlo una sola volta."
 
 msgid "Could not add this classifier. Try again."
 msgstr "Impossibile aggiungere questo classificatore. Riprova."
+
+msgid "Could not assign that key."
+msgstr ""
 
 msgid "Could not create the application. Please try again."
 msgstr "Impossibile creare l'applicazione. Riprova."
@@ -2887,6 +3020,9 @@ msgstr "Impossibile caricare le FAQ. Riprova."
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Impossibile caricare le tue applicazioni. Prova ad aggiornare la pagina."
+
+msgid "Could not save"
+msgstr ""
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "Impossibile caricare Riordina con l'IA."
@@ -3006,6 +3142,21 @@ msgstr "Personalizza le sezioni del briefing e la pianificazione dell'invio"
 msgid "Customize with Claude Code"
 msgstr "Personalizza con Claude Code"
 
+msgid "Customized"
+msgstr ""
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr ""
+
+msgid "Cycle color theme"
+msgstr ""
+
+msgid "Cycle story layout"
+msgstr ""
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr ""
+
 msgid "DIY"
 msgstr "Fai da te"
 
@@ -3077,6 +3228,9 @@ msgstr "dicembre"
 
 msgid "Decline all copies"
 msgstr "Rifiuta tutte le copie"
+
+msgid "Decrease focus level"
+msgstr ""
 
 msgid "Deep reads the community gave real time to"
 msgstr "Approfondimenti a cui la community ha dedicato tempo"
@@ -3309,6 +3463,9 @@ msgstr "Fare doppio clic su un conteggio di articoli non letti"
 msgid "Download"
 msgstr "Scarica"
 
+msgid "Download .json"
+msgstr ""
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "Scarica NewsBlur dall'App Store o da Google Play"
 
@@ -3533,6 +3690,9 @@ msgstr "Errore: %(error)s"
 msgid "Error: %(message)s"
 msgstr "Errore: %(message)s"
 
+msgid "Esc to cancel"
+msgstr ""
+
 msgid "Even geekier"
 msgstr "Ancora più nerd"
 
@@ -3632,6 +3792,9 @@ msgstr "Espandi tutte le cartelle"
 msgid "Expand Folder"
 msgstr "Espandi cartella"
 
+msgid "Expand a truncated story in place"
+msgstr ""
+
 msgid "Expand all"
 msgstr "Espandi tutto"
 
@@ -3641,8 +3804,14 @@ msgstr "Espandi l’articolo"
 msgid "Expanded"
 msgstr "Espanso"
 
+msgid "Expected a JSON object."
+msgstr ""
+
 msgid "Expire 1 YR"
 msgstr "Scadenza: 1 anno"
+
+msgid "Export or import keymap JSON"
+msgstr ""
 
 msgid "Export trained stories from folders"
 msgstr "Esporta gli articoli addestrati dalle cartelle"
@@ -3805,11 +3974,25 @@ msgstr "Elenco dei feed"
 msgid "Feed opens:"
 msgstr "Apertura feed:"
 
+msgid "Feed view"
+msgstr ""
+
 msgid "Feed: "
 msgstr "Feed: "
 
+msgid "Feedly"
+msgstr ""
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr ""
+
 msgid "Feeds"
 msgstr "Feed"
+
+msgid "Feeds & Folders"
+msgstr ""
 
 msgid "Feeds back-filled for complete archive"
 msgstr "Feed completati con l'intero archivio"
@@ -3825,6 +4008,9 @@ msgstr "Puoi collegarti a questi servizi in tutta tranquillità."
 
 msgid "Fetch Feed From Website"
 msgstr "Recupera il feed dal sito web"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr ""
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3873,6 +4059,9 @@ msgstr "Fotografia analogica con note su fotocamere e pellicole"
 msgid "Filter"
 msgstr "Filtra"
 
+msgid "Filter actions or keys…"
+msgstr ""
+
 msgid "Filter by date range"
 msgstr "Filtra per intervallo di date"
 
@@ -3887,6 +4076,9 @@ msgstr "Filtra cartelle"
 
 msgid "Filter icons..."
 msgstr "Filtra icone..."
+
+msgid "Filter keyboard shortcuts"
+msgstr ""
 
 msgid "Filter newsletters..."
 msgstr "Filtra newsletter..."
@@ -3911,6 +4103,9 @@ msgstr "Filtra i subreddit..."
 
 msgid "Filtering for"
 msgstr "Filtri per"
+
+msgid "Filtering, sorting & management"
+msgstr ""
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3987,6 +4182,9 @@ msgstr "Correggi questo sito che non funziona correttamente"
 msgid "Flat"
 msgstr "Piatto"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr ""
+
 msgid "Flipboard Mosaic"
 msgstr ""
 
@@ -4001,6 +4199,9 @@ msgstr "Articoli in evidenza"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Metti in evidenza o nascondi tutti gli articoli di questo editore."
+
+msgid "Focus the search input for the active site or folder"
+msgstr ""
 
 msgid "Folder"
 msgstr "Cartella"
@@ -4125,6 +4326,9 @@ msgstr "Per Safari su Mac"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Imponi un’altezza massima a tutti gli articoli lunghi"
+
+msgid "Force fetch site"
+msgstr ""
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -4262,6 +4466,9 @@ msgstr "Rimborso completo"
 
 msgid "Full articles extracted from the original site"
 msgstr "Articoli completi estratti dal sito originale"
+
+msgid "Full layout"
+msgstr ""
 
 msgid "Full paragraph"
 msgstr "Paragrafo intero"
@@ -4429,6 +4636,9 @@ msgstr ""
 msgid "Go Premium — $36/year"
 msgstr "Passa a Premium — 36 $/anno"
 
+msgid "Go To & Tools"
+msgstr ""
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "Torna a %(breadcrumb)s"
@@ -4454,6 +4664,9 @@ msgstr "Extra &amp; App per dispositivi mobili"
 
 msgid "Google News"
 msgstr "Google News"
+
+msgid "Google Reader"
+msgstr ""
 
 msgid "Gray"
 msgstr "Grigio"
@@ -4540,8 +4753,17 @@ msgstr "Nascondi"
 msgid "Hide "
 msgstr "Nascondi "
 
+msgid "Hide / show sites sidebar"
+msgstr ""
+
+msgid "Hide Text"
+msgstr "Nascondi testo"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Nascondi tutte le funzioni di condivisione, commenti e Blurblog"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr ""
 
 msgid "Hide discover sites popover"
 msgstr "Nascondi il popup dei siti da scoprire"
@@ -4555,17 +4777,20 @@ msgstr "Nascondi gli articoli corrispondenti"
 msgid "Hide overrides everything, even likes"
 msgstr "Nascondi prevale su tutto, anche su Mi piace"
 
-msgid "Hide sites"
-msgstr "Nascondi siti"
-
 msgid "Hide sites you already subscribe to"
 msgstr "Nascondi i siti a cui sei già iscritto"
 
 msgid "Hide story changes"
 msgstr "Nascondi modifiche all’articolo"
 
+msgid "Hide text again"
+msgstr "Nascondi di nuovo il testo"
+
 msgid "Hide them"
 msgstr "Nascondili"
+
+msgid "Hide this text"
+msgstr "Nascondi questo testo"
 
 msgid "Highlight"
 msgstr "Evidenzia"
@@ -4633,6 +4858,11 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "Icona ignorata"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr ""
+
 msgid "Identify key people and relationships"
 msgstr "Individua le persone chiave e le relazioni"
 
@@ -4684,6 +4914,12 @@ msgstr "Immagini"
 msgid "Immediately"
 msgstr "Subito"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr ""
+
+msgid "Import / Export"
+msgstr ""
+
 msgid "Import feeds"
 msgstr "Importa feed"
 
@@ -4692,6 +4928,10 @@ msgstr "Importa da Google Reader o carica un file OPML"
 
 msgid "Import or upload sites"
 msgstr "Importa o carica siti"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr ""
 
 msgid "Importing your sites..."
 msgstr "Importazione dei siti in corso..."
@@ -4731,6 +4971,9 @@ msgstr "In entrambe le cartelle"
 msgid "In rotation"
 msgstr "Nella rotazione"
 
+msgid "In text fields"
+msgstr ""
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4750,6 +4993,9 @@ msgstr "Posta in arrivo"
 
 msgid "Include read"
 msgstr "Includi letti"
+
+msgid "Increase focus level"
+msgstr ""
 
 msgid "Independent"
 msgstr "Indipendente"
@@ -4780,6 +5026,14 @@ msgstr "Soglia dei siti poco attivi (articoli al mese)"
 
 msgid "Inline list"
 msgstr "Elenco in linea"
+
+msgid "Inoreader"
+msgstr ""
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr ""
 
 msgid "Inset"
 msgstr "Rientrato"
@@ -4817,9 +5071,16 @@ msgstr "Interazioni"
 msgid "Into %(folder)s, then removed"
 msgstr "In %(folder)s, poi rimosso"
 
+msgid "Invalid JSON syntax."
+msgstr ""
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Espressione regolare non valida: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr ""
 
 msgid "Invoice"
 msgstr "Fattura"
@@ -4875,11 +5136,32 @@ msgstr "Valutazione…"
 msgid "July"
 msgstr "luglio"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr ""
+
+msgid "Jump directly to comments on the active story"
+msgstr ""
+
 msgid "Jump immediately with no animations"
 msgstr "Vai subito, senza animazioni"
 
 msgid "Jump to Folder"
 msgstr "Vai alla cartella"
+
+msgid "Jump to first story"
+msgstr ""
+
+msgid "Jump to last story"
+msgstr ""
+
+msgid "Jump to section"
+msgstr ""
+
+msgid "Jump to the next unread story across feeds"
+msgstr ""
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr ""
 
 msgid "June"
 msgstr "giugno"
@@ -4944,6 +5226,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "Mantenuto"
 
+msgid "Keybinding preset"
+msgstr ""
+
+msgid "Keybinding presets"
+msgstr ""
+
+msgid "Keybinding presets (Premium)"
+msgstr ""
+
 msgid "Keyboard"
 msgstr "Tastiera"
 
@@ -4952,6 +5243,12 @@ msgstr "Scorciatoie da tastiera"
 
 msgid "Keyboard shortcuts"
 msgstr "Scorciatoie da tastiera"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr ""
+
+msgid "Keymap JSON"
+msgstr ""
 
 msgid "Keyword Section"
 msgstr "Sezione parole chiave"
@@ -5018,6 +5315,21 @@ msgstr "Ultimo accesso:"
 msgid "Layout"
 msgstr "Layout"
 
+msgid "Layout: Full"
+msgstr ""
+
+msgid "Layout: Grid"
+msgstr ""
+
+msgid "Layout: List"
+msgstr ""
+
+msgid "Layout: Magazine"
+msgstr ""
+
+msgid "Layout: Split"
+msgstr ""
+
 msgid "Lead + Stream"
 msgstr ""
 
@@ -5035,6 +5347,9 @@ msgstr "Registro"
 
 msgid "Left"
 msgstr "Sinistra"
+
+msgid "Left & right arrows"
+msgstr ""
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Esclusi. In questa cartella non cambia nulla."
@@ -5112,6 +5427,9 @@ msgstr "Elenco"
 msgid "List View"
 msgstr "Vista elenco"
 
+msgid "List layout"
+msgstr ""
+
 msgid "List view"
 msgstr "Vista elenco"
 
@@ -5137,6 +5455,9 @@ msgid "Listen to this story"
 msgstr "Ascolta questo articolo"
 
 msgid "Literary Review"
+msgstr ""
+
+msgid "Load file…"
 msgstr ""
 
 msgid "Loading PayPal..."
@@ -5308,9 +5629,6 @@ msgstr "Segna gli articoli come non letti"
 msgid "Mark a story as read"
 msgstr "Segna un articolo come letto"
 
-msgid "Mark above stories read"
-msgstr "Segna come letti gli articoli precedenti"
-
 msgid "Mark all as read"
 msgstr "Segna tutto come letto"
 
@@ -5332,11 +5650,17 @@ msgstr "Segna come letto senza chiedere conferma"
 msgid "Mark as unread"
 msgstr "Segna come non letto"
 
-msgid "Mark below stories read"
-msgstr "Segna come letti gli articoli successivi"
-
 msgid "Mark duplicates as read"
 msgstr "Segna i duplicati come letti"
+
+msgid "Mark every story above the current one as read"
+msgstr ""
+
+msgid "Mark every story below the current one as read"
+msgstr ""
+
+msgid "Mark every story in the current site or folder read"
+msgstr ""
 
 msgid "Mark everything read / unread"
 msgstr "Segna tutto come letto / non letto"
@@ -5359,17 +5683,29 @@ msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "Segnare come letti gli articoli più vecchi di %(count)s giorno?"
 msgstr[1] "Contrassegnare come letti gli articoli più vecchi di %(count)s giorni?"
 
+msgid "Mark read by date"
+msgstr ""
+
+msgid "Mark stories above read"
+msgstr ""
+
 msgid "Mark stories as read when scrolled past"
 msgstr "Segna gli articoli come letti quando li superi scorrendo"
 
 msgid "Mark stories as unread"
 msgstr "Segna gli articoli come non letti"
 
+msgid "Mark stories below read"
+msgstr ""
+
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
 msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "Segna come non letti gli articoli dell'ultimo <b>%(value_1)s giorno</b>"
 msgstr[1] "Segna come non letti gli articoli degli ultimi <b>%(value_1)s giorni</b>"
+
+msgid "Mark the active story read or unread"
+msgstr ""
 
 msgid "Mark the site as read"
 msgstr "Segna il sito come letto"
@@ -5425,6 +5761,9 @@ msgstr "Gli articoli corrispondenti vengono nascosti, a meno che non corrisponda
 msgid "Matching stories show in Focus"
 msgstr "Gli articoli corrispondenti vengono messi in evidenza"
 
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr ""
+
 msgid "May"
 msgstr "maggio"
 
@@ -5477,6 +5816,9 @@ msgstr "Minimale"
 
 msgid "Misc"
 msgstr "Varie"
+
+msgid "Modified"
+msgstr ""
 
 msgid "Mon"
 msgstr "Lun"
@@ -5541,6 +5883,12 @@ msgstr[1] "Sposta %(count)s siti"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "Sposta %(site)s in %(folder)s"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr ""
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr ""
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5679,6 +6027,9 @@ msgstr ""
 "Naviga ovunque senza toccare il mouse. Apri i feed, scorri gli articoli, segnali come letti, salvali, "
 "condividili e addestra il sistema, tutto dalla tastiera."
 
+msgid "Navigating subscriptions"
+msgstr ""
+
 msgid "Need at least 2 categories to merge"
 msgstr "Servono almeno 2 categorie da unire"
 
@@ -5765,6 +6116,9 @@ msgstr "Più recenti"
 msgid "Newest first"
 msgstr "Prima i più recenti"
 
+msgid "NewsBlur"
+msgstr ""
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur verifica la presenza di aggiornamenti e invia i nuovi articoli al tuo feed."
 
@@ -5812,11 +6166,11 @@ msgstr "Newsletter e Substack"
 msgid "Newsletters appearing as feeds"
 msgstr "Newsletter visualizzate come feed"
 
-msgid "Next Unread Story"
-msgstr "Prossimo articolo non letto"
-
 msgid "Next Update"
 msgstr "Prossimo aggiornamento"
+
+msgid "Next folder"
+msgstr ""
 
 msgid "Next site"
 msgstr "Sito successivo"
@@ -5836,6 +6190,12 @@ msgstr "Passa al prossimo articolo non letto alla fine"
 msgid "Next unread halfway"
 msgstr "A metà del successivo non letto"
 
+msgid "Next unread story"
+msgstr ""
+
+msgid "Next view"
+msgstr ""
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr ""
 "Poi crea un filtro con tutte le tue newsletter, in modo che vengano inoltrate all'indirizzo personalizzato "
@@ -5852,6 +6212,10 @@ msgstr "Nessuna modifica"
 
 msgid "No Trained Classifiers Yet"
 msgstr "Nessun classificatore addestrato"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr ""
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "Nessun dominio archiviato trovato. Inizia a navigare per creare il tuo archivio!"
@@ -5940,6 +6304,9 @@ msgstr "Nessuna corrispondenza per “%(value_1)s”"
 msgid "No matching folders or sites"
 msgstr "Nessuna cartella o sito corrispondente"
 
+msgid "No matching shortcuts"
+msgstr ""
+
 msgid "No merge suggestions"
 msgstr "Nessun suggerimento di unione"
 
@@ -5999,6 +6366,9 @@ msgstr "Nessun risultato. Puoi comunque iscriverti direttamente se conosci il no
 msgid "No saved stories"
 msgstr "Nessun articolo salvato"
 
+msgid "No shortcuts in this view yet."
+msgstr ""
+
 msgid "No similar stories found"
 msgstr "Nessun articolo simile trovato"
 
@@ -6048,6 +6418,9 @@ msgstr "Ancora nessun articolo"
 
 msgid "No story patterns found on this page."
 msgstr "Nessuno schema di articoli trovato in questa pagina."
+
+msgid "No thanks"
+msgstr ""
 
 msgid "No trending sites available"
 msgstr "Nessun sito di tendenza disponibile"
@@ -6167,6 +6540,9 @@ msgstr "novembre"
 
 msgid "Now"
 msgstr "Adesso"
+
+msgid "Now press 2nd key…"
+msgstr ""
 
 msgid "Number"
 msgstr "Numero"
@@ -6354,6 +6730,9 @@ msgstr "Apri"
 msgid "Open All Site Stories"
 msgstr "Apri gli articoli di tutti i siti"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr ""
+
 msgid "Open Everything"
 msgstr "Apri tutto"
 
@@ -6362,6 +6741,12 @@ msgstr "Apri sito"
 
 msgid "Open Usage credits"
 msgstr "Apri Crediti a consumo"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr ""
+
+msgid "Open a clean printable version of the story"
+msgstr ""
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
@@ -6389,6 +6774,9 @@ msgstr "Apri nel programma di posta"
 msgid "Open in new window"
 msgstr "Apri in una nuova finestra"
 
+msgid "Open keyboard shortcuts"
+msgstr ""
+
 msgid "Open lead image"
 msgstr "Apri immagine principale"
 
@@ -6404,17 +6792,47 @@ msgstr "Apri l'articolo successivo non letto quando l'articolo corrente è visib
 msgid "Open next unread story when story is half-way up"
 msgstr "Apri il prossimo articolo non letto quando quello attuale è a metà schermo"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr ""
+
 msgid "Open preferences"
 msgstr "Apri le preferenze"
 
-msgid "Open site/feed trainer"
-msgstr "Apri l'addestramento del sito/feed"
+msgid "Open site / feed trainer"
+msgstr ""
+
+msgid "Open site settings for the active feed"
+msgstr ""
+
+msgid "Open stories from low-volume sites"
+msgstr ""
+
+msgid "Open stories shared across NewsBlur"
+msgstr ""
+
+msgid "Open stories shared by people you follow"
+msgstr ""
 
 msgid "Open story trainer"
 msgstr "Apri l'addestramento dell'articolo"
 
+msgid "Open the Add Site dialog"
+msgstr ""
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr ""
+
 msgid "Open the Intelligence Trainer"
 msgstr "Apri l'addestramento dell'intelligenza"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr ""
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr ""
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr ""
 
 msgid "Open the feed and story title menu"
 msgstr "Apri il menu del feed e del titolo dell'articolo"
@@ -6425,11 +6843,38 @@ msgstr "Apri il primo articolo"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "All'avvio di NewsBlur, apri la cartella selezionata qui sotto"
 
+msgid "Open the next folder river in the sidebar"
+msgstr ""
+
 msgid "Open the next one"
 msgstr "Apri il successivo"
 
+msgid "Open the next site in the sidebar"
+msgstr ""
+
 msgid "Open the next site/folder"
 msgstr "Apri il sito/la cartella successiva"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr ""
+
+msgid "Open the original article link in a new tab"
+msgstr ""
+
+msgid "Open the previous folder river in the sidebar"
+msgstr ""
+
+msgid "Open the previous site in the sidebar"
+msgstr ""
+
+msgid "Open the quick site and folder switcher"
+msgstr ""
+
+msgid "Open the searchable Story Archive"
+msgstr ""
+
+msgid "Open the share box for your blurblog"
+msgstr ""
 
 msgid "Open the site in a new window"
 msgstr "Apri il sito in una nuova finestra"
@@ -6443,8 +6888,17 @@ msgstr "Apri l'addestramento per qualsiasi feed"
 msgid "Open this story in NewsBlur"
 msgstr "Apri questo articolo in NewsBlur"
 
+msgid "Open your AI Daily Briefing"
+msgstr ""
+
 msgid "Open your Daily Briefing"
 msgstr "Apri il tuo briefing quotidiano"
+
+msgid "Open your Saved / Starred stories"
+msgstr ""
+
+msgid "Open your recently Read stories"
+msgstr ""
 
 msgid "Open your saved stories"
 msgstr "Apri gli articoli salvati"
@@ -6479,6 +6933,12 @@ msgstr "Opzioni"
 msgid "Order"
 msgstr "Ordine"
 
+msgid "Order: Newest first"
+msgstr ""
+
+msgid "Order: Oldest first"
+msgstr ""
+
 msgid "Organize Sites"
 msgstr "Organizza i siti"
 
@@ -6487,6 +6947,9 @@ msgstr "Organizza i siti"
 
 msgid "Original"
 msgstr "Originale"
+
+msgid "Original view"
+msgstr ""
 
 msgid "Outline Icons"
 msgstr "Icone contorno"
@@ -6518,9 +6981,8 @@ msgstr "Recupero pagina"
 msgid "Page down"
 msgstr "Pagina giù"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "Scorri la pagina verso il basso di %(slider)s %(percent)s dello schermo"
+msgid "Page down distance"
+msgstr ""
 
 msgid "Page up"
 msgstr "Pagina su"
@@ -6532,6 +6994,9 @@ msgstr ""
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "Insieme alla ricerca nel testo completo, l'archivio diventa una base di conoscenze personale."
+
+msgid "Panes, layouts & theme"
+msgstr ""
 
 msgid "Parse this RSS/XML Feed"
 msgstr "Analizza questo feed RSS/XML"
@@ -6547,6 +7012,9 @@ msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credi
 msgstr ""
 "Oltre i crediti inclusi nel tuo piano, i classificatori continuano a funzionare al costo di %(cents)s¢ per "
 "credito."
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr ""
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Incolla un URL qualsiasi e NewsBlur creerà un feed dalla pagina, anche senza RSS."
@@ -6822,14 +7290,27 @@ msgstr "Preparazione dell'audio..."
 msgid "Preset"
 msgstr "Preimpostazione"
 
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr ""
+
 msgid "Presets"
 msgstr "Preimpostazioni"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Premi / in qualsiasi punto per passare direttamente al campo di ricerca."
 
+msgid "Press 1st key of sequence…"
+msgstr ""
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "Premi ? in qualsiasi momento per visualizzare l'elenco completo delle scorciatoie."
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr ""
+
+msgid "Press any key or combo…"
+msgstr ""
 
 msgid "Press s to save the story you're reading."
 msgstr "Premi s per salvare l'articolo che stai leggendo."
@@ -6839,9 +7320,6 @@ msgstr "Fai clic sulla scheda Testo di un articolo per recuperarne il testo comp
 
 msgid "Press the search icon or hit the / key"
 msgstr "Premi l'icona di ricerca o il tasto /"
-
-msgid "Prev. site"
-msgstr "Sito precedente"
 
 msgid "Preview"
 msgstr "Anteprima"
@@ -6855,15 +7333,30 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Anteprima di %(seconds)s secondo. Premium Archive sblocca gli articoli completi"
 msgstr[1] "Anteprima di %(seconds)s secondi. Premium Archive sblocca gli articoli completi"
 
+msgid "Previous folder"
+msgstr ""
+
+msgid "Previous site"
+msgstr ""
+
 msgid "Previous story"
 msgstr "Articolo precedente"
+
+msgid "Previous view"
+msgstr ""
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "Consigliato in precedenza il: %(date)s"
 
+msgid "Previously viewed story"
+msgstr ""
+
 msgid "Print"
 msgstr "Stampa"
+
+msgid "Print story"
+msgstr ""
 
 msgid "Priority support"
 msgstr "Supporto prioritario"
@@ -7077,6 +7570,9 @@ msgstr "Articoli letti"
 msgid "Read stories by folder"
 msgstr "Leggi gli articoli per cartella"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr ""
+
 msgid "Read the whole story"
 msgstr "Leggi l'intero articolo"
 
@@ -7103,6 +7599,9 @@ msgid "Reading %(count)s site"
 msgid_plural "Reading %(count)s sites"
 msgstr[0] "Lettura di %(count)s sito"
 msgstr[1] "Lettura di %(count)s siti"
+
+msgid "Reading & moving"
+msgstr ""
 
 msgid "Reading article..."
 msgstr "Lettura dell’articolo..."
@@ -7132,6 +7631,19 @@ msgstr "Eliminare davvero?"
 
 msgid "Really unfollow?"
 msgstr "Vuoi davvero smettere di seguire?"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr ""
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr ""
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr ""
 
 msgid "Recency"
 msgstr "Più recenti"
@@ -7191,6 +7703,9 @@ msgstr "Affina con un suggerimento"
 msgid "Refresh"
 msgstr "Aggiorna"
 
+msgid "Refresh stories for the active site or folder"
+msgstr ""
+
 msgid "Refund $12"
 msgstr "Rimborso di 12 $"
 
@@ -7206,6 +7721,9 @@ msgstr "Rigenera il briefing"
 
 msgid "Regex"
 msgstr "Espressione regolare"
+
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "I pattern di espressioni regolari si applicano solo con Premium Pro"
 
 #, python-format
 msgid "Regex requires %(tier_link)s"
@@ -7242,14 +7760,18 @@ msgstr "Gli articoli correlati sono disponibili solo per gli abbonati Premium."
 msgid "Reload NewsBlur"
 msgstr "Ricarica NewsBlur"
 
-msgid "Reload feed/folder"
-msgstr "Ricarica feed/cartella"
+msgid "Reload feed / folder"
+msgstr ""
 
 msgid "Remember playback position for each episode"
 msgstr "Ricorda la posizione di riproduzione per ogni episodio"
 
 msgid "Remove"
 msgstr "Rimuovi"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr ""
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -7260,6 +7782,14 @@ msgstr "Rimuovi da In coda"
 
 msgid "Remove from history"
 msgstr "Rimuovi dalla cronologia"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Rimuovi il testo ripetuto dal corpo degli articoli senza nascondere l'articolo. Usa * per trovare qualsiasi"
+" testo all'interno di un paragrafo."
+
+msgid "Remove shortcut"
+msgstr ""
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7273,6 +7803,10 @@ msgstr "Rimuovi questo gruppo unito"
 
 msgid "Removed"
 msgstr "Rimosso"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr ""
 
 msgid "Removed from Up Next"
 msgstr "Rimosso da In coda"
@@ -7346,11 +7880,30 @@ msgstr "Richiede Premium Archive"
 msgid "Reset"
 msgstr "Reimposta"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr ""
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr ""
+
 msgid "Reset Listen usage"
 msgstr "Reimposta l'utilizzo di Listen"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr ""
+
 msgid "Reset to original favicon"
 msgstr "Ripristina la favicon originale"
+
+msgid "Reset to preset"
+msgstr ""
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr ""
 
 #, python-format
 msgid "Resets %(date)s"
@@ -7387,6 +7940,9 @@ msgstr "Riprova"
 
 msgid "Retry fetching and parsing"
 msgstr "Riprova a recuperare e analizzare"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr ""
 
 #, python-format
 msgid "Revert to default (%(layout)s)"
@@ -7492,6 +8048,9 @@ msgstr "Salva e chiudi"
 msgid "Save & Next %(value_1)s"
 msgstr "Salva e vai al successivo %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr ""
+
 msgid "Save Changes"
 msgstr "Salva le modifiche"
 
@@ -7513,8 +8072,8 @@ msgstr "Salva una ricerca come feed e continuerà a raccogliere i risultati nell
 msgid "Save any story with one click or the s key"
 msgstr "Salva qualsiasi articolo con un clic o premendo il tasto s"
 
-msgid "Save comments"
-msgstr "Salva i commenti"
+msgid "Save comments / send email"
+msgstr ""
 
 msgid "Save limit"
 msgstr "Salva il limite"
@@ -7540,9 +8099,6 @@ msgstr "Salva gli articoli con tag ricercabili"
 
 msgid "Save this story"
 msgstr "Salva questo articolo"
-
-msgid "Save/Unsave story"
-msgstr "Salva/Rimuovi dai salvati"
 
 msgid "Saved"
 msgstr "Salvato"
@@ -7595,6 +8151,9 @@ msgstr ""
 msgid "Saving..."
 msgstr "Salvataggio..."
 
+msgid "Saving…"
+msgstr ""
+
 msgid "Say what the AI should change, then try again."
 msgstr "Indica cosa dovrebbe modificare l'IA, poi riprova."
 
@@ -7622,8 +8181,30 @@ msgstr "I classificatori con ambito limitato sono disponibili solo per gli abbon
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "Punteggio: %(score)s su 10 per la tua descrizione"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr ""
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr ""
+
+msgid "Scroll distance"
+msgstr ""
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr ""
+
+msgid "Scroll down in story"
+msgstr ""
+
 msgid "Scroll only"
 msgstr "Solo scorrimento"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr ""
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr ""
 
 msgid "Scroll the story"
 msgstr "Scorri l'articolo"
@@ -7634,12 +8215,20 @@ msgstr "Scorri l'articolo della distanza impostata qui sotto"
 msgid "Scroll to comments"
 msgstr "Scorri fino ai commenti"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "Scorri l'articolo verso l'alto/il basso di %(slider)s %(pixels)spx."
+msgid "Scroll up a page inside the current story"
+msgstr ""
+
+msgid "Scroll up in story"
+msgstr ""
+
+msgid "Scrolling"
+msgstr ""
 
 msgid "Search"
 msgstr "Cerca"
+
+msgid "Search & dialogs"
+msgstr ""
 
 msgid "Search All Site Stories"
 msgstr "Cerca negli articoli di tutti i siti"
@@ -7817,6 +8406,18 @@ msgstr "Seleziona cartelle"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "Seleziona una parte dell'URL per trovare corrispondenze con schemi come sezioni o categorie."
 
+msgid "Select the first visible story in the list"
+msgstr ""
+
+msgid "Select the last loaded story in the list"
+msgstr ""
+
+msgid "Select the next story in the list"
+msgstr ""
+
+msgid "Select the previous story in the list"
+msgstr ""
+
 msgid "Select title phrase"
 msgstr "Seleziona una frase del titolo"
 
@@ -7846,6 +8447,9 @@ msgstr "Invia l'articolo via email"
 
 msgid "Send me a copy of this email"
 msgstr "Inviami una copia di questa email"
+
+msgid "Send the active story by email"
+msgstr ""
 
 msgid "Send this story"
 msgstr "Invia questo articolo"
@@ -7926,6 +8530,9 @@ msgstr ""
 "Condividi articoli con i tuoi commenti sul tuo blurblog pubblico. Segui gli amici per vedere cosa leggono e"
 " condividono."
 
+msgid "Share story"
+msgstr ""
+
 msgid "Share the link."
 msgstr "Condividi il link."
 
@@ -7948,6 +8555,9 @@ msgstr "Condividi con commenti"
 
 msgid "Shared"
 msgstr "Condiviso"
+
+msgid "Shared Stories"
+msgstr ""
 
 msgid "Shared Stories & Blurblog"
 msgstr "Articoli condivisi e Blurblog"
@@ -8030,6 +8640,9 @@ msgstr "Mostra ogni articolo singolarmente, senza raggrupparli"
 msgid "Show from both friends and the public"
 msgstr "Mostra contenuti di amici e del pubblico"
 
+msgid "Show hidden text"
+msgstr "Mostra il testo nascosto"
+
 msgid "Show highlighter when selecting text"
 msgstr "Mostra l'evidenziatore quando selezioni il testo"
 
@@ -8098,6 +8711,9 @@ msgstr "Barra laterale"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Accedi e i tuoi feed, l'addestramento e gli articoli salvati si sincronizzeranno all'istante"
 
+msgid "Sign in to customize"
+msgstr ""
+
 msgid "Sign up"
 msgstr "Registrati"
 
@@ -8109,6 +8725,9 @@ msgstr "Registrati"
 
 msgid "Similarity"
 msgstr "Somiglianza"
+
+msgid "Single key"
+msgstr ""
 
 msgid "Single line"
 msgstr "Riga singola"
@@ -8143,11 +8762,17 @@ msgstr "Sito in grassetto"
 msgid "Site names"
 msgstr "Nomi dei siti"
 
+msgid "Site notifications"
+msgstr ""
+
 msgid "Site order"
 msgstr "Ordine dei siti"
 
 msgid "Site settings"
 msgstr "Impostazioni del sito"
+
+msgid "Site statistics"
+msgstr ""
 
 msgid "Site stats"
 msgstr "Statistiche del sito"
@@ -8304,6 +8929,12 @@ msgstr "Feed di origine"
 msgid "Space bar"
 msgstr "Barra spaziatrice"
 
+msgid "Space bar action"
+msgstr ""
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr ""
+
 msgid "Spacing"
 msgstr "Spaziatura"
 
@@ -8399,6 +9030,9 @@ msgstr "Inattivo — ultimo articolo %(date)s"
 msgid "Standard"
 msgstr "Standard"
 
+msgid "Star or unstar the current story"
+msgstr ""
+
 msgid "Stars"
 msgstr "Stelle"
 
@@ -8472,6 +9106,15 @@ msgstr "Costante"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "Passaggio %(step)s di %(count)s"
+
+msgid "Step back to the last story you read"
+msgstr ""
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr ""
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr ""
 
 msgid "Stop any time you like."
 msgstr "Puoi fermarti quando vuoi."
@@ -8596,6 +9239,9 @@ msgstr "Titolo dell'articolo"
 msgid "Story URL"
 msgstr "URL dell'articolo"
 
+msgid "Story actions"
+msgstr ""
+
 msgid "Story buttons"
 msgstr "Pulsanti degli articoli"
 
@@ -8641,6 +9287,12 @@ msgstr "Titoli degli articoli"
 msgid "Story titles beside the open story"
 msgstr "Titoli degli articoli accanto all'articolo aperto"
 
+msgid "Story view"
+msgstr ""
+
+msgid "Story views"
+msgstr ""
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "Flusso interrotto. Nessuna risposta ricevuta per 10 secondi."
 
@@ -8665,6 +9317,9 @@ msgstr "Stile"
 
 msgid "Submit Payment"
 msgstr "Invia pagamento"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr ""
 
 msgid "Submitting..."
 msgstr "Invio in corso..."
@@ -8798,17 +9453,45 @@ msgstr ""
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "Integrato da controlli ogni %(value_1)s"
 
+msgid "Switch & keep my overrides"
+msgstr ""
+
+msgid "Switch & reset overrides"
+msgstr ""
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr ""
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "Passa da una visualizzazione all'altra (originale, feed, testo, articolo)"
 
-msgid "Switch focus/unread"
-msgstr "Passa tra In evidenza e Non letti"
+msgid "Switch directly to Feed view"
+msgstr ""
+
+msgid "Switch directly to Original site view"
+msgstr ""
+
+msgid "Switch directly to Story view"
+msgstr ""
+
+msgid "Switch directly to extracted Text view"
+msgstr ""
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr ""
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "Scegli modelli diversi per ogni domanda. Ogni risposta indica il modello che l'ha generata."
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "Cambia tema all'istante dal fondo del menu Gestisci."
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr ""
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr ""
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8820,8 +9503,31 @@ msgstr "Passa a Tutti o Non letti."
 msgid "Switch to Credit Card"
 msgstr "Passa alla carta di credito"
 
+msgid "Switch to Full story layout"
+msgstr ""
+
+msgid "Switch to Magazine layout"
+msgstr ""
+
+msgid "Switch to Split pane layout"
+msgstr ""
+
+msgid "Switch to card Grid layout"
+msgstr ""
+
+msgid "Switch to compact List layout"
+msgstr ""
+
 msgid "Switch views"
 msgstr "Cambia visualizzazione"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr ""
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr ""
 
 msgid "Tag"
 msgstr "Tag"
@@ -8918,6 +9624,9 @@ msgstr "I filtri di testo non hanno trovato articoli in %(context)s."
 
 msgid "Text filters found no stories in this view."
 msgstr "I filtri di testo non hanno trovato articoli in questa vista."
+
+msgid "Text view"
+msgstr ""
 
 msgid "Text view extracts the story"
 msgstr "La vista testuale estrae l'articolo"
@@ -9093,6 +9802,18 @@ msgstr ""
 
 msgid "Theme"
 msgstr "Tema"
+
+msgid "Theme: Dark"
+msgstr ""
+
+msgid "Theme: Gray"
+msgstr ""
+
+msgid "Theme: Light"
+msgstr ""
+
+msgid "Theme: Sepia"
+msgstr ""
 
 msgid "Themes & Customization"
 msgstr "Temi e personalizzazione"
@@ -9435,11 +10156,23 @@ msgstr "Oggi, %(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "Oggi, %(date)s %(time)s"
 
-msgid "Toggle read/unread"
-msgstr "Segna come letto/non letto"
+msgid "Toggle newest / oldest"
+msgstr ""
 
-msgid "Toggle unread/all"
-msgstr "Alterna tra non letti e tutti"
+msgid "Toggle read / unread"
+msgstr ""
+
+msgid "Toggle selection or collapse the current story"
+msgstr ""
+
+msgid "Toggle the left sites and folders pane"
+msgstr ""
+
+msgid "Toggle the live Story web view for the active story"
+msgstr ""
+
+msgid "Toggle unread / all"
+msgstr ""
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -9496,6 +10229,12 @@ msgstr "Addestra il sistema su più cartelle o globalmente con Premium Archive"
 
 msgid "Train and notification settings"
 msgstr "Impostazioni di addestramento e notifiche"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr ""
+
+msgid "Train intelligence classifiers for this story"
+msgstr ""
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "Addestra l'intelligenza: indica se apprezzi o meno autori, tag, titoli e feed"
@@ -9565,6 +10304,9 @@ msgstr "Prova un altro termine di ricerca o incolla direttamente un URL."
 
 msgid "Try again"
 msgstr "Riprova"
+
+msgid "Try another key"
+msgstr ""
 
 msgid "Try describing something like"
 msgstr "Prova a descrivere qualcosa come"
@@ -9660,6 +10402,9 @@ msgstr "URL:"
 msgid "Un-mute this site"
 msgstr "Riattiva questo sito"
 
+msgid "Unassigned"
+msgstr ""
+
 msgid "Unavailable"
 msgstr "Non disponibile"
 
@@ -9711,6 +10456,10 @@ msgstr "Feed sconosciuto"
 
 msgid "Unknown error"
 msgstr "Errore sconosciuto"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr ""
 
 msgid "Unknown question"
 msgstr "Domanda sconosciuta"
@@ -9798,6 +10547,9 @@ msgstr[1] ""
 
 msgid "Untitled"
 msgstr "Senza titolo"
+
+msgid "Up & down arrows"
+msgstr ""
 
 msgid "Up Next"
 msgstr "A seguire"
@@ -9895,6 +10647,9 @@ msgstr ""
 
 msgid "Upgrade to Premium Pro"
 msgstr "Passa a Premium Pro"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr ""
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "Passa a un account Premium Archive"
@@ -10028,14 +10783,20 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "Impostazione predefinita: gli articoli non verranno <b>mai</b> segnati automaticamente come letti"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr ""
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "Variante %(number)s"
 
 msgid "View"
 msgstr ""
 
-msgid "View keyboard shortcuts"
-msgstr "Visualizza le scorciatoie da tastiera"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr ""
 
 msgid "View matching stories"
 msgstr "Visualizza gli articoli corrispondenti"
@@ -10046,8 +10807,23 @@ msgstr "Visualizza su GitHub"
 msgid "View profile"
 msgstr "Visualizza profilo"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr ""
+
 msgid "View settings"
 msgstr "Visualizza impostazioni"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr ""
+
+msgid "Views & Layout"
+msgstr ""
+
+msgid "Vim"
+msgstr ""
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr ""
 
 msgid "Visual"
 msgstr "Visivo"
@@ -10236,6 +11012,9 @@ msgid "Why so infrequently?"
 msgstr "Perché così raramente?"
 
 msgid "Wide"
+msgstr ""
+
+msgid "Widely Read / Trending"
 msgstr ""
 
 msgid "Widely Read Stories"
@@ -10499,10 +11278,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "Devi aver effettuato l’accesso per inviare un articolo via email."
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "Devi avere un account %(link_start)sPremium%(link_end)s per modificare le scorciatoie da tastiera."
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "Per modificare la privacy devi avere un %(link_start)saccount Premium%(link_end)s."
 
@@ -10748,6 +11523,10 @@ msgstr "una cartella"
 msgid "a site you no longer follow"
 msgstr "un sito che non segui più"
 
+#, python-format
+msgid "and %(more)s more"
+msgstr ""
+
 msgid "and auto-follow them"
 msgstr "e seguirli automaticamente"
 
@@ -10825,6 +11604,9 @@ msgstr "ad es., %(example)s"
 #, python-format
 msgid "e.g., %(first)s or %(second)s"
 msgstr "ad es. %(first)s o %(second)s"
+
+msgid "e.g., The post * appeared first on *"
+msgstr "ad es., Il post * è apparso per la prima volta su *"
 
 msgid "edit"
 msgstr "modifica"
@@ -10987,6 +11769,9 @@ msgstr "abbonato"
 msgid "supply chain"
 msgstr "catena di approvvigionamento"
 
+msgid "then"
+msgstr ""
+
 msgid "this list"
 msgstr "questo elenco"
 
@@ -11033,6 +11818,12 @@ msgstr[1] "✓ %(count)s di %(total)s immagini corrispondono a questo classifica
 
 msgid "✓ Found in story"
 msgstr "✓ Trovato nell'articolo"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Nasconde %(count)s passaggio in questo articolo"
+msgstr[1] "✓ Nasconde %(count)s passaggi in questo articolo"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ L'immagine corrisponde a questo classificatore"

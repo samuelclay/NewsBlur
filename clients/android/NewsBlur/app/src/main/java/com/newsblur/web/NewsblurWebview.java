@@ -120,13 +120,15 @@ public class NewsblurWebview extends WebView {
     }
 
     private ActionMode.Callback wrap(@Nullable ActionMode.Callback original) {
+        long generation = getDocumentGeneration();
         return new WebviewActionModeWrapper(
                 original,
                 webviewActionDelegate,
+                fragment != null && fragment.canHideSelectedText(),
                 callback ->
                         evaluateJavascript(getContext().getString(R.string.js_get_selection), value -> {
-                            String selection = value.replaceAll("^\"|\"$", "");
-                            callback.accept(selection);
+                            callback.accept(generation == getDocumentGeneration()
+                                    ? WebviewActionKt.decodeWebviewSelection(value) : "");
                         })
         );
     }

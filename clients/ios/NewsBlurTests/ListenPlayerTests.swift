@@ -67,6 +67,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
     // ListenPlayerTests.swift: resolve the narrator from the actual manifest request, without downloading speech.
     private final class Server: AFHTTPSessionManager {
         var segmentFile: URL?
+        var cappedTier: String?
         var deliverLastSegment: (() -> Void)?
 
         override func post(_ url: String, parameters: Any?, progress: ((Progress) -> Void)?,
@@ -85,7 +86,11 @@ final class Test_ListenNarratorHandoff: XCTestCase {
             }
             if url.hasSuffix("/listen/segment"), let segmentFile {
                 reply["url"] = segmentFile.absoluteString
-                if (parameters as? [String: String])?["index"] == "2" {
+                if let cappedTier, (parameters as? [String: String])?["index"] == "1" {
+                    reply = ["code": -1, "reason": "cap_reached",
+                             "message": "Listening resets on January 1.",
+                             "usage": ["tier": cappedTier, "is_archive_tier": true, "seconds_remaining": 0]]
+                } else if (parameters as? [String: String])?["index"] == "2" {
                     deliverLastSegment = { success?(task, reply) }
                     return task
                 }
@@ -118,13 +123,22 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         }
     }
 
+    private func waitUntil(_ player: ListenPlayer, _ description: String, _ condition: @escaping () -> Bool) throws {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        let result = XCTWaiter.wait(for: [ready], timeout: SimulatorTestTiming.realWorkTimeout)
+        guard result == .completed else {
+            let message = "\(description). Segment \(player.segmentIndex), status \(player.status)"
+            throw NSError(domain: "ListenPlayerTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+        }
+    }
+
     func test_continuous_narration_activates_the_audio_session_once_across_segments() throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
         var activations = 0
         let queue = NarrationQueue()
-        let player = ListenPlayer(player: queue) { _ in
+        let player = ListenPlayer(player: queue, activateSession: { _ in
             activations += 1
-        }
+        })
         let server = Server()
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1))
@@ -145,23 +159,18 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         }
 
         player.start(story: ["story_hash": "1:listen-session", "story_feed_id": 1])
-        func waitUntil(_ description: String, _ condition: @escaping () -> Bool) throws {
-            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-            let result = XCTWaiter.wait(for: [ready], timeout: SimulatorTestTiming.realWorkTimeout)
-            guard result == .completed else {
-                let message = "\(description). Segment \(player.segmentIndex), status \(player.status)"
-                throw NSError(domain: "ListenPlayerTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
-            }
-        }
-        try waitUntil("The first segment should start with the second queued behind it") {
+        try waitUntil(player, "The first segment should start with the second queued behind it") {
             queue.playbackRequests > 0 && queue.items().count == 2
         }
+        let requestsBeforeAdvance = queue.playbackRequests
         try queue.finishCurrentItem()
-        try waitUntil("The queued segment should play and request the third segment") {
+        try waitUntil(player, "The queued segment should play and request the third segment") {
             player.segmentIndex == 1 && server.deliverLastSegment != nil
         }
+        XCTAssertGreaterThan(queue.playbackRequests, requestsBeforeAdvance,
+                             "A queue that advances paused must resume the next paragraph")
         try queue.finishCurrentItem()
-        try waitUntil("Listen should buffer while the third segment downloads") {
+        try waitUntil(player, "Listen should buffer while the third segment downloads") {
             player.segmentIndex == 2 && player.status == .buffering
         }
 
@@ -169,7 +178,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         let requestsBeforeLastClip = queue.playbackRequests
         deliverLastSegment()
         server.deliverLastSegment = nil
-        try waitUntil("Listen should start the late-arriving clip") { queue.playbackRequests > requestsBeforeLastClip }
+        try waitUntil(player, "Listen should start the late-arriving clip") { queue.playbackRequests > requestsBeforeLastClip }
         XCTAssertEqual(activations, 1, "Queued and late-arriving paragraphs must leave the active mixer alone")
 
         player.pause()
@@ -177,45 +186,22 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         XCTAssertEqual(activations, 2, "Resuming after a pause must reacquire the audio session")
     }
 
-    /// Half a second of a 220 Hz tone peaking near 0.05, as a 16 kbps mono MP3.
+    /// A quiet 220 Hz tone encoded as mono MP3, like the files delivered by Listen.
     private static let quietToneMP3 =
-        "//sQxAAARCgXOyhgwLiNhKek/aQNAABZgAAAFQA8sEOTg4DWHcjAQnYeHh6QAABGAeHj/8AAAAraoBdAHwVkgdAoKuKCIpFKIVCp" +
-        "EiRIkSIFBQUFBgpMFBUyAAAUlmGAAqM9QM9YqPD/+xLEBwJEZBchjHcgMJKDYIHP8AAAsB7YsIvd1IfldQHNqWoPTDnf/uUavUR1" +
-        "SrmM6nkppagPaevQhqYamUwcHE0OCaW6wTs2v+5vR/+iAAAFAoEgAABjZkZNWmHLF2ZXwhp1+GAiXmb/+xDEDQNErBsXrfsgIJcD" +
-        "YIHf7ABDHJyRWe3+n/328qYMlcY+ySYcM3RmVHhwZ7nwaa4mRHhiZCYYIAYEQrZpR/t/f67E1Q5uHP3SY0oZ0mmmgxp7QvGqRGZU" +
-        "CBi8FmFgUAAEie7B9v/7EsQQgkTQGQQOf4AAlwNg1c/wAP+n2f0esYjSyPOSzwxZQ4iNBNByjuB5NGi4yEDQ4dCwEWAZC/2P7Krt" +
-        "3/rVAAAEcBYAAZAfmV5Rh4UHGXCJwa6WYMsFgawUByOQzzkbqv0fWYHFSf/7EMQUA0SUGRWN+0AgngNggd/sAJFR8Yd+2fGWZBuh" +
-        "9vmak3GTnZihAYeIgYHQoZvOf2bKm/f19aoWBDjBdAO4x5c14NY0Bnj/ZjNjCQzOEzHAOPsTGcv44Zxi/2p0/mPbrSQ1irDp//sS" +
-        "xBcCRRgZAg/zAkCdA2CVz/AAl/MZHRCzSTAi09GljUQ9MnhQHEkWB6h60nZptnJ9l7/t6zMFMDNzPTDbZYkyeITXNv2AygpzDpYB" +
-        "ArEAKQgIgMs2T306WbXL8h2+mwP5A0BkMBdB//sQxBkCRUgbAA7/gACYA2Fh/eBAdTCpkh8x/cJFOgmDM0E5eM7TAJFBa8CW/Id1" +
-        "m79yKgAAADiIfXagABEk5STSR4T4kIw3QaTUg27uSiuEdrRdOlzun6ujixnceJtnCRkBS6Ya7CH/+xLEGgJE5Bcf7PcgIKuDYAHf" +
-        "9ACAHDxrma4vGNgTmGoBCQOIMI2s6lqduQtvuHd9vUoy6TEzN0AwxKXSMjbE4DY1jMjqYwsWQuLAqDUDyICrekN1GjudP+qGU/ng" +
-        "i2IDmZ40hhmKiYb/+xDEGwJFUBsADv+AAJ8DYSHP7ABMYFGHj15oSUY6SmGCBgoOXjUseexpv7r6/9X76jPoOOmJQxsMl4NPKBGD" +
-        "4I7NXBAyyBzFwEMKgkCgNHh98Ff1Tm4WNntQ7p5TG7VW01CQLBPosP/7EsQbA8TAGwQOf4AAogNgQc/wAI1sVTLIiMVAEeB6i6cz" +
-        "ObSH2ZO23d/1+ZoybQYygt0wluFrMbQESzSs2MYJEwWTBQShQEIiItMVkXTpb9v5xFXsNlnfIFGDqZDcqbgi+bjJjs4f+P/7EMQd" +
-        "gkUAGwIO/4AAf4LkcZ7gBsUlszYy1Lrrd/1d+lU0EGzqJ3MbMINTT6QO0+ILDWILMsAIxeAzCgIAgCSrfQ//uTtu//WQ1gvTn+2M" +
-        "XyToDRVQoI8YsTTJKMkB0BEIiAC2FbXK//sSxCMDROQZBA5/gACaA2CFz/ACs9uju/wEU0oAAAQcQYABkSWZD4GFFecY/YuhmLYJ" +
-        "QCglP5pcDwdR8u7/fu/6wAQFbqJJGxhaRiTBRoUFRa9nAExIXg4a2ITbd8U+9H2XVQAAABgx//sQxCYARKgbE437QCCDgmV1jrAO" +
-        "AgAADlR1AxkFkGGxABMG8xqIPD0uF1u3KK/43r/1/6xRRXhm54bZTmSPBObYQfZxZwZUHgoWSRfOSxql7f7uzf3fQjGkwjFyMTBP" +
-        "2f8w6ANRNH7/+xLELAJEmBkXrXtAIIuDYnG/bASjDmkKmhVFwsBJqKMubR/p7dn7f7DJRG2E7DDxMlNvN5xZORki2cP/GKS2Z2Je" +
-        "hnPUO/fuTTRQxOrjExtwVtNQTAjT5AOBVnBSwARfMKAYEABNOAH/+xDEMgJEmBsGDv9gAH+C5HWe4Aa/9Gi//Z1mmFWcLzRifiUs" +
-        "Z0aEuHSFKZ9IhjgNgIVKEtGYa71n9HeqMZDBMT4yMDwaEjCuw1IzLrMHahAakAsFQNNdWhzqL/+/96P2KixiAMLAnP/7EsQ5A8Ss" +
-        "GQQOf4AAgwNgwc/wADHGjjX4PANNYjvxiN0+Bq5mhtd/2ZNFNHjw6wAjG4w9Q1CABWA+XDrIELcDFwwqBQSAU0IDOP/ymj/28eaX" +
-        "VxwTUmJupnZnGATmdBVRngkmNw4YSP/7EMQ/gkSEGwYO/2AAdgLk9Y7gBgKom6rud21+n9wxfL4xAjMwJtofMG4DVTG+oCNYybDI" +
-        "yDARKxPNs1H/7P//sVoocAboCamMUVmrIXg5DE38jdJYzM30+n3/pmANwcX7BzenOIRm//sSxEgDxKwZBA5/gACGA2DBz/AAAgAF" +
-        "vEQ2TAMLxoV1Zg6ZtOMRN+wDyCDyLSAHknEGPZ5rxkhJmRkcdBxR2N0Dbszx8WIGLEITy3ywKvVbnvYaSAPCeTiqgEpeYwHyV5a4" +
-        "ubPWnlvr//sQxE6CRFgbBg7/YABsAuU1juAGaPQutezckEoksWUUVJsJdzbYGZHKAVIKILHCwIpAMk71iUqKTKIU4OYWxZRZh927" +
-        "TDVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xLEWQNFeC8kLPWAiQyLpIXNMGFVVVVVVVVVVVVVVVVVVVVVVVVV" +
-        "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xDES4PEMDja" +
-        "DDzFCAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" +
-        "VVVVVVVVVVVVVVVVVVVVVVVVVQ=="
+        "//MgxAAIaE5kAM5eISzZactuBRwM2Ylh8UAphMAcZxsZ1qNXs79+8AAAAAA8PHoBtyW0AP/zIsQFCLgesbgL3gMiFZuDOKUFCgoK" +
+        "CgkFBQUFCgoKCgkFBQUFCgoKCisAYDgCUxp2VbgI//MgxAoIQDpcZubYIhs0TjzghlDaWtGITH3f+n////////4dAAEwHHw4kA38" +
+        "QFmjUYGi2P/zIMQQCBg2clgW0gYkPo0AjnOFP/f693r/y70dagABPwBxuGCgUMohGWVgGVndylIFm9f/8yDEFgdwNnZYHswGR/+i" +
+        "T//R3lIcAfUjDxpHmwyBqA0DgBkj6P4/lT66AIIQRAjIFO31//MixB8FYDZwYVsAAgu6tFHYsmubok47L8s05975nD8QKL/gcYKf" +
+        "4od3/8hzmJ//gQaLi5H/8yDEMRAJwnyzmygAm///chFOLow7/+XpCwAJ1RGIGm+FJCwkySxeC53RwdANEC/HAmGv//MgxBcOWXqI" +
+        "AZI4AOIo0F4jf5UaERsV/9SxIePIDX//Hh9zSiOaO/8oDwSAQTMqTEFNRf/zIMQEAAADSAHAAAAzLjEwMKqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqo="
 
     /// ListenPlayerTests.swift: on a device, audio taps on queued segments silenced every other paragraph while the
     /// player kept advancing, so a boosted voice must reach the queue as plain files with the boost already in them.
     func test_a_boosted_voice_plays_rendered_files_with_no_audio_tap_in_the_queue() throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
         let queue = NarrationQueue()
-        let player = ListenPlayer(player: queue) { _ in }
+        let player = ListenPlayer(player: queue, activateSession: { _ in })
         let server = Server()
         // ListenPlayerTests.swift: segments arrive as MP3, so the boost is rendered from a real one.
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
@@ -236,14 +222,6 @@ final class Test_ListenNarratorHandoff: XCTestCase {
             try? FileManager.default.removeItem(at: url)
         }
 
-        func waitUntil(_ description: String, _ condition: @escaping () -> Bool) throws {
-            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-            let result = XCTWaiter.wait(for: [ready], timeout: SimulatorTestTiming.realWorkTimeout)
-            guard result == .completed else {
-                let message = "\(description). Segment \(player.segmentIndex), status \(player.status)"
-                throw NSError(domain: "ListenPlayerTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
-            }
-        }
         func queuedFiles() -> [URL] {
             queue.items().compactMap { ($0.asset as? AVURLAsset)?.url }
         }
@@ -257,7 +235,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         }
 
         player.start(story: ["story_hash": "1:listen-boost", "story_feed_id": 1])
-        try waitUntil("The first segment should start with the second queued behind it") {
+        try waitUntil(player, "The first segment should start with the second queued behind it") {
             queue.playbackRequests > 0 && queue.items().count == 2
         }
         if ListenAudioMix.isAvailable {
@@ -269,12 +247,61 @@ final class Test_ListenNarratorHandoff: XCTestCase {
 
         // ListenPlayerTests.swift: back at 100%, the segment playing is swapped for the download itself.
         ListenAudioMix.voiceVolume = 1
-        try waitUntil("The segments should play unboosted once the balance rests at 100%") {
+        try waitUntil(player, "The segments should play unboosted once the balance rests at 100%") {
             let files = queuedFiles()
             return files.count == 2 && files.allSatisfy { ((try? peak(of: $0)) ?? 1) < 0.07 }
         }
         XCTAssertEqual(player.segmentIndex, 0, "Changing the boost must not move the story")
         XCTAssertTrue(queue.items().allSatisfy { $0.audioMix == nil })
+
+        let requests = queue.playbackRequests
+        try queue.finishCurrentItem()
+        player.pause()
+        try waitUntil(player, "The queued paragraph should become current while paused") { player.segmentIndex == 1 }
+        XCTAssertEqual(queue.playbackRequests, requests, "A pause at the paragraph boundary must be respected")
+    }
+
+    func test_archive_cap_waits_for_the_playing_paragraph_then_offers_extra() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let queue = NarrationQueue()
+        var notices: [ListenPlaybackError] = []
+        let player = ListenPlayer(player: queue, limitNotice: { if let error = $0 { notices.append(error) } },
+                                  activateSession: { _ in })
+        let server = Server()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: url)
+        server.segmentFile = url
+        server.cappedTier = "archive"
+        let oldManager = app.networkManager
+        app.networkManager = server
+        defer {
+            player.stop(saving: false)
+            app.networkManager = oldManager
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        player.start(story: ["story_hash": "1:listen-cap", "story_feed_id": 1])
+        try waitUntil(player, "The next segment should hit the cap during playback") {
+            player.usage?.secondsRemaining == 0 && queue.playbackRequests > 0
+        }
+        XCTAssertTrue(player.wantsToPlay)
+        XCTAssertNil(player.playbackError)
+        XCTAssertTrue(notices.isEmpty)
+        try queue.finishCurrentItem()
+        try waitUntil(player, "Playback should stop at the denied paragraph") { player.status == .failed }
+        let error = try XCTUnwrap(player.playbackError)
+        XCTAssertEqual(error.upgrade, .archiveExtra)
+        XCTAssertEqual(notices, [error])
+        XCTAssertFalse(error.retryable)
+        XCTAssertEqual(player.segmentIndex, 1)
+
+        // The new denial takes precedence over the last known tier after an upgrade.
+        server.cappedTier = "archive_extra"
+        player.play()
+        XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro])
+        server.cappedTier = "pro"
+        player.play()
+        XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro, .none])
     }
 
     func test_podcast_handoff_continues_the_rotation_and_closing_either_player_restarts_it() throws {

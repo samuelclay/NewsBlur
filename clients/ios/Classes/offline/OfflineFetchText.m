@@ -83,9 +83,10 @@
         [manager POST:urlString parameters:params progress:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
             //            NSLog(@" ---> Fetched %@: %@", storyHash, urlString);
             NSString *text = [responseObject objectForKey:@"original_text"];
+            BOOL hasHiddenText = [[responseObject objectForKey:@"has_hidden_text"] boolValue];
             
             if ([text isKindOfClass:[NSString class]]) {
-                [self storeText:text forStoryHash:storyHash storyTimestamp:storyTimestamp];
+                [self storeText:text hasHiddenText:hasHiddenText forStoryHash:storyHash storyTimestamp:storyTimestamp];
             } else {
                 [self storeFailedTextForStoryHash:storyHash];
             }
@@ -165,13 +166,15 @@
     });
 }
 
-- (void)storeText:(NSString *)text forStoryHash:(NSString *)storyHash storyTimestamp:(NSInteger)storyTimestamp {
+- (void)storeText:(NSString *)text hasHiddenText:(BOOL)hasHiddenText forStoryHash:(NSString *)storyHash storyTimestamp:(NSInteger)storyTimestamp {
     if (self.isCancelled) {
         NSLog(@"Text cancelled.");
         return;
     }
     
-    NSDictionary *textDictionary = @{@"text" : text};
+    // OfflineFetchText.m keeps whether the reader's Hide Text patterns removed text, for the Text view's
+    // "Show hidden text" link in StoryDetailObjCViewController.m.
+    NSDictionary *textDictionary = @{@"text" : text, @"has_hidden_text" : @(hasHiddenText)};
     
     [self storeTextDictionary:textDictionary forStoryHash:storyHash];
     if (self.isCancelled || self.appDelegate.clearingOfflineCache) return;

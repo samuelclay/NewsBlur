@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Verwijder terugkerende tekst uit je feeds zonder de artikelen te verbergen. Selecteer een regel als ‘Bekijk deze e-mail in je browser’ en kies ‘Deze tekst verbergen’. Pas het patroon aan en bekijk in het voorbeeld wat er verdwijnt voordat je het patroon opslaat. Vervang het deel dat telkens anders is door een sterretje (*). Kies ‘Verborgen tekst weergeven’ om het origineel weer te zien. Beschikbaar met Premium Archive en Premium Pro.\n\n‘Opnieuw indelen met AI’ stelt voor in welke mappen je je sites kunt zetten. Iedereen kan één voorstel per maand bekijken. Met Premium Archive of Premium Pro kun je elke verplaatsing afzonderlijk accepteren of afwijzen en alleen de gewenste wijzigingen doorvoeren.\n\nOnder ‘Verbruikscredits’ zie je nu hoeveel van je maandbudget je al hebt besteed. Ook de credits die X-feeds en classifiers voor natuurlijke taal gebruiken, tellen mee."
+  },
+  "macos": {
+    "whats_new": "Verwijder terugkerende tekst uit je feeds zonder de artikelen te verbergen. Selecteer een regel als ‘Bekijk deze e-mail in je browser’ en kies ‘Deze tekst verbergen’. Pas het patroon aan en bekijk in het voorbeeld wat er verdwijnt voordat je het patroon opslaat. Vervang het deel dat telkens anders is door een sterretje (*). Kies ‘Verborgen tekst weergeven’ om het origineel weer te zien. Beschikbaar met Premium Archive en Premium Pro.\n\n‘Opnieuw indelen met AI’ stelt voor in welke mappen je je sites kunt zetten. Iedereen kan één voorstel per maand bekijken. Met Premium Archive of Premium Pro kun je elke verplaatsing afzonderlijk accepteren of afwijzen en alleen de gewenste wijzigingen doorvoeren.\n\nOnder ‘Verbruikscredits’ zie je nu hoeveel van je maandbudget je al hebt besteed. Ook de credits die X-feeds en classifiers voor natuurlijke taal gebruiken, tellen mee."
+  },
+  "android": {
+    "release_notes": "Selecteer een terugkerende regel in een artikel en kies ‘Deze tekst verbergen’. Bekijk het voorbeeld en pas het patroon aan voordat je het opslaat. Het artikel blijft in je feed staan. Met Premium Archive of Premium Pro kun je tekst verbergen en de mapindeling aanpassen zoals ‘Opnieuw indelen met AI’ voorstelt. Iedereen kan één voorstel per maand bekijken. Onder ‘Gebruikscredits’ zie je nu hoeveel van je maandbudget je al hebt besteed."
+  }
+}

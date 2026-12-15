@@ -15,14 +15,12 @@
 @interface PremiumViewController : BaseViewController
 
 @property (nonatomic) IBOutlet UITableView *premiumTable;  // Legacy, hidden - now using SwiftUI
-@property (nonatomic) BOOL scrollToArchive;
-@property (nonatomic) BOOL scrollToPro;
 
 - (IBAction)closeDialog:(id)sender;
 - (IBAction)restorePurchase:(id)sender;
 
 - (void)loadedProducts;
 - (void)finishedTransaction;
-- (void)configureScrollToArchive:(BOOL)scrollToArchive scrollToPro:(BOOL)scrollToPro;
+- (void)configureForSection:(PremiumTier)section;
 
 @end

@@ -519,6 +519,127 @@ def strip_tags_preserve_blockquote(html):
     return strip_tags_django(html)
 
 
+# utils/story_functions.py: Tumblr's RSS wraps every reblog in another blockquote, each one
+# introduced by <p><a class="tumblr_blog">name</a>:</p>. The helpers below unwrap that nest.
+_TUMBLR_PERMALINK_RES = (
+    re.compile(r"^https?://(?:www\.)?tumblr\.com/(?:blog/(?:view/)?)?([A-Za-z0-9_-]+)/\d+", re.IGNORECASE),
+    re.compile(r"^https?://([A-Za-z0-9_-]+)\.tumblr\.com(?:/|$)", re.IGNORECASE),
+)
+_TUMBLR_MEDIA_XPATH = "descendant-or-self::*[self::img or self::video or self::audio or self::iframe]"
+
+
+def _tumblr_reblog_author(element):
+    """utils/story_functions.py: the name link of a Tumblr reblog header, which is a <p>
+    holding only <a class="tumblr_blog">name</a> and a colon, directly followed by the
+    <blockquote> it introduces. Returns None for anything else."""
+    if element is None or element.tag != "p" or len(element) != 1:
+        return None
+    link = element[0]
+    if link.tag != "a" or "tumblr_blog" not in (link.get("class") or "").split():
+        return None
+    if (element.text or "").strip() or (link.tail or "").strip() not in ("", ":"):
+        return None
+    blockquote = element.getnext()
+    if blockquote is None or blockquote.tag != "blockquote" or (element.tail or "").strip():
+        return None
+    return link
+
+
+def _tumblr_reblog_posts(header, author):
+    """utils/story_functions.py: walk one reblog header and its blockquote into a list of
+    (author link, leading text, elements), oldest post first. A nested header that opens
+    the blockquote is the earlier part of the chain. Whatever follows it is this author's
+    own post, including any blockquote the author wrote."""
+    blockquote = header.getnext()
+    children = list(blockquote)
+    earlier_posts = []
+    leading_text = blockquote.text or ""
+    if children and not leading_text.strip():
+        nested_author = _tumblr_reblog_author(children[0])
+        if nested_author is not None:
+            earlier_posts = _tumblr_reblog_posts(children[0], nested_author)
+            leading_text = children[1].tail or ""
+            children = children[2:]
+    return earlier_posts + [(author, leading_text, children)]
+
+
+def _tumblr_post_html(author_html, leading_text, elements):
+    """utils/story_functions.py: one post of the flat thread, under its author's name."""
+    parts = ['<div class="NB-tumblr-reblog">']
+    if author_html:
+        parts.append('<p class="NB-tumblr-reblog-author">%s</p>' % author_html)
+    parts.append(html.escape(leading_text, quote=False))
+    parts.extend(lxml.html.tostring(element, encoding="unicode") for element in elements)
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def flatten_tumblr_reblogs(story_content, story_permalink=None):
+    """utils/story_functions.py: turn a Tumblr reblog chain from nested blockquotes into a
+    flat thread, oldest post first, each post under its author's name with a rule between
+    posts. A long chain is otherwise indented until it is one character wide
+    on a phone. Content with no reblog chain comes back exactly as it went in.
+    """
+    if not story_content or "tumblr_blog" not in story_content:
+        return story_content
+
+    try:
+        root = lxml.html.fragment_fromstring(story_content, create_parent="div")
+    except (ParserError, XMLSyntaxError, ValueError):
+        return story_content
+
+    header = None
+    author = None
+    for child in root:
+        author = _tumblr_reblog_author(child)
+        if author is not None:
+            header = child
+            break
+    if header is None:
+        return story_content
+
+    blockquote = header.getnext()
+    posts = [
+        (lxml.html.tostring(link, encoding="unicode", with_tail=False), leading_text, elements)
+        for link, leading_text, elements in _tumblr_reblog_posts(header, author)
+    ]
+
+    # Whatever follows the outermost blockquote was added by the blog whose feed this is.
+    # Tumblr leaves that blog's name out of the content, so it comes from the permalink.
+    own_text = blockquote.tail or ""
+    own_elements = list(blockquote.itersiblings())
+    has_own_post = bool(own_text.strip()) or any(
+        element.text_content().strip() or element.xpath(_TUMBLR_MEDIA_XPATH) for element in own_elements
+    )
+    if has_own_post:
+        own_author_html = ""
+        for permalink_re in _TUMBLR_PERMALINK_RES:
+            match = permalink_re.match(story_permalink or "")
+            if match and match.group(1).lower() != "www":
+                blog_name = html.escape(match.group(1))
+                own_author_html = '<a class="tumblr_blog" href="https://%s.tumblr.com/">%s</a>' % (
+                    blog_name,
+                    blog_name,
+                )
+                break
+        posts.append((own_author_html, own_text, own_elements))
+
+    # Tumblr hoists a video or audio player above the chain. It stays there.
+    before = [html.escape(root.text or "", quote=False)]
+    before.extend(
+        lxml.html.tostring(element, encoding="unicode") for element in header.itersiblings(preceding=True)
+    )
+    before[1:] = reversed(before[1:])
+
+    thread = '<hr class="NB-tumblr-reblog-divider">'.join(_tumblr_post_html(*post) for post in posts)
+    trailing = (
+        ""
+        if has_own_post
+        else own_text + "".join(lxml.html.tostring(element, encoding="unicode") for element in own_elements)
+    )
+    return "".join(before) + thread + trailing
+
+
 def html_to_text(html_content):
     """
     Convert HTML content to plain text for AI processing.

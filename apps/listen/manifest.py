@@ -18,6 +18,7 @@ from django.utils import translation
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext
 
+from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.listen import storage, voices
 from apps.listen.language import detect_language
 from apps.listen.text import (
@@ -52,9 +53,19 @@ def model_id():
     return getattr(settings, "LISTEN_MODEL", "eleven_v4_turbo")
 
 
-def story_html(story, request=None):
-    """The fuller of the feed's content and the extracted article text, and which one it was."""
-    feed_html = (
+def story_html(story, request=None, hidden_text_filters=None):
+    """The fuller of the feed's content and the extracted article text, and which one it was.
+
+    hidden_text_filters (apps/analyzer/hidden_text.py) takes the reader's Hide Text matches out of
+    both before they're compared, so Listen never reads aloud what the reader hid.
+    """
+
+    def without_hidden_text(html):
+        if not hidden_text_filters or not html:
+            return html
+        return hidden_text_filters.apply_to_html(html, story.story_feed_id)[0]
+
+    feed_html = without_hidden_text(
         story.story_content_str if hasattr(story, "story_content_str") else (story.story_content or "")
     )
     feed_length = len(html_to_text(feed_html))
@@ -66,6 +77,7 @@ def story_html(story, request=None):
             original_html = smart_str(story.fetch_original_text(request=request) or "")
         except Exception as e:
             logging.user(request, f"~FRListen couldn't fetch original text for {story.story_hash}: {e}")
+    original_html = without_hidden_text(original_html)
     if original_html and len(html_to_text(original_html)) > feed_length * ORIGINAL_TEXT_ADVANTAGE:
         return original_html, "original"
     return feed_html, "story"
@@ -89,7 +101,9 @@ def build_manifest(user, story, preferences, is_archive_tier, request=None, lang
     feed = Feed.get_by_id(story.story_feed_id)
     feed_title = feed.feed_title if feed else ""
     title = story.decoded_story_title if hasattr(story, "decoded_story_title") else story.story_title
-    html, text_source = story_html(story, request=request)
+    html, text_source = story_html(
+        story, request=request, hidden_text_filters=HiddenTextFilters.for_user(user)
+    )
     paragraphs = build_paragraphs(title, html)
 
     detected_language = detect_language(" ".join(paragraph["text"] for paragraph in paragraphs[:20]))
@@ -318,7 +332,7 @@ def preview_request(user, story, preferences, voice_id, language=None):
     """Text, voice and job for a ~10 second voice preview from the start of a story."""
     if story:
         title = story.decoded_story_title if hasattr(story, "decoded_story_title") else story.story_title
-        html, _ = story_html(story)
+        html, _ = story_html(story, hidden_text_filters=HiddenTextFilters.for_user(user))
         paragraphs = build_paragraphs(title, html)
         text = preview_text(paragraphs) or normalize_whitespace(title)
         detected = detect_language(" ".join(paragraph["text"] for paragraph in paragraphs[:10]))

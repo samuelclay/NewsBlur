@@ -175,8 +175,6 @@ struct ListenUsage: Equatable {
         upgradeMessage = ListenJSON.string(json["upgrade_message"])
     }
 
-    var isPro: Bool { tier == "pro" }
-
     var isMonthly: Bool { period == "month" }
 
     /// The settings footer's "2 hr left this month", or "this week" for a weekly allowance.
