@@ -425,7 +425,7 @@ body.NB-sd-header-cover .NB-feed-story {
         text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
     }
 
-    & .NB-has-lead :is(.NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier, .NB-feed-story-manage-icon, .NB-feed-story-show-changes) {
+    & .NB-has-lead :is(.NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier, .NB-feed-story-manage-icon, .NB-feed-story-show-changes, .NB-feed-story-show-hidden-text) {
         cursor: pointer;
     }
 }

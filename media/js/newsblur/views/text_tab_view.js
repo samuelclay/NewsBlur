@@ -86,9 +86,9 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             this.error();
         } else {
             $content.html(this.story.original_text());
-            // story_detail_view.js adds or removes the reveal link when a rule changes.
+            // story_detail_view.js adds or removes the reveal link when a rule changes, and
+            // render_header marks the lead image again in the new text.
             this.story_detail.render_header();
-            this.story_detail.mark_lead_image();
             this.story_detail.attach_handlers();
             this.resize_starred_tags();
         }

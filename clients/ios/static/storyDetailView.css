@@ -3047,7 +3047,7 @@ body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-head
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header .NB-story-permalink {
     color: #fff !important;
 }
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header :is(.NB-story-date, .NB-story-author, .NB-middot, .NB-feed-story-readtime, .NB-feed-story-site-inline, .NB-story-toggle-changes, .NB-story-starred-date) {
+body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header :is(.NB-story-date, .NB-story-author, .NB-middot, .NB-feed-story-readtime, .NB-feed-story-site-inline, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
     color: rgba(255, 255, 255, 0.8) !important;
     text-shadow: none;
 }

@@ -179,25 +179,6 @@ body.NB-dark.NB-welcome .NB-splash-blurred-logo {
     background-image: url('/media/embed/brand/horizontal-dark.svg');
 }
 
-.NB-press-wordmarks {
-    display: flex;
-    flex-wrap: wrap;
-}
-
-.NB-press-wordmarks a {
-    padding: 16px;
-    background: #faf7ef;
-}
-
-.NB-press-wordmarks a:last-child {
-    background: #23262b;
-}
-
-.NB-press-wordmarks img {
-    display: block;
-    max-width: 100%;
-}
-
 /* ---- Welcome page header ---- */
 
 .NB-welcome .NB-splash-top-nav {

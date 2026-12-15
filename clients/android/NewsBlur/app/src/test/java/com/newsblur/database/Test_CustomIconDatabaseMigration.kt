@@ -200,8 +200,8 @@ class Test_CustomIconDatabaseMigration {
     }
 
     @Test
-    fun test_version_fourteen_indexes_reading_session_story_hash_and_uses_index_for_in_lookup() {
-        // Test_CustomIconDatabaseMigration.kt: verify fresh installs and v13->v14 upgrades index session_story_hash
+    fun test_version_fifteen_indexes_reading_session_story_hash_and_uses_index_for_in_lookup() {
+        // Test_CustomIconDatabaseMigration.kt: verify fresh installs and v14->v15 upgrades index session_story_hash
         // (even with duplicate session rows) and SQLite serves IN-batch lookups from that index instead of scanning.
         fun explainInLookup(): String = connection.prepareStatement(
             "EXPLAIN QUERY PLAN SELECT session_story_hash FROM reading_session WHERE session_story_hash IN (?, ?, ?)",
@@ -221,10 +221,10 @@ class Test_CustomIconDatabaseMigration {
         database.execSQL("INSERT INTO reading_session (session_story_hash) VALUES ('1:dup'), ('1:dup'), ('1:other')")
         database.execSQL("DROP INDEX ${DatabaseConstants.READING_SESSION_STORY_HASH_INDEX}")
 
-        helper.onUpgrade(database, 13, BlurDatabase.VERSION)
+        helper.onUpgrade(database, 14, BlurDatabase.VERSION)
 
         val upgradedPlan = explainInLookup()
-        assertTrue("Expected v13->v14 upgraded query plan to use reading_session_story_hash_idx, got: $upgradedPlan",
+        assertTrue("Expected v14->v15 upgraded query plan to use reading_session_story_hash_idx, got: $upgradedPlan",
             upgradedPlan.contains(DatabaseConstants.READING_SESSION_STORY_HASH_INDEX) && !upgradedPlan.contains("SCAN"))
         assertEquals("3", value("SELECT count(*) FROM reading_session"))
         assertOfflineStatePreserved()

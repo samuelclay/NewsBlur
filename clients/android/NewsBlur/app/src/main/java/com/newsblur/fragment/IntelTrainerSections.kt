@@ -142,6 +142,7 @@ class IntelTrainerSections(
                 classifier,
                 original,
                 story,
+                theme,
                 colors,
                 scopePicker,
                 canHideText = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),

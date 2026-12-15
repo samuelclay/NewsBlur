@@ -559,7 +559,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // that is not the title, the site, the author, a tag, or a URL/AI classifier pill opens the image.
     open_cover_image: function (e) {
         if (!$('body').hasClass('NB-sd-header-cover')) return;
-        if ($(e.target).closest('a, button, .NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier, .NB-feed-story-header-title, .NB-feed-story-manage-icon, .NB-feed-story-sentiment, .NB-feed-story-show-changes').length) return;
+        if ($(e.target).closest('a, button, .NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier, .NB-feed-story-header-title, .NB-feed-story-manage-icon, .NB-feed-story-sentiment, .NB-feed-story-show-changes, .NB-feed-story-show-hidden-text').length) return;
         this.open_lead_image(e);
     },
 
