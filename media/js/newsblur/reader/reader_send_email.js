@@ -32,8 +32,12 @@ _.extend(NEWSBLUR.ReaderSendEmail.prototype, {
         }
 
         this.$modal.bind('click', $.rescope(this.handle_click, this));
-        $('input, textarea', this.$modal).bind('keydown', 'ctrl+return', this.save);
-        $('input, textarea', this.$modal).bind('keydown', 'meta+return', this.save);
+        var self = this;
+        $('input, textarea', this.$modal).on('keydown.send_email_submit', function (e) {
+            if (NEWSBLUR.KeyboardShortcuts && NEWSBLUR.KeyboardShortcuts.matches_editor_shortcut(e, 'submit_comment')) {
+                self.save(e);
+            }
+        });
         $('input[name=to]', this.$modal).bind('input keyup change', this.update_send_button);
     },
 

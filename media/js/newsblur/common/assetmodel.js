@@ -2224,6 +2224,23 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/profile/set_preference', preferences, callback, null);
     },
 
+    // assetmodel.js: keep keyboard_shortcuts as a plain object in NEWSBLUR.Preferences
+    // while serializing it as JSON for /profile/set_preference.
+    save_keyboard_shortcuts: function (preset, overrides, callback, error_callback) {
+        NEWSBLUR.Preferences['keyboard_shortcut_preset'] = preset;
+        NEWSBLUR.Preferences['keyboard_shortcuts'] = overrides || {};
+
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            if (callback) callback({ code: 1 });
+            return;
+        }
+
+        this.make_request('/profile/set_preference', {
+            'keyboard_shortcut_preset': preset,
+            'keyboard_shortcuts': JSON.stringify(overrides || {})
+        }, callback, error_callback);
+    },
+
     save_account_settings: function (settings, callback) {
         var self = this;
         this.make_request('/profile/set_account_settings', settings, function (data) {

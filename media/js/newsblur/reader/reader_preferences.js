@@ -21,6 +21,9 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
     runner: function () {
         var self = this;
         this.options.onOpen = _.bind(function () {
+            if (self.options.tab) {
+                self.switch_tab(self.options.tab);
+            }
             this.resize_modal();
             if (self.options.scroll_to === 'briefing') {
                 _.defer(function () {
@@ -474,52 +477,76 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
     },
 
     make_keyboard_tab: function () {
-        var make_keys = function (keys) {
-            return _.map(keys, function (key) {
-                return $.make('div', { className: 'NB-keyboard-shortcut-key' }, [key]);
-            });
+        var ks = NEWSBLUR.KeyboardShortcuts;
+        var preset_name = ks ? ks.get_preset().name() : gettext('NewsBlur');
+        var modified_count = ks ? ks.get_modified_action_ids().length : 0;
+        var preset_summary = modified_count > 0
+            ? interpolate(gettext('%(preset)s (%(count)s customized)'), {
+                preset: preset_name,
+                count: modified_count
+            }, true)
+            : preset_name;
+
+        var horiz = NEWSBLUR.assets.preference('keyboard_horizontalarrows') || 'view';
+        var vert = NEWSBLUR.assets.preference('keyboard_verticalarrows') || 'story';
+        var arrow_px = parseInt(NEWSBLUR.assets.preference('arrow_scroll_spacing'), 10) || 100;
+        var space_act = NEWSBLUR.assets.preference('space_bar_action') || 'next_unread';
+        var space_pct = parseInt(NEWSBLUR.assets.preference('space_scroll_spacing'), 10) || 40;
+
+        var horiz_label = horiz == 'site' ? gettext('Next site') : gettext('Switch views');
+        var vert_label = vert == 'scroll'
+            ? interpolate(gettext('Scroll %(pixels)spx'), { pixels: arrow_px }, true)
+            : gettext('Next story');
+        var space_labels = {
+            'next_unread': gettext('Next unread at the end'),
+            'next_unread_50': gettext('Next unread halfway'),
+            'scroll_only': gettext('Scroll only')
         };
+        var space_summary = (space_labels[space_act] || space_labels['next_unread']) + ' \u00B7 ' + space_pct + '%';
 
         return this.make_tab('keyboard', [
-            (!NEWSBLUR.Globals.is_premium && $.make('div', { className: 'NB-preferences-notpremium' },
-                interpolate(_.escape(gettext('You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts.')), {
-                    link_start: '<span class="NB-splash-link NB-premium-link">',
-                    link_end: '</span>'
-                }, true))),
-            this.make_group(gettext('Arrow keys'), [
-                this.make_row('NB-preference-keyboard-horizontalarrows', make_keys(['&#x2190;', '&#x2192;']), null, this.make_cards('keyboard_horizontalarrows', [
-                    { value: 'view', caption: gettext('Switch views'), art: 'keys-views', tip: gettext('Switch between views (original, feed, text, story)') },
-                    { value: 'site', caption: gettext('Next site'), art: 'keys-sites', tip: gettext('Open the next site/folder') }
-                ], !NEWSBLUR.Globals.is_premium)),
-                this.make_row('NB-preference-keyboard-verticalarrows', make_keys(['&#x2193;', '&#x2191;']), null, [
-                    this.make_cards('keyboard_verticalarrows', [
-                        { value: 'story', caption: gettext('Next story'), art: 'keys-stories', tip: gettext('Navigate between stories') },
-                        { value: 'scroll', caption: gettext('Scroll the story'), art: 'keys-scroll', tip: gettext('Scroll the story by the distance set below') }
-                    ], !NEWSBLUR.Globals.is_premium),
-                    // reader_preferences.js: slide_arrow_scroll_spacing_slider fills the
-                    // text on both sides of the slider from one translated sentence.
-                    $.make('label', { className: 'NB-pref-detail NB-pref-slider-line', 'for': 'NB-preference-keyboard_verticalarrows-1' }, [
-                        $.make('span', { className: 'NB-preference-slider-before' }),
-                        $.make('span', { className: 'NB-tangle-arrowscrollspacing-control NB-preference-slider', 'data-var': 'arrow' }),
-                        $.make('span', { className: 'NB-preference-slider-after NB-tangle-arrowscrollspacing' }),
-                        $.make('input', { name: 'arrow_scroll_spacing', value: NEWSBLUR.Preferences.arrow_scroll_spacing, type: 'hidden' })
-                    ])
-                ])
-            ]),
-            this.make_group(gettext('Space bar'), [
-                this.make_row('NB-preference-keyboard-spacebar', make_keys(['space']), null, [
-                    this.make_cards('space_bar_action', [
-                        { value: 'next_unread', caption: gettext('Next unread at the end'), art: 'space-bottom', tip: gettext('Open next unread story when bottom of story is visible') },
-                        { value: 'next_unread_50', caption: gettext('Next unread halfway'), art: 'space-half', tip: gettext('Open next unread story when story is half-way up') },
-                        { value: 'scroll_only', caption: gettext('Scroll only'), art: 'space-scroll', tip: gettext('Only page down in story, do not open next unread story') }
+            this.make_group(gettext('Keyboard shortcuts & scrolling'), [
+                $.make('div', { className: 'NB-preference NB-pref-ks-hub' }, [
+                    $.make('div', { className: 'NB-pref-ks-hub-top' }, [
+                        $.make('div', { className: 'NB-pref-ks-hub-icon', 'aria-hidden': 'true' }),
+                        $.make('div', { className: 'NB-pref-ks-hub-copy' }, [
+                            $.make('div', { className: 'NB-pref-ks-hub-title' },
+                                gettext('All keyboard settings live in the Keyboard Shortcuts dialog')),
+                            $.make('div', { className: 'NB-pref-ks-hub-desc' },
+                                NEWSBLUR.Globals.is_premium
+                                    ? gettext('Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and configure arrow key and spacebar scrolling in one place.')
+                                    : gettext('View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, presets, and arrow scrolling.'))
+                        ])
                     ]),
-                    // reader_preferences.js: slide_space_scroll_spacing_slider fills the
-                    // text on both sides of the slider from one translated sentence.
-                    $.make('div', { className: 'NB-pref-detail NB-pref-slider-line' }, [
-                        $.make('span', { className: 'NB-preference-slider-before' }),
-                        $.make('span', { className: 'NB-tangle-spacescrollspacing-control NB-preference-slider', 'data-var': 'space' }),
-                        $.make('span', { className: 'NB-preference-slider-after NB-tangle-spacescrollspacing' }),
-                        $.make('input', { name: 'space_scroll_spacing', value: NEWSBLUR.Preferences.space_scroll_spacing, type: 'hidden' })
+                    $.make('div', { className: 'NB-pref-ks-hub-summary' }, [
+                        $.make('div', { className: 'NB-pref-ks-hub-stat' }, [
+                            $.make('span', { className: 'NB-pref-ks-hub-stat-label' }, gettext('Active preset')),
+                            $.make('span', { className: 'NB-pref-ks-hub-stat-val' }, preset_summary)
+                        ]),
+                        $.make('div', { className: 'NB-pref-ks-hub-stat' }, [
+                            $.make('span', { className: 'NB-pref-ks-hub-stat-label' }, gettext('Arrow keys')),
+                            $.make('span', { className: 'NB-pref-ks-hub-stat-val' }, '\u2190\u2192 ' + horiz_label + ' \u00B7 \u2193\u2191 ' + vert_label)
+                        ]),
+                        $.make('div', { className: 'NB-pref-ks-hub-stat' }, [
+                            $.make('span', { className: 'NB-pref-ks-hub-stat-label' }, gettext('Space bar')),
+                            $.make('span', { className: 'NB-pref-ks-hub-stat-val' }, space_summary)
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-pref-ks-hub-actions' }, [
+                        $.make('button', {
+                            type: 'button',
+                            className: 'NB-pref-ks-customizer-btn'
+                        }, [
+                            $.make('span', gettext('Open keyboard shortcuts')),
+                            $.make('span', { className: 'NB-pref-ks-customizer-arrow', 'aria-hidden': 'true' }, '\u2192')
+                        ]),
+                        $.make('button', {
+                            type: 'button',
+                            className: 'NB-pref-ks-scrolling-btn'
+                        }, [
+                            $.make('span', gettext('Arrow & spacebar scrolling')),
+                            $.make('span', { className: 'NB-pref-ks-customizer-arrow', 'aria-hidden': 'true' }, '\u2192')
+                        ])
                     ])
                 ])
             ])
@@ -1016,26 +1043,6 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 return false;
             }
         });
-        $('input[name=keyboard_verticalarrows]', $modal).each(function () {
-            if ($(this).val() == NEWSBLUR.Preferences.keyboard_verticalarrows) {
-                $(this).prop('checked', true);
-                return false;
-            }
-        });
-        $('input[name=keyboard_horizontalarrows]', $modal).each(function () {
-            if ($(this).val() == NEWSBLUR.Preferences.keyboard_horizontalarrows) {
-                $(this).prop('checked', true);
-                return false;
-            }
-        });
-        $('input[name=space_bar_action]', $modal).each(function () {
-            if ($(this).val() == NEWSBLUR.Preferences.space_bar_action) {
-                $(this).prop('checked', true);
-                return false;
-            }
-        });
-        $('input[name=arrow_scroll_spacing]', $modal).val(NEWSBLUR.Preferences.arrow_scroll_spacing);
-        $('input[name=space_scroll_spacing]', $modal).val(NEWSBLUR.Preferences.space_scroll_spacing);
 
         var order = NEWSBLUR.Preferences['default_order'];
         var read_filter = NEWSBLUR.Preferences['default_read_filter'];
@@ -1061,27 +1068,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             value: NEWSBLUR.Preferences.read_story_delay > 0 ? NEWSBLUR.Preferences.read_story_delay : 1,
             slide: _.bind(this.slide_read_story_delay_slider, this)
         });
-        $(".NB-tangle-arrowscrollspacing-control", $modal).slider({
-            range: 'min',
-            min: 20,
-            max: 500,
-            step: 20,
-            value: NEWSBLUR.Preferences.arrow_scroll_spacing,
-            slide: _.bind(this.slide_arrow_scroll_spacing_slider, this),
-            disabled: !NEWSBLUR.Globals.is_premium
-        });
-        $(".NB-tangle-spacescrollspacing-control", $modal).slider({
-            range: 'min',
-            min: 10,
-            max: 100,
-            step: 10,
-            value: NEWSBLUR.Preferences.space_scroll_spacing,
-            slide: _.bind(this.slide_space_scroll_spacing_slider, this),
-            disabled: !NEWSBLUR.Globals.is_premium
-        });
         this.slide_read_story_delay_slider();
-        this.slide_arrow_scroll_spacing_slider();
-        this.slide_space_scroll_spacing_slider();
 
         // reader_preferences.js: Select clustering preferences
         var clustering_enabled = NEWSBLUR.Preferences.story_clustering;
@@ -1289,35 +1276,6 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             if (ui) {
                 this.enable_save();
             }
-        }
-    },
-
-    slide_arrow_scroll_spacing_slider: function (e, ui) {
-        var value = (ui && ui.value) || NEWSBLUR.Preferences.arrow_scroll_spacing;
-        if (!NEWSBLUR.Globals.is_premium) {
-            value = NEWSBLUR.Preferences.arrow_scroll_spacing;
-        }
-        this.set_slider_sentence($(".NB-tangle-arrowscrollspacing-control", this.$modal),
-            gettext("Scroll up/down in story by %(slider)s %(pixels)spx."), {pixels: value});
-        $("input[name=arrow_scroll_spacing]", this.$modal).val(value);
-        if (NEWSBLUR.Preferences.keyboard_verticalarrows == 'scroll' || ui) {
-            $('input[name=keyboard_verticalarrows][value=scroll]', this.$modal).prop('checked', true);
-            if (ui) {
-                this.enable_save();
-            }
-        }
-    },
-
-    slide_space_scroll_spacing_slider: function (e, ui) {
-        var value = (ui && ui.value) || NEWSBLUR.Preferences.space_scroll_spacing;
-        if (!NEWSBLUR.Globals.is_premium) {
-            value = NEWSBLUR.Preferences.space_scroll_spacing;
-        }
-        this.set_slider_sentence($(".NB-tangle-spacescrollspacing-control", this.$modal),
-            gettext("Page down by %(slider)s %(percent)s of the screen"), {percent: value + "%"});
-        $("input[name=space_scroll_spacing]", this.$modal).val(value);
-        if (ui) {
-            this.enable_save();
         }
     },
 
@@ -1608,6 +1566,18 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             e.preventDefault();
             NEWSBLUR.reader.switch_auto_theme($t.data('theme'));
             self.update_theme_chooser();
+        });
+        $.targetIs(e, { tagSelector: '.NB-pref-ks-customizer-btn' }, function () {
+            e.preventDefault();
+            $.modal.close(function () {
+                NEWSBLUR.reader.open_keyboard_shortcuts_modal();
+            });
+        });
+        $.targetIs(e, { tagSelector: '.NB-pref-ks-scrolling-btn' }, function () {
+            e.preventDefault();
+            $.modal.close(function () {
+                NEWSBLUR.reader.open_keyboard_shortcuts_modal({ tab: 'scrolling' });
+            });
         });
     },
 
