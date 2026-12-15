@@ -56,7 +56,11 @@ from apps.rss_feeds.tasks import (
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
+from apps.rss_feeds.text_importer import (
+    TextImporter,
+    is_google_consent_text,
+    is_google_news_url,
+)
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -3801,7 +3805,16 @@ class Feed(models.Model):
         # bills a credit per fetch, so they get a minimum interval scaled by audience.
         if self.is_forbidden:
             before_forbidden = total
-            if self.num_subscribers > 1000:
+            # A direct retry in utils/feed_fetcher.py can still get a 403 on a healthy
+            # proxied feed. Keep the shorter interval until failures repeat.
+            shared_pro_feed = (
+                (self.pro_subscribers or 0) > 0
+                and self.active_subscribers >= 2
+                and self.stories_last_month > 0
+                and not self.has_feed_exception
+                and self.errors_since_good <= 1
+            )
+            if self.num_subscribers > 1000 or shared_pro_feed:
                 hours = 3
             elif self.num_subscribers > 100:
                 hours = 6
