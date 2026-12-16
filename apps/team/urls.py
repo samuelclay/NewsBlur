@@ -38,6 +38,9 @@ urlpatterns = [
     url(r"^stories/comment/edit/?$", story_views.edit_comment, name="team-stories-comment-edit"),
     url(r"^stories/comment/delete/?$", story_views.delete_comment, name="team-stories-comment-delete"),
     url(r"^stories/comments/?$", story_views.comments, name="team-stories-comments"),
+    url(r"^notices/?$", story_views.notices, name="team-notices"),
+    url(r"^notices/seen/?$", story_views.notices_seen, name="team-notices-seen"),
+    url(r"^notices/choices/?$", story_views.notice_choices, name="team-notices-choices"),
     url(r"^notifications/?$", views.notifications, name="team-notifications"),
     url(r"^notifications/rule/?$", views.notification_rule, name="team-notifications-rule"),
     url(

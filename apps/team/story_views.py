@@ -7,6 +7,7 @@ answered with a reason and a message, never raised."""
 from django.utils.translation import gettext_lazy
 
 from apps.rss_feeds.models import MStory
+from apps.team import notices as team_notices
 from apps.team import story_comments, story_state
 from apps.team.accounts import site_accounts
 from apps.team.story_state import name_former_teammates
@@ -307,3 +308,50 @@ def react(request):
     if reason:
         return _failure(reason)
     return {"code": 1, "team_story": team_story}
+
+
+@ajax_login_required
+@json.json_view
+def notices(request):
+    """story_views.py: list the person's team notices ("For you": mentions, stories sent or assigned to them, and
+    must reads on sites they see). Optional page and mark_seen=1."""
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        page = 1
+    mark_seen = is_true(request.GET.get("mark_seen"))
+    data = team_notices.list_notices(accounts, page=page, mark_seen=mark_seen)
+    return dict(code=1, **data)
+
+
+@ajax_login_required
+@json.json_view
+def notices_seen(request):
+    """story_views.py: mark all of the person's team notices seen now and tell their open clients."""
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    seen_at = team_notices.mark_notices_seen(accounts)
+    return {"code": 1, "notices_seen_at": seen_at}
+
+
+@ajax_login_required
+@json.json_view
+def notice_choices(request):
+    """story_views.py: GET reads the person's team notice delivery choices (phone, browser, email; all on by default);
+    POST updates any of phone, browser, email."""
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    if request.method == "POST":
+        phone = is_true(request.POST["phone"]) if "phone" in request.POST else None
+        browser = is_true(request.POST["browser"]) if "browser" in request.POST else None
+        email = is_true(request.POST["email"]) if "email" in request.POST else None
+        choices = team_notices.set_choices(
+            accounts.team, accounts.user, phone=phone, browser=browser, email=email
+        )
+        return {"code": 1, "choices": choices}
+    return {"code": 1, "choices": team_notices.choices_for(accounts.team_id, accounts.user_id)}

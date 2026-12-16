@@ -714,6 +714,9 @@ def set_must_read(accounts, story, on):
         )
         team_story = site_team_story(accounts, document)
         announce_story_state(accounts, story.story_hash, team_story)
+        from apps.team.notices import queue_must_read_notices
+
+        queue_must_read_notices(accounts, story, flagged_at=_unix(now))
         return team_story, True
 
     document = collection.find_one_and_update(

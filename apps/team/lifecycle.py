@@ -118,6 +118,9 @@ def clear_team_from_account(team_id, user_id, root_title):
     if not team:
         return 0, 0
     release_teammate(team_id, user_id)
+    from apps.team.models import TeamNoticeChoice
+
+    TeamNoticeChoice.objects.filter(team_id=team_id, user_id=user_id).delete()
     sites = set(TeamFeed.objects.filter(team_id=team_id).values_list("feed_id", flat=True))
     stories = _clear_team_reads(user_id, sites)
     settings_cleared = _clear_team_folder_settings(team, user_id, root_title)

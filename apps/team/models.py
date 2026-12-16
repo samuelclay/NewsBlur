@@ -1008,6 +1008,9 @@ class TeamMember(models.Model):
     # holds and writes nothing (apps/team/accounts.py TeamAccounts.note_reading). Empty until their first read, and
     # kept when they leave and come back, since the span's record of them stays too.
     active_month = models.DateTimeField(null=True, blank=True)
+    # models.py: when this teammate last viewed their team notices ("For you": mentions, sent/assigned stories, must
+    # reads, apps/team/notices.py). Nullable so existing rows default to unseen without locking team_teammember.
+    notices_seen_date = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")
@@ -1702,6 +1705,25 @@ class TeamNotificationChoice(models.Model):
 
     def __str__(self):
         return "%s on rule %s" % (self.user_id, self.rule_id)
+
+
+class TeamNoticeChoice(models.Model):
+    """One teammate's delivery choices for team notices (mentions, sent/assigned stories, must reads;
+    apps/team/notices.py). Phone, browser and email are all on by default when no row exists."""
+
+    team = models.ForeignKey(Team, related_name="notice_choices", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    phone = models.BooleanField(default=True)
+    browser = models.BooleanField(default=True)
+    email = models.BooleanField(default=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("team", "user")
+
+    def __str__(self):
+        return "%s notices on team %s" % (self.user_id, self.team_id)
 
 
 class TeamNotificationTest(models.Model):

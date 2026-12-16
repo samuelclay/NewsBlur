@@ -678,3 +678,42 @@ def SignOutRemovedTeammate(self, user_id, team_id, ended_at, steps):
 )
 def ExportClosedAccount(user_id, staff_key=None):
     send_closed_sites(user_id, staff_key=staff_key)
+
+
+# tasks.py: queued when a teammate is mentioned in a comment, sent/assigned a story, or a manager flags a must read
+# (apps/team/notices.py). Re-checks seat and site visibility at delivery time and deduplicates by dedup_key so a retry
+# never double-notifies.
+@app.task(
+    name="team-send-notice",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def SendTeamNotice(
+    team_id,
+    recipient_id,
+    actor_id,
+    kind,
+    story_hash,
+    story_feed_id,
+    text="",
+    due=None,
+    comment_id=None,
+    private_story=False,
+    dedup_key=None,
+):
+    from apps.team.notices import send_team_notice
+
+    return send_team_notice(
+        team_id=team_id,
+        recipient_id=recipient_id,
+        actor_id=actor_id,
+        kind=kind,
+        story_hash=story_hash,
+        story_feed_id=story_feed_id,
+        text=text,
+        due=due,
+        comment_id=comment_id,
+        private_story=private_story,
+        dedup_key=dedup_key,
+    )

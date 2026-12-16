@@ -95,6 +95,7 @@ from apps.team.tasks import (
     RecountTeamSites,
     ReleaseTeamStoryState,
     SendTeamInviteEmail,
+    SendTeamNotice,
     SettleHandOver,
     SettleOwnPlanOnJoin,
     SettleTeamParking,
@@ -172,6 +173,7 @@ class TeamClientMixin:
             SettleTeamReadRows,
             MoveTeamState,
             SyncTeamNotificationMarkers,
+            SendTeamNotice,
         ):
             self.patch(task, "delay", side_effect=lambda task=task, **kwargs: task.apply(kwargs=kwargs).get())
         # apps/team/tests.py: a hand over's move of the team's state runs through in place, its finish waiting for

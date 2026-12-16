@@ -238,6 +238,12 @@ def add_comment(accounts, story, text, mentioned, highlight=None):
     payload = comment_payload(comment.to_mongo().to_dict())
     team_story = site_team_story(accounts, story_document)
     announce_comment(accounts, story.story_hash, payload, team_story)
+    if comment.mentions:
+        from apps.team.notices import queue_mention_notices
+
+        queue_mention_notices(
+            accounts, story.story_hash, story.story_feed_id, comment.pk, comment.mentions, text
+        )
     return payload, team_story
 
 
@@ -245,14 +251,14 @@ def edit_comment(accounts, document, text, mentioned):
     """The person's own comment, as seen_comment found it, given new text and mentions (allowed_mentions), in one
     update that finds it only while it is theirs and not removed. Everyone who sees the site is told. Returns (the
     comment, the story's team_story), or None when it was removed since it was found."""
+    previous_mentions = set(document.get("mentions") or [])
+    new_mentions = allowed_mentions(accounts, document["story_feed_id"], accounts.user_id, mentioned)
     edited = MTeamComment._get_collection().find_one_and_update(
         {"_id": document["_id"], "user_id": accounts.user_id, "removed": {"$ne": True}},
         {
             "$set": {
                 "text": text,
-                "mentions": allowed_mentions(
-                    accounts, document["story_feed_id"], accounts.user_id, mentioned
-                ),
+                "mentions": new_mentions,
                 "edited_date": datetime.datetime.now(),
             }
         },
@@ -266,6 +272,18 @@ def edit_comment(accounts, document, text, mentioned):
     payload = comment_payload(edited)
     team_story = site_team_story(accounts, story_document) if story_document else {}
     announce_comment(accounts, edited["story_hash"], payload, team_story)
+    added_mentions = [user_id for user_id in new_mentions if user_id not in previous_mentions]
+    if added_mentions:
+        from apps.team.notices import queue_mention_notices
+
+        queue_mention_notices(
+            accounts,
+            edited["story_hash"],
+            edited["story_feed_id"],
+            edited["_id"],
+            added_mentions,
+            text,
+        )
     return payload, team_story
 
 
