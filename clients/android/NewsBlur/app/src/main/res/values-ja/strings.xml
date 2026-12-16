@@ -2094,6 +2094,7 @@
         <item quantity="other">%1$sサイト向けのフォルダー案を作成し、変更を1つずつ承認または却下できます。</item>
     </plurals>
     <string name="organize_prompt_cta">提案を見る</string>
+    <string name="organize_prompt_later">いいえ</string>
     <string name="organize_prompt_close">閉じる</string>
     <string name="organize_manual_sort">並べ替え</string>
     <string name="organize_manual_sort_name">名前</string>

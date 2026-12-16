@@ -2344,6 +2344,7 @@
         <item quantity="two">קבלת הצעה למערך תיקיות עבור %1$s האתרים שלך, ואז אישור או דחייה של כל שינוי.</item>
     </plurals>
     <string name="organize_prompt_cta">הצגת הצעה</string>
+    <string name="organize_prompt_later">לא תודה</string>
     <string name="organize_prompt_close">סגירה</string>
     <string name="organize_manual_sort">מיון</string>
     <string name="organize_manual_sort_name">שם</string>

@@ -9918,6 +9918,9 @@ msgstr "Annulla l'iscrizione alle email di NewsBlur"
 msgid "Unsubscribed"
 msgstr "Iscrizione annullata"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Preimpostazione delle scorciatoie da tastiera non supportata"
+
 msgid "Unsupported language"
 msgstr "Lingua non supportata"
 
@@ -11301,6 +11304,9 @@ msgstr ""
 " progetto che utilizza l’API. Tuttavia, non puoi vendere pubblicità basata sui dati recuperati dall’API di "
 "NewsBlur. In sostanza, puoi far pagare la tua applicazione o il tuo servizio, ma non puoi aggiungere "
 "pubblicità a NewsBlur."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Per personalizzare le scorciatoie da tastiera devi avere un account Premium."
 
 msgid "You need to provide your email address."
 msgstr "Devi fornire il tuo indirizzo email."

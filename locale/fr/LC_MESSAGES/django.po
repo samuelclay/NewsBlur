@@ -10081,6 +10081,9 @@ msgstr "Se désabonner des e-mails de NewsBlur"
 msgid "Unsubscribed"
 msgstr "Désabonné"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Préréglage de raccourcis clavier non pris en charge"
+
 msgid "Unsupported language"
 msgstr "Langue non prise en charge"
 
@@ -11485,6 +11488,9 @@ msgstr ""
 "s’il utilise l’API. En revanche, vous ne pouvez pas diffuser de publicité associée aux données récupérées "
 "via l’API de NewsBlur. En bref, vous pouvez faire payer votre application ou votre service, mais pas "
 "entourer NewsBlur de publicités."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Vous devez avoir un compte Premium pour personnaliser les raccourcis clavier."
 
 msgid "You need to provide your email address."
 msgstr "Vous devez fournir votre adresse e-mail."

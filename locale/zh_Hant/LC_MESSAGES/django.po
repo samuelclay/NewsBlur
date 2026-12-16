@@ -8844,6 +8844,9 @@ msgstr "取消訂閱 NewsBlur 電子郵件"
 msgid "Unsubscribed"
 msgstr "已取消訂閱"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "不支援的快速鍵預設"
+
 msgid "Unsupported language"
 msgstr "不支援的語言"
 
@@ -10046,6 +10049,9 @@ msgid ""
 msgstr ""
 "你可以將 API 用於商業用途，也就是說，你可以向他人收費，讓他們使用採用此 API 的專案。不過，你不得在從 NewsBlur 的 API 擷取的任何資料上刊登廣告。簡單來說，你可以對應用程式或服務收費，但不得在"
 " NewsBlur 外包裝廣告。"
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "你必須擁有付費帳戶，才能自訂鍵盤快速鍵。"
 
 msgid "You need to provide your email address."
 msgstr "你需要提供電子郵件地址。"

@@ -2344,6 +2344,7 @@ les gens pour parler du monde.</string>
         <item quantity="other">Obtenez une proposition de dossiers pour vos %1$s sites, puis approuvez ou refusez chaque modification.</item>
     </plurals>
     <string name="organize_prompt_cta">Voir une proposition</string>
+    <string name="organize_prompt_later">Non merci</string>
     <string name="organize_prompt_close">Fermer</string>
     <string name="organize_manual_sort">Trier</string>
     <string name="organize_manual_sort_name">Nom</string>

@@ -128,6 +128,9 @@ msgstr " — Дві або більше великих літер"
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — лише ціле слово «%(word)s»"
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr "«overrides» має бути об’єктом, що зіставляє назви дій із масивами клавіш."
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -254,6 +257,13 @@ msgid_plural "%(count)s curated stories"
 msgstr[0] "%(count)s відібрана стаття"
 msgstr[1] "%(count)s підібрані статті"
 msgstr[2] "%(count)s підібраних статей"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] "%(count)s власне налаштування"
+msgstr[1] "%(count)s власні налаштування"
+msgstr[2] "%(count)s власних налаштувань"
 
 #, python-format
 msgid "%(count)s day"
@@ -962,12 +972,38 @@ msgstr[2] ""
 "рекомендації."
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr ""
+"%(key)s конфліктує з %(others)s. Клавіша не може бути одночасно окремою комбінацією та префіксом "
+"двоклавішної послідовності."
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr "%(key)s уже призначено для %(other)s."
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr "%(key)s уже призначено цій дії."
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr "%(key)s зазвичай зарезервовано браузером і може не дійти до NewsBlur."
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s Перейдіть на платний план, щоб бачити пов’язані статті з усього архіву."
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)s ділиться статтею: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr "%(percent)s екрана"
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr "%(preset)s (%(count)s налаштовано)"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1408,6 +1444,9 @@ msgstr[0] "+ ще %(value_1)s сайт"
 msgstr[1] "+ ще %(value_1)s сайти"
 msgstr[2] "+ ще %(value_1)s сайтів"
 
+msgid "+ Assign key"
+msgstr "+ Призначити клавішу"
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1443,6 +1482,9 @@ msgstr "10 годин"
 
 msgid "12-hour"
 msgstr "12-годинний"
+
+msgid "2-key sequence"
+msgstr "Послідовність із двох клавіш"
 
 msgid "24-hour"
 msgstr "24-годинний"
@@ -1608,6 +1650,9 @@ msgstr "Дії"
 msgid "Active"
 msgstr "Активний"
 
+msgid "Active preset"
+msgstr "Активний набір"
+
 msgid "Active readers · 7 days"
 msgstr "Активні читачі · 7 днів"
 
@@ -1668,6 +1713,9 @@ msgstr "Додати папку"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "Додайте до Claude Code командою: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr "Додати клавіатурне скорочення"
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr ""
 "Додавайте фільтри за ключовими словами, щоб створювати окремий розділ огляду. Усі ключові слова мають "
@@ -1679,8 +1727,8 @@ msgstr "Додати розділ ключових слів"
 msgid "Add site"
 msgstr "Додати сайт"
 
-msgid "Add site/folder"
-msgstr "Додати сайт/папку"
+msgid "Add site / folder"
+msgstr "Додати сайт / папку"
 
 msgid "Add some text besides *"
 msgstr "Додайте текст, крім *"
@@ -1808,6 +1856,9 @@ msgstr "Готово!"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Усі стрічки оновлюються кожні 5–15 хвилин"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr "Усі налаштування клавіш доступні у вікні «Комбінації клавіш»"
 
 msgid "All moves"
 msgstr "Усі переміщення"
@@ -1965,6 +2016,9 @@ msgstr "Назва програми"
 msgid "Application website"
 msgstr "Вебсайт програми"
 
+msgid "Applied"
+msgstr "Застосовано"
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -2005,6 +2059,9 @@ msgstr[2] "Застосувати %(count)s змін?"
 
 msgid "Apply All Merges"
 msgstr "Застосувати всі об’єднання"
+
+msgid "Apply JSON"
+msgstr "Застосувати JSON"
 
 msgid "Apply Split"
 msgstr "Застосувати розділення"
@@ -2064,8 +2121,14 @@ msgstr[0] "Надходить: %(count)s"
 msgstr[1] "Надходять: %(count)s"
 msgstr[2] "Надходить: %(count)s"
 
+msgid "Arrow & spacebar scrolling"
+msgstr "Прокручування стрілками й пробілом"
+
 msgid "Arrow keys"
 msgstr "Клавіші зі стрілками"
+
+msgid "Arrow scroll distance in pixels"
+msgstr "Відстань прокручування стрілками в пікселях"
 
 msgid "Arrows"
 msgstr "Стрілки"
@@ -2121,6 +2184,16 @@ msgstr ""
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "Ставте запитання, отримуйте стислий виклад або просіть виділити головне"
+
+msgid "Assign anyway"
+msgstr "Призначити попри це"
+
+msgid "Assign the Escape key itself"
+msgstr "Призначити саму клавішу Escape"
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr "Призначено %(key)s для %(action)s"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -2271,6 +2344,9 @@ msgstr "Звіти про велотуризм і далекі велосипе�
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "За кожен нараховано %(cents)s¢: %(cost)s."
+
+msgid "Bind Esc"
+msgstr "Призначити Esc"
 
 msgid "Bio"
 msgstr "Про себе"
@@ -2612,6 +2688,9 @@ msgstr "Вибрати модель"
 msgid "Choose sites"
 msgstr "Виберіть сайти"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr "Виберіть, між чим перемикатися клавішами зі стрілками вліво та вправо"
+
 msgid "Choose when stories are marked as read"
 msgstr "Виберіть, коли позначати статті як прочитані"
 
@@ -2641,6 +2720,13 @@ msgstr "Вибір піктограм папок"
 
 msgid "Choosing sites for each folder"
 msgstr "Вибір сайтів для кожної папки"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr ""
+"Класичні клавіші NewsBlur і типові клавіші для режимів (1–4), папок ([ / ]), текстового режиму (w), теми "
+"(d) і налаштувань (,)."
 
 msgid "Classifier filter scope"
 msgstr "Область дії фільтра класифікатора"
@@ -2675,6 +2761,9 @@ msgstr "Скасувати всі перевизначення"
 msgid "Clear classifier filter"
 msgstr "Очистити фільтр класифікатора"
 
+msgid "Clear conflicting & assign"
+msgstr "Очистити конфлікти й призначити"
+
 msgid "Clear custom range"
 msgstr "Очистити власний діапазон"
 
@@ -2700,6 +2789,9 @@ msgstr[0] "Скасовано %(count)s перевизначення."
 msgstr[1] "Очищено перевизначення: %(count)s."
 msgstr[2] "Очищено перевизначення: %(count)s."
 
+msgid "Click any key to rebind · Press / to search"
+msgstr "Натисніть будь-яку клавішу, щоб призначити її · Натисніть / для пошуку"
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "Натисніть будь-яку картку джерела в згрупованій статті, щоб прочитати саме цю версію."
 
@@ -2708,6 +2800,9 @@ msgstr "Натисніть будь-яке джерело, щоб прочита
 
 msgid "Click to block"
 msgstr "Натисніть, щоб заблокувати"
+
+msgid "Click to rebind shortcut"
+msgstr "Натисніть, щоб змінити призначення комбінації клавіш"
 
 msgid "Clicks"
 msgstr "Натискання"
@@ -2727,6 +2822,9 @@ msgstr "Закрити"
 msgid "Close Training and Start Reading"
 msgstr "Завершити навчання й почати читати"
 
+msgid "Close keyboard shortcuts"
+msgstr "Закрити комбінації клавіш"
+
 msgid "Close player"
 msgstr "Закрити програвач"
 
@@ -2745,6 +2843,9 @@ msgstr "Об’єднувати пов’язані статті"
 msgid "Clustered stories in the titles view"
 msgstr "Згруповані статті в режимі заголовків"
 
+msgid "Collapse / toggle story"
+msgstr "Згорнути / перемкнути статтю"
+
 msgid "Collapse All Folders"
 msgstr "Згорнути всі папки"
 
@@ -2753,9 +2854,6 @@ msgstr "Згорнути папку"
 
 msgid "Collapse all"
 msgstr "Згорнути все"
-
-msgid "Collapse story"
-msgstr "Згорнути статтю"
 
 msgid "Collapsed"
 msgstr "Згорнуто"
@@ -2781,6 +2879,11 @@ msgstr "Команди виводять JSON, який можна одразу �
 msgid "Comment"
 msgstr "Коментар"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr ""
+"Для надсилання коментаря комбінацією клавіш потрібні Ctrl, Option/Alt або Cmd, щоб звичайне введення тексту"
+" працювало як зазвичай."
+
 msgid "Comments"
 msgstr "Коментарі"
 
@@ -2799,8 +2902,15 @@ msgstr "Повне володіння даними"
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "Стислі марковані тези з головними висновками з кожної статті"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr "Налаштувати сповіщення електронною поштою, push-сповіщення або вебсповіщення для активної стрічки"
+
 msgid "Confirming mark as read"
 msgstr "Підтвердження позначення як прочитаного"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr "Конфлікт комбінацій «%(key)s» між %(first)s і %(second)s."
 
 msgid "Congratulations! You're done."
 msgstr "Вітаємо! Готово."
@@ -2861,6 +2971,9 @@ msgstr "Класифікатор вмісту"
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "Керуйте групуванням для кожної стрічки через меню параметрів стрічки або глобально в Налаштуваннях > Статті."
 
+msgid "Control when paging down advances to the next unread story"
+msgstr "Визначте, коли під час прокручування вниз переходити до наступної непрочитаної статті"
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "Керуйте сайтами, що архівуються. Розширення браузера не зберігатиме заблоковані сайти."
 
@@ -2870,6 +2983,12 @@ msgstr "Скопійовано"
 msgid "Copied URL"
 msgstr "URL скопійовано"
 
+msgid "Copied story link"
+msgstr "Посилання на статтю скопійовано"
+
+msgid "Copied story text"
+msgstr "Текст статті скопійовано"
+
 msgid "Copied text"
 msgstr "Текст скопійовано"
 
@@ -2878,6 +2997,9 @@ msgstr "Скопійовано!"
 
 msgid "Copy"
 msgstr "Копіювати"
+
+msgid "Copy JSON"
+msgstr "Копіювати JSON"
 
 msgid "Copy Text"
 msgstr "Копіювати текст"
@@ -2893,6 +3015,18 @@ msgstr "Скопіювати з %(folder)s"
 msgid "Copy offered to %(folder)s"
 msgstr "Копію запропоновано для папки %(folder)s"
 
+msgid "Copy story link"
+msgstr "Скопіювати посилання на статтю"
+
+msgid "Copy story text"
+msgstr "Копіювати текст статті"
+
+msgid "Copy the active story URL to your clipboard"
+msgstr "Скопіювати URL активної статті в буфер обміну"
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr "Скопіювати заголовок, посилання та звичайний текст у буфер обміну"
+
 msgid "Copy undecided"
 msgstr "Копіювання не вирішено"
 
@@ -2901,6 +3035,9 @@ msgstr "Скопіюйте секретний ключ клієнта зараз
 
 msgid "Could not add this classifier. Try again."
 msgstr "Не вдалося додати цей класифікатор. Спробуйте ще раз."
+
+msgid "Could not assign that key."
+msgstr "Не вдалося призначити цю клавішу."
 
 msgid "Could not create the application. Please try again."
 msgstr "Не вдалося створити програму. Спробуйте ще раз."
@@ -2916,6 +3053,9 @@ msgstr "Не вдалося завантажити розділ поширени
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Не вдалося завантажити ваші програми. Спробуйте оновити сторінку."
+
+msgid "Could not save"
+msgstr "Не вдалося зберегти"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "Не вдалося завантажити «Реорганізація за допомогою ШІ»."
@@ -3026,6 +3166,23 @@ msgstr "Налаштуйте розділи огляду та графік на�
 msgid "Customize with Claude Code"
 msgstr "Налаштуйте за допомогою Claude Code"
 
+msgid "Customized"
+msgstr "Налаштовано"
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr ""
+"Для налаштування комбінацій клавіш, попередніх налаштувань і прокручування стрілками потрібен обліковий "
+"запис Premium."
+
+msgid "Cycle color theme"
+msgstr "Перемкнути колірну тему"
+
+msgid "Cycle story layout"
+msgstr "Перемкнути макет статті"
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr "Перемикати макети: розділений, повний, список, сітка та журнал"
+
 msgid "DIY"
 msgstr "Зроби сам"
 
@@ -3091,6 +3248,9 @@ msgstr "Грудень"
 
 msgid "Decline all copies"
 msgstr "Відхилити всі копії"
+
+msgid "Decrease focus level"
+msgstr "Зменшити рівень фокусу"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Глибокі матеріали, яким спільнота приділила час"
@@ -3315,6 +3475,9 @@ msgstr "Подвійне клацання на лічильнику непроч
 msgid "Download"
 msgstr "Завантажити"
 
+msgid "Download .json"
+msgstr "Завантажити .json"
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "Завантажте NewsBlur з App Store або Google Play"
 
@@ -3535,6 +3698,9 @@ msgstr "Помилка: %(error)s"
 msgid "Error: %(message)s"
 msgstr "Помилка: %(message)s"
 
+msgid "Esc to cancel"
+msgstr "Натисніть Esc, щоб скасувати"
+
 msgid "Even geekier"
 msgstr "Ще більш технічно"
 
@@ -3632,6 +3798,9 @@ msgstr "Розгорнути всі папки"
 msgid "Expand Folder"
 msgstr "Розгорнути папку"
 
+msgid "Expand a truncated story in place"
+msgstr "Розгорнути обрізану статтю на місці"
+
 msgid "Expand all"
 msgstr "Розгорнути все"
 
@@ -3641,8 +3810,14 @@ msgstr "Розгорнути статтю"
 msgid "Expanded"
 msgstr "Розгорнуто"
 
+msgid "Expected a JSON object."
+msgstr "Очікувався об’єкт JSON."
+
 msgid "Expire 1 YR"
 msgstr "Термін зберігання — 1 рік"
+
+msgid "Export or import keymap JSON"
+msgstr "Експортувати або імпортувати JSON-файл розкладки клавіш"
 
 msgid "Export trained stories from folders"
 msgstr "Експортувати навчені статті з папок"
@@ -3791,11 +3966,27 @@ msgstr "Push-оновлення стрічки"
 msgid "Feed opens:"
 msgstr "Відкриттів стрічок:"
 
+msgid "Feed view"
+msgstr "Перегляд стрічки"
+
 msgid "Feed: "
 msgstr "Стрічка: "
 
+msgid "Feedly"
+msgstr "Feedly"
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr ""
+"Комбінації клавіш у стилі Feedly: g g — перейти до сайту, g l — «Читати пізніше», g a — «Усі», w — повний "
+"текст, v — відвідати сайт, 1–5 — макети."
+
 msgid "Feeds"
 msgstr "Стрічки"
+
+msgid "Feeds & Folders"
+msgstr "Стрічки й папки"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "Стрічки заповнено статтями за весь період архіву"
@@ -3811,6 +4002,9 @@ msgstr "Підключайтеся до цих сервісів без побо�
 
 msgid "Fetch Feed From Website"
 msgstr "Знайти стрічку на сайті"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr "Завантажити й увімкнути або вимкнути повний текст статті"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3856,6 +4050,9 @@ msgstr "Плівкова фотографія з нотатками про ка�
 msgid "Filter"
 msgstr "Фільтр"
 
+msgid "Filter actions or keys…"
+msgstr "Фільтрувати дії або клавіші…"
+
 msgid "Filter by date range"
 msgstr "Фільтрувати за діапазоном дат"
 
@@ -3870,6 +4067,9 @@ msgstr "Фільтрувати папки"
 
 msgid "Filter icons..."
 msgstr "Фільтрувати значки..."
+
+msgid "Filter keyboard shortcuts"
+msgstr "Фільтрувати комбінації клавіш"
 
 msgid "Filter newsletters..."
 msgstr "Фільтрувати розсилки..."
@@ -3894,6 +4094,9 @@ msgstr "Фільтрувати сабреддіти..."
 
 msgid "Filtering for"
 msgstr "Фільтр за"
+
+msgid "Filtering, sorting & management"
+msgstr "Фільтрування, сортування й керування"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3967,6 +4170,9 @@ msgstr "Виправити роботу цього сайту"
 msgid "Flat"
 msgstr "Одним списком"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr "Змінити порядок сортування статей: спочатку найновіші або найстаріші"
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "Зв’язна розповідь, що об’єднує статті у зручний для читання огляд"
 
@@ -3975,6 +4181,9 @@ msgstr "Фокус"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Виділяти або приховувати всі статті цього видавця."
+
+msgid "Focus the search input for the active site or folder"
+msgstr "Перевести фокус на поле пошуку для активного сайту або папки"
 
 msgid "Folder"
 msgstr "Папка"
@@ -4092,6 +4301,9 @@ msgstr "Для Safari на Mac"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Обмежити максимальну висоту всіх довгих статей"
+
+msgid "Force fetch site"
+msgstr "Примусово оновити сайт"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -4224,6 +4436,9 @@ msgstr "Повне відшкодування"
 
 msgid "Full articles extracted from the original site"
 msgstr "Повні статті, отримані з оригінального сайту"
+
+msgid "Full layout"
+msgstr "Повний макет"
 
 msgid "Full paragraph"
 msgstr "Повний абзац"
@@ -4383,6 +4598,9 @@ msgstr ""
 msgid "Go Premium — $36/year"
 msgstr "Перейти на Premium — $36 на рік"
 
+msgid "Go To & Tools"
+msgstr "Перейти й інструменти"
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "Повернутися до %(breadcrumb)s"
@@ -4409,6 +4627,9 @@ msgstr "Корисне &amp; мобільні застосунки"
 msgid "Google News"
 msgstr "Google Новини"
 
+msgid "Google Reader"
+msgstr "Google Reader"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "Сіра"
@@ -4421,6 +4642,9 @@ msgstr "Сітка"
 
 msgid "Grid View"
 msgstr "Перегляд сіткою"
+
+msgid "Grid layout"
+msgstr "Макет сітки"
 
 msgid "Grid view"
 msgstr "Сітка"
@@ -4474,11 +4698,17 @@ msgstr "Приховати"
 msgid "Hide "
 msgstr "Приховати "
 
+msgid "Hide / show sites sidebar"
+msgstr "Приховати / показати бічну панель сайтів"
+
 msgid "Hide Text"
 msgstr "Приховати текст"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Приховати всі функції поширення, коментарів і Blurblog"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr "Приховати бічну панель і список статей, щоб ніщо не відволікало від читання"
 
 msgid "Hide discover sites popover"
 msgstr "Сховати спливаюче вікно з рекомендованими сайтами"
@@ -4491,9 +4721,6 @@ msgstr "Приховати відповідні статті"
 
 msgid "Hide overrides everything, even likes"
 msgstr "«Приховати» переважає все, навіть «Подобається»"
-
-msgid "Hide sites"
-msgstr "Приховати сайти"
 
 msgid "Hide sites you already subscribe to"
 msgstr "Приховувати сайти, на які ви вже підписані"
@@ -4574,6 +4801,13 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "Піктограму пропущено"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr ""
+"Фірмові комбінації Google Reader: послідовності g (g a, g s, g h, g u), бічна панель — u, повний екран — f,"
+" оригінал у вкладці — v, макети 1/2."
+
 msgid "Identify key people and relationships"
 msgstr "Визначте ключових людей і їхні зв’язки"
 
@@ -4622,6 +4856,12 @@ msgstr "Зображення"
 msgid "Immediately"
 msgstr "Негайно"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr "Негайно повторно отримати дані активного сайту з його сервера"
+
+msgid "Import / Export"
+msgstr "Імпорт / експорт"
+
 msgid "Import feeds"
 msgstr "Імпортувати стрічки"
 
@@ -4630,6 +4870,10 @@ msgstr "Імпорт із Google Reader або завантаження OPML"
 
 msgid "Import or upload sites"
 msgstr "Імпортувати або завантажити сайти"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr "Імпортовано розкладку клавіш %(preset)s (перевизначень: %(count)s)"
 
 msgid "Importing your sites..."
 msgstr "Імпортуємо ваші сайти..."
@@ -4670,6 +4914,9 @@ msgstr "В обох папках"
 msgid "In rotation"
 msgstr "У чергуванні"
 
+msgid "In text fields"
+msgstr "У текстових полях"
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4686,6 +4933,9 @@ msgstr "У двох папках"
 
 msgid "Include read"
 msgstr "Включити прочитані"
+
+msgid "Increase focus level"
+msgstr "Підвищити рівень фокусу"
 
 msgid "Independent"
 msgstr "Незалежний"
@@ -4713,6 +4963,16 @@ msgstr "Поріг нечасто оновлюваних сайтів"
 
 msgid "Inline list"
 msgstr "Вбудований список"
+
+msgid "Inoreader"
+msgstr "Inoreader"
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr ""
+"Розширений макет Inoreader: w — повний вміст, b — фоновa вкладка, f/s — позначити зірочкою, q — бічна "
+"панель, d — тема, z — непрочитані/усі, 1–5 — макети."
 
 #, python-format
 msgid "Inside %(folder)s"
@@ -4747,9 +5007,16 @@ msgstr "Взаємодії"
 msgid "Into %(folder)s, then removed"
 msgstr "До %(folder)s, потім видалено"
 
+msgid "Invalid JSON syntax."
+msgstr "Недійсний синтаксис JSON."
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Некоректний регулярний вираз: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr "Недійсні комбінації клавіш: %(keys)s"
 
 msgid "Invoice"
 msgstr "Рахунок"
@@ -4806,11 +5073,32 @@ msgstr "Оцінювання…"
 msgid "July"
 msgstr "Липень"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr "Переходити між статтями або плавно прокручувати поточну статтю"
+
+msgid "Jump directly to comments on the active story"
+msgstr "Перейти безпосередньо до коментарів до активної статті"
+
 msgid "Jump immediately with no animations"
 msgstr "Переходити одразу, без анімації"
 
 msgid "Jump to Folder"
 msgstr "Перейти до папки"
+
+msgid "Jump to first story"
+msgstr "Перейти до першої статті"
+
+msgid "Jump to last story"
+msgstr "Перейти до останньої статті"
+
+msgid "Jump to section"
+msgstr "Перейти до розділу"
+
+msgid "Jump to the next unread story across feeds"
+msgstr "Перейти до наступної непрочитаної статті в усіх стрічках"
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr "Перейти до найстарішої непрочитаної статті в цій стрічці"
 
 msgid "June"
 msgstr "Червень"
@@ -4875,6 +5163,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "Залишено"
 
+msgid "Keybinding preset"
+msgstr "Набір комбінацій клавіш"
+
+msgid "Keybinding presets"
+msgstr "Попередні налаштування клавіш"
+
+msgid "Keybinding presets (Premium)"
+msgstr "Попередні налаштування клавіш (Premium)"
+
 msgid "Keyboard"
 msgstr "Клавіатура"
 
@@ -4883,6 +5180,12 @@ msgstr "Комбінації клавіш"
 
 msgid "Keyboard shortcuts"
 msgstr "Комбінації клавіш"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr "Комбінації клавіш і прокручування"
+
+msgid "Keymap JSON"
+msgstr "JSON для розкладки клавіш"
 
 msgid "Keyword Section"
 msgstr "Розділ ключових слів"
@@ -4940,6 +5243,21 @@ msgstr "Востаннє в мережі:"
 msgid "Layout"
 msgstr "Макет"
 
+msgid "Layout: Full"
+msgstr "Макет: повний"
+
+msgid "Layout: Grid"
+msgstr "Макет: сітка"
+
+msgid "Layout: List"
+msgstr "Макет: список"
+
+msgid "Layout: Magazine"
+msgstr "Макет: журнал"
+
+msgid "Layout: Split"
+msgstr "Макет: розділений"
+
 msgid "Leave unread"
 msgstr "Залишити непрочитаним"
 
@@ -4952,6 +5270,9 @@ msgstr[2] "Залишає %(count)s"
 
 msgid "Left"
 msgstr "Ліворуч"
+
+msgid "Left & right arrows"
+msgstr "Стрілки ліворуч і праворуч"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Пропущено. У цій папці нічого не зміниться."
@@ -5014,6 +5335,9 @@ msgstr "Список"
 msgid "List View"
 msgstr "Перегляд списком"
 
+msgid "List layout"
+msgstr "Макет списку"
+
 msgid "List view"
 msgstr "Перегляд списком"
 
@@ -5037,6 +5361,9 @@ msgstr "Прослухати статтю"
 
 msgid "Listen to this story"
 msgstr "Слухати цю статтю"
+
+msgid "Load file…"
+msgstr "Завантажити файл…"
 
 msgid "Loading PayPal..."
 msgstr "Завантаження PayPal..."
@@ -5132,6 +5459,9 @@ msgstr "Для доступу до сервера MCP потрібен тари�
 msgid "Magazine"
 msgstr "Журнал"
 
+msgid "Magazine layout"
+msgstr "Макет журналу"
+
 msgid "Making your change"
 msgstr "Внесення зміни"
 
@@ -5193,9 +5523,6 @@ msgstr "Позначити статті як непрочитані"
 msgid "Mark a story as read"
 msgstr "Позначити статтю як прочитану"
 
-msgid "Mark above stories read"
-msgstr "Позначити прочитаними статті вище"
-
 msgid "Mark all as read"
 msgstr "Позначити все як прочитане"
 
@@ -5218,11 +5545,17 @@ msgstr "Позначати як прочитане без підтверджен
 msgid "Mark as unread"
 msgstr "Позначити як непрочитане"
 
-msgid "Mark below stories read"
-msgstr "Позначити прочитаними статті нижче"
-
 msgid "Mark duplicates as read"
 msgstr "Позначати дублікати як прочитані"
+
+msgid "Mark every story above the current one as read"
+msgstr "Позначити всі статті вище поточної як прочитані"
+
+msgid "Mark every story below the current one as read"
+msgstr "Позначити як прочитані всі статті нижче поточної"
+
+msgid "Mark every story in the current site or folder read"
+msgstr "Позначити всі статті на поточному сайті або в папці як прочитані"
 
 msgid "Mark everything read / unread"
 msgstr "Позначити все як прочитане / непрочитане"
@@ -5246,11 +5579,20 @@ msgstr[0] "Позначити як прочитані статті, старші
 msgstr[1] "Позначити як прочитані статті, старші за %(count)s дні?"
 msgstr[2] "Позначити як прочитані статті, старші за %(count)s днів?"
 
+msgid "Mark read by date"
+msgstr "Позначити прочитаними за датою"
+
+msgid "Mark stories above read"
+msgstr "Позначити статті вище як прочитані"
+
 msgid "Mark stories as read when scrolled past"
 msgstr "Позначати статті як прочитані після прокручування повз них"
 
 msgid "Mark stories as unread"
 msgstr "Позначити статті як непрочитані"
+
+msgid "Mark stories below read"
+msgstr "Позначити статті нижче як прочитані"
 
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
@@ -5258,6 +5600,9 @@ msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "Позначити статті за останній <b>%(value_1)s день</b> як непрочитані"
 msgstr[1] "Позначити статті за останні <b>%(value_1)s дні</b> як непрочитані"
 msgstr[2] "Позначити статті за останні <b>%(value_1)s днів</b> як непрочитані"
+
+msgid "Mark the active story read or unread"
+msgstr "Позначити активну статтю як прочитану або непрочитану"
 
 msgid "Mark the site as read"
 msgstr "Позначити сайт як прочитаний"
@@ -5306,6 +5651,9 @@ msgstr "Статті, що відповідають умовам, прихову
 
 msgid "Matching stories show in Focus"
 msgstr "Статті, що відповідають умовам, відображаються у фокусі"
+
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr "Досягнуто максимальну кількість ярликів для цієї дії. Спершу видаліть один."
 
 msgid "May"
 msgstr "Травень"
@@ -5359,6 +5707,9 @@ msgstr "Мікрофон заблоковано — натисніть знач�
 
 msgid "Misc"
 msgstr "Різне"
+
+msgid "Modified"
+msgstr "Змінено"
 
 msgid "Mon"
 msgstr "Пн"
@@ -5424,6 +5775,12 @@ msgstr[2] "Перемістити %(count)s сайтів"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "Перемістити %(site)s до %(folder)s"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr "Пересунути повзунок інтелектуальних фільтрів ліворуч (Збережені → Фокус → Непрочитані → Усі)"
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr "Перемістити повзунок інтелектуальних фільтрів праворуч (Усі → Непрочитані → Фокус → Збережені)"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5562,6 +5919,9 @@ msgstr ""
 "Керуйте всім без миші. Відкривайте стрічки, гортайте статті, позначайте їх як прочитані, зберігайте, "
 "діліться ними й навчайте систему — усе за допомогою клавіатури."
 
+msgid "Navigating subscriptions"
+msgstr "Перехід між підписками"
+
 msgid "Need at least 2 categories to merge"
 msgstr "Для об’єднання потрібно щонайменше 2 категорії"
 
@@ -5648,6 +6008,9 @@ msgstr "Найновіші"
 msgid "Newest first"
 msgstr "Спочатку найновіші"
 
+msgid "NewsBlur"
+msgstr "NewsBlur"
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur перевіряє наявність змін і додає нові статті до вашої стрічки."
 
@@ -5695,11 +6058,11 @@ msgstr "Розсилки та Substack"
 msgid "Newsletters appearing as feeds"
 msgstr "Розсилки у вигляді стрічок"
 
-msgid "Next Unread Story"
-msgstr "Наступна непрочитана стаття"
-
 msgid "Next Update"
 msgstr "Наступне оновлення"
+
+msgid "Next folder"
+msgstr "Наступна папка"
 
 msgid "Next site"
 msgstr "Наступний сайт"
@@ -5719,6 +6082,12 @@ msgstr "Наступна непрочитана стаття наприкінц�
 msgid "Next unread halfway"
 msgstr "Наступна непрочитана — посередині"
 
+msgid "Next unread story"
+msgstr "Наступна непрочитана стаття"
+
+msgid "Next view"
+msgstr "Наступний режим перегляду"
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "Далі створіть фільтр для всіх своїх розсилок, щоб вони пересилали листи на спеціальну адресу NewsBlur."
 
@@ -5730,6 +6099,10 @@ msgstr "Без змін"
 
 msgid "No Trained Classifiers Yet"
 msgstr "Навчених класифікаторів ще немає"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr "Немає відповідних дій або призначень клавіш для «%(query)s»."
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "Архівованих доменів не знайдено. Почніть переглядати сайти, щоб створити архів!"
@@ -5821,6 +6194,9 @@ msgstr "Немає збігів для «%(value_1)s»"
 msgid "No matching folders or sites"
 msgstr "Немає папок або сайтів, що відповідають умовам"
 
+msgid "No matching shortcuts"
+msgstr "Відповідних комбінацій клавіш не знайдено"
+
 msgid "No merge suggestions"
 msgstr "Немає пропозицій об’єднання"
 
@@ -5878,6 +6254,9 @@ msgstr "Рефералів поки немає. Поділіться своїм 
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Нічого не знайдено, але ви можете підписатися напряму, якщо знаєте назву сабреддіта."
 
+msgid "No shortcuts in this view yet."
+msgstr "У цьому поданні ще немає комбінацій клавіш."
+
 msgid "No similar stories found"
 msgstr "Схожих статей не знайдено"
 
@@ -5930,7 +6309,7 @@ msgid "No story patterns found on this page."
 msgstr "На цій сторінці не знайдено шаблонів статей."
 
 msgid "No thanks"
-msgstr ""
+msgstr "Ні, дякую"
 
 msgid "No trending sites available"
 msgstr "Немає популярних сайтів"
@@ -6050,6 +6429,9 @@ msgstr "Листопад"
 
 msgid "Now"
 msgstr "Зараз"
+
+msgid "Now press 2nd key…"
+msgstr "Тепер натисніть другу клавішу…"
 
 msgid "Number of stories to include in each briefing"
 msgstr "Кількість статей у кожному огляді"
@@ -6234,6 +6616,9 @@ msgstr "Відкрити"
 msgid "Open All Site Stories"
 msgstr "Відкрити статті з усіх сайтів"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr "Відкрити статті з усіх сайтів у всіх підписках"
+
 msgid "Open Everything"
 msgstr "Відкрити все"
 
@@ -6242,6 +6627,12 @@ msgstr "Відкрити сайт"
 
 msgid "Open Usage credits"
 msgstr "Відкрити кредити на використання"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr "Відкрити популярні статті за період NewsBlur"
+
+msgid "Open a clean printable version of the story"
+msgstr "Відкрити чисту версію статті для друку"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
@@ -6266,6 +6657,9 @@ msgstr "Відкрити в поштовому клієнті"
 msgid "Open in new window"
 msgstr "Відкрити в новому вікні"
 
+msgid "Open keyboard shortcuts"
+msgstr "Відкрити клавіатурні скорочення"
+
 msgid "Open links"
 msgstr "Відкрити посилання"
 
@@ -6278,17 +6672,47 @@ msgstr "Відкривати наступну непрочитану статт�
 msgid "Open next unread story when story is half-way up"
 msgstr "Відкривати наступну непрочитану статтю, коли поточна прокручена наполовину вгору"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr "Відкрити або закрити налаштування комбінацій клавіш"
+
 msgid "Open preferences"
 msgstr "Відкрити налаштування"
 
-msgid "Open site/feed trainer"
-msgstr "Відкрити навчання за сайтом/стрічкою"
+msgid "Open site / feed trainer"
+msgstr "Відкрити тренер сайту / стрічки"
+
+msgid "Open site settings for the active feed"
+msgstr "Відкрити налаштування сайту для активної стрічки"
+
+msgid "Open stories from low-volume sites"
+msgstr "Відкрити статті з сайтів, що оновлюються нечасто"
+
+msgid "Open stories shared across NewsBlur"
+msgstr "Відкрити статті, поширені в NewsBlur"
+
+msgid "Open stories shared by people you follow"
+msgstr "Відкрити статті, поширені людьми, за якими ви стежите"
 
 msgid "Open story trainer"
 msgstr "Відкрити навчання за статтею"
 
+msgid "Open the Add Site dialog"
+msgstr "Відкрити вікно додавання сайту"
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr "Відкрити меню запитів функції «Запитати ШІ» для активної статті"
+
 msgid "Open the Intelligence Trainer"
 msgstr "Відкрити тренер інтелектуальних фільтрів"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr "Відкрити вікно «Позначити статті прочитаними за датою»"
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr "Відкрити вікно налаштувань NewsBlur"
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr "Відкрити діалогове вікно впорядкування сайтів і папок"
 
 msgid "Open the feed and story title menu"
 msgstr "Відкривати меню стрічки та заголовка статті"
@@ -6299,11 +6723,38 @@ msgstr "Відкрити першу статтю"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "Під час завантаження відкривати вибрану нижче папку: NewsBlur"
 
+msgid "Open the next folder river in the sidebar"
+msgstr "Відкрити наступну річку папок на бічній панелі"
+
 msgid "Open the next one"
 msgstr "Відкрити наступну"
 
+msgid "Open the next site in the sidebar"
+msgstr "Відкрити наступний сайт на бічній панелі"
+
 msgid "Open the next site/folder"
 msgstr "Відкрити наступний сайт/папку"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr "Відкрити оригінальну статтю в активній вкладці або вікні"
+
+msgid "Open the original article link in a new tab"
+msgstr "Відкрити посилання на оригінальну статтю в новій вкладці"
+
+msgid "Open the previous folder river in the sidebar"
+msgstr "Відкрити попередню річку папок на бічній панелі"
+
+msgid "Open the previous site in the sidebar"
+msgstr "Відкрити попередній сайт на бічній панелі"
+
+msgid "Open the quick site and folder switcher"
+msgstr "Відкрити швидке перемикання сайтів і папок"
+
+msgid "Open the searchable Story Archive"
+msgstr "Відкрити архів статей із пошуком"
+
+msgid "Open the share box for your blurblog"
+msgstr "Відкрити вікно поширення для вашого Blurblog"
 
 msgid "Open the site in a new window"
 msgstr "Відкрити сайт у новому вікні"
@@ -6317,8 +6768,17 @@ msgstr "Відкрийте тренер для будь-якої стрічки"
 msgid "Open this story in NewsBlur"
 msgstr "Відкрити цю статтю в NewsBlur"
 
+msgid "Open your AI Daily Briefing"
+msgstr "Відкрити ваш огляд дня зі штучним інтелектом"
+
 msgid "Open your Daily Briefing"
 msgstr "Відкрити «Щоденний огляд»"
+
+msgid "Open your Saved / Starred stories"
+msgstr "Відкрити збережені / позначені зірочкою статті"
+
+msgid "Open your recently Read stories"
+msgstr "Відкрити нещодавно прочитані статті"
 
 msgid "Open your saved stories"
 msgstr "Відкрити збережені статті"
@@ -6350,6 +6810,12 @@ msgstr "Варіант 4:"
 msgid "Options"
 msgstr "Параметри"
 
+msgid "Order: Newest first"
+msgstr "Порядок: спочатку найновіші"
+
+msgid "Order: Oldest first"
+msgstr "Порядок: від найстаріших"
+
 msgid "Organize Sites"
 msgstr "Упорядкувати сайти"
 
@@ -6357,6 +6823,9 @@ msgid "Organize sites"
 msgstr "Упорядкувати сайти"
 
 msgid "Original"
+msgstr "Оригінал"
+
+msgid "Original view"
 msgstr "Оригінал"
 
 msgid "Outline Icons"
@@ -6380,9 +6849,8 @@ msgstr "Завантаження сторінки"
 msgid "Page down"
 msgstr "Сторінка вниз"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "Прокрутити вниз на %(slider)s %(percent)s екрана"
+msgid "Page down distance"
+msgstr "Відстань прокручування вниз на сторінку"
 
 msgid "Page up"
 msgstr "Сторінка вгору"
@@ -6392,6 +6860,9 @@ msgstr "Сторінки повторно перевіряються за нал
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "У поєднанні з повнотекстовим пошуком архів стає персональною базою знань."
+
+msgid "Panes, layouts & theme"
+msgstr "Панелі, макети й тема"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "Обробити цю RSS/XML-стрічку"
@@ -6405,6 +6876,9 @@ msgstr "Частина URL статті"
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Після вичерпання кредитів плану класифікатори продовжують працювати за %(cents)s¢ за кредит."
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr "Вставте JSON із розкладкою клавіш вище й натисніть «Застосувати», щоб імпортувати."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Вставте будь-яку URL-адресу, і NewsBlur створить стрічку зі сторінки, навіть без RSS."
@@ -6663,11 +7137,27 @@ msgstr "Користувачі Premium можуть зробити свій Blur
 msgid "Preparing audio..."
 msgstr "Підготовка аудіо..."
 
+msgid "Preset"
+msgstr "Попереднє налаштування"
+
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr "Типовий набір налаштувань: %(keys)s"
+
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Натисніть / будь-де, щоб перейти до поля пошуку."
 
+msgid "Press 1st key of sequence…"
+msgstr "Натисніть першу клавішу послідовності…"
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "Натисніть ? будь-коли, щоб переглянути повний список комбінацій клавіш."
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr "Натисніть Ctrl, Option/Alt або Cmd + клавішу…"
+
+msgid "Press any key or combo…"
+msgstr "Натисніть будь-яку клавішу або комбінацію…"
 
 msgid "Press s to save the story you're reading."
 msgstr "Натисніть s, щоб зберегти статтю, яку читаєте."
@@ -6677,9 +7167,6 @@ msgstr "Натисніть вкладку «Текст» у будь-якій с
 
 msgid "Press the search icon or hit the / key"
 msgstr "Натисніть значок пошуку або клавішу /"
-
-msgid "Prev. site"
-msgstr "Попередній сайт"
 
 msgid "Preview"
 msgstr "Попередній перегляд"
@@ -6694,15 +7181,30 @@ msgstr[0] "Попереднє прослуховування — %(seconds)s с�
 msgstr[1] "Попереднє прослуховування — %(seconds)s секунди. Premium Archive дає змогу слухати повні версії статей"
 msgstr[2] "Попереднє прослуховування — %(seconds)s секунд. Premium Archive дає змогу слухати повні версії статей"
 
+msgid "Previous folder"
+msgstr "Попередня папка"
+
+msgid "Previous site"
+msgstr "Попередній сайт"
+
 msgid "Previous story"
 msgstr "Попередня стаття"
+
+msgid "Previous view"
+msgstr "Попередній перегляд"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "Раніше рекомендовано: %(date)s"
 
+msgid "Previously viewed story"
+msgstr "Раніше переглянута стаття"
+
 msgid "Print"
 msgstr "Друк"
+
+msgid "Print story"
+msgstr "Надрукувати статтю"
 
 msgid "Priority support"
 msgstr "Пріоритетна підтримка"
@@ -6902,6 +7404,9 @@ msgstr "Прочитано під час прокручування"
 msgid "Read stories by folder"
 msgstr "Читати статті за папками"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr "Прочитати поточну статтю вголос або перемкнути відтворення"
+
 msgid "Read the whole story"
 msgstr "Прочитати всю статтю"
 
@@ -6926,6 +7431,9 @@ msgid_plural "Reading %(count)s sites"
 msgstr[0] "Читання %(count)s сайту"
 msgstr[1] "Читання %(count)s сайтів"
 msgstr[2] "Читання %(count)s сайтів"
+
+msgid "Reading & moving"
+msgstr "Читання й навігація"
 
 msgid "Reading article..."
 msgstr "Завантаження статті..."
@@ -6955,6 +7463,21 @@ msgstr "Справді видалити?"
 
 msgid "Really unfollow?"
 msgstr "Справді відписатися?"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr "Перепризначити на %(action)s"
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr "Перепризначено %(key)s для %(action)s"
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr ""
+"Перепризначайте будь-які комбінації клавіш, перемикайтеся між наборами налаштувань (NewsBlur, Google "
+"Reader, Feedly, Inoreader, Vim) і налаштовуйте прокручування стрілками та пробілом в одному місці."
 
 msgid "Recency"
 msgstr "Новизна"
@@ -7014,6 +7537,9 @@ msgstr "Уточнити підказкою"
 msgid "Refresh"
 msgstr "Оновити"
 
+msgid "Refresh stories for the active site or folder"
+msgstr "Оновити статті для активного сайту або папки"
+
 msgid "Refund $12"
 msgstr "Повернути $12"
 
@@ -7062,14 +7588,18 @@ msgstr "Пов’язані статті доступні лише передп�
 msgid "Reload NewsBlur"
 msgstr "Перезавантажити NewsBlur"
 
-msgid "Reload feed/folder"
-msgstr "Перезавантажити стрічку/папку"
+msgid "Reload feed / folder"
+msgstr "Перезавантажити стрічку / папку"
 
 msgid "Remember playback position for each episode"
 msgstr "Запам’ятовувати позицію відтворення для кожного епізоду"
 
 msgid "Remove"
 msgstr "Вилучити"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr "Видалити %(key)s з %(action)s"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -7086,6 +7616,9 @@ msgstr ""
 "Видаляйте повторюваний текст із тіл статей, не приховуючи самі статті. Використовуйте *, щоб зіставити "
 "будь-який текст у межах абзацу."
 
+msgid "Remove shortcut"
+msgstr "Видалити клавіатурне скорочення"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "Видалити папку %(folder)s"
@@ -7098,6 +7631,10 @@ msgstr "Вилучити цю групу об’єднання"
 
 msgid "Removed"
 msgstr "Видалено"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr "Вилучено %(key)s з %(action)s"
 
 msgid "Removed from Up Next"
 msgstr "Видалено з черги «Далі»"
@@ -7172,11 +7709,30 @@ msgstr "Потребує Premium Archive"
 msgid "Reset"
 msgstr "Скинути"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr "Скинути %(action)s до типового значення"
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr "Скинути %(action)s до стандартного значення"
+
 msgid "Reset Listen usage"
 msgstr "Скинути використання функції «Прослухати»"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr "Скинути всі клавіатурні скорочення до стандартного набору %(preset)s"
+
 msgid "Reset to original favicon"
 msgstr "Відновити оригінальну іконку сайту"
+
+msgid "Reset to preset"
+msgstr "Скинути до набору за замовчуванням"
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr "Скинути до набору налаштувань: %(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -7213,6 +7769,9 @@ msgstr "Повторити"
 
 msgid "Retry fetching and parsing"
 msgstr "Повторити завантаження й обробку"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr "Повернутися до панелі керування NewsBlur"
 
 msgid "Review"
 msgstr "Переглянути"
@@ -7301,6 +7860,9 @@ msgstr "Зберегти й закрити"
 msgid "Save & Next %(value_1)s"
 msgstr "Зберегти й далі %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr "Зберегти статтю або скасувати збереження"
+
 msgid "Save Changes"
 msgstr "Зберегти зміни"
 
@@ -7322,8 +7884,8 @@ msgstr "Збережіть пошук як стрічку, і відповідн
 msgid "Save any story with one click or the s key"
 msgstr "Збережіть будь-яку статтю одним клацанням або клавішею s"
 
-msgid "Save comments"
-msgstr "Зберегти коментарі"
+msgid "Save comments / send email"
+msgstr "Зберегти коментарі / надіслати електронного листа"
 
 msgid "Save limit"
 msgstr "Зберегти ліміт"
@@ -7349,9 +7911,6 @@ msgstr "Зберігайте статті з тегами, які можна ш�
 
 msgid "Save this story"
 msgstr "Зберегти цю статтю"
-
-msgid "Save/Unsave story"
-msgstr "Зберегти статтю / скасувати збереження"
 
 msgid "Saved"
 msgstr "Збережено"
@@ -7393,6 +7952,9 @@ msgstr "Зберігати статті можна в будь-якому пла
 msgid "Saving..."
 msgstr "Збереження..."
 
+msgid "Saving…"
+msgstr "Збереження…"
+
 msgid "Say what the AI should change, then try again."
 msgstr "Скажіть, що саме має змінити ШІ, і спробуйте ще раз."
 
@@ -7420,8 +7982,30 @@ msgstr "Класифікатори з обмеженою сферою дії д�
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "Оцінка %(score)s з 10 за вашим описом"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr "Прокрутити на %(pixels)s пікс."
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr "Параметри прокручування автоматично зберігаються у вашому обліковому записі."
+
+msgid "Scroll distance"
+msgstr "Відстань прокручування"
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr "Прокрутити на сторінку вниз або перейти до наступної непрочитаної статті"
+
+msgid "Scroll down in story"
+msgstr "Прокрутити статтю вниз"
+
 msgid "Scroll only"
 msgstr "Лише прокручування"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr "Плавно прокрутити вниз, не переходячи між статтями"
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr "Плавно прокручувати поточну статтю вгору"
 
 msgid "Scroll the story"
 msgstr "Прокручування статті"
@@ -7432,12 +8016,20 @@ msgstr "Прокручуйте статтю на відстань, задану 
 msgid "Scroll to comments"
 msgstr "Прокрутити до коментарів"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "Прокрутити статтю вгору/вниз на %(slider)s %(pixels)s пікселів."
+msgid "Scroll up a page inside the current story"
+msgstr "Прокрутити поточну статтю вгору на одну сторінку"
+
+msgid "Scroll up in story"
+msgstr "Прокрутити статтю вгору"
+
+msgid "Scrolling"
+msgstr "Прокручування"
 
 msgid "Search"
 msgstr "Пошук"
+
+msgid "Search & dialogs"
+msgstr "Пошук і діалогові вікна"
 
 msgid "Search All Site Stories"
 msgstr "Шукати в статтях з усіх сайтів"
@@ -7612,6 +8204,18 @@ msgstr "Вибрати папки"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "Виберіть частину URL-адреси, щоб зіставляти шаблони на кшталт розділів або категорій."
 
+msgid "Select the first visible story in the list"
+msgstr "Вибрати першу видиму статтю зі списку"
+
+msgid "Select the last loaded story in the list"
+msgstr "Вибрати останню завантажену статтю у списку"
+
+msgid "Select the next story in the list"
+msgstr "Вибрати наступну статтю зі списку"
+
+msgid "Select the previous story in the list"
+msgstr "Вибрати попередню статтю у списку"
+
 msgid "Select title phrase"
 msgstr "Виберіть фразу із заголовка"
 
@@ -7638,6 +8242,9 @@ msgstr "Надіслати статтю електронною поштою"
 
 msgid "Send me a copy of this email"
 msgstr "Надіслати мені копію цього листа"
+
+msgid "Send the active story by email"
+msgstr "Надіслати активну статтю електронною поштою"
 
 msgid "Send this story"
 msgstr "Надіслати цю статтю"
@@ -7720,6 +8327,9 @@ msgstr ""
 "Діліться статтями з власними коментарями у своєму публічному Blurblog. Стежте за друзями, щоб бачити, що "
 "вони читають і чим діляться."
 
+msgid "Share story"
+msgstr "Поділитися статтею"
+
 msgid "Share the link."
 msgstr "Поділіться посиланням."
 
@@ -7742,6 +8352,9 @@ msgstr "Поділитися з коментарями"
 
 msgid "Shared"
 msgstr "Поширено"
+
+msgid "Shared Stories"
+msgstr "Поширені статті"
 
 msgid "Shared Stories & Blurblog"
 msgstr "Поширені статті й Blurblog"
@@ -7894,6 +8507,9 @@ msgstr "Бічна панель"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Увійдіть — і ваші стрічки, навчання та збережені статті миттєво синхронізуються"
 
+msgid "Sign in to customize"
+msgstr "Увійдіть, щоб налаштувати"
+
 msgid "Sign up"
 msgstr "Зареєструватися"
 
@@ -7908,6 +8524,9 @@ msgstr "Подібність"
 
 msgid "Single Story"
 msgstr "Одна стаття"
+
+msgid "Single key"
+msgstr "Окрема клавіша"
 
 msgid "Single line"
 msgstr "Один рядок"
@@ -7927,11 +8546,17 @@ msgstr "URL сайту, назва або опишіть, що хочете чи
 msgid "Site by Site"
 msgstr "Окремо для кожного сайту"
 
+msgid "Site notifications"
+msgstr "Сповіщення сайту"
+
 msgid "Site order"
 msgstr "Порядок сайтів"
 
 msgid "Site settings"
 msgstr "Налаштування сайту"
+
+msgid "Site statistics"
+msgstr "Статистика сайту"
 
 msgid "Site stats"
 msgstr "Статистика сайту"
@@ -8078,6 +8703,12 @@ msgstr "Стрічки-джерела"
 msgid "Space bar"
 msgstr "Пробіл"
 
+msgid "Space bar action"
+msgstr "Дія клавіші пробілу"
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr "Відстань прокручування сторінки пробілом у відсотках від екрана"
+
 msgid "Spacing"
 msgstr "Інтервал"
 
@@ -8127,6 +8758,9 @@ msgstr[2] "Розділити папки, у яких понад %(count)s са�
 msgid "Split functionality coming soon"
 msgstr "Функція розділення з’явиться незабаром"
 
+msgid "Split layout"
+msgstr "Розділений макет"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -8156,6 +8790,9 @@ msgstr "Без оновлень з %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "Застаріла — остання стаття %(date)s"
+
+msgid "Star or unstar the current story"
+msgstr "Позначити поточну статтю зірочкою або зняти позначку"
 
 msgid "Stars"
 msgstr "Зірочки"
@@ -8231,6 +8868,15 @@ msgstr "Рівний"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "Крок %(step)s із %(count)s"
+
+msgid "Step back to the last story you read"
+msgstr "Повернутися до останньої прочитаної статті"
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr "Перейти ліворуч між режимами «Оригінал», «Перегляд стрічки», «Текстовий режим» і «Перегляд статті»"
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "Швидко перемикайтеся між оригінальним сайтом, переглядом стрічки, текстовим режимом і переглядом статті"
 
 msgid "Stop any time you like."
 msgstr "Можете зупинитися будь-коли."
@@ -8363,6 +9009,9 @@ msgstr "Типографіка статей"
 msgid "Story URL"
 msgstr "URL статті"
 
+msgid "Story actions"
+msgstr "Дії зі статтею"
+
 msgid "Story buttons"
 msgstr "Кнопки статті"
 
@@ -8399,6 +9048,12 @@ msgstr "Стиль заголовка статті"
 msgid "Story titles beside the open story"
 msgstr "Заголовки статей поруч із відкритою статтею"
 
+msgid "Story view"
+msgstr "Перегляд статті"
+
+msgid "Story views"
+msgstr "Перегляди статті"
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "Потокове з’єднання перервано. Відповіді не отримано протягом 10 секунд."
 
@@ -8420,6 +9075,9 @@ msgstr "Стиль"
 
 msgid "Submit Payment"
 msgstr "Надіслати платіж"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr "Надіслати, коли фокус перебуває в полі коментаря, поширення або електронного листа"
 
 msgid "Submitting..."
 msgstr "Надсилання..."
@@ -8553,17 +9211,47 @@ msgstr "Неділя"
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "Доповнюється перевірками кожні %(value_1)s"
 
+msgid "Switch & keep my overrides"
+msgstr "Перемкнути, зберігши мої перевизначення"
+
+msgid "Switch & reset overrides"
+msgstr "Перемкнути й скинути перевизначення"
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr "Перемикати показ лише непрочитаних статей або всіх статей"
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "Перемикання між режимами перегляду (оригінал, стрічка, текст, стаття)"
 
-msgid "Switch focus/unread"
-msgstr "Перемкнути фокус/непрочитане"
+msgid "Switch directly to Feed view"
+msgstr "Перейти безпосередньо до перегляду стрічки"
+
+msgid "Switch directly to Original site view"
+msgstr "Перейти безпосередньо до перегляду оригінального сайту"
+
+msgid "Switch directly to Story view"
+msgstr "Перейти безпосередньо до перегляду статті"
+
+msgid "Switch directly to extracted Text view"
+msgstr "Перейти безпосередньо до витягнутого текстового режиму"
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr "Перемкнути набір призначень клавіш (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "Обирайте модель для кожного запитання. У кожній відповіді вказано модель, яка її написала."
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "Миттєво перемикайте теми внизу меню «Керування»."
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr "Перемикати світлу, сепійну, сіру та темну теми"
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr ""
+"Перейти на %(preset)s? Комбінації клавіш %(changes)s відрізняються, а у вас є %(custom)s власних "
+"перевизначень."
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8575,8 +9263,31 @@ msgstr "Перемкніть на «Усі» або «Непрочитані»."
 msgid "Switch to Credit Card"
 msgstr "Перейти на кредитну картку"
 
+msgid "Switch to Full story layout"
+msgstr "Перейти до повного макета статті"
+
+msgid "Switch to Magazine layout"
+msgstr "Перейти до журнального макета"
+
+msgid "Switch to Split pane layout"
+msgstr "Перейти до розділеного макета"
+
+msgid "Switch to card Grid layout"
+msgstr "Перейти до макета із сіткою карток"
+
+msgid "Switch to compact List layout"
+msgstr "Перемкнутися на компактний макет списку"
+
 msgid "Switch views"
 msgstr "Перемкнути подання"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr "Перемкнуто на %(preset)s (пропущено конфліктних перевизначень: %(skipped)s)"
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr "Перемкнуто набір налаштувань %(preset)s (оновлено комбінації клавіш: %(count)s)"
 
 msgid "Tag"
 msgstr "Тег"
@@ -8671,6 +9382,9 @@ msgstr "Текстові фільтри не знайшли жодної ста�
 
 msgid "Text filters found no stories in this view."
 msgstr "Текстові фільтри не знайшли статей у цьому поданні."
+
+msgid "Text view"
+msgstr "Текстовий режим"
 
 msgid "Text view extracts the story"
 msgstr "У текстовому режимі відображається текст статті"
@@ -8844,6 +9558,18 @@ msgstr ""
 
 msgid "Theme"
 msgstr "Тема"
+
+msgid "Theme: Dark"
+msgstr "Тема: темна"
+
+msgid "Theme: Gray"
+msgstr "Тема: сіра"
+
+msgid "Theme: Light"
+msgstr "Тема: світла"
+
+msgid "Theme: Sepia"
+msgstr "Тема: сепія"
 
 msgid "Themes & Customization"
 msgstr "Теми й налаштування вигляду"
@@ -9169,11 +9895,23 @@ msgstr "Сьогодні, %(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "Сьогодні, %(date)s %(time)s"
 
-msgid "Toggle read/unread"
-msgstr "Перемкнути прочитане/непрочитане"
+msgid "Toggle newest / oldest"
+msgstr "Перемкнути порядок: спочатку найновіші / найстаріші"
 
-msgid "Toggle unread/all"
-msgstr "Перемкнути непрочитані/усі"
+msgid "Toggle read / unread"
+msgstr "Перемкнути прочитане / непрочитане"
+
+msgid "Toggle selection or collapse the current story"
+msgstr "Перемкнути виділення або згорнути поточну статтю"
+
+msgid "Toggle the left sites and folders pane"
+msgstr "Перемкнути панель сайтів і папок ліворуч"
+
+msgid "Toggle the live Story web view for the active story"
+msgstr "Увімкнути або вимкнути живий вебперегляд статті для активної статті"
+
+msgid "Toggle unread / all"
+msgstr "Перемкнути між непрочитаними та всіма статтями"
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -9228,6 +9966,12 @@ msgstr "Навчайте систему на вмісті папок або гл
 
 msgid "Train and notification settings"
 msgstr "Налаштування навчання та сповіщень"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr "Навчити класифікатори інтелектуальних фільтрів для активного сайту"
+
+msgid "Train intelligence classifiers for this story"
+msgstr "Навчити класифікатори інтелектуальних фільтрів на цій статті"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "Навчайте фільтри: позначайте, які автори, теги, заголовки й стрічки вам подобаються, а які ні"
@@ -9294,6 +10038,9 @@ msgstr "Спробуйте інший пошуковий запит або вс�
 
 msgid "Try again"
 msgstr "Спробувати ще раз"
+
+msgid "Try another key"
+msgstr "Спробуйте іншу клавішу"
 
 msgid "Try describing something like"
 msgstr "Спробуйте описати щось на кшталт"
@@ -9388,6 +10135,9 @@ msgstr "URL:"
 msgid "Un-mute this site"
 msgstr "Увімкнути цей сайт"
 
+msgid "Unassigned"
+msgstr "Не призначено"
+
 msgid "Unavailable"
 msgstr "Недоступно"
 
@@ -9436,6 +10186,10 @@ msgstr "Невідома стрічка"
 
 msgid "Unknown error"
 msgstr "Невідома помилка"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr "Невідомий набір «%(preset)s»."
 
 msgid "Unknown question"
 msgstr "Невідоме запитання"
@@ -9518,6 +10272,9 @@ msgstr[2] ""
 
 msgid "Untitled"
 msgstr "Без назви"
+
+msgid "Up & down arrows"
+msgstr "Стрілки вгору й униз"
 
 msgid "Up Next"
 msgstr "Далі"
@@ -9620,6 +10377,9 @@ msgstr ""
 
 msgid "Upgrade to Premium Pro"
 msgstr "Перейдіть на Premium Pro"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr "Перейдіть на Premium, щоб налаштовувати комбінації клавіш"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "Перейдіть на Premium Archive"
@@ -9754,11 +10514,19 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "За замовчуванням: статті <b>ніколи</b> не позначатимуться автоматично як прочитані"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr "Коректна розкладка клавіш: набір %(preset)s, власних перевизначень: %(count)s."
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "Варіант %(number)s"
 
-msgid "View keyboard shortcuts"
-msgstr "Переглянути комбінації клавіш"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr ""
+"Перегляньте всі комбінації клавіш і налаштуйте прокручування пробілом. Перейдіть на Premium, щоб "
+"налаштувати комбінації клавіш, набори та прокручування стрілками."
 
 msgid "View matching stories"
 msgstr "Переглянути відповідні статті"
@@ -9769,8 +10537,25 @@ msgstr "Переглянути на GitHub"
 msgid "View profile"
 msgstr "Переглянути профіль"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr "Переглянути періодичність публікацій і статистику активної стрічки"
+
 msgid "View settings"
 msgstr "Налаштування перегляду"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr "Перегляд стандартних налаштувань NewsBlur · Натисніть /, щоб шукати"
+
+msgid "Views & Layout"
+msgstr "Перегляди й макет"
+
+msgid "Vim"
+msgstr "Vim"
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr ""
+"Керування в стилі Vim: hjkl, Ctrl+d/u — прокручування, gg/G — угору й униз, dd — позначити як прочитане, yy"
+" — скопіювати посилання, gf — перейти до сайту."
 
 msgid "Visual"
 msgstr "Візуально"
@@ -9954,6 +10739,9 @@ msgstr "Чому наступне оновлення відбудеться не
 
 msgid "Why so infrequently?"
 msgstr "Чому так рідко?"
+
+msgid "Widely Read / Trending"
+msgstr "Популярні статті / У тренді"
 
 msgid "Widely Read Stories"
 msgstr "Популярні статті"
@@ -10222,10 +11010,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "Щоб надіслати статтю електронною поштою, потрібно увійти."
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "Щоб змінити клавіатурні скорочення, потрібен %(link_start)sпреміум-акаунт%(link_end)s."
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "Щоб змінити налаштування приватності, потрібен %(link_start)sпреміум-акаунт%(link_end)s."
 
@@ -10475,6 +11259,10 @@ msgstr "папку"
 msgid "a site you no longer follow"
 msgstr "сайт, за яким ви більше не стежите"
 
+#, python-format
+msgid "and %(more)s more"
+msgstr "і ще %(more)s"
+
 msgid "and auto-follow them"
 msgstr "і автоматично стежити за ними"
 
@@ -10711,6 +11499,9 @@ msgstr "підписано"
 
 msgid "supply chain"
 msgstr "ланцюг постачання"
+
+msgid "then"
+msgstr "потім"
 
 msgid "this list"
 msgstr "цей список"

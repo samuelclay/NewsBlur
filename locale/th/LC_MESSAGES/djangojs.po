@@ -121,6 +121,9 @@ msgstr " — ตัวพิมพ์ใหญ่สองตัวขึ้น�
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — เฉพาะคำเต็ม \"%(word)s\" เท่านั้น"
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr "“overrides” ต้องเป็นออบเจ็กต์ที่จับคู่ชื่อการทำงานกับอาร์เรย์ของปุ่ม"
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -225,6 +228,11 @@ msgstr[0] "%(count)s เครดิตต่อเดือนสำหรั�
 msgid "%(count)s curated story"
 msgid_plural "%(count)s curated stories"
 msgstr[0] "บทความที่คัดสรรแล้ว %(count)s รายการ"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] "กำหนดเอง %(count)s รายการ"
 
 #, python-format
 msgid "%(count)s day"
@@ -739,12 +747,38 @@ msgid_plural "%(indexed)s of %(count)s sites indexed. Index remaining feeds to g
 msgstr[0] "จัดทำดัชนีแล้ว %(indexed)s จาก %(count)s เว็บไซต์ จัดทำดัชนีฟีดที่เหลือเพื่อรับคำแนะนำที่ดียิ่งขึ้น"
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr ""
+"%(key)s ขัดแย้งกับ %(others)s ปุ่มหนึ่งปุ่มไม่สามารถใช้เป็นทั้งทางลัดเดี่ยวและคำนำหน้าของชุดปุ่มลัด 2 "
+"ปุ่มได้"
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr "%(key)s ถูกกำหนดให้กับ %(other)s อยู่แล้ว"
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr "กำหนด %(key)s ให้กับการกระทำนี้แล้ว"
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr "%(key)s มักสงวนไว้ให้เบราว์เซอร์ และอาจส่งไปไม่ถึง NewsBlur"
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s อัปเกรดเพื่อดูบทความที่เกี่ยวข้องจากคลังทั้งหมดของคุณ"
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)s กำลังแชร์บทความ: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr "%(percent)s ของหน้าจอ"
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr "%(preset)s (ปรับแต่ง %(count)s)"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1171,6 +1205,9 @@ msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ อีก %(value_1)s เว็บไซต์"
 
+msgid "+ Assign key"
+msgstr "+ กำหนดปุ่ม"
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1204,6 +1241,9 @@ msgstr "10 ชั่วโมง"
 
 msgid "12-hour"
 msgstr "12 ชั่วโมง"
+
+msgid "2-key sequence"
+msgstr "ลำดับปุ่ม 2 ปุ่ม"
 
 msgid "24-hour"
 msgstr "24 ชั่วโมง"
@@ -1363,6 +1403,9 @@ msgstr "การดำเนินการ"
 msgid "Active"
 msgstr "ใช้งานอยู่"
 
+msgid "Active preset"
+msgstr "ค่าที่ตั้งไว้ล่วงหน้าที่ใช้งานอยู่"
+
 msgid "Active readers · 7 days"
 msgstr "ผู้อ่านที่ใช้งานอยู่ · 7 วัน"
 
@@ -1421,6 +1464,9 @@ msgstr "เพิ่มโฟลเดอร์"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "เพิ่มลงใน Claude Code ด้วยคำสั่ง: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr "เพิ่มปุ่มลัดแป้นพิมพ์"
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr "เพิ่มตัวกรองคำสำคัญเพื่อสร้างส่วนสรุปข่าวของตัวเอง ต้องตรงกับคำสำคัญทั้งหมด"
 
@@ -1430,8 +1476,8 @@ msgstr "เพิ่มส่วนคำสำคัญ"
 msgid "Add site"
 msgstr "เพิ่มเว็บไซต์"
 
-msgid "Add site/folder"
-msgstr "เพิ่มเว็บไซต์/โฟลเดอร์"
+msgid "Add site / folder"
+msgstr "เพิ่มเว็บไซต์ / โฟลเดอร์"
 
 msgid "Add some text besides *"
 msgstr "เพิ่มข้อความอื่นนอกเหนือจาก *"
@@ -1551,6 +1597,9 @@ msgstr "เสร็จเรียบร้อย!"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "ดึงข้อมูลฟีดทั้งหมดทุก 5-15 นาที"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr "การตั้งค่าแป้นพิมพ์ทั้งหมดอยู่ในหน้าต่างแป้นพิมพ์ลัด"
 
 msgid "All moves"
 msgstr "การย้ายทั้งหมด"
@@ -1698,6 +1747,9 @@ msgstr "ชื่อแอปพลิเคชัน"
 msgid "Application website"
 msgstr "เว็บไซต์ของแอปพลิเคชัน"
 
+msgid "Applied"
+msgstr "นำไปใช้แล้ว"
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -1730,6 +1782,9 @@ msgstr[0] "นำการเปลี่ยนแปลง %(count)s ราย�
 
 msgid "Apply All Merges"
 msgstr "ใช้การรวมทั้งหมด"
+
+msgid "Apply JSON"
+msgstr "ใช้ JSON"
 
 msgid "Apply Split"
 msgstr "ใช้การแบ่ง"
@@ -1787,8 +1842,14 @@ msgid "Arriving %(count)s"
 msgid_plural "Arriving %(count)s"
 msgstr[0] "กำลังย้ายเข้า %(count)s"
 
+msgid "Arrow & spacebar scrolling"
+msgstr "เลื่อนด้วยปุ่มลูกศรและ Spacebar"
+
 msgid "Arrow keys"
 msgstr "ปุ่มลูกศร"
+
+msgid "Arrow scroll distance in pixels"
+msgstr "ระยะเลื่อนด้วยปุ่มลูกศรเป็นพิกเซล"
 
 msgid "Arrows"
 msgstr "ลูกศร"
@@ -1842,6 +1903,16 @@ msgstr "ถามคำถามเกี่ยวกับทุกสิ่ง
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "ถามคำถาม รับสรุป หรือขอประเด็นสำคัญ"
+
+msgid "Assign anyway"
+msgstr "กำหนดต่อไป"
+
+msgid "Assign the Escape key itself"
+msgstr "กำหนดปุ่ม Escape ให้กับปุ่มนี้โดยตรง"
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr "กำหนด %(key)s ให้กับ %(action)s แล้ว"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -1988,6 +2059,9 @@ msgstr "บันทึกการเดินทางท่องเที่
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "เรียกเก็บเงินรายการละ %(cents)s¢: %(cost)s"
+
+msgid "Bind Esc"
+msgstr "กำหนดปุ่ม Esc"
 
 msgid "Bio"
 msgstr "ประวัติส่วนตัว"
@@ -2321,6 +2395,9 @@ msgstr "เลือกโมเดล"
 msgid "Choose sites"
 msgstr "เลือกเว็บไซต์"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr "เลือกว่าปุ่มลูกศรซ้ายและขวาจะใช้สลับระหว่างอะไร"
+
 msgid "Choose when stories are marked as read"
 msgstr "เลือกเวลาที่จะทำเครื่องหมายบทความว่าอ่านแล้ว"
 
@@ -2350,6 +2427,13 @@ msgstr "เลือกไอคอนโฟลเดอร์"
 
 msgid "Choosing sites for each folder"
 msgstr "เลือกเว็บไซต์สำหรับแต่ละโฟลเดอร์"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr ""
+"ปุ่มลัดแบบ Classic NewsBlur พร้อมค่าเริ่มต้นสำหรับมุมมอง (1–4), โฟลเดอร์ ([ / ]), มุมมองข้อความ (w), ธีม "
+"(d) และการตั้งค่า (,)"
 
 msgid "Classifier filter scope"
 msgstr "ขอบเขตตัวกรองตัวจำแนก"
@@ -2384,6 +2468,9 @@ msgstr "ล้างการแทนที่ทั้งหมด"
 msgid "Clear classifier filter"
 msgstr "ล้างตัวกรองตัวจัดประเภท"
 
+msgid "Clear conflicting & assign"
+msgstr "ล้างรายการที่ขัดแย้งและกำหนด"
+
 msgid "Clear custom range"
 msgstr "ล้างช่วงที่กำหนดเอง"
 
@@ -2407,6 +2494,9 @@ msgid "Cleared %(count)s override."
 msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "ลบรายการแทนที่แล้ว %(count)s รายการ"
 
+msgid "Click any key to rebind · Press / to search"
+msgstr "กดปุ่มใดก็ได้เพื่อกำหนดปุ่มใหม่ · กด / เพื่อค้นหา"
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "คลิกการ์ดแหล่งข่าวใดก็ได้ในบทความที่จัดกลุ่ม เพื่ออ่านเวอร์ชันนั้นแทน"
 
@@ -2415,6 +2505,9 @@ msgstr "คลิกแหล่งใดก็ได้เพื่ออ่า
 
 msgid "Click to block"
 msgstr "คลิกเพื่อบล็อก"
+
+msgid "Click to rebind shortcut"
+msgstr "คลิกเพื่อกำหนดปุ่มลัดใหม่"
 
 msgid "Clicks"
 msgstr "คลิก"
@@ -2434,6 +2527,9 @@ msgstr "ปิด"
 msgid "Close Training and Start Reading"
 msgstr "ปิดการฝึกและเริ่มอ่าน"
 
+msgid "Close keyboard shortcuts"
+msgstr "ปิดแป้นพิมพ์ลัด"
+
 msgid "Close player"
 msgstr "ปิดเครื่องเล่น"
 
@@ -2452,6 +2548,9 @@ msgstr "จัดกลุ่มบทความที่เกี่ยวข
 msgid "Clustered stories in the titles view"
 msgstr "บทความที่จัดกลุ่มในมุมมองชื่อเรื่อง"
 
+msgid "Collapse / toggle story"
+msgstr "ยุบ / สลับการแสดงบทความ"
+
 msgid "Collapse All Folders"
 msgstr "ยุบโฟลเดอร์ทั้งหมด"
 
@@ -2460,9 +2559,6 @@ msgstr "ยุบโฟลเดอร์"
 
 msgid "Collapse all"
 msgstr "ยุบทั้งหมด"
-
-msgid "Collapse story"
-msgstr "ย่อบทความ"
 
 msgid "Collapsed"
 msgstr "ยุบแล้ว"
@@ -2488,6 +2584,9 @@ msgstr "คำสั่งจะแสดงผลเป็น JSON ซึ่ง
 msgid "Comment"
 msgstr "ความคิดเห็น"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr "ปุ่มลัดสำหรับส่งความคิดเห็นต้องใช้ Ctrl, Option/Alt หรือ Cmd เพื่อให้ยังพิมพ์ข้อความได้ตามปกติ"
+
 msgid "Comments"
 msgstr "ความคิดเห็น"
 
@@ -2506,8 +2605,15 @@ msgstr "เป็นเจ้าของข้อมูลได้อย่า
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "หัวข้อย่อยกระชับที่เน้นประเด็นสำคัญจากแต่ละเรื่อง"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr "ตั้งค่าอีเมล การแจ้งเตือนแบบพุช หรือการแจ้งเตือนทางเว็บสำหรับฟีดที่ใช้งานอยู่"
+
 msgid "Confirming mark as read"
 msgstr "การยืนยันการทำเครื่องหมายว่าอ่านแล้ว"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr "ปุ่มลัด \"%(key)s\" ขัดแย้งกันระหว่าง %(first)s กับ %(second)s"
 
 msgid "Congratulations! You're done."
 msgstr "ยินดีด้วย! เสร็จเรียบร้อยแล้ว"
@@ -2568,6 +2674,9 @@ msgstr "ตัวจำแนกเนื้อหา"
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "ควบคุมการจัดกลุ่มแยกตามฟีดได้จากเมนูตัวเลือกฟีด หรือควบคุมทั้งหมดได้ที่ การตั้งค่า > บทความ"
 
+msgid "Control when paging down advances to the next unread story"
+msgstr "กำหนดว่าเมื่อเลื่อนลง หน้าจะแสดงบทความถัดไปที่ยังไม่อ่านเมื่อใด"
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "ควบคุมว่าเว็บไซต์ใดจะถูกเก็บถาวร เว็บไซต์ที่ถูกบล็อกจะไม่ถูกบันทึกโดยส่วนขยายเบราว์เซอร์"
 
@@ -2577,6 +2686,12 @@ msgstr "คัดลอกแล้ว"
 msgid "Copied URL"
 msgstr "คัดลอก URL แล้ว"
 
+msgid "Copied story link"
+msgstr "คัดลอกลิงก์บทความแล้ว"
+
+msgid "Copied story text"
+msgstr "คัดลอกข้อความบทความแล้ว"
+
 msgid "Copied text"
 msgstr "คัดลอกข้อความแล้ว"
 
@@ -2585,6 +2700,9 @@ msgstr "คัดลอกแล้ว!"
 
 msgid "Copy"
 msgstr "คัดลอก"
+
+msgid "Copy JSON"
+msgstr "คัดลอก JSON"
 
 msgid "Copy Text"
 msgstr "คัดลอกข้อความ"
@@ -2600,6 +2718,18 @@ msgstr "คัดลอกจาก %(folder)s"
 msgid "Copy offered to %(folder)s"
 msgstr "เสนอให้คัดลอกไปยัง %(folder)s"
 
+msgid "Copy story link"
+msgstr "คัดลอกลิงก์บทความ"
+
+msgid "Copy story text"
+msgstr "คัดลอกข้อความบทความ"
+
+msgid "Copy the active story URL to your clipboard"
+msgstr "คัดลอก URL ของบทความปัจจุบันไปยังคลิปบอร์ด"
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr "คัดลอกชื่อเรื่อง ลิงก์ และข้อความธรรมดาไปยังคลิปบอร์ด"
+
 msgid "Copy undecided"
 msgstr "ยังไม่ตัดสินใจเรื่องสำเนา"
 
@@ -2608,6 +2738,9 @@ msgstr "คัดลอกรหัสลับไคลเอนต์ตอน
 
 msgid "Could not add this classifier. Try again."
 msgstr "เพิ่มตัวจำแนกนี้ไม่ได้ โปรดลองอีกครั้ง"
+
+msgid "Could not assign that key."
+msgstr "กำหนดปุ่มนั้นไม่ได้"
 
 msgid "Could not create the application. Please try again."
 msgstr "สร้างแอปพลิเคชันไม่สำเร็จ โปรดลองอีกครั้ง"
@@ -2623,6 +2756,9 @@ msgstr "โหลดคำถามที่พบบ่อยไม่ได้
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "โหลดแอปพลิเคชันของคุณไม่ได้ ลองรีเฟรช"
+
+msgid "Could not save"
+msgstr "บันทึกไม่ได้"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "โหลดการจัดระเบียบใหม่ด้วย AI ไม่ได้"
@@ -2733,6 +2869,21 @@ msgstr "ปรับแต่งส่วนต่างๆ ของสรุ�
 msgid "Customize with Claude Code"
 msgstr "ปรับแต่งด้วย Claude Code"
 
+msgid "Customized"
+msgstr "ปรับแต่งแล้ว"
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr "การปรับแต่งปุ่มลัดแป้นพิมพ์ ค่าที่ตั้งไว้ล่วงหน้า และการเลื่อนด้วยปุ่มลูกศร ต้องใช้บัญชี Premium"
+
+msgid "Cycle color theme"
+msgstr "สลับธีมสี"
+
+msgid "Cycle story layout"
+msgstr "สลับรูปแบบบทความ"
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr "สลับระหว่างเลย์เอาต์แบบแบ่งหน้าจอ เต็มหน้าจอ รายการ ตาราง และนิตยสาร"
+
 msgid "DIY"
 msgstr "ทำเอง"
 
@@ -2797,6 +2948,9 @@ msgstr "ธันวาคม"
 
 msgid "Decline all copies"
 msgstr "ปฏิเสธสำเนาทั้งหมด"
+
+msgid "Decrease focus level"
+msgstr "ลดระดับโฟกัส"
 
 msgid "Deep reads the community gave real time to"
 msgstr "บทความเจาะลึกที่ชุมชนใช้เวลาอ่านจริง"
@@ -3017,6 +3171,9 @@ msgstr "การดับเบิลคลิกจำนวนเรื่อ
 msgid "Download"
 msgstr "ดาวน์โหลด"
 
+msgid "Download .json"
+msgstr "ดาวน์โหลด .json"
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "ดาวน์โหลด NewsBlur จาก App Store หรือ Google Play"
 
@@ -3225,6 +3382,9 @@ msgstr "ข้อผิดพลาด: %(error)s"
 msgid "Error: %(message)s"
 msgstr "ข้อผิดพลาด: %(message)s"
 
+msgid "Esc to cancel"
+msgstr "กด Esc เพื่อยกเลิก"
+
 msgid "Even geekier"
 msgstr "สายกี๊กยิ่งกว่า"
 
@@ -3322,6 +3482,9 @@ msgstr "ขยายโฟลเดอร์ทั้งหมด"
 msgid "Expand Folder"
 msgstr "ขยายโฟลเดอร์"
 
+msgid "Expand a truncated story in place"
+msgstr "ขยายบทความที่ถูกตัดให้แสดงในตำแหน่งเดิม"
+
 msgid "Expand all"
 msgstr "ขยายทั้งหมด"
 
@@ -3331,8 +3494,14 @@ msgstr "ขยายบทความ"
 msgid "Expanded"
 msgstr "แบบขยาย"
 
+msgid "Expected a JSON object."
+msgstr "ต้องเป็นออบเจ็กต์ JSON"
+
 msgid "Expire 1 YR"
 msgstr "หมดอายุใน 1 ปี"
+
+msgid "Export or import keymap JSON"
+msgstr "ส่งออกหรือนำเข้า JSON ของแผนผังปุ่ม"
 
 msgid "Export trained stories from folders"
 msgstr "ส่งออกบทความที่ฝึกแล้วจากโฟลเดอร์"
@@ -3479,11 +3648,27 @@ msgstr "การพุชฟีด"
 msgid "Feed opens:"
 msgstr "เปิดฟีด:"
 
+msgid "Feed view"
+msgstr "มุมมองฟีด"
+
 msgid "Feed: "
 msgstr "ฟีด: "
 
+msgid "Feedly"
+msgstr "Feedly"
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr ""
+"ปุ่มลัดแบบ Feedly: g g ไปยังเว็บไซต์, g l อ่านภายหลัง, g a ทั้งหมด, w ข้อความเต็ม, v เข้าชมเว็บไซต์, 1–5 "
+"เปลี่ยนรูปแบบ"
+
 msgid "Feeds"
 msgstr "ฟีด"
+
+msgid "Feeds & Folders"
+msgstr "ฟีดและโฟลเดอร์"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "เติมข้อมูลฟีดย้อนหลังเพื่อให้คลังครบถ้วน"
@@ -3499,6 +3684,9 @@ msgstr "เชื่อมต่อกับบริการเหล่าน
 
 msgid "Fetch Feed From Website"
 msgstr "ดึงฟีดจากเว็บไซต์"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr "ดึงและสลับมุมมองข้อความเต็มที่แยกออกมาของบทความ"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3544,6 +3732,9 @@ msgstr "การถ่ายภาพด้วยฟิล์ม พร้อ�
 msgid "Filter"
 msgstr "กรอง"
 
+msgid "Filter actions or keys…"
+msgstr "กรองการดำเนินการหรือปุ่ม…"
+
 msgid "Filter by date range"
 msgstr "กรองตามช่วงวันที่"
 
@@ -3558,6 +3749,9 @@ msgstr "กรองโฟลเดอร์"
 
 msgid "Filter icons..."
 msgstr "กรองไอคอน..."
+
+msgid "Filter keyboard shortcuts"
+msgstr "กรองปุ่มลัด"
 
 msgid "Filter newsletters..."
 msgstr "กรองจดหมายข่าว..."
@@ -3582,6 +3776,9 @@ msgstr "กรอง subreddit..."
 
 msgid "Filtering for"
 msgstr "กำลังกรอง"
+
+msgid "Filtering, sorting & management"
+msgstr "การกรอง การจัดเรียง และการจัดการ"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3655,6 +3852,9 @@ msgstr "แก้ไขเว็บไซต์ที่ทำงานผิด
 msgid "Flat"
 msgstr "ไม่ซ้อนกัน"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr "สลับลำดับการเรียงบทความระหว่างใหม่ไปเก่าและเก่าไปใหม่"
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "เรื่องเล่าต่อเนื่องที่เชื่อมข่าวต่าง ๆ ให้เป็นบทสรุปที่อ่านง่าย"
 
@@ -3663,6 +3863,9 @@ msgstr "โฟกัส"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "เน้นหรือซ่อนบทความทั้งหมดจากผู้เผยแพร่รายนี้"
+
+msgid "Focus the search input for the active site or folder"
+msgstr "โฟกัสช่องค้นหาสำหรับเว็บไซต์หรือโฟลเดอร์ที่กำลังเลือก"
 
 msgid "Folder"
 msgstr "โฟลเดอร์"
@@ -3778,6 +3981,9 @@ msgstr "สำหรับ Safari บน Mac"
 
 msgid "Force all tall stories to have a max height"
 msgstr "จำกัดความสูงของบทความที่ยาวมากทั้งหมด"
+
+msgid "Force fetch site"
+msgstr "บังคับดึงข้อมูลเว็บไซต์"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -3904,6 +4110,9 @@ msgstr "คืนเงินเต็มจำนวน"
 
 msgid "Full articles extracted from the original site"
 msgstr "ดึงบทความฉบับเต็มจากเว็บไซต์ต้นทาง"
+
+msgid "Full layout"
+msgstr "เลย์เอาต์เต็ม"
 
 msgid "Full paragraph"
 msgstr "ย่อหน้าเต็ม"
@@ -4061,6 +4270,9 @@ msgstr ""
 msgid "Go Premium — $36/year"
 msgstr "สมัคร Premium — $36/ปี"
 
+msgid "Go To & Tools"
+msgstr "ไปที่และเครื่องมือ"
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "กลับไปที่ %(breadcrumb)s"
@@ -4087,6 +4299,9 @@ msgstr "เครื่องมือเสริม &amp; แอปมือ�
 msgid "Google News"
 msgstr "Google News"
 
+msgid "Google Reader"
+msgstr "Google Reader"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "สีเทา"
@@ -4099,6 +4314,9 @@ msgstr "ตาราง"
 
 msgid "Grid View"
 msgstr "มุมมองแบบตาราง"
+
+msgid "Grid layout"
+msgstr "เลย์เอาต์ตาราง"
 
 msgid "Grid view"
 msgstr "มุมมองตาราง"
@@ -4150,11 +4368,17 @@ msgstr "ซ่อน"
 msgid "Hide "
 msgstr "ซ่อน "
 
+msgid "Hide / show sites sidebar"
+msgstr "ซ่อนหรือแสดงแถบด้านข้างเว็บไซต์"
+
 msgid "Hide Text"
 msgstr "ซ่อนข้อความ"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "ซ่อนฟีเจอร์การแชร์ ความคิดเห็น และ Blurblog ทั้งหมด"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr "ซ่อนทั้งแถบด้านข้างและรายการบทความ เพื่ออ่านโดยไม่มีสิ่งรบกวน"
 
 msgid "Hide discover sites popover"
 msgstr "ซ่อนป๊อปโอเวอร์ค้นพบเว็บไซต์"
@@ -4167,9 +4391,6 @@ msgstr "ซ่อนบทความที่ตรงกัน"
 
 msgid "Hide overrides everything, even likes"
 msgstr "“ซ่อน” มีผลเหนือทุกอย่าง แม้แต่ “ชอบ”"
-
-msgid "Hide sites"
-msgstr "ซ่อนเว็บไซต์"
 
 msgid "Hide sites you already subscribe to"
 msgstr "ซ่อนเว็บไซต์ที่คุณสมัครรับข้อมูลอยู่แล้ว"
@@ -4250,6 +4471,13 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "ข้ามไอคอนแล้ว"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr ""
+"ปุ่มลัดอันเป็นเอกลักษณ์ของ Google Reader: คีย์ลัดแบบ g (g a, g s, g h, g u), u สำหรับแถบด้านข้าง, f "
+"สำหรับเต็มหน้าจอ, v สำหรับแท็บต้นฉบับ และ 1/2 สำหรับรูปแบบ"
+
 msgid "Identify key people and relationships"
 msgstr "ระบุบุคคลสำคัญและความสัมพันธ์"
 
@@ -4296,6 +4524,12 @@ msgstr "รูปภาพ"
 msgid "Immediately"
 msgstr "ทันที"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr "ดึงข้อมูลเว็บไซต์ที่ใช้งานอยู่จากเซิร์ฟเวอร์อีกครั้งทันที"
+
+msgid "Import / Export"
+msgstr "นำเข้า / ส่งออก"
+
 msgid "Import feeds"
 msgstr "นำเข้าฟีด"
 
@@ -4304,6 +4538,10 @@ msgstr "นำเข้าจาก Google Reader หรืออัปโหล
 
 msgid "Import or upload sites"
 msgstr "นำเข้าหรืออัปโหลดเว็บไซต์"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr "นำเข้าแผนผังปุ่ม %(preset)s (แทนที่ %(count)s รายการ)"
 
 msgid "Importing your sites..."
 msgstr "กำลังนำเข้าเว็บไซต์ของคุณ..."
@@ -4340,6 +4578,9 @@ msgstr "อยู่ในทั้งสองโฟลเดอร์"
 msgid "In rotation"
 msgstr "อยู่ในการสลับเสียง"
 
+msgid "In text fields"
+msgstr "ในช่องข้อความ"
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4356,6 +4597,9 @@ msgstr "อยู่ในสองโฟลเดอร์"
 
 msgid "Include read"
 msgstr "รวมที่อ่านแล้ว"
+
+msgid "Increase focus level"
+msgstr "เพิ่มระดับโฟกัส"
 
 msgid "Independent"
 msgstr "อิสระ"
@@ -4383,6 +4627,16 @@ msgstr "บทความต่อเดือนของเว็บไซต
 
 msgid "Inline list"
 msgstr "รายการแบบแสดงในหน้า"
+
+msgid "Inoreader"
+msgstr "Inoreader"
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr ""
+"เลย์เอาต์แบบเต็มของ Inoreader: w แสดงเนื้อหาทั้งหมด, b เปิดในแท็บเบื้องหลัง, f/s ติดดาว, q แถบด้านข้าง, d "
+"ธีม, z ยังไม่อ่าน/ทั้งหมด, 1–5 เลย์เอาต์"
 
 #, python-format
 msgid "Inside %(folder)s"
@@ -4415,9 +4669,16 @@ msgstr "การโต้ตอบ"
 msgid "Into %(folder)s, then removed"
 msgstr "ย้ายไปยัง %(folder)s แล้วนำออก"
 
+msgid "Invalid JSON syntax."
+msgstr "ไวยากรณ์ JSON ไม่ถูกต้อง"
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "regex ไม่ถูกต้อง: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr "รายการปุ่มลัดไม่ถูกต้อง: %(keys)s"
 
 msgid "Invoice"
 msgstr "ใบแจ้งหนี้"
@@ -4472,11 +4733,32 @@ msgstr "กำลังประเมิน…"
 msgid "July"
 msgstr "กรกฎาคม"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr "ข้ามระหว่างบทความหรือเลื่อนภายในบทความปัจจุบันอย่างลื่นไหล"
+
+msgid "Jump directly to comments on the active story"
+msgstr "ข้ามไปยังความคิดเห็นของบทความที่ใช้งานอยู่"
+
 msgid "Jump immediately with no animations"
 msgstr "ข้ามไปทันทีโดยไม่มีภาพเคลื่อนไหว"
 
 msgid "Jump to Folder"
 msgstr "ข้ามไปยังโฟลเดอร์"
+
+msgid "Jump to first story"
+msgstr "ข้ามไปยังบทความแรก"
+
+msgid "Jump to last story"
+msgstr "ข้ามไปยังบทความสุดท้าย"
+
+msgid "Jump to section"
+msgstr "ข้ามไปยังส่วน"
+
+msgid "Jump to the next unread story across feeds"
+msgstr "ข้ามไปยังบทความถัดไปที่ยังไม่อ่านในฟีด"
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr "ไปยังบทความที่ยังไม่อ่านเก่าที่สุดในฟีดนี้"
 
 msgid "June"
 msgstr "มิถุนายน"
@@ -4541,6 +4823,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "คงไว้"
 
+msgid "Keybinding preset"
+msgstr "ค่าที่ตั้งไว้ล่วงหน้าสำหรับการกำหนดปุ่ม"
+
+msgid "Keybinding presets"
+msgstr "ชุดปุ่มลัดที่ตั้งไว้ล่วงหน้า"
+
+msgid "Keybinding presets (Premium)"
+msgstr "ค่าที่ตั้งไว้ล่วงหน้าสำหรับปุ่มลัด (Premium)"
+
 msgid "Keyboard"
 msgstr "แป้นพิมพ์"
 
@@ -4549,6 +4840,12 @@ msgstr "แป้นพิมพ์ลัด"
 
 msgid "Keyboard shortcuts"
 msgstr "แป้นพิมพ์ลัด"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr "แป้นพิมพ์ลัดและการเลื่อน"
+
+msgid "Keymap JSON"
+msgstr "JSON ของชุดปุ่มลัด"
 
 msgid "Keyword Section"
 msgstr "ส่วนคำสำคัญ"
@@ -4606,6 +4903,21 @@ msgstr "พบเห็นล่าสุด:"
 msgid "Layout"
 msgstr "เลย์เอาต์"
 
+msgid "Layout: Full"
+msgstr "รูปแบบ: เต็ม"
+
+msgid "Layout: Grid"
+msgstr "เลย์เอาต์: ตาราง"
+
+msgid "Layout: List"
+msgstr "รูปแบบการจัดวาง: รายการ"
+
+msgid "Layout: Magazine"
+msgstr "เลย์เอาต์: นิตยสาร"
+
+msgid "Layout: Split"
+msgstr "เลย์เอาต์: แบ่งหน้าจอ"
+
 msgid "Leave unread"
 msgstr "คงสถานะยังไม่อ่าน"
 
@@ -4616,6 +4928,9 @@ msgstr[0] "ย้ายออก %(count)s แห่ง"
 
 msgid "Left"
 msgstr "ซ้าย"
+
+msgid "Left & right arrows"
+msgstr "ลูกศรซ้ายและขวา"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "ไม่นำมาพิจารณา ไม่มีอะไรเปลี่ยนแปลงในโฟลเดอร์นี้"
@@ -4678,6 +4993,9 @@ msgstr "รายการ"
 msgid "List View"
 msgstr "มุมมองรายการ"
 
+msgid "List layout"
+msgstr "เลย์เอาต์รายการ"
+
 msgid "List view"
 msgstr "มุมมองรายการ"
 
@@ -4701,6 +5019,9 @@ msgstr "ฟังบทความ"
 
 msgid "Listen to this story"
 msgstr "ฟังบทความนี้"
+
+msgid "Load file…"
+msgstr "โหลดไฟล์…"
 
 msgid "Loading PayPal..."
 msgstr "กำลังโหลด PayPal..."
@@ -4796,6 +5117,9 @@ msgstr "การเข้าถึงเซิร์ฟเวอร์ MCP ต�
 msgid "Magazine"
 msgstr "นิตยสาร"
 
+msgid "Magazine layout"
+msgstr "เลย์เอาต์แบบนิตยสาร"
+
 msgid "Making your change"
 msgstr "กำลังทำการเปลี่ยนแปลงของคุณ"
 
@@ -4855,9 +5179,6 @@ msgstr "ทำเครื่องหมายบทความว่ายั
 msgid "Mark a story as read"
 msgstr "ทำเครื่องหมายบทความว่าอ่านแล้ว"
 
-msgid "Mark above stories read"
-msgstr "ทำเครื่องหมายบทความด้านบนว่าอ่านแล้ว"
-
 msgid "Mark all as read"
 msgstr "ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว"
 
@@ -4878,11 +5199,17 @@ msgstr "ทำเครื่องหมายว่าอ่านแล้ว
 msgid "Mark as unread"
 msgstr "ทำเครื่องหมายว่ายังไม่อ่าน"
 
-msgid "Mark below stories read"
-msgstr "ทำเครื่องหมายบทความด้านล่างว่าอ่านแล้ว"
-
 msgid "Mark duplicates as read"
 msgstr "ทำเครื่องหมายรายการซ้ำว่าอ่านแล้ว"
+
+msgid "Mark every story above the current one as read"
+msgstr "ทำเครื่องหมายบทความทั้งหมดเหนือบทความปัจจุบันว่าอ่านแล้ว"
+
+msgid "Mark every story below the current one as read"
+msgstr "ทำเครื่องหมายบทความทั้งหมดที่อยู่ถัดจากบทความปัจจุบันว่าอ่านแล้ว"
+
+msgid "Mark every story in the current site or folder read"
+msgstr ""
 
 msgid "Mark everything read / unread"
 msgstr "ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว / ยังไม่อ่าน"
@@ -4904,16 +5231,28 @@ msgid "Mark older than %(count)s day as read?"
 msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "ทำเครื่องหมายเรื่องที่เก่ากว่า %(count)s วันว่าอ่านแล้วหรือไม่"
 
+msgid "Mark read by date"
+msgstr "ทำเครื่องหมายว่าอ่านแล้วตามวันที่"
+
+msgid "Mark stories above read"
+msgstr "ทำเครื่องหมายบทความด้านบนว่าอ่านแล้ว"
+
 msgid "Mark stories as read when scrolled past"
 msgstr "ทำเครื่องหมายบทความว่าอ่านแล้วเมื่อเลื่อนผ่าน"
 
 msgid "Mark stories as unread"
 msgstr "ทำเครื่องหมายบทความว่ายังไม่อ่าน"
 
+msgid "Mark stories below read"
+msgstr "ทำเครื่องหมายบทความด้านล่างว่าอ่านแล้ว"
+
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
 msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "ทำเครื่องหมายบทความย้อนหลัง <b>%(value_1)s วัน</b> ว่ายังไม่ได้อ่าน"
+
+msgid "Mark the active story read or unread"
+msgstr "ทำเครื่องหมายบทความที่ใช้งานอยู่ว่าอ่านแล้วหรือยังไม่อ่าน"
 
 msgid "Mark the site as read"
 msgstr "ทำเครื่องหมายเว็บไซต์ว่าอ่านแล้ว"
@@ -4960,6 +5299,9 @@ msgstr "บทความที่ตรงกันจะถูกซ่อน
 
 msgid "Matching stories show in Focus"
 msgstr "บทความที่ตรงกันจะแสดงในโฟกัส"
+
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr "ใช้ทางลัดสำหรับการดำเนินการนี้ครบจำนวนสูงสุดแล้ว โปรดลบรายการหนึ่งก่อน"
 
 msgid "May"
 msgstr "พฤษภาคม"
@@ -5009,6 +5351,9 @@ msgstr "ไมโครโฟนถูกบล็อก — คลิกไอ�
 
 msgid "Misc"
 msgstr "เบ็ดเตล็ด"
+
+msgid "Modified"
+msgstr "แก้ไขแล้ว"
 
 msgid "Mon"
 msgstr "จ."
@@ -5072,6 +5417,12 @@ msgstr[0] "ย้าย %(count)s เว็บไซต์"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "ย้าย %(site)s ไปยัง %(folder)s"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr "เลื่อนแถบระบบอัจฉริยะไปทางซ้าย (บันทึก → โฟกัส → ยังไม่อ่าน → ทั้งหมด)"
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr "เลื่อนแถบระบบอัจฉริยะไปทางขวา (ทั้งหมด → ยังไม่อ่าน → โฟกัส → บันทึก)"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5204,6 +5555,9 @@ msgstr ""
 "ควบคุมทุกอย่างได้โดยไม่ต้องใช้เมาส์ เปิดฟีด เลื่อนดูบทความ ทำเครื่องหมายว่าอ่านแล้ว บันทึก แชร์ "
 "และฝึกคัดกรอง ทั้งหมดนี้ทำได้จากแป้นพิมพ์"
 
+msgid "Navigating subscriptions"
+msgstr "กำลังไปยังการสมัครรับข้อมูล"
+
 msgid "Need at least 2 categories to merge"
 msgstr "ต้องมีอย่างน้อย 2 หมวดหมู่เพื่อรวมเข้าด้วยกัน"
 
@@ -5290,6 +5644,9 @@ msgstr "ใหม่ล่าสุด"
 msgid "Newest first"
 msgstr "ใหม่สุดก่อน"
 
+msgid "NewsBlur"
+msgstr "NewsBlur"
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur ตรวจหาการเปลี่ยนแปลงและส่งเรื่องใหม่ไปยังฟีดของคุณ"
 
@@ -5335,11 +5692,11 @@ msgstr "จดหมายข่าวและ Substack"
 msgid "Newsletters appearing as feeds"
 msgstr "จดหมายข่าวที่แสดงเป็นฟีด"
 
-msgid "Next Unread Story"
-msgstr "บทความที่ยังไม่อ่านถัดไป"
-
 msgid "Next Update"
 msgstr "อัปเดตครั้งถัดไป"
+
+msgid "Next folder"
+msgstr "โฟลเดอร์ถัดไป"
 
 msgid "Next site"
 msgstr "เว็บไซต์ถัดไป"
@@ -5359,6 +5716,12 @@ msgstr "บทความที่ยังไม่อ่านถัดไป
 msgid "Next unread halfway"
 msgstr "ไปยังบทความที่ยังไม่อ่านถัดไปครึ่งทาง"
 
+msgid "Next unread story"
+msgstr "บทความถัดไปที่ยังไม่อ่าน"
+
+msgid "Next view"
+msgstr "มุมมองถัดไป"
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "จากนั้นสร้างตัวกรองที่รวมจดหมายข่าวทั้งหมดของคุณ เพื่อส่งต่อไปยังที่อยู่เฉพาะบน NewsBlur"
 
@@ -5370,6 +5733,10 @@ msgstr "ไม่มีการเปลี่ยนแปลง"
 
 msgid "No Trained Classifiers Yet"
 msgstr "ยังไม่มีตัวจำแนกที่ฝึกไว้"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr "ไม่มีการดำเนินการหรือการกำหนดปุ่มที่ตรงกับ \"%(query)s\""
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "ไม่พบโดเมนที่เก็บถาวร เริ่มท่องเว็บเพื่อสร้างคลังของคุณ!"
@@ -5461,6 +5828,9 @@ msgstr "ไม่พบรายการที่ตรงกับ “%(value_
 msgid "No matching folders or sites"
 msgstr "ไม่พบโฟลเดอร์หรือเว็บไซต์ที่ตรงกัน"
 
+msgid "No matching shortcuts"
+msgstr "ไม่พบปุ่มลัดที่ตรงกัน"
+
 msgid "No merge suggestions"
 msgstr "ไม่มีคำแนะนำในการรวม"
 
@@ -5516,6 +5886,9 @@ msgstr "ยังไม่มีผู้ที่คุณแนะนำ แ�
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "ไม่พบผลลัพธ์ แต่คุณสมัครรับข้อมูลได้โดยตรงหากทราบชื่อ subreddit"
 
+msgid "No shortcuts in this view yet."
+msgstr "ยังไม่มีทางลัดในมุมมองนี้"
+
 msgid "No similar stories found"
 msgstr "ไม่พบบทความที่คล้ายกัน"
 
@@ -5566,7 +5939,7 @@ msgid "No story patterns found on this page."
 msgstr "ไม่พบรูปแบบบทความในหน้านี้"
 
 msgid "No thanks"
-msgstr ""
+msgstr "ไม่เป็นไร"
 
 msgid "No trending sites available"
 msgstr "ไม่มีเว็บไซต์ที่กำลังเป็นกระแส"
@@ -5686,6 +6059,9 @@ msgstr "พฤศจิกายน"
 
 msgid "Now"
 msgstr "ตอนนี้"
+
+msgid "Now press 2nd key…"
+msgstr "กดปุ่มลำดับที่ 2…"
 
 msgid "Number of stories to include in each briefing"
 msgstr "จำนวนข่าวที่จะรวมในสรุปแต่ละฉบับ"
@@ -5850,6 +6226,9 @@ msgstr "เปิด"
 msgid "Open All Site Stories"
 msgstr "เปิดบทความจากทุกเว็บไซต์"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr "เปิดบทความจากทุกเว็บไซต์ในการสมัครรับข้อมูลทั้งหมด"
+
 msgid "Open Everything"
 msgstr "เปิดทั้งหมด"
 
@@ -5858,6 +6237,12 @@ msgstr "เปิดเว็บไซต์"
 
 msgid "Open Usage credits"
 msgstr "เปิดเครดิตการใช้งาน"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr "เปิดบทความที่มีผู้อ่านมากจาก NewsBlur"
+
+msgid "Open a clean printable version of the story"
+msgstr "เปิดบทความฉบับจัดรูปแบบสำหรับพิมพ์"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "เปิดชื่อโฟลเดอร์เพื่ออ่านฟีดทั้งหมดในนั้นพร้อมกัน ส่วนบทความจากทุกเว็บไซต์คือสตรีมรวมทุกอย่าง"
@@ -5880,6 +6265,9 @@ msgstr "เปิดในโปรแกรมอีเมล"
 msgid "Open in new window"
 msgstr "เปิดในหน้าต่างใหม่"
 
+msgid "Open keyboard shortcuts"
+msgstr "เปิดปุ่มลัดแป้นพิมพ์"
+
 msgid "Open links"
 msgstr "เปิดลิงก์"
 
@@ -5892,17 +6280,47 @@ msgstr "เปิดบทความที่ยังไม่ได้อ่
 msgid "Open next unread story when story is half-way up"
 msgstr "เปิดเรื่องที่ยังไม่อ่านถัดไปเมื่อเรื่องเลื่อนขึ้นไปครึ่งหนึ่ง"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr "เปิดหรือปิดตัวปรับแต่งแป้นพิมพ์ลัด"
+
 msgid "Open preferences"
 msgstr "เปิดการตั้งค่า"
 
-msgid "Open site/feed trainer"
-msgstr "เปิดตัวฝึกเว็บไซต์/ฟีด"
+msgid "Open site / feed trainer"
+msgstr "เปิดเครื่องมือฝึกเว็บไซต์/ฟีด"
+
+msgid "Open site settings for the active feed"
+msgstr "เปิดการตั้งค่าเว็บไซต์สำหรับฟีดที่ใช้งานอยู่"
+
+msgid "Open stories from low-volume sites"
+msgstr "เปิดบทความจากเว็บไซต์ที่อัปเดตไม่บ่อย"
+
+msgid "Open stories shared across NewsBlur"
+msgstr "เปิดบทความที่แชร์กันใน NewsBlur"
+
+msgid "Open stories shared by people you follow"
+msgstr "เปิดบทความที่แชร์โดยคนที่คุณติดตาม"
 
 msgid "Open story trainer"
 msgstr "เปิดเครื่องมือฝึกบทความ"
 
+msgid "Open the Add Site dialog"
+msgstr "เปิดหน้าต่างเพิ่มเว็บไซต์"
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr "เปิดเมนูคำสั่งถาม AI สำหรับบทความที่ใช้งานอยู่"
+
 msgid "Open the Intelligence Trainer"
 msgstr "เปิดเครื่องมือฝึกระบบอัจฉริยะ"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr "เปิดหน้าต่างทำเครื่องหมายบทความว่าอ่านแล้วตามวันที่"
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr "เปิดหน้าต่างการตั้งค่า NewsBlur"
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr "เปิดหน้าต่างจัดระเบียบเว็บไซต์และโฟลเดอร์"
 
 msgid "Open the feed and story title menu"
 msgstr "เปิดเมนูฟีดและชื่อเรื่อง"
@@ -5913,11 +6331,38 @@ msgstr "เปิดบทความแรก"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "เปิดโฟลเดอร์ที่เลือกด้านล่างเมื่อโหลด NewsBlur"
 
+msgid "Open the next folder river in the sidebar"
+msgstr "เปิดฟีดแม่น้ำของโฟลเดอร์ถัดไปในแถบด้านข้าง"
+
 msgid "Open the next one"
 msgstr "เปิดรายการถัดไป"
 
+msgid "Open the next site in the sidebar"
+msgstr "เปิดเว็บไซต์ถัดไปในแถบด้านข้าง"
+
 msgid "Open the next site/folder"
 msgstr "เปิดเว็บไซต์/โฟลเดอร์ถัดไป"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr "เปิดบทความต้นฉบับในแท็บหรือหน้าต่างเบื้องหน้า"
+
+msgid "Open the original article link in a new tab"
+msgstr "เปิดลิงก์บทความต้นฉบับในแท็บใหม่"
+
+msgid "Open the previous folder river in the sidebar"
+msgstr "เปิดรายการฟีดของโฟลเดอร์ก่อนหน้าในแถบด้านข้าง"
+
+msgid "Open the previous site in the sidebar"
+msgstr "เปิดเว็บไซต์ก่อนหน้าในแถบด้านข้าง"
+
+msgid "Open the quick site and folder switcher"
+msgstr "เปิดตัวสลับเว็บไซต์และโฟลเดอร์ด่วน"
+
+msgid "Open the searchable Story Archive"
+msgstr "เปิดคลังบทความที่ค้นหาได้"
+
+msgid "Open the share box for your blurblog"
+msgstr "เปิดกล่องแชร์สำหรับ Blurblog ของคุณ"
 
 msgid "Open the site in a new window"
 msgstr "เปิดเว็บไซต์ในหน้าต่างใหม่"
@@ -5931,8 +6376,17 @@ msgstr "เปิดเครื่องมือฝึกสำหรับฟ
 msgid "Open this story in NewsBlur"
 msgstr "เปิดบทความนี้ใน NewsBlur"
 
+msgid "Open your AI Daily Briefing"
+msgstr "เปิดสรุปข่าวประจำวัน AI"
+
 msgid "Open your Daily Briefing"
 msgstr "เปิดสรุปข่าวประจำวัน"
+
+msgid "Open your Saved / Starred stories"
+msgstr "เปิดบทความที่บันทึกไว้ / ที่ติดดาว"
+
+msgid "Open your recently Read stories"
+msgstr "เปิดบทความที่อ่านล่าสุด"
 
 msgid "Open your saved stories"
 msgstr "เปิดบทความที่บันทึกไว้"
@@ -5964,6 +6418,12 @@ msgstr "ตัวเลือก 4:"
 msgid "Options"
 msgstr "ตัวเลือก"
 
+msgid "Order: Newest first"
+msgstr "เรียงลำดับ: ใหม่ที่สุดก่อน"
+
+msgid "Order: Oldest first"
+msgstr "เรียงลำดับ: เก่าที่สุดก่อน"
+
 msgid "Organize Sites"
 msgstr "จัดระเบียบเว็บไซต์"
 
@@ -5972,6 +6432,9 @@ msgstr "จัดระเบียบเว็บไซต์"
 
 msgid "Original"
 msgstr "ต้นฉบับ"
+
+msgid "Original view"
+msgstr "มุมมองต้นฉบับ"
 
 msgid "Outline Icons"
 msgstr "ไอคอนเส้นขอบ"
@@ -5992,9 +6455,8 @@ msgstr "ดึงหน้าเว็บ"
 msgid "Page down"
 msgstr "เลื่อนหน้าลง"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "เลื่อนหน้าลง %(slider)s %(percent)s ของหน้าจอ"
+msgid "Page down distance"
+msgstr "ระยะเลื่อนลงหนึ่งหน้า"
 
 msgid "Page up"
 msgstr "เลื่อนหน้าขึ้น"
@@ -6004,6 +6466,9 @@ msgstr "ระบบจะตรวจสอบหน้าเว็บซ้ำ
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "เมื่อใช้ร่วมกับการค้นหาข้อความฉบับเต็ม คลังยังทำหน้าที่เป็นฐานความรู้ส่วนตัวได้ด้วย"
+
+msgid "Panes, layouts & theme"
+msgstr "บานหน้าต่าง รูปแบบ และธีม"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "แยกวิเคราะห์ฟีด RSS/XML นี้"
@@ -6017,6 +6482,9 @@ msgstr "ส่วนหนึ่งของ URL บทความ"
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "เมื่อใช้เครดิตในแผนหมด ระบบจำแนกจะทำงานต่อโดยคิดเครดิตละ %(cents)s¢"
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr "วาง JSON ของผังปุ่มด้านบน แล้วคลิกใช้เพื่อนำเข้า"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "วาง URL ใดก็ได้ แล้ว NewsBlur จะสร้างฟีดจากหน้าเว็บ แม้ไม่มี RSS"
@@ -6267,11 +6735,27 @@ msgstr "ผู้ใช้ Premium สามารถตั้งค่า blurb
 msgid "Preparing audio..."
 msgstr "กำลังเตรียมเสียง..."
 
+msgid "Preset"
+msgstr "ค่าที่ตั้งไว้ล่วงหน้า"
+
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr "ค่าเริ่มต้นของชุดที่ตั้งไว้ล่วงหน้า: %(keys)s"
+
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "กด / ที่ใดก็ได้เพื่อไปยังช่องค้นหาทันที"
 
+msgid "Press 1st key of sequence…"
+msgstr "กดปุ่มแรกของชุดปุ่ม…"
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "กด ? ได้ทุกเมื่อเพื่อดูรายการปุ่มลัดทั้งหมด"
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr "กด Ctrl, Option/Alt หรือ Cmd + ปุ่ม…"
+
+msgid "Press any key or combo…"
+msgstr "กดปุ่มหรือชุดปุ่มใดก็ได้…"
 
 msgid "Press s to save the story you're reading."
 msgstr "กด s เพื่อบันทึกบทความที่กำลังอ่าน"
@@ -6281,9 +6765,6 @@ msgstr "แตะแท็บข้อความในบทความใด
 
 msgid "Press the search icon or hit the / key"
 msgstr "กดไอคอนค้นหาหรือปุ่ม /"
-
-msgid "Prev. site"
-msgstr "เว็บไซต์ก่อนหน้า"
 
 msgid "Preview"
 msgstr "ดูตัวอย่าง"
@@ -6296,15 +6777,30 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "กำลังดูตัวอย่าง %(seconds)s วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม"
 
+msgid "Previous folder"
+msgstr "โฟลเดอร์ก่อนหน้า"
+
+msgid "Previous site"
+msgstr "เว็บไซต์ก่อนหน้า"
+
 msgid "Previous story"
 msgstr "บทความก่อนหน้า"
+
+msgid "Previous view"
+msgstr "มุมมองก่อนหน้า"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "แนะนำก่อนหน้านี้เมื่อ: %(date)s"
 
+msgid "Previously viewed story"
+msgstr "บทความที่ดูก่อนหน้า"
+
 msgid "Print"
 msgstr "พิมพ์"
+
+msgid "Print story"
+msgstr "พิมพ์บทความ"
 
 msgid "Priority support"
 msgstr "การสนับสนุนแบบพิเศษ"
@@ -6496,6 +6992,9 @@ msgstr "อ่านแล้วเมื่อเลื่อน"
 msgid "Read stories by folder"
 msgstr "อ่านบทความตามโฟลเดอร์"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr "อ่านบทความปัจจุบันออกเสียงหรือสลับการเล่น"
+
 msgid "Read the whole story"
 msgstr "อ่านบทความฉบับเต็ม"
 
@@ -6518,6 +7017,9 @@ msgstr "การอ่าน"
 msgid "Reading %(count)s site"
 msgid_plural "Reading %(count)s sites"
 msgstr[0] "กำลังอ่านเว็บไซต์ %(count)s แห่ง"
+
+msgid "Reading & moving"
+msgstr "การอ่านและการเลื่อน"
 
 msgid "Reading article..."
 msgstr "กำลังอ่านบทความ..."
@@ -6547,6 +7049,21 @@ msgstr "ต้องการลบจริงหรือไม่?"
 
 msgid "Really unfollow?"
 msgstr "ต้องการเลิกติดตามจริงหรือไม่"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr "กำหนดใหม่ให้กับ %(action)s"
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr "กำหนด %(key)s ใหม่เป็น %(action)s"
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr ""
+"กำหนดปุ่มลัดใหม่ สลับชุดค่าที่ตั้งไว้ล่วงหน้า (NewsBlur, Google Reader, Feedly, Inoreader, Vim) "
+"และกำหนดการเลื่อนด้วยปุ่มลูกศรและแป้นเว้นวรรคได้ในที่เดียว"
 
 msgid "Recency"
 msgstr "ความใหม่"
@@ -6606,6 +7123,9 @@ msgstr "ปรับแต่งด้วยคำใบ้"
 msgid "Refresh"
 msgstr "รีเฟรช"
 
+msgid "Refresh stories for the active site or folder"
+msgstr "รีเฟรชบทความของเว็บไซต์หรือโฟลเดอร์ที่ใช้งานอยู่"
+
 msgid "Refund $12"
 msgstr "คืนเงิน $12"
 
@@ -6654,14 +7174,18 @@ msgstr "บทความที่เกี่ยวข้องมีให้
 msgid "Reload NewsBlur"
 msgstr "โหลด NewsBlur ใหม่"
 
-msgid "Reload feed/folder"
-msgstr "โหลดฟีด/โฟลเดอร์ใหม่"
+msgid "Reload feed / folder"
+msgstr "โหลดฟีด / โฟลเดอร์อีกครั้ง"
 
 msgid "Remember playback position for each episode"
 msgstr "จำตำแหน่งการเล่นของแต่ละตอน"
 
 msgid "Remove"
 msgstr "นำออก"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr "นำ %(key)s ออกจาก %(action)s"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -6676,6 +7200,9 @@ msgstr "นำออกจากประวัติ"
 msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
 msgstr "นำข้อความซ้ำออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า"
 
+msgid "Remove shortcut"
+msgstr "นำปุ่มลัดออก"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "นำโฟลเดอร์ %(folder)s ออก"
@@ -6688,6 +7215,10 @@ msgstr "นำกลุ่มที่ผสานนี้ออก"
 
 msgid "Removed"
 msgstr "นำออกแล้ว"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr "นำ %(key)s ออกจาก %(action)s แล้ว"
 
 msgid "Removed from Up Next"
 msgstr "นำออกจากคิวถัดไปแล้ว"
@@ -6760,11 +7291,30 @@ msgstr "ต้องใช้ Premium Archive"
 msgid "Reset"
 msgstr "รีเซ็ต"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr "รีเซ็ต %(action)s เป็นค่าที่ตั้งไว้ล่วงหน้า"
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr "รีเซ็ต %(action)s เป็นค่าเริ่มต้นที่กำหนดไว้"
+
 msgid "Reset Listen usage"
 msgstr "รีเซ็ตการใช้งานฟัง"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr "รีเซ็ตปุ่มลัดทั้งหมดเป็นค่าที่ตั้งไว้ล่วงหน้า %(preset)s"
+
 msgid "Reset to original favicon"
 msgstr "รีเซ็ตเป็นไอคอนเว็บไซต์เดิม"
+
+msgid "Reset to preset"
+msgstr "รีเซ็ตเป็นค่าที่ตั้งไว้"
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr "รีเซ็ตเป็นค่าที่กำหนดไว้ล่วงหน้า: %(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -6801,6 +7351,9 @@ msgstr "ลองอีกครั้ง"
 
 msgid "Retry fetching and parsing"
 msgstr "ลองดึงและแยกวิเคราะห์อีกครั้ง"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr "กลับไปยังแดชบอร์ด NewsBlur"
 
 msgid "Review"
 msgstr "ตรวจสอบ"
@@ -6885,6 +7438,9 @@ msgstr "บันทึกและปิด"
 msgid "Save & Next %(value_1)s"
 msgstr "บันทึกและถัดไป %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr "บันทึก / เลิกบันทึกบทความ"
+
 msgid "Save Changes"
 msgstr "บันทึกการเปลี่ยนแปลง"
 
@@ -6906,8 +7462,8 @@ msgstr "บันทึกการค้นหาเป็นฟีด แล�
 msgid "Save any story with one click or the s key"
 msgstr "บันทึกบทความใดก็ได้ด้วยคลิกเดียวหรือกดปุ่ม s"
 
-msgid "Save comments"
-msgstr "บันทึกความคิดเห็น"
+msgid "Save comments / send email"
+msgstr "บันทึกความคิดเห็น / ส่งอีเมล"
 
 msgid "Save limit"
 msgstr "บันทึกวงเงิน"
@@ -6931,9 +7487,6 @@ msgstr "บันทึกบทความพร้อมแท็กที่
 
 msgid "Save this story"
 msgstr "บันทึกบทความนี้"
-
-msgid "Save/Unsave story"
-msgstr "บันทึก/ยกเลิกการบันทึกบทความ"
 
 msgid "Saved"
 msgstr "บันทึกแล้ว"
@@ -6975,6 +7528,9 @@ msgstr "บันทึกบทความได้ในทุกแพ็ก
 msgid "Saving..."
 msgstr "กำลังบันทึก..."
 
+msgid "Saving…"
+msgstr "กำลังบันทึก…"
+
 msgid "Say what the AI should change, then try again."
 msgstr "ระบุสิ่งที่ต้องการให้ AI เปลี่ยน แล้วลองอีกครั้ง"
 
@@ -7002,8 +7558,30 @@ msgstr "ตัวจัดประเภทแบบกำหนดขอบเ
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "ได้คะแนน %(score)s จาก 10 สำหรับคำอธิบายของคุณ"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr "เลื่อน %(pixels)spx"
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr "การตั้งค่าพฤติกรรมการเลื่อนจะบันทึกลงในบัญชีโดยอัตโนมัติ"
+
+msgid "Scroll distance"
+msgstr "ระยะการเลื่อน"
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr "เลื่อนลงหนึ่งหน้า หรือไปยังบทความถัดไปที่ยังไม่อ่าน"
+
+msgid "Scroll down in story"
+msgstr "เลื่อนลงในบทความ"
+
 msgid "Scroll only"
 msgstr "เลื่อนเท่านั้น"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr "เลื่อนลงอย่างนุ่มนวลโดยไม่ข้ามบทความ"
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr "เลื่อนขึ้นภายในบทความปัจจุบันอย่างนุ่มนวล"
 
 msgid "Scroll the story"
 msgstr "เลื่อนบทความ"
@@ -7014,12 +7592,20 @@ msgstr "เลื่อนบทความตามระยะทางที
 msgid "Scroll to comments"
 msgstr "เลื่อนไปยังความคิดเห็น"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "เลื่อนขึ้น/ลงในบทความทีละ %(slider)s %(pixels)spx"
+msgid "Scroll up a page inside the current story"
+msgstr "เลื่อนขึ้นหนึ่งหน้าในบทความปัจจุบัน"
+
+msgid "Scroll up in story"
+msgstr "เลื่อนขึ้นในบทความ"
+
+msgid "Scrolling"
+msgstr "การเลื่อน"
 
 msgid "Search"
 msgstr "ค้นหา"
+
+msgid "Search & dialogs"
+msgstr "การค้นหาและกล่องโต้ตอบ"
 
 msgid "Search All Site Stories"
 msgstr "ค้นหาในบทความจากทุกเว็บไซต์"
@@ -7194,6 +7780,18 @@ msgstr "เลือกโฟลเดอร์"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "เลือกส่วนหนึ่งของ URL เพื่อจับคู่รูปแบบ เช่น ส่วนต่าง ๆ หรือหมวดหมู่"
 
+msgid "Select the first visible story in the list"
+msgstr "เลือกบทความแรกที่มองเห็นในรายการ"
+
+msgid "Select the last loaded story in the list"
+msgstr "เลือกบทความที่โหลดล่าสุดในรายการ"
+
+msgid "Select the next story in the list"
+msgstr "เลือกบทความถัดไปในรายการ"
+
+msgid "Select the previous story in the list"
+msgstr "เลือกบทความก่อนหน้าในรายการ"
+
 msgid "Select title phrase"
 msgstr "เลือกวลีในชื่อเรื่อง"
 
@@ -7220,6 +7818,9 @@ msgstr "ส่งบทความทางอีเมล"
 
 msgid "Send me a copy of this email"
 msgstr "ส่งสำเนาอีเมลนี้ให้ฉัน"
+
+msgid "Send the active story by email"
+msgstr "ส่งบทความที่กำลังอ่านทางอีเมล"
 
 msgid "Send this story"
 msgstr "ส่งบทความนี้"
@@ -7292,6 +7893,9 @@ msgid ""
 "and sharing."
 msgstr "แชร์บทความพร้อมความคิดเห็นของคุณบน blurblog สาธารณะ ติดตามเพื่อนเพื่อดูว่าพวกเขาอ่านและแชร์อะไร"
 
+msgid "Share story"
+msgstr "แชร์บทความ"
+
 msgid "Share the link."
 msgstr "แชร์ลิงก์"
 
@@ -7312,6 +7916,9 @@ msgstr "แชร์พร้อมความคิดเห็น"
 
 msgid "Shared"
 msgstr "แชร์แล้ว"
+
+msgid "Shared Stories"
+msgstr "บทความที่แชร์"
 
 msgid "Shared Stories & Blurblog"
 msgstr "บทความที่แชร์และ Blurblog"
@@ -7462,6 +8069,9 @@ msgstr "แถบด้านข้าง"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "เข้าสู่ระบบ แล้วฟีด การฝึก และบทความที่บันทึกไว้จะซิงค์ทันที"
 
+msgid "Sign in to customize"
+msgstr "ลงชื่อเข้าใช้เพื่อปรับแต่ง"
+
 msgid "Sign up"
 msgstr "สมัครสมาชิก"
 
@@ -7476,6 +8086,9 @@ msgstr "ความคล้ายคลึง"
 
 msgid "Single Story"
 msgstr "บทความเดียว"
+
+msgid "Single key"
+msgstr "ปุ่มเดียว"
 
 msgid "Single line"
 msgstr "บรรทัดเดียว"
@@ -7495,11 +8108,17 @@ msgstr "URL เว็บไซต์ ชื่อเว็บไซต์ หร
 msgid "Site by Site"
 msgstr "ทีละเว็บไซต์"
 
+msgid "Site notifications"
+msgstr "การแจ้งเตือนเว็บไซต์"
+
 msgid "Site order"
 msgstr "ลำดับเว็บไซต์"
 
 msgid "Site settings"
 msgstr "การตั้งค่าเว็บไซต์"
+
+msgid "Site statistics"
+msgstr "สถิติเครื่องอ่าน"
 
 msgid "Site stats"
 msgstr "สถิติเกี่ยวกับเว็บไซต์"
@@ -7644,6 +8263,12 @@ msgstr "ฟีดต้นทาง"
 msgid "Space bar"
 msgstr "แป้นเว้นวรรค"
 
+msgid "Space bar action"
+msgstr "การทำงานของแป้นเว้นวรรค"
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr "ระยะเลื่อนลงหนึ่งหน้าด้วย Spacebar เป็นเปอร์เซ็นต์ของหน้าจอ"
+
 msgid "Spacing"
 msgstr "ระยะห่าง"
 
@@ -7687,6 +8312,9 @@ msgstr[0] "แบ่งโฟลเดอร์ที่มีเว็บไซ
 msgid "Split functionality coming soon"
 msgstr "ฟังก์ชันแยกส่วนจะพร้อมใช้งานเร็ว ๆ นี้"
 
+msgid "Split layout"
+msgstr "เค้าโครงแยก"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -7714,6 +8342,9 @@ msgstr "ไม่อัปเดตตั้งแต่ %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "ไม่มีการอัปเดต — บทความล่าสุด %(date)s"
+
+msgid "Star or unstar the current story"
+msgstr "ติดดาวหรือเลิกติดดาวบทความปัจจุบัน"
 
 msgid "Stars"
 msgstr "ดาว"
@@ -7787,6 +8418,15 @@ msgstr "สม่ำเสมอ"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "ขั้นตอนที่ %(step)s จาก %(count)s"
+
+msgid "Step back to the last story you read"
+msgstr "ย้อนกลับไปยังบทความล่าสุดที่อ่าน"
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr "เลื่อนไปทางซ้ายระหว่างมุมมองต้นฉบับ ฟีด ข้อความ และบทความ"
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "เลื่อนไปทางขวาระหว่างมุมมองต้นฉบับ ฟีด ข้อความ และบทความ"
 
 msgid "Stop any time you like."
 msgstr "ยกเลิกเมื่อไรก็ได้"
@@ -7917,6 +8557,9 @@ msgstr "รูปแบบตัวอักษรของบทความ"
 msgid "Story URL"
 msgstr "URL ของบทความ"
 
+msgid "Story actions"
+msgstr "การดำเนินการกับบทความ"
+
 msgid "Story buttons"
 msgstr "ปุ่มบทความ"
 
@@ -7953,6 +8596,12 @@ msgstr "รูปแบบชื่อบทความ"
 msgid "Story titles beside the open story"
 msgstr "ชื่อบทความอยู่ข้างบทความที่เปิดอยู่"
 
+msgid "Story view"
+msgstr "มุมมองบทความ"
+
+msgid "Story views"
+msgstr "มุมมองบทความ"
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "การเชื่อมต่อสตรีมถูกขัดจังหวะ ไม่มีการตอบกลับเป็นเวลา 10 วินาที"
 
@@ -7974,6 +8623,9 @@ msgstr "สไตล์"
 
 msgid "Submit Payment"
 msgstr "ส่งการชำระเงิน"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr "ส่งเมื่อโฟกัสอยู่ในกล่องความคิดเห็น กล่องแชร์ หรือกล่องอีเมล"
 
 msgid "Submitting..."
 msgstr "กำลังส่ง..."
@@ -8099,17 +8751,45 @@ msgstr "วันอาทิตย์"
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "เสริมด้วยการตรวจสอบทุก %(value_1)s"
 
+msgid "Switch & keep my overrides"
+msgstr "สลับและคงการปรับแต่งของฉันไว้"
+
+msgid "Switch & reset overrides"
+msgstr "สลับและรีเซ็ตค่าที่แทนที่"
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr "สลับระหว่างแสดงเฉพาะบทความที่ยังไม่อ่านกับบทความทั้งหมด"
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "สลับระหว่างมุมมอง (ต้นฉบับ ฟีด ข้อความ บทความ)"
 
-msgid "Switch focus/unread"
-msgstr "สลับโฟกัส/ยังไม่อ่าน"
+msgid "Switch directly to Feed view"
+msgstr "สลับไปยังมุมมองฟีดโดยตรง"
+
+msgid "Switch directly to Original site view"
+msgstr "สลับไปยังมุมมองเว็บไซต์ต้นฉบับโดยตรง"
+
+msgid "Switch directly to Story view"
+msgstr "สลับไปยังมุมมองบทความโดยตรง"
+
+msgid "Switch directly to extracted Text view"
+msgstr "สลับไปยังมุมมองข้อความที่ดึงออกมาโดยตรง"
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr "สลับค่าที่กำหนดไว้ล่วงหน้าสำหรับปุ่มลัด (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "สลับโมเดลได้ในแต่ละคำถาม คำตอบแต่ละข้อจะระบุชื่อโมเดลที่เขียนคำตอบนั้น"
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "สลับธีมได้ทันทีจากด้านล่างของเมนูจัดการ"
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr "สลับระหว่างธีมสว่าง ซีเปีย เทา และมืด"
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr "เปลี่ยนไปใช้ %(preset)s หรือไม่? ปุ่มลัดของ %(changes)s แตกต่างกัน และมีการกำหนดเองไว้ %(custom)s รายการ"
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8121,8 +8801,31 @@ msgstr "สลับไปที่ทั้งหมดหรือยังไ
 msgid "Switch to Credit Card"
 msgstr "เปลี่ยนเป็นบัตรเครดิต"
 
+msgid "Switch to Full story layout"
+msgstr "เปลี่ยนเป็นเลย์เอาต์บทความฉบับเต็ม"
+
+msgid "Switch to Magazine layout"
+msgstr "เปลี่ยนเป็นเลย์เอาต์นิตยสาร"
+
+msgid "Switch to Split pane layout"
+msgstr "เปลี่ยนเป็นเค้าโครงแยกบานหน้าต่าง"
+
+msgid "Switch to card Grid layout"
+msgstr "เปลี่ยนเป็นเลย์เอาต์ตารางแบบการ์ด"
+
+msgid "Switch to compact List layout"
+msgstr "เปลี่ยนเป็นเลย์เอาต์รายการแบบกะทัดรัด"
+
 msgid "Switch views"
 msgstr "สลับมุมมอง"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr "เปลี่ยนเป็น %(preset)s (ข้ามการกำหนดค่าทับซ้อน %(skipped)s รายการ)"
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr "สลับเป็นชุดค่าที่ตั้งไว้ล่วงหน้า %(preset)s (อัปเดตปุ่มลัด %(count)s รายการ)"
 
 msgid "Tag"
 msgstr "แท็ก"
@@ -8217,6 +8920,9 @@ msgstr "ตัวกรองข้อความไม่พบบทควา
 
 msgid "Text filters found no stories in this view."
 msgstr "ตัวกรองข้อความไม่พบบทความในมุมมองนี้"
+
+msgid "Text view"
+msgstr "มุมมองข้อความ"
 
 msgid "Text view extracts the story"
 msgstr "มุมมองข้อความจะดึงเนื้อหาบทความมาแสดง"
@@ -8384,6 +9090,18 @@ msgstr ""
 
 msgid "Theme"
 msgstr "ธีม"
+
+msgid "Theme: Dark"
+msgstr "ธีม: มืด"
+
+msgid "Theme: Gray"
+msgstr "ธีม: สีเทา"
+
+msgid "Theme: Light"
+msgstr "ธีม: สว่าง"
+
+msgid "Theme: Sepia"
+msgstr "ธีม: ซีเปีย"
 
 msgid "Themes & Customization"
 msgstr "ธีมและการปรับแต่ง"
@@ -8700,11 +9418,23 @@ msgstr "วันนี้ %(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "วันนี้ %(date)s %(time)s"
 
-msgid "Toggle read/unread"
-msgstr "สลับสถานะอ่านแล้ว/ยังไม่อ่าน"
+msgid "Toggle newest / oldest"
+msgstr "สลับระหว่างใหม่ที่สุด / เก่าที่สุด"
 
-msgid "Toggle unread/all"
-msgstr "สลับระหว่างยังไม่อ่าน/ทั้งหมด"
+msgid "Toggle read / unread"
+msgstr "สลับสถานะอ่านแล้ว / ยังไม่อ่าน"
+
+msgid "Toggle selection or collapse the current story"
+msgstr "สลับการเลือกหรือยุบแผงบทความปัจจุบัน"
+
+msgid "Toggle the left sites and folders pane"
+msgstr "แสดงหรือซ่อนแถบเว็บไซต์และโฟลเดอร์ด้านซ้าย"
+
+msgid "Toggle the live Story web view for the active story"
+msgstr "สลับการแสดงเว็บของบทความที่กำลังอ่าน"
+
+msgid "Toggle unread / all"
+msgstr "สลับระหว่างยังไม่อ่าน / ทั้งหมด"
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -8757,6 +9487,12 @@ msgstr "ฝึกทั้งโฟลเดอร์หรือทั้งร
 
 msgid "Train and notification settings"
 msgstr "การฝึกและการตั้งค่าการแจ้งเตือน"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr "ฝึกตัวจำแนกระบบอัจฉริยะสำหรับเว็บไซต์ที่ใช้งานอยู่"
+
+msgid "Train intelligence classifiers for this story"
+msgstr "ฝึกตัวจำแนกระบบอัจฉริยะสำหรับบทความนี้"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "ฝึกระบบอัจฉริยะ: กดชอบหรือไม่ชอบผู้เขียน แท็ก ชื่อเรื่อง และฟีด"
@@ -8823,6 +9559,9 @@ msgstr "ลองใช้คำค้นหาอื่น หรือวา�
 
 msgid "Try again"
 msgstr "ลองอีกครั้ง"
+
+msgid "Try another key"
+msgstr "ลองใช้ปุ่มอื่น"
 
 msgid "Try describing something like"
 msgstr "ลองอธิบายสิ่งที่ต้องการ เช่น"
@@ -8911,6 +9650,9 @@ msgstr "URL:"
 msgid "Un-mute this site"
 msgstr "เลิกปิดเสียงเว็บไซต์นี้"
 
+msgid "Unassigned"
+msgstr "ยังไม่ได้กำหนด"
+
 msgid "Unavailable"
 msgstr "ไม่พร้อมใช้งาน"
 
@@ -8959,6 +9701,10 @@ msgstr "ฟีดที่ไม่ทราบชื่อ"
 
 msgid "Unknown error"
 msgstr "ข้อผิดพลาดที่ไม่ทราบสาเหตุ"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr "ไม่รู้จักพรีเซ็ต \"%(preset)s\""
 
 msgid "Unknown question"
 msgstr "ไม่ทราบคำถาม"
@@ -9033,6 +9779,9 @@ msgstr[0] ""
 
 msgid "Untitled"
 msgstr "ไม่มีชื่อ"
+
+msgid "Up & down arrows"
+msgstr "ปุ่มลูกศรขึ้นและลง"
 
 msgid "Up Next"
 msgstr "ถัดไป"
@@ -9123,6 +9872,9 @@ msgstr "อัปเกรดเป็น Premium Archive เพื่อสแ�
 
 msgid "Upgrade to Premium Pro"
 msgstr "อัปเกรดเป็น Premium Pro"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr "อัปเกรดเป็น Premium เพื่อปรับแต่งปุ่มลัด"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "อัปเกรดเป็นบัญชี Premium Archive"
@@ -9243,11 +9995,19 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "ใช้ค่าเริ่มต้น: บทความจะ<b>ไม่</b>ถูกทำเครื่องหมายว่าอ่านแล้วโดยอัตโนมัติ"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr "ผังปุ่มถูกต้อง: ค่าที่ตั้งไว้ล่วงหน้า %(preset)s และการแทนที่แบบกำหนดเอง %(count)s รายการ"
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "รูปแบบ %(number)s"
 
-msgid "View keyboard shortcuts"
-msgstr "ดูแป้นพิมพ์ลัด"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr ""
+"ดูแป้นพิมพ์ลัดทั้งหมดและตั้งค่าการเลื่อนด้วยแป้นเว้นวรรค อัปเกรดเป็น Premium เพื่อปรับแต่งแป้นพิมพ์ลัด "
+"ค่าที่ตั้งไว้ล่วงหน้า และการเลื่อนด้วยปุ่มลูกศร"
 
 msgid "View matching stories"
 msgstr "ดูบทความที่ตรงกัน"
@@ -9258,8 +10018,25 @@ msgstr "ดูบน GitHub"
 msgid "View profile"
 msgstr "ดูโปรไฟล์"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr "ดูความถี่การเผยแพร่และสถิติของฟีดที่ใช้งานอยู่"
+
 msgid "View settings"
 msgstr "ดูการตั้งค่า"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr "กำลังดูค่าเริ่มต้นของ NewsBlur · กด / เพื่อค้นหา"
+
+msgid "Views & Layout"
+msgstr "มุมมองและเลย์เอาต์"
+
+msgid "Vim"
+msgstr "Vim"
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr ""
+"การควบคุมแบบ Vim: hjkl, Ctrl+d/u เพื่อเลื่อน, gg/G ไปด้านบนและด้านล่าง, dd ทำเครื่องหมายว่าอ่านแล้ว, yy "
+"คัดลอกลิงก์, gf ไปยังเว็บไซต์"
 
 msgid "Visual"
 msgstr "ภาพ"
@@ -9441,6 +10218,9 @@ msgstr "เหตุใดการอัปเดตครั้งถัดไ
 
 msgid "Why so infrequently?"
 msgstr "ทำไมถึงไม่บ่อยนัก?"
+
+msgid "Widely Read / Trending"
+msgstr "บทความที่มีผู้อ่านมาก / กำลังเป็นกระแส"
 
 msgid "Widely Read Stories"
 msgstr "บทความที่มีผู้อ่านมาก"
@@ -9691,10 +10471,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "คุณต้องเข้าสู่ระบบก่อนจึงจะส่งบทความทางอีเมลได้"
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "คุณต้องมี%(link_start)sบัญชี Premium%(link_end)s เพื่อเปลี่ยนปุ่มลัดแป้นพิมพ์"
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "คุณต้องมี%(link_start)sบัญชีพรีเมียม%(link_end)sจึงจะเปลี่ยนความเป็นส่วนตัวได้"
 
@@ -9927,6 +10703,10 @@ msgstr "โฟลเดอร์"
 
 msgid "a site you no longer follow"
 msgstr "เว็บไซต์ที่คุณเลิกติดตามแล้ว"
+
+#, python-format
+msgid "and %(more)s more"
+msgstr "และอีก %(more)s รายการ"
 
 msgid "and auto-follow them"
 msgstr "และติดตามพวกเขาโดยอัตโนมัติ"
@@ -10162,6 +10942,9 @@ msgstr "สมัครสมาชิกแล้ว"
 
 msgid "supply chain"
 msgstr "ห่วงโซ่อุปทาน"
+
+msgid "then"
+msgstr "จากนั้น"
 
 msgid "this list"
 msgstr "รายการนี้"

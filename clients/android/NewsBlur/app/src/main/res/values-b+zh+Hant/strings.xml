@@ -2094,6 +2094,7 @@
         <item quantity="other">取得適用於你 %1$s 個網站的建議資料夾配置，然後逐一接受或拒絕變更。</item>
     </plurals>
     <string name="organize_prompt_cta">查看提案</string>
+    <string name="organize_prompt_later">不了，謝謝</string>
     <string name="organize_prompt_close">關閉</string>
     <string name="organize_manual_sort">排序</string>
     <string name="organize_manual_sort_name">名稱</string>

@@ -2094,6 +2094,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
         <item quantity="other">Nhận đề xuất bộ thư mục cho %1$s trang web của bạn, sau đó chấp nhận hoặc từ chối từng thay đổi.</item>
     </plurals>
     <string name="organize_prompt_cta">Xem đề xuất</string>
+    <string name="organize_prompt_later">Không, cảm ơn</string>
     <string name="organize_prompt_close">Đóng</string>
     <string name="organize_manual_sort">Sắp xếp</string>
     <string name="organize_manual_sort_name">Tên</string>

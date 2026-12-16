@@ -9963,6 +9963,9 @@ msgstr "NewsBlur-E-Mails abbestellen"
 msgid "Unsubscribed"
 msgstr "Abgemeldet"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Nicht unterstützte Tastenkürzel-Voreinstellung"
+
 msgid "Unsupported language"
 msgstr "Nicht unterstützte Sprache"
 
@@ -11359,6 +11362,9 @@ msgstr ""
 " wenn dieses die API verwendet. Du darfst jedoch keine Werbung auf Grundlage von Daten verkaufen, die über "
 "die NewsBlur-API abgerufen wurden. Im Wesentlichen darfst du für deine Anwendung oder deinen Dienst Geld "
 "verlangen, aber NewsBlur nicht mit Werbung versehen."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Du brauchst ein Premium-Konto, um Tastenkürzel anzupassen."
 
 msgid "You need to provide your email address."
 msgstr "Du musst deine E-Mail-Adresse angeben."

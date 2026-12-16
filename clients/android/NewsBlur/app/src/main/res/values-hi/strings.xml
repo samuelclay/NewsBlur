@@ -2219,6 +2219,7 @@
         <item quantity="other">अपनी %1$s साइटों के लिए सुझाए गए फ़ोल्डर पाएँ, फिर हर बदलाव स्वीकार या अस्वीकार करें।</item>
     </plurals>
     <string name="organize_prompt_cta">एक प्रस्ताव देखें</string>
+    <string name="organize_prompt_later">नहीं, धन्यवाद</string>
     <string name="organize_prompt_close">बंद करें</string>
     <string name="organize_manual_sort">क्रमबद्ध करें</string>
     <string name="organize_manual_sort_name">नाम</string>

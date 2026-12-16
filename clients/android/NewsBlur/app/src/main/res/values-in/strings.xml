@@ -2094,6 +2094,7 @@ orang-orang untuk membicarakan dunia.</string>
         <item quantity="other">Dapatkan usulan kumpulan folder untuk %1$s situs Anda, lalu setujui atau tolak setiap perubahan.</item>
     </plurals>
     <string name="organize_prompt_cta">Lihat usulan</string>
+    <string name="organize_prompt_later">Tidak, terima kasih</string>
     <string name="organize_prompt_close">Tutup</string>
     <string name="organize_manual_sort">Urutkan</string>
     <string name="organize_manual_sort_name">Nama</string>

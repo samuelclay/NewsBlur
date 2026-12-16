@@ -8808,6 +8808,9 @@ msgstr "NewsBlurからのメール配信を停止"
 msgid "Unsubscribed"
 msgstr "配信を停止しました"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "サポートされていないキーボードショートカットのプリセット"
+
 msgid "Unsupported language"
 msgstr "未対応の言語"
 
@@ -9996,6 +9999,9 @@ msgid ""
 " Essentially, you can charge money for your application or service, but not wrap NewsBlur in "
 "advertisements."
 msgstr "APIは商用利用できます。つまり、APIを使用するプロジェクトの利用料金をユーザーに請求できます。ただし、NewsBlurのAPIから取得したデータに広告を掲載して販売することはできません。基本的に、アプリケーションやサービスの利用料金を請求することはできますが、NewsBlurを広告で包み込むことはできません。"
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "キーボードショートカットをカスタマイズするには、プレミアムアカウントが必要です。"
 
 msgid "You need to provide your email address."
 msgstr "メールアドレスを入力してください。"

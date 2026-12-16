@@ -9517,6 +9517,9 @@ msgstr "ביטול ההרשמה לאימיילים של NewsBlur"
 msgid "Unsubscribed"
 msgstr "ההרשמה בוטלה"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "הגדרה מוגדרת מראש של קיצורי מקלדת שאינה נתמכת"
+
 msgid "Unsupported language"
 msgstr "שפה לא נתמכת"
 
@@ -10822,6 +10825,9 @@ msgstr ""
 "מותר להשתמש ב-API למטרות מסחריות; כלומר, מותר לכם לגבות כסף מאנשים כדי להשתמש בפרויקט שלכם, שעושה שימוש "
 "ב-API. עם זאת, אסור להציג פרסומות לצד נתונים שאוחזרו מה-API של NewsBlur. למעשה, מותר לכם לגבות תשלום עבור "
 "היישום או השירות שלכם, אך אסור לעטוף את NewsBlur בפרסומות."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "כדי להתאים אישית קיצורי מקלדת, דרוש לך חשבון Premium."
 
 msgid "You need to provide your email address."
 msgstr "צריך להזין את כתובת האימייל שלך."

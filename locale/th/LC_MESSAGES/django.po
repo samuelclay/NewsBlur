@@ -5665,6 +5665,11 @@ msgid ""
 "single-provider built-in AI summaries and topic monitoring without multi-model choice or an official MCP "
 "server."
 msgstr ""
+"NewsBlur ให้คุณเลือกใช้โมเดลล้ำสมัย 4 โมเดล (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash และ Grok 4.7) "
+"โดยถาม AI ได้สูงสุด 100 ครั้งต่อวัน พร้อมตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ สรุปข่าวประจำวัน "
+"ฟีเจอร์อธิบายฟีด การจัดระเบียบโฟลเดอร์ด้วย AI และ MCP Server แบบโฮสต์ที่มีเครื่องมือ 28 รายการ ส่วน "
+"Inoreader มีสรุปด้วย AI ในตัวและการติดตามหัวข้อจากผู้ให้บริการรายเดียว โดยไม่มีตัวเลือกหลายโมเดลหรือ MCP "
+"Server อย่างเป็นทางการ"
 
 msgid ""
 "NewsBlur gives you more control over your reading, costs half as much, runs natively on Mac, iOS, Android, "
@@ -9602,6 +9607,9 @@ msgstr "ยกเลิกการรับอีเมลจาก NewsBlur"
 msgid "Unsubscribed"
 msgstr "ยกเลิกการรับอีเมลแล้ว"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "ค่าที่กำหนดไว้ล่วงหน้าสำหรับปุ่มลัดที่ไม่รองรับ"
+
 msgid "Unsupported language"
 msgstr "ไม่รองรับภาษา"
 
@@ -10929,6 +10937,9 @@ msgstr ""
 "คุณสามารถใช้ API ในเชิงพาณิชย์ได้ ซึ่งหมายความว่าคุณสามารถเรียกเก็บเงินจากผู้ใช้โปรเจกต์ของคุณที่ใช้ API "
 "ได้ อย่างไรก็ตาม คุณห้ามขายโฆษณาโดยอิงจากข้อมูลใดๆ ที่ดึงมาจาก API ของ NewsBlur โดยสรุปคือ "
 "คุณสามารถเรียกเก็บเงินสำหรับแอปพลิเคชันหรือบริการของคุณได้ แต่ห้ามนำ NewsBlur ไปแสดงพร้อมโฆษณา"
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "ต้องมีบัญชี Premium เพื่อปรับแต่งปุ่มลัดแป้นพิมพ์"
 
 msgid "You need to provide your email address."
 msgstr "คุณต้องระบุที่อยู่อีเมล"

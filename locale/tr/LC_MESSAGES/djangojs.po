@@ -123,6 +123,9 @@ msgstr " — İki veya daha fazla büyük harf"
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — Yalnızca \"%(word)s\" tam sözcüğü"
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr "\"overrides\", işlem adlarını tuş dizilerine eşleyen bir nesne olmalıdır."
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -229,6 +232,11 @@ msgstr[0] "Doğal dil sınıflandırıcıları için ayda %(count)s kredi"
 msgid "%(count)s curated story"
 msgid_plural "%(count)s curated stories"
 msgstr[0] "%(count)s seçilmiş haber"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] "%(count)s özelleştirilmiş"
 
 #, python-format
 msgid "%(count)s day"
@@ -747,12 +755,38 @@ msgstr[0] ""
 "ekleyin."
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr ""
+"%(key)s, %(others)s ile çakışıyor. Bir tuş hem tek tuşlu bir kısayol hem de 2 tuşlu bir dizinin başlangıcı "
+"olamaz."
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr "%(key)s zaten %(other)s öğesine atanmış."
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr "%(key)s bu eyleme zaten atanmış."
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr "%(key)s genellikle tarayıcınız tarafından ayrılmıştır ve NewsBlur öğesine ulaşmayabilir."
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s Arşivinizdeki ilgili haberleri görmek için yükseltin."
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)s şu haberi paylaşıyor: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr "ekranın %(percent)s"
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr "%(preset)s (%(count)s özelleştirilmiş)"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1179,6 +1213,9 @@ msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s site daha"
 
+msgid "+ Assign key"
+msgstr "+ Tuş ata"
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1212,6 +1249,9 @@ msgstr "10 saat"
 
 msgid "12-hour"
 msgstr "12 saat"
+
+msgid "2-key sequence"
+msgstr "2 tuşlu dizi"
 
 msgid "24-hour"
 msgstr "24 saatlik"
@@ -1369,6 +1409,9 @@ msgstr "İşlemler"
 msgid "Active"
 msgstr "Etkin"
 
+msgid "Active preset"
+msgstr "Etkin ön ayar"
+
 msgid "Active readers · 7 days"
 msgstr "Etkin okuyucular · 7 gün"
 
@@ -1427,6 +1470,9 @@ msgstr "Klasör ekle"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "Şu komutla Claude Code'a ekleyin: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr "Klavye kısayolu ekle"
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr "Kendi özet bölümünü oluşturan anahtar kelime filtreleri ekleyin. Tüm anahtar kelimeler eşleşmelidir."
 
@@ -1436,8 +1482,8 @@ msgstr "Anahtar kelime bölümü ekle"
 msgid "Add site"
 msgstr "Site ekle"
 
-msgid "Add site/folder"
-msgstr "Site/klasör ekle"
+msgid "Add site / folder"
+msgstr "Site / klasör ekle"
 
 msgid "Add some text besides *"
 msgstr "* dışında bir metin ekleyin"
@@ -1559,6 +1605,9 @@ msgstr "Hepsi tamam!"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tüm akışlar her 5-15 dakikada bir alınır"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr "Tüm klavye ayarları Klavye Kısayolları iletişim kutusunda bulunur"
 
 msgid "All moves"
 msgstr "Tüm taşımalar"
@@ -1706,6 +1755,9 @@ msgstr "Uygulama adı"
 msgid "Application website"
 msgstr "Uygulama web sitesi"
 
+msgid "Applied"
+msgstr "Uygulandı"
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -1738,6 +1790,9 @@ msgstr[0] "%(count)s değişiklik uygulansın mı?"
 
 msgid "Apply All Merges"
 msgstr "Tüm birleştirmeleri uygula"
+
+msgid "Apply JSON"
+msgstr "JSON'u uygula"
 
 msgid "Apply Split"
 msgstr "Bölmeyi uygula"
@@ -1795,8 +1850,14 @@ msgid "Arriving %(count)s"
 msgid_plural "Arriving %(count)s"
 msgstr[0] "Gelen %(count)s"
 
+msgid "Arrow & spacebar scrolling"
+msgstr "Ok tuşları ve boşluk çubuğuyla kaydırma"
+
 msgid "Arrow keys"
 msgstr "Ok tuşları"
+
+msgid "Arrow scroll distance in pixels"
+msgstr "Ok tuşlarıyla kaydırma mesafesi (piksel)"
 
 msgid "Arrows"
 msgstr "Oklar"
@@ -1852,6 +1913,16 @@ msgstr "Okuduğunuz her şey hakkında soru sorun. Tarama geçmişinizde arama y
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "Soru sorun, özet alın veya önemli noktaları isteyin"
+
+msgid "Assign anyway"
+msgstr "Yine de ata"
+
+msgid "Assign the Escape key itself"
+msgstr "Escape tuşunun kendisini ata"
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr "%(key)s, %(action)s öğesine atandı"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -1998,6 +2069,9 @@ msgstr "Bisiklet turları ve uzun mesafeli bisiklet gezisi yazıları"
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "Her biri %(cents)s¢ üzerinden faturalandırılır: %(cost)s."
+
+msgid "Bind Esc"
+msgstr "Esc tuşunu ata"
 
 msgid "Bio"
 msgstr "Hakkında"
@@ -2331,6 +2405,9 @@ msgstr "Model seç"
 msgid "Choose sites"
 msgstr "Siteleri seç"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr "Sol ve sağ ok tuşlarının hangi seçenekler arasında geçiş yapacağını seçin"
+
 msgid "Choose when stories are marked as read"
 msgstr "Haberlerin ne zaman okundu olarak işaretleneceğini seçin"
 
@@ -2360,6 +2437,13 @@ msgstr "Klasör simgelerini seçme"
 
 msgid "Choosing sites for each folder"
 msgstr "Her klasör için site seçme"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr ""
+"Klasik NewsBlur tuşlarına ek olarak görünümler (1–4), klasörler ([ / ]), metin görünümü (w), tema (d) ve "
+"tercihler (,) için varsayılan kısayollar."
 
 msgid "Classifier filter scope"
 msgstr "Sınıflandırıcı filtresinin kapsamı"
@@ -2396,6 +2480,9 @@ msgstr "Tüm geçersiz kılmaları temizle"
 msgid "Clear classifier filter"
 msgstr "Sınıflandırıcı filtresini temizle"
 
+msgid "Clear conflicting & assign"
+msgstr "Çakışan atamayı kaldır ve ata"
+
 msgid "Clear custom range"
 msgstr "Özel aralığı temizle"
 
@@ -2419,6 +2506,9 @@ msgid "Cleared %(count)s override."
 msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "%(count)s geçersiz kılma temizlendi."
 
+msgid "Click any key to rebind · Press / to search"
+msgstr "Bir tuşa basarak yeniden atayın · Aramak için / tuşuna basın"
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "Bu sürümü okumak için kümelenmiş bir haberdeki herhangi bir kaynak kartına tıklayın."
 
@@ -2429,6 +2519,9 @@ msgstr ""
 
 msgid "Click to block"
 msgstr "Engellemek için tıklayın"
+
+msgid "Click to rebind shortcut"
+msgstr "Kısayolu yeniden atamak için tıklayın"
 
 msgid "Clicks"
 msgstr "Tıklamalar"
@@ -2448,6 +2541,9 @@ msgstr "Kapat"
 msgid "Close Training and Start Reading"
 msgstr "Eğitimi kapat ve okumaya başla"
 
+msgid "Close keyboard shortcuts"
+msgstr "Klavye kısayollarını kapat"
+
 msgid "Close player"
 msgstr "Oynatıcıyı kapat"
 
@@ -2466,6 +2562,9 @@ msgstr "İlgili haberleri grupla"
 msgid "Clustered stories in the titles view"
 msgstr "Başlıklar görünümünde gruplanmış haberler"
 
+msgid "Collapse / toggle story"
+msgstr "Haberi daralt / aç-kapat"
+
 msgid "Collapse All Folders"
 msgstr "Tüm Klasörleri Daralt"
 
@@ -2474,9 +2573,6 @@ msgstr "Klasörü Daralt"
 
 msgid "Collapse all"
 msgstr "Tümünü daralt"
-
-msgid "Collapse story"
-msgstr "Haberi daralt"
 
 msgid "Collapsed"
 msgstr "Daraltıldı"
@@ -2502,6 +2598,11 @@ msgstr "Komutlar, doğrudan jq'ya aktarabileceğiniz JSON çıktısı verir."
 msgid "Comment"
 msgstr "Yorum"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr ""
+"Yorum gönderme kısayollarının normal yazmayı etkilememesi için Ctrl, Option/Alt veya Cmd tuşunu kullanması "
+"gerekir."
+
 msgid "Comments"
 msgstr "Yorumlar"
 
@@ -2520,8 +2621,15 @@ msgstr "Veriler üzerinde tam sahiplik"
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "Her haberin önemli noktalarını vurgulayan kısa madde işaretleri"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr "Etkin akış için e-posta, anlık bildirim veya web uyarılarını yapılandırın"
+
 msgid "Confirming mark as read"
 msgstr "Okundu olarak işaretlemeyi onaylama"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr "%(first)s ile %(second)s arasında \"%(key)s\" tuşu çakışıyor."
 
 msgid "Congratulations! You're done."
 msgstr "Tebrikler! İşiniz tamam."
@@ -2584,6 +2692,9 @@ msgstr ""
 "Kümelemeyi her akış için akış seçenekleri açılır penceresinden, tüm akışlar içinse Tercihler > Haberler "
 "bölümünden yönetin."
 
+msgid "Control when paging down advances to the next unread story"
+msgstr "Sayfa aşağı kaydırıldığında sonraki okunmamış habere geçilip geçilmeyeceğini ayarlayın"
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr ""
 "Hangi web sitelerinin arşivleneceğini kontrol edin. Engellenen siteler tarayıcı uzantısı tarafından "
@@ -2595,6 +2706,12 @@ msgstr "Kopyalandı"
 msgid "Copied URL"
 msgstr "URL kopyalandı"
 
+msgid "Copied story link"
+msgstr "Haber bağlantısı kopyalandı"
+
+msgid "Copied story text"
+msgstr "Haber metni kopyalandı"
+
 msgid "Copied text"
 msgstr "Metin kopyalandı"
 
@@ -2603,6 +2720,9 @@ msgstr "Kopyalandı!"
 
 msgid "Copy"
 msgstr "Kopyala"
+
+msgid "Copy JSON"
+msgstr "JSON'u kopyala"
 
 msgid "Copy Text"
 msgstr "Metni kopyala"
@@ -2618,6 +2738,18 @@ msgstr "%(folder)s konumundan kopyala"
 msgid "Copy offered to %(folder)s"
 msgstr "Kopyası %(folder)s klasörüne önerildi"
 
+msgid "Copy story link"
+msgstr "Haber bağlantısını kopyala"
+
+msgid "Copy story text"
+msgstr "Haber metnini kopyala"
+
+msgid "Copy the active story URL to your clipboard"
+msgstr "Etkin haberin URL'sini panoya kopyala"
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr "Başlığı, bağlantıyı ve düz metni panoya kopyala"
+
 msgid "Copy undecided"
 msgstr "Kopyalama kararı verilmedi"
 
@@ -2626,6 +2758,9 @@ msgstr "İstemci gizli anahtarınızı şimdi kopyalayın. Bu anahtarı yalnızc
 
 msgid "Could not add this classifier. Try again."
 msgstr "Bu sınıflandırıcı eklenemedi. Yeniden deneyin."
+
+msgid "Could not assign that key."
+msgstr "Bu tuş atanamadı."
 
 msgid "Could not create the application. Please try again."
 msgstr "Uygulama oluşturulamadı. Lütfen yeniden deneyin."
@@ -2641,6 +2776,9 @@ msgstr "SSS yüklenemedi. Lütfen tekrar deneyin."
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Uygulamalarınız yüklenemedi. Sayfayı yenilemeyi deneyin."
+
+msgid "Could not save"
+msgstr "Kaydedilemedi"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "Yapay zekâyla Yeniden düzenle yüklenemedi."
@@ -2751,6 +2889,21 @@ msgstr "Özet bölümlerini ve gönderim zamanlamasını özelleştirin"
 msgid "Customize with Claude Code"
 msgstr "Claude Code ile özelleştirin"
 
+msgid "Customized"
+msgstr "Özelleştirildi"
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr "Klavye kısayollarını, ön ayarları ve ok tuşlarıyla kaydırmayı özelleştirmek için Premium hesap gerekir."
+
+msgid "Cycle color theme"
+msgstr "Renk temasını değiştir"
+
+msgid "Cycle story layout"
+msgstr "Haber düzenini sırayla değiştir"
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr "Bölünmüş, Tam, Liste, Izgara ve Dergi düzenleri arasında geçiş yapın"
+
 msgid "DIY"
 msgstr "Kendin yap"
 
@@ -2815,6 +2968,9 @@ msgstr "Aralık"
 
 msgid "Decline all copies"
 msgstr "Tüm kopyaları reddet"
+
+msgid "Decrease focus level"
+msgstr "Odak düzeyini azalt"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Topluluğun zaman ayırdığı kapsamlı okumalar"
@@ -3037,6 +3193,9 @@ msgstr "Okunmamış sayacına çift tıklama"
 msgid "Download"
 msgstr "İndir"
 
+msgid "Download .json"
+msgstr ".json dosyasını indir"
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "NewsBlur'ı App Store veya Google Play'den indirin"
 
@@ -3253,6 +3412,9 @@ msgstr "Hata: %(error)s"
 msgid "Error: %(message)s"
 msgstr "Hata: %(message)s"
 
+msgid "Esc to cancel"
+msgstr "İptal etmek için Esc tuşuna basın"
+
 msgid "Even geekier"
 msgstr "Daha da geek işi"
 
@@ -3354,6 +3516,9 @@ msgstr "Tüm Klasörleri Genişlet"
 msgid "Expand Folder"
 msgstr "Klasörü genişlet"
 
+msgid "Expand a truncated story in place"
+msgstr "Kısaltılmış haberi yerinde genişlet"
+
 msgid "Expand all"
 msgstr "Tümünü genişlet"
 
@@ -3363,8 +3528,14 @@ msgstr "Haberi genişlet"
 msgid "Expanded"
 msgstr "Genişletilmiş"
 
+msgid "Expected a JSON object."
+msgstr "Bir JSON nesnesi bekleniyordu."
+
 msgid "Expire 1 YR"
 msgstr "1 YIL Sonra Süresi Dolacak"
+
+msgid "Export or import keymap JSON"
+msgstr "Tuş eşlemi JSON'unu dışa aktar veya içe aktar"
 
 msgid "Export trained stories from folders"
 msgstr "Klasörlerdeki eğitilmiş haberleri dışa aktar"
@@ -3511,11 +3682,27 @@ msgstr "Feed Push"
 msgid "Feed opens:"
 msgstr "Akış açılma sayısı:"
 
+msgid "Feed view"
+msgstr "Akış görünümü"
+
 msgid "Feed: "
 msgstr "Akış: "
 
+msgid "Feedly"
+msgstr "Feedly"
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr ""
+"Feedly tarzı kısayollar: g g siteye git, g l Sonra Oku, g a Tümü, w tam metin, v web sitesini ziyaret et, "
+"1–5 düzenler."
+
 msgid "Feeds"
 msgstr "Akışlar"
+
+msgid "Feeds & Folders"
+msgstr "Akışlar ve Klasörler"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "Eksiksiz arşiv için akışların geçmiş haberleri de getirilir"
@@ -3531,6 +3718,9 @@ msgstr "Bu hizmetlere bağlanırken kendinizi güvende hissedin."
 
 msgid "Fetch Feed From Website"
 msgstr "Akışı Web Sitesinden Al"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr "Haber için çıkarılan tam metin görünümünü al ve açıp kapat"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3576,6 +3766,9 @@ msgstr "Fotoğraf makineleri ve film türleri hakkında notlarla analog fotoğra
 msgid "Filter"
 msgstr "Filtrele"
 
+msgid "Filter actions or keys…"
+msgstr "İşlemleri veya tuşları filtrele…"
+
 msgid "Filter by date range"
 msgstr "Tarih aralığına göre filtrele"
 
@@ -3590,6 +3783,9 @@ msgstr "Klasörleri filtrele"
 
 msgid "Filter icons..."
 msgstr "Simgeleri filtrele..."
+
+msgid "Filter keyboard shortcuts"
+msgstr "Klavye kısayollarını filtrele"
 
 msgid "Filter newsletters..."
 msgstr "Bültenleri filtrele..."
@@ -3616,6 +3812,9 @@ msgstr "Subreddit'leri filtrele..."
 
 msgid "Filtering for"
 msgstr "Şunun için filtreleniyor:"
+
+msgid "Filtering, sorting & management"
+msgstr "Filtreleme, sıralama ve yönetim"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3689,6 +3888,9 @@ msgstr "Sorun çıkaran bu siteyi düzelt"
 msgid "Flat"
 msgstr "Düz"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr "Haber sıralamasını önce en yeniden önce en eskiye değiştir"
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "Haberleri okunabilir bir özette birbirine bağlayan akıcı anlatım"
 
@@ -3697,6 +3899,9 @@ msgstr "Odak"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Bu yayıncının tüm haberlerini öne çıkarın veya gizleyin."
+
+msgid "Focus the search input for the active site or folder"
+msgstr "Etkin site veya klasör için arama alanına odaklanın"
 
 msgid "Folder"
 msgstr "Klasör"
@@ -3814,6 +4019,9 @@ msgstr "Mac'te Safari için"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Tüm uzun haberler için maksimum yükseklik sınırı belirle"
+
+msgid "Force fetch site"
+msgstr "Siteyi hemen getir"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -3940,6 +4148,9 @@ msgstr "Tam geri ödeme"
 
 msgid "Full articles extracted from the original site"
 msgstr "Orijinal siteden alınan tam makaleler"
+
+msgid "Full layout"
+msgstr "Tam düzen"
 
 msgid "Full paragraph"
 msgstr "Tam paragraf"
@@ -4097,6 +4308,9 @@ msgstr ""
 msgid "Go Premium — $36/year"
 msgstr "Premium'a geç — yılda 36 $"
 
+msgid "Go To & Tools"
+msgstr "Git ve Araçlar"
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "%(breadcrumb)s sayfasına geri dön"
@@ -4123,6 +4337,9 @@ msgstr "Ekstralar &amp; Mobil Uygulamalar"
 msgid "Google News"
 msgstr "Google Haberler"
 
+msgid "Google Reader"
+msgstr "Google Reader"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "Gri"
@@ -4135,6 +4352,9 @@ msgstr "Izgara"
 
 msgid "Grid View"
 msgstr "Izgara görünümü"
+
+msgid "Grid layout"
+msgstr "Izgara düzeni"
 
 msgid "Grid view"
 msgstr "Izgara görünümü"
@@ -4186,11 +4406,17 @@ msgstr "Gizle"
 msgid "Hide "
 msgstr "Gizle "
 
+msgid "Hide / show sites sidebar"
+msgstr "Site kenar çubuğunu gizle/göster"
+
 msgid "Hide Text"
 msgstr "Metni Gizle"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Tüm paylaşım, yorum ve blurblog özelliklerini gizle"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr "Dikkatiniz dağılmadan okumak için hem kenar çubuğunu hem de haber listesini gizleyin"
 
 msgid "Hide discover sites popover"
 msgstr "Site keşfetme açılır penceresini gizle"
@@ -4203,9 +4429,6 @@ msgstr "Eşleşen haberleri gizle"
 
 msgid "Hide overrides everything, even likes"
 msgstr "“Gizle” her şeyi, beğenileri bile geçersiz kılar"
-
-msgid "Hide sites"
-msgstr "Siteleri gizle"
 
 msgid "Hide sites you already subscribe to"
 msgstr "Zaten abone olduğunuz siteleri gizle"
@@ -4286,6 +4509,13 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "Simge atlandı"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr ""
+"Google Reader'ın ikonik tuş atamaları: g kısayol dizileri (g a, g s, g h, g u), kenar çubuğu için u, tam "
+"ekran için f, orijinal sekme için v, düzenler için 1/2."
+
 msgid "Identify key people and relationships"
 msgstr "Önemli kişileri ve ilişkileri belirle"
 
@@ -4332,6 +4562,12 @@ msgstr "Görseller"
 msgid "Immediately"
 msgstr "Hemen"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr "Etkin siteyi sunucusundan hemen yeniden getir"
+
+msgid "Import / Export"
+msgstr "İçe aktar / Dışa aktar"
+
 msgid "Import feeds"
 msgstr "Akışları içe aktar"
 
@@ -4340,6 +4576,10 @@ msgstr "Google Reader'dan içe aktarın veya OPML yükleyin"
 
 msgid "Import or upload sites"
 msgstr "Siteleri içe aktar veya yükle"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr "%(preset)s tuş eşlemesi içe aktarıldı (%(count)s geçersiz kılma)"
 
 msgid "Importing your sites..."
 msgstr "Siteleriniz içe aktarılıyor..."
@@ -4378,6 +4618,9 @@ msgstr "Her iki klasörde"
 msgid "In rotation"
 msgstr "Döngüde"
 
+msgid "In text fields"
+msgstr "Metin alanlarında"
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4394,6 +4637,9 @@ msgstr "İki klasörde"
 
 msgid "Include read"
 msgstr "Okunanları dahil et"
+
+msgid "Increase focus level"
+msgstr "Odak düzeyini artır"
 
 msgid "Independent"
 msgstr "Bağımsız"
@@ -4421,6 +4667,16 @@ msgstr "Seyrek haber eşiği (aylık)"
 
 msgid "Inline list"
 msgstr "Satır içi liste"
+
+msgid "Inoreader"
+msgstr "Inoreader"
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr ""
+"Inoreader güçlü kullanıcı düzeni: w tam içeriği, b arka plan sekmesini, f/s yıldızı, q kenar çubuğunu, d "
+"temayı, z okunmamış/tümünü, 1–5 düzenleri açar."
 
 #, python-format
 msgid "Inside %(folder)s"
@@ -4455,9 +4711,16 @@ msgstr "Etkileşimler"
 msgid "Into %(folder)s, then removed"
 msgstr "Önce %(folder)s klasörüne taşındı, sonra kaldırıldı"
 
+msgid "Invalid JSON syntax."
+msgstr "Geçersiz JSON sözdizimi."
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Geçersiz regex: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr "Geçersiz kısayol girişleri: %(keys)s"
 
 msgid "Invoice"
 msgstr "Fatura"
@@ -4512,11 +4775,32 @@ msgstr "Değerlendiriliyor…"
 msgid "July"
 msgstr "Temmuz"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr "Haberler arasında geçiş yapın veya geçerli haberin içinde akıcı biçimde kaydırın"
+
+msgid "Jump directly to comments on the active story"
+msgstr "Doğrudan etkin habere yapılan yorumlara git"
+
 msgid "Jump immediately with no animations"
 msgstr "Animasyon kullanmadan hemen geç"
 
 msgid "Jump to Folder"
 msgstr "Klasöre Atla"
+
+msgid "Jump to first story"
+msgstr "İlk habere git"
+
+msgid "Jump to last story"
+msgstr "Son habere git"
+
+msgid "Jump to section"
+msgstr "Bölüme git"
+
+msgid "Jump to the next unread story across feeds"
+msgstr "Akışlardaki sonraki okunmamış habere git"
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr "Bu akıştaki en eski okunmamış habere gidin"
 
 msgid "June"
 msgstr "Haziran"
@@ -4581,6 +4865,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "Tutuldu"
 
+msgid "Keybinding preset"
+msgstr "Tuş atama ön ayarı"
+
+msgid "Keybinding presets"
+msgstr "Klavye kısayolu ön ayarları"
+
+msgid "Keybinding presets (Premium)"
+msgstr "Tuş eşleme ön ayarları (Premium)"
+
 msgid "Keyboard"
 msgstr "Klavye"
 
@@ -4589,6 +4882,12 @@ msgstr "Klavye Kısayolları"
 
 msgid "Keyboard shortcuts"
 msgstr "Klavye kısayolları"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr "Klavye kısayolları ve kaydırma"
+
+msgid "Keymap JSON"
+msgstr "Kısayol tuşları JSON'u"
 
 msgid "Keyword Section"
 msgstr "Anahtar Kelime Bölümü"
@@ -4646,6 +4945,21 @@ msgstr "Son görülme:"
 msgid "Layout"
 msgstr "Düzen"
 
+msgid "Layout: Full"
+msgstr "Düzen: Tam"
+
+msgid "Layout: Grid"
+msgstr "Düzen: Izgara"
+
+msgid "Layout: List"
+msgstr "Düzen: Liste"
+
+msgid "Layout: Magazine"
+msgstr "Düzen: Dergi"
+
+msgid "Layout: Split"
+msgstr "Düzen: Bölünmüş"
+
 msgid "Leave unread"
 msgstr "Okunmamış bırak"
 
@@ -4656,6 +4970,9 @@ msgstr[0] "Ayrılan %(count)s"
 
 msgid "Left"
 msgstr "Sol"
+
+msgid "Left & right arrows"
+msgstr "Sol ve sağ ok tuşları"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmez."
@@ -4718,6 +5035,9 @@ msgstr "Liste"
 msgid "List View"
 msgstr "Liste görünümü"
 
+msgid "List layout"
+msgstr "Liste düzeni"
+
 msgid "List view"
 msgstr "Liste görünümü"
 
@@ -4741,6 +5061,9 @@ msgstr "Haberi dinle"
 
 msgid "Listen to this story"
 msgstr "Bu haberi dinle"
+
+msgid "Load file…"
+msgstr "Dosya yükle…"
 
 msgid "Loading PayPal..."
 msgstr "PayPal yükleniyor..."
@@ -4836,6 +5159,9 @@ msgstr "MCP sunucusuna erişmek için Premium Archive veya Premium Pro gerekir."
 msgid "Magazine"
 msgstr "Dergi"
 
+msgid "Magazine layout"
+msgstr "Dergi düzeni"
+
 msgid "Making your change"
 msgstr "Değişikliğiniz yapılıyor"
 
@@ -4895,9 +5221,6 @@ msgstr "Haberleri okunmamış olarak işaretle"
 msgid "Mark a story as read"
 msgstr "Bir haberi okundu olarak işaretle"
 
-msgid "Mark above stories read"
-msgstr "Yukarıdaki haberleri okundu olarak işaretle"
-
 msgid "Mark all as read"
 msgstr "Tümünü okundu olarak işaretle"
 
@@ -4918,11 +5241,17 @@ msgstr "Onay istemeden okundu olarak işaretle"
 msgid "Mark as unread"
 msgstr "Okunmadı olarak işaretle"
 
-msgid "Mark below stories read"
-msgstr "Aşağıdaki haberleri okundu olarak işaretle"
-
 msgid "Mark duplicates as read"
 msgstr "Yinelenenleri okundu olarak işaretle"
+
+msgid "Mark every story above the current one as read"
+msgstr "Geçerli haberin üzerindeki tüm haberleri okundu olarak işaretle"
+
+msgid "Mark every story below the current one as read"
+msgstr "Geçerli haberin altındaki tüm haberleri okundu olarak işaretle"
+
+msgid "Mark every story in the current site or folder read"
+msgstr "Geçerli site veya klasördeki tüm haberleri okundu olarak işaretleyin"
 
 msgid "Mark everything read / unread"
 msgstr "Her şeyi okundu / okunmadı olarak işaretle"
@@ -4944,16 +5273,28 @@ msgid "Mark older than %(count)s day as read?"
 msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "%(count)s günden eski olanlar okundu olarak işaretlensin mi?"
 
+msgid "Mark read by date"
+msgstr "Tarihe göre okundu olarak işaretle"
+
+msgid "Mark stories above read"
+msgstr "Üstteki haberleri okundu olarak işaretle"
+
 msgid "Mark stories as read when scrolled past"
 msgstr "Üzerinden geçildiğinde haberleri okundu olarak işaretle"
 
 msgid "Mark stories as unread"
 msgstr "Haberleri okunmadı olarak işaretle"
 
+msgid "Mark stories below read"
+msgstr "Aşağıdaki haberleri okundu olarak işaretle"
+
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
 msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "Son <b>%(value_1)s gün</b> içindeki haberleri okunmadı olarak işaretle"
+
+msgid "Mark the active story read or unread"
+msgstr "Etkin haberi okundu veya okunmadı olarak işaretle"
 
 msgid "Mark the site as read"
 msgstr "Siteyi okunmuş olarak işaretle"
@@ -5003,6 +5344,9 @@ msgstr "Beğeni de eşleşmediği sürece eşleşen haberler gizlenir"
 msgid "Matching stories show in Focus"
 msgstr "Eşleşen haberler Odak'ta gösterilir"
 
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr "Bu işlem için en fazla kısayol sayısına ulaşıldı. Önce birini kaldırın."
+
 msgid "May"
 msgstr "Mayıs"
 
@@ -5051,6 +5395,9 @@ msgstr "Mikrofon engellendi - etkinleştirmek için tarayıcınızın adres çub
 
 msgid "Misc"
 msgstr "Diğer"
+
+msgid "Modified"
+msgstr "Değiştirildi"
 
 msgid "Mon"
 msgstr "Pzt"
@@ -5114,6 +5461,12 @@ msgstr[0] "%(count)s siteyi taşı"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s klasörünü %(folder)s klasörüne taşı"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr "Zekâ kaydırıcısını sola taşıyın (Kaydedilen → Odak → Okunmamış → Tümü)"
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr "Zekâ kaydırıcısını sağa taşı (Tümü → Okunmamış → Odak → Kaydedilen)"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5246,6 +5599,9 @@ msgstr ""
 "Fareye dokunmadan her yerde gezinin. Akışları açın, haberlerde ilerleyin, okundu olarak işaretleyin, "
 "kaydedin, paylaşın ve eğitin; hepsi klavyeden."
 
+msgid "Navigating subscriptions"
+msgstr "Abonelikler arasında gezinme"
+
 msgid "Need at least 2 categories to merge"
 msgstr "Birleştirmek için en az 2 kategori gerekli"
 
@@ -5332,6 +5688,9 @@ msgstr "En yeni"
 msgid "Newest first"
 msgstr "En yeni önce"
 
+msgid "NewsBlur"
+msgstr "NewsBlur"
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur değişiklikleri kontrol eder ve yeni haberleri akışınıza iletir."
 
@@ -5379,11 +5738,11 @@ msgstr "Bültenler ve Substack"
 msgid "Newsletters appearing as feeds"
 msgstr "Bültenlerin akış olarak görünmesi"
 
-msgid "Next Unread Story"
-msgstr "Sonraki Okunmamış Haber"
-
 msgid "Next Update"
 msgstr "Sonraki Güncelleme"
+
+msgid "Next folder"
+msgstr "Sonraki klasör"
 
 msgid "Next site"
 msgstr "Sonraki site"
@@ -5403,6 +5762,12 @@ msgstr "Sonda sonraki okunmamış haber"
 msgid "Next unread halfway"
 msgstr "Bir sonraki okunmamış haberin yarısı"
 
+msgid "Next unread story"
+msgstr "Sonraki okunmamış haber"
+
+msgid "Next view"
+msgstr "Sonraki görünüm"
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "Sonra, tüm bültenlerinizin NewsBlur'daki özel adrese yönlendirilmesini sağlayacak bir filtre oluşturun."
 
@@ -5414,6 +5779,10 @@ msgstr "Değişiklik yok"
 
 msgid "No Trained Classifiers Yet"
 msgstr "Henüz Eğitilmiş Sınıflandırıcı Yok"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr "\"%(query)s\" ile eşleşen işlem veya tuş ataması yok."
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "Arşivlenmiş alan adı bulunamadı. Arşivinizi oluşturmak için gezinmeye başlayın!"
@@ -5505,6 +5874,9 @@ msgstr "“%(value_1)s” için eşleşme yok"
 msgid "No matching folders or sites"
 msgstr "Eşleşen klasör veya site yok"
 
+msgid "No matching shortcuts"
+msgstr "Eşleşen kısayol yok"
+
 msgid "No merge suggestions"
 msgstr "Birleştirme önerisi yok"
 
@@ -5560,6 +5932,9 @@ msgstr "Henüz davet yok. Başlamak için bağlantınızı paylaşın!"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Sonuç bulunamadı; ancak subreddit adını biliyorsanız doğrudan abone olabilirsiniz."
 
+msgid "No shortcuts in this view yet."
+msgstr "Bu görünümde henüz kısayol yok."
+
 msgid "No similar stories found"
 msgstr "Benzer haber bulunamadı"
 
@@ -5610,7 +5985,7 @@ msgid "No story patterns found on this page."
 msgstr "Bu sayfada haber kalıbı bulunamadı."
 
 msgid "No thanks"
-msgstr ""
+msgstr "Hayır, teşekkürler"
 
 msgid "No trending sites available"
 msgstr "Şu anda popüler site yok"
@@ -5730,6 +6105,9 @@ msgstr "Kasım"
 
 msgid "Now"
 msgstr "Şimdi"
+
+msgid "Now press 2nd key…"
+msgstr "Şimdi 2. tuşa basın…"
 
 msgid "Number of stories to include in each briefing"
 msgstr "Her özete eklenecek haber sayısı"
@@ -5898,6 +6276,9 @@ msgstr "Aç"
 msgid "Open All Site Stories"
 msgstr "Tüm Sitelerin Haberlerini Aç"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr "Tüm aboneliklerinizdeki Tüm Sitelerin Haberleri'ni açın"
+
 msgid "Open Everything"
 msgstr "Tüm Sitelerin Haberlerini Aç"
 
@@ -5906,6 +6287,12 @@ msgstr "Siteyi Aç"
 
 msgid "Open Usage credits"
 msgstr "Kullanım kredilerini aç"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr "NewsBlur genelindeki Çok Okunan Haberleri aç"
+
+msgid "Open a clean printable version of the story"
+msgstr "Haberi yazdırmaya uygun, sade bir görünümde açın"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
@@ -5930,6 +6317,9 @@ msgstr "E-posta uygulamasında aç"
 msgid "Open in new window"
 msgstr "Yeni pencerede aç"
 
+msgid "Open keyboard shortcuts"
+msgstr "Klavye kısayollarını aç"
+
 msgid "Open links"
 msgstr "Bağlantıları aç"
 
@@ -5942,17 +6332,47 @@ msgstr "Haberin sonu görünür olduğunda sonraki okunmamış haberi aç"
 msgid "Open next unread story when story is half-way up"
 msgstr "Haber ekranın yarısına geldiğinde sonraki okunmamış haberi aç"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr "Klavye kısayolları özelleştiricisini açın veya kapatın"
+
 msgid "Open preferences"
 msgstr "Tercihleri aç"
 
-msgid "Open site/feed trainer"
-msgstr "Site/akış eğiticisini aç"
+msgid "Open site / feed trainer"
+msgstr "Site / akış eğitmenini aç"
+
+msgid "Open site settings for the active feed"
+msgstr "Etkin akışın site ayarlarını açın"
+
+msgid "Open stories from low-volume sites"
+msgstr "Seyrek güncellenen sitelerin haberlerini aç"
+
+msgid "Open stories shared across NewsBlur"
+msgstr "NewsBlur genelinde paylaşılan haberleri aç"
+
+msgid "Open stories shared by people you follow"
+msgstr "Takip ettiğiniz kişilerin paylaştığı haberleri aç"
 
 msgid "Open story trainer"
 msgstr "Haber eğiticisini aç"
 
+msgid "Open the Add Site dialog"
+msgstr "Site Ekle penceresini aç"
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr "Etkin haber için Yapay zekâya sor istem menüsünü açın"
+
 msgid "Open the Intelligence Trainer"
 msgstr "Zekâ Eğitmenini Aç"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr "Haberleri Tarihe Göre Okundu İşaretle iletişim kutusunu aç"
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr "NewsBlur Tercihleri iletişim kutusunu aç"
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr "Siteleri ve Klasörleri Düzenle iletişim kutusunu açın"
 
 msgid "Open the feed and story title menu"
 msgstr "Akış ve haber başlığı menüsünü aç"
@@ -5963,11 +6383,38 @@ msgstr "İlk haberi aç"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "NewsBlur yüklenirken aşağıdan seçilen klasörü aç"
 
+msgid "Open the next folder river in the sidebar"
+msgstr "Kenar çubuğunda sonraki klasör akışını açın"
+
 msgid "Open the next one"
 msgstr "Sonrakini aç"
 
+msgid "Open the next site in the sidebar"
+msgstr "Kenar çubuğunda sonraki siteyi aç"
+
 msgid "Open the next site/folder"
 msgstr "Sonraki siteyi/klasörü aç"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr "Orijinal makaleyi ön plandaki bir sekmede veya pencerede aç"
+
+msgid "Open the original article link in a new tab"
+msgstr "Orijinal makale bağlantısını yeni sekmede aç"
+
+msgid "Open the previous folder river in the sidebar"
+msgstr "Kenar çubuğunda önceki klasör akışını aç"
+
+msgid "Open the previous site in the sidebar"
+msgstr "Kenar çubuğunda önceki siteyi açın"
+
+msgid "Open the quick site and folder switcher"
+msgstr "Hızlı site ve klasör seçiciyi açın"
+
+msgid "Open the searchable Story Archive"
+msgstr "Aranabilir Haber Arşivi'ni aç"
+
+msgid "Open the share box for your blurblog"
+msgstr "Blurblog'unuz için paylaşım kutusunu açın"
 
 msgid "Open the site in a new window"
 msgstr "Siteyi yeni pencerede aç"
@@ -5981,8 +6428,17 @@ msgstr "Herhangi bir akış için eğitmeni açın"
 msgid "Open this story in NewsBlur"
 msgstr "Bu haberi NewsBlur'da aç"
 
+msgid "Open your AI Daily Briefing"
+msgstr "Yapay zekâ Günlük Özetinizi açın"
+
 msgid "Open your Daily Briefing"
 msgstr "Günlük Özetinizi açın"
+
+msgid "Open your Saved / Starred stories"
+msgstr "Kaydedilen / yıldızlı haberlerinizi açın"
+
+msgid "Open your recently Read stories"
+msgstr "Son okuduğunuz haberleri aç"
 
 msgid "Open your saved stories"
 msgstr "Kaydettiğiniz haberleri açın"
@@ -6014,6 +6470,12 @@ msgstr "Seçenek 4:"
 msgid "Options"
 msgstr "Seçenekler"
 
+msgid "Order: Newest first"
+msgstr "Sıralama: En yeniden eskiye"
+
+msgid "Order: Oldest first"
+msgstr "Sıralama: Önce en eski"
+
 msgid "Organize Sites"
 msgstr "Siteleri Düzenle"
 
@@ -6022,6 +6484,9 @@ msgstr "Siteleri düzenle"
 
 msgid "Original"
 msgstr "Orijinal"
+
+msgid "Original view"
+msgstr "Orijinal görünüm"
 
 msgid "Outline Icons"
 msgstr "Kontur Simgeleri"
@@ -6044,9 +6509,8 @@ msgstr "Sayfa Getirme"
 msgid "Page down"
 msgstr "Sayfa aşağı"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "Ekranın %(percent)s kadarını aşağı kaydır: %(slider)s"
+msgid "Page down distance"
+msgstr "Sayfa aşağı kaydırma mesafesi"
 
 msgid "Page up"
 msgstr "Sayfayı yukarı kaydır"
@@ -6058,6 +6522,9 @@ msgstr ""
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "Tam metin aramayla birlikte arşiv, kişisel bir bilgi tabanına dönüşür."
+
+msgid "Panes, layouts & theme"
+msgstr "Bölmeler, düzenler ve tema"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "Bu RSS/XML akışını ayrıştır"
@@ -6073,6 +6540,9 @@ msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credi
 msgstr ""
 "Planınızın kredi miktarını aştığınızda sınıflandırıcılar kredi başına %(cents)s¢ karşılığında çalışmaya "
 "devam eder."
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr "Yukarıya bir tuş eşleme JSON'u yapıştırın ve içe aktarmak için Uygula'ya tıklayın."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Herhangi bir URL yapıştırın; RSS olmasa bile NewsBlur sayfadan bir akış oluşturur."
@@ -6329,11 +6799,27 @@ msgstr "Premium kullanıcılar blurblog'larını gizli yapabilir."
 msgid "Preparing audio..."
 msgstr "Ses hazırlanıyor..."
 
+msgid "Preset"
+msgstr "Ön ayar"
+
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr "Varsayılan ön ayar: %(keys)s"
+
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Arama alanına doğrudan gitmek için herhangi bir yerde / tuşuna basın."
 
+msgid "Press 1st key of sequence…"
+msgstr "Dizinin 1. tuşuna basın…"
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "Tüm kısayol listesini görmek için istediğiniz zaman ? tuşuna basın."
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr "Ctrl, Option/Alt veya Cmd + tuşa basın…"
+
+msgid "Press any key or combo…"
+msgstr "Herhangi bir tuşa veya tuş birleşimine basın…"
 
 msgid "Press s to save the story you're reading."
 msgstr "Okuduğunuz haberi kaydetmek için s tuşuna basın."
@@ -6343,9 +6829,6 @@ msgstr "Tam makaleyi yüklemek için herhangi bir haberde Metin sekmesine basın
 
 msgid "Press the search icon or hit the / key"
 msgstr "Arama simgesine basın veya / tuşuna basın"
-
-msgid "Prev. site"
-msgstr "Önceki site"
 
 msgid "Preview"
 msgstr "Önizleme"
@@ -6358,15 +6841,30 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s saniyelik önizleme. Premium Archive haberlerin tamamının sesli okunmasını sağlar"
 
+msgid "Previous folder"
+msgstr "Önceki klasör"
+
+msgid "Previous site"
+msgstr "Önceki site"
+
 msgid "Previous story"
 msgstr "Önceki haber"
+
+msgid "Previous view"
+msgstr "Önceki görünüm"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "Daha önce önerildiği tarih: %(date)s"
 
+msgid "Previously viewed story"
+msgstr "Daha önce görüntülenen haber"
+
 msgid "Print"
 msgstr "Yazdır"
+
+msgid "Print story"
+msgstr "Haberi yazdır"
 
 msgid "Priority support"
 msgstr "Öncelikli destek"
@@ -6558,6 +7056,9 @@ msgstr "Kaydırınca okundu işaretle"
 msgid "Read stories by folder"
 msgstr "Haberleri klasöre göre okuyun"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr "Geçerli haberi sesli okuyun veya oynatmayı açıp kapatın"
+
 msgid "Read the whole story"
 msgstr "Haberin tamamını oku"
 
@@ -6580,6 +7081,9 @@ msgstr "Okuma"
 msgid "Reading %(count)s site"
 msgid_plural "Reading %(count)s sites"
 msgstr[0] "%(count)s site okunuyor"
+
+msgid "Reading & moving"
+msgstr "Okuma ve gezinme"
 
 msgid "Reading article..."
 msgstr "Makale okunuyor..."
@@ -6609,6 +7113,21 @@ msgstr "Gerçekten silinsin mi?"
 
 msgid "Really unfollow?"
 msgstr "Takibi bırakmak istediğinizden emin misiniz?"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr "%(action)s olarak yeniden ata"
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr "%(key)s, %(action)s olarak yeniden atandı"
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr ""
+"Herhangi bir kısayolu yeniden atayın, ön ayarlar (NewsBlur, Google Reader, Feedly, Inoreader, Vim) arasında"
+" geçiş yapın ve ok tuşlarıyla boşluk çubuğuyla kaydırmayı tek bir yerden yapılandırın."
 
 msgid "Recency"
 msgstr "Güncellik"
@@ -6668,6 +7187,9 @@ msgstr "Bir ipucuyla iyileştirin"
 msgid "Refresh"
 msgstr "Yenile"
 
+msgid "Refresh stories for the active site or folder"
+msgstr "Etkin site veya klasördeki haberleri yenile"
+
 msgid "Refund $12"
 msgstr "12 $ iade et"
 
@@ -6716,14 +7238,18 @@ msgstr "İlgili haberler yalnızca premium abonelere açıktır."
 msgid "Reload NewsBlur"
 msgstr "NewsBlur'u yeniden yükle"
 
-msgid "Reload feed/folder"
-msgstr "Akışı/klasörü yeniden yükle"
+msgid "Reload feed / folder"
+msgstr "Akışı / klasörü yeniden yükle"
 
 msgid "Remember playback position for each episode"
 msgstr "Her bölüm için oynatma konumunu hatırla"
 
 msgid "Remove"
 msgstr "Kaldır"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr "%(key)s öğesini %(action)s öğesinden kaldır"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -6740,6 +7266,9 @@ msgstr ""
 "Haberi gizlemeden haber metinlerindeki tekrarlanan metni kaldırın. Bir paragraftaki herhangi bir metni "
 "eşleştirmek için * kullanın."
 
+msgid "Remove shortcut"
+msgstr "Kısayolu kaldır"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "%(folder)s klasörünü kaldır"
@@ -6752,6 +7281,10 @@ msgstr "Bu birleştirme grubunu kaldır"
 
 msgid "Removed"
 msgstr "Kaldırıldı"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr "%(key)s, %(action)s konumundan kaldırıldı"
 
 msgid "Removed from Up Next"
 msgstr "Sıradan çıkarıldı"
@@ -6824,11 +7357,30 @@ msgstr "Premium Archive gerektirir"
 msgid "Reset"
 msgstr "Sıfırla"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr "%(action)s ayarını varsayılana sıfırla"
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr "%(action)s için ön ayarlı varsayılanı geri yükle"
+
 msgid "Reset Listen usage"
 msgstr "Listen kullanımını sıfırla"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr "Tüm kısayolları %(preset)s ön ayarına sıfırla"
+
 msgid "Reset to original favicon"
 msgstr "Orijinal site simgesine dön"
+
+msgid "Reset to preset"
+msgstr "Ön ayara sıfırla"
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr "Ön ayara sıfırla: %(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -6865,6 +7417,9 @@ msgstr "Yeniden dene"
 
 msgid "Retry fetching and parsing"
 msgstr "Getirmeyi ve ayrıştırmayı yeniden dene"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr "NewsBlur kontrol paneline dön"
 
 msgid "Review"
 msgstr "Gözden geçir"
@@ -6949,6 +7504,9 @@ msgstr "Kaydet ve Kapat"
 msgid "Save & Next %(value_1)s"
 msgstr "Kaydet ve Sonraki %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr "Haberi kaydet / kaydedilenlerden kaldır"
+
 msgid "Save Changes"
 msgstr "Değişiklikleri Kaydet"
 
@@ -6970,8 +7528,8 @@ msgstr "Bir aramayı akış olarak kaydedin; eşleşen sonuçlar kenar çubuğun
 msgid "Save any story with one click or the s key"
 msgstr "Herhangi bir haberi tek tıkla veya s tuşuyla kaydedin"
 
-msgid "Save comments"
-msgstr "Yorumları kaydet"
+msgid "Save comments / send email"
+msgstr "Yorumları kaydet / e-posta gönder"
 
 msgid "Save limit"
 msgstr "Sınırı kaydet"
@@ -6997,9 +7555,6 @@ msgstr "Haberleri aranabilir etiketlerle kaydedin"
 
 msgid "Save this story"
 msgstr "Bu haberi kaydet"
-
-msgid "Save/Unsave story"
-msgstr "Haberi kaydet / kaydedilenlerden kaldır"
 
 msgid "Saved"
 msgstr "Kaydedildi"
@@ -7043,6 +7598,9 @@ msgstr ""
 msgid "Saving..."
 msgstr "Kaydediliyor..."
 
+msgid "Saving…"
+msgstr "Kaydediliyor…"
+
 msgid "Say what the AI should change, then try again."
 msgstr "Yapay zekânın neyi değiştirmesi gerektiğini yazıp yeniden deneyin."
 
@@ -7070,8 +7628,30 @@ msgstr "Kapsamlı sınıflandırıcılar yalnızca %(plan)s abonelerine sunulur.
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "Açıklamanız için 10 üzerinden %(score)s puan aldı"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr "%(pixels)s piksel kaydır"
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr "Kaydırma davranışı hesabınıza otomatik olarak kaydedilir."
+
+msgid "Scroll distance"
+msgstr "Kaydırma mesafesi"
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr "Bir sayfa aşağı kaydırın veya sonraki okunmamış habere geçin"
+
+msgid "Scroll down in story"
+msgstr "Haberde aşağı kaydır"
+
 msgid "Scroll only"
 msgstr "Yalnızca kaydırma"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr "Haberleri atlamadan yavaşça aşağı kaydır"
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr "Geçerli haberin içinde yukarı doğru yumuşakça kaydır"
 
 msgid "Scroll the story"
 msgstr "Haberi kaydır"
@@ -7082,12 +7662,20 @@ msgstr "Haberi aşağıda belirlenen mesafe kadar kaydırın"
 msgid "Scroll to comments"
 msgstr "Yorumlara kaydır"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "Haberde %(slider)s %(pixels)spx yukarı/aşağı kaydır."
+msgid "Scroll up a page inside the current story"
+msgstr "Geçerli haberin içinde bir sayfa yukarı kaydır"
+
+msgid "Scroll up in story"
+msgstr "Haberde yukarı kaydırın"
+
+msgid "Scrolling"
+msgstr "Kaydırma"
 
 msgid "Search"
 msgstr "Ara"
+
+msgid "Search & dialogs"
+msgstr "Arama ve iletişim kutuları"
 
 msgid "Search All Site Stories"
 msgstr "Tüm Sitelerin Haberlerinde Ara"
@@ -7262,6 +7850,18 @@ msgstr "Klasörleri seç"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "Bölüm veya kategori gibi kalıpları eşleştirmek için URL'nin bir kısmını seçin."
 
+msgid "Select the first visible story in the list"
+msgstr "Listedeki ilk görünür haberi seç"
+
+msgid "Select the last loaded story in the list"
+msgstr "Listedeki son yüklenen haberi seçin"
+
+msgid "Select the next story in the list"
+msgstr "Listedeki sonraki haberi seç"
+
+msgid "Select the previous story in the list"
+msgstr "Listedeki önceki haberi seçin"
+
 msgid "Select title phrase"
 msgstr "Başlık ifadesi seçin"
 
@@ -7288,6 +7888,9 @@ msgstr "Haberi E-postayla Gönder"
 
 msgid "Send me a copy of this email"
 msgstr "Bu e-postanın bir kopyasını bana gönder"
+
+msgid "Send the active story by email"
+msgstr "Etkin haberi e-postayla gönderin"
 
 msgid "Send this story"
 msgstr "Bu haberi gönder"
@@ -7362,6 +7965,9 @@ msgstr ""
 "Haberleri kendi yorumlarınızla herkese açık blurblog'unuzda paylaşın. Arkadaşlarınızı takip ederek neler "
 "okuduklarını ve paylaştıklarını görün."
 
+msgid "Share story"
+msgstr "Haberi paylaş"
+
 msgid "Share the link."
 msgstr "Bağlantıyı paylaşın."
 
@@ -7384,6 +7990,9 @@ msgstr "Yorumlarla paylaş"
 
 msgid "Shared"
 msgstr "Paylaşıldı"
+
+msgid "Shared Stories"
+msgstr "Paylaşılan Haberler"
 
 msgid "Shared Stories & Blurblog"
 msgstr "Paylaşılan Haberler ve Blurblog"
@@ -7534,6 +8143,9 @@ msgstr "Kenar çubuğu"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Oturum açın; akışlarınız, eğitim verileriniz ve kaydedilen haberleriniz anında eşitlenir"
 
+msgid "Sign in to customize"
+msgstr "Özelleştirmek için oturum açın"
+
 msgid "Sign up"
 msgstr "Kaydol"
 
@@ -7548,6 +8160,9 @@ msgstr "Benzerlik"
 
 msgid "Single Story"
 msgstr "Tek Haber"
+
+msgid "Single key"
+msgstr "Tek tuş"
 
 msgid "Single line"
 msgstr "Tek satır"
@@ -7567,11 +8182,17 @@ msgstr "Site URL'si, adı veya okumak istediklerinizi açıklayın"
 msgid "Site by Site"
 msgstr "Siteye Göre"
 
+msgid "Site notifications"
+msgstr "Site bildirimleri"
+
 msgid "Site order"
 msgstr "Site sıralaması"
 
 msgid "Site settings"
 msgstr "Site ayarları"
+
+msgid "Site statistics"
+msgstr "Site istatistikleri"
 
 msgid "Site stats"
 msgstr "Site istatistikleri"
@@ -7716,6 +8337,12 @@ msgstr "Kaynak akışlar"
 msgid "Space bar"
 msgstr "Boşluk tuşu"
 
+msgid "Space bar action"
+msgstr "Boşluk tuşu eylemi"
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr "Boşluk çubuğuyla sayfa aşağı kaydırma mesafesi (ekran yüzdesi)"
+
 msgid "Spacing"
 msgstr "Aralık"
 
@@ -7759,6 +8386,9 @@ msgstr[0] "%(count)s siteyi aşan klasörleri böl"
 msgid "Split functionality coming soon"
 msgstr "Bölme işlevi yakında geliyor"
 
+msgid "Split layout"
+msgstr "Bölünmüş düzen"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -7788,6 +8418,9 @@ msgstr "Güncel değil · %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "Güncel değil — son haber %(date)s"
+
+msgid "Star or unstar the current story"
+msgstr "Geçerli haberi yıldızla veya yıldızını kaldır"
 
 msgid "Stars"
 msgstr "Yıldızlar"
@@ -7861,6 +8494,15 @@ msgstr "Dengeli"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "Adım %(step)s / %(count)s"
+
+msgid "Step back to the last story you read"
+msgstr "Okuduğunuz son habere geri dönün"
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr "Orijinal görünüm, Akış görünümü, Metin görünümü ve Haber görünümü arasında sola geç"
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "Orijinal görünüm, Akış görünümü, Metin görünümü ve Haber görünümü arasında sağa doğru ilerleyin"
 
 msgid "Stop any time you like."
 msgstr "İstediğiniz zaman durdurabilirsiniz."
@@ -7991,6 +8633,9 @@ msgstr "Haber Tipografisi"
 msgid "Story URL"
 msgstr "Haber URL'si"
 
+msgid "Story actions"
+msgstr "Haber işlemleri"
+
 msgid "Story buttons"
 msgstr "Haber düğmeleri"
 
@@ -8027,6 +8672,12 @@ msgstr "Haber başlığı görünümü"
 msgid "Story titles beside the open story"
 msgstr "Haber başlıklarını açık haberin yanında göster"
 
+msgid "Story view"
+msgstr "Haber görünümü"
+
+msgid "Story views"
+msgstr "Haber görünümleri"
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "Akış kesildi. 10 saniyedir yanıt alınamadı."
 
@@ -8048,6 +8699,9 @@ msgstr "Stil"
 
 msgid "Submit Payment"
 msgstr "Ödemeyi Gönder"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr "Yorum, paylaşım veya e-posta kutusunda odak varken gönderin"
 
 msgid "Submitting..."
 msgstr "Gönderiliyor..."
@@ -8175,17 +8829,45 @@ msgstr "Pazar"
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "Her %(value_1)s yapılan kontrollerle desteklenir"
 
+msgid "Switch & keep my overrides"
+msgstr "Değiştir ve özel ayarlarımı koru"
+
+msgid "Switch & reset overrides"
+msgstr "Geçersiz kılmaları değiştir ve sıfırla"
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr "Yalnızca okunmamış haberleri veya tüm haberleri gösterme arasında geçiş yapın"
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "Görünümler arasında geçiş yap (orijinal, akış, metin, haber)"
 
-msgid "Switch focus/unread"
-msgstr "Odak/okunmamış arasında geçiş yap"
+msgid "Switch directly to Feed view"
+msgstr "Doğrudan Akış görünümüne geç"
+
+msgid "Switch directly to Original site view"
+msgstr "Doğrudan Orijinal site görünümüne geç"
+
+msgid "Switch directly to Story view"
+msgstr "Doğrudan Haber görünümüne geçin"
+
+msgid "Switch directly to extracted Text view"
+msgstr "Doğrudan çıkarılmış Metin görünümüne geç"
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr "Tuş atama ön ayarını değiştir (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "Her soru için farklı modeller seçin. Her yanıt, onu oluşturan modelin adıyla etiketlenir."
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "Temaları Yönet menüsünün altından anında değiştirin."
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr "Açık, Sepya, Gri ve Koyu temalar arasında geçiş yapın"
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr "%(preset)s düzenine geçilsin mi? %(changes)s kısayolları farklıdır ve %(custom)s özel geçersiz kılmanız var."
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8197,8 +8879,31 @@ msgstr "Tümü veya Okunmamış görünümüne geçin."
 msgid "Switch to Credit Card"
 msgstr "Kredi Kartına Geç"
 
+msgid "Switch to Full story layout"
+msgstr "Tam haber düzenine geç"
+
+msgid "Switch to Magazine layout"
+msgstr "Dergi düzenine geçin"
+
+msgid "Switch to Split pane layout"
+msgstr "Bölünmüş bölme düzenine geç"
+
+msgid "Switch to card Grid layout"
+msgstr "Kart Izgarası düzenine geçin"
+
+msgid "Switch to compact List layout"
+msgstr "Kompakt Liste düzenine geçin"
+
 msgid "Switch views"
 msgstr "Görünümler arasında geçiş yap"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr "%(preset)s seçeneğine geçildi (%(skipped)s çakışan geçersiz kılma atlandı)"
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr "%(preset)s ön ayarına geçildi (%(count)s kısayol güncellendi)"
 
 msgid "Tag"
 msgstr "Etiket"
@@ -8293,6 +8998,9 @@ msgstr "Metin filtreleri %(context)s içinde hiç haber bulamadı."
 
 msgid "Text filters found no stories in this view."
 msgstr "Metin filtreleri bu görünümde haber bulamadı."
+
+msgid "Text view"
+msgstr "Metin görünümü"
 
 msgid "Text view extracts the story"
 msgstr "Metin görünümü haberin metnini çıkarır"
@@ -8465,6 +9173,18 @@ msgstr ""
 
 msgid "Theme"
 msgstr "Tema"
+
+msgid "Theme: Dark"
+msgstr "Tema: Koyu"
+
+msgid "Theme: Gray"
+msgstr "Tema: Gri"
+
+msgid "Theme: Light"
+msgstr "Tema: Açık"
+
+msgid "Theme: Sepia"
+msgstr "Tema: Sepya"
 
 msgid "Themes & Customization"
 msgstr "Temalar ve Özelleştirme"
@@ -8785,11 +9505,23 @@ msgstr "Bugün, %(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "Bugün, %(date)s %(time)s"
 
-msgid "Toggle read/unread"
-msgstr "Okundu/okunmadı durumunu değiştir"
+msgid "Toggle newest / oldest"
+msgstr "En yeni / en eski sıralamasını değiştir"
 
-msgid "Toggle unread/all"
-msgstr "Okunmamış/tümü arasında geçiş yap"
+msgid "Toggle read / unread"
+msgstr "Okunmuş / okunmamış durumunu değiştir"
+
+msgid "Toggle selection or collapse the current story"
+msgstr "Seçimi değiştir veya geçerli haberi daralt"
+
+msgid "Toggle the left sites and folders pane"
+msgstr "Soldaki site ve klasör bölmesini aç/kapat"
+
+msgid "Toggle the live Story web view for the active story"
+msgstr "Etkin haber için canlı Web görünümünü açıp kapatın"
+
+msgid "Toggle unread / all"
+msgstr "Okunmamış / tümü arasında geçiş yap"
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -8844,6 +9576,12 @@ msgstr "Premium Archive ile klasörler genelinde veya tüm içeriklerinizde eği
 
 msgid "Train and notification settings"
 msgstr "Eğitim ve bildirim ayarları"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr "Etkin site için zekâ sınıflandırıcılarını eğit"
+
+msgid "Train intelligence classifiers for this story"
+msgstr "Bu haber için zekâ sınıflandırıcılarını eğit"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "Zekâyı eğitin: yazarları, etiketleri, başlıkları ve akışları beğenin veya beğenmeyin"
@@ -8910,6 +9648,9 @@ msgstr "Başka bir arama terimi deneyin veya doğrudan bir URL yapıştırın."
 
 msgid "Try again"
 msgstr "Tekrar dene"
+
+msgid "Try another key"
+msgstr "Başka bir tuş deneyin"
 
 msgid "Try describing something like"
 msgstr "Şuna benzer bir şey açıklamayı deneyin"
@@ -9000,6 +9741,9 @@ msgstr "URL:"
 msgid "Un-mute this site"
 msgstr "Bu sitenin sesini aç"
 
+msgid "Unassigned"
+msgstr "Atanmamış"
+
 msgid "Unavailable"
 msgstr "Kullanılamıyor"
 
@@ -9048,6 +9792,10 @@ msgstr "Bilinmeyen Akış"
 
 msgid "Unknown error"
 msgstr "Bilinmeyen hata"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr "Bilinmeyen ön ayar \"%(preset)s\"."
 
 msgid "Unknown question"
 msgstr "Bilinmeyen soru"
@@ -9122,6 +9870,9 @@ msgstr[0] ""
 
 msgid "Untitled"
 msgstr "Başlıksız"
+
+msgid "Up & down arrows"
+msgstr "Yukarı ve aşağı ok tuşları"
 
 msgid "Up Next"
 msgstr "Sıradaki"
@@ -9214,6 +9965,9 @@ msgstr ""
 
 msgid "Upgrade to Premium Pro"
 msgstr "Premium Pro'ya yükselt"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr "Kısayolları özelleştirmek için Premium'a yükseltin"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "Premium Archive hesabına yükseltin"
@@ -9336,11 +10090,19 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "Varsayılan ayar kullanılıyor: haberler <b>asla</b> otomatik olarak okundu işaretlenmez"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr "Geçerli tuş eşlemesi: %(preset)s ön ayarı, %(count)s özel geçersiz kılması."
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "Varyant %(number)s"
 
-msgid "View keyboard shortcuts"
-msgstr "Klavye kısayollarını görüntüle"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr ""
+"Tüm klavye kısayollarını görüntüleyin ve boşluk çubuğuyla kaydırmayı yapılandırın. Kısayolları, ön ayarları"
+" ve ok tuşlarıyla kaydırmayı özelleştirmek için Premium'a yükseltin."
 
 msgid "View matching stories"
 msgstr "Eşleşen haberleri görüntüle"
@@ -9351,8 +10113,25 @@ msgstr "GitHub'da görüntüle"
 msgid "View profile"
 msgstr "Profili görüntüle"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr "Etkin akışın yayın sıklığını ve istatistiklerini görüntüleyin"
+
 msgid "View settings"
 msgstr "Ayarları görüntüle"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr "NewsBlur varsayılanları görüntüleniyor · Aramak için / tuşuna basın"
+
+msgid "Views & Layout"
+msgstr "Görünümler ve Düzen"
+
+msgid "Vim"
+msgstr "Vim"
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr ""
+"Vim'den esinlenen tuş hareketleri: hjkl, Ctrl+d/u kaydırma, gg/G başa ve sona gitme, dd okundu olarak "
+"işaretleme, yy bağlantıyı kopyalama, gf siteye gitme."
 
 msgid "Visual"
 msgstr "Görsel"
@@ -9538,6 +10317,9 @@ msgstr "Bir sonraki güncelleme neden normal sıklıkta yapılmıyor?"
 
 msgid "Why so infrequently?"
 msgstr "Neden bu kadar seyrek?"
+
+msgid "Widely Read / Trending"
+msgstr "Çok Okunan Haberler / Gündemdekiler"
 
 msgid "Widely Read Stories"
 msgstr "Çok Okunan Haberler"
@@ -9796,10 +10578,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "Bir haberi e-postayla göndermek için oturum açmalısınız."
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "Klavye kısayollarını değiştirmek için %(link_start)spremium hesabınızın%(link_end)s olması gerekir."
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "Gizliliği değiştirmek için %(link_start)spremium hesabınızın%(link_end)s olması gerekir."
 
@@ -10037,6 +10815,10 @@ msgstr "bir klasör"
 msgid "a site you no longer follow"
 msgstr "Artık takip etmediğiniz bir site"
 
+#, python-format
+msgid "and %(more)s more"
+msgstr "ve %(more)s tane daha"
+
 msgid "and auto-follow them"
 msgstr "ve otomatik olarak takip edin"
 
@@ -10271,6 +11053,9 @@ msgstr "abone oldu"
 
 msgid "supply chain"
 msgstr "tedarik zinciri"
+
+msgid "then"
+msgstr "sonra"
 
 msgid "this list"
 msgstr "bu liste"

@@ -9823,6 +9823,9 @@ msgstr "NewsBlur e-postalarının aboneliğinden çık"
 msgid "Unsubscribed"
 msgstr "Abonelikten çıkıldı"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Desteklenmeyen klavye kısayolu ön ayarı"
+
 msgid "Unsupported language"
 msgstr "Desteklenmeyen dil"
 
@@ -11199,6 +11202,9 @@ msgstr ""
 "API'yi ticari amaçlarla kullanabilirsiniz; yani API'yi kullanan projenizden yararlanmaları için kişilerden "
 "ücret alabilirsiniz. Ancak NewsBlur API'sinden alınan veriler üzerinden reklam yayınlayamazsınız. Özetle, "
 "uygulamanız veya hizmetiniz için ücret alabilirsiniz, ancak NewsBlur'ı reklamlarla çevreleyemezsiniz."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Klavye kısayollarını özelleştirmek için Premium hesabınız olmalıdır."
 
 msgid "You need to provide your email address."
 msgstr "E-posta adresinizi girmeniz gerekiyor."

@@ -9052,6 +9052,9 @@ msgstr "NewsBlur 이메일 수신 거부"
 msgid "Unsubscribed"
 msgstr "구독 취소됨"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "지원하지 않는 키보드 단축키 프리셋"
+
 msgid "Unsupported language"
 msgstr "지원되지 않는 언어"
 
@@ -10280,6 +10283,9 @@ msgid ""
 msgstr ""
 "API를 상업적으로 사용할 수 있습니다. 즉, API를 사용하는 프로젝트의 이용료를 청구해도 됩니다. 단, NewsBlur API에서 가져온 데이터에 광고를 게재하여 판매할 수는 없습니다. "
 "요컨대 애플리케이션이나 서비스에 요금을 청구할 수 있지만, NewsBlur에 광고를 덧붙여 제공할 수는 없습니다."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "키보드 단축키를 사용자 지정하려면 프리미엄 계정이 필요합니다."
 
 msgid "You need to provide your email address."
 msgstr "이메일 주소를 입력해 주세요."
