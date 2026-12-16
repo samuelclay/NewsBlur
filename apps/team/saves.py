@@ -23,10 +23,11 @@ kept on their own account and the owner's is refused (apps/reader/views.py _mark
 A teammate's saved counts, the team's saves they see added to their own, are kept between requests (team_counts), so a
 feed list that comes after no change reads one cache entry where it would count the team's saves again.
 
-A save of the team's may name the highlights and tags it adds and removes (SaveChanges) where a client that predates
-them sends whole lists, so teammates changing one save at the same moment keep each other's changes (merge_changes).
-The team's save names who made each of its highlights (highlighted_by, highlight_makers), and the story lists that
-carry its highlights carry their makers (attach_highlighted_by). A person's own save takes none of this.
+A save may name the highlights and tags it adds and removes (SaveChanges) where a client that predates them sends whole
+lists, so teammates changing one save of the team's at the same moment keep each other's changes (merge_changes); a
+person's own save changes by them too. The team's save names who made each of its highlights (highlighted_by,
+highlight_makers), and the story lists that carry its highlights carry their makers (attach_highlighted_by). A
+person's own save names no maker.
 
 An account on no team, and the owner reading their own account, run exactly the queries they ran before."""
 
@@ -138,13 +139,14 @@ def posted_list(post, name):
 
 
 class SaveChanges:
-    """What a save of the team's changes when it names the highlights and tags it adds and removes with any of
-    add_highlights[], remove_highlights[], add_user_tags[] and remove_user_tags[] (apps/reader/views.py
-    _mark_story_as_starred). A field it names additions or removals for changes by exactly those, from what the team's
-    save holds when they are written (SavedStories.merge_changes), and its whole list (highlights[], user_tags[]) is
-    ignored. A field it names none for keeps what it holds, unless the request sends its whole list, which replaces it,
-    and the note likewise: replaced when the request sends user_notes, kept when it doesn't. A save naming none of them
-    sends whole lists, as every client did before these arguments, and they replace the save's."""
+    """What a save changes when it names the highlights and tags it adds and removes with any of add_highlights[],
+    remove_highlights[], add_user_tags[] and remove_user_tags[] (apps/reader/views.py _mark_story_as_starred), whichever
+    save the server makes it, the team's or the person's own. A field it names additions or removals for changes by
+    exactly those, from what the save holds (for the team's, when they are written, SavedStories.merge_changes; for a
+    person's own, as the request reads it, values_for), and its whole list (highlights[], user_tags[]) is ignored. A
+    field it names none for keeps what it holds, unless the request sends its whole list, which replaces it, and the
+    note likewise: replaced when the request sends user_notes, kept when it doesn't. A save naming none of them sends
+    whole lists, as every client did before these arguments, and they replace the save's."""
 
     def __init__(self, merges, replaces):
         # saves.py: {field: (added, removed)} of the fields the request names changes for, and {field: what replaces
@@ -181,10 +183,19 @@ class SaveChanges:
             after[field] = kept + [value for value in dict.fromkeys(added) if value not in kept]
         return after
 
-    def first_save(self):
-        """(tags, highlights, notes) of a first save made with these changes, as they change a save holding nothing."""
-        made = self.applied({})
-        return made.get("user_tags", []), made.get("highlights", []), made.get("user_notes")
+    def values_for(self, save):
+        """(tags, highlights, notes) of a save once these changes are made to it as it is stored, or of a first save
+        made with them when save is None, as they change a save holding nothing. A field they name nothing for keeps
+        what the save holds."""
+        held = {"user_tags": [], "highlights": [], "user_notes": None}
+        if save is not None:
+            held = {
+                "user_tags": list(save.user_tags or []),
+                "highlights": list(save.highlights or []),
+                "user_notes": save.user_notes,
+            }
+        made = dict(held, **self.applied(held))
+        return made["user_tags"], made["highlights"], made["user_notes"]
 
 
 def saved_stories(user):
@@ -682,7 +693,7 @@ class SavedStories:
         highlights_before = []
         if team_save is None:
             if changes is not None:
-                user_tags, highlights, user_notes = changes.first_save()
+                user_tags, highlights, user_notes = changes.values_for(None)
                 story_values = dict(
                     story_values, user_tags=user_tags, highlights=highlights, user_notes=user_notes
                 )

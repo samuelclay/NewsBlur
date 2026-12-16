@@ -483,10 +483,32 @@ class Test_TeamSaves(TeamSavesMixin, TestCase):
             dict.fromkeys(shown, ({"Ferries run late": self.tomas.pk}, {str(self.tomas.pk): "tomas"})),
         )
 
-    def test_a_persons_own_save_takes_none_of_the_new_arguments_and_names_no_maker(self):
+    def own_sites(self):
+        """(person, a site of their own) for solo, on no team, and the owner, whose Desk is their own."""
         solo_site = self.site("solo-site")
         self.own_folders(self.solo, [solo_site.pk])
-        for user, site in ((self.solo, solo_site), (self.owner, self.weather)):
+        return ((self.solo, solo_site), (self.owner, self.weather))
+
+    def own_save_held(self, user, story, site):
+        """(highlights, tags, notes) of a person's own save of a story as Mongo holds it, after checking that it is
+        their own, that it stores no maker of a highlight and that neither its site's stories nor the saved list send
+        one."""
+        stored = self.stored_save(user, story)
+        self.assertEqual((stored.get("team_id"), "highlighted_by" in stored), (None, False))
+        self.assertNotIn("highlighted_by", self.payload_story(user, site, story.story_title))
+        listed = self.reader_get(user, "starred_stories")["stories"]
+        self.assertEqual(
+            [
+                entry.get("highlighted_by", "none")
+                for entry in listed
+                if entry["story_hash"] == story.story_hash
+            ],
+            ["none"],
+        )
+        return stored.get("highlights") or [], stored.get("user_tags") or [], stored.get("user_notes")
+
+    def test_a_persons_own_save_changes_by_the_changes_named_and_names_no_maker(self):
+        for user, site in self.own_sites():
             with self.subTest(user=user.username):
                 column = self.story(site, "Desk column")
                 self.save_story(
@@ -494,39 +516,60 @@ class Test_TeamSaves(TeamSavesMixin, TestCase):
                     column,
                     highlights=["Desk column"],
                     user_tags=["mine"],
-                    add_highlights=["Not this"],
-                    add_user_tags=["nor this"],
+                    add_highlights=["First look"],
+                    add_user_tags=["desk"],
+                    user_notes="Read twice",
                 )
+                self.assertEqual(
+                    self.own_save_held(user, column, site), (["First look"], ["desk"], "Read twice")
+                )
+
                 self.save_story(
                     user,
                     column,
-                    highlights=["Desk column", "Second look"],
-                    user_tags=["mine"],
-                    remove_highlights=["Desk column"],
-                    remove_user_tags=["mine"],
+                    remove_highlights=["First look"],
+                    add_highlights=["Second look"],
+                    remove_user_tags=["desk"],
                     add_user_tags=["other"],
                 )
 
-                stored = self.stored_save(user, column)
                 self.assertEqual(
-                    (
-                        stored.get("team_id"),
-                        stored["highlights"],
-                        stored["user_tags"],
-                        "highlighted_by" in stored,
-                    ),
-                    (None, ["Desk column", "Second look"], ["mine"], False),
+                    self.own_save_held(user, column, site), (["Second look"], ["other"], "Read twice")
                 )
-                self.assertNotIn("highlighted_by", self.payload_story(user, site, "Desk column"))
-                listed = self.reader_get(user, "starred_stories")["stories"]
+
+    def test_a_persons_own_save_sent_only_highlights_to_add_keeps_every_highlight_and_tag_it_held(self):
+        for user, site in self.own_sites():
+            with self.subTest(user=user.username):
+                column = self.story(site, "Desk column")
+                self.save_story(user, column, highlights=["Desk", "column"], user_tags=["mine", "desk"])
+
+                self.save_story(user, column, add_highlights=["Second look"])
+
                 self.assertEqual(
-                    [
-                        story.get("highlighted_by", "none")
-                        for story in listed
-                        if story["story_title"] == "Desk column"
-                    ],
-                    ["none"],
+                    self.own_save_held(user, column, site),
+                    (["Desk", "column", "Second look"], ["mine", "desk"], None),
                 )
+
+    def test_a_persons_own_save_sent_only_tags_to_remove_keeps_the_rest_and_the_counts_follow(self):
+        for user, site in self.own_sites():
+            with self.subTest(user=user.username):
+                column = self.story(site, "Desk column")
+                self.save_story(user, column, highlights=["Desk", "column"], user_tags=["mine", "desk"])
+
+                saved = self.save_story(user, column, remove_user_tags=["mine"])
+
+                self.assertEqual(self.own_save_held(user, column, site), (["Desk", "column"], ["desk"], None))
+                self.assertEqual(self.answer_counts(saved)[1:], ({"desk": 1}, {site.pk: 1}, 1))
+
+    def test_a_persons_first_save_sent_only_highlights_to_add_is_made_with_them(self):
+        for user, site in self.own_sites():
+            with self.subTest(user=user.username):
+                column = self.story(site, "Desk column")
+
+                saved = self.save_story(user, column, add_highlights=["Desk column"])
+
+                self.assertEqual(self.own_save_held(user, column, site), (["Desk column"], [], None))
+                self.assertEqual(self.answer_counts(saved)[1:], ({}, {site.pk: 1}, 1))
 
     def test_a_teammate_changes_nothing_of_a_team_save_of_a_site_in_a_folder_they_cannot_see(self):
         scoop = self.story(self.rival, "Rival scoop")
@@ -542,8 +585,10 @@ class Test_TeamSaves(TeamSavesMixin, TestCase):
             add_user_tags=["leak"],
         )
 
+        # apps/team/test_team_saves.py: rosa's request makes a save of her own, with its changes.
         self.assertEqual(
-            self.held_by_hash(scoop), sorted([team_save, (self.rosa.pk, None, None, [], None, [])])
+            self.held_by_hash(scoop),
+            sorted([team_save, (self.rosa.pk, None, None, ["leak"], None, ["Leaked"])]),
         )
         self.assertEqual(
             self.makers_shown(self.marta, self.rival, "Rival scoop")["site"],
@@ -713,6 +758,23 @@ class Test_TeamSavesOfOneGuid(TeamSavesMixin, TestCase):
         self.reader_post(self.rosa, "mark_story_as_unstarred", story_id="wire-1")
         self.reader_post(self.tomas, "mark_story_as_unstarred", story_id="wire-1")
         self.assertEqual((self.held_by_hash(self.shared), self.held_by_hash(self.hidden)), ([], hidden_save))
+
+    def test_a_members_save_of_a_team_story_that_is_their_own_changes_it_by_the_changes_named(self):
+        self.save_hidden(self.marta)
+        hidden_save = [(self.owner.pk, self.team.pk, self.marta.pk, ["rivals"], "Call the desk", ["wire"])]
+
+        self.save_story(self.rosa, self.shared, add_highlights=["Harbor"], add_user_tags=["port"])
+        self.save_story(self.rosa, self.shared, add_highlights=["delays"], add_user_tags=["boats"])
+        saved = self.save_story(self.rosa, self.shared, remove_user_tags=["port"])
+
+        self.assertEqual(
+            (self.held_by_hash(self.shared), self.held_by_hash(self.hidden)),
+            ([(self.rosa.pk, None, None, ["boats"], None, ["Harbor", "delays"])], hidden_save),
+        )
+        self.assertEqual(self.answer_counts(saved), (1, {"boats": 1}, {self.harbor.pk: 1}, 1))
+        self.assertNotIn("highlighted_by", self.stored_save(self.rosa, self.shared))
+        story = self.payload_story(self.rosa, self.harbor, "Harbor wire")
+        self.assertEqual((story["highlights"], story.get("highlighted_by")), (["Harbor", "delays"], None))
 
     def test_a_managers_save_of_a_hidden_story_whose_guid_the_team_saved_on_a_shared_site_is_their_own(self):
         pier = self.site("pier")

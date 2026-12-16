@@ -6327,9 +6327,9 @@ def _mark_story_as_starred(request):
     user_tags = request.POST.getlist("user_tags") or request.POST.getlist("user_tags[]")
     user_notes = request.POST.get("user_notes", None)
     highlights = request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []
-    # views.py: a save of the team's may name the highlights and tags it adds and removes in place of whole lists, so
-    # teammates changing one save at the same moment keep each other's changes (apps/team/saves.py SaveChanges). A
-    # person's own save takes whole lists only.
+    # views.py: a save may name the highlights and tags it adds and removes in place of whole lists, so teammates
+    # changing one save of the team's at the same moment keep each other's changes (apps/team/saves.py SaveChanges).
+    # The changes are made to whichever save the story's is, the team's or the person's own.
     changes = SaveChanges.from_request(request.POST)
     message = ""
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
@@ -6375,7 +6375,13 @@ def _mark_story_as_starred(request):
         changed_user_notes = False
         removed_user_tags = []
         highlights_before = []
+        # views.py: what the person's own save holds once this request is made: the whole lists and note it sent, or
+        # with changes named, the save as stored changed by them (apps/team/saves.py SaveChanges.values_for).
+        own_tags, own_highlights, own_notes = user_tags, highlights, user_notes
         if not starred_story:
+            if changes is not None:
+                own_tags, own_highlights, own_notes = changes.values_for(None)
+                story_values = save_values(story, own_tags, own_highlights, own_notes)
             params.update(story_values)
             if "story_latest_content_z" in params:
                 params.pop("story_latest_content_z")
@@ -6399,8 +6405,8 @@ def _mark_story_as_starred(request):
                 story_feed_id=feed_id,
                 story_id=starred_story.story_guid,
             )
-            new_user_tags = user_tags
-            changed_user_notes = bool(user_notes)
+            new_user_tags = own_tags
+            changed_user_notes = bool(own_notes)
             MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=1)
         else:
             starred_story = starred_story[0]
@@ -6422,13 +6428,15 @@ def _mark_story_as_starred(request):
                     }
                 )
                 continue
-            new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
-            removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
+            if changes is not None:
+                own_tags, own_highlights, own_notes = changes.values_for(starred_story)
+            new_user_tags = list(set(own_tags) - set(starred_story.user_tags or []))
+            removed_user_tags = list(set(starred_story.user_tags or []) - set(own_tags))
             highlights_before = starred_story.highlights or []
-            changed_user_notes = bool(user_notes != starred_story.user_notes)
-            starred_story.user_tags = user_tags
-            starred_story.highlights = highlights
-            starred_story.user_notes = user_notes
+            changed_user_notes = bool(own_notes != starred_story.user_notes)
+            starred_story.user_tags = own_tags
+            starred_story.highlights = own_highlights
+            starred_story.user_notes = own_notes
             try:
                 starred_story.save()
             except NotUniqueError as e:
@@ -6443,7 +6451,7 @@ def _mark_story_as_starred(request):
                 )
                 continue
 
-        MStarredStoryCounts.adjust_highlights_count(request.user.pk, highlights_before, highlights)
+        MStarredStoryCounts.adjust_highlights_count(request.user.pk, highlights_before, own_highlights)
 
         for tag in new_user_tags:
             MStarredStoryCounts.adjust_count(request.user.pk, tag=tag, amount=1)
