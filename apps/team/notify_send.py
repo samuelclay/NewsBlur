@@ -78,7 +78,8 @@ from apps.notifications.models import (
     SendBatch,
 )
 from apps.reader.models import UserSubscription
-from apps.team.models import Team, TeamNotificationRule
+from apps.team import alert_dedup, quiet_hours
+from apps.team.models import Team, TeamChannel, TeamMember, TeamNotificationRule
 from apps.team.notifications import sending_subscription
 from apps.team.notify_feedlist import entry_state, types_of
 from apps.team.notify_rules import rule_entries, team_limits
@@ -111,15 +112,45 @@ def send_team_rules(feed, stories, markers, force=False):
     plans = []
     for team in teams:
         entries = rule_entries(team, [feed.pk]).get(feed.pk)
-        if not entries:
+        has_kw = team.alerts_since is not None
+        if not entries and not has_kw:
             continue
         new = _new_stories(marker_of[team.pk], stories, force)
-        if new:
+        if not new:
+            continue
+        if has_kw and not force:
+            from apps.team.keyword_alerts import evaluate_keyword_alerts
+
+            evaluate_keyword_alerts(team, feed, new)
+        if entries:
             plans.append(TeamNotificationPlan(team, feed, entries, new))
     if not plans:
         return 0
 
     people = _people({user_id for plan in plans for user_id in plan.recipient_ids()})
+    # notify_send.py: Step 19 quiet hours & critical channel lookup — zero queries for teams without alerts_since
+    # or without channels, and O(1) queries regardless of team size when enabled.
+    alert_team_ids = sorted({plan.team.pk for plan in plans if plan.team.alerts_since is not None})
+    quiet_by_team = collections.defaultdict(dict)
+    if alert_team_ids:
+        for member in TeamMember.objects.filter(
+            team_id__in=alert_team_ids,
+            status=TeamMember.STATUS_ACTIVE,
+            quiet_hours_start__isnull=False,
+            quiet_hours_end__isnull=False,
+        ).only("team_id", "user_id", "quiet_hours_start", "quiet_hours_end", "quiet_hours_timezone"):
+            quiet_by_team[member.team_id][member.user_id] = member
+    channel_team_ids = sorted({plan.team.pk for plan in plans if plan.channel_entries})
+    critical_by_team = collections.defaultdict(set)
+    if channel_team_ids:
+        for team_id, channel_id in TeamChannel.objects.filter(
+            team_id__in=channel_team_ids, kind__in=TeamChannel.CRITICAL_KINDS
+        ).values_list("team_id", "pk"):
+            critical_by_team[team_id].add(channel_id)
+    for plan in plans:
+        plan.member_quiet = quiet_by_team.get(plan.team.pk, {})
+        plan.critical_channel_ids = critical_by_team.get(plan.team.pk, set())
+
     holding = {
         usersub.user_id: usersub
         for usersub in UserSubscription.objects.filter(
@@ -159,6 +190,8 @@ class TeamNotificationPlan:
         # posted at once in this fetch, all its rules together.
         self.channel_entries = [entry for entry in entries if entry.channel_ids]
         self.channel_fetched = collections.Counter()
+        self.member_quiet = {}
+        self.critical_channel_ids = set()
 
     def recipient_ids(self):
         return {user_id for entry in self.entries for user_id in entry.recipient_ids}
@@ -192,6 +225,10 @@ class TeamNotificationPlan:
         posting = [entry for entry in self.channel_entries if meets(entry.trigger, score)]
         if not reaching and not posting:
             return 0
+        # notify_send.py: Step 19 duplicate story clustering (ON by default unless Team.dedup_alerts is False).
+        if not force and alert_dedup.dedup_enabled(self.team):
+            if not alert_dedup.claim_alert_dedup(self.team.pk, story, scope="rule"):
+                return 0
         hour_end = budget.hour_start() + budget.HOUR_SECONDS
         # notify_send.py: {user_id: {notification type: {rule ids sending it now}}}.
         now = collections.defaultdict(lambda: collections.defaultdict(set))
@@ -304,23 +341,43 @@ class TeamNotificationPlan:
 
     def hold_or_send(self, story, reaching, now, hour_end):
         """Take each rule's slot of its hour, hold the story until the hour ends for everyone a rule past its hour
-        reaches, and in each other rule's window for whoever has one open, and fill `now` with what the rest are sent
-        at once. Returns {rule_id: the hour its slot was taken in}."""
+        reaches, hold stories arriving during quiet hours or outside a rule's active hours until the window opens,
+        and in each other rule's window for whoever has one open, and fill `now` with what the rest are sent at once.
+        Returns {rule_id: the hour its slot was taken in}."""
         taken = budget.take_story_slots(
             [(self.sources[entry.rule_id], self.limits["source_hourly_limit"]) for entry, _ in reaching]
         )
         rule_slots = {entry.rule_id: hour for (entry, _), hour in zip(reaching, taken) if hour is not None}
-        window_holds, windowed, hour_holds = [], [], []
+        window_holds, windowed, hour_holds, timed_holds = [], [], [], []
+        ts = quiet_hours.now_unix()
         for entry, sends in reaching:
             source = frequency.rule_source(entry.rule_id)
+            active_until = None
+            if entry.active_schedule:
+                a_days, a_start, a_end, a_tz = entry.active_schedule
+                active_until = quiet_hours.active_hold_until_epoch(ts, a_days, a_start, a_end, a_tz)
             for user_id, types in sorted(sends.items()):
-                hold = (rule_setting(self.feed.pk, entry, user_id), story, source)
-                if entry.rule_id in rule_slots:
+                setting = rule_setting(self.feed.pk, entry, user_id)
+                hold = (setting, story, source)
+                q_until = quiet_hours.effective_quiet_until(self.team, self.member_quiet.get(user_id), ts)
+                defer_until = (
+                    max(x for x in (active_until, q_until) if x) if (active_until or q_until) else None
+                )
+                if defer_until is not None:
+                    timed_holds.append(
+                        (
+                            setting,
+                            story,
+                            source,
+                            max(defer_until, hour_end if entry.rule_id not in rule_slots else defer_until),
+                        )
+                    )
+                elif entry.rule_id in rule_slots:
                     window_holds.append(hold)
                     windowed.append((entry.rule_id, user_id, types))
                 else:
                     hour_holds.append(hold)
-        held = frequency.hold_stories(window_holds, hour_holds, until=hour_end)
+        held = frequency.hold_stories(window_holds, hour_holds, until=hour_end, timed_holds=timed_holds)
         for (rule_id, user_id, types), is_held in zip(windowed, held):
             if not is_held:
                 for kind in types:
@@ -397,24 +454,38 @@ class TeamNotificationPlan:
 
     def channel_windows(self, story, naming, rule_slots, hour_end):
         """{channel_id: the rule entry it is posted at once by} of the channels the story goes to now by their rules'
-        "how often". A channel is decided by one of its rules with room in its hour: one sent Immediately, or else the
-        one with the shortest window, which holds the story in the channel's pair for it unless the story opens a quiet
-        window (frequency.py hold_stories). A channel all of whose rules are past their hour has the story held until
-        the hour ends, under its first rule."""
+        "how often", honoring team quiet hours and rule active-hours schedules (PagerDuty/Opsgenie critical channels
+        bypass quiet hours per Step 19). A channel is decided by one of its rules with room in its hour: one sent
+        Immediately, or else the one with the shortest window, which holds the story in the channel's pair for it
+        unless the story opens a quiet window (frequency.py hold_stories). A channel all of whose rules are past their
+        hour has the story held until the hour ends, under its first rule."""
         at_once = {}
-        window_holds, deciding, hour_holds = [], [], []
+        window_holds, deciding, hour_holds, timed_holds = [], [], [], []
+        ts = quiet_hours.now_unix()
+        team_q_until = quiet_hours.team_quiet_until(self.team, ts)
         for channel_id, entries in sorted(naming.items()):
             with_room = [entry for entry in entries if entry.rule_id in rule_slots]
             if not with_room:
                 hour_holds.append(self.channel_hold(channel_id, entries[0], story))
                 continue
             entry = min(with_room, key=lambda entry: (rule_window(entry), entry.rule_id))
+            is_critical = channel_id in self.critical_channel_ids
+            active_until = None
+            if entry.active_schedule:
+                a_days, a_start, a_end, a_tz = entry.active_schedule
+                active_until = quiet_hours.active_hold_until_epoch(ts, a_days, a_start, a_end, a_tz)
+            q_until = None if is_critical else team_q_until
+            defer_until = max(x for x in (active_until, q_until) if x) if (active_until or q_until) else None
+            if defer_until is not None:
+                holder, held_story, source = self.channel_hold(channel_id, entry, story)
+                timed_holds.append((holder, held_story, source, defer_until))
+                continue
             if not rule_window(entry):
                 at_once[channel_id] = entry
                 continue
             window_holds.append(self.channel_hold(channel_id, entry, story))
             deciding.append((channel_id, entry))
-        held = frequency.hold_stories(window_holds, hour_holds, until=hour_end)
+        held = frequency.hold_stories(window_holds, hour_holds, until=hour_end, timed_holds=timed_holds)
         for (channel_id, entry), is_held in zip(deciding, held):
             if not is_held:
                 at_once[channel_id] = entry
@@ -562,10 +633,7 @@ def focus_why(context, story, intelligence, feed):
     is made. None when the score was made only by a kind no phrase can name: a pattern, its text, its link or an AI
     classifier."""
     # notify_send.py: apps.analyzer.models imports apps.reader, so it is imported only here.
-    from apps.analyzer.models import (
-        classifier_matches_story_feed,
-        classifier_title_matches,
-    )
+    from apps.analyzer.models import classifier_matches_story_feed, classifier_title_matches
 
     def liked(classifiers):
         return [

@@ -1398,6 +1398,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] I1 to I3. iOS and macOS: the same
   - [x] A1 to A3. Android: the same
 - [ ] 19. Alerts and delivery (section 13)
+  - [x] S1 to S10. Server: 15-minute batching (`min_15`), per-teammate & team quiet hours + rule active-hours schedules (hold & flush as summary; only escalations and PagerDuty/Opsgenie bypass quiet hours), duplicate story clustering (`sCL:` cluster + canonical URL + normalized title, 6h window, team toggle ON by default), dedicated `TeamKeywordAlert` keyword & spike rules (phrase/regex, folder scope, sliding-window spike + cooldown), broken feed alerts (>=24h fetch/page exceptions or >=max(7d, 3x interval) silence for >=4/mo feeds, once per outage, auto-resolve), Discord/Telegram/Google Chat/PagerDuty/Opsgenie/Email list channels (sealed credentials, email verification + RFC 8058 unsubscribe), persisted 50-row/14-day channel delivery log + manual Replay, Slack interactive buttons (`Mark read`, `Claim`, `Save`, `Open in NewsBlur`, matched by Slack email, in-place `chat.update`)
+  - [ ] Flat-team permission alignment across Steps 1 to 18 (drop Manager role & `members_edit_folders` toggle; all active teammates have full team & billing permissions)
+  - [ ] W1 to W5. Web: 15-minute frequency & rule active-hours editor, quiet hours (team & personal), keyword & spike alerts, broken feed alerts & dedup toggles, new channel providers & delivery log + Replay
+  - [ ] I1 to I3. iOS and macOS: the same
+  - [ ] A1 to A3. Android: the same
 - [ ] 20. Digests and reports (section 14)
 - [ ] 21. Sources (section 15)
 - [ ] 22. Search and AI (section 16)

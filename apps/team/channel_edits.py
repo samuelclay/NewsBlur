@@ -378,11 +378,25 @@ def _channel_answer(channel, rules):
         "last_accepted_date": _date(channel.last_accepted_date),
         "workspace_id": channel.workspace_id,
         "is_private": channel.is_private,
+        "is_critical": channel.is_critical,
+        "verified": bool(channel.verified_date) if channel.kind == TeamChannel.KIND_EMAIL_LIST else True,
+        "extra_config": _safe_extra(channel),
         "connected_by": person(channel.created_by_id, channel.created_by and channel.created_by.username),
         "connected_date": _date(channel.created_date),
         "changed_by": person(channel.updated_by_id, channel.updated_by and channel.updated_by.username),
         "changed_date": _date(channel.updated_date),
         "rules": rules,
+    }
+
+
+def _safe_extra(channel):
+    cfg = channel.extra_config or {}
+    if not isinstance(cfg, dict):
+        return {}
+    return {
+        k: cfg[k]
+        for k in ("chat_id", "severity", "region", "priority", "verified", "unsubscribed")
+        if k in cfg
     }
 
 

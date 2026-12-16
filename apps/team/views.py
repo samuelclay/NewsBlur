@@ -11,12 +11,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Exists, OuterRef, Q
-from django.http import (
-    HttpResponse,
-    HttpResponseForbidden,
-    HttpResponseNotFound,
-    HttpResponseRedirect,
-)
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext, gettext_lazy, ngettext
@@ -28,20 +23,8 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import (
-    channel_secrets,
-    slack_api,
-    sso_accounts,
-    sso_recovery,
-    sso_require,
-)
-from apps.team.billing import (
-    accept_comped_transfer,
-    comp_refusal,
-    comp_team,
-    end_comp,
-    start_comp_team,
-)
+from apps.team import channel_secrets, slack_api, sso_accounts, sso_recovery, sso_require
+from apps.team.billing import accept_comped_transfer, comp_refusal, comp_team, end_comp, start_comp_team
 from apps.team.channel_edits import (
     channels_listing,
     check_webhook_address,
@@ -68,12 +51,7 @@ from apps.team.folder_edits import (
     set_folder_icon,
     set_folder_read_mode,
 )
-from apps.team.folders import (
-    forget_seat,
-    places_seen_by,
-    team_folder_listing,
-    visible_team_site_ids,
-)
+from apps.team.folders import forget_seat, places_seen_by, team_folder_listing, visible_team_site_ids
 from apps.team.grants import own_plan_on_join
 from apps.team.handoffs import add_handoff, delete_handoff, list_handoffs
 from apps.team.models import (
@@ -104,11 +82,7 @@ from apps.team.notify_edits import (
 )
 from apps.team.notify_estimate import rule_estimate
 from apps.team.notify_feedlist import feed_notifications
-from apps.team.notify_test_send import (
-    parse_recipients,
-    send_team_test,
-    team_test_results,
-)
+from apps.team.notify_test_send import parse_recipients, send_team_test, team_test_results
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -127,12 +101,7 @@ from apps.team.schedules import (
     hand_on_rotation,
     save_schedule,
 )
-from apps.team.sites import (
-    add_team_site,
-    move_team_site,
-    personal_site_reason,
-    remove_team_site,
-)
+from apps.team.sites import add_team_site, move_team_site, personal_site_reason, remove_team_site
 from apps.team.slack_edits import (
     APP_CHALLENGE,
     disconnect_workspace,
@@ -301,6 +270,16 @@ FAILURE_MESSAGES = {
     "escalation_personal_folder": gettext_lazy(
         "Escalation isn't available on personal folders because reading is private."
     ),
+    # views.py: Step 19 Alerts and delivery (quiet_hours.py, keyword_alerts.py, channel_providers.py).
+    "invalid_quiet_hours": gettext_lazy("Choose valid start and end times that differ."),
+    "invalid_keyword_alert": gettext_lazy("Check the keyword alert settings and try again."),
+    "invalid_regex": gettext_lazy("That regular expression isn't valid."),
+    "too_many_keyword_alerts": gettext_lazy(
+        "A team can have up to 50 keyword alerts. Remove one to add another."
+    ),
+    "invalid_channel_kind": gettext_lazy("That channel type isn't supported."),
+    "invalid_credentials": gettext_lazy("Check the credentials and try again."),
+    "replay_unsupported": gettext_lazy("Replay isn't available for this channel type."),
 }
 
 
@@ -1558,9 +1537,9 @@ def channel_slack_events(request):
 
 @csrf_exempt
 def channel_slack_interact(request):
-    """views.py: Slack's interactivity address, which a press of a post's "Open in NewsBlur" button reaches. It is
-    verified as the events address is, answers 200 with an empty body, and does nothing else: no button acts yet.
-    """
+    """views.py: Slack's interactivity endpoint (apps/team/slack_interact.py). Verifies Slack's signature, parses
+    the block_actions payload, matches the Slack user's email to an active team seat, runs the action (Mark read,
+    Claim, Save), updates the Slack message in place, and returns any ephemeral reply as JSON."""
     if request.method != "POST" or not slack_api.available():
         return HttpResponseNotFound()
     if not slack_api.request_verified(
@@ -1569,6 +1548,18 @@ def channel_slack_interact(request):
         request.body,
     ):
         return HttpResponse(status=401)
+    raw_payload = request.POST.get("payload")
+    if not raw_payload:
+        return HttpResponse(status=200)
+    try:
+        payload = stdlib_json.loads(raw_payload)
+    except (TypeError, ValueError):
+        return HttpResponse(status=200)
+    from apps.team.slack_interact import handle_interaction
+
+    reply = handle_interaction(payload)
+    if reply:
+        return HttpResponse(stdlib_json.dumps(reply), content_type="application/json")
     return HttpResponse(status=200)
 
 
@@ -2325,6 +2316,283 @@ def coverage_report_off(request, token):
         return HttpResponseNotFound(gettext("That link isn't valid or has expired."))
     message = gettext("You won't receive the weekly coverage report for %(team)s anymore.") % {
         "team": escape(team_name)
+    }
+    response = HttpResponse(
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>NewsBlur</title></head>"
+        "<body style='font-family:-apple-system,Helvetica,Arial,sans-serif;padding:40px;color:#222;'>"
+        "<p>%s</p></body></html>" % message,
+        content_type="text/html; charset=utf-8",
+    )
+    add_never_cache_headers(response)
+    return response
+
+
+# ========================
+# = Alerts and delivery  =
+# ========================
+
+
+@ajax_login_required
+@json.json_view
+def alerts_settings(request):
+    """views.py: GET/POST team alert settings (duplicate story dedup, broken feed alerts + channels, active outages)."""
+    from apps.team.broken_feeds import get_alert_settings, save_alert_settings
+
+    params = request.POST if request.method == "POST" else request.GET
+    try:
+        team_id = int(params.get("team_id") or "")
+    except ValueError:
+        return _failure("not_found")
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return _failure("not_found")
+    if request.method != "POST":
+        return dict(code=1, **get_alert_settings(membership))
+    dedup = is_true(request.POST["dedup_alerts"]) if "dedup_alerts" in request.POST else None
+    broken = is_true(request.POST["broken_feed_alerts"]) if "broken_feed_alerts" in request.POST else None
+    channel_ids = None
+    if "broken_feed_channel_ids" in request.POST or "broken_feed_channel_ids[]" in request.POST:
+        raw_vals = request.POST.getlist("broken_feed_channel_ids") + request.POST.getlist(
+            "broken_feed_channel_ids[]"
+        )
+        channel_ids = [int(v) for v in raw_vals if str(v).strip().isdigit()]
+    data, reason = save_alert_settings(
+        membership,
+        dedup_alerts=dedup,
+        broken_feed_alerts=broken,
+        broken_feed_channel_ids=channel_ids,
+    )
+    if reason:
+        return _failure(reason)
+    return dict(code=1, **data)
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def quiet_hours_view(request):
+    """views.py: read team-wide and personal quiet hours for the signed-in teammate."""
+    from apps.team.quiet_hours import get_quiet_hours_payload
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return dict(code=1, **get_quiet_hours_payload(membership))
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def quiet_hours_team(request):
+    """views.py: owner/manager updates team-wide quiet hours."""
+    from apps.team.quiet_hours import save_team_quiet_hours
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    data, reason = save_team_quiet_hours(
+        membership,
+        request.POST.get("start_minute", ""),
+        request.POST.get("end_minute", ""),
+        request.POST.get("timezone", "UTC"),
+    )
+    if reason:
+        return _failure(reason)
+    return dict(code=1, **data)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def quiet_hours_personal(request):
+    """views.py: teammate updates their own personal quiet hours."""
+    from apps.team.quiet_hours import save_member_quiet_hours
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    data, reason = save_member_quiet_hours(
+        membership,
+        request.POST.get("start_minute", ""),
+        request.POST.get("end_minute", ""),
+        request.POST.get("timezone", "UTC"),
+    )
+    if reason:
+        return _failure(reason)
+    return dict(code=1, **data)
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def keyword_alerts_view(request):
+    """views.py: list team keyword and spike alerts visible to the signed-in teammate."""
+    from apps.team.keyword_alerts import list_keyword_alerts
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "alerts": list_keyword_alerts(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def keyword_alert_save(request):
+    """views.py: create or update a TeamKeywordAlert (keyword or spike alert)."""
+    from apps.team.keyword_alerts import list_keyword_alerts, save_keyword_alert
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    alert_id = None
+    if request.POST.get("alert_id"):
+        try:
+            alert_id = int(request.POST["alert_id"])
+        except ValueError:
+            return _failure("not_found")
+    match_fields = [
+        v for v in request.POST.getlist("match_fields") + request.POST.getlist("match_fields[]") if v
+    ]
+    user_ids = [v for v in request.POST.getlist("user_ids") + request.POST.getlist("user_ids[]") if v]
+    channel_ids = [
+        v for v in request.POST.getlist("channel_ids") + request.POST.getlist("channel_ids[]") if v
+    ]
+    payload = {
+        "name": request.POST.get("name", ""),
+        "query": request.POST.get("query", ""),
+        "is_regex": is_true(request.POST.get("is_regex", "0")),
+        "match_fields": match_fields or None,
+        "folder_id": request.POST.get("folder_id", ""),
+        "enabled": is_true(request.POST.get("enabled", "1")),
+        "spike_count": request.POST.get("spike_count", ""),
+        "spike_window_minutes": request.POST.get("spike_window_minutes", ""),
+        "spike_cooldown_minutes": request.POST.get("spike_cooldown_minutes", "60"),
+        "audience": request.POST.get("audience", "everyone"),
+        "user_ids": user_ids,
+        "phone": is_true(request.POST.get("phone", "1")),
+        "browser": is_true(request.POST.get("browser", "1")),
+        "email": is_true(request.POST.get("email", "0")),
+        "channel_ids": channel_ids,
+        "active_days": request.POST.get("active_days", ""),
+        "active_start_minute": request.POST.get("active_start_minute", ""),
+        "active_end_minute": request.POST.get("active_end_minute", ""),
+        "active_timezone": request.POST.get("active_timezone", ""),
+    }
+    alert, reason = save_keyword_alert(membership, payload, alert_id=alert_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "alert": alert, "alerts": list_keyword_alerts(membership)}
+
+
+@required_params(team_id=int, alert_id=int)
+@ajax_login_required
+@json.json_view
+def keyword_alert_delete(request):
+    """views.py: delete a TeamKeywordAlert."""
+    from apps.team.keyword_alerts import delete_keyword_alert, list_keyword_alerts
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = delete_keyword_alert(membership, int(request.POST["alert_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "alerts": list_keyword_alerts(membership)}
+
+
+@required_params(team_id=int, kind=str, name=str)
+@ajax_login_required
+@json.json_view
+def channel_provider(request):
+    """views.py: connect a Discord, Telegram, Google Chat, PagerDuty, Opsgenie, or Email list TeamChannel."""
+    from apps.team.channel_providers import connect_provider_channel
+
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    channel, reason = connect_provider_channel(
+        membership,
+        request.POST["kind"].strip().lower(),
+        request.POST["name"],
+        request.POST,
+    )
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership, channel_id=channel.pk)
+
+
+@required_params(team_id=int, channel_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def channel_deliveries(request):
+    """views.py: return the last 50 delivery log rows for one team channel."""
+    from apps.team.channel_providers import list_deliveries
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    rows, reason = list_deliveries(membership, int(request.GET["channel_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "deliveries": rows}
+
+
+@required_params(team_id=int, channel_id=int, delivery_id=int)
+@ajax_login_required
+@json.json_view
+def channel_delivery_replay(request):
+    """views.py: manually replay a logged delivery on a team channel with a fresh delivery_id."""
+    from apps.team.channel_providers import list_deliveries, replay_delivery
+
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    row, reason = replay_delivery(
+        membership, int(request.POST["channel_id"]), int(request.POST["delivery_id"])
+    )
+    if reason:
+        return _failure(reason)
+    rows, _ = list_deliveries(membership, int(request.POST["channel_id"]))
+    return {"code": 1, "delivery": row, "deliveries": rows or []}
+
+
+def channel_email_verify(request, token):
+    """views.py: confirm an email_list TeamChannel via signed verification link (no login required)."""
+    from django.utils.html import escape
+
+    from apps.team.channel_providers import verify_email_list_token
+
+    channel, ok = verify_email_list_token(token)
+    if not ok:
+        return HttpResponseNotFound(gettext("That verification link isn't valid or has expired."))
+    message = gettext("%(channel)s is confirmed to receive team alerts for %(team)s.") % {
+        "channel": escape(channel.name),
+        "team": escape(channel.team.name),
+    }
+    response = HttpResponse(
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>NewsBlur</title></head>"
+        "<body style='font-family:-apple-system,Helvetica,Arial,sans-serif;padding:40px;color:#222;'>"
+        "<p>%s</p></body></html>" % message,
+        content_type="text/html; charset=utf-8",
+    )
+    add_never_cache_headers(response)
+    return response
+
+
+@csrf_exempt
+def channel_email_unsubscribe(request, token):
+    """views.py: RFC 8058 one-click unsubscribe for an email_list TeamChannel (no login required)."""
+    from django.utils.html import escape
+
+    from apps.team.channel_providers import unsubscribe_email_list_token
+
+    channel, ok = unsubscribe_email_list_token(token)
+    if not ok:
+        return HttpResponseNotFound(gettext("That link isn't valid or has expired."))
+    message = gettext("This address has been unsubscribed from %(channel)s alerts for %(team)s.") % {
+        "channel": escape(channel.name),
+        "team": escape(channel.team.name),
     }
     response = HttpResponse(
         "<!DOCTYPE html><html><head><meta charset='utf-8'><title>NewsBlur</title></head>"

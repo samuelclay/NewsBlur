@@ -80,6 +80,7 @@ from apps.team.notifications import holding_subscription, sending_subscription
 from utils import log as logging
 
 WINDOW_SECONDS = {
+    NotificationFrequency.min_15: 15 * 60,
     NotificationFrequency.hour_1: 60 * 60,
     NotificationFrequency.hour_6: 6 * 60 * 60,
     NotificationFrequency.hour_12: 12 * 60 * 60,
@@ -266,10 +267,11 @@ def hold_until(setting, story, source, until):
     _redis().register_script(BUDGET_HOLD_SCRIPT)(**_hour_hold(setting, story, source, until))
 
 
-def hold_stories(window_holds=(), hour_holds=(), until=None):
-    """holds_story for each (setting, story, source) of window_holds and hold_until `until` for each of hour_holds, all
-    in one round trip to Redis, for a sender of a story to many people (apps/team/notify_send.py). Returns whether each
-    of window_holds is held, in their order."""
+def hold_stories(window_holds=(), hour_holds=(), until=None, timed_holds=()):
+    """holds_story for each (setting, story, source) of window_holds, hold_until `until` for each of hour_holds, and
+    hold_until per-item `item_until` for each (setting, story, source, item_until) of timed_holds, all in one round
+    trip to Redis, for a sender of a story to many people (apps/team/notify_send.py). Returns whether each of
+    window_holds is held, in their order."""
     r = _redis()
     pipe = r.pipeline(transaction=False)
     hold = r.register_script(HOLD_SCRIPT)
@@ -280,7 +282,9 @@ def hold_stories(window_holds=(), hour_holds=(), until=None):
             hold(**_window_hold(setting, story, source, length), client=pipe)
     for setting, story, source in hour_holds:
         hold_for_hour(**_hour_hold(setting, story, source, until), client=pipe)
-    results = iter(pipe.execute() if any(lengths) or hour_holds else [])
+    for setting, story, source, item_until in timed_holds:
+        hold_for_hour(**_hour_hold(setting, story, source, item_until), client=pipe)
+    results = iter(pipe.execute() if any(lengths) or hour_holds or timed_holds else [])
     return [bool(int(next(results))) if length else False for length in lengths]
 
 
@@ -302,8 +306,10 @@ def _window_hold(setting, story, source, length):
 
 
 def _hour_hold(setting, story, source, until):
-    """BUDGET_HOLD_SCRIPT's keys and args for a story of a setting held until `until`."""
+    """BUDGET_HOLD_SCRIPT's keys and args for a story of a setting held until `until` (for hourly budgets, quiet hours,
+    or rule active-hours windows)."""
     pair = pair_name(setting.user_id, setting.feed_id, source)
+    wait_seconds = max(0, int(until) - int(now()))
     return {
         "keys": [held_key(pair), count_key(pair), FLUSH_KEY, held_until_key(pair), window_key(pair)],
         "args": [
@@ -312,7 +318,7 @@ def _hour_hold(setting, story, source, until):
             int(time.mktime(story["story_date"].timetuple())),
             int(until),
             HELD_KEPT,
-            window_seconds(setting) + HELD_GRACE_SECONDS,
+            max(window_seconds(setting), wait_seconds) + HELD_GRACE_SECONDS,
         ],
     }
 

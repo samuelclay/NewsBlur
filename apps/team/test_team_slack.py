@@ -64,11 +64,7 @@ from apps.team.models import (
     TeamNotificationRuleChannel,
     TeamSlackWorkspace,
 )
-from apps.team.tasks import (
-    EmailTeamChannelPaused,
-    EmailTeamSlackRemoved,
-    SlackWorkspaceRevoked,
-)
+from apps.team.tasks import EmailTeamChannelPaused, EmailTeamSlackRemoved, SlackWorkspaceRevoked
 from apps.team.tests import TeamClientMixin
 from utils import log as logging
 
@@ -722,8 +718,12 @@ class Test_PostingToSlack(SlackPostsMixin, TestCase):
         self.assertEqual(post["text"].count("<"), 0)
         self.assertEqual(section["accessory"]["image_url"], "https://ledger.example.com/d4e5f6.jpg")
         self.assertEqual(context["elements"][-1]["text"], "Bayport Ledger · Ana Ruiz · Courts")
-        [button] = actions["elements"]
-        self.assertEqual([actions["block_id"], button["action_id"]], ["nb:story:%s" % story_hash, "nb_open"])
+        self.assertEqual(actions["block_id"], "nb:story:%s" % story_hash)
+        self.assertEqual(
+            [el["action_id"] for el in actions["elements"]],
+            ["nb_mark_read", "nb_claim", "nb_save", "nb_open"],
+        )
+        button = actions["elements"][-1]
         self.assertTrue(
             button["url"].endswith("/site/%s/bayport-ledger?story=%s" % (self.feed.pk, story_hash))
         )

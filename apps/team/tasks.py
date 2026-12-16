@@ -25,17 +25,10 @@ from apps.team.grants import (
     send_transfer_requested_email,
     settle_own_plan_on_join,
 )
-from apps.team.lifecycle import (
-    clear_team_from_account,
-    finish_left_parking,
-    settle_parking,
-)
+from apps.team.lifecycle import clear_team_from_account, finish_left_parking, settle_parking
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
-from apps.team.notify_rules import (
-    resync_notification_markers,
-    sync_notification_markers,
-)
+from apps.team.notify_rules import resync_notification_markers, sync_notification_markers
 from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.renewals import stop_renewals_made_before
 from apps.team.scim import end_owed_seats
@@ -793,3 +786,28 @@ def PostTeamSlackMention(
         comment_id=comment_id,
         comment_text=comment_text,
     )
+
+
+# tasks.py: every 6 hours. Checks every active team's feeds for >=24h exceptions or unusual silence and alerts once
+# per outage, auto-resolving recovered feeds (apps/team/broken_feeds.py).
+@app.task(name="team-broken-feeds")
+def CheckTeamBrokenFeeds():
+    from apps.team.broken_feeds import check_team_broken_feeds
+
+    total = {"alerted": 0, "resolved": 0}
+    teams = Team.objects.filter(status=Team.STATUS_ACTIVE, owner__isnull=False).exclude(
+        broken_feed_alerts=False
+    )
+    for team in teams.iterator():
+        res = check_team_broken_feeds(team)
+        total["alerted"] += res["alerted"]
+        total["resolved"] += res["resolved"]
+    return total
+
+
+# tasks.py: daily. Prunes channel delivery log rows older than 14 days (apps/team/channel_providers.py).
+@app.task(name="team-prune-channel-deliveries")
+def PruneTeamChannelDeliveries():
+    from apps.team.channel_providers import prune_old_deliveries
+
+    return prune_old_deliveries()

@@ -63,6 +63,9 @@ NAME_CHARACTERS = 100
 REASON_CHARACTERS = 300
 URL_CHARACTERS = 2000
 OPEN_ACTION_ID = "nb_open"
+MARK_READ_ACTION_ID = "nb_mark_read"
+CLAIM_ACTION_ID = "nb_claim"
+SAVE_ACTION_ID = "nb_save"
 STORY_BLOCK_ID = "nb:story:%s"
 # slack_posts.py: the most stories a summary lists, newest first, so it stays short in a channel.
 SUMMARY_STORIES = 10
@@ -104,6 +107,9 @@ def story_message(team, rule_id, story, focus_reason=None, owner_profile=None):
     with account_translation(owner_profile) if owner_profile else _nothing():
         title = title or gettext("Untitled story")
         open_label = gettext("Open in NewsBlur")
+        mark_read_label = gettext("Mark read")
+        claim_label = gettext("Claim")
+        save_label = gettext("Save")
         focus = (
             gettext("In Focus for the team: %(reason)s") % {"reason": focus_reason[:REASON_CHARACTERS]}
             if focus_reason
@@ -146,10 +152,28 @@ def story_message(team, rule_id, story, focus_reason=None, owner_profile=None):
             "elements": [
                 {
                     "type": "button",
+                    "text": {"type": "plain_text", "text": mark_read_label},
+                    "action_id": MARK_READ_ACTION_ID,
+                    "value": story.story_hash,
+                },
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": claim_label},
+                    "action_id": CLAIM_ACTION_ID,
+                    "value": story.story_hash,
+                },
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": save_label},
+                    "action_id": SAVE_ACTION_ID,
+                    "value": story.story_hash,
+                },
+                {
+                    "type": "button",
                     "text": {"type": "plain_text", "text": open_label},
                     "url": newsblur_url,
                     "action_id": OPEN_ACTION_ID,
-                }
+                },
             ],
         }
     )
@@ -255,10 +279,28 @@ def mention_message(team, actor_name, recipient_names, story, comment_text, owne
             "elements": [
                 {
                     "type": "button",
+                    "text": {"type": "plain_text", "text": mark_read_label},
+                    "action_id": MARK_READ_ACTION_ID,
+                    "value": story.story_hash,
+                },
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": claim_label},
+                    "action_id": CLAIM_ACTION_ID,
+                    "value": story.story_hash,
+                },
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": save_label},
+                    "action_id": SAVE_ACTION_ID,
+                    "value": story.story_hash,
+                },
+                {
+                    "type": "button",
                     "text": {"type": "plain_text", "text": open_label},
                     "url": newsblur_url,
                     "action_id": OPEN_ACTION_ID,
-                }
+                },
             ],
         }
     )

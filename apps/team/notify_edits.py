@@ -35,13 +35,7 @@ from apps.team.models import (
     TeamNotificationRulePerson,
 )
 from apps.team.notify_feedlist import person
-from apps.team.notify_rules import (
-    LIMITS,
-    build_rule_map,
-    rules_changed,
-    team_limits,
-    team_rule_map,
-)
+from apps.team.notify_rules import LIMITS, build_rule_map, rules_changed, team_limits, team_rule_map
 from utils.view_functions import is_true
 
 # notify_edits.py: the channels a rule names, as its columns and the RuleEntry fields call them.
@@ -60,6 +54,10 @@ RULE_DEFAULTS = {
     "frequency": TeamNotificationRule.FREQUENCY_IMMEDIATELY,
     "escalate_minutes": None,
     "escalate_to": None,
+    "active_days": None,
+    "active_start_minute": None,
+    "active_end_minute": None,
+    "active_timezone": None,
 }
 RULE_CHOICES = {
     "trigger": {name for name, _ in TeamNotificationRule.TRIGGER_CHOICES},
@@ -104,6 +102,8 @@ def parse_rule(post):
                 sent[field] = raw
             else:
                 return None, "invalid_rule"
+        elif field in ("active_days", "active_start_minute", "active_end_minute", "active_timezone"):
+            continue
         elif field in RULE_CHOICES:
             if value not in RULE_CHOICES[field]:
                 return None, "invalid_rule"
@@ -124,6 +124,35 @@ def parse_rule(post):
         if not all(str(value).isdigit() for value in values):
             return None, "invalid_rule"
         sent["channel_ids"] = sorted({int(value) for value in values})
+    # notify_edits.py: optional rule active-hours schedule (Step 19); sending empty active_start_minute clears it.
+    if any(k in post for k in ("active_days", "active_start_minute", "active_end_minute", "active_timezone")):
+        from apps.team import quiet_hours
+
+        s_raw = post.get("active_start_minute", "")
+        e_raw = post.get("active_end_minute", "")
+        tz_raw = post.get("active_timezone", "")
+        d_raw = post.get("active_days", "")
+        if str(s_raw or "").strip() == "" and str(e_raw or "").strip() == "":
+            sent["active_days"] = None
+            sent["active_start_minute"] = None
+            sent["active_end_minute"] = None
+            sent["active_timezone"] = None
+        else:
+            s_m, e_m, tz_name, err = quiet_hours.parse_quiet_hours_input(s_raw, e_raw, tz_raw)
+            if err:
+                return None, "invalid_rule"
+            try:
+                days_val = (
+                    quiet_hours.ALL_DAYS_MASK if str(d_raw or "").strip() == "" else int(str(d_raw).strip())
+                )
+            except ValueError:
+                return None, "invalid_rule"
+            if not (1 <= days_val <= 127):
+                return None, "invalid_rule"
+            sent["active_days"] = days_val
+            sent["active_start_minute"] = s_m
+            sent["active_end_minute"] = e_m
+            sent["active_timezone"] = tz_name
     return sent, None
 
 
@@ -192,6 +221,16 @@ def notifications_listing(team, seat):
                     "frequency": rule["frequency"],
                     "escalate_minutes": rule["escalate_minutes"],
                     "escalate_to": rule["escalate_to"],
+                    "active_schedule": (
+                        {
+                            "days": 127 if rule["active_days"] is None else int(rule["active_days"]),
+                            "start_minute": int(rule["active_start_minute"]),
+                            "end_minute": int(rule["active_end_minute"]),
+                            "timezone": rule["active_timezone"] or "UTC",
+                        }
+                        if rule["active_start_minute"] is not None and rule["active_end_minute"] is not None
+                        else None
+                    ),
                     "required": rule["required"],
                     "required_by": person(rule["required_by_id"], rule["required_by__username"]),
                     "required_date": _date(rule["required_date"]),
@@ -255,6 +294,10 @@ def team_rules(team):
             "frequency",
             "escalate_minutes",
             "escalate_to",
+            "active_days",
+            "active_start_minute",
+            "active_end_minute",
+            "active_timezone",
             "created_by_id",
             "created_by__username",
             "created_date",

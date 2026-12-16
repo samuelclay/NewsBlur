@@ -95,6 +95,7 @@ class ChannelRulesMixin(NotifySendMixin):
             "team:nmap:v*:958[0-9][0-9][0-9]:*",
             "team:nsync:958[0-9][0-9][0-9]",
             "notify_budget:team:958[0-9][0-9][0-9]:*",
+            "team:alert_dedup:958[0-9][0-9][0-9]:*",
         ):
             for key in self.r.scan_iter(match=pattern, count=1000):
                 self.r.delete(key)

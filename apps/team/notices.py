@@ -64,6 +64,9 @@ KIND_YOUR_TURN = "your_turn"
 KIND_HANDOFF = "handoff"
 KIND_ESCALATION = "escalation"
 KIND_UNREAD_FOLDER = "unread_folder"
+KIND_KEYWORD_ALERT = "keyword_alert"
+KIND_SPIKE_ALERT = "spike_alert"
+KIND_BROKEN_FEED = "broken_feed"
 SCHEDULE_NOTICE_KINDS = (
     KIND_COVER_STARTED,
     KIND_COVER_ENDED,
@@ -71,6 +74,9 @@ SCHEDULE_NOTICE_KINDS = (
     KIND_HANDOFF,
     KIND_ESCALATION,
     KIND_UNREAD_FOLDER,
+    KIND_KEYWORD_ALERT,
+    KIND_SPIKE_ALERT,
+    KIND_BROKEN_FEED,
 )
 ALL_NOTICE_KINDS = NOTICE_KINDS + SCHEDULE_NOTICE_KINDS
 
@@ -385,6 +391,14 @@ def send_team_notice(
     if last_seen and last_seen < datetime.datetime.utcnow() - SEEN_WITHIN:
         return result
 
+    # notices.py: Step 19 quiet hours - only unread-story escalations bypass quiet hours for push/email;
+    # open NewsBlur tabs still received the live toast/badge above.
+    if kind != KIND_ESCALATION:
+        from apps.team import quiet_hours
+
+        if quiet_hours.effective_quiet_until(team, seat):
+            return result
+
     choices = (
         schedule_choices_for(team_id, recipient_id) if is_schedule else choices_for(team_id, recipient_id)
     )
@@ -487,6 +501,27 @@ def _schedule_notice_copy(kind, actor_name, extra, story_title, preview):
                 "folder": folder_title or gettext("team folder"),
             }
             body = story_title or gettext("Open the folder to review unread stories.")
+    elif kind == KIND_KEYWORD_ALERT:
+        alert_name = extra.get("alert_name") or extra.get("query") or gettext("Keyword alert")
+        headline = gettext("Keyword alert: %(name)s") % {"name": alert_name}
+        body = story_title or preview or gettext("A story matched your team keyword alert.")
+    elif kind == KIND_SPIKE_ALERT:
+        alert_name = extra.get("alert_name") or extra.get("query") or gettext("Keyword spike")
+        count = int(extra.get("count") or 0)
+        window_min = int(extra.get("window_minutes") or 60)
+        headline = gettext("Spike on %(name)s (%(n)s stories in %(m)s min)") % {
+            "name": alert_name,
+            "n": count,
+            "m": window_min,
+        }
+        body = story_title or preview or gettext("Unusual burst of matching stories.")
+    elif kind == KIND_BROKEN_FEED:
+        feed_title = extra.get("feed_title") or gettext("A team feed")
+        if extra.get("reason") == "silent":
+            headline = gettext("%(feed)s has gone quiet") % {"feed": feed_title}
+        else:
+            headline = gettext("%(feed)s is failing to fetch") % {"feed": feed_title}
+        body = preview or gettext("Check this feed in your team folders.")
     else:
         days = int(extra.get("days") or 7)
         folders = extra.get("folders") or []

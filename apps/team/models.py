@@ -162,6 +162,15 @@ class Team(models.Model):
     # models.py: when the team first created a folder schedule, time off, or handoff note (apps/team/schedules.py).
     # Empty until then, so teams that never used schedules pay zero queries in the feed list, Coverage, and rule maps.
     schedules_since = models.DateTimeField(null=True, blank=True)
+    # models.py: Step 19 (Alerts and delivery): team-wide quiet hours, duplicate story dedup (None=True by default),
+    # broken feed alerts (None=True by default), optional channels for broken feed alerts, and lazy alerts_since marker.
+    quiet_hours_start = models.SmallIntegerField(null=True, blank=True)
+    quiet_hours_end = models.SmallIntegerField(null=True, blank=True)
+    quiet_hours_timezone = models.CharField(max_length=64, null=True, blank=True)
+    dedup_alerts = models.BooleanField(null=True, blank=True)
+    broken_feed_alerts = models.BooleanField(null=True, blank=True)
+    broken_feed_channel_ids = models.JSONField(null=True, blank=True)
+    alerts_since = models.DateTimeField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -233,6 +242,12 @@ class Team(models.Model):
         cls.objects.filter(pk=team_id, schedules_since__isnull=True).update(
             schedules_since=datetime.datetime.now()
         )
+
+    @classmethod
+    def start_alerts(cls, team_id):
+        """Stamp alerts_since the first time a team saves a keyword or spike alert, so the send path skips
+        TeamKeywordAlert queries for teams that have never configured one."""
+        cls.objects.filter(pk=team_id, alerts_since__isnull=True).update(alerts_since=datetime.datetime.now())
 
     @classmethod
     def lapsed(cls, now):
@@ -872,10 +887,7 @@ class Team(models.Model):
 
     def canonical(self, membership):
         # models.py: apps/team/sso_sessions.py and apps/team/sso_accounts.py import this module.
-        from apps.team.sso_accounts import (
-            leaving_closes_account,
-            removal_closes_account,
-        )
+        from apps.team.sso_accounts import leaving_closes_account, removal_closes_account
         from apps.team.sso_recovery import personal_email_payload
         from apps.team.sso_sessions import removal_sign_out_message
 
@@ -1044,6 +1056,10 @@ class TeamMember(models.Model):
     # models.py: whether this teammate receives the weekly coverage report email (apps/team/coverage_report.py).
     # None means the role default: on for owner and managers, off for members (Q11).
     coverage_report = models.BooleanField(null=True, blank=True)
+    # models.py: per-teammate quiet hours (Step 19, apps/team/quiet_hours.py). Minute of day 0..1439 in their chosen zone.
+    quiet_hours_start = models.SmallIntegerField(null=True, blank=True)
+    quiet_hours_end = models.SmallIntegerField(null=True, blank=True)
+    quiet_hours_timezone = models.CharField(max_length=64, null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")
@@ -1589,7 +1605,7 @@ class TeamFolderDay(models.Model):
 # models.py: the names of NotificationFrequency (apps/notifications/models.py), which this module can't import, as a
 # person's own setting gives them (MUserFeedNotification.settings_by_feed), immediately first. Past immediately, the
 # first story of a window is sent at once and the rest in one summary when it ends (apps/notifications/frequency.py).
-NOTIFICATION_FREQUENCIES = ("immediately", "hour_1", "hour_6", "hour_12", "hour_24")
+NOTIFICATION_FREQUENCIES = ("immediately", "min_15", "hour_1", "hour_6", "hour_12", "hour_24")
 
 
 class TeamNotificationRule(models.Model):
@@ -1657,6 +1673,12 @@ class TeamNotificationRule(models.Model):
     # the folder (apps/team/escalation.py; rests on personal folders per Q4).
     escalate_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
     escalate_to = models.CharField(max_length=16, null=True, blank=True)
+    # models.py: Step 19 active-hours schedule for a rule (e.g. Mon-Fri 09:00-17:00). Stories outside active hours are
+    # held via frequency.py until the window next opens. All None means always active.
+    active_days = models.SmallIntegerField(null=True, blank=True)
+    active_start_minute = models.SmallIntegerField(null=True, blank=True)
+    active_end_minute = models.SmallIntegerField(null=True, blank=True)
+    active_timezone = models.CharField(max_length=64, null=True, blank=True)
     created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
     updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
     created_date = models.DateTimeField(default=datetime.datetime.now)
@@ -1680,7 +1702,8 @@ class TeamNotificationRule(models.Model):
                 name="team_notification_rule_one_place",
             ),
             models.CheckConstraint(
-                check=Q(frequency__in=NOTIFICATION_FREQUENCIES), name="team_notification_rule_frequency"
+                check=Q(frequency__in=NOTIFICATION_FREQUENCIES),
+                name="team_notification_rule_frequency",
             ),
         ]
 
@@ -1965,7 +1988,23 @@ class TeamChannel(models.Model):
 
     KIND_SLACK = "slack"
     KIND_WEBHOOK = "webhook"
-    KIND_CHOICES = ((KIND_SLACK, "Slack"), (KIND_WEBHOOK, "Webhook"))
+    KIND_DISCORD = "discord"
+    KIND_TELEGRAM = "telegram"
+    KIND_GOOGLE_CHAT = "google_chat"
+    KIND_PAGERDUTY = "pagerduty"
+    KIND_OPSGENIE = "opsgenie"
+    KIND_EMAIL_LIST = "email_list"
+    KIND_CHOICES = (
+        (KIND_SLACK, "Slack"),
+        (KIND_WEBHOOK, "Webhook"),
+        (KIND_DISCORD, "Discord"),
+        (KIND_TELEGRAM, "Telegram"),
+        (KIND_GOOGLE_CHAT, "Google Chat"),
+        (KIND_PAGERDUTY, "PagerDuty"),
+        (KIND_OPSGENIE, "Opsgenie"),
+        (KIND_EMAIL_LIST, "Email list"),
+    )
+    CRITICAL_KINDS = (KIND_PAGERDUTY, KIND_OPSGENIE)
 
     STATUS_ACTIVE = "active"
     STATUS_PAUSED = "paused"
@@ -2001,9 +2040,110 @@ class TeamChannel(models.Model):
     )
     slack_channel_id = models.CharField(max_length=32, null=True, blank=True)
     is_private = models.BooleanField(null=True, blank=True)
+    # models.py: Step 19 provider-specific non-secret metadata (e.g. Telegram chat_id, Opsgenie region,
+    # PagerDuty severity, email_list unsubscribe state) and verified_date for email_list confirmation.
+    extra_config = models.JSONField(null=True, blank=True)
+    verified_date = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def is_critical(self):
+        return self.kind in self.CRITICAL_KINDS
 
     def __str__(self):
         return "%s channel %s of team %s" % (self.kind, self.pk, self.team_id)
+
+
+class TeamKeywordAlert(models.Model):
+    """Step 19: Team-wide (or folder-scoped) keyword and spike alert rule (apps/team/keyword_alerts.py)."""
+
+    MATCH_FIELDS = ("title", "text", "tags", "author")
+    AUDIENCE_NONE = "none"
+    AUDIENCE_CHOICES = TeamNotificationRule.AUDIENCE_CHOICES + ((AUDIENCE_NONE, "Channels only"),)
+
+    team = models.ForeignKey(Team, related_name="keyword_alerts", on_delete=models.CASCADE)
+    name = models.CharField(max_length=120)
+    query = models.CharField(max_length=300)
+    is_regex = models.BooleanField(default=False)
+    match_fields = models.JSONField(default=list)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="keyword_alerts", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    enabled = models.BooleanField(default=True)
+    # models.py: when spike_count >= 2, alerts only once spike_count matching stories arrive within
+    # spike_window_minutes (with spike_cooldown_minutes between spike alerts). None = alert on every match.
+    spike_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    spike_window_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    spike_cooldown_minutes = models.PositiveSmallIntegerField(default=60)
+    audience = models.CharField(
+        max_length=16, choices=AUDIENCE_CHOICES, default=TeamNotificationRule.AUDIENCE_EVERYONE
+    )
+    user_ids = models.JSONField(default=list)
+    phone = models.BooleanField(default=True)
+    browser = models.BooleanField(default=True)
+    email = models.BooleanField(default=False)
+    channel_ids = models.JSONField(default=list)
+    active_days = models.SmallIntegerField(null=True, blank=True)
+    active_start_minute = models.SmallIntegerField(null=True, blank=True)
+    active_end_minute = models.SmallIntegerField(null=True, blank=True)
+    active_timezone = models.CharField(max_length=64, null=True, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+    last_triggered_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "enabled"])]
+
+    def __str__(self):
+        return "Keyword alert %s (%s) of team %s" % (self.pk, self.name, self.team_id)
+
+
+class TeamChannelDelivery(models.Model):
+    """Step 19: Persisted delivery log per channel (last 50 kept, 14 day retention) with replay payload
+    (apps/team/channel_providers.py). Never stores webhook URLs, tokens, or signing secrets."""
+
+    channel = models.ForeignKey(TeamChannel, related_name="deliveries", on_delete=models.CASCADE)
+    team = models.ForeignKey(Team, related_name="channel_deliveries", on_delete=models.CASCADE)
+    delivery_id = models.CharField(max_length=64, db_index=True)
+    event = models.CharField(max_length=24, default="story")
+    outcome = models.CharField(max_length=32)
+    http_status = models.SmallIntegerField(null=True, blank=True)
+    attempt = models.PositiveSmallIntegerField(default=1)
+    duration_ms = models.PositiveIntegerField(null=True, blank=True)
+    story_hash = models.CharField(max_length=64, blank=True, default="")
+    rule_id = models.IntegerField(null=True, blank=True)
+    summary = models.CharField(max_length=240, blank=True, default="")
+    payload_json = models.TextField(blank=True, default="")
+    created_date = models.DateTimeField(default=datetime.datetime.now, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["channel", "-created_date"])]
+
+    def __str__(self):
+        return "Delivery %s on channel %s (%s)" % (self.delivery_id, self.channel_id, self.outcome)
+
+
+class TeamBrokenFeedAlert(models.Model):
+    """Step 19: Tracks active broken/silent feed outages per team so each outage alerts once until recovery
+    (apps/team/broken_feeds.py)."""
+
+    REASON_EXCEPTION = "exception"
+    REASON_SILENT = "silent"
+    REASON_CHOICES = ((REASON_EXCEPTION, "Exception"), (REASON_SILENT, "Silent"))
+
+    team = models.ForeignKey(Team, related_name="broken_feed_alerts_log", on_delete=models.CASCADE)
+    feed_id = models.IntegerField(db_index=True)
+    reason = models.CharField(max_length=24, choices=REASON_CHOICES)
+    alerted_date = models.DateTimeField(default=datetime.datetime.now)
+    resolved_date = models.DateTimeField(null=True, blank=True)
+    details = models.JSONField(default=dict)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "feed_id", "resolved_date"])]
+
+    def __str__(self):
+        return "Broken feed %s (%s) of team %s" % (self.feed_id, self.reason, self.team_id)
 
 
 class TeamSlackWorkspace(models.Model):
@@ -3388,11 +3528,7 @@ def team_plan_fields(profile):
     on an active team carries the Pro flags, so other accounts skip the lookup, and the rest take one query.
     """
     # models.py: apps/team/client_billing.py imports this module.
-    from apps.team.client_billing import (
-        offered_rates_canonical,
-        team_plans_url,
-        transfer_terms,
-    )
+    from apps.team.client_billing import offered_rates_canonical, team_plans_url, transfer_terms
 
     fields = dict(
         team_plan=None,

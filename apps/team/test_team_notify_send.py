@@ -49,13 +49,7 @@ from apps.notifications.models import (
 )
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
-from apps.team.models import (
-    Team,
-    TeamFolder,
-    TeamFolderMember,
-    TeamMember,
-    TeamNotificationRule,
-)
+from apps.team.models import Team, TeamFolder, TeamFolderMember, TeamMember, TeamNotificationRule
 from apps.team.notify_rules import rules_changed
 from apps.team.sites import add_team_site
 from apps.team.test_folder_callers import CITY_HALL
@@ -95,6 +89,7 @@ class NotifySendMixin(NotifyRulesMixin, FrequencyMixin):
             "team:nmap:v*:949[0-9][0-9][0-9]:*",
             "team:nsync:949[0-9][0-9][0-9]",
             "notify_budget:team:949[0-9][0-9][0-9]:*",
+            "team:alert_dedup:949[0-9][0-9][0-9]:*",
         ):
             for key in self.r.scan_iter(match=pattern, count=1000):
                 self.r.delete(key)

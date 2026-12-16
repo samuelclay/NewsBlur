@@ -81,6 +81,10 @@ EVENT_TEST = "test"
 # channel_posts.py: the stories a rule's window held for the channel, posted as one (queue_summary_post). Like a story,
 # it is claimed, counts a failure, may pause the channel and is tried again.
 EVENT_SUMMARY = "summary"
+EVENT_KEYWORD = "keyword"
+EVENT_SPIKE = "spike"
+EVENT_BROKEN_FEED = "broken_feed"
+EVENT_ALERT_TYPES = (EVENT_KEYWORD, EVENT_SPIKE, EVENT_BROKEN_FEED)
 POSTED_STORIES = (EVENT_STORY, EVENT_SUMMARY)
 # channel_posts.py: the most stories a summary lists, newest first: a webhook's are its held ones
 # (apps/notifications/frequency.py HELD_KEPT), a Slack channel's fewer (apps/team/slack_posts.py).
@@ -185,6 +189,21 @@ def queue_summary_post(channel_id, rule_id, feed_id, story_hashes, count):
     )
 
 
+def queue_alert_post(channel_id, event, title, body, url="", story_hash="", extra=None):
+    """Queue a keyword alert, spike alert, or broken feed alert post to any TeamChannel (Step 19)."""
+    from apps.notifications.tasks import PostToTeamChannel
+
+    PostToTeamChannel.delay(
+        channel_id=channel_id,
+        event=event,
+        story_hash=story_hash or None,
+        alert_title=(title or "")[:500],
+        alert_body=(body or "")[:2000],
+        alert_url=(url or "")[:2000],
+        alert_extra=extra or {},
+    )
+
+
 def send_channel_test(member, channel_id):
     """A test post to one of the team's channels, a paused one too, for anyone holding a seat on an active team: at
     most one a minute for each channel, taken last so a refused test uses up nothing. It is logged in Activity and
@@ -222,6 +241,10 @@ def deliver(
     story_hashes=None,
     count=None,
     summary_id=None,
+    alert_title=None,
+    alert_body=None,
+    alert_url=None,
+    alert_extra=None,
 ):
     """One try of one post to a channel, as the module says. Returns its outcome, or NOT_POSTED with why when nothing
     was posted: channels_unavailable, no_channel, team_inactive, paused, unlinked, claimed, no_story, or for a summary
@@ -277,16 +300,33 @@ def deliver(
         # channel_posts.py: the window's stories in all, those already posted to the channel left out.
         total = len(stories) + max(0, (count or 0) - len(story_hashes))
     ts, wait = None, None
+    started_ts = time.time()
+    http_status = None
+    log_summary = ""
+    log_payload = None
+    from apps.team import channel_providers
+
     if channel.kind == TeamChannel.KIND_SLACK:
         # channel_posts.py: slack_posts.py imports this module for its outcomes, so it loads when a post needs it.
         from apps.team import slack_posts
 
-        if event == EVENT_SUMMARY:
+        if event in EVENT_ALERT_TYPES:
+            text_line = "*%s*\n%s%s" % (
+                slack_posts.mrkdwn(alert_title or ""),
+                slack_posts.mrkdwn(alert_body or ""),
+                ("\n<%s|Open>" % alert_url) if alert_url else "",
+            )
+            message = {"text": text_line}
+            log_summary = (alert_title or event)[:240]
+        elif event == EVENT_SUMMARY:
             message = slack_posts.summary_message(channel.team, rule_id, feed_id, stories, total)
+            log_summary = "%s stories summary" % total
         else:
             message = slack_posts.message(
                 channel, event, rule_id, story, sender_id, delivery_id, sent_at, focus_reason=focus_reason
             )
+            log_summary = (getattr(story, "story_title", "") if story else event)[:240]
+        log_payload = message
         outcome, ts, wait = slack_posts.post(channel, message)
         if outcome == slack_posts.BUSY:
             # channel_posts.py: another post to the channel is going out, or Slack asked it to wait: this try waits
@@ -295,15 +335,103 @@ def deliver(
                 _redis().expire(_claim_key(channel_id, claim), CLAIM_SECONDS)
             _queue_retry(retry, wait)
             return NOT_POSTED % "waiting"
+        http_status = 200 if outcome == ACCEPTED else None
+    elif channel.kind in channel_providers.PROVIDER_KINDS:
+        if event in EVENT_ALERT_TYPES:
+            p_title = alert_title or event
+            p_body = alert_body or ""
+            p_url = alert_url or ""
+            p_extra = alert_extra or {}
+        elif event == EVENT_STORY and story is not None:
+            feed = Feed.objects.filter(pk=story.story_feed_id).first()
+            sf = _story_fields(story, feed, score, focus_reason)
+            p_title = sf["title"] or "Untitled story"
+            p_body = ("%s — %s" % (sf["site"]["title"], sf["excerpt"])).strip(" —")
+            p_url = sf["newsblur_url"]
+            p_extra = {"site": sf["site"]["title"], "score": score}
+        elif event == EVENT_SUMMARY:
+            feed = Feed.objects.filter(pk=feed_id).first()
+            p_title = "%s: %s new stories" % ((feed.feed_title if feed else "Team folder"), total)
+            p_body = "\n".join(html.unescape(s.story_title or "").strip() for s in (stories or [])[:5])
+            p_url = "https://%s/site/%s/%s" % (
+                _domain(),
+                feed_id,
+                slugify(feed.feed_title if feed else "site") or "site",
+            )
+            p_extra = {"count": total}
+        else:
+            tp = test_payload(channel.team, sender_id, delivery_id, sent_at)
+            p_title = "NewsBlur test (%s)" % channel.team.name
+            p_body = tp["text"]
+            p_url = tp["newsblur_url"]
+            p_extra = {}
+        outcome, http_status, _, log_payload = channel_providers.post_provider_message(
+            channel=channel,
+            event=event,
+            delivery_id=delivery_id,
+            title=p_title,
+            body=p_body,
+            url=p_url,
+            story_hash=story_hash or "",
+            extra=p_extra,
+            adapter=_adapter(),
+        )
+        log_summary = p_title[:240]
     else:
-        if event == EVENT_STORY:
+        if event in EVENT_ALERT_TYPES:
+            payload = {
+                "type": event,
+                "delivery_id": delivery_id,
+                "sent_at": sent_at,
+                "team": {"id": channel.team.pk, "name": channel.team.name},
+                "title": alert_title or "",
+                "body": alert_body or "",
+                "url": alert_url or "",
+                "story_hash": story_hash,
+                "extra": alert_extra or {},
+            }
+            log_summary = (alert_title or event)[:240]
+        elif event == EVENT_STORY:
             payload = story_payload(channel.team, rule_id, story, delivery_id, sent_at, score, focus_reason)
+            log_summary = (payload.get("story", {}).get("title") or event)[:240]
         elif event == EVENT_SUMMARY:
             payload = summary_payload(channel.team, rule_id, feed_id, stories, total, delivery_id, sent_at)
+            log_summary = "%s: %s stories" % (payload.get("site", {}).get("title") or "", total)
         else:
             payload = test_payload(channel.team, sender_id, delivery_id, sent_at)
+            log_summary = (payload.get("text") or "Test")[:240]
         body = fit(payload)
+        log_payload = body.decode("utf-8", errors="ignore") if body else None
         outcome = TOO_LARGE if body is None else _post(channel, event, delivery_id, body)
+        http_status = (
+            200
+            if outcome == ACCEPTED
+            else (
+                410
+                if outcome == GONE
+                else (
+                    int(outcome.split("_")[1])
+                    if isinstance(outcome, str)
+                    and outcome.startswith("http_")
+                    and outcome.split("_")[1].isdigit()
+                    else None
+                )
+            )
+        )
+    duration_ms = max(1, int((time.time() - started_ts) * 1000))
+    channel_providers.record_delivery(
+        channel=channel,
+        delivery_id=delivery_id,
+        event=event,
+        outcome=outcome,
+        http_status=http_status,
+        attempt=attempt + 1,
+        duration_ms=duration_ms,
+        story_hash=story_hash or "",
+        rule_id=rule_id,
+        summary=log_summary,
+        payload=log_payload,
+    )
     logging.info(
         " ---> ~FBTeam channel ~SB%s~SN (%s, %s) %s, try %s: %s"
         % (channel.pk, channel.kind, _host(channel), event, attempt + 1, outcome)
@@ -507,6 +635,9 @@ def _skip_reason(channel, event, rule_id):
             return NOT_POSTED % "paused"
         if not TeamNotificationRuleChannel.objects.filter(rule_id=rule_id, channel_id=channel.pk).exists():
             return NOT_POSTED % "unlinked"
+    elif event in EVENT_ALERT_TYPES:
+        if channel.status != TeamChannel.STATUS_ACTIVE:
+            return NOT_POSTED % "paused"
     return None
 
 

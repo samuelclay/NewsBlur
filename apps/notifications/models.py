@@ -211,6 +211,7 @@ class NotificationFrequency(enum.Enum):
     hour_6 = 3
     hour_12 = 4
     hour_24 = 5
+    min_15 = 6
 
 
 class MUserNotificationTokens(mongo.Document):

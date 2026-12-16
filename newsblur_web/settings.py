@@ -835,6 +835,18 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Checks active teams' feeds for >=24h fetch/page exceptions or unusual silence (apps/team/broken_feeds.py).
+    "team-broken-feeds": {
+        "task": "team-broken-feeds",
+        "schedule": datetime.timedelta(hours=6),
+        "options": {"queue": "cron_queue"},
+    },
+    # Prunes channel delivery log entries older than 14 days (apps/team/channel_providers.py).
+    "team-prune-channel-deliveries": {
+        "task": "team-prune-channel-deliveries",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
     # Looks again for the DNS record of every verified single sign-on domain of a Premium Team Enterprise team, emails
     # the owner when one goes missing and unverifies a domain missing it for 7 days (apps/team/sso_domains.py).
     "team-recheck-domains": {

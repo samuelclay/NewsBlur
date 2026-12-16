@@ -12,7 +12,7 @@ An Off rule gives no entry, nor does a rule that reaches nobody and posts to no 
 posted whoever it reaches (apps/team/notify_send.py). Choices are given for optional rules alone.
 
 Redis (REDIS_STORY_HASH_POOL), each with a time to live:
-- team:nmap:v2:<team>:<folders_version>:<notifications_version>, a hash of each covered site's entries as JSON and
+- team:nmap:v3:<team>:<folders_version>:<notifications_version>, a hash of each covered site's entries as JSON and
   _built, for MAP_CACHE_SECONDS. A change to the team's folders, to who is on it, to a rule or to a choice raises one
   of the versions in its transaction (apps/team/models.py Team.bump_folders_version, bump_notifications_version), so
   no request after its commit reads the old map;
@@ -87,6 +87,7 @@ RuleEntry = collections.namedtuple(
         "escalate_minutes",
         "escalate_to",
         "personal_only",
+        "active_schedule",
     ],
 )
 
@@ -114,7 +115,7 @@ def team_limits(team):
 
 
 def rule_map_key(team):
-    return "team:nmap:v2:%s:%s:%s" % (team.pk, team.folders_version or 0, team.notifications_version or 0)
+    return "team:nmap:v3:%s:%s:%s" % (team.pk, team.folders_version or 0, team.notifications_version or 0)
 
 
 def sync_pending_key(team_id):
@@ -166,6 +167,10 @@ def build_rule_map(team):
             "frequency",
             "escalate_minutes",
             "escalate_to",
+            "active_days",
+            "active_start_minute",
+            "active_end_minute",
+            "active_timezone",
         )
     )
     if not rules:
@@ -327,6 +332,14 @@ def build_rule_map(team):
                 else None
             )
             personal_only = all(tree.folders[fid]["read_mode"] == TeamFolder.MODE_PERSONAL for fid in through)
+            active_schedule = None
+            if rule["active_start_minute"] is not None and rule["active_end_minute"] is not None:
+                active_schedule = [
+                    127 if rule["active_days"] is None else int(rule["active_days"]),
+                    int(rule["active_start_minute"]),
+                    int(rule["active_end_minute"]),
+                    rule["active_timezone"] or "UTC",
+                ]
             entries.append(
                 RuleEntry(
                     rule_id,
@@ -350,6 +363,7 @@ def build_rule_map(team):
                     rule["escalate_minutes"],
                     rule["escalate_to"],
                     personal_only,
+                    active_schedule,
                 )
             )
         if entries:
@@ -394,6 +408,10 @@ def sync_notification_markers(team_id):
         bell_sites, has_bell_holders = set(), False
         if team and team.status == Team.STATUS_ACTIVE:
             wanted = set(team_rule_map(team))
+            if team.alerts_since is not None:
+                from apps.team.keyword_alerts import keyword_alert_feeds
+
+                wanted |= keyword_alert_feeds(team)
             bell_sites, has_bell_holders = bells.bell_sites(team)
         held = set(MUserFeedNotification.objects(user_id=-team_id).distinct("feed_id"))
         if held - wanted:
