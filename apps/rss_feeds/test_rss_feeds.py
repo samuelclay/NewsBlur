@@ -7555,6 +7555,20 @@ class Test_YouTubeFeedDetection(TestCase):
         genuine = Feed(feed_address="https://www.youtube.com/feeds/videos.xml?channel_id=UC123")
         self.assertTrue(genuine.is_youtube_feed)
 
+    @patch("apps.rss_feeds.models.feedfinder_pilgrim.feeds", return_value=[])
+    @patch("apps.rss_feeds.models.feedfinder_forman.find_feeds", return_value=[])
+    def test_channel_tabs_and_share_links_reuse_the_youtube_handle_feed(self, _forman, _pilgrim):
+        feed = Feed.objects.create(
+            feed_address="http://gdata.youtube.com/feeds/base/users/Example.TV/uploads"
+        )
+        for url in (
+            "https://www.youtube.com/@Example.TV/videos",
+            "https://m.youtube.com/@Example.TV?si=share-code",
+            "youtube.com/@Example.TV/#featured",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(Feed.get_feed_from_url(url, create=False, fetch=False), feed)
+
     def test_get_feed_from_url_does_not_rewrite_proxied_youtube_url(self):
         """A proxied openrss URL must resolve to the proxy feed, never a rewritten gdata feed."""
         from utils import urlnorm

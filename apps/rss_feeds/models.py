@@ -832,9 +832,11 @@ class Feed(models.Model):
                 username = re.search("youtube.com/user/(\w+)", url).group(1)
                 url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
                 without_rss = True
-            if "youtube.com/@" in url:
-                username = url.split("youtube.com/@")[1]
-                url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
+            # A channel tab or share parameter must resolve to the same feed as /@handle.
+            path = urllib.parse.urlsplit(url if "://" in url else "//" + url).path
+            handle = re.match(r"/@([^/]+)", path)
+            if handle:
+                url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % handle.group(1)
                 without_rss = True
             if "youtube.com/channel/" in url:
                 channel_id = re.search("youtube.com/channel/([-_\w]+)", url).group(1)
