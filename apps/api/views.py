@@ -497,6 +497,9 @@ def share_story(request, token=None):
             profile.user, "~BM~FY~SBUpdating~SN shared story from site: ~SB%s: %s" % (story_url, comments)
         )
         message = "Updating shared story from site: %s: %s" % (story_url, comments)
+    from apps.team.story_state import record_team_share
+
+    record_team_share(profile.user, shared_story)
     try:
         socialsub = MSocialSubscription.objects.get(
             user_id=profile.user.pk, subscription_user_id=profile.user.pk

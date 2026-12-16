@@ -576,3 +576,27 @@ def board_move(request):
     if reason:
         return _failure(reason)
     return answer
+
+
+@ajax_login_required
+@json.json_view
+def shares(request):
+    """story_views.py: list stories on visible team sites that teammates shared to their blurblogs ("Shared by the
+    team", Q11 A). Private to teammates; a private blurblog's comment is withheld."""
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        page = 1
+    stories, former_names, total_count, has_more = story_state.team_shared_stories(accounts, page=page)
+    response = {
+        "code": 1,
+        "stories": stories,
+        "total_count": total_count,
+        "has_more": has_more,
+    }
+    if former_names:
+        response["team_former_readers"] = former_names
+    return response

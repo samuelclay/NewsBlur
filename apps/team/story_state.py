@@ -219,6 +219,7 @@ PAYLOAD_FIELDS = (
     "acks",
     "reactions",
     "comment_count",
+    "shares",
     "private_story",
 )
 # story_state.py: what a write reads back of an MTeamStory (site_team_story needs story_feed_id for audience).
@@ -346,6 +347,11 @@ def team_story_payload(document, audience=None):
     }
     if document.get("comment_count"):
         payload["comments"] = document["comment_count"]
+    if document.get("shares"):
+        payload["shares"] = sorted(
+            ([int(user_id), at] for user_id, at in document["shares"].items()),
+            key=lambda share: (-share[1], share[0]),
+        )
     if document.get("private_story"):
         payload["private_story"] = True
     return _with_values(payload)
@@ -419,6 +425,7 @@ def _people(team_story):
     people.update(user_id for user_id, _ in must_read.get("acks", ()))
     for user_ids in team_story.get("reactions", {}).values():
         people.update(user_ids)
+    people.update(user_id for user_id, _ in team_story.get("shares", ()))
     people.discard(None)
     return people
 
@@ -1131,3 +1138,137 @@ def assigned_stories(accounts, page=1, include_done=False, limit=LIST_PAGE_SIZE)
             for feed in Feed.objects.filter(pk__in=sorted(extra_feed_ids))
         }
     return stories, former_names, feeds, len(visible_docs), has_more
+
+
+def record_team_share(user, story):
+    """Record that a teammate shared a story of a team site they see to their blurblog (apps/social/views.py
+    mark_story_as_shared, apps/api/views.py share_story). Zero cost for accounts on no team or private sites.
+    """
+    from apps.team.accounts import site_accounts
+
+    accounts = site_accounts(user)
+    if accounts.team_id is None or not accounts.is_team_site(story.story_feed_id):
+        return
+    if not accounts.is_team_site(story.story_hash):
+        return
+    now = datetime.datetime.now()
+    document = _upsert_story(
+        accounts.team_id,
+        story,
+        {
+            "$set": {
+                "shares.%s" % accounts.user_id: _unix(now),
+                "last_shared_date": now,
+                "updated_date": now,
+            }
+        },
+    )
+    start_story_state(accounts.team)
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story.story_hash, team_story)
+
+
+def remove_team_share(user, story_hash, feed_id=None):
+    """Remove a teammate's share record when they unshare a story (apps/social/views.py mark_story_as_unshared).
+    Unsets last_shared_date when no sharers remain so the story leaves the team_shared list and index."""
+    from apps.team.accounts import site_accounts
+
+    accounts = site_accounts(user)
+    if accounts.team_id is None:
+        return
+    target_feed = feed_id if feed_id is not None else story_hash
+    if not accounts.is_team_site(target_feed) or not accounts.is_team_site(story_hash):
+        return
+    collection = MTeamStory._get_collection()
+    now = datetime.datetime.now()
+    document = collection.find_one_and_update(
+        {"team_id": accounts.team_id, "story_hash": story_hash},
+        {
+            "$unset": {"shares.%s" % accounts.user_id: True},
+            "$set": {"updated_date": now},
+        },
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is None:
+        return
+    remaining = document.get("shares") or {}
+    if remaining:
+        latest_ts = max(remaining.values())
+        collection.update_one(
+            {"team_id": accounts.team_id, "story_hash": story_hash},
+            {"$set": {"last_shared_date": datetime.datetime.fromtimestamp(latest_ts)}},
+        )
+    else:
+        collection.update_one(
+            {"team_id": accounts.team_id, "story_hash": story_hash},
+            {"$unset": {"shares": True, "last_shared_date": True}},
+        )
+        document.pop("shares", None)
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story_hash, team_story)
+
+
+def team_shared_stories(accounts, page=1, limit=LIST_PAGE_SIZE):
+    """The team blurblog ("Shared by the team", Q11 A): private in-app list for teammates only of stories on visible
+    team sites that teammates shared, newest shared first. Includes each sharer's blurblog comment and blurblog link
+    ONLY when their MSocialProfile is public (not private). Returns (stories, former_names, total_count, has_more).
+    """
+    from apps.social.models import MSharedStory, MSocialProfile
+
+    if accounts.team.story_state_since is None or not accounts.team_feed_ids:
+        return [], {}, 0, False
+
+    docs = list(
+        MTeamStory._get_collection()
+        .find(
+            {
+                "team_id": accounts.team_id,
+                "last_shared_date": {"$exists": True},
+                "story_feed_id": {"$in": sorted(accounts.team_feed_ids)},
+            },
+            {"story_hash": 1, "shares": 1, "last_shared_date": 1},
+        )
+        .sort([("last_shared_date", -1)])
+    )
+    docs = [doc for doc in docs if doc.get("shares")]
+
+    page = max(int(page or 1), 1)
+    offset = (page - 1) * limit
+    page_docs = docs[offset : offset + limit]
+    has_more = len(docs) > offset + limit
+    if not page_docs:
+        return [], {}, len(docs), has_more
+
+    page_hashes = [doc["story_hash"] for doc in page_docs]
+    stories, former_names = format_team_stories(accounts, page_hashes)
+
+    # story_state.py: fetch sharers' MSocialProfile and MSharedStory comments in two bulk queries for the page.
+    sharer_ids = sorted({int(uid) for doc in page_docs for uid in (doc.get("shares") or {}).keys()})
+    profiles = {profile.user_id: profile for profile in MSocialProfile.objects(user_id__in=sharer_ids)}
+    shared_by_key = {
+        (shared.story_hash, shared.user_id): shared
+        for shared in MSharedStory.objects(user_id__in=sharer_ids, story_hash__in=page_hashes).only(
+            "story_hash", "user_id", "comments", "shared_date"
+        )
+    }
+    shares_by_hash = {doc["story_hash"]: doc.get("shares") or {} for doc in page_docs}
+
+    for story in stories:
+        raw_shares = shares_by_hash.get(story["story_hash"], {})
+        entries = []
+        for uid_str, at in sorted(raw_shares.items(), key=lambda item: (-item[1], int(item[0]))):
+            uid = int(uid_str)
+            profile = profiles.get(uid)
+            is_private_blurblog = bool(profile and profile.private)
+            entry = {"user_id": uid, "at": at}
+            if not is_private_blurblog:
+                shared = shared_by_key.get((story["story_hash"], uid))
+                if shared and (shared.comments or "").strip():
+                    entry["comments"] = shared.comments
+                if profile and profile.blurblog_url:
+                    entry["blurblog_url"] = profile.blurblog_url
+            entries.append(entry)
+        story["team_shares"] = entries
+
+    return stories, former_names, len(docs), has_more

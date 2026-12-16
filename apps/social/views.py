@@ -1079,6 +1079,11 @@ def mark_story_as_shared(request):
         # note_saves_and_shares). An account without relevance is asked nothing.
         note_saves_and_shares(request.user, [shared_story.story_hash])
 
+    # views.py: record a teammate's share of a visible team site for "Shared by the team" (apps/team/story_state.py).
+    from apps.team.story_state import record_team_share
+
+    record_team_share(request.user, story)
+
     if original_story_found:
         story.count_comments()
 
@@ -1174,6 +1179,9 @@ def mark_story_as_unshared(request):
     # views.py: an unshare stops teaching relevance at the next hourly collection (apps/relevance/signals.py
     # note_saves_and_shares). An account without relevance is asked nothing.
     note_saves_and_shares(request.user, [shared_story.story_hash])
+    from apps.team.story_state import remove_team_share
+
+    remove_team_share(request.user, shared_story.story_hash, feed_id=feed_id)
 
     if original_story_found:
         story.count_comments()
