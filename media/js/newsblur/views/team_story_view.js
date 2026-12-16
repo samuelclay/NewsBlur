@@ -1510,7 +1510,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         if (!comment_id || !text || this.busy) return;
         var mentions = NEWSBLUR.team_story_state.extract_mention_ids(text, this.site_viewers(), NEWSBLUR.Globals.user_id);
         this.busy = true;
-        NEWSBLUR.assets.team_story_action('edit_comment', {
+        NEWSBLUR.assets.team_story_action('comment/edit', {
             comment_id: comment_id,
             text: text,
             mentions: mentions
@@ -1545,7 +1545,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         if (!comment_id || this.busy) return;
         this.busy = true;
         this.confirm = null;
-        NEWSBLUR.assets.team_story_action('delete_comment', {
+        NEWSBLUR.assets.team_story_action('comment/delete', {
             comment_id: comment_id
         }, _.bind(function (res) {
             this.busy = false;

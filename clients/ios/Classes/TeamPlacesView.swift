@@ -280,7 +280,7 @@ struct TeamForYouView: View {
         }
 
         group.enter()
-        TeamStoryActions.request(path: "/team/stories/for_you", post: false) { resp, err in
+        TeamStoryActions.request(path: "/team/stories/assigned", post: false) { resp, err in
             if let list = resp?["stories"] as? [[String: Any]] {
                 loadedStories = list.compactMap { TeamStoryBriefItem(dict: $0) }
             }
@@ -552,9 +552,9 @@ struct TeamBoardView: View {
 
     private func load() {
         loading = true
-        var params: [String: Any] = [:]
+        var params: [String: Any] = ["team": "1", "v": "2"]
         if let initialTag, !initialTag.isEmpty { params["tag"] = initialTag }
-        TeamStoryActions.request(path: "/team/board", parameters: params.isEmpty ? nil : params, post: false) { resp, err in
+        TeamStoryActions.request(path: "/reader/starred_stories", parameters: params, post: false) { resp, err in
             var parsed: [TeamBoardColumn] = []
             if let rawCols = resp?["columns"] as? [[String: Any]] {
                 for raw in rawCols {
@@ -743,16 +743,33 @@ struct TeamWhileAwayView: View {
                 let now = Int(Date().timeIntervalSince1970)
                 sinceLabel = TeamReadStatus.relativeTime(now - ts)
             }
-            totalReads = TeamReadStatus.intValue(resp?["total_reads"]) ?? 0
-            mustReads = (resp?["must_reads"] as? [[String: Any]] ?? []).compactMap { TeamStoryBriefItem(dict: $0) }
+            mustReads = ((resp?["must_read"] as? [[String: Any]]) ?? (resp?["must_reads"] as? [[String: Any]]) ?? []).compactMap { TeamStoryBriefItem(dict: $0) }
             assigned = (resp?["assigned"] as? [[String: Any]] ?? []).compactMap { TeamStoryBriefItem(dict: $0) }
             mentions = (resp?["mentions"] as? [[String: Any]] ?? []).compactMap { TeamStoryBriefItem(dict: $0) }
-            reacted = (resp?["reacted"] as? [[String: Any]] ?? []).compactMap { TeamStoryBriefItem(dict: $0) }
-            mostRead = (resp?["most_read"] as? [[String: Any]] ?? []).compactMap { dict in
-                let readers = TeamReadStatus.intValue(dict["reader_count"]) ?? (dict["team_reads"] as? [Any])?.count ?? 1
-                let sub = String(format: NBLocalization.text("%d teammates read this"), readers)
-                guard let item = TeamStoryBriefItem(dict: dict, subtitle: sub) else { return nil }
-                return (item, readers)
+            let activityStories = ((resp?["activity"] as? [String: Any])?["stories"] as? [[String: Any]]) ?? (resp?["reacted"] as? [[String: Any]]) ?? []
+            reacted = activityStories.compactMap { TeamStoryBriefItem(dict: $0) }
+            let readEntries = resp?["reads"] as? [[String: Any]] ?? []
+            totalReads = TeamReadStatus.intValue(resp?["total_reads"]) ?? readEntries.reduce(0) { $0 + (TeamReadStatus.intValue($1["count"]) ?? 0) }
+            if let rawMost = resp?["most_read"] as? [[String: Any]] {
+                mostRead = rawMost.compactMap { dict in
+                    let readers = TeamReadStatus.intValue(dict["reader_count"]) ?? (dict["team_reads"] as? [Any])?.count ?? 1
+                    let sub = String(format: NBLocalization.text("%d teammates read this"), readers)
+                    guard let item = TeamStoryBriefItem(dict: dict, subtitle: sub) else { return nil }
+                    return (item, readers)
+                }
+            } else {
+                var byHash: [String: (dict: [String: Any], count: Int)] = [:]
+                for entry in readEntries {
+                    for st in entry["stories"] as? [[String: Any]] ?? [] {
+                        guard let hash = st["story_hash"] as? String else { continue }
+                        byHash[hash] = (st, (byHash[hash]?.count ?? 0) + 1)
+                    }
+                }
+                mostRead = byHash.values.sorted { $0.count > $1.count }.compactMap { pair in
+                    let sub = String(format: NBLocalization.text("%d teammates read this"), pair.count)
+                    guard let item = TeamStoryBriefItem(dict: pair.dict, subtitle: sub) else { return nil }
+                    return (item, pair.count)
+                }
             }
             errorText = err
             loading = false
@@ -1461,7 +1478,7 @@ struct TeamReadingSettingsGroup: View {
                             awayHours = hours
                             TeamFeedList.shared.setAwayHours(hours)
                             TeamStoryActions.request(path: "/team/while_away/settings",
-                                                     parameters: ["hours": hours],
+                                                     parameters: ["away_hours": hours],
                                                      post: true) { _, err in
                                 errorText = err
                             }

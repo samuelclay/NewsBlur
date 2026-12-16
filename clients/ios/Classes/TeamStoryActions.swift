@@ -547,7 +547,7 @@ import UIKit
 
     static func claim(storyHash: String, force: Bool) {
         var params: [String: Any] = ["story_hash": storyHash]
-        if force { params["force"] = "1" }
+        if force { params["take"] = "1" }
         request(path: "/team/stories/claim", parameters: params, post: true) { resp, _ in
             if let ts = resp?["team_story"] as? [String: Any] {
                 applyTeamStory(ts, toStoryHash: storyHash)
@@ -629,7 +629,13 @@ import UIKit
     }
 
     static func toggleReaction(storyHash: String, emoji: String, completion: ((String?) -> Void)? = nil) {
-        request(path: "/team/stories/react", parameters: ["story_hash": storyHash, "emoji": emoji], post: true) { resp, err in
+        let viewerId = TeamFeedList.shared.viewerId
+        let activeStory = appDelegate?.storiesCollection?.activeFeedStory(withHash: storyHash) ?? appDelegate?.activeStory
+        let existing = TeamStoryState(json: activeStory?["team_story"])?.reactions[emoji] ?? []
+        let currentlyMine = viewerId.map { existing.contains($0) } ?? false
+        request(path: "/team/stories/react",
+                parameters: ["story_hash": storyHash, "reaction": emoji, "on": currentlyMine ? "0" : "1"],
+                post: true) { resp, err in
             if let ts = resp?["team_story"] as? [String: Any] {
                 applyTeamStory(ts, toStoryHash: storyHash)
             }
@@ -641,9 +647,11 @@ import UIKit
                            completion: ((String?) -> Void)? = nil) {
         var params: [String: Any] = ["story_hash": storyHash, "text": text]
         if let highlight, !highlight.isEmpty { params["highlight"] = highlight }
-        if !mentions.isEmpty { params["mentions"] = mentions.map(String.init).joined(separator: ",") }
+        if !mentions.isEmpty { params["mentions[]"] = mentions.map(String.init) }
         request(path: "/team/stories/comment", parameters: params, post: true) { resp, err in
-            if let comment = TeamStoryComment(json: resp?["comment"]) {
+            if let ts = resp?["team_story"] as? [String: Any] {
+                applyTeamStory(ts, toStoryHash: storyHash)
+            } else if let comment = TeamStoryComment(json: resp?["comment"]) {
                 applyComment(comment, toStoryHash: storyHash, totalCount: TeamReadStatus.intValue(resp?["comments"]))
             }
             completion?(err)
@@ -653,9 +661,11 @@ import UIKit
     static func editComment(storyHash: String, commentId: String, text: String, mentions: [Int],
                             completion: ((String?) -> Void)? = nil) {
         var params: [String: Any] = ["story_hash": storyHash, "comment_id": commentId, "text": text]
-        if !mentions.isEmpty { params["mentions"] = mentions.map(String.init).joined(separator: ",") }
-        request(path: "/team/stories/edit_comment", parameters: params, post: true) { resp, err in
-            if let comment = TeamStoryComment(json: resp?["comment"]) {
+        if !mentions.isEmpty { params["mentions[]"] = mentions.map(String.init) }
+        request(path: "/team/stories/comment/edit", parameters: params, post: true) { resp, err in
+            if let ts = resp?["team_story"] as? [String: Any] {
+                applyTeamStory(ts, toStoryHash: storyHash)
+            } else if let comment = TeamStoryComment(json: resp?["comment"]) {
                 applyComment(comment, toStoryHash: storyHash)
             }
             completion?(err)
@@ -670,10 +680,12 @@ import UIKit
         )
         alert.addAction(UIAlertAction(title: NBLocalization.text("Cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: NBLocalization.text("Delete"), style: .destructive) { _ in
-            request(path: "/team/stories/delete_comment",
+            request(path: "/team/stories/comment/delete",
                     parameters: ["story_hash": storyHash, "comment_id": commentId],
                     post: true) { resp, _ in
-                if let comment = TeamStoryComment(json: resp?["comment"]) {
+                if let ts = resp?["team_story"] as? [String: Any] {
+                    applyTeamStory(ts, toStoryHash: storyHash)
+                } else if let comment = TeamStoryComment(json: resp?["comment"]) {
                     applyComment(comment, toStoryHash: storyHash, totalCount: TeamReadStatus.intValue(resp?["comments"]))
                 }
             }
@@ -683,8 +695,10 @@ import UIKit
 
     static func loadAllComments(storyHash: String) {
         request(path: "/team/stories/comments", parameters: ["story_hash": storyHash], post: false) { resp, _ in
-            let list = (resp?["comments"] as? [Any] ?? []).compactMap { TeamStoryComment(json: $0) }
-            replaceCommentThread(list, hasMore: false, total: list.filter { !$0.removed }.count, forStoryHash: storyHash)
+            let raw = (resp?["comment_thread"] as? [Any]) ?? (resp?["comments"] as? [Any]) ?? []
+            let list = raw.compactMap { TeamStoryComment(json: $0) }
+            let hasMore = (resp?["comment_thread_more"] as? NSNumber)?.boolValue == true
+            replaceCommentThread(list, hasMore: hasMore, total: list.filter { !$0.removed }.count, forStoryHash: storyHash)
         }
     }
 

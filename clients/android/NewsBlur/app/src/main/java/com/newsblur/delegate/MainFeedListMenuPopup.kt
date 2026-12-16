@@ -181,6 +181,39 @@ class MainFeedListMenuPopup(
                             TeamDialogActivity.open(activity)
                         },
                     )
+                    val unreadNotices = TeamStateStore.noticesUnread()
+                    val forYouTitle =
+                        if (unreadNotices > 0) {
+                            activity.getString(R.string.team_place_for_you_count, unreadNotices)
+                        } else {
+                            activity.getString(R.string.team_place_for_you)
+                        }
+                    add(
+                        MainMenuRow(title = forYouTitle, iconRes = R.drawable.ic_team_people) {
+                            popupWindow.dismiss()
+                            com.newsblur.team.TeamPlacesActivity.open(activity, com.newsblur.team.TeamPlacesActivity.Place.FOR_YOU)
+                        },
+                    )
+                    add(
+                        MainMenuRow(title = activity.getString(R.string.team_place_board), iconRes = R.drawable.ic_saved) {
+                            popupWindow.dismiss()
+                            com.newsblur.team.TeamPlacesActivity.open(activity, com.newsblur.team.TeamPlacesActivity.Place.BOARD)
+                        },
+                    )
+                    add(
+                        MainMenuRow(title = activity.getString(R.string.team_place_shares), iconRes = R.drawable.ic_team_people) {
+                            popupWindow.dismiss()
+                            com.newsblur.team.TeamPlacesActivity.open(activity, com.newsblur.team.TeamPlacesActivity.Place.SHARES)
+                        },
+                    )
+                    if (TeamStateStore.awaySince() != null) {
+                        add(
+                            MainMenuRow(title = activity.getString(R.string.team_place_while_away), iconRes = R.drawable.ic_history) {
+                                popupWindow.dismiss()
+                                com.newsblur.team.TeamPlacesActivity.open(activity, com.newsblur.team.TeamPlacesActivity.Place.WHILE_AWAY)
+                            },
+                        )
+                    }
                 } else {
                     add(
                         MainMenuRow(title = activity.getString(R.string.team_invite_link_entry), iconRes = R.drawable.ic_team_people) {

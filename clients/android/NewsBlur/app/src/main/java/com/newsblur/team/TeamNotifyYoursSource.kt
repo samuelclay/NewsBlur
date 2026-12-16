@@ -165,4 +165,75 @@ class TeamNotifyYoursSource(
                 host.changed()
             }
     }
+
+    // ===== Reading together notice choices (Step 17 Q7: Phone/Browser/Email all ON by default) =====
+
+    var noticeChoices: TeamNoticeChoices = TeamNoticeChoices.DEFAULTS
+        private set
+    var noticeChoicesSaving: Boolean = false
+        private set
+    var noticeChoicesSaved: Boolean = false
+        private set
+    var noticeChoicesError: String? = null
+        private set
+    private var noticeChoicesLoaded = false
+
+    fun loadNoticeChoicesIfNeeded() {
+        if (noticeChoicesLoaded || host.teamId() == null) return
+        noticeChoicesLoaded = true
+        scope.launch {
+            val answer = host.send(TeamRequests.Request("/team/notices/choices", emptyList(), post = false))
+            if (answer.ok) {
+                (answer.body?.get("choices") as? JsonObject)?.let {
+                    noticeChoices = TeamNoticeChoices.fromJson(it)
+                    host.changed()
+                }
+            }
+        }
+    }
+
+    fun toggleNoticeChoice(channel: String) {
+        if (noticeChoicesSaving || host.teamId() == null) return
+        val prev = noticeChoices
+        val next =
+            when (channel) {
+                "phone" -> prev.copy(phone = !prev.phone)
+                "browser" -> prev.copy(browser = !prev.browser)
+                "email" -> prev.copy(email = !prev.email)
+                else -> return
+            }
+        noticeChoices = next
+        noticeChoicesSaving = true
+        noticeChoicesSaved = false
+        noticeChoicesError = null
+        host.changed()
+        scope.launch {
+            val answer =
+                host.send(
+                    TeamRequests.Request(
+                        path = "/team/notices/choices",
+                        params =
+                            listOf(
+                                "phone" to if (next.phone) "1" else "0",
+                                "browser" to if (next.browser) "1" else "0",
+                                "email" to if (next.email) "1" else "0",
+                            ),
+                        post = true,
+                    ),
+                )
+            noticeChoicesSaving = false
+            if (answer.ok) {
+                (answer.body?.get("choices") as? JsonObject)?.let { noticeChoices = TeamNoticeChoices.fromJson(it) }
+                noticeChoicesSaved = true
+                host.changed()
+                delay(TeamNotifyYours.SAVED_MILLIS)
+                noticeChoicesSaved = false
+                host.changed()
+            } else {
+                noticeChoices = prev
+                noticeChoicesError = answer.message?.takeIf { it.isNotBlank() }
+                host.changed()
+            }
+        }
+    }
 }

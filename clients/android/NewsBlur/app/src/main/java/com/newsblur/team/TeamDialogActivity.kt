@@ -882,10 +882,58 @@ class TeamDialogActivity : NbActivity() {
         personalEmail.view(onTeam = true)?.let { TeamPersonalEmailViews(this, views, personalEmail).render(content, it) }
         if (sections.rename && team.nameNeedsConfirming) renderNamePrompt(content, team)
         renderTeamGroup(content, team, sections)
+        renderReadingTogether(content)
         renderTeammates(content, team)
         if (sections.invite) renderInvites(content, team, sections)
         if (sections.handOver) renderHandOver(content, team)
         if (sections.leave) renderLeave(content, team)
+    }
+
+    // TeamDialogActivity.kt: Reading together (Step 17) team places shortcuts, presence opt-out (Q12) and
+    // "While you were out" threshold chips (Q13) in the Members tab.
+    private fun renderReadingTogether(content: LinearLayout) {
+        val group = views.group(content, getString(R.string.team_reading_together))
+        val placesRow = views.row(group, getString(R.string.team_places))
+        val unread = TeamStateStore.noticesUnread()
+        val forYouLabel =
+            if (unread > 0) getString(R.string.team_place_for_you_count, unread) else getString(R.string.team_place_for_you)
+        placesRow.addView(views.link(forYouLabel) { TeamPlacesActivity.open(this, TeamPlacesActivity.Place.FOR_YOU) })
+        placesRow.addView(views.link(getString(R.string.team_place_board)) { TeamPlacesActivity.open(this, TeamPlacesActivity.Place.BOARD) })
+        placesRow.addView(views.link(getString(R.string.team_place_shares)) { TeamPlacesActivity.open(this, TeamPlacesActivity.Place.SHARES) })
+        placesRow.addView(views.link(getString(R.string.team_place_while_away)) { TeamPlacesActivity.open(this, TeamPlacesActivity.Place.WHILE_AWAY) })
+
+        val presenceRow = views.row(group, getString(R.string.team_presence_title), getString(R.string.team_presence_hint))
+        val showPresence = !TeamStateStore.isPresenceHidden()
+        val toggle =
+            androidx.appcompat.widget.SwitchCompat(this).apply {
+                text = getString(R.string.team_presence_switch)
+                setTextColor(views.colors.textPrimary)
+                isChecked = showPresence
+                setOnCheckedChangeListener { _, checked ->
+                    TeamStateStore.setPresenceHidden(!checked)
+                    lifecycleScope.launch {
+                        teamApi.send(TeamRequests.Request("/team/presence", listOf("hidden" to if (checked) "0" else "1"), post = true))
+                    }
+                }
+            }
+        presenceRow.addView(toggle)
+
+        val awayRow = views.row(group, getString(R.string.team_while_away_threshold_title), getString(R.string.team_while_away_threshold_hint))
+        val currentHours = TeamStateStore.awayHours()
+        val options = listOf(4, 8, 12, 24, 48)
+        views.chips(
+            awayRow,
+            options.map { hrs ->
+                TeamSheetViews.ChipItem("${hrs}h", currentHours == hrs, enabled = true) {
+                    TeamStateStore.setAwayHours(hrs)
+                    lifecycleScope.launch {
+                        teamApi.send(TeamRequests.Request("/team/while_away/settings", listOf("away_hours" to hrs.toString()), post = true))
+                    }
+                    render()
+                }
+            },
+            dark = dark,
+        )
     }
 
     private fun renderEnded(

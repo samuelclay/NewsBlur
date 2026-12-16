@@ -21,6 +21,7 @@ import com.newsblur.activity.NbActivity
 import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.databinding.ActivityTeamDialogBinding
 import com.newsblur.design.AiClassifierPalette
+import com.newsblur.util.EdgeToEdgeUtil.applyView
 import com.newsblur.util.FeedSet
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -60,7 +61,7 @@ class TeamPlacesActivity : NbActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityTeamDialogBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        applyView(binding)
         place = intent.getStringExtra(EXTRA_PLACE)?.let { name -> Place.entries.firstOrNull { it.name == name } } ?: Place.FOR_YOU
         UIUtils.setupToolbar(this, R.drawable.logo, getString(place.titleRes), true)
         views = TeamSheetViews(this, AiClassifierPalette.colors(prefsRepo.getResolvedTheme(this)))
@@ -110,7 +111,7 @@ class TeamPlacesActivity : NbActivity() {
                     val noticesAns = teamApi.send(TeamRequests.Request("/team/notices", listOf("mark_seen" to "1"), post = false))
                     if (noticesAns.ok) TeamStateStore.setNoticesUnread(0)
                     noticesPayload = noticesAns.body
-                    val storiesAns = teamApi.send(TeamRequests.Request("/team/stories/for_you", emptyList(), post = false))
+                    val storiesAns = teamApi.send(TeamRequests.Request("/team/stories/assigned", emptyList(), post = false))
                     payload = storiesAns.body
                     errorMessage = if (!storiesAns.ok && !noticesAns.ok) storiesAns.message ?: getString(R.string.team_undo_no_answer) else null
                 }
@@ -120,7 +121,7 @@ class TeamPlacesActivity : NbActivity() {
                     errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
                 }
                 Place.BOARD -> {
-                    val ans = teamApi.send(TeamRequests.Request("/team/board", emptyList(), post = false))
+                    val ans = teamApi.send(TeamRequests.Request("/reader/starred_stories", listOf("team" to "1", "v" to "2"), post = false))
                     payload = ans.body
                     errorMessage = if (!ans.ok) ans.message ?: getString(R.string.team_undo_no_answer) else null
                 }
@@ -355,11 +356,20 @@ class TeamPlacesActivity : NbActivity() {
             } else {
                 ""
             }
-        val totalReads = p.get("total_reads")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: 0
-        val mustReads = (p.get("must_reads") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val readEntries = (p.get("reads") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val totalReads =
+            p.get("total_reads")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+                ?: readEntries.sumOf { it.get("count")?.takeIf { c -> c.isJsonPrimitive && c.asJsonPrimitive.isNumber }?.asInt ?: 0 }
+        val mustReads =
+            ((p.get("must_read") as? JsonArray) ?: (p.get("must_reads") as? JsonArray))
+                ?.mapNotNull { it as? JsonObject }
+                .orEmpty()
         val assigned = (p.get("assigned") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
         val mentions = (p.get("mentions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-        val reacted = (p.get("reacted") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val reacted =
+            (((p.get("activity") as? JsonObject)?.get("stories") as? JsonArray) ?: (p.get("reacted") as? JsonArray))
+                ?.mapNotNull { it as? JsonObject }
+                .orEmpty()
         val mostRead = (p.get("most_read") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
 
         views.buttons(

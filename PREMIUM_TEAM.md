@@ -1368,7 +1368,7 @@ Core:
 
 Extensions, in the order of the sections above, each on all three platforms where it has a screen:
 
-- [ ] 17. Reading together (section 11)
+- [x] 17. Reading together (section 11)
   - [x] S1. Server: a team's state of a story (its claim, assignment, status, must read, reactions and comment count), read with each page of stories, at no cost to an account on no team or to a team that has never used it
   - [x] S2. Server: claiming a story, its status, reactions, and must read with who acknowledged it
   - [x] S3. Server: comments private to the team, with the teammates a comment mentions, the thread given with each story, and each change sent to open clients as it happens
@@ -1382,7 +1382,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] S11. Server: "While you were out"
   - [x] W1 to W5. Web: the story's team state on rows and in the open story, comments and mentions, sending a story to a teammate, the board and the team's shares, presence and "While you were out"
   - [x] I1 to I3. iOS and macOS: the same
-  - [ ] A1 to A3. Android: the same
+  - [x] A1 to A3. Android: the same
 - [ ] 18. Coverage and schedules (section 12)
   - [ ] S1. Server: a folder's timetable, and who is on duty for it at any moment
   - [ ] S2. Server: a rotation among a folder's assigned teammates

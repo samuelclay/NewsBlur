@@ -197,7 +197,7 @@ object TeamStoryViews {
                         .setMessage(context.getString(R.string.team_story_take_over_body, claimer))
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.team_story_take_over) { _, _ ->
-                            sendStoryAction(story, "/team/stories/claim", listOf("story_hash" to story.storyHash, "force" to "1"), host)
+                            sendStoryAction(story, "/team/stories/claim", listOf("story_hash" to story.storyHash, "take" to "1"), host)
                         }.show()
                 })
             }
@@ -234,7 +234,12 @@ object TeamStoryViews {
         TeamStoryRules.sortedReactions(state).forEach { entry ->
             val mine = viewerId != null && viewerId in entry.userIds
             bar.addView(pillChip(context, "${entry.emoji} ${entry.userIds.size}", mine, false, colors) {
-                sendStoryAction(story, "/team/stories/react", listOf("story_hash" to story.storyHash, "emoji" to entry.emoji), host)
+                sendStoryAction(
+                    story,
+                    "/team/stories/react",
+                    listOf("story_hash" to story.storyHash, "reaction" to entry.emoji, "on" to if (mine) "0" else "1"),
+                    host,
+                )
             })
         }
         bar.addView(pillChip(context, "+", false, false, colors) {
@@ -717,7 +722,14 @@ object TeamStoryViews {
 
         fun choose(emoji: String) {
             dialog?.dismiss()
-            sendStoryAction(story, "/team/stories/react", listOf("story_hash" to story.storyHash, "emoji" to emoji), host)
+            val existing = TeamStoryState.fromJsonString(story.teamStoryJson)?.reactions?.get(emoji).orEmpty()
+            val mine = host.viewerId != null && host.viewerId in existing
+            sendStoryAction(
+                story,
+                "/team/stories/react",
+                listOf("story_hash" to story.storyHash, "reaction" to emoji, "on" to if (mine) "0" else "1"),
+                host,
+            )
         }
 
         val customRow =
@@ -873,10 +885,10 @@ object TeamStoryViews {
                 if (text.isEmpty()) return@setPositiveButton
                 val mentions = TeamStoryRules.extractMentionIds(text, offered, host.viewerId)
                 val params = mutableListOf("story_hash" to story.storyHash, "text" to text)
-                if (mentions.isNotEmpty()) params += "mentions" to mentions.joinToString(",")
+                mentions.forEach { uid -> params += "mentions[]" to uid.toString() }
                 if (editing != null) {
                     params += "comment_id" to editing.id
-                    sendCommentAction(story, "/team/stories/edit_comment", params, host)
+                    sendCommentAction(story, "/team/stories/comment/edit", params, host)
                 } else {
                     sendCommentAction(story, "/team/stories/comment", params, host)
                 }
@@ -896,7 +908,7 @@ object TeamStoryViews {
             .setPositiveButton(R.string.team_story_delete) { _, _ ->
                 sendCommentAction(
                     story,
-                    "/team/stories/delete_comment",
+                    "/team/stories/comment/delete",
                     listOf("story_hash" to story.storyHash, "comment_id" to commentId),
                     host,
                 )
@@ -970,10 +982,13 @@ object TeamStoryViews {
     ) {
         host.scope.launch {
             val ans = host.teamApi.send(TeamRequests.Request(path, params, post = true))
-            val commentJson = ans.body?.get("comment")?.takeIf { it.isJsonObject }?.toString() ?: return@launch
-            val merged = TeamStoryRules.mergeCommentIntoJson(story.teamStoryJson, commentJson) ?: return@launch
-            host.dbHelper.updateStoryTeamStory(story.storyHash, merged)
-            host.onStoryStateUpdated(merged)
+            val ts = ans.body?.get("team_story")?.takeIf { it.isJsonObject }?.toString()
+            val updated =
+                ts ?: ans.body?.get("comment")?.takeIf { it.isJsonObject }?.toString()?.let {
+                    TeamStoryRules.mergeCommentIntoJson(story.teamStoryJson, it)
+                } ?: return@launch
+            host.dbHelper.updateStoryTeamStory(story.storyHash, updated)
+            host.onStoryStateUpdated(updated)
         }
     }
 
@@ -983,7 +998,8 @@ object TeamStoryViews {
     ) {
         host.scope.launch {
             val ans = host.teamApi.send(TeamRequests.Request("/team/stories/comments", listOf("story_hash" to story.storyHash), post = false))
-            val arr = ans.body?.get("comments") as? JsonArray ?: return@launch
+            val arr = (ans.body?.get("comment_thread") as? JsonArray) ?: (ans.body?.get("comments") as? JsonArray) ?: return@launch
+            val hasMore = ans.body?.get("comment_thread_more")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
             val root =
                 try {
                     story.teamStoryJson?.let { com.google.gson.JsonParser.parseString(it) as? JsonObject }
@@ -991,7 +1007,7 @@ object TeamStoryViews {
                     null
                 } ?: JsonObject()
             root.add("comment_thread", arr)
-            root.addProperty("comment_thread_more", false)
+            root.addProperty("comment_thread_more", hasMore)
             root.addProperty("comments", arr.count { el -> (el as? JsonObject)?.get("removed")?.asBoolean != true })
             val updated = root.toString()
             host.dbHelper.updateStoryTeamStory(story.storyHash, updated)

@@ -189,9 +189,39 @@ class TeamNotifyYoursViews(
         feeds: Collection<Feed>,
     ) {
         val reaching = TeamNotifyYours.reachingMe(feeds)
-        if (reaching.isEmpty()) return
+        source.loadNoticeChoicesIfNeeded()
         val group = views.group(content, string(R.string.team_yours_from_team))
+        // TeamNotifyYoursViews.kt: Mentions and stories sent to you choices (Step 17 Q7), always at the top of
+        // "From your team" so teammates can control Phone/Browser/Email delivery even before folder rules exist.
+        renderNoticeChoicesBlock(group)
         reaching.forEach { renderBlock(group, it.entry) }
+    }
+
+    private fun renderNoticeChoicesBlock(group: LinearLayout) {
+        val row = views.row(group, string(R.string.team_notices_choices_title), string(R.string.team_notices_choices_hint))
+        val choices = source.noticeChoices
+        views.chips(
+            row,
+            listOf(
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName("phone")), choices.phone, enabled = true) {
+                    source.toggleNoticeChoice("phone")
+                },
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName("browser")), choices.browser, enabled = true) {
+                    source.toggleNoticeChoice("browser")
+                },
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName("email")), choices.email, enabled = true) {
+                    source.toggleNoticeChoice("email")
+                },
+            ),
+            dark = false,
+        )
+        val status =
+            when {
+                source.noticeChoicesSaving -> views.secondary(string(R.string.team_saving))
+                source.noticeChoicesSaved -> views.text(string(R.string.team_saved), 13f, colors.matchText, bold = true)
+                else -> source.noticeChoicesError?.let { views.error(it) }
+            }
+        status?.let { row.addView(it) }
     }
 
     // ===== Your checkup =====
