@@ -81,14 +81,13 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_story_order).isVisible = false
         }
 
-        if (fs.isGlobalShared ||
-            fs.isFilterSaved ||
-            fs.isAllSaved ||
-            fs.isSingleSavedTag ||
-            fs.isInfrequent ||
-            fs.isAllRead
-        ) {
+        val hideReadFilter =
+            fs.isGlobalShared || fs.isFilterSaved || fs.isAllSaved || fs.isSingleSavedTag || fs.isAllRead
+        if (hideReadFilter) {
             menu.findItem(R.id.menu_read_filter).isVisible = false
+        }
+
+        if (hideReadFilter || fs.isInfrequent) {
             menu.findItem(R.id.menu_story_content_preview_style).isVisible = false
             menu.findItem(R.id.menu_story_thumbnail_style).isVisible = false
         }
