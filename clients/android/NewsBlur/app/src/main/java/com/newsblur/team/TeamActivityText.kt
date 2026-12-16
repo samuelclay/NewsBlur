@@ -563,6 +563,12 @@ object TeamActivityText {
             "scim_owner_kept",
             "story_must_read",
             "story_must_read_cleared",
+            "schedule_changed",
+            "schedule_removed",
+            "rotation_turned",
+            "time_off_started",
+            "time_off_ended",
+            "folder_unread_alerted",
         )
 
     /**
@@ -681,6 +687,33 @@ object TeamActivityText {
             "story_must_read_cleared" ->
                 details.string("story_title")?.let { text(R.string.team_activity_story_must_read_cleared, actor, Arg.Text(it)) }
                     ?: text(R.string.team_activity_story_must_read_cleared_generic, actor)
+            // TeamActivityText.kt: Step 18 Coverage and schedules activity entries.
+            "schedule_changed" ->
+                text(R.string.team_activity_schedule_changed, actor, folderArg(details.strings("folder_path")))
+            "schedule_removed" ->
+                text(R.string.team_activity_schedule_removed, actor, folderArg(details.strings("folder_path")))
+            "rotation_turned" -> {
+                val target = details.string("to_username") ?: named
+                if (target != null) {
+                    text(R.string.team_activity_rotation_turned, actor, folderArg(details.strings("folder_path")), Arg.Text(target))
+                } else {
+                    text(R.string.team_activity_rotation_turned_generic, actor, folderArg(details.strings("folder_path")))
+                }
+            }
+            "time_off_started" ->
+                if (named != null && named != entry.actor) {
+                    text(R.string.team_activity_time_off_started, actor, Arg.Text(named))
+                } else {
+                    text(R.string.team_activity_time_off_started_self, actor)
+                }
+            "time_off_ended" ->
+                if (named != null && named != entry.actor) {
+                    text(R.string.team_activity_time_off_ended, actor, Arg.Text(named))
+                } else {
+                    text(R.string.team_activity_time_off_ended_self, actor)
+                }
+            "folder_unread_alerted" ->
+                text(R.string.team_activity_folder_unread_alerted, folderArg(details.strings("folder_path")))
             else -> null
         }
     }

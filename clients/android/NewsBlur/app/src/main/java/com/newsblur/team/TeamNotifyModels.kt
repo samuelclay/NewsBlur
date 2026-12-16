@@ -58,6 +58,8 @@ data class NotifyRule(
     // /team/channels, and the same channels by name, kind and status; null from a server older than team channels.
     @SerializedName("channel_ids") val channelIds: List<Long>? = null,
     @SerializedName("channels") val channels: List<NotifyRuleChannel>? = null,
+    // Step 18: minutes to wait before escalating an unread immediate story (5/15/30/60, or null when off).
+    @SerializedName("escalate_minutes") val escalateMinutes: Int? = null,
 ) {
     /** Whether the asker turned the rule or one of its channels off for themselves. */
     val hasOwnChoice: Boolean get() = choice?.let { it.off || it.phoneOff || it.browserOff || it.emailOff } == true
@@ -123,6 +125,8 @@ data class NotifyEstimate(
     // there are (TeamTraining.likedSentences). null from an older server and for "Every new story", which then read as before.
     @SerializedName("liked") val liked: List<TeamTraining.LikedRule>? = null,
     @SerializedName("liked_rule_count") val likedRuleCount: Int = 0,
+    // Step 18: true when estimated for the "on_duty" audience.
+    @SerializedName("on_duty") val onDuty: Boolean = false,
 ) {
     companion object {
         fun from(body: JsonObject?): NotifyEstimate? =
@@ -166,6 +170,8 @@ data class NotifyCell(
     @SerializedName("state") val state: String? = null,
     @SerializedName("channels") val channels: Map<String, NotifyHealth>? = null,
     @SerializedName("dropped") val dropped: List<String>? = null,
+    // Step 18: ISO date when a teammate's Time off ends, if set.
+    @SerializedName("until") val until: String? = null,
 )
 
 /** A device the checkup shows the owner and managers, and each person for their own row. */

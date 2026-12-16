@@ -40,6 +40,12 @@ object TeamStateStore {
     @Volatile
     private var savedSummaryOverride: TeamSavedSummary? = null
 
+    @Volatile
+    private var liveHandoffs: Map<Long, TeamHandoffNote> = emptyMap()
+
+    @Volatile
+    private var liveHandoffsInitialized = false
+
     // TeamStateStore.kt: one more with every account reset (clear), so a feed list asked for before a sign out is never
     // kept after it, even when the same account signs in again before that answer arrives.
     @Volatile
@@ -110,6 +116,8 @@ object TeamStateStore {
                 awayHoursOverride = null
                 noticesUnreadOverride = null
                 savedSummaryOverride = null
+                liveHandoffs = team?.teamHandoffs.orEmpty()
+                liveHandoffsInitialized = team != null
             }
         }
     }
@@ -128,6 +136,8 @@ object TeamStateStore {
             awayHoursOverride = null
             noticesUnreadOverride = null
             savedSummaryOverride = null
+            liveHandoffs = emptyMap()
+            liveHandoffsInitialized = false
         }
     }
 
@@ -192,6 +202,29 @@ object TeamStateStore {
     fun updateSavedSummary(summary: TeamSavedSummary?) {
         if (summary != null) synchronized(this) { savedSummaryOverride = summary }
     }
+
+    @JvmStatic
+    fun handoffs(): Map<Long, TeamHandoffNote> =
+        if (liveHandoffsInitialized) liveHandoffs else state?.teamHandoffs.orEmpty()
+
+    @JvmStatic
+    fun handoffForFolder(folderId: Long?): TeamHandoffNote? = folderId?.let { handoffs()[it] }
+
+    @JvmStatic
+    fun updateHandoff(
+        folderId: Long,
+        note: TeamHandoffNote?,
+    ) {
+        synchronized(this) {
+            val base = handoffs().toMutableMap()
+            if (note == null) base.remove(folderId) else base[folderId] = note
+            liveHandoffs = base
+            liveHandoffsInitialized = true
+        }
+    }
+
+    @JvmStatic
+    fun timeOff(): List<TeamTimeOff> = state?.teamTimeOff.orEmpty()
 
     /** Returns the team_place query param value for page 1 of a team folder or site fetch, or null when suppressed. */
     @JvmStatic

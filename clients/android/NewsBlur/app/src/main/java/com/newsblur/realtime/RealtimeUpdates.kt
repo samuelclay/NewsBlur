@@ -421,6 +421,19 @@ class RealtimeUpdates internal constructor(
                 TeamStateStore.setAwaySince(message.sinceSeconds)
                 submitUpdate(UPDATE_METADATA)
             }
+            is RealtimeMessage.TeamHandoff -> {
+                val note =
+                    message.payloadJson?.let { raw ->
+                        try {
+                            (com.google.gson.JsonParser.parseString(raw) as? com.google.gson.JsonObject)
+                                ?.let { com.newsblur.team.TeamHandoffNote.fromJson(it) }
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                TeamStateStore.updateHandoff(message.folderId, note)
+                submitUpdate(UPDATE_STORY)
+            }
             // RealtimeUpdates.kt: a teammate's press shows on the story's row and menus; the list doesn't move, as on the
             // web. A press of this person's still waiting stays what every copy shows, and a failure goes back to theirs.
             is RealtimeMessage.RelevanceVote -> {

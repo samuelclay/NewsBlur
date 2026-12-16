@@ -32,6 +32,8 @@ data class NotifyEntry(
     @SerializedName("set_by") val setBy: NotifyPerson? = null,
     @SerializedName("changed_by") val changedBy: NotifyPerson? = null,
     @SerializedName("required_by") val requiredBy: NotifyPerson? = null,
+    @SerializedName("on_duty") val onDuty: Boolean = false,
+    @SerializedName("escalate_minutes") val escalateMinutes: Int? = null,
 )
 
 /**

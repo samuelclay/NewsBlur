@@ -181,19 +181,27 @@ object TeamNotifyRules {
 
     /**
      * What a cell of the checkup by folder shows: a reached cell its state's colour, and a person who turned the rule
-     * off, or dropped every channel it names, the grey "Turned off by them", never red. A rule that isn't for them is
-     * a quiet dash.
+     * off, dropped every channel it names, is on time off, or is not scheduled right now the calm grey Tone.OFF, never
+     * red. A rule that isn't for them is a quiet dash.
      */
     fun cellView(cell: NotifyCell?): CellView {
         val kind = cell?.cell
         val tone =
             when (kind) {
                 "reached" -> cell?.state?.let(::stateTone) ?: Tone.OFF
-                "turned_off" -> Tone.OFF
+                "turned_off", "time_off", "not_scheduled" -> Tone.OFF
                 else -> Tone.BLANK
             }
         return CellView(kind, tone)
     }
+
+    /** Short word shown beside a checkup cell mark; distinguishes calm Time off and Off duty from Turned off by them. */
+    fun cellWord(view: CellView): Int =
+        when (view.kind) {
+            "time_off" -> R.string.team_notify_cell_time_off_word
+            "not_scheduled" -> R.string.team_notify_cell_off_duty_word
+            else -> toneWord(view.tone)
+        }
 
     /** One sentence for a teammate's cell, naming them and the rule's place. */
     fun cellSentence(
@@ -202,12 +210,24 @@ object TeamNotifyRules {
         place: String,
     ): Sentence {
         val view = cellView(cell)
+        if (view.kind == "time_off") {
+            val until = cell?.until?.takeIf { it.isNotBlank() }
+            return if (until != null) {
+                Sentence(
+                    text = R.string.team_notify_cell_time_off_until,
+                    args = listOf(name(username), Arg.Text(place), Arg.Text(until, bold = false)),
+                )
+            } else {
+                Sentence(text = R.string.team_notify_cell_time_off, args = listOf(name(username), Arg.Text(place)))
+            }
+        }
         val text =
             when (view.kind) {
                 "not_seeing" -> R.string.team_notify_cell_not_seeing
                 "not_included" -> R.string.team_notify_cell_not_included
                 "not_covered" -> R.string.team_notify_cell_not_covered
                 "turned_off" -> R.string.team_notify_cell_turned_off
+                "not_scheduled" -> R.string.team_notify_cell_not_scheduled
                 "reached" ->
                     when (view.tone) {
                         Tone.GOOD -> R.string.team_notify_cell_good
@@ -231,11 +251,13 @@ object TeamNotifyRules {
     fun cellChannels(
         rule: NotifyRule,
         cell: NotifyCell?,
-    ): List<ChannelItem> =
-        CHANNELS.filter { rule.sends(it) }.map { channel ->
+    ): List<ChannelItem> {
+        if (cell?.cell == "time_off" || cell?.cell == "not_scheduled") return emptyList()
+        return CHANNELS.filter { rule.sends(it) }.map { channel ->
             val dropped = cell?.cell == "turned_off" || channel in cell?.dropped.orEmpty()
             ChannelItem(channel, dropped, if (dropped) null else cell?.channels?.get(channel))
         }
+    }
 
     /** A channel a teammate dropped from some rules, naming them and the places it is off for. It is their choice. */
     fun droppedSentence(
@@ -507,8 +529,12 @@ object TeamNotifyRules {
                     }
                 }
                 "assigned" -> Sentence(text = if (site) R.string.team_notify_rule_for_assigned_site else R.string.team_notify_rule_for_assigned_folder)
+                "on_duty" -> Sentence(text = if (site) R.string.team_notify_rule_for_on_duty_site else R.string.team_notify_rule_for_on_duty_folder)
                 else -> Sentence(text = if (site) R.string.team_notify_rule_for_everyone_site else R.string.team_notify_rule_for_everyone_folder)
             }
+        rule.escalateMinutes?.takeIf { it > 0 }?.let { mins ->
+            sentences += Sentence(text = R.string.team_notify_rule_escalate, args = listOf(Arg.Number(mins)))
+        }
         return sentences
     }
 

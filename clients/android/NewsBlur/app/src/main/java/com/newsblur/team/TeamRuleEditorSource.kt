@@ -245,6 +245,16 @@ class TeamRuleEditorSource(
         if ((rule.frequency ?: "immediately") != frequency) save(place, Fields(frequency = frequency), "frequency")
     }
 
+    fun pickEscalate(
+        place: Place,
+        minutes: Int?,
+    ) {
+        val rule = savedRule(place) ?: return
+        if (rule.escalateMinutes == minutes) return
+        val fields = if (minutes == null) Fields(clearEscalate = true) else Fields(escalateMinutes = minutes)
+        save(place, fields, "escalate")
+    }
+
     fun askRemove(place: Place) {
         if (savedRule(place) == null || place.key in busy) return
         refusals.remove(place.key)
@@ -390,7 +400,7 @@ class TeamRuleEditorSource(
         if (estimate.loading || estimate.asked == wanted) return
         estimates[key] = estimate.copy(loading = true, asked = wanted)
         scope.launch {
-            val answer = host.send(TeamRuleEditor.estimateRequest(teamId, place, shown.trigger, shown.frequency))
+            val answer = host.send(TeamRuleEditor.estimateRequest(teamId, place, shown.trigger, shown.frequency, shown.audience))
             val answered = estimates[key] ?: Estimate()
             estimates[key] =
                 answered.copy(

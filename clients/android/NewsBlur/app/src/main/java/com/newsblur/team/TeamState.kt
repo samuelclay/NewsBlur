@@ -24,6 +24,12 @@ data class TeamFolder(
     val audience: List<Long>?,
     val assignees: List<Long>,
     val root: Boolean,
+    val schedule: TeamSchedule? = null,
+    val onDuty: List<Long> = emptyList(),
+    val scheduleFallback: Boolean = false,
+    val nextChange: Long? = null,
+    val nextOnDuty: List<Long> = emptyList(),
+    val effectiveAssignees: List<Long> = emptyList(),
 ) {
     val title: String get() = path.lastOrNull().orEmpty()
     val flatPath: String get() = path.joinToString(TeamState.PATH_SEPARATOR)
@@ -63,6 +69,8 @@ class TeamState(
     val teamAwaySince: Long? = null,
     val teamAwayHours: Int = 8,
     val teamNoticesUnread: Int = 0,
+    val teamHandoffs: Map<Long, TeamHandoffNote> = emptyMap(),
+    val teamTimeOff: List<TeamTimeOff> = emptyList(),
     private val stored: JsonObject,
 ) {
     val root: TeamFolder? get() = folders[rootTitle]
@@ -139,6 +147,8 @@ class TeamState(
         private const val KEY_TEAM_AWAY_SINCE = "team_away_since"
         private const val KEY_TEAM_AWAY_HOURS = "team_away_hours"
         private const val KEY_TEAM_NOTICES_UNREAD = "team_notices_unread"
+        private const val KEY_TEAM_HANDOFFS = "team_handoffs"
+        private const val KEY_TEAM_TIME_OFF = "team_time_off"
 
         /**
          * The team in a feed list answer (/reader/feeds), or null for an account on no team, an inactive team, or an
@@ -151,10 +161,10 @@ class TeamState(
             val rootTitle = rootTitle(teamFolders) ?: return null
             val stored = JsonObject()
             stored.add(KEY_FOLDERS, teamFolders)
-            for (key in listOf(KEY_SITES, KEY_SITE_MODES, KEY_SITE_READERS, KEY_SITE_RECEIVERS, KEY_TEAM_SAVED, KEY_TEAM_PRESENCE)) {
+            for (key in listOf(KEY_SITES, KEY_SITE_MODES, KEY_SITE_READERS, KEY_SITE_RECEIVERS, KEY_TEAM_SAVED, KEY_TEAM_PRESENCE, KEY_TEAM_HANDOFFS)) {
                 answer.objectOrNull(key)?.let { stored.add(key, it) }
             }
-            for (key in listOf(KEY_TEAM_PRESENCE_HIDDEN, KEY_TEAM_AWAY_SINCE, KEY_TEAM_AWAY_HOURS, KEY_TEAM_NOTICES_UNREAD)) {
+            for (key in listOf(KEY_TEAM_PRESENCE_HIDDEN, KEY_TEAM_AWAY_SINCE, KEY_TEAM_AWAY_HOURS, KEY_TEAM_NOTICES_UNREAD, KEY_TEAM_TIME_OFF)) {
                 answer.get(key)?.takeIf { !it.isJsonNull }?.let { stored.add(key, it) }
             }
             val mutedBy = JsonObject()
@@ -197,6 +207,12 @@ class TeamState(
                         audience = if (audience is JsonArray) audience.longs() else null,
                         assignees = entry.longList("assignees"),
                         root = entry.booleanOrFalse("root"),
+                        schedule = TeamSchedule.fromJson(entry.objectOrNull("schedule")),
+                        onDuty = entry.longList("on_duty"),
+                        scheduleFallback = entry.booleanOrFalse("schedule_fallback"),
+                        nextChange = entry.longOrNull("next_change"),
+                        nextOnDuty = entry.longList("next_on_duty"),
+                        effectiveAssignees = entry.longList("effective_assignees"),
                     )
             }
             val members =
@@ -231,8 +247,21 @@ class TeamState(
                 teamAwaySince = stored.longOrNull(KEY_TEAM_AWAY_SINCE),
                 teamAwayHours = stored.longOrNull(KEY_TEAM_AWAY_HOURS)?.toInt()?.takeIf { it > 0 } ?: 8,
                 teamNoticesUnread = stored.longOrNull(KEY_TEAM_NOTICES_UNREAD)?.toInt()?.coerceAtLeast(0) ?: 0,
+                teamHandoffs = handoffsMap(stored.objectOrNull(KEY_TEAM_HANDOFFS)),
+                teamTimeOff = TeamTimeOff.listFromJson(stored.get(KEY_TEAM_TIME_OFF) as? JsonArray),
                 stored = stored,
             )
+        }
+
+        private fun handoffsMap(obj: JsonObject?): Map<Long, TeamHandoffNote> {
+            if (obj == null) return emptyMap()
+            val result = LinkedHashMap<Long, TeamHandoffNote>()
+            obj.entrySet().forEach { (key, el) ->
+                val folderId = key.toLongOrNull() ?: return@forEach
+                val note = TeamHandoffNote.fromJson(el as? JsonObject) ?: return@forEach
+                result[folderId] = note
+            }
+            return result
         }
 
         private fun presenceMap(obj: JsonObject?): Map<Long, TeamPresenceEntry> {

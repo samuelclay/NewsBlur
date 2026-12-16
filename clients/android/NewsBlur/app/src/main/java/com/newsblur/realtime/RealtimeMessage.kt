@@ -73,6 +73,12 @@ sealed interface RealtimeMessage {
         val sinceSeconds: Long?,
     ) : RealtimeMessage
 
+    /** user:update team:handoff:<folder_id>:<json|deleted> (Step 18 Coverage and schedules). */
+    data class TeamHandoff(
+        val folderId: Long,
+        val payloadJson: String?,
+    ) : RealtimeMessage
+
     /** user:update reload:feeds or reload:<feed_id>: subscriptions or folders changed elsewhere. */
     data object ReloadFeeds : RealtimeMessage
 
@@ -144,6 +150,7 @@ sealed interface RealtimeMessage {
                 message == "team:notices_seen" || message.startsWith("team:notices_seen:") -> TeamNoticesSeen
                 message.startsWith("team:presence:") -> teamPresence(message)
                 message.startsWith("team:away:") -> teamAway(message)
+                message.startsWith("team:handoff:") -> teamHandoff(message)
                 message == "interaction:new" -> InteractionNew
                 message.startsWith("reload:") -> ReloadFeeds
                 message.startsWith("relevance:vote:") -> RelevancePress.voteMessage(message)?.let(::RelevanceVote)
@@ -197,6 +204,16 @@ sealed interface RealtimeMessage {
             val rest = message.removePrefix("team:away:")
             if (rest == "none") return TeamAway(null)
             return rest.toLongOrNull()?.let(::TeamAway)
+        }
+
+        private fun teamHandoff(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:handoff:")
+            val colon = rest.indexOf(':')
+            if (colon <= 0) return null
+            val folderId = rest.substring(0, colon).toLongOrNull() ?: return null
+            val payload = rest.substring(colon + 1)
+            val json = if (payload == "deleted" || payload == "null" || payload.isBlank()) null else payload
+            return TeamHandoff(folderId, json)
         }
 
         private fun parseFeedUpdate(channel: String): RealtimeMessage? =

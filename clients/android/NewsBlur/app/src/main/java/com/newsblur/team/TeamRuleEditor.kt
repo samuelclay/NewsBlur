@@ -52,6 +52,9 @@ object TeamRuleEditor {
         val frequency: String? = null,
         // TeamRuleEditor.kt: the rule's whole team channel list, sent only by "Also post to".
         val channelIds: List<Long>? = null,
+        // Step 18: escalation timeout in minutes (5/15/30/60); clearEscalate sends empty string to turn off.
+        val escalateMinutes: Int? = null,
+        val clearEscalate: Boolean = false,
     )
 
     /** A rule as the editor shows it: the saved rule with a change that is out laid over it, or a new rule's defaults. */
@@ -65,6 +68,7 @@ object TeamRuleEditor {
         val required: Boolean = false,
         val frequency: String = "immediately",
         val channelIds: List<Long> = emptyList(),
+        val escalateMinutes: Int? = null,
     ) {
         val sends: Boolean get() = trigger == EVERY || trigger == FOCUS
 
@@ -76,8 +80,8 @@ object TeamRuleEditor {
                 else -> false
             }
 
-        /** What an estimate is asked for: the trigger and "how often" shown. */
-        val estimateKey: String get() = "$trigger:$frequency"
+        /** What an estimate is asked for: the trigger, "how often", and audience shown. */
+        val estimateKey: String get() = "$trigger:$frequency:$audience"
 
         fun applying(fields: Fields): Shown =
             copy(
@@ -90,6 +94,7 @@ object TeamRuleEditor {
                 required = fields.required ?: required,
                 frequency = fields.frequency ?: frequency,
                 channelIds = fields.channelIds ?: channelIds,
+                escalateMinutes = if (fields.clearEscalate) null else (fields.escalateMinutes ?: escalateMinutes),
             )
 
         companion object {
@@ -107,6 +112,7 @@ object TeamRuleEditor {
                         rule.required,
                         rule.frequency ?: "immediately",
                         rule.channelIds.orEmpty(),
+                        rule.escalateMinutes,
                     )
                 }
         }
@@ -308,6 +314,11 @@ object TeamRuleEditor {
         fields.channelIds?.let { ids ->
             if (ids.isEmpty()) sent += "channel_ids" to "" else ids.forEach { sent += "channel_ids" to it.toString() }
         }
+        if (fields.clearEscalate) {
+            sent += "escalate_minutes" to ""
+        } else {
+            fields.escalateMinutes?.let { sent += "escalate_minutes" to it.toString() }
+        }
         if (audience == "chosen" && (fields.audience == "chosen" || fields.userIds != null) && userIds.isEmpty()) return null
         if (sent.isEmpty()) return null
         return Request("/team/notifications/rule", placeParams(teamId, place) + sent)
@@ -318,13 +329,18 @@ object TeamRuleEditor {
         ruleId: Long,
     ) = Request("/team/notifications/rule/delete", listOf("team_id" to teamId.toString(), "rule_id" to ruleId.toString()))
 
-    /** The estimate of the trigger and "how often" shown, saved or not. */
+    /** The estimate of the trigger, "how often", and audience shown, saved or not. */
     fun estimateRequest(
         teamId: Long,
         place: Place,
         trigger: String,
         frequency: String,
-    ) = Request("/team/notifications/estimate", placeParams(teamId, place) + listOf("trigger" to trigger, "frequency" to frequency), post = false)
+        audience: String? = null,
+    ): Request {
+        val params = mutableListOf("trigger" to trigger, "frequency" to frequency)
+        if (audience == "on_duty") params += "audience" to "on_duty"
+        return Request("/team/notifications/estimate", placeParams(teamId, place) + params, post = false)
+    }
 
     // =====================
     // = Who it reaches =
@@ -478,6 +494,7 @@ object TeamRuleEditor {
         }
         // TeamRuleEditor.kt: what the team's training likes here (TeamTraining.kt), after the liked sites, before the limits.
         lines += TeamTraining.likedSentences(answer, trigger)
+        if (answer.onDuty) lines += Sentence(text = R.string.team_rule_estimate_on_duty)
         lines += answer.limitedBy.orEmpty().mapNotNull(::limitSentence)
         return lines
     }
@@ -662,8 +679,12 @@ object TeamRuleEditor {
                     }
                 }
                 rule.audience == "assigned" -> Sentence(text = R.string.team_banner_for_assigned, args = listOf(Arg.Text(place)))
+                rule.audience == "on_duty" -> Sentence(text = R.string.team_banner_for_on_duty, args = listOf(Arg.Text(place)))
                 else -> Sentence(text = R.string.team_banner_for_everyone, args = listOf(Arg.Text(title)))
             }
+        rule.escalateMinutes?.takeIf { it > 0 }?.let { mins ->
+            sentences += Sentence(text = R.string.team_notify_rule_escalate, args = listOf(Arg.Number(mins)))
+        }
         if (rule.sendsToTeammates) TeamNotifyRules.alsoPostedSentence(rule)?.let { sentences += it }
         if (fromAbove) sentences += Sentence(text = R.string.team_banner_rule_of, args = listOf(Arg.Text(place)))
         val reach = ruleReach(checkup, rule, fmt)

@@ -50,6 +50,9 @@ data class TeamPayload(
     // For the viewer: an object on a team that requires single sign-on now, null on any other (TeamDialogRules.requiresSso).
     // The personal email line reads GET /team/sso/personal_email itself (TeamPersonalEmail.kt), not this.
     @SerializedName("personal_email") val personalEmail: JsonElement? = null,
+    // Step 18: team Time off entries and viewer's weekly coverage report setting.
+    @SerializedName("time_off") val timeOff: List<TeamTimeOff>? = null,
+    @SerializedName("coverage_report") val coverageReport: Boolean? = null,
 ) {
     val isActive: Boolean get() = status == "active"
 

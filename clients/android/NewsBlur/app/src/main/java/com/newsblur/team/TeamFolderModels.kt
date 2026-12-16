@@ -50,6 +50,13 @@ data class TeamListedFolder(
     val effectiveAudience: List<Long>?,
     val assignees: List<Long>,
     val sites: List<TeamListedSite>,
+    val schedule: TeamSchedule? = null,
+    val onDuty: List<Long> = emptyList(),
+    val scheduleFallback: Boolean = false,
+    val nextChange: Long? = null,
+    val nextOnDuty: List<Long> = emptyList(),
+    val gapsHours: Double = 0.0,
+    val effectiveAssignees: List<Long> = emptyList(),
 ) {
     val root: Boolean get() = parentId == null
 
@@ -70,10 +77,35 @@ data class TeamListedFolder(
             audience == other.audience &&
             effectiveAudience == other.effectiveAudience &&
             assignees == other.assignees &&
-            sites == other.sites
+            sites == other.sites &&
+            schedule == other.schedule &&
+            onDuty == other.onDuty &&
+            scheduleFallback == other.scheduleFallback &&
+            nextChange == other.nextChange &&
+            nextOnDuty == other.nextOnDuty &&
+            gapsHours == other.gapsHours &&
+            effectiveAssignees == other.effectiveAssignees
 
     override fun hashCode(): Int =
-        listOf(id, parentId, title, path, iconKey, readMode, audience, effectiveAudience, assignees, sites).hashCode()
+        listOf(
+            id,
+            parentId,
+            title,
+            path,
+            iconKey,
+            readMode,
+            audience,
+            effectiveAudience,
+            assignees,
+            sites,
+            schedule,
+            onDuty,
+            scheduleFallback,
+            nextChange,
+            nextOnDuty,
+            gapsHours,
+            effectiveAssignees,
+        ).hashCode()
 }
 
 /** The team's folders as the viewer sees them, the top level folder first, then each folder before those inside it. */
@@ -83,6 +115,7 @@ data class TeamFolderListing(
     val canEdit: Boolean,
     val members: List<TeamListingMember>,
     val folders: List<TeamListedFolder>,
+    val timeOff: List<TeamTimeOff> = emptyList(),
 ) {
     fun member(userId: Long): TeamListingMember? = members.firstOrNull { it.userId == userId }
 
@@ -95,6 +128,7 @@ data class TeamFolderListing(
                 canEdit = body.bool("can_edit"),
                 members = (body.get("members") as? JsonArray)?.mapNotNull(::member).orEmpty(),
                 folders = folders.mapNotNull(::folder),
+                timeOff = TeamTimeOff.listFromJson(body.get("time_off") as? JsonArray),
             )
         }
 
@@ -132,6 +166,13 @@ data class TeamFolderListing(
                 effectiveAudience = folder.audience("effective_audience") ?: folder.audience("audience"),
                 assignees = folder.longs("assignees"),
                 sites = (folder.get("sites") as? JsonArray)?.mapNotNull(::site).orEmpty(),
+                schedule = TeamSchedule.fromJson(folder.get("schedule") as? JsonObject),
+                onDuty = folder.longs("on_duty"),
+                scheduleFallback = folder.bool("schedule_fallback"),
+                nextChange = folder.long("next_change"),
+                nextOnDuty = folder.longs("next_on_duty"),
+                gapsHours = folder.schedDouble("gaps_hours") ?: 0.0,
+                effectiveAssignees = folder.longs("effective_assignees"),
             )
         }
 
@@ -199,6 +240,12 @@ data class CoverageFolder(
     val stale: Boolean,
     val backlogs: List<CoverageBacklog>?,
     val staleAssignees: List<Long>,
+    val schedule: TeamSchedule? = null,
+    val onDuty: List<Long> = emptyList(),
+    val scheduleFallback: Boolean = false,
+    val gapsHours: Double = 0.0,
+    val firstRead: TeamFirstReadSummary? = null,
+    val slow: Boolean = false,
 )
 
 data class CoveragePerson(
@@ -210,6 +257,8 @@ data class CoveragePerson(
     val assigned: List<Long>,
     // Their latest read of a shared folder the viewer sees, in Unix seconds.
     val lastRead: Long?,
+    val onDutyIn: List<Long> = emptyList(),
+    val timeOff: TeamTimeOff? = null,
 )
 
 /** Coverage for the viewer: asOf is the answer's own time in Unix seconds, which every "how long ago" counts from. */
@@ -221,6 +270,7 @@ data class TeamCoverage(
     val staleDaysEditors: List<Long>,
     val folders: List<CoverageFolder>,
     val people: List<CoveragePerson>,
+    val timeOff: List<TeamTimeOff> = emptyList(),
 ) {
     companion object {
         /** Coverage in an answer, or null for one without folders (a refusal, a broken answer). */
@@ -234,6 +284,7 @@ data class TeamCoverage(
                 staleDaysEditors = body.longs("stale_days_editors"),
                 folders = folders.mapNotNull(::folder),
                 people = (body.get("people") as? JsonArray)?.mapNotNull(::person).orEmpty(),
+                timeOff = TeamTimeOff.listFromJson(body.get("time_off") as? JsonArray),
             )
         }
 
@@ -269,6 +320,12 @@ data class TeamCoverage(
                 stale = folder.bool("stale"),
                 backlogs = (folder.get("backlogs") as? JsonArray)?.mapNotNull(::backlog),
                 staleAssignees = folder.longs("stale_assignees"),
+                schedule = TeamSchedule.fromJson(folder.get("schedule") as? JsonObject),
+                onDuty = folder.longs("on_duty"),
+                scheduleFallback = folder.bool("schedule_fallback"),
+                gapsHours = folder.schedDouble("gaps_hours") ?: 0.0,
+                firstRead = TeamFirstReadSummary.fromJson(folder.get("first_read") as? JsonObject),
+                slow = folder.bool("slow"),
             )
         }
 
@@ -293,6 +350,8 @@ data class TeamCoverage(
                 photoUrl = person.string("photo_url"),
                 assigned = person.longs("assigned"),
                 lastRead = person.long("last_read"),
+                onDutyIn = person.longs("on_duty_in"),
+                timeOff = TeamTimeOff.fromJson(person.get("time_off") as? JsonObject),
             )
         }
     }

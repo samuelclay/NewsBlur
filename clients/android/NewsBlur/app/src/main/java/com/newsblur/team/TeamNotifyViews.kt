@@ -226,7 +226,7 @@ class TeamNotifyViews(
         for (person in people) {
             val cell = TeamNotifyRules.cellOf(person, rule)
             val view = TeamNotifyRules.cellView(cell)
-            val word = TeamNotifyRules.toneWord(view.tone)
+            val word = TeamNotifyRules.cellWord(view)
             val state = if (word != 0) string(word) else string(R.string.team_notify_word_not_for_them)
             val name =
                 clickable(views.fill(personName(person), 14f, bold = true), personName(person)) {
