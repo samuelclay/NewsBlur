@@ -404,7 +404,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                     $.make('div', { className: 'NB-exception-option-meta' }),
                     gettext('Folder RSS Feed Address')
                 ]),
-                $.make('div', { className: 'NB-fieldset-fields' }, [
+                $.make('div', { className: 'NB-fieldset-fields' }, NEWSBLUR.Globals.is_archive ? [
                     $.make('div', { className: 'NB-folder-rss-row' }, [
                         $.make('div', { className: 'NB-folder-rss-label' }, gettext('Unread+Focus:')),
                         $.make('div', { className: 'NB-folder-rss-wrapper' }, [
@@ -432,14 +432,15 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                             }),
                             $.make('div', { className: 'NB-folder-rss-copy NB-modal-submit-button NB-modal-submit-grey', 'data-url-type': 'focus' }, gettext('Copy'))
                         ])
-                    ]),
-                    (!NEWSBLUR.Globals.is_premium && $.make('div', { className: 'NB-premium-only' }, [
+                    ])
+                ] : [
+                    $.make('div', { className: 'NB-premium-only' }, [
                         $.make('div', { className: 'NB-premium-only-text' },
-                            interpolate(_.escape(gettext('RSS feeds for folders is a %(link_start)spremium feature%(link_end)s.')), {
+                            interpolate(_.escape(gettext('Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s.')), {
                                 link_start: '<a href="#" class="NB-premium-only-link NB-splash-link">',
                                 link_end: '</a>'
                             }, true))
-                    ]))
+                    ])
                 ])
             ])),
             $.make('div', { className: 'NB-fieldset NB-exception-option NB-exception-option-delete NB-exception-block-only NB-modal-submit' }, [
@@ -696,7 +697,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
             e.preventDefault();
 
             self.close(function () {
-                NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'saved-rss' });
+                NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'export-folders' });
             });
         });
         $.targetIs(e, { tagSelector: '.NB-premium-archive-link' }, function ($t, $p) {
