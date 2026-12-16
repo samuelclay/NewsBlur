@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ExpandableListView
 import android.widget.FrameLayout
 import androidx.window.embedding.SplitAttributes
 import androidx.window.embedding.SplitInfo
@@ -167,7 +168,8 @@ internal class TabletPaneDivider private constructor(private val activity: Activ
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                // TabletPaneDivider.kt's wider invisible strip must leave toolbar and feed-search controls usable.
+                // TabletPaneDivider.kt's wider invisible strip must leave the controls underneath usable.
+                if (feeds && event.hitsFolderIndicator(activity)) return false
                 for (id in listOf(
                     R.id.toolbar, R.id.bottom_toolbar, R.id.itemlist_story_header, R.id.bottom_next_feed_control,
                     R.id.input_search_query, R.id.clear_search_query
@@ -305,4 +307,21 @@ internal class TabletPaneDivider private constructor(private val activity: Activ
             }
         }
     }
+}
+
+private fun MotionEvent.hitsFolderIndicator(activity: Activity): Boolean {
+    val list = activity.findViewById<ExpandableListView>(R.id.folderfeed_list) ?: return false
+    val location = IntArray(2)
+    list.getLocationOnScreen(location)
+    val position = list.pointToPosition((rawX - location[0]).toInt(), (rawY - location[1]).toInt())
+    val row = list.getChildAt(position - list.firstVisiblePosition) ?: return false
+    val arrow = row.findViewById<View>(R.id.row_folder_indicator) ?: return false
+    if (!arrow.isShown) return false
+
+    // FolderListAdapter.java rotates expanded arrows 180 degrees. Use the row's
+    // origin so the rotated corner isn't mistaken for the arrow's top left.
+    row.getLocationOnScreen(location)
+    val x = rawX - location[0]
+    val y = rawY - location[1]
+    return x >= arrow.left && x < arrow.right && y >= arrow.top && y < arrow.bottom
 }

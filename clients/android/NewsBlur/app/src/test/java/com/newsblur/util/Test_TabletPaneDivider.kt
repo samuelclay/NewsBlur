@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewParent
+import android.widget.ExpandableListView
 import android.widget.FrameLayout
 import androidx.window.embedding.SplitAttributes
 import androidx.window.embedding.SplitInfo
@@ -20,6 +21,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.Before
@@ -251,6 +253,48 @@ class Test_TabletPaneDivider {
         // TabletPaneDivider.kt exposes the whole border, not only its small center indicator.
         assertTrue("A drag near the top of the border was rejected", divider.onTouchEvent(event))
         verify(exactly = 1) { parent.requestDisallowInterceptTouchEvent(true) }
+    }
+
+    @Test
+    fun test_folder_arrow_in_a_scrolled_feed_pane_receives_the_tap_but_the_border_still_drags() {
+        for (rightEdge in listOf(true, false)) {
+            val divider = dragFixture()
+            val drawer = mockk<FeedListDrawer>(relaxed = true)
+            field("activity").set(divider, drawer)
+            field("feeds").setBoolean(divider, true)
+            field("rightEdge").setBoolean(divider, rightEdge)
+            field("dragging").setBoolean(divider, false)
+            every { divider["prepareDrag"]() } returns Unit
+            val list = mockk<ExpandableListView>(relaxed = true)
+            val row = mockk<View>(relaxed = true)
+            val arrow = mockk<View>(relaxed = true)
+            every { drawer.findViewById<ExpandableListView>(R.id.folderfeed_list) } returns list
+            every { list.getLocationOnScreen(any()) } answers {
+                firstArg<IntArray>()[0] = 80
+                firstArg<IntArray>()[1] = 124
+            }
+            every { list.firstVisiblePosition } returns 12
+            every { list.pointToPosition(any(), 220) } returns 14
+            every { list.getChildAt(2) } returns row
+            every { row.getLocationOnScreen(any()) } answers {
+                firstArg<IntArray>()[0] = 80
+                firstArg<IntArray>()[1] = 324
+            }
+            every { row.findViewById<View>(R.id.row_folder_indicator) } returns arrow
+            every { arrow.isShown } returns true
+            every { arrow.left } returns if (rightEdge) 370 else 4
+            every { arrow.right } returns if (rightEdge) 396 else 30
+            every { arrow.top } returns 9
+            every { arrow.bottom } returns 31
+            val tap = touch(MotionEvent.ACTION_DOWN, if (rightEdge) 463f else 97f)
+            every { tap.rawY } returns 344f
+            assertFalse("The folder arrow must receive the tap", divider.onTouchEvent(tap))
+            assertFalse(field("dragging").getBoolean(divider))
+
+            val border = touch(MotionEvent.ACTION_DOWN, if (rightEdge) 479f else 81f)
+            every { border.rawY } returns 344f
+            assertTrue("The visible divider beside the arrow must still drag", divider.onTouchEvent(border))
+        }
     }
 
     @Test
