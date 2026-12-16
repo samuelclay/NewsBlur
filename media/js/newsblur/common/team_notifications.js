@@ -135,20 +135,39 @@
             good: gettext('Working'),
             wait: gettext('Nothing sent lately'),
             bad: gettext('Won\'t arrive'),
-            off: gettext('Turned off by them')
+            off: gettext('Turned off by them'),
+            time_off: gettext('On Time off'),
+            not_scheduled: gettext('Not on shift')
         };
         return words[tone] || null;
     }
 
     // What a cell of the checkup by folder shows: a reached cell its state's colour and words, and a person who turned
-    // the rule off, or dropped every channel it names, the grey "Turned off by them", never red. A rule that isn't for
-    // them is a quiet dash.
+    // the rule off, or dropped every channel it names, the grey "Turned off by them", never red. Time off and
+    // not-on-shift cells are also calm grey, never red. A rule that isn't for them is a quiet dash.
     function cell_view(cell) {
         var kind = cell ? cell.cell : null;
         var tone = 'blank';
-        if (kind == 'reached') tone = cell.state ? state_tone(cell.state) : 'off';
-        if (kind == 'turned_off') tone = 'off';
-        return { kind: kind, tone: tone, glyph: GLYPHS[tone] || null, word: tone_word(tone) };
+        var glyph = null;
+        var word = null;
+        if (kind == 'reached') {
+            tone = cell.state ? state_tone(cell.state) : 'off';
+            glyph = GLYPHS[tone] || null;
+            word = tone_word(tone);
+        } else if (kind == 'turned_off') {
+            tone = 'off';
+            glyph = GLYPHS.off;
+            word = tone_word('off');
+        } else if (kind == 'time_off') {
+            tone = 'off';
+            glyph = 'clock';
+            word = tone_word('time_off');
+        } else if (kind == 'not_scheduled') {
+            tone = 'off';
+            glyph = 'clock';
+            word = tone_word('not_scheduled');
+        }
+        return { kind: kind, tone: tone, glyph: glyph, word: word };
     }
 
     // The first channel of a reached cell that won't arrive, whose reason a red cell names.
@@ -169,8 +188,13 @@
             not_seeing: gettext('%(username)s doesn\'t get %(place)s.'),
             not_included: gettext('The notifications for %(place)s aren\'t for %(username)s.'),
             not_covered: gettext('The notifications for %(place)s send %(username)s nothing now: the rule is off, or a rule nearer each site takes over.'),
-            turned_off: gettext('%(username)s turned off the notifications for %(place)s. It\'s their choice.')
+            turned_off: gettext('%(username)s turned off the notifications for %(place)s. It\'s their choice.'),
+            time_off: cell && cell.until ?
+                gettext('%(username)s is on Time off until %(until)s, so team notifications are paused for them.') :
+                gettext('%(username)s is on Time off, so team notifications are paused for them.'),
+            not_scheduled: gettext('%(username)s isn\'t on shift for %(place)s right now.')
         };
+        if (cell && cell.until) values.until = cell.until;
         var message = messages[view.kind];
         if (view.kind == 'reached') {
             message = {
@@ -406,10 +430,20 @@
             var chosen = names ? names(rule.user_ids || []) : '';
             sentences.push(chosen ? interpolate(gettext('For %(names)s.'), { names: chosen }, true) :
                 gettext('For chosen teammates, none of whom get it now.'));
+        } else if (rule.audience == 'on_duty') {
+            sentences.push(gettext('For whoever is on duty.'));
         } else if (rule.audience == 'assigned') {
             sentences.push(site ? gettext('For the teammates assigned to its folders.') : gettext('For the teammates assigned to this folder.'));
         } else {
             sentences.push(site ? gettext('For everyone who gets this site.') : gettext('For everyone who gets this folder.'));
+        }
+        if (rule.escalate_minutes) {
+            sentences.push(interpolate(
+                ngettext('If nobody reads it within %(minutes)s minute, notify managers.',
+                    'If nobody reads it within %(minutes)s minutes, notify managers.', rule.escalate_minutes),
+                { minutes: rule.escalate_minutes },
+                true
+            ));
         }
         return sentences;
     }
@@ -564,7 +598,14 @@
             if (name == 'user_ids' && audience != 'chosen') return;
             // team_notifications.js: the rule's team channels go as a whole list, and none as one empty value, since
             // a request leaves an empty list out and the rule would keep its channels (contract section 8).
-            params[name] = name == 'channel_ids' && !(fields[name] || []).length ? '' : fields[name];
+            // escalate_minutes cleared sends empty string so the server clears it.
+            if (name == 'channel_ids' && !(fields[name] || []).length) {
+                params[name] = '';
+            } else if (name == 'escalate_minutes' && !fields[name]) {
+                params[name] = '';
+            } else {
+                params[name] = fields[name];
+            }
             sent = true;
         });
         if (audience == 'chosen' && (fields.audience == 'chosen' || fields.user_ids) && !(params.user_ids || []).length) return null;
@@ -679,10 +720,20 @@
             var chosen = names(rule.user_ids || []);
             sentences.push(chosen ? interpolate(gettext('For %(names)s.'), { names: chosen }, true) :
                 gettext('For chosen teammates, none of whom get it now.'));
+        } else if (rule.audience == 'on_duty') {
+            sentences.push(gettext('For whoever is on duty.'));
         } else if (rule.audience == 'assigned') {
             sentences.push(interpolate(gettext('For the teammates assigned to %(folder)s.'), { folder: place }, true));
         } else {
             sentences.push(interpolate(gettext('For everyone who gets %(folder)s.'), { folder: title }, true));
+        }
+        if (rule.escalate_minutes) {
+            sentences.push(interpolate(
+                ngettext('Escalates to managers if unread after %(minutes)s minute.',
+                    'Escalates to managers if unread after %(minutes)s minutes.', rule.escalate_minutes),
+                { minutes: rule.escalate_minutes },
+                true
+            ));
         }
         if (teammates && posts.length) sentences.push(channels_sentence(posts));
         if (from_above) sentences.push(interpolate(gettext('It is the rule of %(folder)s.'), { folder: place }, true));
@@ -720,10 +771,16 @@
             var shown = Math.round(per_day * Math.pow(10, decimals)) / Math.pow(10, decimals);
             var values = { count: fmt.number(shown, decimals), days: days };
             lines.push(interpolate(answer.approximate ?
-                ngettext('About %(count)s notification a day for each teammate, going by the stories of the last %(days)s days.',
-                    'About %(count)s notifications a day for each teammate, going by the stories of the last %(days)s days.', shown) :
-                ngettext('%(count)s notification a day for each teammate, going by the stories of the last %(days)s days.',
-                    '%(count)s notifications a day for each teammate, going by the stories of the last %(days)s days.', shown), values, true));
+                (answer.on_duty ?
+                    ngettext('About %(count)s notification a day while on duty, going by the stories of the last %(days)s days.',
+                        'About %(count)s notifications a day while on duty, going by the stories of the last %(days)s days.', shown) :
+                    ngettext('About %(count)s notification a day for each teammate, going by the stories of the last %(days)s days.',
+                        'About %(count)s notifications a day for each teammate, going by the stories of the last %(days)s days.', shown)) :
+                (answer.on_duty ?
+                    ngettext('%(count)s notification a day while on duty, going by the stories of the last %(days)s days.',
+                        '%(count)s notifications a day while on duty, going by the stories of the last %(days)s days.', shown) :
+                    ngettext('%(count)s notification a day for each teammate, going by the stories of the last %(days)s days.',
+                        '%(count)s notifications a day for each teammate, going by the stories of the last %(days)s days.', shown)), values, true));
             var sources = (answer.sites || []).map(function (site) { return site.feed_title; });
             if (sources.length) lines.push(interpolate(gettext('Most come from %(sites)s.'), { sites: fmt.list(sources) }, true));
         }

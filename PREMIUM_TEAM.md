@@ -1394,7 +1394,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] S8. Server: handoff notes
   - [x] S9. Server: the alert when a folder goes unread for the team's number of days
   - [x] S10. Server: the weekly coverage report by email
-  - [ ] W1 to W5. Web: the schedule in a folder's settings and who is on duty, time off, "Whoever is on duty" and escalation in rules, handoff notes, and the numbers and choices
+  - [x] W1 to W5. Web: the schedule in a folder's settings and who is on duty, time off, "Whoever is on duty" and escalation in rules, handoff notes, and the numbers and choices
   - [ ] I1 to I3. iOS and macOS: the same
   - [ ] A1 to A3. Android: the same
 - [ ] 19. Alerts and delivery (section 13)

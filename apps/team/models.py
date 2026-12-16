@@ -943,6 +943,14 @@ class Team(models.Model):
         data["personal_email"] = personal_email_payload(
             self, membership, viewer, made=data["leaving_closes_account"] is not None or None
         )
+        if self.schedules_since is not None:
+            from apps.team.schedules import load_open_time_off
+
+            usernames = {member.user_id: member.user.username for member in members}
+            open_time_off = load_open_time_off(self)
+            for item in open_time_off:
+                item["username"] = usernames.get(item["user_id"])
+            data["time_off"] = open_time_off
         return data
 
     def staff_canonical(self, user_id):

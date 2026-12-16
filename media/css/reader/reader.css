@@ -63510,3 +63510,688 @@ body.NB-dark {
     flex-wrap: wrap;
     row-gap: 2px;
 }
+
+
+/* =========================================================================
+ * reader.css: Coverage and schedules (Step 18: W1–W5)
+ * Days grid timetable + date overrides, Rotation, Time off, Escalation,
+ * On-duty banner + Handoff notes, Coverage first-read & 12-week trend,
+ * Schedules and alerts + Weekly coverage report.
+ * ========================================================================= */
+
+.NB-team-schedule-duty-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-team-duty-fallback {
+    background-color: color-mix(in srgb, var(--nb-team-surface), #d9822b 12%);
+    color: #9a5308;
+}
+
+.NB-dark .NB-team-duty-fallback,
+.NB-black .NB-team-duty-fallback {
+    background-color: rgba(242, 178, 92, 0.14);
+    color: #f3c178;
+}
+
+/* Days grid (7 rows Mon–Sun x 24h bar, W1) */
+.NB-team-days-grid {
+    margin: 6px 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-read-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-days-grid-axis {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 10px;
+    color: var(--nb-team-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-days-grid-day-spacer {
+    width: 38px;
+    flex: none;
+}
+
+.NB-team-days-grid-hours {
+    position: relative;
+    flex: 1;
+    height: 14px;
+}
+
+.NB-team-days-grid-hours span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-10%);
+    white-space: nowrap;
+}
+
+.NB-team-days-grid-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.NB-team-days-grid-row:last-child {
+    margin-bottom: 0;
+}
+
+.NB-team-days-grid-day {
+    width: 32px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--nb-read-quiet);
+}
+
+.NB-team-days-grid-track {
+    position: relative;
+    flex: 1;
+    min-height: 28px;
+    border-radius: 6px;
+    background-color: color-mix(in srgb, var(--nb-team-surface), var(--nb-read-line) 35%);
+    overflow: hidden;
+}
+
+.NB-team-days-grid-gap {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 5px,
+        color-mix(in srgb, var(--nb-read-line), transparent 55%) 5px,
+        color-mix(in srgb, var(--nb-read-line), transparent 55%) 7px
+    );
+    pointer-events: none;
+}
+
+.NB-team-days-grid-shift {
+    position: absolute;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 5px;
+    background-color: hsl(var(--nb-avatar-hue, 210), 58%, 44%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 22px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.NB-team-days-grid-shift:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.NB-team-days-grid-shift-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-team-days-grid-shift-x {
+    opacity: 0.78;
+    font-size: 12px;
+    flex: none;
+}
+
+.NB-team-shift-composer {
+    margin-top: 10px;
+}
+
+.NB-team-shift-composer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.NB-team-day-pills {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.NB-team-day-pill {
+    width: 24px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--nb-read-line);
+    border-radius: 6px;
+    background-color: var(--nb-team-surface);
+    color: var(--nb-read-quiet);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.NB-team-day-pill.NB-active {
+    border-color: var(--nb-team-accent);
+    background-color: var(--nb-team-accent);
+    color: #ffffff;
+}
+
+.NB-team-shift-dash {
+    color: var(--nb-team-muted);
+    font-size: 12px;
+}
+
+.NB-team-date-overrides {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--nb-read-line);
+}
+
+.NB-team-override-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 6px 0 8px;
+}
+
+.NB-team-override-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background-color: var(--nb-team-tint);
+    font-size: 12px;
+}
+
+.NB-team-override-row .NB-team-shift-remove {
+    margin-left: auto;
+}
+
+/* Rotation editor */
+.NB-team-rotation-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-bottom: 10px;
+}
+
+.NB-team-rotation-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--nb-read-quiet);
+}
+
+.NB-team-rotation-order {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 6px 0 8px;
+}
+
+.NB-team-rotation-order-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--nb-read-line);
+    background-color: var(--nb-team-surface);
+    font-size: 12px;
+}
+
+.NB-team-rotation-rank {
+    width: 18px;
+    color: var(--nb-team-muted);
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-rotation-move {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.NB-team-rotation-add-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.NB-team-schedule-override-note {
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 12px;
+}
+
+.NB-team-schedule-save-bar {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Time off badges & inline editor in Members tab (W2) */
+.NB-team-time-off-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--nb-team-surface), var(--nb-read-line) 55%);
+    color: var(--nb-read-quiet);
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 15px;
+    white-space: nowrap;
+}
+
+.NB-team-time-off-pill.NB-active {
+    background-color: color-mix(in srgb, var(--nb-team-surface), #d9822b 16%);
+    color: #9a5308;
+}
+
+.NB-dark .NB-team-time-off-pill.NB-active,
+.NB-black .NB-team-time-off-pill.NB-active {
+    background-color: rgba(242, 178, 92, 0.16);
+    color: #f3c178;
+}
+
+.NB-team-time-off-pill .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-team-time-off-compact {
+    padding: 0 5px;
+    font-size: 10px;
+}
+
+.NB-team-time-off-panel {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-read-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-time-off-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--nb-read-text);
+    margin-bottom: 3px;
+}
+
+.NB-team-time-off-hint {
+    font-size: 12px;
+    color: var(--nb-read-quiet);
+    margin-bottom: 10px;
+}
+
+.NB-team-time-off-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-bottom: 10px;
+}
+
+.NB-team-time-off-date-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--nb-read-quiet);
+}
+
+.NB-team-time-off-covers {
+    margin: 8px 0 10px;
+}
+
+.NB-team-time-off-cover-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    font-size: 12px;
+}
+
+.NB-team-time-off-cover-folder {
+    font-weight: bold;
+    color: var(--nb-read-text);
+}
+
+/* Coverage first-read median, gaps, and 12-week trend chart (W2) */
+.NB-team-coverage-sched-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--nb-read-quiet);
+}
+
+.NB-team-coverage-duty-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-weight: bold;
+}
+
+.NB-team-coverage-gap-tag {
+    color: #9a5308;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-dark .NB-team-coverage-gap-tag,
+.NB-black .NB-team-coverage-gap-tag {
+    color: #f3c178;
+}
+
+.NB-team-coverage-first-read {
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-coverage-trend {
+    grid-column: 1 / -1;
+    margin: 6px 0 4px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-read-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-coverage-trend-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 12px;
+}
+
+.NB-team-coverage-trend-bars {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 6px;
+    align-items: end;
+}
+
+.NB-team-coverage-trend-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.NB-team-coverage-trend-val {
+    font-size: 10px;
+    color: var(--nb-read-quiet);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.NB-team-coverage-trend-bar-wrap {
+    width: 100%;
+    height: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.NB-team-coverage-trend-bar {
+    width: 72%;
+    min-height: 3px;
+    border-radius: 3px 3px 0 0;
+    background-color: var(--nb-team-accent);
+}
+
+.NB-team-coverage-trend-bar.NB-slow {
+    background-color: #d9822b;
+}
+
+.NB-team-coverage-trend-bar.NB-empty {
+    background-color: var(--nb-read-line);
+}
+
+.NB-team-coverage-trend-label {
+    font-size: 9px;
+    color: var(--nb-team-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+/* Rule editor & From your team metadata pills (W3, W5) */
+.NB-team-notify-yours-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 2px;
+}
+
+.NB-team-notify-yours-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.NB-team-notify-yours-tag .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-team-schedule-choice,
+.NB-team-coverage-report-block {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-read-line), var(--nb-team-accent) 28%);
+}
+
+/* Folder banner On duty, shift-end prompt, and Handoff note card (W4) */
+.NB-team-duty-line .NB-team-duty-next {
+    color: var(--nb-read-quiet);
+    font-weight: normal;
+}
+
+.NB-team-shift-end-prompt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background-color: color-mix(in srgb, var(--nb-team-surface), #d9822b 12%);
+    color: #9a5308;
+    font-size: 12px;
+}
+
+.NB-dark .NB-team-shift-end-prompt,
+.NB-black .NB-team-shift-end-prompt {
+    background-color: rgba(242, 178, 92, 0.14);
+    color: #f3c178;
+}
+
+.NB-team-handoff-card {
+    margin-top: 8px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--nb-read-line), var(--nb-team-accent) 32%);
+    background-color: var(--nb-team-surface);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-handoff-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    color: var(--nb-read-text);
+}
+
+.NB-team-handoff-for,
+.NB-team-handoff-when {
+    color: var(--nb-read-quiet);
+    font-size: 11px;
+}
+
+.NB-team-handoff-pin {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.NB-team-handoff-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.NB-team-handoff-body {
+    color: var(--nb-read-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.NB-team-handoff-composer {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-read-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-handoff-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid var(--nb-read-line);
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--nb-read-text);
+    font-family: inherit;
+    font-size: 12px;
+    resize: vertical;
+}
+
+.NB-team-handoff-composer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.NB-team-handoff-composer-error {
+    color: var(--nb-notify-bad);
+    font-size: 11px;
+}
+
+.NB-team-handoff-composer-buttons {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.NB-team-handoff-history {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--nb-read-line);
+    background-color: var(--nb-team-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.NB-team-handoff-history-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--nb-read-quiet);
+}
+
+.NB-team-handoff-history-text {
+    color: var(--nb-read-text);
+    white-space: pre-wrap;
+}
+
+.NB-team-face-schedule {
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+/* Mobile / narrow viewport: Days grid collapses cleanly into a day list */
+@media (max-width: 768px) {
+    .NB-team-days-grid-axis {
+        display: none;
+    }
+
+    .NB-team-days-grid-row {
+        flex-direction: column;
+        gap: 3px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--nb-read-line);
+    }
+
+    .NB-team-days-grid-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .NB-team-coverage-trend-bars {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        row-gap: 10px;
+    }
+}

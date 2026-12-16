@@ -103,6 +103,12 @@ NEWSBLUR.ReaderTeam = function (options) {
     // team's personal_email; this is what the card is doing: the field opened again by "Use a different address", the
     // server's message from the last answer, and which request is out ('add' or 'again'). A refusal is errors.personal_email.
     this.personal_email_view = { editing: false, notice: null, sending: null };
+    // reader_team.js: Coverage and schedules state (Step 18: W1 folder schedule drafts, W2 member Time off editor,
+    // and Coverage 12-week first-read trends).
+    this.schedule_drafts = {};
+    this.time_off_editor = null;
+    this.coverage_trend = {};
+    this.coverage_trend_open = {};
     this.runner();
 };
 
@@ -2247,6 +2253,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         }, true);
         var is_self = member.user_id == NEWSBLUR.Globals.user_id;
         var confirm_key = 'remove:' + member.user_id;
+        var sched = NEWSBLUR.team_schedules;
+        var time_off_list = (team && team.time_off) || (NEWSBLUR.assets && NEWSBLUR.assets.team_time_off) || [];
+        var member_off = sched ? sched.time_off_for_user(time_off_list, member.user_id) : null;
+        var off_badge = member_off && sched ? sched.time_off_badge_text(member_off, document.documentElement.lang || 'en') : null;
+        var can_time_off = sched ? sched.can_manage_time_off(team, member.user_id, NEWSBLUR.Globals.user_id) : false;
+        var editing_off = this.time_off_editor && this.time_off_editor.user_id === member.user_id;
 
         var options;
         if (this.confirming == confirm_key) {
@@ -2257,6 +2269,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             options = $.make('div', { className: 'NB-team-member-controls' }, _.compact([
                 controls.change_role ? this.make_role_cards(member) :
                     $.make('div', { className: 'NB-team-role-text NB-team-role-' + member.role }, role_names[member.role]),
+                can_time_off && this.make_button('NB-team-time-off-open', member_off ? gettext('Edit Time off') : gettext('Time off'), {
+                    disabled: this.busy['time_off:' + member.user_id]
+                }).attr('data-user-id', member.user_id),
+                can_time_off && member_off && this.make_link_button('NB-team-time-off-end', member_off.active ? gettext('End Time off') : gettext('Cancel Time off'))
+                    .attr({ 'data-user-id': member.user_id, 'data-time-off-id': member_off.id }),
                 controls.remove && this.make_button('NB-team-remove', gettext('Remove'), { disabled: this.busy[confirm_key] }).attr('data-user-id', member.user_id)
             ]));
         }
@@ -2267,18 +2284,201 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 $.make('div', { className: 'NB-team-member-names' }, _.compact([
                     $.make('div', { className: 'NB-preference-title NB-team-member-name' }, _.compact([
                         this.make_text('NB-team-username', member.username).attr('title', member.username),
-                        is_self && $.make('span', { className: 'NB-team-you' }, gettext('You'))
+                        is_self && $.make('span', { className: 'NB-team-you' }, gettext('You')),
+                        off_badge && $.make('span', {
+                            className: 'NB-team-time-off-pill' + (member_off.active ? ' NB-active' : '')
+                        }, [this.make_glyph('clock'), off_badge])
                     ])),
                     $.make('div', { className: 'NB-preference-sublabel' }).text(hint)
                 ]))
             ]),
             $.make('div', { className: 'NB-preference-options' }, _.compact(_.flatten([
                 options,
+                editing_off && this.make_time_off_editor(member, member_off),
+                this.make_error('time_off:' + member.user_id),
                 this.make_error('role:' + member.user_id),
                 this.confirming != confirm_key && this.make_error(confirm_key)
             ])))
         ]);
         return $row;
+    },
+
+    // reader_team.js: inline Time off editor for a teammate in the Members tab (Step 18, W2, Q7/Q8/Q9).
+    make_time_off_editor: function (member, existing) {
+        var editor = this.time_off_editor;
+        if (!editor) return null;
+        var busy = !!this.busy['time_off:' + member.user_id];
+        var folders = (this.folders.listing && this.folders.listing.folders) || [];
+        var members = (this.team && this.team.members) || [];
+        var relevant = _.filter(folders, function (f) {
+            if (!f.id) return false;
+            var assigned = _.contains(f.assignees || [], member.user_id);
+            var in_sched = f.schedule && (
+                _.any(f.schedule.shifts || [], function (s) { return s.user_id === member.user_id; }) ||
+                _.contains(f.schedule.turn_order || [], member.user_id)
+            );
+            return assigned || in_sched;
+        });
+
+        var cover_rows = _.map(relevant, function (f) {
+            var eligible = _.filter(members, function (m) {
+                return m.user_id !== member.user_id && NEWSBLUR.ReaderTeam.sees(f.effective_audience, m.user_id);
+            });
+            var current_cover = editor.covers[String(f.id)] || '';
+            return $.make('div', { className: 'NB-team-time-off-cover-row' }, [
+                $.make('span', { className: 'NB-team-time-off-cover-folder', dir: 'auto' }, f.title),
+                $.make('select', {
+                    className: 'NB-team-time-off-cover-select',
+                    'data-folder-id': String(f.id),
+                    disabled: busy
+                }, [$.make('option', { value: '', selected: !current_cover }, gettext('No cover'))].concat(
+                    _.map(eligible, function (m) {
+                        return $.make('option', {
+                            value: String(m.user_id),
+                            selected: String(current_cover) === String(m.user_id)
+                        }, m.username);
+                    })
+                ))
+            ]);
+        });
+
+        return $.make('div', { className: 'NB-team-time-off-panel NB-team-appear' }, _.compact([
+            $.make('div', { className: 'NB-team-time-off-title' },
+                member.user_id === NEWSBLUR.Globals.user_id ?
+                    gettext('Your Time off') :
+                    interpolate(gettext('Time off for %(name)s'), { name: member.username }, true)),
+            $.make('div', { className: 'NB-team-time-off-hint' },
+                gettext('While on Time off, all team notifications and team notices pause. Personal notifications stay on.')),
+            $.make('div', { className: 'NB-team-time-off-dates' }, [
+                $.make('label', { className: 'NB-team-time-off-date-field' }, [
+                    $.make('span', gettext('Starts')),
+                    $.make('input', {
+                        type: 'date',
+                        className: 'NB-team-input NB-team-time-off-starts',
+                        value: editor.starts || '',
+                        disabled: busy
+                    })
+                ]),
+                $.make('label', { className: 'NB-team-time-off-date-field' }, [
+                    $.make('span', gettext('Ends (leave blank until back)')),
+                    $.make('input', {
+                        type: 'date',
+                        className: 'NB-team-input NB-team-time-off-ends',
+                        value: editor.ends || '',
+                        disabled: busy
+                    })
+                ])
+            ]),
+            this.folders.loading && !folders.length ?
+                $.make('div', { className: 'NB-team-muted' }, gettext('Loading folders for cover choices...')) :
+                (cover_rows.length ? $.make('div', { className: 'NB-team-time-off-covers' }, [
+                    $.make('div', { className: 'NB-team-field-label' }, gettext('Who covers each folder?'))
+                ].concat(cover_rows)) : null),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-time-off-save', busy ? gettext('Saving...') : gettext('Save Time off'), { color: 'green', disabled: busy }),
+                this.make_button('NB-team-time-off-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    open_time_off_editor: function (user_id) {
+        var sched = NEWSBLUR.team_schedules;
+        var list = (this.team && this.team.time_off) || (NEWSBLUR.assets && NEWSBLUR.assets.team_time_off) || [];
+        var existing = sched ? sched.time_off_for_user(list, user_id) : null;
+        if (this.time_off_editor && this.time_off_editor.user_id === user_id) {
+            this.time_off_editor = null;
+            this.render();
+            return;
+        }
+        this.time_off_editor = {
+            user_id: user_id,
+            time_off_id: existing ? existing.id : null,
+            starts: existing ? existing.starts : (sched ? sched.today_iso_local() : ''),
+            ends: existing && existing.ends ? existing.ends : '',
+            covers: existing && existing.covers ? _.clone(existing.covers) : {}
+        };
+        delete this.errors['time_off:' + user_id];
+        if (!this.folders.listing && !this.folders.loading) {
+            this.load_folders();
+        }
+        this.render();
+    },
+
+    save_member_time_off: function () {
+        var editor = this.time_off_editor;
+        if (!editor || !this.team) return;
+        var key = 'time_off:' + editor.user_id;
+        if (this.busy[key]) return;
+        var starts = $.trim($('.NB-team-time-off-starts', this.$modal).val() || editor.starts);
+        var ends = $.trim($('.NB-team-time-off-ends', this.$modal).val() || '');
+        var covers = {};
+        $('.NB-team-time-off-cover-select', this.$modal).each(function () {
+            var fid = $(this).attr('data-folder-id');
+            var val = $(this).val();
+            if (fid) covers[fid] = val ? parseInt(val, 10) : null;
+        });
+        editor.starts = starts;
+        editor.ends = ends;
+        editor.covers = covers;
+        var params = {
+            team_id: this.team.id,
+            user_id: editor.user_id,
+            starts: starts,
+            ends: ends,
+            covers: JSON.stringify(covers)
+        };
+        if (editor.time_off_id) params.time_off_id = editor.time_off_id;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.render();
+        this.model.save_team_time_off(params, _.bind(function (res) {
+            this.busy[key] = false;
+            if (res && res.code > 0) {
+                this.time_off_editor = null;
+                this.show_saved();
+                this.refresh_after_schedule_change();
+            } else {
+                this.errors[key] = (res && res.message) || gettext('That Time off could not be saved.');
+                this.render();
+            }
+        }, this), _.bind(function (res) {
+            this.busy[key] = false;
+            this.errors[key] = this.failure_message(res);
+            this.render();
+        }, this));
+    },
+
+    end_member_time_off: function (user_id, time_off_id) {
+        if (!this.team) return;
+        var key = 'time_off:' + user_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.render();
+        var params = { team_id: this.team.id, user_id: user_id };
+        if (time_off_id) params.time_off_id = time_off_id;
+        this.model.end_team_time_off(params, _.bind(function (res) {
+            this.busy[key] = false;
+            if (res && res.code > 0) {
+                if (this.time_off_editor && this.time_off_editor.user_id === user_id) this.time_off_editor = null;
+                this.show_saved();
+                this.refresh_after_schedule_change();
+            } else {
+                this.errors[key] = (res && res.message) || gettext('Could not end Time off.');
+                this.render();
+            }
+        }, this), _.bind(function (res) {
+            this.busy[key] = false;
+            this.errors[key] = this.failure_message(res);
+            this.render();
+        }, this));
+    },
+
+    refresh_after_schedule_change: function () {
+        this.load_team();
+        if (this.folders.listing) this.load_folders();
+        if (this.coverage.data) this.load_coverage();
+        if (NEWSBLUR.reader && NEWSBLUR.reader.reload_feeds) NEWSBLUR.reader.reload_feeds();
     },
 
     // reader_team.js: the owner sets each teammate's role with two cards, as a choice is made in Preferences.
@@ -2848,6 +3048,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.make_folder_read_mode_group(folder, controls),
                 this.make_folder_reading_group(folder),
                 this.make_folder_assignees_group(folder, controls),
+                this.make_folder_schedule_group(folder, controls),
                 folder.id !== null && this.make_folder_notify_group(this.folder_place(folder)),
                 this.make_folder_sites_group(folder, controls),
                 controls.delete && this.make_folder_delete_group(folder)
@@ -3287,6 +3488,414 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return this.make_group(gettext('Assigned'), [row]);
     },
 
+    // reader_team.js: folder Schedule group (Step 18, W1: Days grid timetable + date overrides (Q2) + rotation +
+    // "Hand it on" one-off override + timezone dual-time display (Q1)).
+    schedule_draft_for: function (folder) {
+        var key = this.folder_key(folder);
+        if (!this.schedule_drafts[key]) {
+            var sched = folder.schedule;
+            var helper = NEWSBLUR.team_schedules;
+            var local_tz = helper ? helper.browser_timezone() : 'UTC';
+            var today = helper ? helper.today_iso_local() : '';
+            var default_order = (folder.assignees && folder.assignees.length) ? folder.assignees.slice() : [];
+            if (sched) {
+                this.schedule_drafts[key] = {
+                    mode: sched.kind || 'timetable',
+                    timezone: sched.timezone || local_tz,
+                    shifts: _.map(sched.shifts || [], function (s) { return _.clone(s); }),
+                    turn_days: sched.turn_days || 7,
+                    turn_minute: sched.turn_minute || 540,
+                    turn_anchor: sched.turn_anchor || today,
+                    turn_order: (sched.turn_order && sched.turn_order.length) ? sched.turn_order.slice() : default_order,
+                    per_turn: sched.per_turn || 1,
+                    new_days: 31,
+                    dirty: false
+                };
+            } else {
+                this.schedule_drafts[key] = {
+                    mode: 'none',
+                    timezone: local_tz,
+                    shifts: [],
+                    turn_days: 7,
+                    turn_minute: 540,
+                    turn_anchor: today,
+                    turn_order: default_order,
+                    per_turn: 1,
+                    new_days: 31,
+                    dirty: false
+                };
+            }
+        }
+        return this.schedule_drafts[key];
+    },
+
+    make_folder_schedule_group: function (folder, controls) {
+        var helper = NEWSBLUR.team_schedules;
+        if (!helper || !this.folders.listing) return null;
+        var key = 'schedule:' + this.folder_key(folder);
+        var busy = !!this.busy[key];
+        var members = this.folders.listing.members || [];
+        var viewers = _.filter(members, function (m) {
+            return NEWSBLUR.ReaderTeam.sees(folder.effective_audience, m.user_id);
+        });
+        var lang = document.documentElement.lang || 'en';
+        var viewer_tz = helper.browser_timezone();
+        var now_sec = Math.floor(Date.now() / 1000);
+        var draft = this.schedule_draft_for(folder);
+        var inherited_from = (folder.schedule_folder_id && folder.schedule_folder_id !== folder.id && !folder.schedule) ?
+            this.listed_folder(folder.schedule_folder_id) : null;
+        var duty = helper.duty_status_line(folder, members, NEWSBLUR.Globals.user_id, now_sec, lang);
+        var editable = !!controls.assignees;
+
+        var rows = [];
+        if (duty) {
+            rows.push(this.make_row('NB-team-schedule-status-row', gettext('Right now'), null, [
+                $.make('div', { className: 'NB-team-schedule-duty-pill' + (duty.fallback ? ' NB-team-duty-fallback' : '') }, _.compact([
+                    this.make_glyph('clock'),
+                    $.make('b', { dir: 'auto' }, duty.primary),
+                    duty.next_line && $.make('span', { className: 'NB-team-muted', dir: 'auto' }, ' · ' + duty.next_line)
+                ])),
+                inherited_from && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' },
+                    interpolate(gettext('Using the schedule from %(folder)s. Set one here to override it.'), { folder: inherited_from.title }, true))
+            ]));
+        } else if (inherited_from) {
+            rows.push(this.make_row('NB-team-schedule-status-row', gettext('Inherited'), null, [
+                $.make('div', { className: 'NB-team-notify-quiet' },
+                    interpolate(gettext('Using the schedule from %(folder)s.'), { folder: inherited_from.title }, true))
+            ]));
+        }
+
+        // Mode switcher (None / Timetable / Rotation)
+        var mode_options = [
+            { value: 'none', title: gettext('None') },
+            { value: 'timetable', title: gettext('Timetable') },
+            { value: 'rotation', title: gettext('Rotation') }
+        ];
+        rows.push(this.make_row('NB-team-schedule-mode-row', gettext('Schedule'),
+            gettext('Split coverage by shifts on a weekly timetable, or rotate turns among assigned teammates.'), [
+                $.make('div', { className: 'NB-team-segmented NB-team-schedule-mode', role: 'group', 'aria-label': gettext('Schedule mode') },
+                    _.map(mode_options, function (opt) {
+                        var active = draft.mode === opt.value;
+                        return $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-schedule-mode-btn' + (active ? ' NB-active' : ''),
+                            'data-mode': opt.value,
+                            'aria-pressed': active ? 'true' : 'false',
+                            disabled: !editable || busy
+                        }, opt.title);
+                    })),
+                this.make_error(key)
+            ]));
+
+        if (draft.mode === 'timetable') {
+            var tz_list = helper.timezone_choices(draft.timezone, viewer_tz);
+            var grid = helper.build_week_grid(draft.shifts, members, draft.timezone, viewer_tz, lang);
+            var tz_differs = draft.timezone && viewer_tz && draft.timezone !== viewer_tz;
+            var day_initials = helper.day_initial_names();
+            var day_shorts = helper.day_short_names();
+            var hour_ticks = [0, 6, 12, 18, 24];
+
+            var $days_grid = $.make('div', { className: 'NB-team-days-grid' }, [
+                $.make('div', { className: 'NB-team-days-grid-axis', 'aria-hidden': 'true' }, [
+                    $.make('div', { className: 'NB-team-days-grid-day-spacer' }),
+                    $.make('div', { className: 'NB-team-days-grid-hours' }, _.map(hour_ticks, function (hr) {
+                        return $.make('span', { style: 'left: ' + ((hr / 24) * 100) + '%' },
+                            hr === 24 ? '' : helper.format_minute(hr * 60, lang));
+                    }))
+                ])
+            ].concat(_.map(grid.rows, function (row) {
+                var height_px = Math.max(28, row.lanes * 24 + 4);
+                return $.make('div', { className: 'NB-team-days-grid-row' }, [
+                    $.make('div', { className: 'NB-team-days-grid-day' }, row.day_name),
+                    $.make('div', { className: 'NB-team-days-grid-track', style: 'height: ' + height_px + 'px' },
+                        _.map(row.gaps, function (gap) {
+                            return $.make('div', {
+                                className: 'NB-team-days-grid-gap',
+                                style: 'left: ' + gap.start_pct + '%; width: ' + gap.width_pct + '%',
+                                title: interpolate(gettext('Gap: %(range)s'), { range: helper.format_range(gap.start_minute, gap.end_minute % 1440, lang) }, true)
+                            });
+                        }).concat(_.map(row.segments, function (seg) {
+                            var tip = seg.username + ' · ' + seg.label + (seg.local_note ? ' (' + seg.local_note + ')' : '');
+                            return $.make('button', {
+                                type: 'button',
+                                className: 'NB-team-days-grid-shift',
+                                'data-shift-index': String(seg.shift_index),
+                                style: 'left: ' + seg.start_pct + '%; width: ' + Math.max(seg.width_pct, 2.5) + '%; top: ' + (seg.lane * 24 + 2) + 'px; --nb-avatar-hue: ' + seg.hue,
+                                title: editable ? interpolate(gettext('%(tip)s — click to remove'), { tip: tip }, true) : tip,
+                                disabled: !editable || busy
+                            }, [
+                                $.make('span', { className: 'NB-team-days-grid-shift-name', dir: 'auto' }, seg.username),
+                                editable && $.make('span', { className: 'NB-team-days-grid-shift-x', 'aria-hidden': 'true' }, '×')
+                            ]);
+                        }))
+                    )
+                ]);
+            })));
+
+            // Weekly shift composer
+            var $weekly_add = editable && $.make('div', { className: 'NB-team-shift-composer' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Add weekly shift')),
+                $.make('div', { className: 'NB-team-shift-composer-row' }, [
+                    $.make('select', { className: 'NB-team-shift-user', disabled: busy }, _.map(viewers, function (m) {
+                        return $.make('option', { value: String(m.user_id) }, m.username);
+                    })),
+                    $.make('div', { className: 'NB-team-day-pills', role: 'group', 'aria-label': gettext('Days of week') },
+                        _.map(helper.DAY_BITS, function (bit, idx) {
+                            var on = !!(draft.new_days & bit);
+                            return $.make('button', {
+                                type: 'button',
+                                className: 'NB-team-day-pill' + (on ? ' NB-active' : ''),
+                                'data-day-bit': String(bit),
+                                'aria-pressed': on ? 'true' : 'false',
+                                'aria-label': day_shorts[idx],
+                                disabled: busy
+                            }, day_initials[idx]);
+                        })),
+                    $.make('input', { type: 'time', className: 'NB-team-input NB-team-shift-start', value: '09:00', disabled: busy, 'aria-label': gettext('Start time') }),
+                    $.make('span', { className: 'NB-team-shift-dash' }, '–'),
+                    $.make('input', { type: 'time', className: 'NB-team-input NB-team-shift-end', value: '17:00', disabled: busy, 'aria-label': gettext('End time') }),
+                    this.make_button('NB-team-shift-add', gettext('Add'), { disabled: busy || !viewers.length })
+                ])
+            ]);
+
+            // Date overrides (Q2)
+            var $overrides = $.make('div', { className: 'NB-team-date-overrides' }, _.compact([
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Date overrides')),
+                $.make('div', { className: 'NB-team-notify-quiet' },
+                    gettext('A dated shift replaces that day\'s weekly shifts (useful for holidays or one-off swaps).')),
+                grid.overrides.length ? $.make('div', { className: 'NB-team-override-list' }, _.map(grid.overrides, function (ov) {
+                    return $.make('div', { className: 'NB-team-override-row' }, _.compact([
+                        $.make('b', helper.format_iso_date(ov.date, lang)),
+                        $.make('span', { dir: 'auto' }, ov.username),
+                        $.make('span', ov.label),
+                        ov.local_note && $.make('span', { className: 'NB-team-muted' }, '(' + ov.local_note + ')'),
+                        editable && $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-link NB-team-shift-remove',
+                            'data-shift-index': String(ov.shift_index),
+                            disabled: busy
+                        }, gettext('Remove'))
+                    ]));
+                })) : null,
+                editable && $.make('div', { className: 'NB-team-shift-composer-row NB-team-override-composer' }, [
+                    $.make('input', { type: 'date', className: 'NB-team-input NB-team-override-date', value: helper.today_iso_local(), disabled: busy, 'aria-label': gettext('Override date') }),
+                    $.make('select', { className: 'NB-team-override-user', disabled: busy }, _.map(viewers, function (m) {
+                        return $.make('option', { value: String(m.user_id) }, m.username);
+                    })),
+                    $.make('input', { type: 'time', className: 'NB-team-input NB-team-override-start', value: '09:00', disabled: busy, 'aria-label': gettext('Override start time') }),
+                    $.make('span', { className: 'NB-team-shift-dash' }, '–'),
+                    $.make('input', { type: 'time', className: 'NB-team-input NB-team-override-end', value: '17:00', disabled: busy, 'aria-label': gettext('Override end time') }),
+                    this.make_button('NB-team-override-add', gettext('Add override'), { disabled: busy || !viewers.length })
+                ])
+            ]));
+
+            rows.push(this.make_row('NB-team-schedule-tz-row', gettext('Timezone'),
+                tz_differs ? interpolate(gettext('This schedule uses %(tz)s. Your local time is %(local)s.'), { tz: draft.timezone, local: viewer_tz }, true) : null, [
+                    $.make('select', { className: 'NB-team-schedule-tz', disabled: !editable || busy }, _.map(tz_list, function (tz) {
+                        return $.make('option', { value: tz, selected: tz === draft.timezone }, tz);
+                    }))
+                ]));
+
+            rows.push(this.make_row('NB-team-schedule-grid-row', gettext('Weekly shifts'),
+                grid.gap_hours > 0 ?
+                    interpolate(gettext('%(hours)s hours a week uncovered — during gaps, notifications fall back to assigned teammates.'), { hours: grid.gap_hours }, true) :
+                    gettext('All 168 hours of the week are covered.'),
+                _.compact([
+                    $days_grid,
+                    $weekly_add,
+                    $overrides,
+                    editable && $.make('div', { className: 'NB-team-buttons NB-team-schedule-save-bar' }, _.compact([
+                        this.make_button('NB-team-schedule-save', busy ? gettext('Saving...') : gettext('Save timetable'), { color: 'green', disabled: busy }),
+                        folder.schedule && this.make_link_button('NB-team-schedule-delete', gettext('Remove schedule'))
+                    ]))
+                ])));
+        } else if (draft.mode === 'rotation') {
+            var tz_list_rot = helper.timezone_choices(draft.timezone, viewer_tz);
+            var rot_info = folder.schedule && folder.schedule.kind === 'rotation' ?
+                helper.rotation_summary(folder.schedule, members, NEWSBLUR.Globals.user_id, now_sec, lang) : null;
+            var can_hand_on = folder.schedule && folder.schedule.kind === 'rotation' &&
+                (editable || (duty && duty.viewer_on_duty));
+
+            var order_ids = draft.turn_order || [];
+            var eligible_rot = _.filter(viewers, function (m) {
+                return !folder.assignees.length || _.contains(folder.assignees, m.user_id);
+            });
+            var $order_list = $.make('div', { className: 'NB-team-rotation-order' }, _.map(order_ids, function (uid, idx) {
+                var m = helper.member_by_id(members, uid);
+                var name = m ? m.username : gettext('Former teammate');
+                return $.make('div', { className: 'NB-team-rotation-order-row' }, _.compact([
+                    $.make('span', { className: 'NB-team-rotation-rank' }, String(idx + 1)),
+                    m && this.make_face(m, true),
+                    $.make('span', { className: 'NB-team-rotation-name', dir: 'auto' }, name),
+                    editable && $.make('span', { className: 'NB-team-rotation-move' }, [
+                        $.make('button', { type: 'button', className: 'NB-team-link NB-team-rotation-up', 'data-index': String(idx), disabled: busy || idx === 0 }, gettext('Up')),
+                        $.make('button', { type: 'button', className: 'NB-team-link NB-team-rotation-down', 'data-index': String(idx), disabled: busy || idx === order_ids.length - 1 }, gettext('Down')),
+                        $.make('button', { type: 'button', className: 'NB-team-link NB-team-rotation-remove', 'data-user-id': String(uid), disabled: busy }, gettext('Remove'))
+                    ])
+                ]));
+            }, this));
+            var unadded = _.filter(eligible_rot, function (m) { return !_.contains(order_ids, m.user_id); });
+
+            rows.push(this.make_row('NB-team-schedule-rotation-row', gettext('Rotation'),
+                rot_info ? rot_info.cadence : gettext('Rotates automatically among the teammates in order.'), _.compact([
+                    rot_info && rot_info.override_active && $.make('div', { className: 'NB-team-schedule-override-note' },
+                        interpolate(gettext('Handed on to %(name)s until the next regular turn.'), { name: rot_info.override_name }, true)),
+                    $.make('div', { className: 'NB-team-rotation-fields' }, [
+                        $.make('label', { className: 'NB-team-rotation-field' }, [
+                            $.make('span', gettext('Every (days)')),
+                            $.make('input', { type: 'number', min: 1, max: 30, className: 'NB-team-input NB-team-rot-days', value: String(draft.turn_days || 7), disabled: !editable || busy })
+                        ]),
+                        $.make('label', { className: 'NB-team-rotation-field' }, [
+                            $.make('span', gettext('Changes at')),
+                            $.make('input', { type: 'time', className: 'NB-team-input NB-team-rot-time', value: helper.minute_to_hhmm(draft.turn_minute || 540), disabled: !editable || busy })
+                        ]),
+                        $.make('label', { className: 'NB-team-rotation-field' }, [
+                            $.make('span', gettext('Starting')),
+                            $.make('input', { type: 'date', className: 'NB-team-input NB-team-rot-anchor', value: draft.turn_anchor || helper.today_iso_local(), disabled: !editable || busy })
+                        ]),
+                        $.make('label', { className: 'NB-team-rotation-field' }, [
+                            $.make('span', gettext('On duty at once')),
+                            $.make('select', { className: 'NB-team-rot-per-turn', disabled: !editable || busy }, _.map([1, 2, 3, 4], function (n) {
+                                return $.make('option', { value: String(n), selected: (draft.per_turn || 1) === n }, String(n));
+                            }))
+                        ]),
+                        $.make('label', { className: 'NB-team-rotation-field' }, [
+                            $.make('span', gettext('Timezone')),
+                            $.make('select', { className: 'NB-team-schedule-tz', disabled: !editable || busy }, _.map(tz_list_rot, function (tz) {
+                                return $.make('option', { value: tz, selected: tz === draft.timezone }, tz);
+                            }))
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-field-label' }, gettext('Rotation order')),
+                    order_ids.length ? $order_list : $.make('div', { className: 'NB-team-muted' }, gettext('Add at least one teammate to the rotation.')),
+                    editable && unadded.length && $.make('div', { className: 'NB-team-rotation-add-chips' }, _.map(unadded, function (m) {
+                        return $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-chip NB-team-rotation-add',
+                            'data-user-id': String(m.user_id),
+                            disabled: busy
+                        }, '+ ' + m.username);
+                    })),
+                    $.make('div', { className: 'NB-team-buttons NB-team-schedule-save-bar' }, _.compact([
+                        editable && this.make_button('NB-team-schedule-save', busy ? gettext('Saving...') : gettext('Save rotation'), { color: 'green', disabled: busy }),
+                        can_hand_on && this.make_button('NB-team-schedule-hand-on', gettext('Hand it on'), { disabled: busy }),
+                        editable && folder.schedule && this.make_link_button('NB-team-schedule-delete', gettext('Remove schedule'))
+                    ]))
+                ])));
+        } else if (editable && folder.schedule) {
+            rows.push(this.make_row('NB-team-schedule-remove-row', gettext('Remove schedule'), null, [
+                this.make_button('NB-team-schedule-delete', busy ? gettext('Removing...') : gettext('Remove this schedule'), { color: 'red', disabled: busy })
+            ]));
+        }
+
+        return this.make_group(gettext('Schedule'), rows);
+    },
+
+    set_schedule_mode: function (folder, mode) {
+        var draft = this.schedule_draft_for(folder);
+        draft.mode = mode;
+        draft.dirty = true;
+        delete this.errors['schedule:' + this.folder_key(folder)];
+        this.render();
+    },
+
+    save_folder_schedule: function (folder) {
+        var helper = NEWSBLUR.team_schedules;
+        var key = 'schedule:' + this.folder_key(folder);
+        if (!helper || this.busy[key]) return;
+        var draft = this.schedule_draft_for(folder);
+        if (draft.mode === 'none') {
+            this.delete_folder_schedule(folder);
+            return;
+        }
+        var tz = $('.NB-team-schedule-tz', this.$modal).val() || draft.timezone;
+        draft.timezone = tz;
+        var params = {
+            team_id: this.team.id,
+            kind: draft.mode,
+            timezone: tz
+        };
+        if (folder.id !== null) params.folder_id = folder.id;
+        if (draft.mode === 'timetable') {
+            params.shifts = JSON.stringify(draft.shifts || []);
+        } else {
+            draft.turn_days = parseInt($('.NB-team-rot-days', this.$modal).val(), 10) || draft.turn_days || 7;
+            var tm = helper.hhmm_to_minute($('.NB-team-rot-time', this.$modal).val());
+            if (tm !== null) draft.turn_minute = tm;
+            draft.turn_anchor = $('.NB-team-rot-anchor', this.$modal).val() || draft.turn_anchor;
+            draft.per_turn = parseInt($('.NB-team-rot-per-turn', this.$modal).val(), 10) || 1;
+            params.turn_days = draft.turn_days;
+            params.turn_minute = draft.turn_minute;
+            params.turn_anchor = draft.turn_anchor;
+            params.turn_order = JSON.stringify(draft.turn_order || []);
+            params.per_turn = draft.per_turn;
+        }
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.render();
+        this.model.save_team_schedule(params, _.bind(function (res) {
+            this.busy[key] = false;
+            if (res && res.code > 0) {
+                delete this.schedule_drafts[this.folder_key(folder)];
+                this.show_saved();
+                this.refresh_after_schedule_change();
+            } else {
+                this.errors[key] = (res && res.message) || gettext('That schedule could not be saved.');
+                this.render();
+            }
+        }, this), _.bind(function (res) {
+            this.busy[key] = false;
+            this.errors[key] = this.failure_message(res);
+            this.render();
+        }, this));
+    },
+
+    delete_folder_schedule: function (folder) {
+        var key = 'schedule:' + this.folder_key(folder);
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.render();
+        this.model.delete_team_schedule(this.team.id, folder.id, _.bind(function (res) {
+            this.busy[key] = false;
+            if (res && res.code > 0) {
+                delete this.schedule_drafts[this.folder_key(folder)];
+                this.show_saved();
+                this.refresh_after_schedule_change();
+            } else {
+                this.errors[key] = (res && res.message) || gettext('That schedule could not be removed.');
+                this.render();
+            }
+        }, this), _.bind(function (res) {
+            this.busy[key] = false;
+            this.errors[key] = this.failure_message(res);
+            this.render();
+        }, this));
+    },
+
+    hand_on_folder_rotation: function (folder) {
+        var key = 'schedule:' + this.folder_key(folder);
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.render();
+        this.model.turn_team_rotation(this.team.id, folder.id, null, _.bind(function (res) {
+            this.busy[key] = false;
+            if (res && res.code > 0) {
+                delete this.schedule_drafts[this.folder_key(folder)];
+                this.show_saved();
+                this.refresh_after_schedule_change();
+            } else {
+                this.errors[key] = (res && res.message) || gettext('Could not hand on the rotation.');
+                this.render();
+            }
+        }, this), _.bind(function (res) {
+            this.busy[key] = false;
+            this.errors[key] = this.failure_message(res);
+            this.render();
+        }, this));
+    },
+
     make_folder_sites_group: function (folder, controls) {
         var key = this.folder_key(folder);
         var count = folder.sites.length;
@@ -3585,6 +4194,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     this.make_rule_post_row(place, rule),
                     this.make_rule_required_row(place, rule),
                     this.make_rule_frequency_row(place, rule),
+                    this.make_rule_escalate_row(place, rule),
                     saved && this.make_rule_reach_row(place, saved)
                 ]);
             }
@@ -3755,11 +4365,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     rule_estimate_key: function (rule) {
-        return rule.trigger + ':' + (rule.frequency || 'immediately');
+        return rule.trigger + ':' + (rule.frequency || 'immediately') + (rule.audience == 'on_duty' ? ':on_duty' : '');
     },
 
-    // reader_team.js: Who gets them: everyone who gets the place, the teammates assigned to it, or chosen teammates,
-    // with a chip for each who gets the place. "Chosen teammates" is saved once someone is chosen.
+    // reader_team.js: Who gets them: everyone who gets the place, the teammates assigned to it, whoever is on duty
+    // (Step 18 W3), or chosen teammates, with a chip for each who gets the place. "Chosen teammates" is saved once
+    // someone is chosen.
     make_rule_audience_row: function (place, rule) {
         var site = place.kind == 'site';
         var people = this.place_people(place);
@@ -3767,6 +4378,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var busy = !!this.busy['rule:' + place.key];
         var count = interpolate(ngettext('%(count)s teammate', '%(count)s teammates', people.length), { count: people.length }, true);
         var assigned_names = this.list_names(this.member_names(assignees));
+        var on_duty_ids = (place.folder && place.folder.on_duty) || [];
+        var on_duty_names = this.list_names(this.member_names(on_duty_ids));
         var $cards = this.make_rule_cards([
             {
                 value: 'everyone',
@@ -3780,8 +4393,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 art: 'who-assigned',
                 tip: gettext('Whoever is assigned, as the assignments change')
             },
+            {
+                value: 'on_duty',
+                caption: [gettext('Whoever is on duty'), on_duty_names || gettext('Falls back to assigned')],
+                art: 'who-assigned',
+                tip: gettext('Whoever is on shift or on rotation right now, falling back to assigned teammates during schedule gaps')
+            },
             { value: 'chosen', caption: gettext('Chosen teammates'), art: 'team-gets-chosen', tip: gettext('Only the teammates picked here') }
-        ], 'data-rule-audience', rule.audience, 'NB-team-notify-audience-cards' + this.rule_busy_class(place));
+        ], 'data-rule-audience', rule.audience, 'NB-team-notify-audience-cards NB-team-notify-cards-four' + this.rule_busy_class(place));
         var chosen = rule.audience == 'chosen';
         var nobody = chosen && !(rule.user_ids || []).length;
         return this.make_row('NB-team-notify-who-row', gettext('Who gets them'), site ?
@@ -3873,6 +4492,48 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             note && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, note),
             this.make_rule_error(place, 'frequency')
         ]));
+    },
+
+    // reader_team.js: "If nobody reads it" escalation wait picker (Step 18, W3, Q4/Q5/Q6). Refused on personal
+    // folders where reading is private, and only runs on stories sent immediately.
+    make_rule_escalate_row: function (place, rule) {
+        var busy = !!this.busy['rule:' + place.key];
+        var is_personal = place.folder && place.folder.read_mode === 'personal';
+        var current = rule.escalate_minutes || null;
+        var choices = [
+            { value: '', label: gettext('Off') },
+            { value: '5', label: gettext('5 min') },
+            { value: '15', label: gettext('15 min') },
+            { value: '30', label: gettext('30 min') },
+            { value: '60', label: gettext('60 min') }
+        ];
+        return this.make_row('NB-team-notify-escalate-row', gettext('If nobody reads it'),
+            is_personal ?
+                gettext('Escalation isn\'t available on personal folders because reading is private.') :
+                gettext('Notify the team owner and managers who see this folder if nobody on the team reads an immediate story in time.'),
+            _.compact([
+                $.make('div', { className: 'NB-team-segmented NB-team-notify-escalate', role: 'group', 'aria-label': gettext('If nobody reads it') },
+                    _.map(choices, function (opt) {
+                        var active = (opt.value === '' && !current) || (opt.value !== '' && String(current) === opt.value);
+                        return $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-notify-escalate-choice' + (active ? ' NB-active' : ''),
+                            'data-value': opt.value,
+                            'aria-pressed': active ? 'true' : 'false',
+                            disabled: busy || is_personal
+                        }, opt.label);
+                    })),
+                current && (rule.frequency || 'immediately') !== 'immediately' && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' },
+                    gettext('Escalation runs only on stories sent as they come.')),
+                this.make_rule_error(place, 'escalate')
+            ]));
+    },
+
+    pick_rule_escalate: function (place, value) {
+        var rule = this.place_rule(place);
+        var next = value ? parseInt(value, 10) : null;
+        if (!rule || (rule.escalate_minutes || null) === next) return;
+        this.save_place_rule(place, { escalate_minutes: next }, 'escalate');
     },
 
     // reader_team.js: who the rule reaches, from the checkup the dialog reads with the listing (load_notifications):
@@ -4140,6 +4801,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         estimate.loading = true;
         estimate.asked = wanted;
         var params = { team_id: this.team.id, trigger: rule.trigger, frequency: rule.frequency || 'immediately' };
+        if (rule.audience == 'on_duty') params.audience = 'on_duty';
         if (place.kind == 'site') params.feed_id = place.feed_id;
         else params.folder_id = place.folder_id;
         var answered = _.bind(function (answer) {
@@ -5205,7 +5867,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     $.make('div', { className: 'NB-team-coverage-who' }, _.compact([
                         this.make_avatar(person),
                         this.make_text('NB-team-coverage-who-name', person.username).attr('title', person.username),
-                        person.user_id === viewer_id && $.make('span', { className: 'NB-team-you' }, gettext('You'))
+                        person.user_id === viewer_id && $.make('span', { className: 'NB-team-you' }, gettext('You')),
+                        person.time_off && person.time_off.active && $.make('span', {
+                            className: 'NB-team-time-off-pill NB-active NB-team-time-off-compact',
+                            'data-tip': NEWSBLUR.team_schedules ? NEWSBLUR.team_schedules.time_off_badge_text(person.time_off, language) : null
+                        }, gettext('Time off'))
                     ]))
                 ])
             ].concat(_.map(columns, function (folder) {
@@ -5254,6 +5920,19 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 }).text(text)]);
             }, this)))
         ];
+        if (NEWSBLUR.team_schedules && _.any(columns, function (f) { return !!f.first_read; })) {
+            foot.push($.make('tr', [$.make('th', { className: 'NB-team-matrix-who' }, gettext('First read'))].concat(_.map(columns, function (folder) {
+                var med = folder.first_read && folder.first_read.median_seconds;
+                var text = !folder.shows_reading ? gettext('Not shown') :
+                    (med !== null && med !== undefined) ? NEWSBLUR.team_schedules.format_duration(med) : gettext('—');
+                return $.make('td', {
+                    className: flagged(folder) ? 'NB-team-flagged' : '',
+                    'data-tip': gettext('Median time to first read over the past week')
+                }, [$.make('span', {
+                    className: !folder.shows_reading ? 'NB-team-coverage-private' : folder.slow ? 'NB-team-matrix-flag-cell' : ''
+                }).text(text)]);
+            }))));
+        }
         var refusals = _.compact(_.map(columns, this.coverage_refusal, this));
         return $.make('div', { className: 'NB-preference-group NB-team-matrix-group' }, _.compact([
             $.make('div', { className: 'NB-team-matrix-heading' }, [
@@ -5462,11 +6141,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                             $.make('span', { dir: 'auto' }).text(folder.title)
                         ])),
                         $.make('div', { className: 'NB-team-folder-name-sub' }, this.coverage_mode_name(folder.read_mode)),
+                        this.make_coverage_folder_schedule_meta(data, folder),
                         caught_up && $.make('div', { className: 'NB-team-folder-name-sub NB-team-coverage-caught-up-line' },
                             interpolate(ngettext('%(count)s of %(total)s caught up', '%(count)s of %(total)s caught up', caught_up.total), caught_up, true))
                     ]))
                 ])
             ].concat(cells, [
+                this.coverage_trend_open[folder.id] && this.make_coverage_trend_panel(folder),
                 picker_open && this.make_coverage_folder_picker(data, folder, assignees),
                 !picker_open && this.coverage_refusal(folder)
             ])));
@@ -5483,6 +6164,97 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             ].concat(rows)),
             this.make_coverage_legend(columns)
         ]);
+    },
+
+    // reader_team.js: On-duty status, weekly gap hours, and time-to-first-read median + 12-week trend trigger
+    // inside Coverage's By-folder row (Step 18, W2).
+    make_coverage_folder_schedule_meta: function (data, folder) {
+        var helper = NEWSBLUR.team_schedules;
+        if (!helper) return null;
+        var lang = document.documentElement.lang || 'en';
+        var duty = helper.duty_status_line(folder, data.people || [], NEWSBLUR.Globals.user_id, data.as_of, lang);
+        var med = folder.first_read && folder.first_read.median_seconds;
+        var med_text = (med !== null && med !== undefined) ? helper.format_duration(med) : null;
+        var trend_open = !!this.coverage_trend_open[folder.id];
+        if (!duty && !med_text && !(folder.gaps_hours > 0)) return null;
+        return $.make('div', { className: 'NB-team-coverage-sched-meta' }, _.compact([
+            duty && $.make('span', { className: 'NB-team-coverage-duty-tag' + (duty.fallback ? ' NB-team-duty-fallback' : ''), dir: 'auto' }, duty.primary),
+            folder.gaps_hours > 0 && $.make('span', { className: 'NB-team-coverage-gap-tag' },
+                interpolate(gettext('%(hours)sh uncovered/wk'), { hours: folder.gaps_hours }, true)),
+            med_text && $.make('span', { className: 'NB-team-coverage-first-read' + (folder.slow ? ' NB-team-flag-text' : '') },
+                interpolate(gettext('First read: %(time)s'), { time: med_text }, true)),
+            folder.shows_reading && folder.first_read && $.make('button', {
+                type: 'button',
+                className: 'NB-team-link NB-team-coverage-trend-toggle',
+                'data-folder-id': String(folder.id),
+                'aria-expanded': trend_open ? 'true' : 'false'
+            }, trend_open ? gettext('Hide trend') : gettext('12-week trend'))
+        ]));
+    },
+
+    make_coverage_trend_panel: function (folder) {
+        var helper = NEWSBLUR.team_schedules;
+        var state = this.coverage_trend[folder.id];
+        if (!state || state.loading) {
+            return $.make('div', { className: 'NB-team-coverage-trend NB-team-appear' }, [
+                $.make('div', { className: 'NB-team-muted' }, gettext('Loading 12-week trend...'))
+            ]);
+        }
+        if (state.error) {
+            return $.make('div', { className: 'NB-team-coverage-trend NB-team-appear' }, [
+                $.make('div', { className: 'NB-preference-error NB-team-error' }, state.error)
+            ]);
+        }
+        var bars = helper ? helper.trend_bars(state.weeks || [], document.documentElement.lang || 'en') : [];
+        if (!bars.length) {
+            return $.make('div', { className: 'NB-team-coverage-trend NB-team-appear' }, [
+                $.make('div', { className: 'NB-team-muted' }, gettext('Not enough counted days yet for a trend.'))
+            ]);
+        }
+        return $.make('div', { className: 'NB-team-coverage-trend NB-team-appear' }, [
+            $.make('div', { className: 'NB-team-coverage-trend-head' }, [
+                $.make('b', gettext('Time to first read (last 12 weeks)')),
+                $.make('span', { className: 'NB-team-muted' }, gettext('Weekly median wait from arrival to first read'))
+            ]),
+            $.make('div', { className: 'NB-team-coverage-trend-bars' }, _.map(bars, function (bar) {
+                var tip = interpolate(gettext('Week of %(week)s: %(median)s median · %(read)s of %(in)s read'), {
+                    week: bar.label,
+                    median: bar.median_text,
+                    read: bar.stories_read !== null && bar.stories_read !== undefined ? bar.stories_read : 0,
+                    'in': bar.stories_in
+                }, true);
+                return $.make('div', { className: 'NB-team-coverage-trend-col', 'data-tip': tip, title: tip }, [
+                    $.make('div', { className: 'NB-team-coverage-trend-val' }, bar.median_text),
+                    $.make('div', { className: 'NB-team-coverage-trend-bar-wrap' }, [
+                        $.make('div', {
+                            className: 'NB-team-coverage-trend-bar' + (bar.slow ? ' NB-slow' : '') + (!bar.height_pct ? ' NB-empty' : ''),
+                            style: 'height: ' + (bar.height_pct || 4) + '%'
+                        })
+                    ]),
+                    $.make('div', { className: 'NB-team-coverage-trend-label' }, bar.label)
+                ]);
+            }))
+        ]);
+    },
+
+    toggle_coverage_trend: function (folder_id) {
+        if (!this.team || !folder_id) return;
+        this.coverage_trend_open[folder_id] = !this.coverage_trend_open[folder_id];
+        if (this.coverage_trend_open[folder_id] && !this.coverage_trend[folder_id]) {
+            this.coverage_trend[folder_id] = { loading: true, weeks: null, error: null };
+            this.model.fetch_team_coverage_trend(this.team.id, folder_id, _.bind(function (res) {
+                if (res && res.code > 0) {
+                    this.coverage_trend[folder_id] = { loading: false, weeks: res.weeks || [], error: null };
+                } else {
+                    this.coverage_trend[folder_id] = { loading: false, weeks: [], error: (res && res.message) || gettext('Could not load trend.') };
+                }
+                if (!this.closed) this.render();
+            }, this), _.bind(function () {
+                this.coverage_trend[folder_id] = { loading: false, weeks: [], error: gettext('Could not load trend.') };
+                if (!this.closed) this.render();
+            }, this));
+        }
+        this.render();
     },
 
     // reader_team.js: assigning from the list by folder, the teammates who get the folder as chips under its row.
@@ -5539,9 +6311,18 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     $.make('div', [
                         $.make('div', { className: 'NB-team-coverage-who-name' }, _.compact([
                             this.make_text('', person.username),
-                            person.user_id === viewer_id && $.make('span', { className: 'NB-team-you' }, gettext('You'))
+                            person.user_id === viewer_id && $.make('span', { className: 'NB-team-you' }, gettext('You')),
+                            person.time_off && person.time_off.active && $.make('span', {
+                                className: 'NB-team-time-off-pill NB-active NB-team-time-off-compact'
+                            }, gettext('Time off'))
                         ])),
-                        $.make('div', { className: 'NB-team-coverage-who-role' }, role_names[person.role] || '')
+                        $.make('div', { className: 'NB-team-coverage-who-role' }, _.compact([
+                            role_names[person.role] || '',
+                            (person.on_duty_in && person.on_duty_in.length) && (' · ' + interpolate(
+                                ngettext('On duty in %(count)s folder', 'On duty in %(count)s folders', person.on_duty_in.length),
+                                { count: person.on_duty_in.length }, true
+                            ))
+                        ]).join(''))
                     ])
                 ]),
                 $.make('div', { className: 'NB-team-folder-chips' }, chips.concat(_.compact([
@@ -5868,6 +6649,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         on('.NB-team-coverage-open', function ($link) {
             this.open_coverage_folder(parseInt($link.attr('data-folder-id'), 10));
+        });
+        on('.NB-team-coverage-trend-toggle', function ($button) {
+            this.toggle_coverage_trend(parseInt($button.attr('data-folder-id'), 10));
         });
         on('.NB-team-coverage-need-open', function ($link) {
             this.open_coverage_folder(parseInt($link.attr('data-folder-id'), 10), true);
@@ -10573,6 +11357,20 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-away-hours-chip', function ($el) {
             this.set_away_hours(parseInt($el.attr('data-hours'), 10));
         });
+        on('.NB-team-time-off-open', function ($btn) {
+            this.open_time_off_editor(parseInt($btn.attr('data-user-id'), 10));
+        });
+        on('.NB-team-time-off-save', function () { this.save_member_time_off(); });
+        on('.NB-team-time-off-cancel', function () {
+            this.time_off_editor = null;
+            this.render();
+        });
+        on('.NB-team-time-off-end', function ($btn) {
+            this.end_member_time_off(
+                parseInt($btn.attr('data-user-id'), 10),
+                parseInt($btn.attr('data-time-off-id'), 10) || null
+            );
+        });
         on('.NB-team-change-size', function () {
             this.switch_to_tab('billing');
             var $input = $('.NB-team-seat-limit-input', this.$modal);
@@ -10803,6 +11601,125 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-folder-delete-confirm', function () {
             if (folder()) this.delete_folder(folder());
         });
+        on('.NB-team-schedule-mode-btn', function ($btn) {
+            if (folder()) this.set_schedule_mode(folder(), $btn.attr('data-mode'));
+        });
+        on('.NB-team-day-pill', function ($btn) {
+            var f = folder();
+            if (!f) return;
+            var draft = this.schedule_draft_for(f);
+            var bit = parseInt($btn.attr('data-day-bit'), 10);
+            draft.new_days = (draft.new_days || 0) ^ bit;
+            this.render();
+        });
+        on('.NB-team-shift-add', function () {
+            var f = folder();
+            var helper = NEWSBLUR.team_schedules;
+            if (!f || !helper) return;
+            var draft = this.schedule_draft_for(f);
+            var uid = parseInt($('.NB-team-shift-user', this.$modal).val(), 10);
+            var start = helper.hhmm_to_minute($('.NB-team-shift-start', this.$modal).val());
+            var end = helper.hhmm_to_minute($('.NB-team-shift-end', this.$modal).val());
+            var days = draft.new_days || 0;
+            if (!uid || !days || start === null || end === null) {
+                this.errors['schedule:' + this.folder_key(f)] = gettext('Pick a teammate, at least one day, and valid start and end times.');
+                this.render();
+                return;
+            }
+            draft.shifts.push({ user_id: uid, days: days, date: null, start_minute: start, end_minute: end });
+            draft.dirty = true;
+            delete this.errors['schedule:' + this.folder_key(f)];
+            this.render();
+        });
+        on('.NB-team-override-add', function () {
+            var f = folder();
+            var helper = NEWSBLUR.team_schedules;
+            if (!f || !helper) return;
+            var draft = this.schedule_draft_for(f);
+            var date = $.trim($('.NB-team-override-date', this.$modal).val());
+            var uid = parseInt($('.NB-team-override-user', this.$modal).val(), 10);
+            var start = helper.hhmm_to_minute($('.NB-team-override-start', this.$modal).val());
+            var end = helper.hhmm_to_minute($('.NB-team-override-end', this.$modal).val());
+            if (!date || !uid || start === null || end === null) {
+                this.errors['schedule:' + this.folder_key(f)] = gettext('Choose a date, teammate, and valid times for the override.');
+                this.render();
+                return;
+            }
+            draft.shifts.push({ user_id: uid, days: 0, date: date, start_minute: start, end_minute: end });
+            draft.dirty = true;
+            delete this.errors['schedule:' + this.folder_key(f)];
+            this.render();
+        });
+        on('.NB-team-days-grid-shift, .NB-team-shift-remove', function ($btn) {
+            var f = folder();
+            if (!f) return;
+            var idx = parseInt($btn.attr('data-shift-index'), 10);
+            var draft = this.schedule_draft_for(f);
+            if (!isNaN(idx) && idx >= 0 && idx < draft.shifts.length) {
+                draft.shifts.splice(idx, 1);
+                draft.dirty = true;
+                this.render();
+            }
+        });
+        on('.NB-team-rotation-up', function ($btn) {
+            var f = folder();
+            if (!f) return;
+            var idx = parseInt($btn.attr('data-index'), 10);
+            var draft = this.schedule_draft_for(f);
+            if (idx > 0 && idx < draft.turn_order.length) {
+                var tmp = draft.turn_order[idx - 1];
+                draft.turn_order[idx - 1] = draft.turn_order[idx];
+                draft.turn_order[idx] = tmp;
+                draft.dirty = true;
+                this.render();
+            }
+        });
+        on('.NB-team-rotation-down', function ($btn) {
+            var f = folder();
+            if (!f) return;
+            var idx = parseInt($btn.attr('data-index'), 10);
+            var draft = this.schedule_draft_for(f);
+            if (idx >= 0 && idx < draft.turn_order.length - 1) {
+                var tmp = draft.turn_order[idx + 1];
+                draft.turn_order[idx + 1] = draft.turn_order[idx];
+                draft.turn_order[idx] = tmp;
+                draft.dirty = true;
+                this.render();
+            }
+        });
+        on('.NB-team-rotation-remove', function ($btn) {
+            var f = folder();
+            if (!f) return;
+            var uid = parseInt($btn.attr('data-user-id'), 10);
+            var draft = this.schedule_draft_for(f);
+            draft.turn_order = _.without(draft.turn_order, uid);
+            draft.dirty = true;
+            this.render();
+        });
+        on('.NB-team-rotation-add', function ($btn) {
+            var f = folder();
+            if (!f) return;
+            var uid = parseInt($btn.attr('data-user-id'), 10);
+            var draft = this.schedule_draft_for(f);
+            if (!_.contains(draft.turn_order, uid)) draft.turn_order.push(uid);
+            draft.dirty = true;
+            this.render();
+        });
+        on('.NB-team-schedule-save', function () {
+            if (folder()) this.save_folder_schedule(folder());
+        });
+        on('.NB-team-schedule-delete', function () {
+            if (folder()) this.delete_folder_schedule(folder());
+        });
+        on('.NB-team-schedule-hand-on', function () {
+            if (folder()) this.hand_on_folder_rotation(folder());
+        });
+        this.$modal.on('change', '.NB-team-schedule-tz', function () {
+            var f = folder();
+            if (!f) return;
+            self.schedule_draft_for(f).timezone = $(this).val();
+            self.render();
+        });
         this.bind_rule_events(on);
 
         this.$modal.on('change', '.NB-team-folder-parent', function () {
@@ -10889,6 +11806,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         on('.NB-team-notify-frequency-choice', function ($button) {
             if (place()) this.pick_rule_frequency(place(), $button.attr('data-value'));
+        });
+        on('.NB-team-notify-escalate-choice', function ($button) {
+            if (place()) this.pick_rule_escalate(place(), $button.attr('data-value'));
         });
         on('.NB-team-notify-remove-link', function () {
             if (!place()) return;

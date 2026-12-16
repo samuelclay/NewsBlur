@@ -88,6 +88,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.team_away_since = null;
         this.team_away_hours = 8;
         this.team_notices_unread = 0;
+        // assetmodel.js: Coverage and schedules state from the feed list and realtime updates (apps/team).
+        this.team_handoffs = {};
+        this.team_time_off = [];
         // assetmodel.js: the usernames of readers of team stories who have left the team, by user id as a string, as
         // story lists name them (take_team_former_readers).
         this.team_former_readers = {};
@@ -3485,12 +3488,16 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (subscriptions.team_presence_hidden !== undefined) this.team_presence_hidden = !!subscriptions.team_presence_hidden;
             if (subscriptions.team_away_since !== undefined) this.team_away_since = subscriptions.team_away_since;
             if (subscriptions.team_away_hours !== undefined) this.team_away_hours = subscriptions.team_away_hours;
+            if (subscriptions.team_handoffs !== undefined) this.team_handoffs = subscriptions.team_handoffs || {};
+            if (subscriptions.team_time_off !== undefined) this.team_time_off = subscriptions.team_time_off || [];
         } else {
             this.team_saved = null;
             this.team_presence = {};
             this.team_presence_hidden = false;
             this.team_away_since = null;
             this.team_notices_unread = 0;
+            this.team_handoffs = {};
+            this.team_time_off = [];
         }
     },
 
@@ -3665,6 +3672,76 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             if (callback) callback(data);
         }, this), error_callback, { retry: false });
+    },
+
+    // assetmodel.js: Coverage and schedules endpoints (Step 18: apps/team/views.py, story_views.py).
+    fetch_team_coverage_trend: function (team_id, folder_id, callback, error_callback) {
+        this.make_request('/team/coverage/trend', { team_id: team_id, folder_id: folder_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    save_team_schedule: function (params, callback, error_callback) {
+        this.make_request('/team/schedules/save', params || {}, callback, error_callback, { retry: false });
+    },
+
+    delete_team_schedule: function (team_id, folder_id, callback, error_callback) {
+        var params = { team_id: team_id };
+        if (folder_id !== null && folder_id !== undefined) params.folder_id = folder_id;
+        this.make_request('/team/schedules/delete', params, callback, error_callback, { retry: false });
+    },
+
+    turn_team_rotation: function (team_id, folder_id, to_user_id, callback, error_callback) {
+        var params = { team_id: team_id };
+        if (folder_id !== null && folder_id !== undefined) params.folder_id = folder_id;
+        if (to_user_id) params.to_user_id = to_user_id;
+        this.make_request('/team/schedules/turn', params, callback, error_callback, { retry: false });
+    },
+
+    save_team_time_off: function (params, callback, error_callback) {
+        this.make_request('/team/time_off/save', params || {}, callback, error_callback, { retry: false });
+    },
+
+    end_team_time_off: function (params, callback, error_callback) {
+        this.make_request('/team/time_off/end', params || {}, callback, error_callback, { retry: false });
+    },
+
+    add_team_handoff: function (team_id, folder_id, text, callback, error_callback) {
+        this.make_request('/team/handoffs/add', { team_id: team_id, folder_id: folder_id, text: text }, _.bind(function (data) {
+            if (data && data.code > 0 && data.note) {
+                this.team_handoffs = this.team_handoffs || {};
+                this.team_handoffs[String(folder_id)] = data.note;
+            }
+            if (callback) callback(data);
+        }, this), error_callback, { retry: false });
+    },
+
+    fetch_team_handoffs: function (team_id, folder_id, page, callback, error_callback) {
+        this.make_request('/team/handoffs', { team_id: team_id, folder_id: folder_id, page: page || 1 }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    delete_team_handoff: function (team_id, note_id, callback, error_callback) {
+        this.make_request('/team/handoffs/delete', { team_id: team_id, note_id: note_id }, _.bind(function (data) {
+            if (data && data.code > 0 && data.folder_id) {
+                this.team_handoffs = this.team_handoffs || {};
+                if (data.latest) {
+                    this.team_handoffs[String(data.folder_id)] = data.latest;
+                } else {
+                    delete this.team_handoffs[String(data.folder_id)];
+                }
+            }
+            if (callback) callback(data);
+        }, this), error_callback, { retry: false });
+    },
+
+    save_team_schedule_notice_choices: function (choices, callback, error_callback) {
+        this.make_request('/team/notices/schedule_choices', choices || {}, callback, error_callback, { retry: false });
+    },
+
+    save_team_coverage_report: function (team_id, on, callback, error_callback) {
+        this.make_request('/team/coverage/report', { team_id: team_id, on: on ? 1 : 0 }, callback, error_callback, { retry: false });
     },
 
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are

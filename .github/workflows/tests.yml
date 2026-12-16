@@ -118,6 +118,9 @@ jobs:
       - name: Test Reading together story state and rules
         run: node --test node/tests/team_story_state.test.js
 
+      - name: Test Coverage and schedules rules
+        run: node --test node/tests/team_schedules.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

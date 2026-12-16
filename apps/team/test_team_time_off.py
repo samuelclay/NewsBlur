@@ -35,6 +35,14 @@ def _unix(year, month, day, hour=0, minute=0, tz_name="UTC"):
 class Test_TeamTimeOffAndNoticeChoices(CoverageMixin, TestCase):
     def setUp(self):
         super().setUp()
+        # Reset shared Redis daily email counts for these fixed test user IDs so repeated runs stay isolated.
+        import redis
+        from django.conf import settings
+
+        from apps.notifications.models import emails_sent_key
+
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        r_stats.hdel(emails_sent_key(), self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk)
         self.city_folder = TeamFolder.objects.get(team=self.team, title="City Hall")
         for u in (self.owner, self.marta, self.rosa):
             TeamFolderMember.objects.get_or_create(

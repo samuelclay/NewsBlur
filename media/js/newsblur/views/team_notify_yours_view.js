@@ -16,7 +16,10 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         'click .NB-team-notify-switch': 'press_switch',
         'click .NB-team-notify-yours-open': 'open_rule',
         'click .NB-team-notice-choice-chip': 'press_notice_chip',
-        'click .NB-team-notice-choice-switch': 'press_notice_switch'
+        'click .NB-team-notice-choice-switch': 'press_notice_switch',
+        'click .NB-team-schedule-choice-chip': 'press_schedule_choice_chip',
+        'click .NB-team-schedule-choice-switch': 'press_schedule_choice_switch',
+        'click .NB-team-coverage-report-switch': 'press_coverage_report_switch'
     },
 
     // options.model is the site, or options.all draws "From your team" for every site. options.popover draws the
@@ -35,6 +38,14 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         this.notice_saving = false;
         this.notice_saved = false;
         this.notice_error = null;
+        this.schedule_choices = null;
+        this.schedule_saving = false;
+        this.schedule_saved = false;
+        this.schedule_error = null;
+        this.coverage_report = null;
+        this.report_saving = false;
+        this.report_saved = false;
+        this.report_error = null;
         if (this.model) {
             this.listenTo(this.model, 'change:team_notifications change:notification_types', this.heard);
         } else {
@@ -62,6 +73,8 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
             if (team) {
                 this.ensure_notice_choices();
                 this.$el.append(this.make_notice_choices_block());
+                this.$el.append(this.make_schedule_choices_block());
+                this.$el.append(this.make_coverage_report_block(team));
             }
             _.each(listed, function (listing) {
                 this.$el.append(this.make_block(listing.entry, listing.feed_ids[0]));
@@ -147,6 +160,21 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
             this.options.all ? (!view.required && by.length && $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-set-by' }, this.make_sentence(by[0]))) :
                 $.make('div', { className: 'NB-team-notify-yours-sentence' }, this.make_sentence(rules.entry_sentence(shown, place)).concat(
                     !view.required && by.length ? [' '].concat(this.make_sentence(by[0])) : [])),
+            (shown.on_duty || shown.escalate_minutes) && $.make('div', { className: 'NB-team-notify-yours-meta' }, _.compact([
+                shown.on_duty && $.make('span', { className: 'NB-team-notify-yours-tag' }, [
+                    this.make_glyph('clock'),
+                    gettext('Only while on duty')
+                ]),
+                shown.escalate_minutes && $.make('span', { className: 'NB-team-notify-yours-tag' }, [
+                    this.make_glyph('warning'),
+                    interpolate(
+                        ngettext('Escalates to managers after %(minutes)s min',
+                            'Escalates to managers after %(minutes)s min', shown.escalate_minutes),
+                        { minutes: shown.escalate_minutes },
+                        true
+                    )
+                ])
+            ])),
             !view.off && $.make('div', { className: 'NB-team-notify-yours-chips', role: 'group', 'aria-label': switch_label }, _.map(view.chips, function (chip) {
                 return $.make('button', _.extend({
                     type: 'button',
@@ -297,8 +325,10 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         this.notice_loading = true;
         NEWSBLUR.assets.fetch_team_notice_choices(_.bind(function (res) {
             this.notice_loading = false;
-            if (res && res.code > 0 && res.choices) {
-                this.notice_choices = res.choices;
+            if (res && res.code > 0) {
+                if (res.choices) this.notice_choices = res.choices;
+                if (res.schedule_choices) this.schedule_choices = res.schedule_choices;
+                if (typeof res.coverage_report === 'boolean') this.coverage_report = res.coverage_report;
                 this.render();
             }
         }, this), _.bind(function () {
@@ -416,6 +446,193 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
             this.notice_saving = false;
             this.notice_choices = prev;
             this.notice_error = gettext('That change could not be saved');
+            this.redraw(focus_key);
+        }, this));
+    },
+
+    // team_notify_yours_view.js: "Schedules and alerts" (W5, Q14: phone, browser, and email all ON by default),
+    // saved via POST /team/notices/schedule_choices.
+    make_schedule_choices_block: function () {
+        var c = this.schedule_choices || { phone: true, browser: true, email: true };
+        var any_on = !!(c.phone || c.browser || c.email);
+        var channels = [
+            ['phone', gettext('Phone'), gettext('on your phone')],
+            ['browser', gettext('Browser'), gettext('in this browser')],
+            ['email', gettext('Email'), gettext('by email')]
+        ];
+        var active_words = _.compact(_.map(channels, function (ch) { return c[ch[0]] ? ch[2] : null; }));
+        var result_text = active_words.length ?
+            interpolate(gettext('You get them %(where)s, and in For you.'), {
+                where: NEWSBLUR.team_story_state ?
+                    NEWSBLUR.team_story_state.list_names(active_words, document.documentElement.lang || 'en') :
+                    active_words.join(', ')
+            }, true) :
+            gettext('You see them only in For you, in NewsBlur.');
+
+        return $.make('div', {
+            className: 'NB-team-notify-yours-rule NB-team-schedule-choice' + (any_on ? '' : ' NB-team-notify-yours-off')
+        }, _.compact([
+            $.make('div', { className: 'NB-team-notify-yours-head' }, [
+                $.make('span', { className: 'NB-team-notify-yours-sentence NB-team-notify-yours-lead' }, [
+                    $.make('b', gettext('Schedules and alerts'))
+                ]),
+                $.make('span', {
+                    className: 'NB-team-notify-yours-status' + (this.schedule_saving || this.schedule_saved ? ' NB-visible' : ''),
+                    role: 'status'
+                }, this.schedule_saving ? gettext('Saving...') : this.schedule_saved ? gettext('Saved') : ''),
+                $.make('button', {
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': any_on ? 'true' : 'false',
+                    'aria-label': gettext('Notify me about schedules and coverage alerts'),
+                    className: 'NB-team-notify-switch NB-team-schedule-choice-switch' + (any_on ? ' NB-active' : ''),
+                    'data-focus': 'schedule-notice:switch'
+                }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+            ]),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-set-by' },
+                gettext('Covering for a teammate on Time off, your turn on a rotation, handoff notes, unread escalations, and folders that go unread.')),
+            $.make('div', {
+                role: 'group',
+                'aria-label': gettext('Where to get schedules and alerts'),
+                className: 'NB-team-notify-yours-chips'
+            }, _.map(channels, _.bind(function (ch) {
+                var on = !!c[ch[0]];
+                return $.make('button', {
+                    type: 'button',
+                    'aria-pressed': on ? 'true' : 'false',
+                    className: 'NB-team-notify-yours-chip NB-team-schedule-choice-chip' + (on ? ' NB-active' : ''),
+                    'data-channel': ch[0],
+                    'data-focus': 'schedule-notice:chip:' + ch[0]
+                }, [this.make_glyph(ch[0]), ch[1]]);
+            }, this))),
+            $.make('div', { className: 'NB-team-notice-result' }, [
+                this.make_glyph('clock'),
+                result_text
+            ]),
+            this.schedule_error && $.make('div', { className: 'NB-team-notify-yours-error', role: 'alert' }, this.schedule_error)
+        ]));
+    },
+
+    press_schedule_choice_chip: function (e) {
+        e.preventDefault();
+        var channel = $(e.currentTarget).attr('data-channel');
+        var current = _.clone(this.schedule_choices || { phone: true, browser: true, email: true });
+        current[channel] = !current[channel];
+        this.save_schedule_choices(current, $(e.currentTarget).attr('data-focus'));
+    },
+
+    press_schedule_choice_switch: function (e) {
+        e.preventDefault();
+        var current = _.clone(this.schedule_choices || { phone: true, browser: true, email: true });
+        var any_on = !!(current.phone || current.browser || current.email);
+        var next = any_on ?
+            { phone: false, browser: false, email: false } :
+            { phone: true, browser: true, email: true };
+        this.save_schedule_choices(next, $(e.currentTarget).attr('data-focus'));
+    },
+
+    save_schedule_choices: function (next, focus_key) {
+        if (this.schedule_saving) return;
+        var prev = this.schedule_choices;
+        this.schedule_choices = next;
+        this.schedule_saving = true;
+        this.schedule_error = null;
+        this.redraw(focus_key);
+        NEWSBLUR.assets.save_team_schedule_notice_choices({
+            phone: next.phone ? 1 : 0,
+            browser: next.browser ? 1 : 0,
+            email: next.email ? 1 : 0
+        }, _.bind(function (res) {
+            this.schedule_saving = false;
+            if (res && res.code > 0 && res.schedule_choices) {
+                this.schedule_choices = res.schedule_choices;
+                this.schedule_saved = true;
+                this.redraw(focus_key);
+                _.delay(_.bind(function () {
+                    this.schedule_saved = false;
+                    this.render();
+                }, this), 2000);
+            } else {
+                this.schedule_choices = prev;
+                this.schedule_error = (res && res.message) || gettext('That change could not be saved');
+                this.redraw(focus_key);
+            }
+        }, this), _.bind(function () {
+            this.schedule_saving = false;
+            this.schedule_choices = prev;
+            this.schedule_error = gettext('That change could not be saved');
+            this.redraw(focus_key);
+        }, this));
+    },
+
+    // team_notify_yours_view.js: "Weekly coverage report" toggle (W5, Q11/Q12: Friday afternoon email, ON by default
+    // for owner and managers, opt-in for members), saved via POST /team/coverage/report.
+    make_coverage_report_block: function (team) {
+        var on = this.coverage_report !== null ? !!this.coverage_report :
+            (team && (team.role === 'owner' || team.role === 'manager'));
+        return $.make('div', {
+            className: 'NB-team-notify-yours-rule NB-team-coverage-report-block' + (on ? '' : ' NB-team-notify-yours-off')
+        }, _.compact([
+            $.make('div', { className: 'NB-team-notify-yours-head' }, [
+                $.make('span', { className: 'NB-team-notify-yours-sentence NB-team-notify-yours-lead' }, [
+                    $.make('b', gettext('Weekly coverage report'))
+                ]),
+                $.make('span', {
+                    className: 'NB-team-notify-yours-status' + (this.report_saving || this.report_saved ? ' NB-visible' : ''),
+                    role: 'status'
+                }, this.report_saving ? gettext('Saving...') : this.report_saved ? gettext('Saved') : ''),
+                $.make('button', {
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': on ? 'true' : 'false',
+                    'aria-label': gettext('Send me the weekly coverage report by email'),
+                    className: 'NB-team-notify-switch NB-team-coverage-report-switch' + (on ? ' NB-active' : ''),
+                    'data-focus': 'coverage-report:switch'
+                }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+            ]),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-set-by' },
+                gettext('A Friday afternoon email covering the past 7 days: unread folders, time to first read, escalations, and gaps.')),
+            $.make('div', { className: 'NB-team-notice-result' }, [
+                this.make_glyph('email'),
+                on ? gettext('Sent every Friday at 4:00 PM in your timezone.') :
+                    gettext('Off. Turn this on to get the Friday afternoon summary by email.')
+            ]),
+            this.report_error && $.make('div', { className: 'NB-team-notify-yours-error', role: 'alert' }, this.report_error)
+        ]));
+    },
+
+    press_coverage_report_switch: function (e) {
+        e.preventDefault();
+        if (this.report_saving) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team || !team.team_id) return;
+        var focus_key = $(e.currentTarget).attr('data-focus');
+        var prev = this.coverage_report !== null ? !!this.coverage_report :
+            (team.role === 'owner' || team.role === 'manager');
+        var next = !prev;
+        this.coverage_report = next;
+        this.report_saving = true;
+        this.report_error = null;
+        this.redraw(focus_key);
+        NEWSBLUR.assets.save_team_coverage_report(team.team_id, next, _.bind(function (res) {
+            this.report_saving = false;
+            if (res && res.code > 0) {
+                this.coverage_report = !!res.coverage_report;
+                this.report_saved = true;
+                this.redraw(focus_key);
+                _.delay(_.bind(function () {
+                    this.report_saved = false;
+                    this.render();
+                }, this), 2000);
+            } else {
+                this.coverage_report = prev;
+                this.report_error = (res && res.message) || gettext('That change could not be saved');
+                this.redraw(focus_key);
+            }
+        }, this), _.bind(function () {
+            this.report_saving = false;
+            this.coverage_report = prev;
+            this.report_error = gettext('That change could not be saved');
             this.redraw(focus_key);
         }, this));
     }

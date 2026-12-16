@@ -357,6 +357,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 $detail,
                 $ranked,
                 place.kind == 'folder' && this.team_presence_slot(place),
+                place.kind == 'folder' && this.team_schedule_slot(place),
+                place.kind == 'folder' && this.team_handoff_slot(place),
                 this.team_must_read_slot(place),
                 place.kind == 'folder' && this.team_notify_slot(place)
             ]))
@@ -402,6 +404,261 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var $slot = this.$el.find('.NB-team-presence-banner-slot');
         if (!$slot.length || !this.team_presence_place) return;
         this.fill_team_presence_slot($slot, this.team_presence_place, !!flash);
+    },
+
+    // story_titles_view.js: On-duty status, rotation "Hand it on", and shift-end handoff prompt (Step 18, W4).
+    team_schedule_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-schedule-banner-slot' });
+        this.team_schedule_place = place;
+        this.fill_team_schedule_slot($slot, place);
+        return $slot;
+    },
+
+    fill_team_schedule_slot: function ($slot, place) {
+        $slot.empty();
+        if (!place || !place.entry || !place.entry.id || !NEWSBLUR.team_schedules) return;
+        var entry = place.entry;
+        var members = (place.team && place.team.members) || [];
+        var me = NEWSBLUR.Globals.user_id;
+        var lang = document.documentElement.lang || 'en';
+        var now_sec = Math.floor(Date.now() / 1000);
+        var rules = NEWSBLUR.team_schedules;
+        var duty = rules.duty_status_line(entry, members, me, now_sec, lang);
+        var handoffs = NEWSBLUR.assets.team_handoffs || {};
+        var latest = handoffs[String(entry.id)] || null;
+        if (!duty && !latest) return;
+
+        if (duty) {
+            var faces = _.compact(_.map((duty.on_duty || []).slice(0, 3), function (uid) {
+                var m = rules.member_by_id(members, uid);
+                return m && NEWSBLUR.Views.Folder.make_face(m, 'small');
+            }));
+            var can_turn = duty.is_rotation && (duty.viewer_on_duty || (place.team && place.team.can_edit));
+            var $line = $.make('div', {
+                className: 'NB-team-notify-banner-line NB-team-duty-line' + (duty.fallback ? ' NB-team-duty-fallback' : '')
+            }, _.compact([
+                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-notify-banner-text' }, _.compact([
+                    faces.length && $.make('span', { className: 'NB-team-faces' }, faces),
+                    $.make('b', { dir: 'auto' }, duty.primary),
+                    duty.next_line && $.make('span', { className: 'NB-team-duty-next', dir: 'auto' }, ' · ' + duty.next_line)
+                ])),
+                can_turn && $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-link NB-team-banner-hand-on'
+                }, gettext('Hand it on')),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-link NB-team-banner-handoff-compose'
+                }, gettext('Leave handoff'))
+            ]));
+            $line.find('.NB-team-banner-hand-on').on('click', _.bind(function (e) {
+                e.preventDefault();
+                var $btn = $(e.currentTarget).prop('disabled', true);
+                var target_fid = entry.schedule_folder_id || entry.id;
+                NEWSBLUR.assets.turn_team_rotation(place.team.team_id, target_fid, null, _.bind(function (res) {
+                    if (res && res.code > 0) {
+                        NEWSBLUR.reader.reload_feeds();
+                    } else {
+                        $btn.prop('disabled', false);
+                    }
+                }, this), function () {
+                    $btn.prop('disabled', false);
+                });
+            }, this));
+            $line.find('.NB-team-banner-handoff-compose').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_composer_open = !this.team_handoff_composer_open;
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $slot.append($line);
+        }
+
+        // story_titles_view.js: gentle shift-end prompt when the viewer's shift ends within 30 minutes (W4).
+        var prompt = rules.should_show_shift_end_prompt(entry, me, now_sec, latest);
+        if (prompt && !this.team_handoff_composer_open) {
+            var next_names = rules.member_names(prompt.next_on_duty, members, me, lang);
+            var prompt_text = next_names ?
+                interpolate(
+                    ngettext('Your shift ends in %(minutes)s minute. Leave a handoff note for %(names)s?',
+                        'Your shift ends in %(minutes)s minutes. Leave a handoff note for %(names)s?', prompt.minutes_left),
+                    { minutes: prompt.minutes_left, names: next_names },
+                    true
+                ) :
+                interpolate(
+                    ngettext('Your shift ends in %(minutes)s minute. Leave a handoff note?',
+                        'Your shift ends in %(minutes)s minutes. Leave a handoff note?', prompt.minutes_left),
+                    { minutes: prompt.minutes_left },
+                    true
+                );
+            var $prompt = $.make('div', { className: 'NB-team-shift-end-prompt' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
+                $.make('span', { dir: 'auto' }, prompt_text),
+                $.make('button', { type: 'button', className: 'NB-team-link NB-team-shift-end-write' }, gettext('Leave a handoff note'))
+            ]);
+            $prompt.find('.NB-team-shift-end-write').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_composer_open = true;
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $slot.append($prompt);
+        }
+    },
+
+    // story_titles_view.js: pinned Handoff note card, composer, and expandable history (Step 18, W4, Q10).
+    team_handoff_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-handoff-banner-slot' });
+        this.team_handoff_place = place;
+        this.team_handoff_composer_open = false;
+        this.team_handoff_history_open = false;
+        this.team_handoff_history = null;
+        this.fill_team_handoff_slot($slot, place, false);
+        return $slot;
+    },
+
+    fill_team_handoff_slot: function ($slot, place, flash) {
+        $slot.empty();
+        if (!place || !place.entry || !place.entry.id || !NEWSBLUR.team_schedules) return;
+        var entry = place.entry;
+        var folder_id = entry.id;
+        var team_id = place.team && place.team.team_id;
+        var members = (place.team && place.team.members) || [];
+        var me = NEWSBLUR.Globals.user_id;
+        var lang = document.documentElement.lang || 'en';
+        var now_sec = Math.floor(Date.now() / 1000);
+        var rules = NEWSBLUR.team_schedules;
+        var handoffs = NEWSBLUR.assets.team_handoffs || {};
+        var note = handoffs[String(folder_id)] || null;
+        if (note && !rules.is_handoff_visible(note, now_sec)) note = null;
+
+        if (note) {
+            var author_member = rules.member_by_id(members, note.author_id);
+            var author_name = note.author || (author_member && author_member.username) || gettext('A teammate');
+            var when = note.created_at && NEWSBLUR.team_read_status ?
+                NEWSBLUR.team_read_status.relative_time(Math.max(0, now_sec - note.created_at)) : '';
+            var pinned = rules.is_handoff_pinned(note, now_sec);
+            var target_names = (note.for_users || []).length ?
+                rules.join_names(_.pluck(note.for_users, 'username'), lang) : '';
+            var can_delete = !!(note.can_delete || note.author_id === me || (place.team && place.team.can_edit));
+
+            var $card = $.make('div', {
+                className: 'NB-team-handoff-card' + (flash ? ' NB-team-flash' : '')
+            }, _.compact([
+                $.make('div', { className: 'NB-team-handoff-head' }, _.compact([
+                    author_member && NEWSBLUR.Views.Folder.make_face(author_member, 'small'),
+                    $.make('b', { dir: 'auto' }, interpolate(gettext('Handoff from %(name)s'), { name: author_name }, true)),
+                    target_names && $.make('span', { className: 'NB-team-handoff-for', dir: 'auto' },
+                        interpolate(gettext('for %(names)s'), { names: target_names }, true)),
+                    pinned && $.make('span', { className: 'NB-team-handoff-pin' }, gettext('Pinned for shift')),
+                    when && $.make('span', { className: 'NB-team-handoff-when' }, when),
+                    $.make('span', { className: 'NB-team-handoff-actions' }, _.compact([
+                        $.make('button', { type: 'button', className: 'NB-team-link NB-team-handoff-history-btn' },
+                            this.team_handoff_history_open ? gettext('Hide history') : gettext('History')),
+                        can_delete && $.make('button', { type: 'button', className: 'NB-team-link NB-team-handoff-delete-btn' },
+                            gettext('Delete'))
+                    ]))
+                ])),
+                $.make('div', { className: 'NB-team-handoff-body', dir: 'auto' }).text(note.text)
+            ]));
+            $card.find('.NB-team-handoff-history-btn').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_history_open = !this.team_handoff_history_open;
+                if (this.team_handoff_history_open && !this.team_handoff_history && team_id) {
+                    NEWSBLUR.assets.fetch_team_handoffs(team_id, folder_id, 1, _.bind(function (res) {
+                        this.team_handoff_history = (res && res.notes) || [];
+                        this.redraw_team_handoff_slot(false);
+                    }, this));
+                }
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $card.find('.NB-team-handoff-delete-btn').on('click', _.bind(function (e) {
+                e.preventDefault();
+                if (!team_id) return;
+                $(e.currentTarget).prop('disabled', true);
+                NEWSBLUR.assets.delete_team_handoff(team_id, note.id, _.bind(function () {
+                    this.team_handoff_history = null;
+                    this.redraw_team_handoff_slot(false);
+                }, this));
+            }, this));
+            $slot.append($card);
+        }
+
+        if (this.team_handoff_composer_open && team_id) {
+            var $composer = $.make('div', { className: 'NB-team-handoff-composer' }, [
+                $.make('textarea', {
+                    className: 'NB-team-handoff-input',
+                    rows: 2,
+                    maxlength: 2000,
+                    placeholder: gettext('What should the next person on shift watch out for?')
+                }),
+                $.make('div', { className: 'NB-team-handoff-composer-foot' }, [
+                    $.make('span', { className: 'NB-team-handoff-composer-error', role: 'alert' }),
+                    $.make('div', { className: 'NB-team-handoff-composer-buttons' }, [
+                        $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey NB-team-handoff-cancel' }, gettext('Cancel')),
+                        $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-green NB-team-handoff-submit' }, gettext('Post handoff'))
+                    ])
+                ])
+            ]);
+            $composer.find('.NB-team-handoff-cancel').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_composer_open = false;
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $composer.find('.NB-team-handoff-submit').on('click', _.bind(function (e) {
+                e.preventDefault();
+                var text = $.trim($composer.find('.NB-team-handoff-input').val());
+                if (!text) {
+                    $composer.find('.NB-team-handoff-composer-error').text(gettext('Write a short note before posting.'));
+                    return;
+                }
+                var $btn = $(e.currentTarget).prop('disabled', true);
+                NEWSBLUR.assets.add_team_handoff(team_id, folder_id, text, _.bind(function (res) {
+                    if (res && res.code > 0) {
+                        this.team_handoff_composer_open = false;
+                        this.team_handoff_history = null;
+                        this.redraw_team_handoff_slot(true);
+                    } else {
+                        $btn.prop('disabled', false);
+                        $composer.find('.NB-team-handoff-composer-error').text((res && res.message) || gettext('That handoff note could not be saved.'));
+                    }
+                }, this), function () {
+                    $btn.prop('disabled', false);
+                    $composer.find('.NB-team-handoff-composer-error').text(gettext('That handoff note could not be saved.'));
+                });
+            }, this));
+            $slot.append($composer);
+        }
+
+        if (this.team_handoff_history_open) {
+            var history = this.team_handoff_history;
+            var $hist = $.make('div', { className: 'NB-team-handoff-history' }, !history ? [
+                $.make('div', { className: 'NB-team-handoff-history-loading' }, gettext('Loading handoff history...'))
+            ] : !history.length ? [
+                $.make('div', { className: 'NB-team-handoff-history-empty' }, gettext('No earlier handoff notes.'))
+            ] : _.map(history, function (item) {
+                var item_when = item.created_at && NEWSBLUR.team_read_status ?
+                    NEWSBLUR.team_read_status.relative_time(Math.max(0, now_sec - item.created_at)) : '';
+                return $.make('div', { className: 'NB-team-handoff-history-row' }, [
+                    $.make('div', { className: 'NB-team-handoff-history-meta' }, _.compact([
+                        $.make('b', { dir: 'auto' }, item.author || gettext('Former teammate')),
+                        item_when && $.make('span', item_when)
+                    ])),
+                    $.make('div', { className: 'NB-team-handoff-history-text', dir: 'auto' }).text(item.text)
+                ]);
+            }));
+            $slot.append($hist);
+        }
+    },
+
+    redraw_team_handoff_slot: function (flash) {
+        var $handoff = this.$el.find('.NB-team-handoff-banner-slot');
+        if ($handoff.length && this.team_handoff_place) {
+            this.fill_team_handoff_slot($handoff, this.team_handoff_place, !!flash);
+        }
+        var $sched = this.$el.find('.NB-team-schedule-banner-slot');
+        if ($sched.length && this.team_schedule_place) {
+            this.fill_team_schedule_slot($sched, this.team_schedule_place);
+        }
     },
 
     // story_titles_view.js: unacknowledged must read banner line (W1, Q4) linking to the Must read view.

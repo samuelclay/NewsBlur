@@ -4520,6 +4520,50 @@
             this.mount_team_while_away();
         },
 
+        // reader.js: live handoff note update or deletion for a team folder (Step 18, W4).
+        heard_team_handoff: function (message) {
+            if (!NEWSBLUR.team_schedules) return;
+            var parsed = NEWSBLUR.team_schedules.parse_handoff_message(message);
+            if (!parsed) return;
+            NEWSBLUR.assets.team_handoffs = NEWSBLUR.assets.team_handoffs || {};
+            var key = String(parsed.folder_id);
+            if (parsed.payload.deleted) {
+                if (parsed.payload.latest) {
+                    NEWSBLUR.assets.team_handoffs[key] = parsed.payload.latest;
+                } else {
+                    delete NEWSBLUR.assets.team_handoffs[key];
+                }
+            } else if (parsed.payload.id) {
+                NEWSBLUR.assets.team_handoffs[key] = parsed.payload;
+            }
+            if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.redraw_team_handoff_slot) {
+                NEWSBLUR.app.story_titles.redraw_team_handoff_slot(true);
+            }
+        },
+
+        // reader.js: open a team folder river by its folder_id (for clicking schedule/handoff/unread notices).
+        open_team_folder_by_id: function (folder_id) {
+            var folders = NEWSBLUR.assets.team_folders || {};
+            var match = null;
+            _.each(folders, function (entry, flat_path) {
+                if (!match && entry && entry.id === folder_id) {
+                    match = { entry: entry, flat_path: flat_path };
+                }
+            });
+            if (!match) {
+                this.open_team_modal({ tab: 'coverage' });
+                return;
+            }
+            var folder_title = match.entry.path && match.entry.path.length ?
+                match.entry.path[match.entry.path.length - 1] : match.flat_path;
+            var folder_model = NEWSBLUR.assets.get_folder(folder_title);
+            if (folder_model) {
+                this.open_river_stories(null, folder_model);
+            } else {
+                this.open_team_modal({ tab: 'folders', folder_id: folder_id });
+            }
+        },
+
         open_team_place_shell: function (place, feed_id, options) {
             options = options || {};
             this.reset_feed(options, { entering_river: true });
@@ -4575,6 +4619,8 @@
                 var sent = _.filter(notices, function (n) { return (n.kind === 'assigned' || n.kind === 'handed') && !n.done_at; });
                 var mentions = _.filter(notices, function (n) { return n.kind === 'mention'; });
                 var must_reads = _.filter(notices, function (n) { return n.kind === 'must_read' && !n.acknowledged; });
+                var schedule_kinds = ['cover_started', 'cover_ended', 'your_turn', 'handoff', 'escalation', 'unread_folder'];
+                var schedule_notices = _.filter(notices, function (n) { return _.contains(schedule_kinds, n.kind); });
 
                 var render_group = _.bind(function (heading, list) {
                     if (!list.length) return;
@@ -4649,6 +4695,35 @@
                 render_group(gettext('Sent and assigned to you'), sent);
                 render_group(gettext('Mentions of you'), mentions);
                 render_group(gettext('Must read'), must_reads);
+                if (schedule_notices.length && NEWSBLUR.team_schedules) {
+                    $titles.append($.make('div', { className: 'NB-team-list-heading' }, [
+                        document.createTextNode(gettext('Schedules and alerts')),
+                        $.make('span', String(schedule_notices.length))
+                    ]));
+                    _.each(schedule_notices, _.bind(function (item) {
+                        var copy = NEWSBLUR.team_schedules.notice_copy(item, members, document.documentElement.lang || 'en');
+                        if (!copy) return;
+                        var when = item.at ? rules.relative_time(now_sec - item.at) : '';
+                        var $row = $.make('div', { className: 'NB-team-place-item NB-team-schedule-notice-item' }, _.compact([
+                            $.make('div', { className: 'NB-team-place-item-head' }, _.compact([
+                                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
+                                $.make('span', { dir: 'auto' }, copy.title),
+                                when && $.make('span', { style: 'margin-left: auto' }, when)
+                            ])),
+                            copy.body && $.make('div', { className: 'NB-team-place-item-title', dir: 'auto' }, copy.body)
+                        ]));
+                        $row.on('click', _.bind(function () {
+                            if (item.story_hash) {
+                                this.open_team_story_by_hash(item.story_hash, item.story_feed_id);
+                            } else if (item.folder_id) {
+                                this.open_team_folder_by_id(item.folder_id);
+                            } else {
+                                this.open_team_modal({ tab: 'coverage' });
+                            }
+                        }, this));
+                        $titles.append($row);
+                    }, this));
+                }
             }, this));
         },
 
@@ -9807,6 +9882,8 @@
                     this.heard_team_presence(message);
                 } else if (_.string.startsWith(message, 'team:away:')) {
                     this.heard_team_away(message);
+                } else if (_.string.startsWith(message, 'team:handoff:')) {
+                    this.heard_team_handoff(message);
                 } else if (_.string.startsWith(message, 'team:test:')) {
                     this.heard_team_test(message);
                 } else if (_.string.startsWith(message, 'relevance:vote:')) {

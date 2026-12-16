@@ -526,7 +526,8 @@ NEWSBLUR.Views.TeamNoticeToast = {
         var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
         var members = (team && team.members) || [];
         var rules = NEWSBLUR.team_story_state;
-        var actor = rules.member_of(members, notice.actor_id);
+        var schedule_copy = NEWSBLUR.team_schedules && NEWSBLUR.team_schedules.notice_copy(notice, members, document.documentElement.lang || 'en');
+        var actor = notice.actor_id ? rules.member_of(members, notice.actor_id) : null;
         var actor_name = notice.actor_username || (actor && actor.username) || gettext('A teammate');
         var what;
         if (notice.kind === 'mention') what = gettext('mentioned you');
@@ -535,25 +536,35 @@ NEWSBLUR.Views.TeamNoticeToast = {
         else if (notice.kind === 'must_read') what = gettext('flagged a must read');
         else what = gettext('sent a team notice');
 
-        var $face = actor ? NEWSBLUR.Views.Folder.make_face(actor) :
-            $.make('span', { className: 'NB-team-face', style: '--nb-avatar-hue: ' + NEWSBLUR.team_feed_list.hue(actor_name) }, actor_name.charAt(0).toUpperCase());
+        var $face = schedule_copy && !actor ?
+            $.make('span', { className: 'NB-team-face NB-team-face-schedule' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' })
+            ]) :
+            (actor ? NEWSBLUR.Views.Folder.make_face(actor) :
+                $.make('span', { className: 'NB-team-face', style: '--nb-avatar-hue: ' + NEWSBLUR.team_feed_list.hue(actor_name) }, actor_name.charAt(0).toUpperCase()));
+
+        var $title = schedule_copy ?
+            $.make('div', { className: 'NB-team-notice-title', dir: 'auto' }, [$.make('b', schedule_copy.title)]) :
+            $.make('div', { className: 'NB-team-notice-title' }, [
+                $.make('b', { dir: 'auto' }, actor_name),
+                ' ',
+                what
+            ]);
+        var body_text = schedule_copy ? schedule_copy.body : notice.text;
+        var action_label = (schedule_copy && schedule_copy.action_label) || gettext('Open');
 
         var $toast = $.make('div', { className: 'NB-team-notice-toast NB-team-toast-enter', role: 'status', 'aria-live': 'polite' }, [
             $face,
             $.make('div', { className: 'NB-team-notice-body' }, _.compact([
-                $.make('div', { className: 'NB-team-notice-title' }, [
-                    $.make('b', { dir: 'auto' }, actor_name),
-                    ' ',
-                    what
-                ]),
+                $title,
                 notice.story_title && $.make('div', { className: 'NB-team-notice-story' }, _.compact([
                     notice.story_feed_id && $.make('img', { src: $.favicon(notice.story_feed_id), alt: '' }),
                     $.make('span', { dir: 'auto' }, NEWSBLUR.text_utils.decode_entities(notice.story_title))
                 ])),
-                notice.text && $.make('q', { className: 'NB-team-note-quote', dir: 'auto' }, notice.text)
+                body_text && $.make('q', { className: 'NB-team-note-quote', dir: 'auto' }, body_text)
             ])),
             $.make('div', { className: 'NB-team-notice-buttons' }, [
-                $.make('button', { type: 'button', className: 'NB-team-notice-open' }, gettext('Open')),
+                $.make('button', { type: 'button', className: 'NB-team-notice-open' }, action_label),
                 $.make('button', { type: 'button', className: 'NB-team-notice-close', 'aria-label': gettext('Close') }, [
                     $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
                 ])
@@ -564,6 +575,10 @@ NEWSBLUR.Views.TeamNoticeToast = {
             $toast.remove();
             if (notice.story_hash && NEWSBLUR.reader.open_team_story_by_hash) {
                 NEWSBLUR.reader.open_team_story_by_hash(notice.story_hash, notice.story_feed_id);
+            } else if (notice.folder_id && NEWSBLUR.reader.open_team_folder_by_id) {
+                NEWSBLUR.reader.open_team_folder_by_id(notice.folder_id);
+            } else if (NEWSBLUR.reader.open_team_modal) {
+                NEWSBLUR.reader.open_team_modal({ tab: 'coverage' });
             }
         });
         $toast.find('.NB-team-notice-close').on('click', function () {
