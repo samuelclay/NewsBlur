@@ -3323,6 +3323,16 @@ class Feed(models.Model):
     @classmethod
     def get_permalink(cls, entry):
         link = entry.get("link")
+        # feedparser folds RBC's nested related links into the article's list of
+        # alternates and leaves the last related article in entry.link. The RSS
+        # item's own link comes first. With nested thumbnails feedparser drops
+        # the related_links key, but it still exposes the RBC article ID.
+        if "rbc_news_related_links" in entry or "rbc_news_news_id" in entry:
+            for alternate in entry.get("links", []):
+                href = alternate.get("href") or ""
+                if alternate.get("rel") == "alternate" and href.startswith(("https://", "http://")):
+                    link = href
+                    break
         if not link:
             links = entry.get("links")
             if links:

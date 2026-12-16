@@ -114,6 +114,24 @@ def _media_url_looks_like_image(media_url):
     return urllib.parse.unquote(path).lower().endswith(_IMAGE_MEDIA_EXTENSIONS)
 
 
+def _story_thumbnail(entry):
+    """Use one Media RSS thumbnail for a story with no artwork or embedded player."""
+    thumbnails = entry.get("media_thumbnail")
+    if not thumbnails or re.search(
+        r"<(?:img|picture|audio|video|iframe|embed|object)\b", entry["story_content"], re.I
+    ):
+        return None
+    for thumbnail in thumbnails[:15]:
+        url = (thumbnail.get("url") or "").strip()
+        try:
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.scheme in ("http", "https") and parsed.hostname:
+                return url
+        except ValueError:
+            continue
+    return None
+
+
 def midnight_today(now=None):
     if not now:
         now = datetime.datetime.now()
@@ -386,6 +404,11 @@ def pre_process_story(entry, encoding):
                 "media_type": media_type_name,
                 "media_url": media_url,
             }
+
+    # Run after enclosures so full-size media takes precedence over its thumbnail.
+    thumbnail = _story_thumbnail(entry)
+    if thumbnail:
+        entry["story_content"] += f'<br><br><img src="{html.escape(thumbnail)}" />'
 
     entry["guid"] = entry.get("guid") or entry.get("id") or entry.get("link") or str(entry.get("published"))
 
