@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "Проіндексовано сайтів: %1$@ із %2$@";
 "%1$@ of %2$@ story previews used today" = "Сьогодні використано попередніх прослуховувань статей: %1$@ із %2$@";
 "%1$@ of your %2$@ monthly limit" = "%1$@ із вашого місячного ліміту %2$@";
+"%1$@ per year (%2$@ more per year)" = "%1$@ на рік (на %2$@ більше на рік)";
 "%1$@ re-shared %2$@." = "%1$@ повторно поширює %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ повторно поширює %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ відповідає користувачу %2$@: \n \n%3$@";
@@ -182,6 +183,7 @@
 "Add it directly to your selected folder." = "Додайте її безпосередньо до вибраної папки.";
 "Add keyword section" = "Додати розділ ключового слова";
 "Add site" = "Додати сайт";
+"Add some text besides *" = "Додайте текст, крім *";
 "Add the folder %@" = "Додати папку %@";
 "Add these %@ sites" = "Додати ці %@ сайтів";
 "Add this site" = "Додати цей сайт";
@@ -479,6 +481,7 @@
 "Enter a web page URL..." = "Введіть URL вебсторінки...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Введіть URL будь-якої вебсторінки, і NewsBlur за допомогою ШІ проаналізує її структуру, знайде статті та створить спеціальну RSS-стрічку, на яку можна підписатися.";
 "Enter author phrase..." = "Введіть фразу автора...";
+"Enter text above" = "Введіть текст вище";
 "Enter text phrase..." = "Введіть текстову фразу…";
 "Enter the name of the new folder." = "Введіть назву нової папки.";
 "Enter title phrase..." = "Введіть фразу із заголовка...";
@@ -612,12 +615,16 @@
 "Hide Changes" = "Приховати зміни";
 "Hide Sidebar" = "Сховати бічну панель";
 "Hide Story Titles" = "Приховати заголовки статей";
+"Hide Text" = "Приховати текст";
 "Hide [training level]" = "Приховати";
 "Hide beats any number of likes:" = "«Приховати» переважає будь-яку кількість оцінок «Подобається»:";
 "Hide hidden stories" = "Приховати приховані статті";
 "Hide status bar" = "Приховати рядок стану";
+"Hide text again" = "Знову приховати текст";
 "Hide them" = "Приховати їх";
+"Hide this text" = "Приховати цей текст";
 "Hide toolbars when reading" = "Приховувати панелі інструментів під час читання";
+"Hides %@ passages in this story" = "Приховує %@ уривків у цій статті";
 "Hides the music settings" = "Приховує налаштування музики";
 "Highlight the paragraph being read" = "Підсвічувати абзац, який читається";
 "How much emotion" = "Інтенсивність емоцій";
@@ -662,6 +669,7 @@
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Замість системного темного чи світлого режиму теми автоматично перемикаються залежно від яскравості екрана. Це зручно, щоб підлаштовувати тему до навколишнього освітлення.";
 "Interactions" = "Взаємодії";
 "Into %@, then removed" = "До %@, а потім видалити";
+"Invalid regex" = "Некоректний регулярний вираз";
 "Invalid: %@" = "Недійсне значення: %@";
 "Invoice" = "Рахунок";
 "It has never had a story." = "На цьому сайті ще не було жодної статті.";
@@ -717,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Слухайте озвучення статей до 10 годин на тиждень";
 "Listen to story" = "Прослухати статтю";
 "Listening isn't available right now." = "Прослуховування зараз недоступне.";
+"Listening limit reached" = "Вичерпано ліміт прослуховування";
 "Loading Google News topics..." = "Завантаження тем Google News...";
 "Loading feeds to choose from…" = "Завантаження стрічок для вибору…";
 "Loading image…" = "Завантаження зображення…";
@@ -806,7 +815,6 @@
 "Match score %@" = "Оцінка відповідності %@";
 "Matched “%@”" = "Збіг: «%@»";
 "Matches story" = "Відповідає статті";
-"Maybe later" = "Можливо, пізніше";
 "Meadow Sage" = "Лугова шавлія";
 "Medium [grid height]" = "Середній";
 "Medium [preview length]" = "Середній";
@@ -929,6 +937,7 @@
 "No stories to display. No stories to display. No stories to display. No stories to display." = "Немає статей для показу. Немає статей для показу. Немає статей для показу. Немає статей для показу.";
 "No stories yet" = "Статей поки немає";
 "No story selected" = "Статтю не вибрано";
+"No thanks" = "Ні, дякую";
 "No unread stories" = "Немає непрочитаних статей";
 "No usage billing charges yet." = "Списань за використання ще не було.";
 "No voices match these filters" = "Голосів, що відповідають цим фільтрам, немає";
@@ -937,6 +946,7 @@
 "None left until %@" = "До %@ нічого не залишилося";
 "None of your folders is over %@ now." = "Жодна з ваших папок тепер не перевищує %@.";
 "Normal" = "Звичайний";
+"Not found in story" = "У статті не знайдено";
 "Not included in bundle" = "Не включено до добірки";
 "Not the stories you wanted?" = "Не ті статті, які ви шукали?";
 "Nothing changed." = "Нічого не змінилося.";
@@ -1102,6 +1112,8 @@
 "Refresh site" = "Оновити сайт";
 "Regex" = "Регулярний вираз";
 "Regex Patterns" = "Шаблони регулярних виразів";
+"Regex patterns only apply with Premium Pro" = "Шаблони регулярних виразів доступні лише з Premium Pro";
+"Regex requires %@" = "Регулярний вираз має містити %@";
 "Registering..." = "Реєстрація...";
 "Reject" = "Відхилити";
 "Reject all" = "Відхилити все";
@@ -1116,6 +1128,7 @@
 "Remove This List" = "Видалити цей список";
 "Remove from Up Next" = "Видалити з черги «Далі»";
 "Remove from history" = "Видалити з історії";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Видаляйте повторюваний текст із тіл статей, не приховуючи самі статті. Використовуйте *, щоб зіставити будь-який текст у межах абзацу.";
 "Remove the folder %@" = "Видалити папку %@";
 "Removed from Up Next" = "Видалено з черги «Далі»";
 "Rename" = "Перейменувати";
@@ -1137,6 +1150,7 @@
 "Reply" = "Відповісти";
 "Reply to %@" = "Відповісти %@";
 "Replying" = "Надсилання відповіді";
+"Requires %@" = "Потрібно %@";
 "Reset" = "Скинути";
 "Resets %@" = "Скидання: %@";
 "Resets on %@" = "Скидання ліміту: %@";
@@ -1262,6 +1276,7 @@
 "Show feed list" = "Показати список стрічок";
 "Show feeds after being read" = "Показувати стрічки після прочитання";
 "Show hidden stories" = "Показати приховані статті";
+"Show hidden text" = "Показати прихований текст";
 "Show new stories as they arrive" = "Показувати нові статті в міру надходження";
 "Show original story" = "Показати оригінал статті";
 "Show original text" = "Показати оригінальний текст";
@@ -1588,6 +1603,7 @@
 "Upgrade to Archive" = "Перейти на Archive";
 "Upgrade to Premium" = "Перейдіть на Premium";
 "Upgrade to Premium Archive" = "Перейдіть на Premium Archive";
+"Upgrade to Premium Archive Extra" = "Перейдіть на Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Перейдіть на Premium Archive за %@ кредитів на місяць.";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Usage billing" = "Оплата за використання";
@@ -1710,6 +1726,7 @@
 "e.g. %@" = "наприклад, %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "Наприклад: «ШІ та машинне навчання» або «місцева політика»";
 "e.g., \"food photography\" or \"charts and graphs\"" = "Наприклад, «фуд-фотографія» або «діаграми та графіки»";
+"e.g., The post * appeared first on *" = "наприклад, Уперше допис з’явився на *";
 "less than 1" = "менше ніж 1";
 "like" = "подобається";
 "no content" = "немає вмісту";

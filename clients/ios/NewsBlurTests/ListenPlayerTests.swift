@@ -67,6 +67,7 @@ final class Test_ListenNarratorHandoff: XCTestCase {
     // ListenPlayerTests.swift: resolve the narrator from the actual manifest request, without downloading speech.
     private final class Server: AFHTTPSessionManager {
         var segmentFile: URL?
+        var cappedTier: String?
         var deliverLastSegment: (() -> Void)?
 
         override func post(_ url: String, parameters: Any?, progress: ((Progress) -> Void)?,
@@ -85,7 +86,12 @@ final class Test_ListenNarratorHandoff: XCTestCase {
             }
             if url.hasSuffix("/listen/segment"), let segmentFile {
                 reply["url"] = segmentFile.absoluteString
-                if (parameters as? [String: String])?["index"] == "2" {
+                if let cappedTier, (parameters as? [String: String])?["index"] == "1" {
+                    reply = ["code": -1, "reason": "cap_reached",
+                             "message": "Listening resets on January 1.",
+                             "audio_url": "/listen/stream/cap-notice.mp3",
+                             "usage": ["tier": cappedTier, "is_archive_tier": true, "seconds_remaining": 0]]
+                } else if (parameters as? [String: String])?["index"] == "2" {
                     deliverLastSegment = { success?(task, reply) }
                     return task
                 }
@@ -118,13 +124,22 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         }
     }
 
+    private func waitUntil(_ player: ListenPlayer, _ description: String, _ condition: @escaping () -> Bool) throws {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        let result = XCTWaiter.wait(for: [ready], timeout: SimulatorTestTiming.realWorkTimeout)
+        guard result == .completed else {
+            let message = "\(description). Segment \(player.segmentIndex), status \(player.status)"
+            throw NSError(domain: "ListenPlayerTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+        }
+    }
+
     func test_continuous_narration_activates_the_audio_session_once_across_segments() throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
         var activations = 0
         let queue = NarrationQueue()
-        let player = ListenPlayer(player: queue) { _ in
+        let player = ListenPlayer(player: queue, activateSession: { _ in
             activations += 1
-        }
+        })
         let server = Server()
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1))
@@ -145,23 +160,18 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         }
 
         player.start(story: ["story_hash": "1:listen-session", "story_feed_id": 1])
-        func waitUntil(_ description: String, _ condition: @escaping () -> Bool) throws {
-            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-            let result = XCTWaiter.wait(for: [ready], timeout: SimulatorTestTiming.realWorkTimeout)
-            guard result == .completed else {
-                let message = "\(description). Segment \(player.segmentIndex), status \(player.status)"
-                throw NSError(domain: "ListenPlayerTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
-            }
-        }
-        try waitUntil("The first segment should start with the second queued behind it") {
+        try waitUntil(player, "The first segment should start with the second queued behind it") {
             queue.playbackRequests > 0 && queue.items().count == 2
         }
+        let requestsBeforeAdvance = queue.playbackRequests
         try queue.finishCurrentItem()
-        try waitUntil("The queued segment should play and request the third segment") {
+        try waitUntil(player, "The queued segment should play and request the third segment") {
             player.segmentIndex == 1 && server.deliverLastSegment != nil
         }
+        XCTAssertGreaterThan(queue.playbackRequests, requestsBeforeAdvance,
+                             "A queue that advances paused must resume the next paragraph")
         try queue.finishCurrentItem()
-        try waitUntil("Listen should buffer while the third segment downloads") {
+        try waitUntil(player, "Listen should buffer while the third segment downloads") {
             player.segmentIndex == 2 && player.status == .buffering
         }
 
@@ -169,12 +179,215 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         let requestsBeforeLastClip = queue.playbackRequests
         deliverLastSegment()
         server.deliverLastSegment = nil
-        try waitUntil("Listen should start the late-arriving clip") { queue.playbackRequests > requestsBeforeLastClip }
+        try waitUntil(player, "Listen should start the late-arriving clip") { queue.playbackRequests > requestsBeforeLastClip }
         XCTAssertEqual(activations, 1, "Queued and late-arriving paragraphs must leave the active mixer alone")
 
         player.pause()
         player.play()
         XCTAssertEqual(activations, 2, "Resuming after a pause must reacquire the audio session")
+    }
+
+    /// A quiet 220 Hz tone encoded as mono MP3, like the files delivered by Listen.
+    private static let quietToneMP3 =
+        "//MgxAAIaE5kAM5eISzZactuBRwM2Ylh8UAphMAcZxsZ1qNXs79+8AAAAAA8PHoBtyW0AP/zIsQFCLgesbgL3gMiFZuDOKUFCgoK" +
+        "CgkFBQUFCgoKCgkFBQUFCgoKCisAYDgCUxp2VbgI//MgxAoIQDpcZubYIhs0TjzghlDaWtGITH3f+n////////4dAAEwHHw4kA38" +
+        "QFmjUYGi2P/zIMQQCBg2clgW0gYkPo0AjnOFP/f693r/y70dagABPwBxuGCgUMohGWVgGVndylIFm9f/8yDEFgdwNnZYHswGR/+i" +
+        "T//R3lIcAfUjDxpHmwyBqA0DgBkj6P4/lT66AIIQRAjIFO31//MixB8FYDZwYVsAAgu6tFHYsmubok47L8s05975nD8QKL/gcYKf" +
+        "4od3/8hzmJ//gQaLi5H/8yDEMRAJwnyzmygAm///chFOLow7/+XpCwAJ1RGIGm+FJCwkySxeC53RwdANEC/HAmGv//MgxBcOWXqI" +
+        "AZI4AOIo0F4jf5UaERsV/9SxIePIDX//Hh9zSiOaO/8oDwSAQTMqTEFNRf/zIMQEAAADSAHAAAAzLjEwMKqqqqqqqqqqqqqqqqqq" +
+        "qqqqqqqqqqqqqqqqqqqqqqqqqqo="
+
+    /// ListenPlayerTests.swift: on a device, audio taps on queued segments silenced every other paragraph while the
+    /// player kept advancing, so a boosted voice must reach the queue as plain files with the boost already in them.
+    func test_a_boosted_voice_plays_rendered_files_with_no_audio_tap_in_the_queue() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let queue = NarrationQueue()
+        let player = ListenPlayer(player: queue, activateSession: { _ in })
+        let server = Server()
+        // ListenPlayerTests.swift: segments arrive as MP3, so the boost is rendered from a real one.
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: url)
+        server.segmentFile = url
+        let oldManager = app.networkManager
+        app.networkManager = server
+        let defaults = UserDefaults.standard
+        let oldMix = defaults.object(forKey: ListenAudioMix.playOverOtherAudioKey)
+        let oldVolume = defaults.object(forKey: ListenAudioMix.voiceVolumeKey)
+        ListenAudioMix.playsOverOtherAudio = true
+        ListenAudioMix.voiceVolume = 4
+        defer {
+            player.stop(saving: false)
+            app.networkManager = oldManager
+            defaults.set(oldMix, forKey: ListenAudioMix.playOverOtherAudioKey)
+            defaults.set(oldVolume, forKey: ListenAudioMix.voiceVolumeKey)
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        func queuedFiles() -> [URL] {
+            queue.items().compactMap { ($0.asset as? AVURLAsset)?.url }
+        }
+        func peak(of file: URL) throws -> Float {
+            let audio = try AVAudioFile(forReading: file)
+            let samples = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat,
+                                                         frameCapacity: AVAudioFrameCount(audio.length)))
+            try audio.read(into: samples)
+            let channel = try XCTUnwrap(samples.floatChannelData)[0]
+            return UnsafeBufferPointer(start: channel, count: Int(samples.frameLength)).map(abs).max() ?? 0
+        }
+
+        player.start(story: ["story_hash": "1:listen-boost", "story_feed_id": 1])
+        try waitUntil(player, "The first segment should start with the second queued behind it") {
+            queue.playbackRequests > 0 && queue.items().count == 2
+        }
+        if ListenAudioMix.isAvailable {
+            for file in queuedFiles() {
+                XCTAssertEqual(try peak(of: file), 0.19, accuracy: 0.03, "The voice at 400% plays four times as loud")
+            }
+        }
+        XCTAssertTrue(queue.items().allSatisfy { $0.audioMix == nil }, "No queued segment may carry an audio tap")
+
+        // ListenPlayerTests.swift: back at 100%, the segment playing is swapped for the download itself.
+        ListenAudioMix.voiceVolume = 1
+        try waitUntil(player, "The segments should play unboosted once the balance rests at 100%") {
+            let files = queuedFiles()
+            return files.count == 2 && files.allSatisfy { ((try? peak(of: $0)) ?? 1) < 0.07 }
+        }
+        XCTAssertEqual(player.segmentIndex, 0, "Changing the boost must not move the story")
+        XCTAssertTrue(queue.items().allSatisfy { $0.audioMix == nil })
+
+        let requests = queue.playbackRequests
+        try queue.finishCurrentItem()
+        player.pause()
+        try waitUntil(player, "The queued paragraph should become current while paused") { player.segmentIndex == 1 }
+        XCTAssertEqual(queue.playbackRequests, requests, "A pause at the paragraph boundary must be respected")
+    }
+
+    func test_archive_cap_waits_for_the_playing_paragraph_then_offers_extra() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let queue = NarrationQueue()
+        var notices: [ListenPlaybackError] = []
+        let player = ListenPlayer(player: queue, limitNotice: { if let error = $0 { notices.append(error) } },
+                                  activateSession: { _ in })
+        let server = Server()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: url)
+        server.segmentFile = url
+        server.cappedTier = "archive"
+        let oldManager = app.networkManager
+        app.networkManager = server
+        defer {
+            player.stop(saving: false)
+            app.networkManager = oldManager
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        player.start(story: ["story_hash": "1:listen-cap", "story_feed_id": 1])
+        try waitUntil(player, "The next segment should hit the cap during playback") {
+            player.usage?.secondsRemaining == 0 && queue.playbackRequests > 0
+        }
+        XCTAssertTrue(player.wantsToPlay)
+        XCTAssertNil(player.playbackError)
+        XCTAssertTrue(notices.isEmpty)
+        try queue.finishCurrentItem()
+        try waitUntil(player, "Playback should stop at the denied paragraph") { player.status == .failed }
+        let error = try XCTUnwrap(player.playbackError)
+        XCTAssertEqual(error.upgrade, .archiveExtra)
+        XCTAssertEqual(error.audioURL?.absoluteString, ListenAPI.shared.baseURL + "/listen/stream/cap-notice.mp3")
+        XCTAssertEqual(notices, [error])
+        XCTAssertFalse(error.retryable)
+        XCTAssertEqual(player.segmentIndex, 1)
+
+        // The new denial takes precedence over the last known tier after an upgrade.
+        server.cappedTier = "archive_extra"
+        player.play()
+        XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro])
+        server.cappedTier = "pro"
+        player.play()
+        XCTAssertEqual(notices.map(\.upgrade), [.archiveExtra, .pro, .none])
+    }
+
+    func test_limit_notice_plays_server_audio_releases_session_and_stays_silent_without_audio() throws {
+        // ListenPlayerTests.swift: cap notices play ElevenLabs audio from audio_url, clean up on end, and
+        // never fall back to system speech when audio_url is absent or fails to download.
+        final class RecordingPlayer: AVPlayer {
+            var playCount = 0
+            var pauseCount = 0
+            override func play() { playCount += 1 }
+            override func pause() { pauseCount += 1 }
+        }
+
+        let defaults = UserDefaults.standard
+        let oldMix = defaults.object(forKey: ListenAudioMix.playOverOtherAudioKey)
+        let oldVolume = defaults.object(forKey: ListenAudioMix.voiceVolumeKey)
+        ListenAudioMix.playsOverOtherAudio = false
+        ListenAudioMix.voiceVolume = 1
+
+        let audioCopy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: audioCopy)
+
+        var requestedURLs: [URL] = []
+        var createdPlayers: [RecordingPlayer] = []
+        var activations = 0
+        var releases = 0
+        var shouldFailDownload = false
+
+        let notice = ListenLimitNotice(
+            downloadAudio: { url, _, completion in
+                requestedURLs.append(url)
+                if shouldFailDownload {
+                    completion(.failure(ListenAudioDownloadError.empty))
+                } else {
+                    completion(.success(audioCopy))
+                }
+                return nil
+            },
+            makePlayer: { item in
+                let recorder = RecordingPlayer(playerItem: item)
+                createdPlayers.append(recorder)
+                return recorder
+            },
+            activateSession: { activations += 1 },
+            releaseSession: { releases += 1 }
+        )
+        defer {
+            notice.update(nil)
+            defaults.set(oldMix, forKey: ListenAudioMix.playOverOtherAudioKey)
+            defaults.set(oldVolume, forKey: ListenAudioMix.voiceVolumeKey)
+            try? FileManager.default.removeItem(at: audioCopy)
+        }
+
+        let noticeURL = try XCTUnwrap(URL(string: "https://www.newsblur.com/listen/stream/cap-notice.mp3"))
+        notice.update(ListenPlaybackError(message: "Limit reached.", upgrade: .archiveExtra,
+                                          retryable: false, audioURL: noticeURL))
+        XCTAssertEqual(requestedURLs, [noticeURL])
+        XCTAssertTrue(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(activations, 1)
+        XCTAssertEqual(releases, 0)
+        XCTAssertEqual(createdPlayers.count, 1)
+        XCTAssertEqual(createdPlayers[0].playCount, 1)
+
+        // Ending the item releases the audio session and deletes the temp MP3.
+        let item = try XCTUnwrap(createdPlayers[0].currentItem)
+        NotificationCenter.default.post(name: AVPlayerItem.didPlayToEndTimeNotification, object: item)
+        XCTAssertFalse(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(releases, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: audioCopy.path))
+
+        // Failed download stays silent and releases the session without starting a player.
+        shouldFailDownload = true
+        notice.update(ListenPlaybackError(message: "Limit reached.", upgrade: .archiveExtra,
+                                          retryable: false, audioURL: noticeURL))
+        XCTAssertFalse(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(createdPlayers.count, 1)
+        XCTAssertEqual(releases, 2)
+
+        // Missing audio_url stays silent without requesting any download or audio session.
+        notice.update(ListenPlaybackError(message: "Limit reached.", upgrade: .archiveExtra,
+                                          retryable: false, audioURL: nil))
+        XCTAssertFalse(ListenLimitNotice.isPlayingAudio)
+        XCTAssertEqual(requestedURLs.count, 2)
+        XCTAssertEqual(activations, 1)
+        XCTAssertEqual(releases, 2)
     }
 
     func test_podcast_handoff_continues_the_rotation_and_closing_either_player_restarts_it() throws {

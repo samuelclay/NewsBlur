@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 18;
+	static final int VERSION = 19;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -197,6 +197,25 @@ public class BlurDatabase extends SQLiteOpenHelper {
                 if (!hasColumn(db, DatabaseConstants.FEED_TABLE, column)) {
                     db.execSQL("ALTER TABLE " + DatabaseConstants.FEED_TABLE + " ADD COLUMN " + column + " TEXT");
                 }
+            }
+        }
+        if (previousVersion < 19 && nextVersion >= 19) {
+            // BlurDatabase.java: Hide Text (main version 14) and team_reads (branch version 14) both used version 14.
+            // Checking each column keeps upgrades safe from either release.
+            if (existing.contains(DatabaseConstants.STORY_TABLE)) {
+                if (!hasColumn(db, DatabaseConstants.STORY_TABLE, DatabaseConstants.STORY_TEAM_READS)) {
+                    db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
+                            DatabaseConstants.STORY_TEAM_READS + " TEXT");
+                }
+                if (!hasColumn(db, DatabaseConstants.STORY_TABLE, DatabaseConstants.STORY_HAS_HIDDEN_TEXT)) {
+                    db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
+                            DatabaseConstants.STORY_HAS_HIDDEN_TEXT + " INTEGER");
+                }
+            }
+            if (existing.contains(DatabaseConstants.STORY_TEXT_TABLE) &&
+                    !hasColumn(db, DatabaseConstants.STORY_TEXT_TABLE, DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TEXT_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT + " INTEGER");
             }
         }
     }

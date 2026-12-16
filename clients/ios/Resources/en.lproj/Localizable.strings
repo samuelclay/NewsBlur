@@ -18,6 +18,7 @@
 "%1$@ of %2$@ sites indexed" = "%1$@ of %2$@ sites indexed";
 "%1$@ of %2$@ story previews used today" = "%1$@ of %2$@ story previews used today";
 "%1$@ of your %2$@ monthly limit" = "%1$@ of your %2$@ monthly limit";
+"%1$@ per year (%2$@ more per year)" = "%1$@ per year (%2$@ more per year)";
 "%1$@ re-shared %2$@." = "%1$@ re-shared %2$@.";
 "%1$@ re-shared %2$@:\n \n%3$@" = "%1$@ re-shared %2$@:\n \n%3$@";
 "%1$@ replied to %2$@: \n \n%3$@" = "%1$@ replied to %2$@: \n \n%3$@";
@@ -182,6 +183,7 @@
 "Add it directly to your selected folder." = "Add it directly to your selected folder.";
 "Add keyword section" = "Add keyword section";
 "Add site" = "Add site";
+"Add some text besides *" = "Add some text besides *";
 "Add the folder %@" = "Add the folder %@";
 "Add these %@ sites" = "Add these %@ sites";
 "Add this site" = "Add this site";
@@ -479,6 +481,7 @@
 "Enter a web page URL..." = "Enter a web page URL...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to.";
 "Enter author phrase..." = "Enter author phrase...";
+"Enter text above" = "Enter text above";
 "Enter text phrase..." = "Enter text phrase...";
 "Enter the name of the new folder." = "Enter the name of the new folder.";
 "Enter title phrase..." = "Enter title phrase...";
@@ -612,12 +615,16 @@
 "Hide Changes" = "Hide Changes";
 "Hide Sidebar" = "Hide Sidebar";
 "Hide Story Titles" = "Hide Story Titles";
+"Hide Text" = "Hide Text";
 "Hide [training level]" = "Hide";
 "Hide beats any number of likes:" = "Hide beats any number of likes:";
 "Hide hidden stories" = "Hide hidden stories";
 "Hide status bar" = "Hide status bar";
+"Hide text again" = "Hide text again";
 "Hide them" = "Hide them";
+"Hide this text" = "Hide this text";
 "Hide toolbars when reading" = "Hide toolbars when reading";
+"Hides %@ passages in this story" = "Hides %@ passages in this story";
 "Hides the music settings" = "Hides the music settings";
 "Highlight the paragraph being read" = "Highlight the paragraph being read";
 "How much emotion" = "How much emotion";
@@ -662,6 +669,7 @@
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting.";
 "Interactions" = "Interactions";
 "Into %@, then removed" = "Into %@, then removed";
+"Invalid regex" = "Invalid regex";
 "Invalid: %@" = "Invalid: %@";
 "Invoice" = "Invoice";
 "It has never had a story." = "It has never had a story.";
@@ -717,6 +725,7 @@
 "Listen to 10 hours of stories read aloud a week" = "Listen to 10 hours of stories read aloud a week";
 "Listen to story" = "Listen to story";
 "Listening isn't available right now." = "Listening isn't available right now.";
+"Listening limit reached" = "Listening limit reached";
 "Loading Google News topics..." = "Loading Google News topics...";
 "Loading feeds to choose from…" = "Loading feeds to choose from…";
 "Loading image…" = "Loading image…";
@@ -806,7 +815,6 @@
 "Match score %@" = "Match score %@";
 "Matched “%@”" = "Matched “%@”";
 "Matches story" = "Matches story";
-"Maybe later" = "Maybe later";
 "Meadow Sage" = "Meadow Sage";
 "Medium [grid height]" = "Medium";
 "Medium [preview length]" = "Medium";
@@ -929,6 +937,7 @@
 "No stories to display. No stories to display. No stories to display. No stories to display." = "No stories to display. No stories to display. No stories to display. No stories to display.";
 "No stories yet" = "No stories yet";
 "No story selected" = "No story selected";
+"No thanks" = "No thanks";
 "No unread stories" = "No unread stories";
 "No usage billing charges yet." = "No usage billing charges yet.";
 "No voices match these filters" = "No voices match these filters";
@@ -937,6 +946,7 @@
 "None left until %@" = "None left until %@";
 "None of your folders is over %@ now." = "None of your folders is over %@ now.";
 "Normal" = "Normal";
+"Not found in story" = "Not found in story";
 "Not included in bundle" = "Not included in bundle";
 "Not the stories you wanted?" = "Not the stories you wanted?";
 "Nothing changed." = "Nothing changed.";
@@ -1102,6 +1112,8 @@
 "Refresh site" = "Refresh site";
 "Regex" = "Regex";
 "Regex Patterns" = "Regex Patterns";
+"Regex patterns only apply with Premium Pro" = "Regex patterns only apply with Premium Pro";
+"Regex requires %@" = "Regex requires %@";
 "Registering..." = "Registering...";
 "Reject" = "Reject";
 "Reject all" = "Reject all";
@@ -1116,6 +1128,7 @@
 "Remove This List" = "Remove This List";
 "Remove from Up Next" = "Remove from Up Next";
 "Remove from history" = "Remove from history";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph.";
 "Remove the folder %@" = "Remove the folder %@";
 "Removed from Up Next" = "Removed from Up Next";
 "Rename" = "Rename";
@@ -1137,6 +1150,7 @@
 "Reply" = "Reply";
 "Reply to %@" = "Reply to %@";
 "Replying" = "Replying";
+"Requires %@" = "Requires %@";
 "Reset" = "Reset";
 "Resets %@" = "Resets %@";
 "Resets on %@" = "Resets on %@";
@@ -1262,6 +1276,7 @@
 "Show feed list" = "Show feed list";
 "Show feeds after being read" = "Show feeds after being read";
 "Show hidden stories" = "Show hidden stories";
+"Show hidden text" = "Show hidden text";
 "Show new stories as they arrive" = "Show new stories as they arrive";
 "Show original story" = "Show original story";
 "Show original text" = "Show original text";
@@ -1588,6 +1603,7 @@
 "Upgrade to Archive" = "Upgrade to Archive";
 "Upgrade to Premium" = "Upgrade to Premium";
 "Upgrade to Premium Archive" = "Upgrade to Premium Archive";
+"Upgrade to Premium Archive Extra" = "Upgrade to Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Upgrade to Premium Archive for %@ credits a month.";
 "Upgrade to Premium Pro" = "Upgrade to Premium Pro";
 "Usage billing" = "Usage billing";
@@ -1710,6 +1726,7 @@
 "e.g. %@" = "e.g. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "e.g., \"AI and machine learning\" or \"local politics\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "e.g., \"food photography\" or \"charts and graphs\"";
+"e.g., The post * appeared first on *" = "e.g., The post * appeared first on *";
 "less than 1" = "less than 1";
 "like" = "like";
 "no content" = "no content";

@@ -468,6 +468,7 @@ def move_folder_path(user_id, old_path, new_path, profile=None, tree=None):
 
     from apps.analyzer.models import (
         SCOPED_CLASSIFIER_CLASSES,
+        MClassifierHiddenText,
         MClassifierPrompt,
         classifier_write_lock,
         move_classifier,
@@ -526,7 +527,7 @@ def move_folder_path(user_id, old_path, new_path, profile=None, tree=None):
                 document.save()
 
     with classifier_write_lock(user_id):
-        for model in [*SCOPED_CLASSIFIER_CLASSES, MClassifierPrompt]:
+        for model in [*SCOPED_CLASSIFIER_CLASSES, MClassifierHiddenText, MClassifierPrompt]:
             field = "folder_id" if model is MClassifierPrompt else "folder_name"
             lookup = {"user_id": user_id, field + "__startswith": old_flat}
             if model is not MClassifierPrompt:

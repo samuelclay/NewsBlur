@@ -56,16 +56,16 @@ test('each arrow says what pressing it does now, and on a team site that the pre
         [button.kind, button.pressed, button.label, button.title, button.key, button.subtitle]));
 
     assert.deepEqual(said(0, false), [
-        ['more', false, 'More like this', 'More like this', ']', null],
-        ['less', false, 'Less like this', 'Less like this', '[', null],
+        ['more', false, 'More like this', 'More like this', '}', null],
+        ['less', false, 'Less like this', 'Less like this', '{', null],
     ]);
     assert.deepEqual(said(1, false), [
-        ['more', true, 'Clear More like this', 'More like this', ']', 'Chosen. Choose it again to clear'],
-        ['less', false, 'Less like this', 'Less like this', '[', null],
+        ['more', true, 'Clear More like this', 'More like this', '}', 'Chosen. Choose it again to clear'],
+        ['less', false, 'Less like this', 'Less like this', '{', null],
     ]);
     assert.deepEqual(said(-1, true), [
-        ['more', false, 'More like this for the team', 'More like this for the team', ']', null],
-        ['less', true, 'Clear Less like this for the team', 'Less like this for the team', '[', 'Chosen. Choose it again to clear'],
+        ['more', false, 'More like this for the team', 'More like this for the team', '}', null],
+        ['less', true, 'Clear Less like this for the team', 'Less like this for the team', '{', 'Chosen. Choose it again to clear'],
     ]);
 });
 

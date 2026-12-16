@@ -270,9 +270,14 @@ class ListenTestCase(TestCase):
         )
 
     def make_story(
-        self, story_hash="900:abc123", paragraphs=12, feed_id=900, title="Council approves housing plan"
+        self,
+        story_hash="900:abc123",
+        paragraphs=12,
+        feed_id=900,
+        title="Council approves housing plan",
+        body=None,
     ):
-        body = self.story_body(paragraphs)
+        body = body or self.story_body(paragraphs)
         story = MStory(
             story_feed_id=feed_id,
             story_hash=story_hash,
@@ -349,6 +354,29 @@ class Test_ListenViews(ListenTestCase):
         )
         self.assertEqual(beyond["reason"], "preview_ended")
 
+    def test_hide_text_patterns_stay_out_of_what_listen_reads(self, configured):
+        # tests.py: the reader's Hide Text patterns (apps/analyzer/hidden_text.py) take boilerplate out of the
+        # story they read, so Listen must not read it aloud either.
+        from apps.analyzer.models import MClassifierHiddenText
+
+        self.set_tier(premium=True, archive=True)
+        footer = "<p>The post Council approves housing plan appeared first on City Desk.</p>"
+        story = self.make_story(body=self.story_body(4) + footer)
+        MClassifierHiddenText.objects.create(
+            user_id=self.user.pk,
+            feed_id=900,
+            social_user_id=0,
+            text="The post * appeared first on *",
+            score=1,
+        )
+        self.addCleanup(lambda: MClassifierHiddenText.objects(user_id=self.user.pk).delete())
+
+        manifest = self.post("/listen/manifest", {"story_hash": story.story_hash})
+
+        texts = [paragraph["text"] for paragraph in manifest["paragraphs"]]
+        self.assertGreater(len(texts), 2)
+        self.assertFalse([text for text in texts if "appeared first on" in text])
+
     def test_archive_users_get_the_whole_story(self, configured):
         self.set_tier(premium=True, archive=True)
         story = self.make_story()
@@ -379,17 +407,52 @@ class Test_ListenViews(ListenTestCase):
         self.assertEqual(MListenUsage.objects(user_id=self.user.pk, segment_index=1).count(), 1)
 
     def test_archive_cap_blocks_fresh_audio(self, configured):
+        from apps.listen import voices
+        from apps.listen.manifest import load_manifest
+
         self.set_tier(premium=True, archive=True)
         MListenUsage(user_id=self.user.pk, kind="segment", seconds=2 * 60 * 60, cached=False).save()
         story = self.make_story()
-        manifest = self.post("/listen/manifest", {"story_hash": story.story_hash})
+        chosen_voice = next(
+            voice_id for voice_id in voices.premade_voice_ids() if voice_id != voices.default_voice_id("en")
+        )
+        manifest = self.post("/listen/manifest", {"story_hash": story.story_hash, "voice_id": chosen_voice})
         self.assertEqual(manifest["code"], 1)
-        denied = self.post("/listen/segment", {"manifest_id": manifest["manifest_id"], "index": 0})
+        stored_manifest = load_manifest(manifest["manifest_id"], self.user)
+
+        with patch("apps.listen.views._record_cost") as record_cost:
+            denied = self.post("/listen/segment", {"manifest_id": manifest["manifest_id"], "index": 0})
+            retried = self.post("/listen/segment", {"manifest_id": manifest["manifest_id"], "index": 0})
+
         self.assertEqual(denied["reason"], "cap_reached")
         self.assertEqual(denied["usage"]["seconds_remaining"], 0)
         self.assertEqual(denied["usage"]["seconds_limit"], ARCHIVE_MONTHLY_SECONDS)
         self.assertEqual(denied["usage"]["period"], "month")
         self.assertIn("this month", denied["message"])
+        # tests.py: cap_reached speaks through the active story's ElevenLabs voice for free (no extra quota).
+        self.assertTrue(denied["audio_url"].startswith("/listen/stream/"))
+        self.assertEqual(denied["audio_url"], retried["audio_url"])
+        self.assertEqual(MListenUsage.objects(user_id=self.user.pk, kind="segment").count(), 1)
+        record_cost.assert_called_once()
+
+        job_id = denied["audio_url"].removeprefix("/listen/stream/").removesuffix(".mp3")
+        r = self.pubsub_redis()
+        job = json.loads(r.get(f"listen:job:{job_id}"))
+        self.assertEqual(job["text"], denied["message"])
+        self.assertEqual(job["voice_id"], chosen_voice)
+        self.assertEqual(job["voice_settings"], stored_manifest["voice_settings"])
+        self.assertEqual(job["language_code"], "en")
+
+        # Once cached in S3, later cap_reached responses hand back the cached URL directly.
+        marker = f"listen:cached:{job['cache_key']}"
+        r.set(marker, json.dumps({"duration": 6.0, "bytes": 48000}))
+        self.addCleanup(r.delete, marker)
+        with patch("apps.listen.views._record_cost") as cached_cost:
+            cached_denied = self.post("/listen/segment", {"manifest_id": manifest["manifest_id"], "index": 0})
+        self.assertEqual(cached_denied["reason"], "cap_reached")
+        self.assertNotEqual(cached_denied["audio_url"], denied["audio_url"])
+        self.assertFalse(cached_denied["audio_url"].startswith("/listen/stream/"))
+        cached_cost.assert_not_called()
 
     def test_archive_extra_listens_for_ten_hours_a_month(self, configured):
         story = self.make_story()
@@ -858,8 +921,9 @@ class Test_ListenUsageWindows(TestCase):
         self.assertEqual(day_end, datetime.datetime(2026, 3, 9, 4, 0))
 
     def test_archive_plans_count_the_calendar_month_and_pro_the_week(self):
-        import pytz
         from types import SimpleNamespace
+
+        import pytz
 
         def tracker(**flags):
             profile = dict(

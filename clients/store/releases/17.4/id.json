@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Sembunyikan teks yang berulang di feed tanpa menyembunyikan artikelnya. Pilih baris seperti “Lihat email ini di browser”, lalu pilih “Sembunyikan teks ini”. Sebelum menyimpan, Anda bisa mengedit pola dan melihat pratinjau bagian yang akan disembunyikan. Gunakan * untuk menggantikan bagian yang selalu berubah. Pilih “Tampilkan teks tersembunyi” untuk membaca kembali teks aslinya. Fitur ini tersedia di Premium Archive dan Premium Pro.\n\n“Atur ulang dengan AI” menyarankan folder yang cocok untuk setiap situs. Semua pengguna bisa meninjau satu usulan per bulan. Dengan Premium Archive atau Premium Pro, Anda bisa menerima atau menolak setiap saran pemindahan situs, lalu menerapkan perubahan yang dipilih.\n\n“Kredit penggunaan” kini menampilkan berapa banyak anggaran bulanan yang sudah Anda gunakan, termasuk kredit untuk feed X dan pengklasifikasi bahasa alami."
+  },
+  "macos": {
+    "whats_new": "Sembunyikan teks yang berulang di feed tanpa menyembunyikan artikelnya. Pilih baris seperti “Lihat email ini di browser”, lalu pilih “Sembunyikan teks ini”. Sebelum menyimpan, Anda bisa mengedit pola dan melihat pratinjau bagian yang akan disembunyikan. Gunakan * untuk menggantikan bagian yang selalu berubah. Pilih “Tampilkan teks tersembunyi” untuk membaca kembali teks aslinya. Fitur ini tersedia di Premium Archive dan Premium Pro.\n\n“Atur ulang dengan AI” menyarankan folder yang cocok untuk setiap situs. Semua pengguna bisa meninjau satu usulan per bulan. Dengan Premium Archive atau Premium Pro, Anda bisa menerima atau menolak setiap saran pemindahan situs, lalu menerapkan perubahan yang dipilih.\n\n“Kredit penggunaan” kini menampilkan berapa banyak anggaran bulanan yang sudah Anda gunakan, termasuk kredit untuk feed X dan pengklasifikasi bahasa alami."
+  },
+  "android": {
+    "release_notes": "Pilih baris yang berulang dalam artikel, lalu pilih “Sembunyikan teks ini”. Tinjau dan edit pola sebelum menyimpan. Artikel tetap ada di feed. Dengan Premium Archive atau Premium Pro, Anda bisa menyembunyikan teks dan menerapkan perubahan folder yang disarankan oleh “Atur Ulang dengan AI”. Semua pengguna bisa meninjau satu usulan per bulan. “Kredit pemakaian” kini menampilkan berapa banyak anggaran bulanan yang sudah Anda gunakan."
+  }
+}

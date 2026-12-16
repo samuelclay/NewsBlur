@@ -48,6 +48,17 @@ let package = Package(
             path: "Tests/StoryDetailHighlightTests"
         ),
         .target(
+            name: "HiddenTextMatching",
+            path: "Classes",
+            exclude: iOSInterfaceResources,
+            sources: ["HiddenTextMatcher.swift"]
+        ),
+        .testTarget(
+            name: "HiddenTextMatcherTests",
+            dependencies: ["HiddenTextMatching"],
+            path: "Tests/HiddenTextMatcherTests"
+        ),
+        .target(
             name: "FeedSubscriptionURLs",
             path: "Classes",
             exclude: iOSInterfaceResources,

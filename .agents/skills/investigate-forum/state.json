@@ -1,5 +1,19 @@
 {
   "topics": {
+    "13971": {
+      "title": "Feed fetching every 12 hours instead of every 15 minutes since 11/19",
+      "url": "https://forum.newsblur.com/t/feed-fetching-every-12-hours-instead-of-every-15-minutes-since-11-19/13971",
+      "status": "merged",
+      "tier": 2,
+      "handled_at": "2026-12-15T02:53:52Z",
+      "last_posted_at": "2026-12-14T18:50:11.172Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2389",
+      "branch": "forum-13971-pro-proxy-schedule",
+      "worktree": ".worktree/forum-13971-pro-proxy-schedule",
+      "note": "Sam replied in post 4. CNBC feed 8707773 returned 403 directly from a worker. Proxy use for search.cnbc.com began Nov 20. The 47-reader feed went from 5 to 720 minutes despite successful proxy fetches. A one-time advance to 21:36 UTC on Dec 14 was replaced by the next successful fetch at 18:30 UTC. Sam chose a three-hour floor for working proxy feeds with a Pro subscription, two or more active readers and recent stories. 124 qualified, 113 had longer intervals. Merged PR #2389 and deployed 82d28f80e6 to all 14 app and 17 task hosts. A single scheduled fetch of 8707773 returned HTTP 200 at 02:53:09 UTC on Dec 15. The worker saved a 180 minute base with the next check at 05:56:39 UTC in Postgres and Redis. PK1 asked for an explanation and a template in post 5. Draft includes the Akamai reference from a direct HTTP 403 on htask-celery-01.",
+      "reply": "I’ve deployed the fix and verified that NewsBlur is now checking CNBC about every 3 to 4 hours.\n\nThe fetch history shows the final result. Most fetches succeed because NewsBlur uses a proxy when CNBC blocks the direct request. Every so often NewsBlur tries again without the proxy to see if the block has lifted. That’s when you can see a 403.\n\nHere’s what I’d send CNBC.\n\nI read your RSS feed https://search.cnbc.com/rs/search/combinedcms/view.xml?id=100003114&partnerId=wrss01 through NewsBlur. On December 15 at 02:39:48 UTC, NewsBlur got HTTP 403 with Akamai reference #18.84ba1702.1797302388.8e6386ea. Could you allow NewsBlur to fetch this feed directly? Its IP addresses are listed at https://www.newsblur.com/api/ip_addresses/",
+      "question": null
+    },
     "13991": {
       "title": "Android App. Marking read manually stopped working several updates ago",
       "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",

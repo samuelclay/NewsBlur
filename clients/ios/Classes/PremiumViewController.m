@@ -21,17 +21,6 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    self.swiftUIController = [[PremiumViewHostingController alloc] init];
-    self.swiftUIController.scrollToArchive = self.scrollToArchive;
-    self.swiftUIController.scrollToPro = self.scrollToPro;
-    self.swiftUIController.scrollToTeams = self.scrollToTeams;
-
-    [self addChildViewController:self.swiftUIController];
-    self.swiftUIController.view.frame = self.view.bounds;
-    self.swiftUIController.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [self.view addSubview:self.swiftUIController.view];
-    [self.swiftUIController didMoveToParentViewController:self];
-
     // Disconnect and hide the legacy table view - now using SwiftUI
     self.premiumTable.delegate = nil;
     self.premiumTable.dataSource = nil;
@@ -48,10 +37,8 @@
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)configureScrollToArchive:(BOOL)scrollToArchive scrollToPro:(BOOL)scrollToPro scrollToTeams:(BOOL)scrollToTeams {
-    self.scrollToArchive = scrollToArchive;
-    self.scrollToPro = scrollToPro;
-    self.scrollToTeams = scrollToTeams;
+- (void)configureForSection:(PremiumTier)section {
+    [self loadViewIfNeeded];
 
     // Remove existing SwiftUI controller if present
     if (self.swiftUIController) {
@@ -63,9 +50,7 @@
 
     // Create new SwiftUI controller with updated scroll target
     self.swiftUIController = [[PremiumViewHostingController alloc] init];
-    self.swiftUIController.scrollToArchive = scrollToArchive;
-    self.swiftUIController.scrollToPro = scrollToPro;
-    self.swiftUIController.scrollToTeams = scrollToTeams;
+    self.swiftUIController.section = section;
 
     [self addChildViewController:self.swiftUIController];
     self.swiftUIController.view.frame = self.view.bounds;

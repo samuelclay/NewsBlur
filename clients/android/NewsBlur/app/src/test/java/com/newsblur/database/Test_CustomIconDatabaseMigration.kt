@@ -47,6 +47,9 @@ class Test_CustomIconDatabaseMigration {
             }
         }
         helper.onCreate(database)
+        // Every database here predates version 14, whose has_hidden_text columns the upgrade adds.
+        database.execSQL("ALTER TABLE stories DROP COLUMN has_hidden_text")
+        database.execSQL("ALTER TABLE storytext DROP COLUMN has_hidden_text")
         database.execSQL("INSERT INTO stories (story_hash, title) VALUES ('1:cached', 'Offline article')")
         database.execSQL("INSERT INTO story_actions (_id, time, action_params) VALUES (7, 1234, 'pending offline read')")
     }

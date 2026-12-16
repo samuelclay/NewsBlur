@@ -25,7 +25,9 @@
     // relevance_press.js: how long the toast after a press offers Undo, and how long "Undone." stays.
     var UNDO_SECONDS = 8;
     var UNDONE_SECONDS = 3;
-    var KEYS = { '1': ']', '-1': '[' };
+    // relevance_press.js: } and { press More like this and Less like this (common/keyboard_shortcuts.js), since ]
+    // and [ move between folders.
+    var KEYS = { '1': '}', '-1': '{' };
     // relevance_press.js: the reader's flags (reader.js) for lists that are not its own lists of a person's sites,
     // whose stories carry no relevance_vote: Saved stories, blurblogs and the global shared stories (river:blurblogs,
     // river:global), trending, the Daily Briefing, the archive, a site tried before following it, and search results.

@@ -60,22 +60,22 @@ import XCTest
     /// Rule: opened for a team callout, the premium screen brings its "For teams" row into view, which sits below the
     /// Premium Pro card: it scrolls further than opening at that card does.
     func test_openingForATeamCalloutBringsTheForTeamsRowIntoView() throws {
-        let pro = try settledOffset(scrollToPro: true, scrollToTeams: false)
-        let teams = try settledOffset(scrollToPro: false, scrollToTeams: true)
+        let pro = try settledOffset(section: .pro)
+        let teams = try settledOffset(section: .teams)
         XCTAssertGreaterThan(pro, 0, "Opening at the Premium Pro card scrolls to it")
         XCTAssertGreaterThan(teams, pro + 100, "Opening for the team plans scrolls past the Premium Pro card to them")
     }
 
     /// The premium screen in a phone sized window, and where it rests once it has scrolled where it opens.
-    private func settledOffset(scrollToPro: Bool, scrollToTeams: Bool) throws -> CGFloat {
+    private func settledOffset(section: PremiumTier) throws -> CGFloat {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previousWindow = scene.windows.first(where: \.isKeyWindow)
-        let model = PremiumViewModel()
+        let model = PremiumViewModel(section: section)
         model.teamViewer = viewer(["team_plans_url": plans])
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         window.rootViewController = UIHostingController(rootView: PremiumView(
-            viewModel: model, onDismiss: {}, onRestore: {}, scrollToPro: scrollToPro, scrollToTeams: scrollToTeams))
+            viewModel: model, onDismiss: {}, onRestore: {}))
         window.makeKeyAndVisible()
         defer {
             window.rootViewController = nil

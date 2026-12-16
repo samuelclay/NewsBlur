@@ -1176,6 +1176,39 @@ body.NB-dark:where(.NB-gray) {
     --nb-language-muted: #8b8b8b;
 }
 
+/* ========================== */
+/* = keyboard_shortcuts.css = */
+/* ========================== */
+
+.NB-dark:where(.NB-gray) #simplemodal-container.NB-modal-keyboard-container {
+    background-color: #323232;
+}
+
+.NB-dark:where(.NB-gray) .NB-modal-keyboard {
+    --nb-ks-surface: #323232;
+    --nb-ks-surface-subtle: #2A2A2A;
+    --nb-ks-surface-hover: #3B3B3B;
+    --nb-ks-surface-raised: #373737;
+    --nb-ks-ink: #E6E6E6;
+    --nb-ks-text: #BEBEBE;
+    --nb-ks-muted: #8E8E8E;
+    --nb-ks-kbd-bg: linear-gradient(180deg, #474747 0%, #393939 100%);
+    --nb-ks-chip-bg: #3C3C3C;
+    --nb-ks-chip-hover: #464646;
+    --nb-art-page: #2B2B2B;
+    --nb-art-panel: #474747;
+    --nb-art-line: #5A5A5A;
+    --nb-art-ink: #8E8E8E;
+    --nb-art-strong: #D6D6D6;
+    --nb-art-select: #586B82;
+    --nb-art-dark: #171717;
+    --nb-art-white: #F2F2F2;
+}
+
+.NB-dark:where(.NB-gray) .NB-pref-ks-hub-stat {
+    background-color: #2E2E2E;
+}
+
 
 
 

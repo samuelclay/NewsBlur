@@ -116,6 +116,10 @@ struct PremiumFeature: Identifiable {
 
 // MARK: - Premium Archive Card
 
+@objc enum PremiumTier: Int {
+    case premium, archive, archiveExtra, pro, teams
+}
+
 /// The Listen allowance on the Premium Archive card (PremiumView.swift): Premium Archive reads stories aloud for
 /// 1 hour a month, Premium Archive Extra for 10 hours.
 enum ArchiveListenPlan: Equatable {
@@ -126,20 +130,15 @@ enum ArchiveListenPlan: Equatable {
 /// What the Premium Archive card offers an account (PremiumView.swift), from the account's tier, whether StoreKit
 /// returned Premium Archive Extra, and the plan picked on the card's Listen toggle.
 struct PremiumArchiveCard: Equatable {
-    enum Tier: Equatable {
-        case premium
-        case archive
-        case archiveExtra
-        case pro
-    }
-
     enum Status: Equatable {
         /// A higher subscription already includes everything on the card.
-        case included(by: Tier)
+        case included(by: PremiumTier)
         /// The account is on the plan the card shows.
         case active
+        /// Listen requested Extra, but the App Store hasn't returned its product.
+        case unavailable
         /// The card sells the plan it shows, as an upgrade from `upgradeFrom` when the account has a lower tier.
-        case purchase(ArchiveListenPlan, upgradeFrom: Tier?)
+        case purchase(ArchiveListenPlan, upgradeFrom: PremiumTier?)
     }
 
     var isPremium = false
@@ -147,20 +146,18 @@ struct PremiumArchiveCard: Equatable {
     var isArchiveExtra = false
     var isPro = false
     var storeSellsArchiveExtra = false
+    var startsOnExtra = false
     var chosenPlan: ArchiveListenPlan?
 
-    /// App Review approves a new product on its own schedule, so until StoreKit returns Premium Archive Extra the card
-    /// stays the plain Premium Archive card. Pro sees the toggle under the same rule, so it can compare both plans,
-    /// though its subscription already includes either one.
+    /// PremiumView.swift normally hides Extra until StoreKit sells it. A direct upgrade from Listen keeps
+    /// the requested plan visible while prices load, even if the store can't supply the product.
     var showsListenToggle: Bool {
-        storeSellsArchiveExtra || isArchiveExtra
+        storeSellsArchiveExtra || isArchiveExtra || startsOnExtra
     }
 
-    /// The plan the card shows: the one picked on the toggle, else the one the account is on. Pro is on neither, so
-    /// its toggle starts on 1 hour.
     var plan: ArchiveListenPlan {
         guard showsListenToggle else { return .archive }
-        return chosenPlan ?? (isArchiveExtra && !isPro ? .archiveExtra : .archive)
+        return chosenPlan ?? (startsOnExtra || (isArchiveExtra && !isPro) ? .archiveExtra : .archive)
     }
 
     var status: Status {
@@ -172,6 +169,7 @@ struct PremiumArchiveCard: Equatable {
             if isArchiveExtra {
                 return .active
             }
+            guard storeSellsArchiveExtra else { return .unavailable }
             return .purchase(.archiveExtra, upgradeFrom: isArchive ? .archive : (isPremium ? .premium : nil))
         case .archive:
             // An Extra subscriber moves down to 1 hour in Manage Subscription; the card never sells a downgrade.
@@ -193,10 +191,6 @@ struct PremiumView: View {
     @ObservedObject var viewModel: PremiumViewModel
     var onDismiss: () -> Void
     var onRestore: () -> Void
-    var scrollToArchive: Bool = false
-    var scrollToPro: Bool = false
-    /// Opens with the "For teams" row in view, as a team callout asks (TeamCallouts.swift).
-    var scrollToTeams: Bool = false
     /// Each plan's monthly usage credits from the server (AIClassifiers.swift AICredits.PlanCredits), or nil when it
     /// didn't send them, so the classifier lines name no number.
     var planCredits: AICredits.PlanCredits? = nil
@@ -337,21 +331,17 @@ struct PremiumView: View {
                     }
                 }
                 .onAppear {
-                    if scrollToArchive {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            withAnimation {
-                                proxy.scrollTo("archiveSection", anchor: .top)
-                            }
-                        }
-                    } else if scrollToPro {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            withAnimation {
-                                proxy.scrollTo("proSection", anchor: .top)
-                            }
-                        }
-                    } else if scrollToTeams {
+                    guard viewModel.section != .premium else { return }
+                    if viewModel.section == .teams {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                             teamScrolls += 1
+                        }
+                        return
+                    }
+                    let target = viewModel.section == .pro ? "proSection" : "archiveSection"
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        withAnimation {
+                            proxy.scrollTo(target, anchor: .top)
                         }
                     }
                 }
@@ -415,6 +405,9 @@ struct PremiumView: View {
                 ForEach(features) { feature in
                     if feature.isArchiveListenAllowance && card.showsListenToggle {
                         archiveListenRow(feature, card: card)
+                        if card.startsOnExtra {
+                            archiveStatusSection
+                        }
                     } else {
                         featureRow(feature)
                     }
@@ -429,7 +422,9 @@ struct PremiumView: View {
             .background(PremiumColors.cardBackground)
 
             // Subscription status/button
-            archiveStatusSection
+            if !card.startsOnExtra {
+                archiveStatusSection
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
@@ -716,6 +711,20 @@ struct PremiumView: View {
     @ViewBuilder private func archivePlanStatus(_ gradient: [Color]) -> some View {
         Group {
             switch viewModel.archiveCard.status {
+            case .unavailable:
+                VStack(spacing: 12) {
+                    if viewModel.isLoadingProducts {
+                        ProgressView(NBLocalization.text("Loading..."))
+                    } else {
+                        Text(NBLocalization.text("Couldn't open billing. Please try again."))
+                        Button(NBLocalization.text("Retry")) { viewModel.loadProducts() }
+                            .foregroundColor(PremiumColors.archiveAccent)
+                    }
+                }
+                .foregroundColor(PremiumColors.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(20)
+                .background(PremiumColors.secondaryBackground)
             case .included(by: .pro):
                 subscribedView(
                     message: NBLocalization.text("Your premium pro subscription includes everything above"),
@@ -1015,6 +1024,8 @@ private struct ArchiveListenToggle: View {
 
 @available(iOS 15.0, *)
 class PremiumViewModel: ObservableObject {
+    let section: PremiumTier
+    @Published var isLoadingProducts = true
     @Published var premiumProduct: SKProduct?
     @Published var archiveProduct: SKProduct?
     @Published var archiveExtraProduct: SKProduct?
@@ -1024,7 +1035,7 @@ class PremiumViewModel: ObservableObject {
     @Published var isPremiumArchiveExtra: Bool = false
     @Published var isPremiumPro: Bool = false
     @Published var premiumExpireDate: Date?
-    /// The plan picked on the Premium Archive card's Listen toggle, or nil to show the account's own plan.
+    /// A manual selection takes priority over the original upgrade target and the account's plan.
     @Published var chosenArchivePlan: ArchiveListenPlan?
     /// The account's team, as the feed list's profile says (TeamBilling.swift), for the team row and the cards above it.
     @Published var teamViewer = TeamPlanViewer()
@@ -1041,12 +1052,13 @@ class PremiumViewModel: ObservableObject {
     var archiveCard: PremiumArchiveCard {
         PremiumArchiveCard(isPremium: isPremium, isArchive: isPremiumArchive, isArchiveExtra: isPremiumArchiveExtra,
                            isPro: isPremiumPro, storeSellsArchiveExtra: archiveExtraProduct != nil,
-                           chosenPlan: chosenArchivePlan)
+                           startsOnExtra: section == .archiveExtra, chosenPlan: chosenArchivePlan)
     }
 
     weak var appDelegate: NewsBlurAppDelegate?
 
-    init() {
+    init(section: PremiumTier = .premium) {
+        self.section = section
         updateFromAppDelegate()
     }
 
@@ -1084,7 +1096,12 @@ class PremiumViewModel: ObservableObject {
     }
 
     func loadProducts() {
-        if let appDelegate { Self.storeManager(appDelegate).loadProducts() }
+        if let appDelegate {
+            isLoadingProducts = true
+            Self.storeManager(appDelegate).loadProducts()
+        } else {
+            isLoadingProducts = false
+        }
         // PremiumView.swift asks the App Store how the plan of one's own it bills stands, for the team row's notes
         // (TeamPlansView.swift). It reads, and buys nothing.
         MainActor.assumeIsolated {
@@ -1111,11 +1128,9 @@ class PremiumViewModel: ObservableObject {
 
 @available(iOS 15.0, *)
 @objc class PremiumViewHostingController: UIViewController {
-    private let viewModel = PremiumViewModel()
+    @objc var section: PremiumTier = .premium
+    private lazy var viewModel = PremiumViewModel(section: section)
     private var hostingController: UIHostingController<PremiumView>?
-    @objc var scrollToArchive: Bool = false
-    @objc var scrollToPro: Bool = false
-    @objc var scrollToTeams: Bool = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1128,9 +1143,6 @@ class PremiumViewModel: ObservableObject {
             onRestore: { [weak self] in
                 self?.viewModel.restore()
             },
-            scrollToArchive: scrollToArchive,
-            scrollToPro: scrollToPro,
-            scrollToTeams: scrollToTeams,
             planCredits: AICredits.current?.planCredits
         )
 
@@ -1152,6 +1164,7 @@ class PremiumViewModel: ObservableObject {
 
     @objc func loadedProducts() {
         viewModel.updateFromAppDelegate()
+        viewModel.isLoadingProducts = false
     }
 
     @objc func finishedTransaction() {

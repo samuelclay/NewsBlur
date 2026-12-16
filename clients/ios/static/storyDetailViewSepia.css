@@ -37,7 +37,8 @@ body {
 .NB-story-permalink {
     color: #3C3226;
 }
-.NB-story-toggle-changes {
+.NB-story-toggle-changes,
+.NB-story-toggle-hidden-text {
     color: #8B7B6B;
 }
 .NB-story-date {
@@ -361,4 +362,10 @@ span.NB-listen-run.NB-listen-highlight {
 }
 .NB-team-read-by-time {
     color: #8B7B6B;
+}
+
+/* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */
+del.NB-hidden-text,
+.NB-story del.NB-hidden-text {
+    text-decoration: none;
 }

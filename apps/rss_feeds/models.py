@@ -56,7 +56,11 @@ from apps.rss_feeds.tasks import (
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
+from apps.rss_feeds.text_importer import (
+    TextImporter,
+    is_google_consent_text,
+    is_google_news_url,
+)
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -80,6 +84,7 @@ from utils.fields import AutoOneToOneField
 from utils.reddit_fetcher import reddit_fetch_floor_minutes
 from utils.story_functions import (
     create_imageproxy_signed_url,
+    flatten_tumblr_reblogs,
     htmldiff,
     prep_for_search,
     strip_comments,
@@ -827,9 +832,11 @@ class Feed(models.Model):
                 username = re.search("youtube.com/user/(\w+)", url).group(1)
                 url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
                 without_rss = True
-            if "youtube.com/@" in url:
-                username = url.split("youtube.com/@")[1]
-                url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
+            # A channel tab or share parameter must resolve to the same feed as /@handle.
+            path = urllib.parse.urlsplit(url if "://" in url else "//" + url).path
+            handle = re.match(r"/@([^/]+)", path)
+            if handle:
+                url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % handle.group(1)
                 without_rss = True
             if "youtube.com/channel/" in url:
                 channel_id = re.search("youtube.com/channel/([-_\w]+)", url).group(1)
@@ -3200,6 +3207,11 @@ class Feed(models.Model):
         story["story_title"] = story_title
         if blank_story_title:
             story["story_title_blank"] = True
+        if "tumblr_blog" in story_content and not show_changes:
+            # apps/rss_feeds/models.py: Tumblr reblog chains go to clients as a flat thread.
+            # Only this copy changes, the stored story keeps Tumblr's markup. The story
+            # changes view is left alone because its <ins> and <del> tags mark up that markup.
+            story_content = flatten_tumblr_reblogs(story_content, story_db.story_permalink)
         story["story_content"] = story_content
         story["story_permalink"] = story_db.story_permalink
         story["image_urls"] = story_db.image_urls
@@ -3316,6 +3328,25 @@ class Feed(models.Model):
     @classmethod
     def get_permalink(cls, entry):
         link = entry.get("link")
+        # feedparser flattens RBC's nested related links into the alternates.
+        # The article's own URL ends with its news ID in either link order.
+        article_id = entry.get("rbc_news_news_id")
+        if article_id:
+            for alternate in entry.get("links") or []:
+                href = alternate.get("href")
+                if alternate.get("rel") != "alternate" or not isinstance(href, str):
+                    continue
+                try:
+                    parsed = urllib.parse.urlsplit(href)
+                except ValueError:
+                    continue
+                if (
+                    parsed.scheme in ("http", "https")
+                    and parsed.hostname
+                    and parsed.path.rstrip("/").rsplit("/", 1)[-1] == article_id
+                ):
+                    link = href
+                    break
         if not link:
             links = entry.get("links")
             if links:
@@ -3804,7 +3835,16 @@ class Feed(models.Model):
         # bills a credit per fetch, so they get a minimum interval scaled by audience.
         if self.is_forbidden:
             before_forbidden = total
-            if self.num_subscribers > 1000:
+            # A direct retry in utils/feed_fetcher.py can still get a 403 on a healthy
+            # proxied feed. Keep the shorter interval until failures repeat.
+            shared_pro_feed = (
+                (self.pro_subscribers or 0) > 0
+                and self.active_subscribers >= 2
+                and self.stories_last_month > 0
+                and not self.has_feed_exception
+                and self.errors_since_good <= 1
+            )
+            if self.num_subscribers > 1000 or shared_pro_feed:
                 hours = 3
             elif self.num_subscribers > 100:
                 hours = 6

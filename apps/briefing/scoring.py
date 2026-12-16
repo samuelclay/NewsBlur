@@ -93,28 +93,6 @@ def select_briefing_stories(
         sub.feed_id: sub.feed.average_stories_per_month or 0 for sub in user_subs if sub.feed
     }
 
-    if read_filter == "focus":
-        positive_feed_ids = set(
-            cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
-        )
-        if accounts.through_owner:
-            # scoring.py: the team's liking of a team site is the team owner's, and the person's own of it rests.
-            positive_feed_ids = {
-                feed_id for feed_id in positive_feed_ids if not accounts.is_team_site(feed_id)
-            }
-            positive_feed_ids.update(
-                cf.feed_id
-                for cf in MClassifierFeed.objects(
-                    user_id=accounts.owner_id, feed_id__in=sorted(accounts.team_feed_ids)
-                )
-                if cf.score > 0
-            )
-        if positive_feed_ids:
-            feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
-            logging.debug(
-                " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
-            )
-
     if story_sources and story_sources.startswith("folder:"):
         folder_name = story_sources[len("folder:") :]
         # scoring.py: the person's folders and the team's they see, the team looked up once with their sites.
@@ -148,6 +126,30 @@ def select_briefing_stories(
 
     if not feed_ids:
         return []
+
+    if read_filter == "focus":
+        positive_feed_ids = set(
+            cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
+        )
+        if accounts.through_owner:
+            # scoring.py: the team's liking of a team site is the team owner's, and the person's own of it rests.
+            positive_feed_ids = {
+                feed_id for feed_id in positive_feed_ids if not accounts.is_team_site(feed_id)
+            }
+            positive_feed_ids.update(
+                cf.feed_id
+                for cf in MClassifierFeed.objects(
+                    user_id=accounts.owner_id, feed_id__in=sorted(accounts.team_feed_ids)
+                )
+                if cf.score > 0
+            )
+        # scoring.py: Only narrow Focus when a liked site is active in the selected source.
+        focused_feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
+        if focused_feed_ids:
+            feed_ids = focused_feed_ids
+            logging.debug(
+                " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
+            )
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     period_start_ts = time.mktime(period_start.timetuple())
