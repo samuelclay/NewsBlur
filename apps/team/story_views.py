@@ -39,6 +39,7 @@ FAILURE_MESSAGES = {
     "note_too_long": gettext_lazy("A note can be up to 500 characters long."),
     "not_assigned": gettext_lazy("This story isn't assigned to anyone."),
     "conflict": gettext_lazy("That story couldn't be added to the team board."),
+    "bad_away_hours": gettext_lazy("Choose between 0 (off) and 168 hours."),
 }
 
 
@@ -620,3 +621,57 @@ def presence(request):
         "presence_hidden": bool(accounts.seat.presence_hidden),
         "team_presence": team_presence.active_presence(accounts),
     }
+
+
+@ajax_login_required
+@json.json_view
+def while_away(request):
+    """story_views.py: return the "While you were out" catch-up summary for the caller's visible team sites."""
+    import datetime
+
+    from apps.team import while_away as team_while_away
+
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    since = None
+    if request.GET.get("since"):
+        try:
+            since = datetime.datetime.fromtimestamp(int(request.GET["since"]))
+        except (ValueError, OSError, OverflowError):
+            since = None
+    data = team_while_away.while_away_summary(accounts, since=since)
+    return dict(code=1, **data)
+
+
+@ajax_login_required
+@json.json_view
+def while_away_dismiss(request):
+    """story_views.py: dismiss "While you were out" for this teammate and notify open clients."""
+    from apps.team import while_away as team_while_away
+
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    team_while_away.dismiss_away(accounts)
+    return {"code": 1}
+
+
+@required_params("away_hours")
+@ajax_login_required
+@json.json_view
+def while_away_settings(request):
+    """story_views.py: save the teammate's per-person absence threshold in hours (0=off, or 1..168, Q13)."""
+    from apps.team import while_away as team_while_away
+
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    try:
+        hours = int(request.POST["away_hours"])
+    except (ValueError, TypeError):
+        return _failure("bad_away_hours")
+    if hours < team_while_away.MIN_AWAY_HOURS or hours > team_while_away.MAX_AWAY_HOURS:
+        return _failure("bad_away_hours")
+    saved = team_while_away.set_away_hours(accounts, hours)
+    return {"code": 1, "away_hours": saved}

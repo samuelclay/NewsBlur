@@ -112,6 +112,29 @@ def reader_field(user_id, feed_id):
     return "%s:%s" % (user_id, feed_id)
 
 
+# reads.py: how long hourly read counters for "While you were out" live in Redis (apps/team/while_away.py).
+HOURLY_READS_SECONDS = 8 * 24 * 60 * 60
+HOUR_SECONDS = 60 * 60
+
+# reads.py: set user_id's first read on TR:{team}:{hash} and, only when it is their first read of the story, count it
+# once in TRH:{team}:{hour} under "<user id>:<feed id>". Returns 1 on first read, 0 if already read (same as HSETNX).
+FIRST_READ_AND_COUNT_SCRIPT = """
+if redis.call('HSETNX', KEYS[1], ARGV[1], ARGV[2]) == 1 then
+    redis.call('HINCRBY', KEYS[2], ARGV[3], 1)
+    return 1
+end
+return 0
+"""
+
+
+def hourly_reads_key(team_id, hour_unix):
+    return "TRH:%s:%s" % (team_id, int(hour_unix))
+
+
+def hour_bucket(now_unix):
+    return int(now_unix) // HOUR_SECONDS * HOUR_SECONDS
+
+
 def read_time():
     """Now, as the team's records of reads keep it: whole seconds since the epoch."""
     return int(time.time())
@@ -130,20 +153,31 @@ def write_team_reads(pipeline, team_id, user_id, story_hashes, last_read=True, n
     (now, [(story hash, the index in the pipeline of the command that answers whether this is user_id's first read of
     it)])."""
     now = int(now if now is not None else read_time())
+    hour_key = hourly_reads_key(team_id, hour_bucket(now))
     feed_ids = []
     first_reads = []
     for story_hash in story_hashes:
         key = receipts_key(team_id, story_hash)
+        feed_id = story_hash.split(":")[0]
         first_reads.append((story_hash, len(pipeline)))
-        pipeline.hsetnx(key, user_id, now)
+        pipeline.eval(
+            FIRST_READ_AND_COUNT_SCRIPT,
+            2,
+            key,
+            hour_key,
+            user_id,
+            now,
+            reader_field(user_id, feed_id),
+        )
         # reads.py: every read moves the latest one, a story already read too. An app that sends its read stories
         # again on each sync (apps/reader/views.py mark_story_hashes_as_read) reads them again here, which errs toward
         # keeping a story read when a bulk read is undone (_put_back).
         pipeline.hset(key, LATEST_READ_FIELD, now)
         pipeline.expire(key, RECEIPT_SECONDS)
-        feed_id = story_hash.split(":")[0]
         if feed_id not in feed_ids:
             feed_ids.append(feed_id)
+    if story_hashes:
+        pipeline.expire(hour_key, HOURLY_READS_SECONDS)
     if last_read:
         for feed_id in feed_ids:
             pipeline.hset(last_reads_key(team_id), feed_id, "%s:%s" % (user_id, now))

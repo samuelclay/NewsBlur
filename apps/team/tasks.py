@@ -530,12 +530,18 @@ def IndexTeamSitesForSearch(team_id):
 # last seen moves forward and their account gets the upkeep a visit of theirs would, at most once an hour however
 # many teammates come back, and not at all while the owner is around themselves.
 @app.task(name="team-owner-seen")
-def TeamOwnerSeen(user_id):
+def TeamOwnerSeen(user_id, away_seconds=None):
     seat = active_seat(user_id)
+    if not seat:
+        return
+    if away_seconds is not None:
+        from apps.team.while_away import record_away_return
+
+        record_away_return(seat, away_seconds)
     # tasks.py: the account holding the team's sites, the previous owner's while a hand over moves them
     # (apps/team/state_move.py).
-    owner_id = seat and seat.team.state_holder_id
-    if not seat or owner_id == user_id:
+    owner_id = seat.team.state_holder_id
+    if owner_id == user_id:
         return
     now = datetime.datetime.utcnow()
     hour_ago = now - datetime.timedelta(minutes=60)

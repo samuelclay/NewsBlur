@@ -878,6 +878,7 @@ class Team(models.Model):
             "plan": self.plan,
             "status": self.status,
             "presence_hidden": bool(membership.presence_hidden),
+            "away_hours": membership.away_hours if membership.away_hours is not None else 8,
             # models.py: the team's maximum size, owner included, how many hold a seat now, and whether this viewer
             # may change the maximum, as only the owner may (set_seat_limit), up to the largest it takes
             # (chosen_seat_limit).
@@ -1015,6 +1016,11 @@ class TeamMember(models.Model):
     # models.py: when True, this teammate opts out of live folder presence (Q12, apps/team/presence.py). Nullable
     # so existing rows default to visible (False) without locking team_teammember.
     presence_hidden = models.BooleanField(null=True, blank=True)
+    # models.py: when this teammate's last long absence started, for "While you were out" (apps/team/while_away.py).
+    # Cleared on dismiss; replaced on the next visit after away_hours away.
+    away_since = models.DateTimeField(null=True, blank=True)
+    # models.py: per-person threshold in hours before "While you were out" greets them (Q13; None means 8, 0 means off).
+    away_hours = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")

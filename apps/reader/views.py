@@ -936,9 +936,13 @@ def load_feeds(request):
         )
         data["team_saved"] = saved_stories(user).team_saved_payload()
         from apps.team import presence as team_presence
+        from apps.team.story_state import _unix as _team_unix
+        from apps.team.while_away import away_hours_for
 
         data["team_presence"] = team_presence.active_presence(accounts)
         data["team_presence_hidden"] = bool(accounts.seat.presence_hidden)
+        data["team_away_since"] = _team_unix(accounts.seat.away_since)
+        data["team_away_hours"] = away_hours_for(accounts.seat)
     return data
 
 
@@ -1158,9 +1162,13 @@ def load_feeds_flat(request):
     if resolved_folders.team:
         data["team_saved"] = saved_stories(user).team_saved_payload()
         from apps.team import presence as team_presence
+        from apps.team.story_state import _unix as _team_unix
+        from apps.team.while_away import away_hours_for
 
         data["team_presence"] = team_presence.active_presence(accounts)
         data["team_presence_hidden"] = bool(accounts.seat.presence_hidden)
+        data["team_away_since"] = _team_unix(accounts.seat.away_since)
+        data["team_away_hours"] = away_hours_for(accounts.seat)
     return data
 
 

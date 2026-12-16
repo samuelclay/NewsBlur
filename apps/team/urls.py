@@ -50,6 +50,9 @@ urlpatterns = [
     url(r"^board/move/?$", story_views.board_move, name="team-board-move"),
     url(r"^shares/?$", story_views.shares, name="team-shares"),
     url(r"^presence/?$", story_views.presence, name="team-presence"),
+    url(r"^while_away/?$", story_views.while_away, name="team-while-away"),
+    url(r"^while_away/dismiss/?$", story_views.while_away_dismiss, name="team-while-away-dismiss"),
+    url(r"^while_away/settings/?$", story_views.while_away_settings, name="team-while-away-settings"),
     url(r"^notifications/?$", views.notifications, name="team-notifications"),
     url(r"^notifications/rule/?$", views.notification_rule, name="team-notifications-rule"),
     url(

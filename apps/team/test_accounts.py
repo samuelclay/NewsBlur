@@ -385,12 +385,13 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     of four keys: each month's readers and the version they are kept at.
 
     The rate limiter has since come to count a request and check its limit in one step (utils/ratelimit.py), which on
-    this test's cache is one read fewer for every account in each of the three requests."""
+    this test's cache is one read fewer for every account in each of the three requests. Live team presence
+    (apps/team/presence.py) adds one Redis HGETALL for teammates on feeds and flat."""
 
     COSTS = {
         "premium": {"feeds": (29, 13, 1), "flat": (29, 13, 1), "refresh": (6, 13, 1)},
         "pro": {"feeds": (32, 13, 1), "flat": (32, 13, 1), "refresh": (7, 13, 1)},
-        "teammate": {"feeds": (37, 13, 8), "flat": (36, 13, 8), "refresh": (9, 13, 2)},
+        "teammate": {"feeds": (37, 14, 8), "flat": (36, 14, 8), "refresh": (9, 13, 2)},
     }
 
     def measure(self, user, method, path, data):

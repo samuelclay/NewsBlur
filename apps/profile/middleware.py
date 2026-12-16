@@ -48,10 +48,14 @@ class LastSeenMiddleware(object):
                 CleanupUser.delay(user_id=request.user.pk)
                 if request.user.profile.is_pro:
                     # middleware.py: a teammate's visit counts as their team owner's (apps/team/tasks.py
-                    # TeamOwnerSeen). Everyone on a team carries Premium Pro, so other accounts queue nothing.
+                    # TeamOwnerSeen) and checks whether the absence crosses their "While you were out" threshold.
+                    # Everyone on a team carries Premium Pro, so other accounts queue nothing.
                     from apps.team.tasks import TeamOwnerSeen
 
-                    TeamOwnerSeen.delay(user_id=request.user.pk)
+                    away_seconds = int(
+                        (datetime.datetime.utcnow() - request.user.profile.last_seen_on).total_seconds()
+                    )
+                    TeamOwnerSeen.delay(user_id=request.user.pk, away_seconds=away_seconds)
             elif settings.DEBUG:
                 logging.user(
                     request,
