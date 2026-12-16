@@ -718,14 +718,12 @@ object TeamScheduleRequests {
     fun turnRotation(
         teamId: Long,
         folderId: Long,
-        userId: Long,
+        toUserId: Long,
     ) = TeamRequests.Request(
         "/team/schedules/turn",
-        base(teamId) + ("folder_id" to folderId.toString()) + ("user_id" to userId.toString()),
+        base(teamId) + ("folder_id" to folderId.toString()) + ("to_user_id" to toUserId.toString()),
         post = true,
     )
-
-    fun timeOffList(teamId: Long) = TeamRequests.Request("/team/time_off", base(teamId), post = false)
 
     fun saveTimeOff(
         teamId: Long,
@@ -733,6 +731,7 @@ object TeamScheduleRequests {
         starts: String,
         ends: String?,
         covers: Map<Long, Long>,
+        timeOffId: Long? = null,
     ): TeamRequests.Request {
         val coversObj = JsonObject()
         covers.forEach { (folderId, coverUid) -> coversObj.addProperty(folderId.toString(), coverUid) }
@@ -744,13 +743,14 @@ object TeamScheduleRequests {
                 "covers" to Gson().toJson(coversObj),
             )
         if (!ends.isNullOrBlank()) params += "ends" to ends.trim()
+        if (timeOffId != null) params += "time_off_id" to timeOffId.toString()
         return TeamRequests.Request("/team/time_off/save", params, post = true)
     }
 
     fun deleteTimeOff(
         teamId: Long,
         timeOffId: Long,
-    ) = TeamRequests.Request("/team/time_off/delete", base(teamId) + ("id" to timeOffId.toString()), post = true)
+    ) = TeamRequests.Request("/team/time_off/end", base(teamId) + ("time_off_id" to timeOffId.toString()), post = true)
 
     fun handoffs(
         teamId: Long,
@@ -762,7 +762,7 @@ object TeamScheduleRequests {
         folderId: Long,
         text: String,
     ) = TeamRequests.Request(
-        "/team/handoffs/save",
+        "/team/handoffs/add",
         base(teamId) + ("folder_id" to folderId.toString()) + ("text" to text.trim()),
         post = true,
         retry = false,
@@ -770,8 +770,8 @@ object TeamScheduleRequests {
 
     fun deleteHandoff(
         teamId: Long,
-        handoffId: Long,
-    ) = TeamRequests.Request("/team/handoffs/delete", base(teamId) + ("id" to handoffId.toString()), post = true)
+        noteId: Long,
+    ) = TeamRequests.Request("/team/handoffs/delete", base(teamId) + ("note_id" to noteId.toString()), post = true)
 
     fun coverageTrend(
         teamId: Long,
@@ -781,7 +781,7 @@ object TeamScheduleRequests {
     fun coverageReport(
         teamId: Long,
         enabled: Boolean,
-    ) = TeamRequests.Request("/team/coverage/report", base(teamId) + ("enabled" to if (enabled) "1" else "0"), post = true)
+    ) = TeamRequests.Request("/team/coverage/report", base(teamId) + ("on" to if (enabled) "1" else "0"), post = true)
 
     fun saveScheduleNoticeChoices(choices: TeamScheduleNoticeChoices) =
         TeamRequests.Request(

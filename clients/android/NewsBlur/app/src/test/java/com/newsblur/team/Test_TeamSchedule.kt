@@ -233,4 +233,27 @@ class Test_TeamSchedule {
         assertEquals(0.0, bars[2].heightRatio, 0.001)
         assertEquals("—", bars[2].label)
     }
+
+    @Test
+    fun test_scheduleRequestsMatchServerEndpointsAndParams() {
+        val turn = TeamScheduleRequests.turnRotation(1L, 10L, 42L)
+        assertEquals("/team/schedules/turn", turn.path)
+        assertTrue(("to_user_id" to "42") in turn.params)
+
+        val endOff = TeamScheduleRequests.deleteTimeOff(1L, 77L)
+        assertEquals("/team/time_off/end", endOff.path)
+        assertTrue(("time_off_id" to "77") in endOff.params)
+
+        val addHandoff = TeamScheduleRequests.saveHandoff(1L, 10L, "Watch city council")
+        assertEquals("/team/handoffs/add", addHandoff.path)
+        assertTrue(("text" to "Watch city council") in addHandoff.params)
+
+        val delHandoff = TeamScheduleRequests.deleteHandoff(1L, 88L)
+        assertEquals("/team/handoffs/delete", delHandoff.path)
+        assertTrue(("note_id" to "88") in delHandoff.params)
+
+        val report = TeamScheduleRequests.coverageReport(1L, true)
+        assertEquals("/team/coverage/report", report.path)
+        assertTrue(("on" to "1") in report.params)
+    }
 }

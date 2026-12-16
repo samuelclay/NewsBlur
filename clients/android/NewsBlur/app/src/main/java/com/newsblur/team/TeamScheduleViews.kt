@@ -890,7 +890,15 @@ class TeamScheduleViews(
                     .setView(scroll)
                     .setPositiveButton(R.string.team_time_off_save) { _, _ ->
                         activity.lifecycleScope.launch {
-                            val req = TeamScheduleRequests.saveTimeOff(team.id, member.userId, starts, ends.takeIf { it.isNotBlank() }, selectedCovers)
+                            val req =
+                                TeamScheduleRequests.saveTimeOff(
+                                    team.id,
+                                    member.userId,
+                                    starts,
+                                    ends.takeIf { it.isNotBlank() },
+                                    selectedCovers,
+                                    timeOffId = existing?.id,
+                                )
                             val ans = activity.send(req)
                             if (ans.ok) {
                                 activity.showPill(activity.getString(R.string.team_saved))
@@ -1003,7 +1011,7 @@ class TeamScheduleViews(
                 scope.launch {
                     val ans = send(TeamScheduleRequests.handoffs(teamId, folderId))
                     val list =
-                        (ans.body?.get("handoffs") as? JsonArray)
+                        ((ans.body?.get("notes") ?: ans.body?.get("handoffs")) as? JsonArray)
                             ?.mapNotNull { TeamHandoffNote.fromJson(it as? JsonObject) }
                             .orEmpty()
                     TeamStateStore.updateHandoff(folderId, list.firstOrNull())
@@ -1020,7 +1028,7 @@ class TeamScheduleViews(
                     val ans = send(TeamScheduleRequests.saveHandoff(teamId, folderId, trimmed))
                     postBtn.isEnabled = true
                     if (ans.ok) {
-                        val saved = TeamHandoffNote.fromJson(ans.body?.get("handoff") as? JsonObject)
+                        val saved = TeamHandoffNote.fromJson((ans.body?.get("note") ?: ans.body?.get("handoff")) as? JsonObject)
                         if (saved != null) TeamStateStore.updateHandoff(folderId, saved)
                         input.setText("")
                         draftText = ""
