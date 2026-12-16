@@ -136,6 +136,7 @@ from apps.team.slack_edits import (
     start_app_install,
     start_install,
 )
+from apps.team.story_state import MUST_READ_ACTIONS
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, validate_folder_path
 from utils.url_safety import UnsafeUrlError, validate_public_url
@@ -731,6 +732,7 @@ def activity(request):
             Q(action__in=BULK_ACTIONS, details__undo_id__in=list(seen_changes))
             | Q(action__in=RULE_ACTIONS, details__folder_id__in=sorted(folder_ids))
             | Q(action__in=RULE_ACTIONS, details__feed_id__in=sorted(feed_ids))
+            | Q(action__in=MUST_READ_ACTIONS, details__feed_id__in=sorted(feed_ids))
         )
     activities = list(
         listed.select_related("actor").order_by("-created_date", "-pk")[

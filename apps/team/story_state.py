@@ -24,17 +24,48 @@ import json
 import time
 
 import mongoengine as mongo
+import redis
+import regex
+from django.conf import settings
 from django.contrib.auth.models import User
 from mongoengine.errors import NotUniqueError
+from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
-from apps.team.models import Team
+from apps.team.models import Team, TeamActivity
 from utils import log as logging
 
+STATUS_NEW = "new"
 STATUS_IN_REVIEW = "in_review"
 STATUS_DONE = "done"
 STATUS_IGNORED = "ignored"
 # story_state.py: a story with no status is New.
 STATUSES = (STATUS_IN_REVIEW, STATUS_DONE, STATUS_IGNORED)
+ALLOWED_STATUSES = (STATUS_NEW,) + STATUSES
+DONE_STATUSES = (STATUS_DONE, STATUS_IGNORED)
+
+# story_state.py: the only story actions written to the Activity tab (apps/team/views.py activity).
+MUST_READ_ACTION = "story_must_read"
+MUST_READ_CLEARED_ACTION = "story_must_read_cleared"
+MUST_READ_ACTIONS = (MUST_READ_ACTION, MUST_READ_CLEARED_ACTION)
+
+# story_state.py: reactions accept any single Unicode emoji grapheme cluster, bounded in length and distinct keys.
+MAX_REACTION_LENGTH = 32
+MAX_REACTIONS = 30
+EMOJI_RE = regex.compile(
+    r"^(?:"
+    r"(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})"
+    r"(?:\uFE0F|\uFE0E|\p{Emoji_Modifier})?"
+    r"(?:\u200D(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\u2640|\u2642|\u2695|\u2696|\u2708)"
+    r"(?:\uFE0F|\uFE0E|\p{Emoji_Modifier})?){0,4}"
+    r"|\p{Regional_Indicator}{2}"
+    r"|[0-9#*]\uFE0F?\u20E3"
+    r"|\U0001F3F4[\U000E0061-\U000E007A]+\U000E007F"
+    r")$"
+)
+
+# story_state.py: page size for must read and other team story lists.
+LIST_PAGE_SIZE = 25
 
 # story_state.py: a story assigned to a teammate with a due date and a note, or handed to them from the share menu.
 ASSIGN_ASSIGNED = "assigned"
@@ -77,7 +108,7 @@ class MTeamStory(mongo.Document):
     # story_state.py: {"<user id>": Unix time} of who acknowledged the must read, kept when the flag is cleared, so a
     # flag set again keeps them.
     acks = mongo.DictField()
-    # story_state.py: {"<reaction>": [user ids]}, each reaction a word every client draws the same way.
+    # story_state.py: {"<emoji>": [user ids]}, any single emoji the teammates reacted with.
     reactions = mongo.DictField()
     # story_state.py: how many of the team's comments the story has, and the newest one's moment and writer.
     comment_count = mongo.IntField()
@@ -185,6 +216,8 @@ PAYLOAD_FIELDS = (
     "reactions",
     "comment_count",
 )
+# story_state.py: what a write reads back of an MTeamStory (site_team_story needs story_feed_id for audience).
+STORY_PROJECTION = dict.fromkeys(PAYLOAD_FIELDS + ("story_feed_id",), 1)
 
 
 def start_story_state(team):
@@ -391,3 +424,521 @@ def _day(moment):
 def _with_values(payload):
     """The payload without the keys that hold no value: None, an empty string, list or dict."""
     return {key: value for key, value in payload.items() if value is not None and value not in ("", [], {})}
+
+
+def _story_insert(story):
+    """Fields copied once onto a new MTeamStory document on upsert."""
+    return {
+        "story_feed_id": story.story_feed_id,
+        "story_date": story.story_date,
+        "story_title": (story.story_title or "")[:1024],
+    }
+
+
+def _upsert_story(team_id, story, update):
+    """Upsert an MTeamStory for (team_id, story) with $setOnInsert for its copied fields, retrying once on a
+    concurrent first-insert DuplicateKeyError (Mongo 4.0 does not retry unique upserts automatically)."""
+    query = {"team_id": team_id, "story_hash": story.story_hash}
+    full_update = dict(update)
+    full_update.setdefault("$setOnInsert", {}).update(_story_insert(story))
+    collection = MTeamStory._get_collection()
+    try:
+        return collection.find_one_and_update(
+            query, full_update, projection=STORY_PROJECTION, upsert=True, return_document=ReturnDocument.AFTER
+        )
+    except DuplicateKeyError:
+        return collection.find_one_and_update(
+            query, full_update, projection=STORY_PROJECTION, upsert=True, return_document=ReturnDocument.AFTER
+        )
+
+
+def clean_reaction(value):
+    """Validate a single emoji reaction string (any Unicode emoji grapheme cluster, safe as a Mongo field name).
+    Returns (cleaned, None) or (None, 'bad_reaction')."""
+    text = (value or "").strip()
+    if (
+        not text
+        or len(text) > MAX_REACTION_LENGTH
+        or "." in text
+        or text.startswith("$")
+        or "\x00" in text
+        or not EMOJI_RE.match(text)
+        or len(regex.findall(r"\X", text)) != 1
+    ):
+        return None, "bad_reaction"
+    return text, None
+
+
+def claim_story(accounts, story, take=False):
+    """Claim a team story for accounts.user_id. Unless take is True, refuses with ('claimed', holder_id) if another
+    teammate currently holds it. Returns (team_story, None) or (None, ('claimed', holder_id))."""
+    now = datetime.datetime.now()
+    collection = MTeamStory._get_collection()
+    update = {
+        "$set": {
+            "claimed_by": accounts.user_id,
+            "claimed_date": now,
+            "updated_date": now,
+        }
+    }
+    if take:
+        document = _upsert_story(accounts.team_id, story, update)
+    else:
+        open_query = {
+            "team_id": accounts.team_id,
+            "story_hash": story.story_hash,
+            "$or": [
+                {"claimed_by": {"$exists": False}},
+                {"claimed_by": None},
+                {"claimed_by": accounts.user_id},
+            ],
+        }
+        full_update = dict(update, **{"$setOnInsert": _story_insert(story)})
+        try:
+            document = collection.find_one_and_update(
+                open_query,
+                full_update,
+                projection=STORY_PROJECTION,
+                upsert=True,
+                return_document=ReturnDocument.AFTER,
+            )
+        except DuplicateKeyError:
+            document = collection.find_one_and_update(
+                open_query,
+                update,
+                projection=STORY_PROJECTION,
+                return_document=ReturnDocument.AFTER,
+            )
+        if document is None:
+            existing = collection.find_one(
+                {"team_id": accounts.team_id, "story_hash": story.story_hash}, {"claimed_by": 1}
+            )
+            if existing and existing.get("claimed_by") and existing["claimed_by"] != accounts.user_id:
+                return None, ("claimed", existing["claimed_by"])
+            document = _upsert_story(accounts.team_id, story, update)
+    start_story_state(accounts.team)
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story.story_hash, team_story)
+    return team_story, None
+
+
+def release_story(accounts, story_hash):
+    """Release the claim on story_hash. A teammate may release their own claim; the owner and managers may release
+    anyone's. Returns (team_story, None) or (None, reason) ('not_claimed' or 'not_yours')."""
+    collection = MTeamStory._get_collection()
+    existing = collection.find_one({"team_id": accounts.team_id, "story_hash": story_hash}, {"claimed_by": 1})
+    if not existing or not existing.get("claimed_by"):
+        return None, "not_claimed"
+    if existing["claimed_by"] != accounts.user_id and not accounts.seat.is_manager:
+        return None, "not_yours"
+    query = {"team_id": accounts.team_id, "story_hash": story_hash, "claimed_by": {"$exists": True}}
+    if not accounts.seat.is_manager:
+        query["claimed_by"] = accounts.user_id
+    document = collection.find_one_and_update(
+        query,
+        {
+            "$unset": {"claimed_by": True, "claimed_date": True},
+            "$set": {"updated_date": datetime.datetime.now()},
+        },
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is None:
+        return None, "not_claimed"
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story_hash, team_story)
+    return team_story, None
+
+
+def mark_team_story_read(accounts, story_hash):
+    """Mark one team story read for accounts, following the story's folder read mode (apps/reader/views.py
+    mark_story_hashes_as_read): shared marks it read for the whole team on the owner's read state and records the
+    reader's receipt; read receipts marks it read for this teammate only and records their receipt; personal marks it
+    read for this teammate only and tells nobody else."""
+    from apps.reader.models import RUserStory, RUserUnreadStory
+    from apps.social.models import MSocialSubscription
+
+    feed_id = story_hash.split(":")[0]
+    read_user_id = accounts.read_user_id(story_hash)
+    rsh = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipeline = rsh.pipeline()
+    pipeline.sismember("RS:%s" % read_user_id, story_hash)
+    pipeline.sismember("RS:%s:%s" % (read_user_id, feed_id), story_hash)
+    in_global, in_feed = pipeline.execute()
+
+    if in_global and in_feed:
+        if accounts.records_reads(story_hash):
+            accounts.note_reading([story_hash])
+        accounts.record_reads([story_hash], last_read=False)
+        return False
+
+    accounts.note_reading()
+    feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
+        accounts.user_id, [story_hash], username=accounts.user.username, accounts=accounts
+    )
+    read_profile = accounts.user.profile if read_user_id == accounts.user_id else accounts.owner.profile
+    if read_profile.is_archive:
+        RUserUnreadStory.mark_read(read_user_id, [story_hash])
+
+    ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+    if friend_ids:
+        for socialsub in MSocialSubscription.objects.filter(
+            user_id=accounts.user_id, subscription_user_id__in=friend_ids
+        ):
+            if not socialsub.needs_unread_recalc:
+                socialsub.needs_unread_recalc = True
+                socialsub.save()
+            ps.publish(accounts.user.username, "social:%s" % socialsub.subscription_user_id)
+
+    for marked_feed_id in feed_ids:
+        usersub = accounts.marking_subscription(marked_feed_id)
+        if usersub:
+            usersub.last_read_date = datetime.datetime.now()
+            if not usersub.needs_unread_recalc:
+                usersub.needs_unread_recalc = True
+                usersub.save(update_fields=["needs_unread_recalc", "last_read_date"])
+            else:
+                usersub.save(update_fields=["last_read_date"])
+            for channel in accounts.read_channels([marked_feed_id]):
+                ps.publish(channel, "feed:%s" % marked_feed_id)
+
+    for channel in accounts.read_channels([story_hash]):
+        ps.publish(channel, "story:invalidate:%s" % story_hash)
+    return True
+
+
+def set_status(accounts, story, status):
+    """Set a team story's triage status (new, in_review, done, ignored). Setting 'new' clears status without creating
+    a document for an untouched story. Setting 'done' or 'ignored' also marks the story read per the folder's read
+    mode (mark_team_story_read). Returns team_story."""
+    now = datetime.datetime.now()
+    if status == STATUS_NEW:
+        document = MTeamStory._get_collection().find_one_and_update(
+            {"team_id": accounts.team_id, "story_hash": story.story_hash},
+            {
+                "$unset": {"status": True, "status_by": True, "status_date": True},
+                "$set": {"updated_date": now},
+            },
+            projection=STORY_PROJECTION,
+            return_document=ReturnDocument.AFTER,
+        )
+        if document is None:
+            return {}
+        team_story = site_team_story(accounts, document)
+        announce_story_state(accounts, story.story_hash, team_story)
+        return team_story
+
+    document = _upsert_story(
+        accounts.team_id,
+        story,
+        {
+            "$set": {
+                "status": status,
+                "status_by": accounts.user_id,
+                "status_date": now,
+                "updated_date": now,
+            }
+        },
+    )
+    start_story_state(accounts.team)
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story.story_hash, team_story)
+    if status in DONE_STATUSES:
+        mark_team_story_read(accounts, story.story_hash)
+    return team_story
+
+
+def set_must_read(accounts, story, on):
+    """Flag or clear a story as must read (owner and managers only, checked by the caller). Flagging auto-acknowledges
+    the flagger (keeping any earlier acknowledgment timestamp) and logs TeamActivity story_must_read once on the
+    transition; clearing unsets must_read_by/must_read_date, keeps existing acks, and logs story_must_read_cleared.
+    Returns (team_story, changed)."""
+    from apps.rss_feeds.models import Feed
+
+    now = datetime.datetime.now()
+    collection = MTeamStory._get_collection()
+    if on:
+        unflagged_query = {
+            "team_id": accounts.team_id,
+            "story_hash": story.story_hash,
+            "must_read_by": {"$exists": False},
+        }
+        update = {
+            "$set": {
+                "must_read_by": accounts.user_id,
+                "must_read_date": now,
+                "updated_date": now,
+            }
+        }
+        full_update = dict(update, **{"$setOnInsert": _story_insert(story)})
+        try:
+            document = collection.find_one_and_update(
+                unflagged_query,
+                full_update,
+                projection=STORY_PROJECTION,
+                upsert=True,
+                return_document=ReturnDocument.AFTER,
+            )
+        except DuplicateKeyError:
+            document = collection.find_one_and_update(
+                unflagged_query,
+                update,
+                projection=STORY_PROJECTION,
+                return_document=ReturnDocument.AFTER,
+            )
+        if document is None:
+            existing = collection.find_one(
+                {"team_id": accounts.team_id, "story_hash": story.story_hash}, STORY_PROJECTION
+            )
+            return (site_team_story(accounts, existing) if existing else {}), False
+        # story_state.py: the flagger counts as having got it, keeping an earlier timestamp if they acked before.
+        if str(accounts.user_id) not in (document.get("acks") or {}):
+            document = collection.find_one_and_update(
+                {"team_id": accounts.team_id, "story_hash": story.story_hash},
+                {"$set": {"acks.%s" % accounts.user_id: _unix(now)}},
+                projection=STORY_PROJECTION,
+                return_document=ReturnDocument.AFTER,
+            )
+        start_story_state(accounts.team)
+        feed_title = (
+            Feed.objects.filter(pk=story.story_feed_id).values_list("feed_title", flat=True).first() or ""
+        )
+        TeamActivity.log(
+            accounts.team,
+            accounts.user,
+            MUST_READ_ACTION,
+            story_hash=story.story_hash,
+            feed_id=story.story_feed_id,
+            story_title=(story.story_title or "")[:200],
+            feed_title=feed_title[:200],
+        )
+        team_story = site_team_story(accounts, document)
+        announce_story_state(accounts, story.story_hash, team_story)
+        return team_story, True
+
+    document = collection.find_one_and_update(
+        {"team_id": accounts.team_id, "story_hash": story.story_hash, "must_read_by": {"$exists": True}},
+        {
+            "$unset": {"must_read_by": True, "must_read_date": True},
+            "$set": {"updated_date": now},
+        },
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is None:
+        existing = collection.find_one(
+            {"team_id": accounts.team_id, "story_hash": story.story_hash}, STORY_PROJECTION
+        )
+        return (site_team_story(accounts, existing) if existing else {}), False
+    feed_title = (
+        Feed.objects.filter(pk=story.story_feed_id).values_list("feed_title", flat=True).first() or ""
+    )
+    TeamActivity.log(
+        accounts.team,
+        accounts.user,
+        MUST_READ_CLEARED_ACTION,
+        story_hash=story.story_hash,
+        feed_id=story.story_feed_id,
+        story_title=(story.story_title or "")[:200],
+        feed_title=feed_title[:200],
+    )
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story.story_hash, team_story)
+    return team_story, True
+
+
+def acknowledge_story(accounts, story_hash):
+    """Record the person's explicit acknowledgment ("Got it") on a must read story, preserving any earlier
+    acknowledgment timestamp. Returns (team_story, None) or (None, 'not_must_read')."""
+    now = datetime.datetime.now()
+    ack_field = "acks.%s" % accounts.user_id
+    collection = MTeamStory._get_collection()
+    document = collection.find_one_and_update(
+        {
+            "team_id": accounts.team_id,
+            "story_hash": story_hash,
+            "must_read_by": {"$exists": True},
+            ack_field: {"$exists": False},
+        },
+        {"$set": {ack_field: _unix(now), "updated_date": now}},
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is not None:
+        team_story = site_team_story(accounts, document)
+        announce_story_state(accounts, story_hash, team_story)
+        return team_story, None
+
+    existing = collection.find_one({"team_id": accounts.team_id, "story_hash": story_hash}, STORY_PROJECTION)
+    if not existing or not existing.get("must_read_by"):
+        return None, "not_must_read"
+    return site_team_story(accounts, existing), None
+
+
+def react_story(accounts, story, reaction, on):
+    """Add or remove the person's emoji reaction on a team story. Enforces at most MAX_REACTIONS distinct emojis per
+    story when adding a new reaction key, and cleans up empty keys on removal. Returns (team_story, None) or
+    (None, 'too_many_reactions')."""
+    now = datetime.datetime.now()
+    field = "reactions.%s" % reaction
+    collection = MTeamStory._get_collection()
+    if on:
+        existing = collection.find_one(
+            {"team_id": accounts.team_id, "story_hash": story.story_hash}, {"reactions": 1}
+        )
+        if existing:
+            active = {key for key, users in (existing.get("reactions") or {}).items() if users}
+            if reaction not in active and len(active) >= MAX_REACTIONS:
+                return None, "too_many_reactions"
+        document = _upsert_story(
+            accounts.team_id,
+            story,
+            {"$addToSet": {field: accounts.user_id}, "$set": {"updated_date": now}},
+        )
+        start_story_state(accounts.team)
+        team_story = site_team_story(accounts, document)
+        announce_story_state(accounts, story.story_hash, team_story)
+        return team_story, None
+
+    document = collection.find_one_and_update(
+        {"team_id": accounts.team_id, "story_hash": story.story_hash},
+        {"$pull": {field: accounts.user_id}, "$set": {"updated_date": now}},
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is None:
+        return {}, None
+    if not (document.get("reactions") or {}).get(reaction):
+        collection.update_one(
+            {"team_id": accounts.team_id, "story_hash": story.story_hash, field: []},
+            {"$unset": {field: True}},
+        )
+    team_story = site_team_story(accounts, document)
+    announce_story_state(accounts, story.story_hash, team_story)
+    return team_story, None
+
+
+def folder_feed_ids(accounts, folder_id):
+    """The feed ids inside a visible team folder (including its visible subfolders) from accounts.overlay_data, or
+    None when folder_id does not name a team folder the person sees."""
+    from apps.team.folders import tree_feed_ids
+
+    data = accounts.overlay_data
+    entry = next((folder for folder in data["folders"] if folder["id"] == folder_id), None)
+    if entry is None:
+        return None
+    subtree = data["tree"]
+    for part in entry["path"]:
+        next_tree = None
+        for item in subtree:
+            if isinstance(item, dict) and part in item:
+                next_tree = item[part]
+                break
+        if next_tree is None:
+            return set()
+        subtree = next_tree
+    return set(tree_feed_ids(subtree))
+
+
+def format_team_stories(accounts, story_hashes):
+    """Format a page of stories on team sites the person sees as NewsBlur story payloads, preserving the order of
+    story_hashes, with read_status, starred metadata, team_reads, team_story and former_names."""
+    from apps.rss_feeds.models import Feed, MStory
+    from apps.team.saves import saved_stories
+    from utils.story_functions import (
+        format_story_link_date__long,
+        format_story_link_date__short,
+    )
+    from vendor.timezones.utilities import localtime_for_timezone
+
+    ordered_hashes = list(dict.fromkeys(story_hashes))
+    if not ordered_hashes:
+        return [], {}
+    mstories = list(MStory.objects(story_hash__in=ordered_hashes))
+    by_hash = {story.story_hash: story for story in mstories}
+    ordered_mstories = [by_hash[story_hash] for story_hash in ordered_hashes if story_hash in by_hash]
+    if not ordered_mstories:
+        return [], {}
+    stories = Feed.format_stories(ordered_mstories)
+
+    user = accounts.user
+    now = datetime.datetime.now()
+    nowtz = localtime_for_timezone(now, user.profile.timezone)
+
+    # story_state.py: read_status for each story from its site's read state in one Redis round trip.
+    rsh = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipeline = rsh.pipeline()
+    page_hashes = [story["story_hash"] for story in stories]
+    for story_hash in page_hashes:
+        pipeline.sismember("RS:%s" % accounts.read_user_id(story_hash), story_hash)
+    read_hashes = {story_hash for story_hash, is_read in zip(page_hashes, pipeline.execute()) if is_read}
+
+    saves = saved_stories(user)
+    starred_docs = list(saves.objects(story_hash__in=page_hashes))
+    starred_by_hash = {doc.story_hash: doc for doc in starred_docs}
+    saved_by = saves.saved_by([doc for doc in starred_docs if getattr(doc, "team_id", None)])
+    highlighted_by = saves.highlighted_by([doc for doc in starred_docs if getattr(doc, "team_id", None)])
+
+    for story in stories:
+        story_hash = story["story_hash"]
+        story["read_status"] = 1 if story_hash in read_hashes else 0
+        story_date = localtime_for_timezone(story["story_date"], user.profile.timezone)
+        story["short_parsed_date"] = format_story_link_date__short(story_date, nowtz)
+        story["long_parsed_date"] = format_story_link_date__long(story_date, nowtz)
+        story["intelligence"] = {"feed": 0, "author": 0, "tags": 0, "title": 0}
+        story["score"] = 0
+        starred = starred_by_hash.get(story_hash)
+        if starred:
+            story["starred"] = True
+            starred_date = localtime_for_timezone(starred.starred_date, user.profile.timezone)
+            story["starred_date"] = format_story_link_date__long(starred_date, now)
+            story["starred_timestamp"] = int(starred_date.timestamp())
+            story["user_tags"] = starred.user_tags
+            story["user_notes"] = starred.user_notes
+            story["highlights"] = starred.highlights
+
+    saves.attach_saved_by(stories, saved_by)
+    former_names = saves.attach_highlighted_by(stories, highlighted_by, {})
+    read_former = accounts.attach_team_reads(stories)
+    if read_former:
+        former_names = dict(former_names, **read_former)
+    former_names = accounts.attach_team_stories(stories, former_names)
+    return stories, former_names
+
+
+def must_read_stories(accounts, folder_id=None, page=1, limit=LIST_PAGE_SIZE):
+    """The must read stories of the sites the person sees (narrowed to folder_id when given), unacknowledged first
+    (newest must_read_date first within each group). Returns (stories, former_names, unacknowledged_count,
+    total_count, has_more), or None when folder_id is not a team folder the person sees."""
+    if folder_id is not None:
+        feed_ids = folder_feed_ids(accounts, folder_id)
+        if feed_ids is None:
+            return None
+    else:
+        feed_ids = set(accounts.team_feed_ids)
+    if not feed_ids or accounts.team.story_state_since is None:
+        return [], {}, 0, 0, False
+
+    docs = list(
+        MTeamStory._get_collection()
+        .find(
+            {
+                "team_id": accounts.team_id,
+                "must_read_date": {"$exists": True},
+                "story_feed_id": {"$in": sorted(feed_ids)},
+            },
+            {"story_hash": 1, "must_read_date": 1, "acks": 1},
+        )
+        .sort([("must_read_date", -1)])
+    )
+    user_key = str(accounts.user_id)
+    unacked = [doc for doc in docs if user_key not in (doc.get("acks") or {})]
+    acked = [doc for doc in docs if user_key in (doc.get("acks") or {})]
+    ordered = unacked + acked
+
+    page = max(int(page or 1), 1)
+    offset = (page - 1) * limit
+    page_docs = ordered[offset : offset + limit]
+    has_more = len(ordered) > offset + limit
+    stories, former_names = format_team_stories(accounts, [doc["story_hash"] for doc in page_docs])
+    return stories, former_names, len(unacked), len(ordered), has_more

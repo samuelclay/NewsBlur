@@ -1370,7 +1370,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
 
 - [ ] 17. Reading together (section 11)
   - [x] S1. Server: a team's state of a story (its claim, assignment, status, must read, reactions and comment count), read with each page of stories, at no cost to an account on no team or to a team that has never used it
-  - [ ] S2. Server: claiming a story, its status, reactions, and must read with who acknowledged it
+  - [x] S2. Server: claiming a story, its status, reactions, and must read with who acknowledged it
   - [x] S3. Server: comments private to the team, with the teammates a comment mentions, the thread given with each story, and each change sent to open clients as it happens
   - [ ] S4. Server: a notice for a mention and for a story sent or assigned to someone, by each person's own choices and limits
   - [ ] S5. Server: mentions in Slack

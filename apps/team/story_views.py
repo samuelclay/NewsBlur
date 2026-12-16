@@ -7,22 +7,32 @@ answered with a reason and a message, never raised."""
 from django.utils.translation import gettext_lazy
 
 from apps.rss_feeds.models import MStory
-from apps.team import story_comments
+from apps.team import story_comments, story_state
 from apps.team.accounts import site_accounts
 from apps.team.story_state import name_former_teammates
 from utils import json_functions as json
 from utils.user_functions import ajax_login_required, get_user
-from utils.view_functions import required_params
+from utils.view_functions import is_true, required_params
 
 FAILURE_MESSAGES = {
     "not_found": gettext_lazy("That story wasn't found."),
+    "folder_not_found": gettext_lazy("That team folder wasn't found."),
     "comment_not_found": gettext_lazy("That comment wasn't found."),
     "empty_comment": gettext_lazy("Write a comment first."),
     "comment_too_long": gettext_lazy("A comment can be up to 4,000 characters long."),
     "highlight_too_long": gettext_lazy("That highlight is too long to comment on."),
     "not_yours": gettext_lazy("You can only edit your own comments."),
+    "claim_not_yours": gettext_lazy("Only the person who claimed this story or a manager can release it."),
     "not_allowed": gettext_lazy("Only the team's owner and managers can delete someone else's comment."),
     "comment_removed": gettext_lazy("That comment was deleted."),
+    "claimed": gettext_lazy("Someone else on your team has claimed this story."),
+    "not_claimed": gettext_lazy("Nobody has claimed this story."),
+    "bad_status": gettext_lazy("Choose New, In review, Done, or Ignored."),
+    "not_manager": gettext_lazy("Only the team's owner and managers can flag a must read."),
+    "not_must_read": gettext_lazy("This story isn't flagged as a must read."),
+    "bad_reaction": gettext_lazy("Pick a single emoji to react with."),
+    "too_many_reactions": gettext_lazy("This story already has the maximum number of reactions."),
+    "missing_story_hash": gettext_lazy("Choose a story first."),
 }
 
 
@@ -152,3 +162,148 @@ def comments(request):
     if former_names:
         response["team_former_readers"] = former_names
     return response
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def claim(request):
+    """story_views.py: claim a story of a team site the person sees. Pass take=1 to take over someone else's claim.
+    Answers {code: 1, team_story}, or {code: -1, reason: 'claimed', claimed_by} when held by another teammate.
+    """
+    accounts = site_accounts(get_user(request))
+    story = _seen_story(accounts, request.POST["story_hash"])
+    if not story:
+        return _failure("not_found")
+    team_story, refusal = story_state.claim_story(accounts, story, take=is_true(request.POST.get("take")))
+    if refusal:
+        reason, holder_id = refusal
+        response = _failure(reason)
+        response["claimed_by"] = holder_id
+        return response
+    return {"code": 1, "team_story": team_story}
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def release(request):
+    """story_views.py: release the claim on a story of a team site the person sees (own claim, or any claim for the
+    owner and managers). Answers {code: 1, team_story}."""
+    accounts = site_accounts(get_user(request))
+    story_hash = request.POST["story_hash"]
+    if accounts.team_id is None or not accounts.is_team_site(story_hash):
+        return _failure("not_found")
+    team_story, reason = story_state.release_story(accounts, story_hash)
+    if reason:
+        return _failure(reason, "claim_not_yours" if reason == "not_yours" else reason)
+    return {"code": 1, "team_story": team_story}
+
+
+@required_params("story_hash", "status")
+@ajax_login_required
+@json.json_view
+def status(request):
+    """story_views.py: set a story's triage status (new, in_review, done, ignored). Done and Ignored also mark the
+    story read per the folder's read mode. Answers {code: 1, team_story}."""
+    accounts = site_accounts(get_user(request))
+    story = _seen_story(accounts, request.POST["story_hash"])
+    if not story:
+        return _failure("not_found")
+    new_status = (request.POST.get("status") or "").strip()
+    if new_status not in story_state.ALLOWED_STATUSES:
+        return _failure("bad_status")
+    team_story = story_state.set_status(accounts, story, new_status)
+    return {"code": 1, "team_story": team_story}
+
+
+@ajax_login_required
+@json.json_view
+def must_read(request):
+    """story_views.py: GET lists must read stories of the sites the person sees (unacknowledged first, optional
+    folder_id and page); POST flags or clears must read on story_hash (owner and managers only)."""
+    if request.method == "POST":
+        return _must_read_set(request)
+    return _must_read_list(request)
+
+
+def _must_read_set(request):
+    accounts = site_accounts(get_user(request))
+    story_hash = request.POST.get("story_hash")
+    if not story_hash:
+        return _failure("missing_story_hash")
+    story = _seen_story(accounts, story_hash)
+    if not story:
+        return _failure("not_found")
+    if not accounts.seat.is_manager:
+        return _failure("not_manager")
+    on = is_true(request.POST.get("on", "1"))
+    team_story, _ = story_state.set_must_read(accounts, story, on)
+    return {"code": 1, "team_story": team_story}
+
+
+def _must_read_list(request):
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    folder_id_raw = request.GET.get("folder_id")
+    folder_id = None
+    if folder_id_raw not in (None, ""):
+        try:
+            folder_id = int(folder_id_raw)
+        except ValueError:
+            return _failure("not_found", "folder_not_found")
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        page = 1
+    result = story_state.must_read_stories(accounts, folder_id=folder_id, page=page)
+    if result is None:
+        return _failure("not_found", "folder_not_found")
+    stories, former_names, unacknowledged_count, total_count, has_more = result
+    response = {
+        "code": 1,
+        "stories": stories,
+        "unacknowledged_count": unacknowledged_count,
+        "total_count": total_count,
+        "has_more": has_more,
+    }
+    if former_names:
+        response["team_former_readers"] = former_names
+    return response
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def acknowledge(request):
+    """story_views.py: explicitly acknowledge ("Got it") a must read story on a team site the person sees. Answers
+    {code: 1, team_story}, or not_must_read when the story is not flagged."""
+    accounts = site_accounts(get_user(request))
+    story_hash = request.POST["story_hash"]
+    if accounts.team_id is None or not accounts.is_team_site(story_hash):
+        return _failure("not_found")
+    team_story, reason = story_state.acknowledge_story(accounts, story_hash)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_story": team_story}
+
+
+@required_params("story_hash", "reaction")
+@ajax_login_required
+@json.json_view
+def react(request):
+    """story_views.py: add (on=1) or remove (on=0) any single emoji reaction on a story of a team site the person
+    sees. Answers {code: 1, team_story}."""
+    accounts = site_accounts(get_user(request))
+    story = _seen_story(accounts, request.POST["story_hash"])
+    if not story:
+        return _failure("not_found")
+    reaction, reason = story_state.clean_reaction(request.POST["reaction"])
+    if reason:
+        return _failure(reason)
+    on = is_true(request.POST.get("on", "1"))
+    team_story, reason = story_state.react_story(accounts, story, reaction, on)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_story": team_story}

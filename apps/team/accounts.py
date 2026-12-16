@@ -463,6 +463,7 @@ class TeamAccounts(SiteAccounts):
         self._site_map = None
         # accounts.py: the team folders the person sees, each by its titles below the team's top level folder,
         # which is [] (apps/team/folders.py overlay_data).
+        self.overlay_data = data
         self.team_folder_paths = [entry["path"] for entry in data["folders"]]
         self._owner_root_title = None
 
