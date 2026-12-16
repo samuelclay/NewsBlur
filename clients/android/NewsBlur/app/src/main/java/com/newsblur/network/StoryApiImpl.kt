@@ -12,6 +12,7 @@ import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.network.domain.StoryChangesResponse
 import com.newsblur.network.domain.StoryTextResponse
 import com.newsblur.network.domain.UnreadStoryHashesResponse
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadFilter
 import com.newsblur.util.StoryOrder
@@ -133,6 +134,11 @@ class StoryApiImpl(
         }
         if (fs.searchQuery != null) {
             values.put(APIConstants.PARAMETER_QUERY, fs.searchQuery)
+        }
+        if (pageNumber == 1 && !fs.isFilterSaved && !fs.isAllRead && !fs.isAllSaved && !fs.isForWidget) {
+            val folderPath = fs.folderName?.takeIf { fs.isFolder }?.let { FolderPath.parts(it) }
+            val feedId = fs.singleFeed?.takeIf { fs.isSingleNormal }
+            TeamStateStore.teamPlaceFor(feedId, folderPath)?.let { values.put("team_place", it) }
         }
         for ((name, value) in relevance) values.put(name, value)
 

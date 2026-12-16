@@ -13,9 +13,11 @@ import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 
 import com.newsblur.database.DatabaseConstants;
+import com.newsblur.util.RawJsonText;
 import com.newsblur.util.StateFilter;
 import com.newsblur.util.StoryUtil;
 
@@ -120,6 +122,16 @@ public class Story implements Serializable {
     @SerializedName("team_reads")
     public long[][] teamReads;
 
+    // Reading together state (Step 17: claim, assignment, status, must read, reactions, comments) kept as JSON text so
+    // Story stays Serializable and mirrors SQLite STORY_TEAM_STORY directly.
+    @SerializedName("team_story")
+    @JsonAdapter(RawJsonText.class)
+    public String teamStoryJson;
+
+    // Username of the last teammate who edited this saved story's shared team note (Step 17 Q8).
+    @SerializedName("team_notes_by")
+    public String teamNotesBy;
+
     // NOTE: declared as HashMap (not Map) so Gson creates a java.util.HashMap instead of
     // its internal LinkedTreeMap. LinkedTreeMap is not Serializable, which caused a
     // NotSerializableException when Android tried to save a Story into an activity's
@@ -213,6 +225,8 @@ public class Story implements Serializable {
         values.put(DatabaseConstants.STORY_CLUSTER_STORIES, DatabaseConstants.JsonHelper.toJson(clusterStories));
         values.put(DatabaseConstants.STORY_PROMPT_CLASSIFIERS, PromptClassifierMatch.toJson(promptClassifiers));
         values.put(DatabaseConstants.STORY_TEAM_READS, teamReadsToJson(teamReads));
+        values.put(DatabaseConstants.STORY_TEAM_STORY, teamStoryJson);
+        values.put(DatabaseConstants.STORY_TEAM_NOTES_BY, teamNotesBy);
 		return values;
 	}
 
@@ -257,6 +271,10 @@ public class Story implements Serializable {
                 : PromptClassifierMatch.fromJson(cursor.getString(promptClassifiersIndex));
         int teamReadsIndex = cursor.getColumnIndex(DatabaseConstants.STORY_TEAM_READS);
         story.teamReads = teamReadsIndex < 0 ? null : teamReadsFromJson(cursor.getString(teamReadsIndex));
+        int teamStoryIndex = cursor.getColumnIndex(DatabaseConstants.STORY_TEAM_STORY);
+        story.teamStoryJson = teamStoryIndex < 0 ? null : cursor.getString(teamStoryIndex);
+        int teamNotesByIndex = cursor.getColumnIndex(DatabaseConstants.STORY_TEAM_NOTES_BY);
+        story.teamNotesBy = teamNotesByIndex < 0 ? null : cursor.getString(teamNotesByIndex);
 		return story;
 	}
 
@@ -294,6 +312,8 @@ public class Story implements Serializable {
         copy.promptClassifiers = promptClassifiers;
         copy.storyHash = storyHash;
         copy.teamReads = teamReads;
+        copy.teamStoryJson = teamStoryJson;
+        copy.teamNotesBy = teamNotesBy;
         copy.hasModifications = hasModifications;
         copy.hasHiddenText = hasHiddenText;
         copy.lastReadTimestamp = lastReadTimestamp;

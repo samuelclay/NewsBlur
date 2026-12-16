@@ -35,6 +35,8 @@ internal data class ReaderMetadataSnapshot(
     val promptClassifiers: List<PromptClassifierMatch>,
     // ReaderMetadataSnapshot.kt: who on the team read the story, so a teammate's read redraws the "Read by" line.
     val teamReads: List<List<Long>>?,
+    val teamStoryJson: String?,
+    val teamNotesBy: String?,
 ) {
     constructor(story: Story) : this(
         title = story.title,
@@ -63,5 +65,7 @@ internal data class ReaderMetadataSnapshot(
             },
         promptClassifiers = story.promptClassifiers.orEmpty().toList(),
         teamReads = story.teamReads?.map { it.toList() },
+        teamStoryJson = story.teamStoryJson,
+        teamNotesBy = story.teamNotesBy,
     )
 }

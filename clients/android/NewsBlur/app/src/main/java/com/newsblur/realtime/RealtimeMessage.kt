@@ -41,6 +41,38 @@ sealed interface RealtimeMessage {
         val unread: Boolean,
     ) : RealtimeMessage
 
+    /** user:update team:story:<story_hash>:<json> (Step 17 Reading together). */
+    data class TeamStory(
+        val storyHash: String,
+        val payloadJson: String,
+    ) : RealtimeMessage
+
+    /** user:update team:comment:<story_hash>:<json> (Step 17 Reading together). */
+    data class TeamComment(
+        val storyHash: String,
+        val commentJson: String,
+    ) : RealtimeMessage
+
+    /** user:update team:notice:<json> (Step 17 Reading together). */
+    data class TeamNotice(
+        val payloadJson: String,
+    ) : RealtimeMessage
+
+    /** user:update team:notices_seen (Step 17 Reading together). */
+    data object TeamNoticesSeen : RealtimeMessage
+
+    /** user:update team:presence:<user_id>:<place>:<unix_time> (Step 17 Reading together). */
+    data class TeamPresence(
+        val userId: Long,
+        val place: String,
+        val atSeconds: Long,
+    ) : RealtimeMessage
+
+    /** user:update team:away:<unix_time|none> (Step 17 Reading together). */
+    data class TeamAway(
+        val sinceSeconds: Long?,
+    ) : RealtimeMessage
+
     /** user:update reload:feeds or reload:<feed_id>: subscriptions or folders changed elsewhere. */
     data object ReloadFeeds : RealtimeMessage
 
@@ -105,6 +137,13 @@ sealed interface RealtimeMessage {
                 message.startsWith(SOCIAL_PREFIX) -> CountsChanged(listOf(message), skipOpenList = true)
                 message.startsWith("refresh:") -> ids(message.removePrefix("refresh:"))?.let { CountsChanged(it, skipOpenList = false) }
                 message.startsWith("team:read:") || message.startsWith("team:unread:") -> teamReader(message)
+                message.startsWith("team:story:") -> teamStory(message)
+                message.startsWith("team:comment:") -> teamComment(message)
+                message.startsWith("team:notice:") ->
+                    message.removePrefix("team:notice:").takeIf { it.startsWith("{") }?.let(::TeamNotice)
+                message == "team:notices_seen" || message.startsWith("team:notices_seen:") -> TeamNoticesSeen
+                message.startsWith("team:presence:") -> teamPresence(message)
+                message.startsWith("team:away:") -> teamAway(message)
                 message == "interaction:new" -> InteractionNew
                 message.startsWith("reload:") -> ReloadFeeds
                 message.startsWith("relevance:vote:") -> RelevancePress.voteMessage(message)?.let(::RelevanceVote)
@@ -126,6 +165,38 @@ sealed interface RealtimeMessage {
                 storyHashes = storyHashes,
                 unread = kind == "unread",
             )
+        }
+
+        private fun teamStory(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:story:")
+            val idx = rest.indexOf(":{")
+            if (idx <= 0) return null
+            return TeamStory(rest.substring(0, idx), rest.substring(idx + 1))
+        }
+
+        private fun teamComment(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:comment:")
+            val idx = rest.indexOf(":{")
+            if (idx <= 0) return null
+            return TeamComment(rest.substring(0, idx), rest.substring(idx + 1))
+        }
+
+        private fun teamPresence(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:presence:")
+            val first = rest.indexOf(':')
+            val last = rest.lastIndexOf(':')
+            if (first <= 0 || last <= first) return null
+            val uid = rest.substring(0, first).toLongOrNull() ?: return null
+            val place = rest.substring(first + 1, last)
+            val at = rest.substring(last + 1).toLongOrNull() ?: return null
+            if (place.isBlank()) return null
+            return TeamPresence(uid, place, at)
+        }
+
+        private fun teamAway(message: String): RealtimeMessage? {
+            val rest = message.removePrefix("team:away:")
+            if (rest == "none") return TeamAway(null)
+            return rest.toLongOrNull()?.let(::TeamAway)
         }
 
         private fun parseFeedUpdate(channel: String): RealtimeMessage? =

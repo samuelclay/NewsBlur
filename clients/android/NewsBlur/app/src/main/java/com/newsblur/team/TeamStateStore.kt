@@ -21,6 +21,25 @@ object TeamStateStore {
     @Volatile
     private var formerReaders: Map<String, String> = emptyMap()
 
+    // TeamStateStore.kt: live Reading together state overlaid from realtime messages and in-app settings toggles.
+    @Volatile
+    private var livePresence: Map<Long, TeamPresenceEntry> = emptyMap()
+
+    @Volatile
+    private var presenceHiddenOverride: Boolean? = null
+
+    @Volatile
+    private var awaySinceOverride: Pair<Boolean, Long?> = false to null
+
+    @Volatile
+    private var awayHoursOverride: Int? = null
+
+    @Volatile
+    private var noticesUnreadOverride: Int? = null
+
+    @Volatile
+    private var savedSummaryOverride: TeamSavedSummary? = null
+
     // TeamStateStore.kt: one more with every account reset (clear), so a feed list asked for before a sign out is never
     // kept after it, even when the same account signs in again before that answer arrives.
     @Volatile
@@ -85,6 +104,12 @@ object TeamStateStore {
                 }
                 state = team
                 loaded = true
+                livePresence = team?.teamPresence.orEmpty()
+                presenceHiddenOverride = null
+                awaySinceOverride = false to null
+                awayHoursOverride = null
+                noticesUnreadOverride = null
+                savedSummaryOverride = null
             }
         }
     }
@@ -97,7 +122,94 @@ object TeamStateStore {
             state = null
             loaded = false
             formerReaders = emptyMap()
+            livePresence = emptyMap()
+            presenceHiddenOverride = null
+            awaySinceOverride = false to null
+            awayHoursOverride = null
+            noticesUnreadOverride = null
+            savedSummaryOverride = null
         }
+    }
+
+    @JvmStatic
+    fun presence(): Map<Long, TeamPresenceEntry> =
+        if (livePresence.isNotEmpty()) livePresence else state?.teamPresence.orEmpty()
+
+    @JvmStatic
+    fun isPresenceHidden(): Boolean = presenceHiddenOverride ?: (state?.teamPresenceHidden == true)
+
+    @JvmStatic
+    fun awaySince(): Long? = if (awaySinceOverride.first) awaySinceOverride.second else state?.teamAwaySince
+
+    @JvmStatic
+    fun awayHours(): Int = awayHoursOverride ?: (state?.teamAwayHours ?: 8)
+
+    @JvmStatic
+    fun noticesUnread(): Int = noticesUnreadOverride ?: (state?.teamNoticesUnread ?: 0)
+
+    @JvmStatic
+    fun savedSummary(): TeamSavedSummary = savedSummaryOverride ?: (state?.teamSaved ?: TeamSavedSummary())
+
+    @JvmStatic
+    fun updatePresence(
+        userId: Long,
+        place: String,
+        atSeconds: Long,
+    ) {
+        synchronized(this) {
+            val base = presence().toMutableMap()
+            if (place == "none") base.remove(userId) else base[userId] = TeamPresenceEntry(place, atSeconds)
+            livePresence = base
+        }
+    }
+
+    @JvmStatic
+    fun setPresenceHidden(hidden: Boolean) {
+        synchronized(this) { presenceHiddenOverride = hidden }
+    }
+
+    @JvmStatic
+    fun setAwaySince(since: Long?) {
+        synchronized(this) { awaySinceOverride = true to since }
+    }
+
+    @JvmStatic
+    fun setAwayHours(hours: Int) {
+        synchronized(this) { awayHoursOverride = hours.coerceAtLeast(1) }
+    }
+
+    @JvmStatic
+    fun setNoticesUnread(count: Int) {
+        synchronized(this) { noticesUnreadOverride = count.coerceAtLeast(0) }
+    }
+
+    @JvmStatic
+    fun incrementNoticesUnread() {
+        synchronized(this) { noticesUnreadOverride = noticesUnread() + 1 }
+    }
+
+    @JvmStatic
+    fun updateSavedSummary(summary: TeamSavedSummary?) {
+        if (summary != null) synchronized(this) { savedSummaryOverride = summary }
+    }
+
+    /** Returns the team_place query param value for page 1 of a team folder or site fetch, or null when suppressed. */
+    @JvmStatic
+    fun teamPlaceFor(
+        feedId: String?,
+        folderPath: List<String>?,
+    ): String? {
+        val team = state ?: return null
+        if (isPresenceHidden()) return null
+        if (!folderPath.isNullOrEmpty()) {
+            val folder = team.folderAtPath(folderPath) ?: return null
+            if (folder.readMode == TeamState.MODE_PERSONAL || folder.id == null) return null
+            return "folder:${folder.id}"
+        }
+        if (!feedId.isNullOrEmpty() && team.isTeamSite(feedId) && team.siteMode(feedId) != TeamState.MODE_PERSONAL) {
+            return "feed:$feedId"
+        }
+        return null
     }
 
     @JvmStatic

@@ -505,6 +505,32 @@ public class BlurDatabaseHelper {
         return changed;
     }
 
+    /** Replaces the stored team_story JSON on a cached story (Reading together live updates & edits). */
+    public boolean updateStoryTeamStory(@NonNull String storyHash, @Nullable String teamStoryJson) {
+        synchronized (RW_MUTEX) {
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.STORY_TEAM_STORY, teamStoryJson);
+            return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
+        }
+    }
+
+    /** Merges a single team comment JSON into a cached story's team_story column. */
+    public boolean mergeStoryTeamComment(@NonNull String storyHash, @NonNull String commentJson) {
+        synchronized (RW_MUTEX) {
+            String existing;
+            try (Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_TEAM_STORY},
+                    DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1")) {
+                if (!c.moveToFirst()) return false;
+                existing = c.getString(0);
+            }
+            String merged = com.newsblur.team.TeamStoryRules.INSTANCE.mergeCommentIntoJson(existing, commentJson);
+            if (merged == null) return false;
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.STORY_TEAM_STORY, merged);
+            return dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}) > 0;
+        }
+    }
+
     /** UnreadsSubService.kt needs story ages to interpret capped unread-hash responses safely. */
     @NonNull
     public Map<String, Long> getUnreadStoryTimestamps() {

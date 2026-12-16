@@ -561,6 +561,8 @@ object TeamActivityText {
             "scim_token_made",
             "scim_turned_off",
             "scim_owner_kept",
+            "story_must_read",
+            "story_must_read_cleared",
         )
 
     /**
@@ -672,6 +674,13 @@ object TeamActivityText {
             // TeamActivityText.kt: the directory turned off the team's owner, whose seat SCIM never ends (no actor).
             "scim_owner_kept" ->
                 text(R.string.team_activity_scim_owner_kept, named?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_the_owner))
+            // TeamActivityText.kt: must-read flags on team stories (apps/team/story_state.py).
+            "story_must_read" ->
+                details.string("story_title")?.let { text(R.string.team_activity_story_must_read, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_story_must_read_generic, actor)
+            "story_must_read_cleared" ->
+                details.string("story_title")?.let { text(R.string.team_activity_story_must_read_cleared, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_story_must_read_cleared_generic, actor)
             else -> null
         }
     }

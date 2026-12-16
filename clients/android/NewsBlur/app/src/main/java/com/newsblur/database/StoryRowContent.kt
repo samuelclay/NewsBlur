@@ -20,6 +20,8 @@ internal data class StoryRowContent(
     val briefingSummary: Boolean,
     // StoryRowContent.kt: who on the team read the story, so a teammate's read redraws the row's "Read by" pill.
     val teamReads: List<List<Long>>?,
+    // StoryRowContent.kt: Reading together state JSON, so claims/assignments/reactions/comments redraw the row summary.
+    val teamStoryJson: String?,
 ) {
     constructor(story: Story) : this(
         story.title,
@@ -37,6 +39,7 @@ internal data class StoryRowContent(
         story.sharedUserIds?.toList().orEmpty(),
         story.isBriefingSummary,
         story.teamReads?.map { it.toList() },
+        story.teamStoryJson,
     )
 }
 

@@ -57,9 +57,34 @@ class TeamState(
     val siteReceivers: Map<String, List<Long>>,
     val mutedBy: Map<String, String>,
     val folderFeeds: Map<String, List<String>>,
+    val teamSaved: TeamSavedSummary = TeamSavedSummary(),
+    val teamPresence: Map<Long, TeamPresenceEntry> = emptyMap(),
+    val teamPresenceHidden: Boolean = false,
+    val teamAwaySince: Long? = null,
+    val teamAwayHours: Int = 8,
+    val teamNoticesUnread: Int = 0,
     private val stored: JsonObject,
 ) {
     val root: TeamFolder? get() = folders[rootTitle]
+    val isManagerOrOwner: Boolean get() = role == "owner" || role == "manager"
+
+    fun siteViewers(
+        feedId: String?,
+        isPrivate: Boolean = false,
+    ): List<TeamMember> {
+        if (isPrivate || !isTeamSite(feedId) || feedId == null) return members
+        val receivers = siteReceivers[feedId]
+        if (!receivers.isNullOrEmpty()) {
+            val set = receivers.toSet()
+            return members.filter { it.userId in set }
+        }
+        val readers = siteReaders[feedId]
+        if (!readers.isNullOrEmpty()) {
+            val set = readers.toSet()
+            return members.filter { it.userId in set }
+        }
+        return members
+    }
 
     /** The site's read mode for this person, personal included, or null for a site that isn't the team's. */
     fun siteMode(feedId: String?): String? = feedId?.let { (siteModes ?: sites)[it] }
@@ -108,6 +133,12 @@ class TeamState(
         private const val KEY_SITE_RECEIVERS = "team_site_receivers"
         private const val KEY_MUTED_BY = "team_muted_by"
         private const val KEY_FOLDER_FEEDS = "team_folder_feeds"
+        private const val KEY_TEAM_SAVED = "team_saved"
+        private const val KEY_TEAM_PRESENCE = "team_presence"
+        private const val KEY_TEAM_PRESENCE_HIDDEN = "team_presence_hidden"
+        private const val KEY_TEAM_AWAY_SINCE = "team_away_since"
+        private const val KEY_TEAM_AWAY_HOURS = "team_away_hours"
+        private const val KEY_TEAM_NOTICES_UNREAD = "team_notices_unread"
 
         /**
          * The team in a feed list answer (/reader/feeds), or null for an account on no team, an inactive team, or an
@@ -120,8 +151,11 @@ class TeamState(
             val rootTitle = rootTitle(teamFolders) ?: return null
             val stored = JsonObject()
             stored.add(KEY_FOLDERS, teamFolders)
-            for (key in listOf(KEY_SITES, KEY_SITE_MODES, KEY_SITE_READERS, KEY_SITE_RECEIVERS)) {
+            for (key in listOf(KEY_SITES, KEY_SITE_MODES, KEY_SITE_READERS, KEY_SITE_RECEIVERS, KEY_TEAM_SAVED, KEY_TEAM_PRESENCE)) {
                 answer.objectOrNull(key)?.let { stored.add(key, it) }
+            }
+            for (key in listOf(KEY_TEAM_PRESENCE_HIDDEN, KEY_TEAM_AWAY_SINCE, KEY_TEAM_AWAY_HOURS, KEY_TEAM_NOTICES_UNREAD)) {
+                answer.get(key)?.takeIf { !it.isJsonNull }?.let { stored.add(key, it) }
             }
             val mutedBy = JsonObject()
             answer.objectOrNull("feeds")?.entrySet()?.forEach { (feedId, feed) ->
@@ -191,8 +225,27 @@ class TeamState(
                         ?.entrySet()
                         ?.associate { (path, feeds) -> path to ((feeds as? JsonArray)?.mapNotNull { it.asStringOrNull() }.orEmpty()) }
                         .orEmpty(),
+                teamSaved = TeamSavedSummary.fromJson(stored.objectOrNull(KEY_TEAM_SAVED)) ?: TeamSavedSummary(),
+                teamPresence = presenceMap(stored.objectOrNull(KEY_TEAM_PRESENCE)),
+                teamPresenceHidden = stored.booleanOrFalse(KEY_TEAM_PRESENCE_HIDDEN),
+                teamAwaySince = stored.longOrNull(KEY_TEAM_AWAY_SINCE),
+                teamAwayHours = stored.longOrNull(KEY_TEAM_AWAY_HOURS)?.toInt()?.takeIf { it > 0 } ?: 8,
+                teamNoticesUnread = stored.longOrNull(KEY_TEAM_NOTICES_UNREAD)?.toInt()?.coerceAtLeast(0) ?: 0,
                 stored = stored,
             )
+        }
+
+        private fun presenceMap(obj: JsonObject?): Map<Long, TeamPresenceEntry> {
+            if (obj == null) return emptyMap()
+            val result = LinkedHashMap<Long, TeamPresenceEntry>()
+            obj.entrySet().forEach { (key, el) ->
+                val uid = key.toLongOrNull() ?: return@forEach
+                val item = el as? JsonObject ?: return@forEach
+                val place = item.stringOrNull("place") ?: return@forEach
+                val since = item.longOrNull("since") ?: return@forEach
+                result[uid] = TeamPresenceEntry(place, since)
+            }
+            return result
         }
 
         private fun rootTitle(teamFolders: JsonObject): String? =

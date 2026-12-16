@@ -130,6 +130,11 @@ public class DatabaseConstants {
     public static final String STORY_TEAM_READS = "team_reads";
     // Story.java has_hidden_text, added in BlurDatabase.java version 14 / 19.
     public static final String STORY_HAS_HIDDEN_TEXT = "has_hidden_text";
+    // JSON object of Reading together state on a team story (claim, assignment, status, must read, reactions, comments),
+    // added in BlurDatabase.java version 20.
+    public static final String STORY_TEAM_STORY = "team_story";
+    // Username of the last teammate who edited a shared team note (Step 17 Q8), added in BlurDatabase.java version 20.
+    public static final String STORY_TEAM_NOTES_BY = "team_notes_by";
 
     public static final String READING_SESSION_TABLE = "reading_session";
     public static final String READING_SESSION_STORY_HASH = "session_story_hash";
@@ -320,7 +325,9 @@ public class DatabaseConstants {
         STORY_CLUSTER_STORIES + TEXT + ", " +
         STORY_PROMPT_CLASSIFIERS + TEXT + ", " +
         STORY_TEAM_READS + TEXT + ", " +
-        STORY_HAS_HIDDEN_TEXT + INTEGER +
+        STORY_HAS_HIDDEN_TEXT + INTEGER + ", " +
+        STORY_TEAM_STORY + TEXT + ", " +
+        STORY_TEAM_NOTES_BY + TEXT +
         ")";
 
     static final String READING_SESSION_SQL = CREATE_TABLE + READING_SESSION_TABLE + " (" +
@@ -410,7 +417,7 @@ public class DatabaseConstants {
         STORY_INTELLIGENCE_TITLE, STORY_PERMALINK, STORY_READ, STORY_STARRED, STORY_STARRED_DATE, STORY_TAGS, STORY_HIGHLIGHTS, STORY_USER_TAGS, STORY_TITLE,
         STORY_SOCIAL_USER_ID, STORY_SOURCE_USER_ID, STORY_SHARED_USER_IDS, STORY_FRIEND_USER_IDS, STORY_HASH,
         STORY_LAST_READ_DATE, STORY_THUMBNAIL_URL, STORY_HAS_MODIFICATIONS, STORY_CLUSTER_STORIES,
-        STORY_PROMPT_CLASSIFIERS, STORY_TEAM_READS, STORY_HAS_HIDDEN_TEXT,
+        STORY_PROMPT_CLASSIFIERS, STORY_TEAM_READS, STORY_HAS_HIDDEN_TEXT, STORY_TEAM_STORY, STORY_TEAM_NOTES_BY,
 	};
 
     private static final String STORY_COLUMNS = 

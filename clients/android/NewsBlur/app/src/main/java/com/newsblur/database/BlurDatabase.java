@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 19;
+	static final int VERSION = 20;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -216,6 +216,14 @@ public class BlurDatabase extends SQLiteOpenHelper {
                     !hasColumn(db, DatabaseConstants.STORY_TEXT_TABLE, DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT)) {
                 db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TEXT_TABLE + " ADD COLUMN " +
                         DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT + " INTEGER");
+            }
+        }
+        if (previousVersion < 20 && nextVersion >= 20 && existing.contains(DatabaseConstants.STORY_TABLE)) {
+            // BlurDatabase.java: Reading together (Step 17) team_story JSON and team_notes_by on cached stories.
+            for (String column : new String[]{DatabaseConstants.STORY_TEAM_STORY, DatabaseConstants.STORY_TEAM_NOTES_BY}) {
+                if (!hasColumn(db, DatabaseConstants.STORY_TABLE, column)) {
+                    db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " + column + " TEXT");
+                }
             }
         }
     }

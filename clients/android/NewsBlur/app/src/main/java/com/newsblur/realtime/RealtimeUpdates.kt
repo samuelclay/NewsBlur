@@ -403,6 +403,24 @@ class RealtimeUpdates internal constructor(
             is RealtimeMessage.StarredChanged -> onStarredChanged(message)
             RealtimeMessage.InteractionNew -> Unit // No Android screen shows an unread interactions badge.
             is RealtimeMessage.TeamReader -> onTeamReader(message)
+            is RealtimeMessage.TeamStory -> onTeamStory(message)
+            is RealtimeMessage.TeamComment -> onTeamComment(message)
+            is RealtimeMessage.TeamNotice -> {
+                TeamStateStore.incrementNoticesUnread()
+                submitUpdate(UPDATE_METADATA)
+            }
+            RealtimeMessage.TeamNoticesSeen -> {
+                TeamStateStore.setNoticesUnread(0)
+                submitUpdate(UPDATE_METADATA)
+            }
+            is RealtimeMessage.TeamPresence -> {
+                TeamStateStore.updatePresence(message.userId, message.place, message.atSeconds)
+                submitUpdate(UPDATE_STORY)
+            }
+            is RealtimeMessage.TeamAway -> {
+                TeamStateStore.setAwaySince(message.sinceSeconds)
+                submitUpdate(UPDATE_METADATA)
+            }
             // RealtimeUpdates.kt: a teammate's press shows on the story's row and menus; the list doesn't move, as on the
             // web. A press of this person's still waiting stays what every copy shows, and a failure goes back to theirs.
             is RealtimeMessage.RelevanceVote -> {
@@ -484,6 +502,24 @@ class RealtimeUpdates internal constructor(
         val account = currentAccount()
         writeForAccount(account) {
             if (dbHelper.addStoryTeamReader(message.storyHashes, message.userId, message.timeSeconds)) {
+                submitUpdate(UPDATE_STORY)
+            }
+        }
+    }
+
+    private fun onTeamStory(message: RealtimeMessage.TeamStory) {
+        val account = currentAccount()
+        writeForAccount(account) {
+            if (dbHelper.updateStoryTeamStory(message.storyHash, message.payloadJson)) {
+                submitUpdate(UPDATE_STORY)
+            }
+        }
+    }
+
+    private fun onTeamComment(message: RealtimeMessage.TeamComment) {
+        val account = currentAccount()
+        writeForAccount(account) {
+            if (dbHelper.mergeStoryTeamComment(message.storyHash, message.commentJson)) {
                 submitUpdate(UPDATE_STORY)
             }
         }
