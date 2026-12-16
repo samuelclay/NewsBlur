@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import management
 from django.core.management.base import CommandError
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 from django.utils.encoding import smart_str
@@ -1684,6 +1684,56 @@ class Test_HttpsUpgradeMergesIntoTwin(TransactionTestCase):
         self.assertEqual(pfeed.feed_id, stale.pk)
         self.assertEqual(Feed.objects.get(pk=stale.pk).feed_address, self.HTTPS_ADDRESS)
         self.assertFalse(Feed.objects.filter(pk=twin.pk).exists())
+
+
+class Test_TextImporterNature(SimpleTestCase):
+    URL = "https://www.nature.com/articles/example"
+    ABSTRACT = '<section data-title="Abstract"><p>Public abstract about the sample.</p></section>'
+    REFERENCES = '<ol class="c-article-references"><li>First citation</li></ol>'
+
+    def _article(self, body):
+        html = f'<div class="c-article-body">{self.ABSTRACT}{body}{self.REFERENCES}</div>'
+        return MagicMock(url=self.URL, status_code=200, encoding="utf-8", content=html.encode())
+
+    def _mercury(self, content):
+        response = MagicMock()
+        response.json.return_value = dict(content=content, title="Paper", url=self.URL, lead_image_url=None)
+        return response
+
+    @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
+    def test_references_only_result_recovers_public_abstract(self, fetch):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        fetch.side_effect = [
+            self._mercury(self.REFERENCES),
+            self._article('<h2 id="access-options">Subscribe</h2>'),
+        ]
+        result = TextImporter(story_url=self.URL).fetch()
+        self.assertIn("Public abstract", result)
+        self.assertNotIn("First citation", result)
+        self.assertNotIn("Subscribe", result)
+
+    @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
+    def test_complete_mercury_article_can_include_references(self, fetch):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        fetch.side_effect = [
+            self._mercury("<p>Full paper results.</p>" + self.REFERENCES),
+            self._article('<h2 id="access-options">Subscribe</h2>'),
+        ]
+        self.assertIn("Full paper results", TextImporter(story_url=self.URL).fetch())
+
+    @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
+    def test_open_article_keeps_the_body_after_the_abstract(self, fetch):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        fetch.return_value = self._article(
+            '<div class="main-content"><section data-title="Main"><p>Full paper results.</p></section></div>'
+        )
+        result = TextImporter(story_url=self.URL).fetch(use_mercury=False)
+        self.assertIn("Public abstract", result)
+        self.assertIn("Full paper results", result)
+        self.assertNotIn("First citation", result)
 
 
 class Test_TextImporterGoogleNews(TestCase):
