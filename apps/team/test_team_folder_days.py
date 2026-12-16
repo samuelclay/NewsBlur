@@ -103,10 +103,16 @@ class FolderDaysMixin(CoverageMixin):
 
 class Test_TeamFolderDays(FolderDaysMixin, TestCase):
     def test_a_story_waits_from_when_newsblur_received_it_not_from_the_date_its_site_gave_it(self):
-        # apps/team/test_team_folder_days.py: dated thirty hours before NewsBlur received it, as a site that dates its
-        # stories long before they can be fetched does.
+        # apps/team/test_team_folder_days.py: dated two days before the counted day, as a rarely fetched or backdated
+        # site's story is, alongside an older story that actually came in two days earlier and must stay out.
         talks = self.arrive(
-            self.dock, "Dock talks", self.local(self.day, 10), dated=self.local(self.day, 10) - 30 * HOUR
+            self.dock, "Dock talks", self.local(self.day, 10), dated=self.local(self.day - 2 * DAY, 10)
+        )
+        self.arrive(
+            self.dock,
+            "Earlier memo",
+            self.local(self.day - 2 * DAY, 10),
+            dated=self.local(self.day - 2 * DAY, 10),
         )
         self.read_at(self.local(self.day, 10, 30), self.rosa, talks)
 

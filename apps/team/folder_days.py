@@ -7,7 +7,7 @@ counts how many stories came in and nothing of its reading, which stays each tea
 
 - Came in is when NewsBlur first stored the story: the time in its Mongo id, which pymongo makes as the feed fetcher,
   a newsletter or a briefing first saves it (apps/rss_feeds/models.py add_update_stories), whatever date the site gave
-  it. The candidates are found in each site's zF set, scored by that date, from a day before the counted days start
+  it. The candidates are found in each site's zF set, scored by that date, from a week before the counted days start
   (ARRIVAL_LOOKBACK_SECONDS); a story whose document is gone keeps its date there.
 - Read is the team's record of each teammate's first read of each story (apps/team/reads.py write_team_reads, TR), kept
   30 days. A mark as read of a site or of chosen stories records no reader, so a story it cleared counts as not read.
@@ -57,7 +57,7 @@ KEEP_DAYS = 400
 # folder_days.py: sites, stories and Mongo lookups per round trip.
 BATCH_SIZE = 1000
 # folder_days.py: how long before a counted day a story may be dated and still be found as one that came in that day.
-ARRIVAL_LOOKBACK_SECONDS = 24 * 60 * 60
+ARRIVAL_LOOKBACK_SECONDS = CATCH_UP_DAYS * 24 * 60 * 60
 # folder_days.py: a story dated in the future is dated when it was fetched, plus up to a minute
 # (utils/story_functions.py extract_story_date), so one that came in by the end of a day is dated at most this long
 # after it.
