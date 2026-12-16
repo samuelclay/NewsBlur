@@ -110,6 +110,7 @@ public class ItemSetFragment extends NbFragment {
     private static final String BUNDLE_GRIDSTATE = "gridstate";
 
     private boolean dataSeenYet = false;
+    private boolean initialPageMeasured = false;
 
     /**
      * Flag used to ensure that when the adapter resumes,
@@ -238,6 +239,7 @@ public class ItemSetFragment extends NbFragment {
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_itemgrid, container, false);
         binding = FragmentItemgridBinding.bind(v);
+        initialPageMeasured = false;
         View fleuronView = inflater.inflate(R.layout.row_fleuron, null);
         fleuronBinding = RowFleuronBinding.bind(fleuronView);
 
@@ -425,6 +427,7 @@ public class ItemSetFragment extends NbFragment {
         }
         gridState = null;
         dataSeenYet = false;
+        initialPageMeasured = false;
         skipBackFillingStories = false;
         pendingNewStoryHashes = null;
         finishNewStoriesEntrance();
@@ -1145,8 +1148,20 @@ public class ItemSetFragment extends NbFragment {
         // the framework likes to trigger this on init before we even known counts, so disregard those
         if (!dataSeenYet) return;
 
-        // don't bother checking on scroll up
-        if (dy < 1) return;
+        if (dy < 0) return;
+
+        // StoryViewAdapter.kt commits before RecyclerView lays out the first page. Recheck
+        // a short page once its rows are visible, without treating layout as a reader scroll.
+        if (dy == 0) {
+            if (initialPageMeasured || adapter.isUpdatingStories() || adapter.getRawStoryCount() == 0) return;
+            int lastVisible = layoutManager.findLastVisibleItemPosition();
+            if (lastVisible == RecyclerView.NO_POSITION) return;
+            initialPageMeasured = true;
+            if (lastVisible >= adapter.getStoryCount() - 1 && !UIUtils.needsSubscriptionAccess(getFeedSet(), prefsRepo)) {
+                ensureSufficientStories();
+            }
+            return;
+        }
 
         // skip fetching more stories if premium access is required
         if (UIUtils.needsSubscriptionAccess(getFeedSet(), prefsRepo) && adapter.getItemCount() >= 3)
