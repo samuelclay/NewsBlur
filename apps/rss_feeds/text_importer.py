@@ -248,12 +248,16 @@ class TextImporter:
         url = doc["url"]
         image = doc["lead_image_url"]
 
-        # Fall through to fetch_manually only if Mercury returned the bibliography alone.
+        # text_importer.py: Mercury can keep the bibliography's heading and download link.
+        # Even a short abstract alongside the citations is useful article text.
         if is_nature_article_url(url) and text:
             article = BeautifulSoup(text, "lxml")
             references = article.select_one("ol.c-article-references")
-            if references and references.get_text(strip=True) == article.get_text(strip=True):
-                return
+            if references:
+                references.decompose()
+                remaining = article.get_text(" ", strip=True)
+                if re.fullmatch(r"(?:References\s*)?(?:Download references)?", remaining, re.I):
+                    return
 
         # Mercury reports the requested URL, not always the final host after redirects, so
         # for a Google News link that could not be decoded the extracted text is checked too.

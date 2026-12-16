@@ -1704,14 +1704,19 @@ class Test_TextImporterNature(SimpleTestCase):
     def test_references_only_result_recovers_public_abstract(self, fetch):
         from apps.rss_feeds.text_importer import TextImporter
 
-        fetch.side_effect = [
-            self._mercury(self.REFERENCES),
-            self._article('<h2 id="access-options">Subscribe</h2>'),
-        ]
-        result = TextImporter(story_url=self.URL).fetch()
-        self.assertIn("Public abstract", result)
-        self.assertNotIn("First citation", result)
-        self.assertNotIn("Subscribe", result)
+        for references in (
+            self.REFERENCES,
+            f'<h2>References</h2>{self.REFERENCES}<a href="/refs">Download references</a>',
+        ):
+            with self.subTest(references=references):
+                fetch.side_effect = [
+                    self._mercury(references),
+                    self._article('<h2 id="access-options">Subscribe</h2>'),
+                ]
+                result = TextImporter(story_url=self.URL).fetch()
+                self.assertIn("Public abstract", result)
+                self.assertNotIn("First citation", result)
+                self.assertNotIn("Subscribe", result)
 
     @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
     def test_complete_mercury_article_can_include_references(self, fetch):
