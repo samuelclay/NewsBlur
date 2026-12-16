@@ -8043,6 +8043,66 @@ class Test_ScrapingBeeProxy(TestCase):
         self.assertTrue(fetcher.feed.is_forbidden)
         mock_history.assert_called_once_with(304, "Not modified")
 
+    @patch("utils.feed_fetcher.validate_public_url")
+    def test_empty_202_recovers_a_real_feed_on_the_header_retry(self, mock_validate):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        empty = self._proxy_response(status_code=202, content=b"")
+        # A 202 with an actual feed is usable, even before its first post.
+        feed = self._proxy_response(
+            status_code=202,
+            content=b'<rss version="2.0"><channel><title>Local News</title></channel></rss>',
+            headers={"Content-Type": "application/rss+xml"},
+        )
+        feed.url = self.feed.feed_address
+        with patch("utils.feed_fetcher.safe_requests_get", side_effect=[empty, feed]), patch(
+            "urllib.request.OpenerDirector.open", side_effect=AssertionError("unexpected URL fallback")
+        ):
+            result, parsed = FetchFeed(self.feed.pk, {"verbose": False}).fetch()
+
+        self.assertEqual(result, FEED_OK)
+        self.assertEqual(parsed.feed.title, "Local News")
+
+    @patch("utils.feed_fetcher.validate_public_url")
+    def test_empty_202_from_both_clients_uses_the_budgeted_fallback(self, mock_validate):
+        from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
+
+        # Exercise feedparser's actual URL handling. It returns a truthy result with
+        # status and headers even though there are no bytes to parse.
+        empty = self._proxy_response(status_code=202, content=b"")
+        response = MagicMock(status=202, code=202, url=self.feed.feed_address, headers={})
+        response.read.return_value = b""
+        rss = '<rss version="2.0"><channel><item><title>Today</title></item></channel></rss>'
+        with patch("utils.feed_fetcher.safe_requests_get", return_value=empty) as direct, patch(
+            "urllib.request.OpenerDirector.open", return_value=response
+        ), patch.object(Feed, "save_feed_history") as history:
+            fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+            with patch.object(fetcher, "should_skip_paid_proxy", return_value=True), patch.object(
+                fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy over budget")
+            ):
+                self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
+            history.assert_called_once_with(202, ANY)
+
+            history.reset_mock()
+            fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+            with patch.object(fetcher, "should_skip_paid_proxy", return_value=False), patch.object(
+                fetcher, "fetch_scrapingbee", return_value=(200, rss)
+            ), patch.object(Feed, "set_is_forbidden", return_value=self.feed):
+                result, parsed = fetcher.fetch()
+            self.assertEqual(result, FEED_OK)
+            self.assertEqual(parsed.entries[0].title, "Today")
+            history.assert_not_called()
+
+            # Archive retries must not fetch the front page or change its error count.
+            direct.reset_mock()
+            fetcher = FetchFeed(
+                self.feed.pk, {"verbose": False, "archive_page": 2, "archive_page_key": "page"}
+            )
+            with patch.object(fetcher, "should_skip_paid_proxy", return_value=True):
+                self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
+            self.assertTrue(all("page=2" in call.args[0] for call in direct.call_args_list))
+            history.assert_not_called()
+
     @patch("utils.feed_fetcher.random.random", return_value=0.5)
     @patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ConnectionError("blocked"))
     def test_fetch_forbidden_skips_paid_proxies_after_repeated_errors(self, mock_get, mock_random):
