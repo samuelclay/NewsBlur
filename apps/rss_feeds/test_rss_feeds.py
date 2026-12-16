@@ -7238,18 +7238,21 @@ class Test_PreProcessStoryContentSelection(TestCase):
     def test_related_links_do_not_replace_the_article_permalink(self):
         from utils.story_functions import pre_process_story
 
-        fp, entry = self._parse_first_entry(
-            b"""<rss version="2.0" xmlns:rbc_news="https://www.rbc.ru"><channel><item>
-            <title>Match report</title><link>https://example.org/article</link>
-            <guid isPermaLink="false">1234</guid>
-            <rbc_news:related_links>
-              <link url="https://example.org/other"><rbc_news:title>Other</rbc_news:title></link>
-            </rbc_news:related_links>
-            </item></channel></rss>"""
-        )
-        self.assertEqual(
-            Feed.get_permalink(pre_process_story(entry, fp.encoding)), "https://example.org/article"
-        )
+        article = "<link>https://example.org/news/1234</link>"
+        related = """<rbc_news:related_links>
+            <link url="https://example.org/news/91234"><rbc_news:title>Other</rbc_news:title></link>
+            </rbc_news:related_links>"""
+        for links in (article + related, related + article):
+            with self.subTest(links=links):
+                fp, entry = self._parse_first_entry(
+                    f"""<rss version="2.0" xmlns:rbc_news="https://www.rbc.ru"><channel><item>
+                    <title>Match report</title><rbc_news:news_id>1234</rbc_news:news_id>
+                    <guid isPermaLink="false">example:news:1234</guid>{links}
+                    </item></channel></rss>""".encode()
+                )
+                self.assertEqual(
+                    Feed.get_permalink(pre_process_story(entry, fp.encoding)), "https://example.org/news/1234"
+                )
 
     def test_thumbnail_supplies_an_image_only_when_the_story_has_none(self):
         from utils.story_functions import pre_process_story
