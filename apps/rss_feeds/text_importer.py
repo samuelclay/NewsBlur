@@ -46,6 +46,28 @@ GOOGLE_CONSENT_PHRASE = "We use cookies and data, including IP addresses"
 GOOGLE_CONSENT_MARKERS = ("g.co/privacytools", "Accept all", "Reject all")
 
 
+def is_nature_article_url(url):
+    try:
+        parsed = urlparse(url or "")
+    except ValueError:
+        return False
+    return parsed.hostname in ("www.nature.com", "nature.com") and parsed.path.startswith("/articles/")
+
+
+def nature_article_content(document):
+    # text_importer.py: Nature puts the abstract and article body before a long bibliography
+    # that can outscore both. Use Readability's cleaned page so links are absolute.
+    page = BeautifulSoup(document.content(), "lxml")
+    article = page.select_one(".c-article-body")
+    if not article:
+        return
+    abstract = article.select_one('section[data-title="Abstract"]')
+    main = article.select_one(".main-content")
+    if not abstract or not (main or article.select_one("#access-options")):
+        return
+    return str(abstract) + (str(main) if main else "")
+
+
 def is_google_news_url(url):
     """True for a Google News story link (news.google.com/.../articles/<token>)."""
     try:
@@ -226,6 +248,17 @@ class TextImporter:
         url = doc["url"]
         image = doc["lead_image_url"]
 
+        # text_importer.py: Mercury can keep the bibliography's heading and download link.
+        # Even a short abstract alongside the citations is useful article text.
+        if is_nature_article_url(url) and text:
+            article = BeautifulSoup(text, "lxml")
+            references = article.select_one("ol.c-article-references")
+            if references:
+                references.decompose()
+                remaining = article.get_text(" ", strip=True)
+                if re.fullmatch(r"(?:References\s*)?(?:Download references)?", remaining, re.I):
+                    return
+
         # Mercury reports the requested URL, not always the final host after redirects, so
         # for a Google News link that could not be decoded the extracted text is checked too.
         if is_google_consent_url(url) or (
@@ -347,7 +380,9 @@ class TextImporter:
             text, url=resp.url, positive_keywords="post, entry, postProp, article, postContent, postField"
         )
         try:
-            content = original_text_doc.summary(html_partial=True)
+            content = nature_article_content(original_text_doc) if is_nature_article_url(resp.url) else None
+            if not content:
+                content = original_text_doc.summary(html_partial=True)
         except (ParserError, Unparseable) as e:
             logging.user(self.request, "~SN~FRFailed~FY to fetch ~FGoriginal text~FY: %s" % e)
             return
