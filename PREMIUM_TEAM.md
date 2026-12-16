@@ -1374,7 +1374,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] S3. Server: comments private to the team, with the teammates a comment mentions, the thread given with each story, and each change sent to open clients as it happens
   - [x] S4. Server: a notice for a mention and for a story sent or assigned to someone, by each person's own choices and limits
   - [x] S5. Server: mentions in Slack
-  - [ ] S6. Server: assigning a story to a teammate with a due date, and sending one from the share menu
+  - [x] S6. Server: assigning a story to a teammate with a due date, and sending one from the share menu
   - [ ] S7. Server: a team's saved story keeps every teammate's highlights and tags and says who made each highlight, and the team's note
   - [ ] S8. Server: the team's board of saved stories
   - [ ] S9. Server: the list of what teammates shared

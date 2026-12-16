@@ -34,6 +34,10 @@ FAILURE_MESSAGES = {
     "bad_reaction": gettext_lazy("Pick a single emoji to react with."),
     "too_many_reactions": gettext_lazy("This story already has the maximum number of reactions."),
     "missing_story_hash": gettext_lazy("Choose a story first."),
+    "not_viewer": gettext_lazy("That teammate doesn't have access to this story's site."),
+    "bad_due": gettext_lazy("Enter a due date as YYYY-MM-DD."),
+    "note_too_long": gettext_lazy("A note can be up to 500 characters long."),
+    "not_assigned": gettext_lazy("This story isn't assigned to anyone."),
 }
 
 
@@ -60,6 +64,54 @@ def _seen_story(accounts, story_hash):
     if not story or not accounts.is_team_site(story.story_feed_id):
         return None
     return story
+
+
+def _seen_or_private_story(accounts, story_hash):
+    """story_views.py: (MStory, is_private) when story_hash is on a team site the person sees (is_private=False), OR
+    on a personal site the person subscribes to that is NOT in any folder of the team (is_private=True, per Q10).
+    Returns (None, False) otherwise so hidden team folders and unsubscribed sites always answer not_found."""
+    from apps.reader.models import UserSubscription
+    from apps.team.accounts import feed_id_of
+    from apps.team.models import TeamFeed
+
+    if accounts.team_id is None:
+        return None, False
+    if accounts.is_team_site(story_hash):
+        story = _seen_story(accounts, story_hash)
+        return (story, False) if story else (None, False)
+    try:
+        feed_id = feed_id_of(story_hash)
+    except (TypeError, ValueError):
+        return None, False
+    # story_views.py: never allow Q10 private send to bypass a hidden team folder's visibility.
+    if TeamFeed.objects.filter(team_id=accounts.team_id, feed_id=feed_id).exists():
+        return None, False
+    if not UserSubscription.objects.filter(user_id=accounts.user_id, feed_id=feed_id, active=True).exists():
+        return None, False
+    story = (
+        MStory.objects(story_hash=story_hash)
+        .only("story_hash", "story_feed_id", "story_date", "story_title")
+        .first()
+    )
+    if not story or story.story_feed_id != feed_id:
+        return None, False
+    return story, True
+
+
+def _can_manage_assignment(accounts, story_hash):
+    """story_views.py: (allowed, is_private) for unassign / assignment_done: any teammate who sees a team site's
+    story, or for a private_story already sent on this team, any active teammate of the team."""
+    if accounts.team_id is None:
+        return False, False
+    if accounts.is_team_site(story_hash):
+        return True, False
+    doc = story_state.MTeamStory._get_collection().find_one(
+        {"team_id": accounts.team_id, "story_hash": story_hash, "private_story": True},
+        {"_id": 1},
+    )
+    if doc:
+        return True, True
+    return False, False
 
 
 def _mentions(request):
@@ -355,3 +407,98 @@ def notice_choices(request):
         )
         return {"code": 1, "choices": choices}
     return {"code": 1, "choices": team_notices.choices_for(accounts.team_id, accounts.user_id)}
+
+
+@required_params("story_hash", user_id=int)
+@ajax_login_required
+@json.json_view
+def assign(request):
+    """story_views.py: assign a story (with optional due YYYY-MM-DD and note) or hand it from the share menu
+    (handed=1) to a teammate. Anyone on the team may assign or hand (Q1), including a story from one of their own
+    private sites (Q10). Answers {code: 1, team_story}."""
+    accounts = site_accounts(get_user(request))
+    story, is_private = _seen_or_private_story(accounts, request.POST["story_hash"])
+    if not story:
+        return _failure("not_found")
+    due, reason = story_state.clean_due(request.POST.get("due"))
+    if reason:
+        return _failure(reason)
+    note, reason = story_state.clean_assign_note(request.POST.get("note"))
+    if reason:
+        return _failure(reason)
+    team_story, reason = story_state.assign_story(
+        accounts,
+        story,
+        assignee_id=int(request.POST["user_id"]),
+        due=due,
+        note=note,
+        handed=is_true(request.POST.get("handed")),
+        private_story=is_private,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_story": team_story}
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def unassign(request):
+    """story_views.py: clear the assignment on a team story or a private story sent on this team."""
+    accounts = site_accounts(get_user(request))
+    story_hash = request.POST["story_hash"]
+    allowed, is_private = _can_manage_assignment(accounts, story_hash)
+    if not allowed:
+        return _failure("not_found")
+    team_story, reason = story_state.unassign_story(accounts, story_hash, private_story=is_private)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_story": team_story}
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def assignment_done(request):
+    """story_views.py: mark an assigned or handed story done (done=1, default) or reopen it (done=0)."""
+    accounts = site_accounts(get_user(request))
+    story_hash = request.POST["story_hash"]
+    allowed, is_private = _can_manage_assignment(accounts, story_hash)
+    if not allowed:
+        return _failure("not_found")
+    done = is_true(request.POST.get("done", "1"))
+    team_story, reason = story_state.set_assignment_done(
+        accounts, story_hash, done=done, private_story=is_private
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_story": team_story}
+
+
+@ajax_login_required
+@json.json_view
+def assigned(request):
+    """story_views.py: list open stories assigned or handed to the person on sites they see plus private stories
+    explicitly sent to them. Optional page and include_done=1."""
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        page = 1
+    include_done = is_true(request.GET.get("include_done"))
+    stories, former_names, feeds, total_count, has_more = story_state.assigned_stories(
+        accounts, page=page, include_done=include_done
+    )
+    response = {
+        "code": 1,
+        "stories": stories,
+        "total_count": total_count,
+        "has_more": has_more,
+    }
+    if feeds:
+        response["feeds"] = feeds
+    if former_names:
+        response["team_former_readers"] = former_names
+    return response

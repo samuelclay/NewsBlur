@@ -71,6 +71,7 @@ LIST_PAGE_SIZE = 25
 ASSIGN_ASSIGNED = "assigned"
 ASSIGN_HANDED = "handed"
 ASSIGN_KINDS = (ASSIGN_ASSIGNED, ASSIGN_HANDED)
+ASSIGN_NOTE_LIMIT = 500
 
 # story_state.py: the index a page of stories is read on (attach), the team's documents by story.
 PAGE_INDEX = [("team_id", 1), ("story_hash", 1)]
@@ -98,6 +99,9 @@ class MTeamStory(mongo.Document):
     assign_note = mongo.StringField(max_length=500)
     assign_kind = mongo.StringField(choices=ASSIGN_KINDS)
     assign_done_date = mongo.DateTimeField()
+    # story_state.py: True when this story came from a teammate's private site (not a team site), explicitly sent
+    # to a teammate or added to the team's board (Q10). Never exposes any other story of that private site.
+    private_story = mongo.BooleanField()
     # story_state.py: the story's triage status, who set it and when. Absent means New.
     status = mongo.StringField(choices=STATUSES)
     status_by = mongo.IntField()
@@ -215,6 +219,7 @@ PAYLOAD_FIELDS = (
     "acks",
     "reactions",
     "comment_count",
+    "private_story",
 )
 # story_state.py: what a write reads back of an MTeamStory (site_team_story needs story_feed_id for audience).
 STORY_PROJECTION = dict.fromkeys(PAYLOAD_FIELDS + ("story_feed_id",), 1)
@@ -341,6 +346,8 @@ def team_story_payload(document, audience=None):
     }
     if document.get("comment_count"):
         payload["comments"] = document["comment_count"]
+    if document.get("private_story"):
+        payload["private_story"] = True
     return _with_values(payload)
 
 
@@ -350,13 +357,18 @@ def site_team_story(accounts, document):
     return team_story_payload(document, lambda: _audience(accounts, document))
 
 
-def announce_story_state(accounts, story_hash, team_story):
+def announce_story_state(accounts, story_hash, team_story, private_story=False):
     """Tell everyone who sees the story's site in a team folder (apps/team/accounts.py state_channels) the story's
     team_story after a change, as team:story:<story hash>:<team_story as JSON>, {} once nothing of it shows, so each
-    client holding the story sets or clears it. A client that doesn't know the message passes over it."""
-    accounts.announce_state(
-        [story_hash], "team:story:%s:%s" % (story_hash, json.dumps(team_story, separators=(",", ":")))
-    )
+    client holding the story sets or clears it. For a private_story explicitly sent to the team (Q10), announces to
+    active teammates. A client that doesn't know the message passes over it."""
+    message = "team:story:%s:%s" % (story_hash, json.dumps(team_story, separators=(",", ":")))
+    if private_story:
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        for username in accounts.member_names.values():
+            ps.publish(username, message)
+        return
+    accounts.announce_state([story_hash], message)
 
 
 def release_teammate(team_id, user_id):
@@ -945,3 +957,175 @@ def must_read_stories(accounts, folder_id=None, page=1, limit=LIST_PAGE_SIZE):
     has_more = len(ordered) > offset + limit
     stories, former_names = format_team_stories(accounts, [doc["story_hash"] for doc in page_docs])
     return stories, former_names, len(unacked), len(ordered), has_more
+
+
+def clean_due(value):
+    """Parse an optional YYYY-MM-DD due date string. Returns (datetime or None, None) or (None, 'bad_due')."""
+    text = (value or "").strip()
+    if not text:
+        return None, None
+    try:
+        parsed = datetime.datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        return None, "bad_due"
+    return parsed, None
+
+
+def clean_assign_note(value):
+    """Trim and bound an optional assignment/send note. Returns (str or None, None) or (None, 'note_too_long')."""
+    text = (value or "").strip()
+    if len(text) > ASSIGN_NOTE_LIMIT:
+        return None, "note_too_long"
+    return text or None, None
+
+
+def assign_story(accounts, story, assignee_id, due=None, note=None, handed=False, private_story=False):
+    """Assign or hand a story (team site or caller's private site per Q10) to an active teammate. On a team site the
+    assignee must see the site; on a private site any active teammate is allowed. Replaces any prior assignment and
+    clears assign_done_date. Queues a team notice for the assignee. Returns (team_story, None) or (None, reason).
+    """
+    if private_story:
+        if assignee_id not in accounts.member_ids:
+            return None, "not_viewer"
+    else:
+        viewers = set(accounts.site_map()["viewers"].get(story.story_feed_id, ()))
+        if assignee_id not in viewers:
+            return None, "not_viewer"
+
+    now = datetime.datetime.now()
+    kind = ASSIGN_HANDED if handed else ASSIGN_ASSIGNED
+    to_set = {
+        "assignee_id": assignee_id,
+        "assigned_by": accounts.user_id,
+        "assigned_date": now,
+        "assign_kind": kind,
+        "updated_date": now,
+    }
+    to_unset = {"assign_done_date": True}
+    if due is not None:
+        to_set["due_date"] = due
+    else:
+        to_unset["due_date"] = True
+    if note:
+        to_set["assign_note"] = note
+    else:
+        to_unset["assign_note"] = True
+    if private_story:
+        to_set["private_story"] = True
+
+    document = _upsert_story(accounts.team_id, story, {"$set": to_set, "$unset": to_unset})
+    start_story_state(accounts.team)
+    team_story = team_story_payload(document) if private_story else site_team_story(accounts, document)
+    announce_story_state(accounts, story.story_hash, team_story, private_story=private_story)
+
+    from apps.team.notices import KIND_ASSIGNED, KIND_HANDED, queue_assignment_notice
+
+    queue_assignment_notice(
+        accounts,
+        story.story_hash,
+        story.story_feed_id,
+        assignee_id,
+        kind=KIND_HANDED if handed else KIND_ASSIGNED,
+        note=note or "",
+        due=_day(due),
+        private_story=private_story,
+    )
+    return team_story, None
+
+
+def unassign_story(accounts, story_hash, private_story=False):
+    """Clear the assignment on story_hash. Returns (team_story, None) or (None, 'not_assigned')."""
+    document = MTeamStory._get_collection().find_one_and_update(
+        {"team_id": accounts.team_id, "story_hash": story_hash, "assignee_id": {"$exists": True}},
+        {
+            "$unset": {
+                "assignee_id": True,
+                "assigned_by": True,
+                "assigned_date": True,
+                "due_date": True,
+                "assign_note": True,
+                "assign_kind": True,
+                "assign_done_date": True,
+            },
+            "$set": {"updated_date": datetime.datetime.now()},
+        },
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is None:
+        return None, "not_assigned"
+    is_private = bool(private_story or document.get("private_story"))
+    team_story = team_story_payload(document) if is_private else site_team_story(accounts, document)
+    announce_story_state(accounts, story_hash, team_story, private_story=is_private)
+    return team_story, None
+
+
+def set_assignment_done(accounts, story_hash, done=True, private_story=False):
+    """Mark an assigned/handed story done (or reopen it when done=False). Returns (team_story, None) or
+    (None, 'not_assigned')."""
+    now = datetime.datetime.now()
+    update = {"$set": {"updated_date": now}}
+    if done:
+        update["$set"]["assign_done_date"] = now
+    else:
+        update["$unset"] = {"assign_done_date": True}
+    document = MTeamStory._get_collection().find_one_and_update(
+        {"team_id": accounts.team_id, "story_hash": story_hash, "assignee_id": {"$exists": True}},
+        update,
+        projection=STORY_PROJECTION,
+        return_document=ReturnDocument.AFTER,
+    )
+    if document is None:
+        return None, "not_assigned"
+    is_private = bool(private_story or document.get("private_story"))
+    team_story = team_story_payload(document) if is_private else site_team_story(accounts, document)
+    announce_story_state(accounts, story_hash, team_story, private_story=is_private)
+    return team_story, None
+
+
+def assigned_stories(accounts, page=1, include_done=False, limit=LIST_PAGE_SIZE):
+    """Stories assigned or handed to accounts.user_id on sites they see OR private stories explicitly sent to them
+    (Q10), newest assigned first. Open (assign_done_date absent) by default unless include_done=True. Returns
+    (stories, former_names, feeds, total_count, has_more)."""
+    from apps.rss_feeds.models import Feed
+
+    if accounts.team.story_state_since is None:
+        return [], {}, {}, 0, False
+
+    query = {"team_id": accounts.team_id, "assignee_id": accounts.user_id}
+    if not include_done:
+        query["assign_done_date"] = {"$exists": False}
+
+    docs = list(MTeamStory._get_collection().find(query, STORY_PROJECTION).sort([("assigned_date", -1)]))
+    visible_docs = [
+        doc for doc in docs if doc.get("private_story") or doc["story_feed_id"] in accounts.team_feed_ids
+    ]
+
+    page = max(int(page or 1), 1)
+    offset = (page - 1) * limit
+    page_docs = visible_docs[offset : offset + limit]
+    has_more = len(visible_docs) > offset + limit
+    stories, former_names = format_team_stories(accounts, [doc["story_hash"] for doc in page_docs])
+
+    # story_state.py: attach team_story and canonical feed info for any private_story (not in accounts.team_feed_ids).
+    private_by_hash = {doc["story_hash"]: doc for doc in page_docs if doc.get("private_story")}
+    extra_feed_ids = set()
+    named = set()
+    for story in stories:
+        private_doc = private_by_hash.get(story["story_hash"])
+        if private_doc and "team_story" not in story:
+            team_story = team_story_payload(private_doc)
+            if team_story:
+                story["team_story"] = team_story
+                named.update(_people(team_story))
+        if story["story_feed_id"] not in accounts.team_feed_ids:
+            extra_feed_ids.add(story["story_feed_id"])
+    if named:
+        former_names = name_former_teammates(accounts, named, former_names)
+    feeds = {}
+    if extra_feed_ids:
+        feeds = {
+            str(feed.pk): feed.canonical(include_favicon=False)
+            for feed in Feed.objects.filter(pk__in=sorted(extra_feed_ids))
+        }
+    return stories, former_names, feeds, len(visible_docs), has_more
