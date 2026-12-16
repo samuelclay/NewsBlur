@@ -253,6 +253,29 @@ Decided on 2026-12-09:
 - [x] Leaving a team on one's own closes an account that the team's single sign-on made, the same as a removal does. The Leave confirmation says so, with "Leave and close it" and Cancel
 - [x] A closed account opens again only with a seat on the team that closed it. Its person signs in through the team's provider and is asked to join first: by an email invite sent to the address the provider vouches for, or, for someone who left, by the rule a sign in follows for any seat
 
+Decided on 2026-12-16:
+
+- [x] Reading together: anyone on the team can assign a story with a due date or send one to a teammate from the share menu
+- [x] Reading together: setting a team story's triage status to Done or Ignored also marks it read (for the team in shared folders, and for that person in read-receipts and personal folders)
+- [x] Reading together: teammates acknowledge a must read story by pressing "Got it" on the story (the flagger counts as having got it), and flagging a story as must read notifies everyone who sees the site through their mention/assignment notification choices
+- [x] Reading together: reactions support any emoji via an emoji picker
+- [x] Reading together: Slack mentions post a line in the site's notification Slack channel naming the teammate's NewsBlur username
+- [x] Reading together: mentions and stories sent or assigned start with phone, browser and email all on, each customizable by the teammate
+- [x] Reading together: a team saved story has one shared note anyone can edit, showing who edited it last, with discussion in the story's team comments
+- [x] Reading together: "Saved by the team" offers both Kanban board columns and a list view via a toggle in the feed bar, opening in Board columns first
+- [x] Reading together: a teammate can add a story from one of their private sites to the team's board or send it to a teammate; everyone on the team sees it with who added it
+- [x] Reading together: the team blurblog ("Shared by the team") is a private in-app list for teammates only of the team-site stories teammates shared (with each sharer's blurblog comment when public); nothing of the team becomes public
+- [x] Reading together: folder presence is on for everyone by default (a green dot on the folder icon and a line in the banner), and each person can hide their own from the Members tab
+- [x] Reading together: story rows show team state as one quiet line of words under the date line with counts at the end; a story's team comment thread appears right under the team bar, above the story body; each teammate can choose their own away threshold for "While you were out" (defaulting to 8 hours)
+- [x] Coverage and schedules: each folder timetable has one time zone (defaulting to its maker's, showing each teammate's local time beside it when different), repeats weekly plus date-specific override shifts on chosen dates, and uses the Days grid layout
+- [x] Coverage and schedules: when a story arrives for an "on duty" notification rule and nobody is on duty, it falls back to the folder's assigned teammates as if there were no timetable
+- [x] Coverage and schedules: escalation checks whether nobody on the team has read the story yet ("If nobody reads it"; not offered on personal folders), waits a per-rule choice of 5, 15, 30 or 60 minutes (defaulting to 15), and notifies the owner and every manager who sees the folder
+- [x] Coverage and schedules: vacation mode is called "Time off"; anyone who can edit team folders can set Time off and covers for anyone (and teammates can set their own); while on Time off all team rules (required ones included) and team notices pause while personal notifications keep working
+- [x] Coverage and schedules: handing a rotation turn on early ("Hand it on") lasts until the next regular rotation change, then turns continue from whoever took it so the change day never drifts
+- [x] Coverage and schedules: a handoff note notifies the next person on duty immediately (per their choices) and stays pinned at the top of the folder until their shift ends
+- [x] Coverage and schedules: the weekly coverage report email defaults to on for the owner and managers (members can opt in), arrives Friday afternoon covering the past 7 days, and carries its own dark mode styles and dark-friendly logo for dark mail clients
+- [x] Coverage and schedules: the unread-folder alert notifies assigned teammates plus the owner and managers who see the folder, once until read, using Coverage's stale-days setting; schedule notices (covering, rotation turn, handoff note, escalation, unread folder) live in their own "Schedules and alerts" notification block beside Mentions with phone, browser and email all on by default and each customizable
+
 Still open. Each has a recommendation further down under "Open decisions":
 
 None.
