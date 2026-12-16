@@ -121,6 +121,9 @@ msgstr " — 大文字が2文字以上"
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — 単語「%(word)s」全体のみ"
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr "「overrides」は、アクション名をキーの配列に対応付けるオブジェクトである必要があります。"
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -225,6 +228,11 @@ msgstr[0] "自然言語分類器用の月間%(count)sクレジット"
 msgid "%(count)s curated story"
 msgid_plural "%(count)s curated stories"
 msgstr[0] "厳選記事%(count)s件"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] "%(count)s件をカスタマイズ"
 
 #, python-format
 msgid "%(count)s day"
@@ -739,12 +747,36 @@ msgid_plural "%(indexed)s of %(count)s sites indexed. Index remaining feeds to g
 msgstr[0] "%(count)s件中%(indexed)s件のサイトをインデックスしました。おすすめ精度を高めるには、残りのフィードもインデックスしてください。"
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr "%(key)sと%(others)sが競合しています。キーを単独のショートカットと2キーシーケンスの接頭キーの両方には設定できません。"
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr "%(key)sはすでに%(other)sに割り当てられています。"
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr "%(key)sはすでにこの操作に割り当てられています。"
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr "%(key)sは通常ブラウザーに予約されているため、NewsBlurに届かないことがあります。"
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s アップグレードすると、アーカイブ全体から関連記事を表示できます。"
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)sが記事を共有しています: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr "画面の%(percent)s"
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr "%(preset)s（%(count)sをカスタマイズ）"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1169,6 +1201,9 @@ msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ ほか%(value_1)sサイト"
 
+msgid "+ Assign key"
+msgstr "+ キーを割り当て"
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1202,6 +1237,9 @@ msgstr "10時間"
 
 msgid "12-hour"
 msgstr "12時間"
+
+msgid "2-key sequence"
+msgstr "2キーシーケンス"
 
 msgid "24-hour"
 msgstr "24時間"
@@ -1359,6 +1397,9 @@ msgstr "アクション"
 msgid "Active"
 msgstr "有効"
 
+msgid "Active preset"
+msgstr "有効なプリセット"
+
 msgid "Active readers · 7 days"
 msgstr "アクティブなリーダー数 · 7日間"
 
@@ -1417,6 +1458,9 @@ msgstr "フォルダーを追加"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "次のコマンドで Claude Code に追加できます: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr "キーボードショートカットを追加"
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr "独自のブリーフィングセクションを作成するキーワードフィルターを追加します。すべてのキーワードが一致する必要があります。"
 
@@ -1426,7 +1470,7 @@ msgstr "キーワードセクションを追加"
 msgid "Add site"
 msgstr "サイトを追加"
 
-msgid "Add site/folder"
+msgid "Add site / folder"
 msgstr "サイト／フォルダーを追加"
 
 msgid "Add some text besides *"
@@ -1545,6 +1589,9 @@ msgstr "完了しました！"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "すべてのフィードを5～15分ごとに取得"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr "キーボードの設定はすべて「キーボードショートカット」ダイアログで変更できます"
 
 msgid "All moves"
 msgstr "すべての移動"
@@ -1684,6 +1731,9 @@ msgstr "アプリケーション名"
 msgid "Application website"
 msgstr "アプリケーションのウェブサイト"
 
+msgid "Applied"
+msgstr "適用済み"
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -1716,6 +1766,9 @@ msgstr[0] "%(count)s件の変更を適用しますか？"
 
 msgid "Apply All Merges"
 msgstr "すべての統合を適用"
+
+msgid "Apply JSON"
+msgstr "JSONを適用"
 
 msgid "Apply Split"
 msgstr "分割を適用"
@@ -1771,8 +1824,14 @@ msgid "Arriving %(count)s"
 msgid_plural "Arriving %(count)s"
 msgstr[0] "入ってくるサイト %(count)s件"
 
+msgid "Arrow & spacebar scrolling"
+msgstr "矢印キーとスペースバーでスクロール"
+
 msgid "Arrow keys"
 msgstr "矢印キー"
+
+msgid "Arrow scroll distance in pixels"
+msgstr "矢印キーでスクロールする距離（ピクセル）"
 
 msgid "Arrows"
 msgstr "矢印"
@@ -1826,6 +1885,16 @@ msgstr "読んだ内容について何でも質問できます。閲覧履歴を
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "質問したり、要約や要点をリクエストしたりできます"
+
+msgid "Assign anyway"
+msgstr "このまま割り当て"
+
+msgid "Assign the Escape key itself"
+msgstr "Escapeキー自体を割り当てる"
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr "%(key)sを%(action)sに割り当てました"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -1972,6 +2041,9 @@ msgstr "自転車ツーリングや長距離サイクリングの旅行記"
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "各%(cents)s¢で請求：%(cost)s。"
+
+msgid "Bind Esc"
+msgstr "Escを割り当て"
 
 msgid "Bio"
 msgstr "自己紹介"
@@ -2301,6 +2373,9 @@ msgstr "モデルを選択"
 msgid "Choose sites"
 msgstr "サイトを選択"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr "左右の矢印キーで切り替える対象を選択"
+
 msgid "Choose when stories are marked as read"
 msgstr "記事を既読にするタイミングを選択"
 
@@ -2330,6 +2405,11 @@ msgstr "フォルダーのアイコンを選択"
 
 msgid "Choosing sites for each folder"
 msgstr "フォルダーごとのサイトを選択"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr "クラシックなNewsBlurキーに、表示切り替え（1～4）、フォルダー（[ / ]）、テキスト表示（w）、テーマ（d）、設定（,）のデフォルトキーを追加。"
 
 msgid "Classifier filter scope"
 msgstr "分類フィルターの適用範囲"
@@ -2362,6 +2442,9 @@ msgstr "すべての上書きをクリア"
 msgid "Clear classifier filter"
 msgstr "分類フィルターをクリア"
 
+msgid "Clear conflicting & assign"
+msgstr "競合を解除して割り当て"
+
 msgid "Clear custom range"
 msgstr "カスタム期間をクリア"
 
@@ -2385,6 +2468,9 @@ msgid "Cleared %(count)s override."
 msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "%(count)s件の上書き設定をクリアしました。"
 
+msgid "Click any key to rebind · Press / to search"
+msgstr "任意のキーを押して割り当てを変更 · /を押して検索"
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "クラスター化された記事のソースカードをクリックすると、そのバージョンを読めます。"
 
@@ -2393,6 +2479,9 @@ msgstr "ソースをクリックすると、そのバージョンの記事を読
 
 msgid "Click to block"
 msgstr "クリックしてブロック"
+
+msgid "Click to rebind shortcut"
+msgstr "クリックしてショートカットを再割り当て"
 
 msgid "Clicks"
 msgstr "クリック"
@@ -2412,6 +2501,9 @@ msgstr "閉じる"
 msgid "Close Training and Start Reading"
 msgstr "学習を終了して読み始める"
 
+msgid "Close keyboard shortcuts"
+msgstr "キーボードショートカットを閉じる"
+
 msgid "Close player"
 msgstr "プレーヤーを閉じる"
 
@@ -2430,6 +2522,9 @@ msgstr "関連する記事をまとめる"
 msgid "Clustered stories in the titles view"
 msgstr "タイトル表示で記事をグループ化"
 
+msgid "Collapse / toggle story"
+msgstr "記事を折りたたむ／切り替える"
+
 msgid "Collapse All Folders"
 msgstr "すべてのフォルダーを折りたたむ"
 
@@ -2438,9 +2533,6 @@ msgstr "フォルダーを折りたたむ"
 
 msgid "Collapse all"
 msgstr "すべて折りたたむ"
-
-msgid "Collapse story"
-msgstr "記事を折りたたむ"
 
 msgid "Collapsed"
 msgstr "折りたたみ済み"
@@ -2466,6 +2558,9 @@ msgstr "コマンドは、jqにそのまま渡せるJSONを出力します。"
 msgid "Comment"
 msgstr "コメント"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr "コメント送信のショートカットには、通常の入力に影響しないようCtrl、Option/Alt、またはCmdが必要です。"
+
 msgid "Comments"
 msgstr "コメント"
 
@@ -2484,8 +2579,15 @@ msgstr "データを完全に自分で管理"
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "各記事の重要なポイントを簡潔な箇条書きで表示"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr "選択中のフィードのメール、プッシュ通知、ウェブアラートを設定"
+
 msgid "Confirming mark as read"
 msgstr "既読にする操作を確認"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr "%(first)sと%(second)sの間でキー「%(key)s」が競合しています。"
 
 msgid "Congratulations! You're done."
 msgstr "おめでとうございます！完了しました。"
@@ -2538,6 +2640,9 @@ msgstr "コンテンツ分類器"
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "フィードごとのクラスタリングはフィードオプションのポップオーバーで、全体の設定は「設定」>「記事」で変更できます。"
 
+msgid "Control when paging down advances to the next unread story"
+msgstr "ページを下にスクロールしたときに次の未読記事へ進むタイミングを設定"
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "アーカイブするウェブサイトを管理します。ブロックしたサイトはブラウザー拡張機能によって保存されません。"
 
@@ -2547,6 +2652,12 @@ msgstr "コピーしました"
 msgid "Copied URL"
 msgstr "URLをコピーしました"
 
+msgid "Copied story link"
+msgstr "記事のリンクをコピーしました"
+
+msgid "Copied story text"
+msgstr "記事のテキストをコピーしました"
+
 msgid "Copied text"
 msgstr "テキストをコピーしました"
 
@@ -2555,6 +2666,9 @@ msgstr "コピーしました！"
 
 msgid "Copy"
 msgstr "コピー"
+
+msgid "Copy JSON"
+msgstr "JSONをコピー"
 
 msgid "Copy Text"
 msgstr "テキストをコピー"
@@ -2570,6 +2684,18 @@ msgstr "%(folder)sからコピー"
 msgid "Copy offered to %(folder)s"
 msgstr "%(folder)sへのコピーを提案"
 
+msgid "Copy story link"
+msgstr "記事のリンクをコピー"
+
+msgid "Copy story text"
+msgstr "記事のテキストをコピー"
+
+msgid "Copy the active story URL to your clipboard"
+msgstr "選択中の記事のURLをクリップボードにコピー"
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr "タイトル、リンク、プレーンテキストをクリップボードにコピー"
+
 msgid "Copy undecided"
 msgstr "コピー未定"
 
@@ -2578,6 +2704,9 @@ msgstr "クライアントシークレットを今すぐコピーしてくださ
 
 msgid "Could not add this classifier. Try again."
 msgstr "この分類器を追加できませんでした。もう一度お試しください。"
+
+msgid "Could not assign that key."
+msgstr "そのキーを割り当てられませんでした。"
 
 msgid "Could not create the application. Please try again."
 msgstr "アプリケーションを作成できませんでした。もう一度お試しください。"
@@ -2593,6 +2722,9 @@ msgstr "FAQを読み込めませんでした。もう一度お試しください
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "アプリケーションを読み込めませんでした。再読み込みしてください。"
+
+msgid "Could not save"
+msgstr "保存できませんでした"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "「AIで再編成」を読み込めませんでした。"
@@ -2703,6 +2835,21 @@ msgstr "ブリーフィングのセクションと配信スケジュールをカ
 msgid "Customize with Claude Code"
 msgstr "Claude Codeでカスタマイズ"
 
+msgid "Customized"
+msgstr "カスタマイズ済み"
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr "キーボードショートカット、プリセット、矢印キーでのスクロールをカスタマイズするには、プレミアムアカウントが必要です。"
+
+msgid "Cycle color theme"
+msgstr "カラーテーマを順に切り替え"
+
+msgid "Cycle story layout"
+msgstr "記事のレイアウトを切り替え"
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr "分割、全画面、リスト、グリッド、マガジンのレイアウトを順に切り替え"
+
 msgid "DIY"
 msgstr "DIY"
 
@@ -2765,6 +2912,9 @@ msgstr "12月"
 
 msgid "Decline all copies"
 msgstr "すべてのコピーを拒否"
+
+msgid "Decrease focus level"
+msgstr "フォーカスレベルを下げる"
 
 msgid "Deep reads the community gave real time to"
 msgstr "コミュニティが時間をかけて読んだ記事"
@@ -2985,6 +3135,9 @@ msgstr "未読数をダブルクリック"
 msgid "Download"
 msgstr "ダウンロード"
 
+msgid "Download .json"
+msgstr ".jsonをダウンロード"
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "App StoreまたはGoogle PlayからNewsBlurをダウンロード"
 
@@ -3191,6 +3344,9 @@ msgstr "エラー: %(error)s"
 msgid "Error: %(message)s"
 msgstr "エラー: %(message)s"
 
+msgid "Esc to cancel"
+msgstr "Escでキャンセル"
+
 msgid "Even geekier"
 msgstr "さらにマニアック"
 
@@ -3286,6 +3442,9 @@ msgstr "すべてのフォルダーを展開"
 msgid "Expand Folder"
 msgstr "フォルダーを展開"
 
+msgid "Expand a truncated story in place"
+msgstr "省略された記事をその場で展開"
+
 msgid "Expand all"
 msgstr "すべて展開"
 
@@ -3295,8 +3454,14 @@ msgstr "記事を展開"
 msgid "Expanded"
 msgstr "展開表示"
 
+msgid "Expected a JSON object."
+msgstr "JSONオブジェクトが必要です。"
+
 msgid "Expire 1 YR"
 msgstr "1年で期限切れ"
+
+msgid "Export or import keymap JSON"
+msgstr "キーマップの JSON をエクスポートまたはインポート"
 
 msgid "Export trained stories from folders"
 msgstr "フォルダーから学習済みの記事をエクスポート"
@@ -3443,11 +3608,25 @@ msgstr "フィードプッシュ"
 msgid "Feed opens:"
 msgstr "フィードを開いた回数："
 
+msgid "Feed view"
+msgstr "フィード表示"
+
 msgid "Feed: "
 msgstr "フィード："
 
+msgid "Feedly"
+msgstr "Feedly"
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr "Feedly風ショートカット：g gでサイトへ移動、g lで後で読む、g aですべて、wで全文、vでウェブサイトを開く、1～5でレイアウトを切り替え。"
+
 msgid "Feeds"
 msgstr "フィード"
+
+msgid "Feeds & Folders"
+msgstr "フィードとフォルダー"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "完全なアーカイブのためにフィードの過去分も取得"
@@ -3463,6 +3642,9 @@ msgstr "これらのサービスには安心して接続できます。"
 
 msgid "Fetch Feed From Website"
 msgstr "ウェブサイトからフィードを取得"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr "記事の抽出全文表示を取得して切り替え"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3508,6 +3690,9 @@ msgstr "カメラやフィルム銘柄についてのメモがあるフィルム
 msgid "Filter"
 msgstr "フィルター"
 
+msgid "Filter actions or keys…"
+msgstr "操作またはキーを検索…"
+
 msgid "Filter by date range"
 msgstr "期間で絞り込む"
 
@@ -3522,6 +3707,9 @@ msgstr "フォルダーを絞り込む"
 
 msgid "Filter icons..."
 msgstr "アイコンを絞り込む..."
+
+msgid "Filter keyboard shortcuts"
+msgstr "キーボードショートカットを絞り込む"
 
 msgid "Filter newsletters..."
 msgstr "ニュースレターを絞り込む…"
@@ -3546,6 +3734,9 @@ msgstr "サブレディットを絞り込む..."
 
 msgid "Filtering for"
 msgstr "フィルター対象"
+
+msgid "Filtering, sorting & management"
+msgstr "フィルター、並べ替え、管理"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3617,6 +3808,9 @@ msgstr "このサイトの問題を修正"
 msgid "Flat"
 msgstr "フラット"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr "記事の並び順を新しい順／古い順に切り替え"
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "記事をつなぎ、読みやすいダイジェストにまとめた流れるような文章"
 
@@ -3625,6 +3819,9 @@ msgstr "フォーカス"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "この配信元のすべての記事に注目するか、非表示にします。"
+
+msgid "Focus the search input for the active site or folder"
+msgstr "アクティブなサイトまたはフォルダーの検索欄にフォーカス"
 
 msgid "Folder"
 msgstr "フォルダー"
@@ -3738,6 +3935,9 @@ msgstr "Mac版Safari用"
 
 msgid "Force all tall stories to have a max height"
 msgstr "縦長の記事すべてに最大高さを設定する"
+
+msgid "Force fetch site"
+msgstr "サイトを強制取得"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -3864,6 +4064,9 @@ msgstr "全額返金"
 
 msgid "Full articles extracted from the original site"
 msgstr "元のサイトから抽出した記事全文"
+
+msgid "Full layout"
+msgstr "全画面レイアウト"
 
 msgid "Full paragraph"
 msgstr "1段落"
@@ -4017,6 +4220,9 @@ msgstr "Gmailの案内に従ってメールアドレスを確認してくださ�
 msgid "Go Premium — $36/year"
 msgstr "プレミアムに登録 — 年額36ドル"
 
+msgid "Go To & Tools"
+msgstr "移動とツール"
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "%(breadcrumb)sに戻る"
@@ -4043,6 +4249,9 @@ msgstr "便利な機能 &amp; モバイルアプリ"
 msgid "Google News"
 msgstr "Google ニュース"
 
+msgid "Google Reader"
+msgstr "Google Reader"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "グレー"
@@ -4054,6 +4263,9 @@ msgid "Grid"
 msgstr "グリッド"
 
 msgid "Grid View"
+msgstr "グリッド表示"
+
+msgid "Grid layout"
 msgstr "グリッド表示"
 
 msgid "Grid view"
@@ -4106,11 +4318,17 @@ msgstr "非表示"
 msgid "Hide "
 msgstr "非表示 "
 
+msgid "Hide / show sites sidebar"
+msgstr "サイトのサイドバーを表示／非表示"
+
 msgid "Hide Text"
 msgstr "テキストを非表示"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "共有、コメント、Blurblog機能をすべて非表示にする"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr "集中して読めるよう、サイドバーと記事リストを非表示にする"
 
 msgid "Hide discover sites popover"
 msgstr "おすすめサイトのポップオーバーを非表示"
@@ -4123,9 +4341,6 @@ msgstr "一致する記事を非表示"
 
 msgid "Hide overrides everything, even likes"
 msgstr "「非表示」は、「いいね」も含めてすべてに優先されます"
-
-msgid "Hide sites"
-msgstr "サイトを非表示"
 
 msgid "Hide sites you already subscribe to"
 msgstr "登録済みのサイトを非表示にする"
@@ -4206,6 +4421,11 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "アイコンをスキップ"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr "Google Readerの象徴的なキー割り当て：gキーの連続入力（g a、g s、g h、g u）、サイドバー（u）、全画面表示（f）、元のサイトを新しいタブで開く（v）、レイアウト（1/2）。"
+
 msgid "Identify key people and relationships"
 msgstr "重要な人物と人間関係を特定する"
 
@@ -4252,6 +4472,12 @@ msgstr "画像"
 msgid "Immediately"
 msgstr "すぐに"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr "選択中のサイトをサーバーからすぐに再取得"
+
+msgid "Import / Export"
+msgstr "インポート／エクスポート"
+
 msgid "Import feeds"
 msgstr "フィードをインポート"
 
@@ -4260,6 +4486,10 @@ msgstr "Google Readerからインポート、またはOPMLをアップロード"
 
 msgid "Import or upload sites"
 msgstr "サイトをインポートまたはアップロード"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr "%(preset)sキーマップをインポート（上書き：%(count)s件）"
 
 msgid "Importing your sites..."
 msgstr "サイトをインポートしています..."
@@ -4294,6 +4524,9 @@ msgstr "両方のフォルダーに追加"
 msgid "In rotation"
 msgstr "ローテーションに追加済み"
 
+msgid "In text fields"
+msgstr "テキスト入力欄内"
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4308,6 +4541,9 @@ msgstr "2つのフォルダーに分類"
 
 msgid "Include read"
 msgstr "既読を含める"
+
+msgid "Increase focus level"
+msgstr "フォーカスレベルを上げる"
 
 msgid "Independent"
 msgstr "独立系"
@@ -4335,6 +4571,14 @@ msgstr "月あたりの記事が少ないフィード"
 
 msgid "Inline list"
 msgstr "インラインリスト"
+
+msgid "Inoreader"
+msgstr "Inoreader"
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr "Inoreader風のパワーレイアウト：wで全コンテンツ、bでバックグラウンドタブ、f/sでスター、qでサイドバー、dでテーマ、zで未読／すべて、1～5でレイアウトを切り替えます。"
 
 #, python-format
 msgid "Inside %(folder)s"
@@ -4367,9 +4611,16 @@ msgstr "やり取り"
 msgid "Into %(folder)s, then removed"
 msgstr "%(folder)sに移動後、削除"
 
+msgid "Invalid JSON syntax."
+msgstr "JSON の構文が無効です。"
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "無効な正規表現: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr "無効なショートカット設定：%(keys)s"
 
 msgid "Invoice"
 msgstr "請求書"
@@ -4424,11 +4675,32 @@ msgstr "評価中…"
 msgid "July"
 msgstr "7月"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr "記事間を移動、または現在の記事内をスムーズにスクロール"
+
+msgid "Jump directly to comments on the active story"
+msgstr "現在の記事のコメントに直接移動"
+
 msgid "Jump immediately with no animations"
 msgstr "アニメーションなしですぐに移動"
 
 msgid "Jump to Folder"
 msgstr "フォルダーへジャンプ"
+
+msgid "Jump to first story"
+msgstr "最初の記事へ移動"
+
+msgid "Jump to last story"
+msgstr "最後の記事に移動"
+
+msgid "Jump to section"
+msgstr "セクションへ移動"
+
+msgid "Jump to the next unread story across feeds"
+msgstr "フィードをまたいで次の未読記事に移動"
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr "このフィードの最も古い未読記事に移動"
 
 msgid "June"
 msgstr "6月"
@@ -4493,6 +4765,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "維持"
 
+msgid "Keybinding preset"
+msgstr "キー割り当てのプリセット"
+
+msgid "Keybinding presets"
+msgstr "キーバインドのプリセット"
+
+msgid "Keybinding presets (Premium)"
+msgstr "キー割り当てプリセット（プレミアム）"
+
 msgid "Keyboard"
 msgstr "キーボード"
 
@@ -4501,6 +4782,12 @@ msgstr "キーボードショートカット"
 
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr "キーボードショートカットとスクロール"
+
+msgid "Keymap JSON"
+msgstr "キーマップ JSON"
 
 msgid "Keyword Section"
 msgstr "キーワードセクション"
@@ -4558,6 +4845,21 @@ msgstr "最終確認："
 msgid "Layout"
 msgstr "レイアウト"
 
+msgid "Layout: Full"
+msgstr "レイアウト：全体"
+
+msgid "Layout: Grid"
+msgstr "レイアウト：グリッド"
+
+msgid "Layout: List"
+msgstr "レイアウト：リスト"
+
+msgid "Layout: Magazine"
+msgstr "レイアウト：マガジン"
+
+msgid "Layout: Split"
+msgstr "レイアウト：分割"
+
 msgid "Leave unread"
 msgstr "未読のままにする"
 
@@ -4568,6 +4870,9 @@ msgstr[0] "出ていくサイト %(count)s件"
 
 msgid "Left"
 msgstr "左"
+
+msgid "Left & right arrows"
+msgstr "左右の矢印キー"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "対象外です。このフォルダーには変更はありません。"
@@ -4628,6 +4933,9 @@ msgstr "リスト"
 msgid "List View"
 msgstr "リスト表示"
 
+msgid "List layout"
+msgstr "リストレイアウト"
+
 msgid "List view"
 msgstr "リスト表示"
 
@@ -4651,6 +4959,9 @@ msgstr "記事を読み上げる"
 
 msgid "Listen to this story"
 msgstr "この記事を読み上げる"
+
+msgid "Load file…"
+msgstr "ファイルを読み込む…"
 
 msgid "Loading PayPal..."
 msgstr "PayPalを読み込み中..."
@@ -4746,6 +5057,9 @@ msgstr "MCPサーバーへのアクセスにはプレミアムアーカイブま
 msgid "Magazine"
 msgstr "マガジン"
 
+msgid "Magazine layout"
+msgstr "マガジン表示"
+
 msgid "Making your change"
 msgstr "変更を適用中"
 
@@ -4803,9 +5117,6 @@ msgstr "記事を未読にする"
 msgid "Mark a story as read"
 msgstr "記事を既読にする"
 
-msgid "Mark above stories read"
-msgstr "上の記事を既読にする"
-
 msgid "Mark all as read"
 msgstr "すべて既読にする"
 
@@ -4826,11 +5137,17 @@ msgstr "確認せずに既読にする"
 msgid "Mark as unread"
 msgstr "未読にする"
 
-msgid "Mark below stories read"
-msgstr "下の記事を既読にする"
-
 msgid "Mark duplicates as read"
 msgstr "重複を既読にする"
+
+msgid "Mark every story above the current one as read"
+msgstr "現在の記事より上の記事をすべて既読にする"
+
+msgid "Mark every story below the current one as read"
+msgstr "現在の記事より下の記事をすべて既読にする"
+
+msgid "Mark every story in the current site or folder read"
+msgstr "現在のサイトまたはフォルダーのすべての記事を既読にする"
 
 msgid "Mark everything read / unread"
 msgstr "すべてを既読／未読にする"
@@ -4852,16 +5169,28 @@ msgid "Mark older than %(count)s day as read?"
 msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "%(count)s日より前の記事を既読にしますか？"
 
+msgid "Mark read by date"
+msgstr "日付を指定して既読にする"
+
+msgid "Mark stories above read"
+msgstr "上の記事を既読にする"
+
 msgid "Mark stories as read when scrolled past"
 msgstr "スクロールして通過した記事を既読にする"
 
 msgid "Mark stories as unread"
 msgstr "記事を未読にする"
 
+msgid "Mark stories below read"
+msgstr "下の記事を既読にする"
+
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
 msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "過去<b>%(value_1)s日間</b>の記事を未読にする"
+
+msgid "Mark the active story read or unread"
+msgstr "現在の記事を既読または未読にする"
 
 msgid "Mark the site as read"
 msgstr "サイトを既読にする"
@@ -4908,6 +5237,9 @@ msgstr "いいねにも一致しない限り、一致する記事は非表示に
 
 msgid "Matching stories show in Focus"
 msgstr "一致する記事はフォーカスに表示されます"
+
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr "この操作に割り当てられるショートカットの上限に達しました。先に1つ削除してください。"
 
 msgid "May"
 msgstr "5月"
@@ -4957,6 +5289,9 @@ msgstr "マイクがブロックされています。有効にするには、ブ
 
 msgid "Misc"
 msgstr "その他"
+
+msgid "Modified"
+msgstr "変更済み"
 
 msgid "Mon"
 msgstr "月"
@@ -5020,6 +5355,12 @@ msgstr[0] "%(count)s 件のサイトを移動"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)sを%(folder)sに移動"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr "インテリジェンススライダーを左に移動（保存済み → フォーカス → 未読 → すべて）"
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr "インテリジェンススライダーを右に移動（すべて → 未読 → フォーカス → 保存）"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5150,6 +5491,9 @@ msgid ""
 "train, all from the keyboard."
 msgstr "マウスに触れずにすべてを操作できます。フィードを開く、記事をスクロールする、既読にする、保存する、共有する、好みを学習させる操作をすべてキーボードから行えます。"
 
+msgid "Navigating subscriptions"
+msgstr "購読を移動"
+
 msgid "Need at least 2 categories to merge"
 msgstr "統合するにはカテゴリーが2つ以上必要です"
 
@@ -5236,6 +5580,9 @@ msgstr "新しい順"
 msgid "Newest first"
 msgstr "新しい順"
 
+msgid "NewsBlur"
+msgstr "NewsBlur"
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlurが変更を確認し、新しい記事をフィードに配信します。"
 
@@ -5281,11 +5628,11 @@ msgstr "ニュースレターとSubstack"
 msgid "Newsletters appearing as feeds"
 msgstr "フィードとして表示されるニュースレター"
 
-msgid "Next Unread Story"
-msgstr "次の未読記事"
-
 msgid "Next Update"
 msgstr "次回更新"
+
+msgid "Next folder"
+msgstr "次のフォルダー"
 
 msgid "Next site"
 msgstr "次のサイト"
@@ -5305,6 +5652,12 @@ msgstr "最後に未読の記事へ"
 msgid "Next unread halfway"
 msgstr "次の未読記事を画面中央に表示"
 
+msgid "Next unread story"
+msgstr "次の未読記事"
+
+msgid "Next view"
+msgstr "次の表示"
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "次に、すべてのニュースレターをカスタムNewsBlurアドレスに転送するフィルタを作成します。"
 
@@ -5316,6 +5669,10 @@ msgstr "変更なし"
 
 msgid "No Trained Classifiers Yet"
 msgstr "学習済みの分類器はありません"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr "「%(query)s」に一致する操作またはキー割り当てはありません。"
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "アーカイブされたドメインは見つかりません。閲覧を始めてアーカイブを作成しましょう！"
@@ -5407,6 +5764,9 @@ msgstr "「%(value_1)s」に一致するものはありません"
 msgid "No matching folders or sites"
 msgstr "一致するフォルダーまたはサイトはありません"
 
+msgid "No matching shortcuts"
+msgstr "一致するショートカットはありません"
+
 msgid "No merge suggestions"
 msgstr "統合候補はありません"
 
@@ -5462,6 +5822,9 @@ msgstr "まだ紹介はありません。リンクを共有して始めましょ
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "検索結果が見つかりません。サブレディット名がわかる場合は、直接登録できます。"
 
+msgid "No shortcuts in this view yet."
+msgstr "この画面にはまだショートカットがありません。"
+
 msgid "No similar stories found"
 msgstr "類似する記事は見つかりませんでした"
 
@@ -5512,7 +5875,7 @@ msgid "No story patterns found on this page."
 msgstr "このページに記事のパターンは見つかりませんでした。"
 
 msgid "No thanks"
-msgstr ""
+msgstr "いいえ"
 
 msgid "No trending sites available"
 msgstr "トレンドサイトはありません"
@@ -5632,6 +5995,9 @@ msgstr "11月"
 
 msgid "Now"
 msgstr "現在"
+
+msgid "Now press 2nd key…"
+msgstr "次のキーを押してください…"
 
 msgid "Number of stories to include in each briefing"
 msgstr "各ブリーフィングに含める記事数"
@@ -5794,6 +6160,9 @@ msgstr "開く"
 msgid "Open All Site Stories"
 msgstr "すべてのサイトの記事を開く"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr "購読中のすべてのサイトの記事を開く"
+
 msgid "Open Everything"
 msgstr "すべてを開く"
 
@@ -5802,6 +6171,12 @@ msgstr "サイトを開く"
 
 msgid "Open Usage credits"
 msgstr "使用量クレジットを開く"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr "NewsBlur全体のよく読まれている記事を開く"
+
+msgid "Open a clean printable version of the story"
+msgstr "記事の印刷用クリーン版を開く"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "フォルダー名を開くと、その中のすべてのフィードをまとめて読めます。「すべてのサイトの記事」は全記事をまとめた一覧です。"
@@ -5824,6 +6199,9 @@ msgstr "メールアプリで開く"
 msgid "Open in new window"
 msgstr "新しいウィンドウで開く"
 
+msgid "Open keyboard shortcuts"
+msgstr "キーボードショートカットを開く"
+
 msgid "Open links"
 msgstr "リンクを開く"
 
@@ -5836,17 +6214,47 @@ msgstr "記事の末尾が表示されたら、次の未読記事を開く"
 msgid "Open next unread story when story is half-way up"
 msgstr "記事が画面の半分までスクロールしたら、次の未読記事を開く"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr "キーボードショートカットのカスタマイズ画面を開閉"
+
 msgid "Open preferences"
 msgstr "設定を開く"
 
-msgid "Open site/feed trainer"
+msgid "Open site / feed trainer"
 msgstr "サイト／フィードのトレーナーを開く"
+
+msgid "Open site settings for the active feed"
+msgstr "現在のフィードのサイト設定を開く"
+
+msgid "Open stories from low-volume sites"
+msgstr "更新頻度の低いサイトの記事を開く"
+
+msgid "Open stories shared across NewsBlur"
+msgstr "NewsBlur全体で共有された記事を開く"
+
+msgid "Open stories shared by people you follow"
+msgstr "フォロー中の人が共有した記事を開く"
 
 msgid "Open story trainer"
 msgstr "記事トレーナーを開く"
 
+msgid "Open the Add Site dialog"
+msgstr "サイト追加ダイアログを開く"
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr "現在の記事のAIに質問メニューを開く"
+
 msgid "Open the Intelligence Trainer"
 msgstr "インテリジェンストレーナーを開く"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr "日付で記事を既読にするダイアログを開く"
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr "NewsBlurの設定ダイアログを開く"
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr "サイトとフォルダーの整理ダイアログを開く"
 
 msgid "Open the feed and story title menu"
 msgstr "フィードと記事タイトルのメニューを開く"
@@ -5857,11 +6265,38 @@ msgstr "最初の記事を開く"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "NewsBlurを読み込むときに、下記で選択したフォルダーを開く"
 
+msgid "Open the next folder river in the sidebar"
+msgstr "サイドバーで次のフォルダーのフィード一覧を開く"
+
 msgid "Open the next one"
 msgstr "次の記事を開く"
 
+msgid "Open the next site in the sidebar"
+msgstr "サイドバーで次のサイトを開く"
+
 msgid "Open the next site/folder"
 msgstr "次のサイト／フォルダーを開く"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr "元の記事を前面のタブまたはウィンドウで開く"
+
+msgid "Open the original article link in a new tab"
+msgstr "元の記事へのリンクを新しいタブで開く"
+
+msgid "Open the previous folder river in the sidebar"
+msgstr "サイドバーで前のフォルダーのリバーを開く"
+
+msgid "Open the previous site in the sidebar"
+msgstr "サイドバーで前のサイトを開く"
+
+msgid "Open the quick site and folder switcher"
+msgstr "サイトとフォルダーのクイック切り替えを開く"
+
+msgid "Open the searchable Story Archive"
+msgstr "検索できる記事アーカイブを開く"
+
+msgid "Open the share box for your blurblog"
+msgstr "Blurblogの共有ボックスを開く"
 
 msgid "Open the site in a new window"
 msgstr "サイトを新しいウィンドウで開く"
@@ -5875,8 +6310,17 @@ msgstr "任意のフィードでトレーナーを開く"
 msgid "Open this story in NewsBlur"
 msgstr "この記事をNewsBlurで開く"
 
+msgid "Open your AI Daily Briefing"
+msgstr "AIデイリーブリーフィングを開く"
+
 msgid "Open your Daily Briefing"
 msgstr "デイリーブリーフィングを開く"
+
+msgid "Open your Saved / Starred stories"
+msgstr "保存した記事／スター付きの記事を開く"
+
+msgid "Open your recently Read stories"
+msgstr "最近既読にした記事を開く"
 
 msgid "Open your saved stories"
 msgstr "保存した記事を開く"
@@ -5908,6 +6352,12 @@ msgstr "オプション4："
 msgid "Options"
 msgstr "オプション"
 
+msgid "Order: Newest first"
+msgstr "並び順：新しい順"
+
+msgid "Order: Oldest first"
+msgstr "並び順：古い記事から"
+
 msgid "Organize Sites"
 msgstr "サイトを整理"
 
@@ -5916,6 +6366,9 @@ msgstr "サイトを整理"
 
 msgid "Original"
 msgstr "オリジナル"
+
+msgid "Original view"
+msgstr "オリジナル表示"
 
 msgid "Outline Icons"
 msgstr "アウトラインアイコン"
@@ -5936,9 +6389,8 @@ msgstr "ページ取得"
 msgid "Page down"
 msgstr "ページダウン"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "ページ送りの幅：%(slider)s 画面の%(percent)s"
+msgid "Page down distance"
+msgstr "ページ送りのスクロール量"
 
 msgid "Page up"
 msgstr "ページアップ"
@@ -5948,6 +6400,9 @@ msgstr "設定可能なスケジュールでページを再確認し、新しい
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "全文検索と組み合わせれば、アーカイブを個人用のナレッジベースとして活用できます。"
+
+msgid "Panes, layouts & theme"
+msgstr "ペイン、レイアウト、テーマ"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "このRSS/XMLフィードを解析"
@@ -5961,6 +6416,9 @@ msgstr "記事URLの一部"
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "プランのクレジットを使い切った後も、分類器は1クレジットあたり %(cents)s¢ で引き続き利用できます。"
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr "上にキーマップのJSONを貼り付けて、「適用」をクリックしてインポート"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "任意のURLを貼り付けると、NewsBlurがRSSのないページからもフィードを作成します。"
@@ -6211,11 +6669,27 @@ msgstr "プレミアムユーザーは自分のBlurblogを非公開にできま�
 msgid "Preparing audio..."
 msgstr "音声を準備しています…"
 
+msgid "Preset"
+msgstr "プリセット"
+
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr "デフォルトのプリセット：%(keys)s"
+
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "/ キーを押すと、どこからでも検索欄に移動できます。"
 
+msgid "Press 1st key of sequence…"
+msgstr "シーケンスの最初のキーを押してください…"
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "いつでも ? キーを押すと、すべてのショートカットを確認できます。"
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr "Ctrl、Option/Alt、またはCmdとキーを押してください…"
+
+msgid "Press any key or combo…"
+msgstr "任意のキーまたはキーの組み合わせを押してください…"
 
 msgid "Press s to save the story you're reading."
 msgstr "sキーを押すと、閲覧中の記事を保存できます。"
@@ -6225,9 +6699,6 @@ msgstr "記事の「テキスト」タブを押すと、全文を取得できま
 
 msgid "Press the search icon or hit the / key"
 msgstr "検索アイコンを押すか、/キーを押してください"
-
-msgid "Prev. site"
-msgstr "前のサイト"
 
 msgid "Preview"
 msgstr "プレビュー"
@@ -6240,15 +6711,30 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s秒のプレビュー中です。プレミアムアーカイブでは記事全文を利用できます"
 
+msgid "Previous folder"
+msgstr "前のフォルダー"
+
+msgid "Previous site"
+msgstr "前のサイト"
+
 msgid "Previous story"
 msgstr "前の記事"
+
+msgid "Previous view"
+msgstr "前の表示"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "以前おすすめ：%(date)s"
 
+msgid "Previously viewed story"
+msgstr "前に表示した記事"
+
 msgid "Print"
 msgstr "印刷"
+
+msgid "Print story"
+msgstr "記事を印刷"
 
 msgid "Priority support"
 msgstr "優先サポート"
@@ -6436,6 +6922,9 @@ msgstr "スクロール時に既読にする"
 msgid "Read stories by folder"
 msgstr "フォルダー別に記事を読む"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr "現在の記事を読み上げる、または再生を切り替える"
+
 msgid "Read the whole story"
 msgstr "記事全体を読む"
 
@@ -6458,6 +6947,9 @@ msgstr "読書"
 msgid "Reading %(count)s site"
 msgid_plural "Reading %(count)s sites"
 msgstr[0] "サイト%(count)s件を読み込み中"
+
+msgid "Reading & moving"
+msgstr "閲覧と移動"
 
 msgid "Reading article..."
 msgstr "記事を読み込み中…"
@@ -6487,6 +6979,19 @@ msgstr "本当に削除しますか？"
 
 msgid "Really unfollow?"
 msgstr "本当にフォローを解除しますか？"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr "%(action)sに割り当て直す"
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr "%(key)sを%(action)sに再割り当て"
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr "任意のショートカットを割り当て直し、プリセット（NewsBlur、Google Reader、Feedly、Inoreader、Vim）を切り替え、矢印キーとスペースキーでのスクロールを一か所で設定。"
 
 msgid "Recency"
 msgstr "新しさ"
@@ -6546,6 +7051,9 @@ msgstr "ヒントで絞り込む"
 msgid "Refresh"
 msgstr "再読み込み"
 
+msgid "Refresh stories for the active site or folder"
+msgstr "選択中のサイトまたはフォルダーの記事を更新"
+
 msgid "Refund $12"
 msgstr "12ドルを返金"
 
@@ -6594,7 +7102,7 @@ msgstr "関連記事はプレミアム会員のみご利用いただけます。
 msgid "Reload NewsBlur"
 msgstr "NewsBlurを再読み込み"
 
-msgid "Reload feed/folder"
+msgid "Reload feed / folder"
 msgstr "フィード／フォルダーを再読み込み"
 
 msgid "Remember playback position for each episode"
@@ -6602,6 +7110,10 @@ msgstr "エピソードごとに再生位置を記憶"
 
 msgid "Remove"
 msgstr "削除"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr "%(action)sから%(key)sを削除"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -6616,6 +7128,9 @@ msgstr "履歴から削除"
 msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
 msgstr "記事本文から繰り返しのテキストを削除します。記事は非表示になりません。段落内の任意のテキストに一致させるには * を使用します。"
 
+msgid "Remove shortcut"
+msgstr "ショートカットを削除"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "フォルダー %(folder)s を削除"
@@ -6628,6 +7143,10 @@ msgstr "この統合グループを削除"
 
 msgid "Removed"
 msgstr "削除済み"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr "%(action)sから%(key)sを削除"
 
 msgid "Removed from Up Next"
 msgstr "次に再生から削除しました"
@@ -6700,11 +7219,30 @@ msgstr "プレミアムアーカイブが必要です"
 msgid "Reset"
 msgstr "リセット"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr "%(action)sをプリセットにリセット"
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr "%(action)sをプリセットの初期値に戻す"
+
 msgid "Reset Listen usage"
 msgstr "Listenの使用量をリセット"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr "すべてのショートカットを%(preset)sプリセットにリセット"
+
 msgid "Reset to original favicon"
 msgstr "元のファビコンに戻す"
+
+msgid "Reset to preset"
+msgstr "プリセットにリセット"
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr "プリセットにリセット：%(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -6741,6 +7279,9 @@ msgstr "再試行"
 
 msgid "Retry fetching and parsing"
 msgstr "取得と解析を再試行"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr "NewsBlurダッシュボードに戻る"
 
 msgid "Review"
 msgstr "確認"
@@ -6823,6 +7364,9 @@ msgstr "保存して閉じる"
 msgid "Save & Next %(value_1)s"
 msgstr "保存して次へ %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr "記事を保存／保存解除"
+
 msgid "Save Changes"
 msgstr "変更を保存"
 
@@ -6844,8 +7388,8 @@ msgstr "検索をフィードとして保存すると、一致する記事がサ
 msgid "Save any story with one click or the s key"
 msgstr "ワンクリックまたはsキーで記事を保存"
 
-msgid "Save comments"
-msgstr "コメントを保存"
+msgid "Save comments / send email"
+msgstr "コメントを保存／メールを送信"
 
 msgid "Save limit"
 msgstr "上限を保存"
@@ -6869,9 +7413,6 @@ msgstr "検索可能なタグを付けて記事を保存"
 
 msgid "Save this story"
 msgstr "この記事を保存"
-
-msgid "Save/Unsave story"
-msgstr "記事を保存／保存解除"
 
 msgid "Saved"
 msgstr "保存しました"
@@ -6913,6 +7454,9 @@ msgstr "記事の保存はすべてのプランで利用できます。タグと
 msgid "Saving..."
 msgstr "保存中..."
 
+msgid "Saving…"
+msgstr "保存中…"
+
 msgid "Say what the AI should change, then try again."
 msgstr "AIに変更内容を伝えて、もう一度お試しください。"
 
@@ -6938,8 +7482,30 @@ msgstr "適用範囲を指定した分類器は%(plan)sの購読者のみご利�
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "説明の評価は 10 点中 %(score)s 点です"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr "%(pixels)spxスクロール"
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr "スクロール動作は自動的にアカウントに保存されます。"
+
+msgid "Scroll distance"
+msgstr "スクロール距離"
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr "1ページ分スクロールする、または次の未読記事に進む"
+
+msgid "Scroll down in story"
+msgstr "記事内を下にスクロール"
+
 msgid "Scroll only"
 msgstr "スクロールのみ"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr "記事を飛ばさず、滑らかに下へスクロール"
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr "現在の記事内を上方向にスムーズにスクロール"
 
 msgid "Scroll the story"
 msgstr "記事をスクロール"
@@ -6950,12 +7516,20 @@ msgstr "下で設定した距離だけ記事をスクロール"
 msgid "Scroll to comments"
 msgstr "コメントまでスクロール"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "記事内を上下に%(slider)s %(pixels)spxずつスクロールします。"
+msgid "Scroll up a page inside the current story"
+msgstr "現在の記事内を1ページ分上にスクロール"
+
+msgid "Scroll up in story"
+msgstr "記事内を上にスクロール"
+
+msgid "Scrolling"
+msgstr "スクロール"
 
 msgid "Search"
 msgstr "検索"
+
+msgid "Search & dialogs"
+msgstr "検索とダイアログ"
 
 msgid "Search All Site Stories"
 msgstr "すべてのサイトの記事を検索"
@@ -7128,6 +7702,18 @@ msgstr "フォルダーを選択"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "URLの一部を選択して、セクションやカテゴリーなどのパターンに一致させます。"
 
+msgid "Select the first visible story in the list"
+msgstr "一覧で最初に表示されている記事を選択"
+
+msgid "Select the last loaded story in the list"
+msgstr "リスト内で最後に読み込まれた記事を選択"
+
+msgid "Select the next story in the list"
+msgstr "一覧で次の記事を選択"
+
+msgid "Select the previous story in the list"
+msgstr "一覧で前の記事を選択"
+
 msgid "Select title phrase"
 msgstr "タイトルのフレーズを選択"
 
@@ -7154,6 +7740,9 @@ msgstr "記事をメールで送信"
 
 msgid "Send me a copy of this email"
 msgstr "このメールのコピーを送信する"
+
+msgid "Send the active story by email"
+msgstr "アクティブな記事をメールで送信"
 
 msgid "Send this story"
 msgstr "この記事を送信"
@@ -7224,6 +7813,9 @@ msgid ""
 "and sharing."
 msgstr "公開Blurblogで自分のコメントを添えて記事を共有しましょう。友達をフォローすると、読んだり共有したりした記事を確認できます。"
 
+msgid "Share story"
+msgstr "記事を共有"
+
 msgid "Share the link."
 msgstr "リンクを共有。"
 
@@ -7244,6 +7836,9 @@ msgstr "コメント付きで共有"
 
 msgid "Shared"
 msgstr "共有済み"
+
+msgid "Shared Stories"
+msgstr "共有した記事"
 
 msgid "Shared Stories & Blurblog"
 msgstr "共有記事とBlurblog"
@@ -7394,6 +7989,9 @@ msgstr "サイドバー"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "サインインすると、フィード、学習内容、保存した記事がすぐに同期されます"
 
+msgid "Sign in to customize"
+msgstr "サインインしてカスタマイズ"
+
 msgid "Sign up"
 msgstr "登録"
 
@@ -7408,6 +8006,9 @@ msgstr "類似度"
 
 msgid "Single Story"
 msgstr "単一の記事"
+
+msgid "Single key"
+msgstr "単一キー"
 
 msgid "Single line"
 msgstr "1行"
@@ -7427,11 +8028,17 @@ msgstr "サイトのURLや名前、または読みたい内容を入力"
 msgid "Site by Site"
 msgstr "サイトごと"
 
+msgid "Site notifications"
+msgstr "サイトの通知"
+
 msgid "Site order"
 msgstr "サイトの順序"
 
 msgid "Site settings"
 msgstr "サイト設定"
+
+msgid "Site statistics"
+msgstr "サイトの統計情報"
 
 msgid "Site stats"
 msgstr "サイト統計"
@@ -7576,6 +8183,12 @@ msgstr "ソースフィード"
 msgid "Space bar"
 msgstr "スペースキー"
 
+msgid "Space bar action"
+msgstr "スペースキーの動作"
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr "スペースバーでページを下にスクロールする距離（画面に対する割合）"
+
 msgid "Spacing"
 msgstr "間隔"
 
@@ -7619,6 +8232,9 @@ msgstr[0] "%(count)sサイトを超えるフォルダーを分割"
 msgid "Split functionality coming soon"
 msgstr "分割機能は近日公開"
 
+msgid "Split layout"
+msgstr "分割レイアウト"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -7646,6 +8262,9 @@ msgstr "更新停止 %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "更新が停止しています — 最後の記事は%(date)s"
+
+msgid "Star or unstar the current story"
+msgstr "現在の記事にスターを付ける／外す"
 
 msgid "Stars"
 msgstr "スター"
@@ -7719,6 +8338,15 @@ msgstr "安定"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "%(step)s / %(count)s"
+
+msgid "Step back to the last story you read"
+msgstr "最後に読んだ記事に戻る"
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr "オリジナル表示、フィード表示、テキスト表示、記事表示を左方向に切り替え"
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "元のサイト、フィード、テキスト、記事の各表示を順に切り替える"
 
 msgid "Stop any time you like."
 msgstr "いつでも停止できます。"
@@ -7849,6 +8477,9 @@ msgstr "記事の文字設定"
 msgid "Story URL"
 msgstr "記事のURL"
 
+msgid "Story actions"
+msgstr "記事の操作"
+
 msgid "Story buttons"
 msgstr "記事のボタン"
 
@@ -7885,6 +8516,12 @@ msgstr "記事タイトルのスタイル"
 msgid "Story titles beside the open story"
 msgstr "開いている記事の横に記事タイトルを表示"
 
+msgid "Story view"
+msgstr "記事表示"
+
+msgid "Story views"
+msgstr "記事表示"
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "ストリームが中断されました。10秒間応答がありません。"
 
@@ -7906,6 +8543,9 @@ msgstr "スタイル"
 
 msgid "Submit Payment"
 msgstr "支払いを送信"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr "コメント、共有、またはメールの入力欄にフォーカスがあるときに送信"
 
 msgid "Submitting..."
 msgstr "送信中..."
@@ -8031,17 +8671,45 @@ msgstr "日曜日"
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "%(value_1)sごとに行うチェックで補完"
 
+msgid "Switch & keep my overrides"
+msgstr "切り替えて、独自の設定を保持"
+
+msgid "Switch & reset overrides"
+msgstr "切り替えと上書きのリセット"
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr "未読記事のみとすべての記事を切り替える"
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "表示を切り替える（オリジナル、フィード、テキスト、記事）"
 
-msgid "Switch focus/unread"
-msgstr "フォーカス／未読を切り替え"
+msgid "Switch directly to Feed view"
+msgstr "フィード表示に直接切り替え"
+
+msgid "Switch directly to Original site view"
+msgstr "元のサイト表示に直接切り替え"
+
+msgid "Switch directly to Story view"
+msgstr "記事表示に直接切り替える"
+
+msgid "Switch directly to extracted Text view"
+msgstr "抽出したテキスト表示に直接切り替え"
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr "キー割り当てプリセットを切り替え（NewsBlur、Google Reader、Feedly、Inoreader、Vim）"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "質問ごとにモデルを切り替えられます。各回答には、作成したモデルが表示されます。"
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "管理メニューの下部から、テーマをすぐに切り替えられます。"
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr "ライト、セピア、グレー、ダークのテーマを順に切り替え"
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr "%(preset)sに切り替えますか？%(changes)sのショートカットは異なり、カスタム設定が%(custom)s件あります。"
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8053,8 +8721,31 @@ msgstr "「すべて」または「未読」に切り替えてください。"
 msgid "Switch to Credit Card"
 msgstr "クレジットカードに切り替え"
 
+msgid "Switch to Full story layout"
+msgstr "記事全文レイアウトに切り替え"
+
+msgid "Switch to Magazine layout"
+msgstr "マガジンレイアウトに切り替え"
+
+msgid "Switch to Split pane layout"
+msgstr "分割ペインレイアウトに切り替え"
+
+msgid "Switch to card Grid layout"
+msgstr "カードのグリッドレイアウトに切り替え"
+
+msgid "Switch to compact List layout"
+msgstr "コンパクトなリストレイアウトに切り替え"
+
 msgid "Switch views"
 msgstr "表示を切り替える"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr "%(preset)sに切り替えました（競合する上書き設定 %(skipped)s 件をスキップしました）"
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr "%(preset)sプリセットに切り替えました（%(count)s個のショートカットを更新）"
 
 msgid "Tag"
 msgstr "タグ"
@@ -8149,6 +8840,9 @@ msgstr "テキストフィルターにより、%(context)s に記事が見つか
 
 msgid "Text filters found no stories in this view."
 msgstr "このビューではテキストフィルターに一致する記事がありません。"
+
+msgid "Text view"
+msgstr "テキスト表示"
 
 msgid "Text view extracts the story"
 msgstr "テキスト表示では記事本文を抽出します"
@@ -8308,6 +9002,18 @@ msgstr "選択した表示形式はサイトごとに記憶されるため、要
 
 msgid "Theme"
 msgstr "テーマ"
+
+msgid "Theme: Dark"
+msgstr "テーマ：ダーク"
+
+msgid "Theme: Gray"
+msgstr "テーマ：グレー"
+
+msgid "Theme: Light"
+msgstr "テーマ：ライト"
+
+msgid "Theme: Sepia"
+msgstr "テーマ：セピア"
 
 msgid "Themes & Customization"
 msgstr "テーマとカスタマイズ"
@@ -8608,10 +9314,22 @@ msgstr "今日、%(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "今日、%(date)s %(time)s"
 
-msgid "Toggle read/unread"
+msgid "Toggle newest / oldest"
+msgstr "新しい順／古い順を切り替え"
+
+msgid "Toggle read / unread"
 msgstr "既読／未読を切り替え"
 
-msgid "Toggle unread/all"
+msgid "Toggle selection or collapse the current story"
+msgstr "選択を切り替えるか、現在の記事を折りたたむ"
+
+msgid "Toggle the left sites and folders pane"
+msgstr "左側のサイトとフォルダーのペインを表示／非表示"
+
+msgid "Toggle the live Story web view for the active story"
+msgstr "アクティブな記事のライブウェブ表示を切り替え"
+
+msgid "Toggle unread / all"
 msgstr "未読／すべてを切り替え"
 
 #, python-format
@@ -8665,6 +9383,12 @@ msgstr "プレミアムアーカイブではフォルダー単位や全体で学
 
 msgid "Train and notification settings"
 msgstr "学習と通知の設定"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr "現在のサイトのインテリジェンス分類器を学習させる"
+
+msgid "Train intelligence classifiers for this story"
+msgstr "この記事をインテリジェンス分類器に学習させる"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "インテリジェンス学習：著者、タグ、タイトル、フィードに高評価または低評価を付ける"
@@ -8731,6 +9455,9 @@ msgstr "別の検索語を試すか、URLを直接貼り付けてください。
 
 msgid "Try again"
 msgstr "もう一度お試しください"
+
+msgid "Try another key"
+msgstr "別のキーを試す"
 
 msgid "Try describing something like"
 msgstr "たとえば、次のように説明してください"
@@ -8817,6 +9544,9 @@ msgstr "URL："
 msgid "Un-mute this site"
 msgstr "このサイトのミュートを解除"
 
+msgid "Unassigned"
+msgstr "未割り当て"
+
 msgid "Unavailable"
 msgstr "利用不可"
 
@@ -8865,6 +9595,10 @@ msgstr "不明なフィード"
 
 msgid "Unknown error"
 msgstr "不明なエラー"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr "不明なプリセット「%(preset)s」です。"
 
 msgid "Unknown question"
 msgstr "不明な質問"
@@ -8937,6 +9671,9 @@ msgstr[0] "停止中のサイト%(count)s件の購読解除は元に戻せませ
 
 msgid "Untitled"
 msgstr "無題"
+
+msgid "Up & down arrows"
+msgstr "上矢印と下矢印"
 
 msgid "Up Next"
 msgstr "次に再生"
@@ -9027,6 +9764,9 @@ msgstr "プレミアムアーカイブにアップグレードすると、すべ
 
 msgid "Upgrade to Premium Pro"
 msgstr "プレミアム Proにアップグレード"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr "ショートカットをカスタマイズするにはプレミアムにアップグレード"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "プレミアムアーカイブアカウントにアップグレード"
@@ -9147,11 +9887,17 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "デフォルト：記事は<b>一切</b>自動で既読になりません"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr "有効なキーマップ：%(preset)sプリセット、カスタム上書き%(count)s件。"
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "バリエーション %(number)s"
 
-msgid "View keyboard shortcuts"
-msgstr "キーボードショートカットを表示"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr "すべてのキーボードショートカットを表示し、スペースキーでのスクロールを設定できます。プレミアムにアップグレードすると、ショートカット、プリセット、矢印キーでのスクロールをカスタマイズできます。"
 
 msgid "View matching stories"
 msgstr "一致する記事を表示"
@@ -9162,8 +9908,23 @@ msgstr "GitHubで見る"
 msgid "View profile"
 msgstr "プロフィールを表示"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr "現在のフィードの更新頻度と統計を表示"
+
 msgid "View settings"
 msgstr "設定を表示"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr "NewsBlurのデフォルト設定を表示中 · /キーで検索"
+
+msgid "Views & Layout"
+msgstr "表示とレイアウト"
+
+msgid "Vim"
+msgstr "Vim"
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr "Vim風の操作：hjkl、Ctrl+d/uでスクロール、gg/Gで先頭／末尾、ddで既読にする、yyでリンクをコピー、gfでサイトに移動。"
 
 msgid "Visual"
 msgstr "ビジュアル"
@@ -9343,6 +10104,9 @@ msgstr "次回の更新が通常の間隔で行われないのはなぜですか
 
 msgid "Why so infrequently?"
 msgstr "なぜそんなに頻度が低いのですか？"
+
+msgid "Widely Read / Trending"
+msgstr "よく読まれている記事／トレンド"
 
 msgid "Widely Read Stories"
 msgstr "よく読まれている記事"
@@ -9585,10 +10349,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "記事をメールで送信するにはログインが必要です。"
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "キーボードショートカットを変更するには、%(link_start)sプレミアムアカウント%(link_end)sが必要です。"
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "プライバシー設定を変更するには、%(link_start)sプレミアムアカウント%(link_end)sが必要です。"
 
@@ -9817,6 +10577,10 @@ msgstr "フォルダー"
 
 msgid "a site you no longer follow"
 msgstr "フォローをやめたサイト"
+
+#, python-format
+msgid "and %(more)s more"
+msgstr "ほか%(more)s件"
 
 msgid "and auto-follow them"
 msgstr "見つけた友達を自動フォローする"
@@ -10052,6 +10816,9 @@ msgstr "購読中"
 
 msgid "supply chain"
 msgstr "サプライチェーン"
+
+msgid "then"
+msgstr "次に"
 
 msgid "this list"
 msgstr "このリスト"

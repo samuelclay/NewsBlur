@@ -9928,6 +9928,9 @@ msgstr "Darse de baja de los correos electrónicos de NewsBlur"
 msgid "Unsubscribed"
 msgstr "Te has dado de baja"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Ajuste preestablecido de atajos de teclado no compatible"
+
 msgid "Unsupported language"
 msgstr "Idioma no compatible"
 
@@ -11314,6 +11317,9 @@ msgstr ""
 "Puedes usar la API comercialmente, es decir, puedes cobrar a la gente por usar tu proyecto, que a su vez "
 "utiliza la API. Sin embargo, no puedes vender publicidad basada en ningún dato obtenido de la API de "
 "NewsBlur. En resumen, puedes cobrar por tu aplicación o servicio, pero no envolver NewsBlur en anuncios."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Necesitas una cuenta premium para personalizar los atajos de teclado."
 
 msgid "You need to provide your email address."
 msgstr "Tienes que proporcionar tu dirección de correo electrónico."

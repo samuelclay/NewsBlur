@@ -126,6 +126,9 @@ msgstr " — Twee of meer hoofdletters"
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — Alleen het hele woord \"%(word)s\""
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr "‘overrides’ moet een object zijn dat actienamen aan toetsreeksen koppelt."
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -241,6 +244,12 @@ msgid "%(count)s curated story"
 msgid_plural "%(count)s curated stories"
 msgstr[0] "%(count)s samengesteld artikel"
 msgstr[1] "%(count)s samengestelde artikelen"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] "%(count)s aangepast"
+msgstr[1] "%(count)s aangepast"
 
 #, python-format
 msgid "%(count)s day"
@@ -847,12 +856,38 @@ msgstr[0] "%(indexed)s van %(count)s site geïndexeerd. Indexeer de overige feed
 msgstr[1] "%(indexed)s van de %(count)s sites geïndexeerd. Indexeer de resterende feeds voor betere aanbevelingen."
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr ""
+"%(key)s conflicteert met %(others)s. Een toets kan niet zowel een enkele sneltoets zijn als het begin van "
+"een reeks van twee toetsen."
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr "%(key)s is al toegewezen aan %(other)s."
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr "%(key)s is al aan deze actie toegewezen."
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr "%(key)s is meestal gereserveerd door je browser en wordt mogelijk niet doorgegeven aan NewsBlur."
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s Upgrade om verwante artikelen uit je volledige archief te bekijken."
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)s deelt een artikel: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr "%(percent)s van het scherm"
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr "%(preset)s (%(count)s aangepast)"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1286,6 +1321,9 @@ msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s extra site"
 msgstr[1] "+ %(value_1)s extra sites"
 
+msgid "+ Assign key"
+msgstr "+ Toets toewijzen"
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1320,6 +1358,9 @@ msgstr "10 uur"
 
 msgid "12-hour"
 msgstr "12-uursnotatie"
+
+msgid "2-key sequence"
+msgstr "Toetsencombinatie van 2 toetsen"
 
 msgid "24-hour"
 msgstr "24 uur"
@@ -1481,6 +1522,9 @@ msgstr "Acties"
 msgid "Active"
 msgstr "Actief"
 
+msgid "Active preset"
+msgstr "Actieve voorinstelling"
+
 msgid "Active readers · 7 days"
 msgstr "Actieve lezers · 7 dagen"
 
@@ -1540,6 +1584,9 @@ msgstr "Map toevoegen"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "Voeg dit toe aan Claude Code met: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr "Sneltoets toevoegen"
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr "Voeg trefwoordfilters toe die een eigen briefingsectie aanmaken. Alle trefwoorden moeten overeenkomen."
 
@@ -1549,8 +1596,8 @@ msgstr "Trefwoordsectie toevoegen"
 msgid "Add site"
 msgstr "Site toevoegen"
 
-msgid "Add site/folder"
-msgstr "Site/map toevoegen"
+msgid "Add site / folder"
+msgstr "Site / map toevoegen"
 
 msgid "Add some text besides *"
 msgstr "Voeg tekst toe naast *"
@@ -1675,6 +1722,9 @@ msgstr "Helemaal klaar!"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Alle feeds worden elke 5-15 minuten opgehaald"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr "Alle sneltoetsinstellingen staan in het dialoogvenster Sneltoetsen"
 
 msgid "All moves"
 msgstr "Alle verplaatsingen"
@@ -1827,6 +1877,9 @@ msgstr "Naam van de applicatie"
 msgid "Application website"
 msgstr "Website van de applicatie"
 
+msgid "Applied"
+msgstr "Toegepast"
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -1863,6 +1916,9 @@ msgstr[1] "%(count)s wijzigingen toepassen?"
 
 msgid "Apply All Merges"
 msgstr "Alle samenvoegingen toepassen"
+
+msgid "Apply JSON"
+msgstr "JSON toepassen"
 
 msgid "Apply Split"
 msgstr "Splitsing toepassen"
@@ -1921,8 +1977,14 @@ msgid_plural "Arriving %(count)s"
 msgstr[0] "Binnenkomend %(count)s"
 msgstr[1] "Binnenkomend %(count)s"
 
+msgid "Arrow & spacebar scrolling"
+msgstr "Scrollen met pijltjestoetsen en spatiebalk"
+
 msgid "Arrow keys"
 msgstr "Pijltoetsen"
+
+msgid "Arrow scroll distance in pixels"
+msgstr "Scrollafstand met pijltjestoetsen in pixels"
 
 msgid "Arrows"
 msgstr "Pijlen"
@@ -1978,6 +2040,16 @@ msgstr ""
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "Stel vragen, vraag om samenvattingen of vraag naar de belangrijkste punten"
+
+msgid "Assign anyway"
+msgstr "Toch toewijzen"
+
+msgid "Assign the Escape key itself"
+msgstr "De Escape-toets zelf toewijzen"
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr "%(key)s toegewezen aan %(action)s"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -2126,6 +2198,9 @@ msgstr "Verslagen van fietstochten en langeafstandstochten"
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "Gefactureerd voor %(cents)s¢ per stuk: %(cost)s."
+
+msgid "Bind Esc"
+msgstr "Esc koppelen"
 
 msgid "Bio"
 msgstr "Biografie"
@@ -2462,6 +2537,9 @@ msgstr "Model kiezen"
 msgid "Choose sites"
 msgstr "Sites kiezen"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr "Kies waartussen de pijltjestoetsen links en rechts schakelen"
+
 msgid "Choose when stories are marked as read"
 msgstr "Kies wanneer artikelen als gelezen worden gemarkeerd"
 
@@ -2491,6 +2569,13 @@ msgstr "Mappictogrammen kiezen"
 
 msgid "Choosing sites for each folder"
 msgstr "Sites voor elke map kiezen"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr ""
+"Klassieke NewsBlur-toetsen plus standaardinstellingen voor weergaven (1–4), mappen ([ / ]), tekstweergave "
+"(w), thema (d) en voorkeuren (,)."
 
 msgid "Classifier filter scope"
 msgstr "Filterbereik van de classifier"
@@ -2527,6 +2612,9 @@ msgstr "Alle uitzonderingen wissen"
 msgid "Clear classifier filter"
 msgstr "Classifierfilter wissen"
 
+msgid "Clear conflicting & assign"
+msgstr "Conflicten wissen en toewijzen"
+
 msgid "Clear custom range"
 msgstr "Aangepast bereik wissen"
 
@@ -2551,6 +2639,9 @@ msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "%(count)s uitzondering gewist."
 msgstr[1] "%(count)s uitzonderingen gewist."
 
+msgid "Click any key to rebind · Press / to search"
+msgstr "Klik op een toets om deze opnieuw toe te wijzen · Druk op / om te zoeken"
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "Klik op een bronkaart bij een gegroepeerd artikel om die versie te lezen."
 
@@ -2559,6 +2650,9 @@ msgstr "Klik op een bron om die versie te lezen, of markeer alle duplicaten tege
 
 msgid "Click to block"
 msgstr "Klik om te blokkeren"
+
+msgid "Click to rebind shortcut"
+msgstr "Klik om de sneltoets opnieuw toe te wijzen"
 
 msgid "Clicks"
 msgstr "Klikken"
@@ -2578,6 +2672,9 @@ msgstr "Sluiten"
 msgid "Close Training and Start Reading"
 msgstr "Training sluiten en beginnen met lezen"
 
+msgid "Close keyboard shortcuts"
+msgstr "Sneltoetsen sluiten"
+
 msgid "Close player"
 msgstr "Speler sluiten"
 
@@ -2596,6 +2693,9 @@ msgstr "Gerelateerde artikelen groeperen"
 msgid "Clustered stories in the titles view"
 msgstr "Gegroepeerde artikelen in de titelweergave"
 
+msgid "Collapse / toggle story"
+msgstr "Artikel inklappen / in- of uitschakelen"
+
 msgid "Collapse All Folders"
 msgstr "Alle mappen samenvouwen"
 
@@ -2604,9 +2704,6 @@ msgstr "Map inklappen"
 
 msgid "Collapse all"
 msgstr "Alles samenvouwen"
-
-msgid "Collapse story"
-msgstr "Artikel inklappen"
 
 msgid "Collapsed"
 msgstr "Ingeklapt"
@@ -2632,6 +2729,11 @@ msgstr "Opdrachten geven JSON als uitvoer, die je rechtstreeks kunt doorsturen n
 msgid "Comment"
 msgstr "Opmerking"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr ""
+"Voor sneltoetsen om reacties te plaatsen is Ctrl, Option/Alt of Cmd nodig, zodat je gewoon kunt blijven "
+"typen."
+
 msgid "Comments"
 msgstr "Reacties"
 
@@ -2650,8 +2752,15 @@ msgstr "Volledig eigenaarschap over je gegevens"
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "Beknopte opsomming van de belangrijkste punten uit elk artikel"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr "E-mail-, push- of webmeldingen instellen voor de actieve feed"
+
 msgid "Confirming mark as read"
 msgstr "Markeren als gelezen bevestigen"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr "Er is een conflict tussen de binding ‘%(key)s’ van %(first)s en die van %(second)s."
 
 msgid "Congratulations! You're done."
 msgstr "Gefeliciteerd! Je bent klaar."
@@ -2712,6 +2821,9 @@ msgstr "Inhoudsclassifier"
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "Stel het groeperen per feed in via het optiemenu van de feed, of globaal via Voorkeuren > Artikelen."
 
+msgid "Control when paging down advances to the next unread story"
+msgstr "Bepaal wanneer omlaag bladeren doorgaat naar het volgende ongelezen artikel"
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr ""
 "Bepaal welke websites worden gearchiveerd. Geblokkeerde sites worden niet opgeslagen door de "
@@ -2723,6 +2835,12 @@ msgstr "Gekopieerd"
 msgid "Copied URL"
 msgstr "URL gekopieerd"
 
+msgid "Copied story link"
+msgstr "Artikellink gekopieerd"
+
+msgid "Copied story text"
+msgstr "Artikeltekst gekopieerd"
+
 msgid "Copied text"
 msgstr "Tekst gekopieerd"
 
@@ -2731,6 +2849,9 @@ msgstr "Gekopieerd!"
 
 msgid "Copy"
 msgstr "Kopiëren"
+
+msgid "Copy JSON"
+msgstr "JSON kopiëren"
 
 msgid "Copy Text"
 msgstr "Tekst kopiëren"
@@ -2746,6 +2867,18 @@ msgstr "Kopiëren uit %(folder)s"
 msgid "Copy offered to %(folder)s"
 msgstr "Kopie aangeboden aan %(folder)s"
 
+msgid "Copy story link"
+msgstr "Artikelkoppeling kopiëren"
+
+msgid "Copy story text"
+msgstr "Artikeltekst kopiëren"
+
+msgid "Copy the active story URL to your clipboard"
+msgstr "De URL van het actieve artikel naar je klembord kopiëren"
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr "Titel, link en platte tekst naar je klembord kopiëren"
+
 msgid "Copy undecided"
 msgstr "Kopie nog open"
 
@@ -2754,6 +2887,9 @@ msgstr "Kopieer nu je clientgeheim. Je kunt het maar één keer bekijken."
 
 msgid "Could not add this classifier. Try again."
 msgstr "Deze classifier kan niet worden toegevoegd. Probeer het opnieuw."
+
+msgid "Could not assign that key."
+msgstr "Deze toets kon niet worden toegewezen."
 
 msgid "Could not create the application. Please try again."
 msgstr "De applicatie kon niet worden gemaakt. Probeer het opnieuw."
@@ -2769,6 +2905,9 @@ msgstr "Veelgestelde vragen konden niet worden geladen. Probeer het opnieuw."
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Je applicaties konden niet worden geladen. Probeer de pagina te vernieuwen."
+
+msgid "Could not save"
+msgstr "Opslaan mislukt"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "Reorganiseren met AI kon niet worden geladen."
@@ -2879,6 +3018,23 @@ msgstr "Briefingsecties en bezorgschema aanpassen"
 msgid "Customize with Claude Code"
 msgstr "Aanpassen met Claude Code"
 
+msgid "Customized"
+msgstr "Aangepast"
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr ""
+"Voor het aanpassen van sneltoetsen, voorinstellingen en scrollen met pijltjestoetsen heb je een Premium-"
+"account nodig."
+
+msgid "Cycle color theme"
+msgstr "Kleurthema doorlopen"
+
+msgid "Cycle story layout"
+msgstr "Artikelindeling wisselen"
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr "Wisselen tussen de indelingen Gesplitst, Volledig, Lijst, Raster en Magazine"
+
 msgid "DIY"
 msgstr "Zelf doen"
 
@@ -2944,6 +3100,9 @@ msgstr "december"
 
 msgid "Decline all copies"
 msgstr "Alle kopieën weigeren"
+
+msgid "Decrease focus level"
+msgstr "Focusniveau verlagen"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Lange artikelen waaraan de community echt tijd heeft besteed"
@@ -3165,6 +3324,9 @@ msgstr "Dubbelklikken op het aantal ongelezen artikelen"
 msgid "Download"
 msgstr "Downloaden"
 
+msgid "Download .json"
+msgstr ".json downloaden"
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "Download NewsBlur in de App Store of Google Play"
 
@@ -3378,6 +3540,9 @@ msgstr "Fout: %(error)s"
 msgid "Error: %(message)s"
 msgstr "Fout: %(message)s"
 
+msgid "Esc to cancel"
+msgstr "Esc om te annuleren"
+
 msgid "Even geekier"
 msgstr "Nog geekier"
 
@@ -3475,6 +3640,9 @@ msgstr "Alle mappen uitvouwen"
 msgid "Expand Folder"
 msgstr "Map uitklappen"
 
+msgid "Expand a truncated story in place"
+msgstr "Een afgekapt artikel volledig weergeven"
+
 msgid "Expand all"
 msgstr "Alles uitklappen"
 
@@ -3484,8 +3652,14 @@ msgstr "Artikel uitklappen"
 msgid "Expanded"
 msgstr "Uitgevouwen"
 
+msgid "Expected a JSON object."
+msgstr "Er werd een JSON-object verwacht."
+
 msgid "Expire 1 YR"
 msgstr "Na 1 jaar verlopen"
+
+msgid "Export or import keymap JSON"
+msgstr "JSON-toetsenindeling exporteren of importeren"
 
 msgid "Export trained stories from folders"
 msgstr "Getrainde artikelen uit mappen exporteren"
@@ -3633,11 +3807,27 @@ msgstr "Feed Push"
 msgid "Feed opens:"
 msgstr "Keer geopend:"
 
+msgid "Feed view"
+msgstr "Feedweergave"
+
 msgid "Feed: "
 msgstr "Feed: "
 
+msgid "Feedly"
+msgstr "Feedly"
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr ""
+"Feedly-achtige sneltoetsen: g g springt naar een site, g l naar Later lezen, g a naar Alles, w naar "
+"volledige tekst, v bezoekt de website, 1–5 kiest een weergave."
+
 msgid "Feeds"
 msgstr "Feeds"
+
+msgid "Feeds & Folders"
+msgstr "Feeds en mappen"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "Feeds aangevuld voor volledig archief"
@@ -3653,6 +3843,9 @@ msgstr "Je kunt deze services met een gerust hart koppelen."
 
 msgid "Fetch Feed From Website"
 msgstr "Feed ophalen van website"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr "Haal de volledige tekst op en schakel de weergave ervan voor het artikel in of uit"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3698,6 +3891,9 @@ msgstr "Analoge fotografie met informatie over camera’s en filmsoorten"
 msgid "Filter"
 msgstr "Filteren"
 
+msgid "Filter actions or keys…"
+msgstr "Acties of toetsen filteren…"
+
 msgid "Filter by date range"
 msgstr "Filteren op datumbereik"
 
@@ -3712,6 +3908,9 @@ msgstr "Mappen filteren"
 
 msgid "Filter icons..."
 msgstr "Pictogrammen filteren..."
+
+msgid "Filter keyboard shortcuts"
+msgstr "Sneltoetsen filteren"
 
 msgid "Filter newsletters..."
 msgstr "Nieuwsbrieven filteren..."
@@ -3736,6 +3935,9 @@ msgstr "Subreddits filteren..."
 
 msgid "Filtering for"
 msgstr "Filteren op"
+
+msgid "Filtering, sorting & management"
+msgstr "Filteren, sorteren en beheren"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3809,6 +4011,9 @@ msgstr "Deze site repareren"
 msgid "Flat"
 msgstr "Vlak"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr "Wissel de sorteervolgorde van artikelen tussen nieuwste eerst en oudste eerst"
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "Een vloeiend verhaal dat artikelen verbindt tot een prettig leesbaar overzicht"
 
@@ -3817,6 +4022,9 @@ msgstr "Focus"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Alle artikelen van deze uitgever uitlichten of verbergen."
+
+msgid "Focus the search input for the active site or folder"
+msgstr "Het zoekveld voor de actieve site of map focussen"
 
 msgid "Folder"
 msgstr "Map"
@@ -3932,6 +4140,9 @@ msgstr "Voor Safari op Mac"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Geef alle lange artikelen een maximale hoogte"
+
+msgid "Force fetch site"
+msgstr "Site direct ophalen"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -4063,6 +4274,9 @@ msgstr "Volledige terugbetaling"
 
 msgid "Full articles extracted from the original site"
 msgstr "Volledige artikelen opgehaald van de oorspronkelijke site"
+
+msgid "Full layout"
+msgstr "Volledige indeling"
 
 msgid "Full paragraph"
 msgstr "Volledige alinea"
@@ -4221,6 +4435,9 @@ msgstr ""
 msgid "Go Premium — $36/year"
 msgstr "Upgrade naar Premium — $36/jaar"
 
+msgid "Go To & Tools"
+msgstr "Navigatie en tools"
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "Terug naar %(breadcrumb)s"
@@ -4247,6 +4464,9 @@ msgstr "Extra's &amp; mobiele apps"
 msgid "Google News"
 msgstr "Google Nieuws"
 
+msgid "Google Reader"
+msgstr "Google Reader"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "Grijs"
@@ -4259,6 +4479,9 @@ msgstr "Raster"
 
 msgid "Grid View"
 msgstr "Rasterweergave"
+
+msgid "Grid layout"
+msgstr "Rasterindeling"
 
 msgid "Grid view"
 msgstr "Rasterweergave"
@@ -4315,11 +4538,17 @@ msgstr "Verbergen"
 msgid "Hide "
 msgstr "Verbergen "
 
+msgid "Hide / show sites sidebar"
+msgstr "Zijbalk met sites verbergen/tonen"
+
 msgid "Hide Text"
 msgstr "Tekst verbergen"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Alle functies voor delen, reacties en Blurblog verbergen"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr "Zijbalk en artikellijst verbergen voor ongestoord lezen"
 
 msgid "Hide discover sites popover"
 msgstr "Pop-over ‘Sites ontdekken’ verbergen"
@@ -4332,9 +4561,6 @@ msgstr "Overeenkomende artikelen verbergen"
 
 msgid "Hide overrides everything, even likes"
 msgstr "‘Verbergen’ wint van alles, zelfs van ‘Vind ik leuk’"
-
-msgid "Hide sites"
-msgstr "Sites verbergen"
 
 msgid "Hide sites you already subscribe to"
 msgstr "Sites verbergen waarop je al geabonneerd bent"
@@ -4415,6 +4641,13 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "Pictogram overgeslagen"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr ""
+"Iconische sneltoetsen van Google Reader: g-combinaties (g a, g s, g h, g u), u voor de zijbalk, f voor "
+"volledig scherm, v voor het oorspronkelijke tabblad, 1/2 voor indelingen."
+
 msgid "Identify key people and relationships"
 msgstr "Belangrijke personen en relaties herkennen"
 
@@ -4463,6 +4696,12 @@ msgstr "Afbeeldingen"
 msgid "Immediately"
 msgstr "Onmiddellijk"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr "Haal de actieve site direct opnieuw op bij de server"
+
+msgid "Import / Export"
+msgstr "Importeren / exporteren"
+
 msgid "Import feeds"
 msgstr "Feeds importeren"
 
@@ -4471,6 +4710,10 @@ msgstr "Importeren uit Google Reader of OPML uploaden"
 
 msgid "Import or upload sites"
 msgstr "Sites importeren of uploaden"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr "%(preset)s-toetsenindeling geïmporteerd (%(count)s overschrijving(en))"
 
 msgid "Importing your sites..."
 msgstr "Je sites importeren..."
@@ -4508,6 +4751,9 @@ msgstr "In beide mappen"
 msgid "In rotation"
 msgstr "In de rotatie"
 
+msgid "In text fields"
+msgstr "In tekstvelden"
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4524,6 +4770,9 @@ msgstr "In twee mappen"
 
 msgid "Include read"
 msgstr "Gelezen opnemen"
+
+msgid "Increase focus level"
+msgstr "Focusniveau verhogen"
 
 msgid "Independent"
 msgstr "Onafhankelijk"
@@ -4551,6 +4800,16 @@ msgstr "Grens voor weinig actieve sites"
 
 msgid "Inline list"
 msgstr "Inline lijst"
+
+msgid "Inoreader"
+msgstr "Inoreader"
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr ""
+"Inoreader-indeling voor gevorderden: w volledige inhoud, b achtergrondtabblad, f/s ster, q zijbalk, d "
+"thema, z ongelezen/alle, 1–5 indelingen."
 
 #, python-format
 msgid "Inside %(folder)s"
@@ -4585,9 +4844,16 @@ msgstr "Interacties"
 msgid "Into %(folder)s, then removed"
 msgstr "Naar %(folder)s, daarna verwijderd"
 
+msgid "Invalid JSON syntax."
+msgstr "Ongeldige JSON-syntaxis."
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Ongeldige regex: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr "Ongeldige sneltoetsen: %(keys)s"
 
 msgid "Invoice"
 msgstr "Factuur"
@@ -4643,11 +4909,32 @@ msgstr "Beoordelen…"
 msgid "July"
 msgstr "juli"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr "Spring tussen artikelen of scrol soepel binnen het huidige artikel"
+
+msgid "Jump directly to comments on the active story"
+msgstr "Ga direct naar de reacties bij het actieve artikel"
+
 msgid "Jump immediately with no animations"
 msgstr "Direct springen zonder animaties"
 
 msgid "Jump to Folder"
 msgstr "Naar map springen"
+
+msgid "Jump to first story"
+msgstr "Naar het eerste artikel springen"
+
+msgid "Jump to last story"
+msgstr "Naar het laatste artikel gaan"
+
+msgid "Jump to section"
+msgstr "Naar sectie springen"
+
+msgid "Jump to the next unread story across feeds"
+msgstr "Ga naar het volgende ongelezen artikel in alle feeds"
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr "Naar het oudste ongelezen artikel in deze feed springen"
 
 msgid "June"
 msgstr "juni"
@@ -4712,6 +4999,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "Behouden"
 
+msgid "Keybinding preset"
+msgstr "Sneltoetsenvoorinstelling"
+
+msgid "Keybinding presets"
+msgstr "Voorinstellingen voor sneltoetsen"
+
+msgid "Keybinding presets (Premium)"
+msgstr "Toetsenbindingen (Premium)"
+
 msgid "Keyboard"
 msgstr "Toetsenbord"
 
@@ -4720,6 +5016,12 @@ msgstr "Sneltoetsen"
 
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr "Sneltoetsen en scrollen"
+
+msgid "Keymap JSON"
+msgstr "Sneltoetsenindeling (JSON)"
 
 msgid "Keyword Section"
 msgstr "Trefwoordsectie"
@@ -4777,6 +5079,21 @@ msgstr "Laatst gezien:"
 msgid "Layout"
 msgstr "Indeling"
 
+msgid "Layout: Full"
+msgstr "Indeling: volledig"
+
+msgid "Layout: Grid"
+msgstr "Indeling: raster"
+
+msgid "Layout: List"
+msgstr "Indeling: lijst"
+
+msgid "Layout: Magazine"
+msgstr "Indeling: magazine"
+
+msgid "Layout: Split"
+msgstr "Indeling: Gesplitst"
+
 msgid "Leave unread"
 msgstr "Ongelezen laten"
 
@@ -4788,6 +5105,9 @@ msgstr[1] "%(count)s gaan weg"
 
 msgid "Left"
 msgstr "Links"
+
+msgid "Left & right arrows"
+msgstr "Pijltjes links en rechts"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Overgeslagen. Er verandert niets in deze map."
@@ -4850,6 +5170,9 @@ msgstr "Lijst"
 msgid "List View"
 msgstr "Lijstweergave"
 
+msgid "List layout"
+msgstr "Lijstindeling"
+
 msgid "List view"
 msgstr "Lijstweergave"
 
@@ -4873,6 +5196,9 @@ msgstr "Artikel voorlezen"
 
 msgid "Listen to this story"
 msgstr "Naar dit artikel luisteren"
+
+msgid "Load file…"
+msgstr "Bestand laden…"
 
 msgid "Loading PayPal..."
 msgstr "PayPal laden..."
@@ -4968,6 +5294,9 @@ msgstr "Toegang tot de MCP-server vereist Premium Archive of Premium Pro."
 msgid "Magazine"
 msgstr "Tijdschrift"
 
+msgid "Magazine layout"
+msgstr "Tijdschriftindeling"
+
 msgid "Making your change"
 msgstr "Wijziging wordt doorgevoerd"
 
@@ -5028,9 +5357,6 @@ msgstr "Artikelen als ongelezen markeren"
 msgid "Mark a story as read"
 msgstr "Een artikel als gelezen markeren"
 
-msgid "Mark above stories read"
-msgstr "Artikelen hierboven als gelezen markeren"
-
 msgid "Mark all as read"
 msgstr "Alles als gelezen markeren"
 
@@ -5052,11 +5378,17 @@ msgstr "Markeren als gelezen zonder bevestiging"
 msgid "Mark as unread"
 msgstr "Als ongelezen markeren"
 
-msgid "Mark below stories read"
-msgstr "Artikelen hieronder als gelezen markeren"
-
 msgid "Mark duplicates as read"
 msgstr "Dubbele items als gelezen markeren"
+
+msgid "Mark every story above the current one as read"
+msgstr "Markeer alle artikelen boven het huidige artikel als gelezen"
+
+msgid "Mark every story below the current one as read"
+msgstr "Alle artikelen onder het huidige artikel als gelezen markeren"
+
+msgid "Mark every story in the current site or folder read"
+msgstr "Alle artikelen op de huidige site of in de huidige map als gelezen markeren"
 
 msgid "Mark everything read / unread"
 msgstr "Alles als gelezen / ongelezen markeren"
@@ -5079,17 +5411,29 @@ msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "Ouder dan %(count)s dag als gelezen markeren?"
 msgstr[1] "Ouder dan %(count)s dagen als gelezen markeren?"
 
+msgid "Mark read by date"
+msgstr "Als gelezen markeren op datum"
+
+msgid "Mark stories above read"
+msgstr "Artikelen erboven als gelezen markeren"
+
 msgid "Mark stories as read when scrolled past"
 msgstr "Artikelen als gelezen markeren zodra je er voorbij scrolt"
 
 msgid "Mark stories as unread"
 msgstr "Artikelen als ongelezen markeren"
 
+msgid "Mark stories below read"
+msgstr "Markeer artikelen eronder als gelezen"
+
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
 msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "Artikelen van de afgelopen <b>%(value_1)s dag</b> als ongelezen markeren"
 msgstr[1] "Artikelen van de afgelopen <b>%(value_1)s dagen</b> als ongelezen markeren"
+
+msgid "Mark the active story read or unread"
+msgstr "Het actieve artikel als gelezen of ongelezen markeren"
 
 msgid "Mark the site as read"
 msgstr "Site als gelezen markeren"
@@ -5138,6 +5482,9 @@ msgstr "Overeenkomende artikelen worden verborgen, tenzij er ook een Vind ik leu
 
 msgid "Matching stories show in Focus"
 msgstr "Overeenkomende artikelen verschijnen in Focus"
+
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr "Maximumaantal sneltoetsen voor deze actie bereikt. Verwijder eerst een sneltoets."
 
 msgid "May"
 msgstr "mei"
@@ -5189,6 +5536,9 @@ msgstr "Microfoon geblokkeerd - klik op het slotpictogram in de adresbalk van je
 
 msgid "Misc"
 msgstr "Diversen"
+
+msgid "Modified"
+msgstr "Gewijzigd"
 
 msgid "Mon"
 msgstr "ma"
@@ -5253,6 +5603,12 @@ msgstr[1] "%(count)s sites verplaatsen"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s verplaatsen naar %(folder)s"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr "Intelligentietrainer naar links verplaatsen (Opgeslagen → Focus → Ongelezen → Alle)"
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr "Schuif de intelligentieschuif naar rechts (Alle → Ongelezen → Focus → Opgeslagen)"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5388,6 +5744,9 @@ msgstr ""
 "Navigeer overal zonder de muis aan te raken. Open feeds, blader door artikelen, markeer ze als gelezen, sla"
 " ze op, deel ze en train, allemaal met het toetsenbord."
 
+msgid "Navigating subscriptions"
+msgstr "Abonnementen doorlopen"
+
 msgid "Need at least 2 categories to merge"
 msgstr "Je hebt minstens 2 categorieën nodig om samen te voegen"
 
@@ -5474,6 +5833,9 @@ msgstr "Nieuwste"
 msgid "Newest first"
 msgstr "Nieuwste eerst"
 
+msgid "NewsBlur"
+msgstr "NewsBlur"
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur controleert op wijzigingen en bezorgt nieuwe artikelen in je feed."
 
@@ -5521,11 +5883,11 @@ msgstr "Nieuwsbrieven en Substack"
 msgid "Newsletters appearing as feeds"
 msgstr "Nieuwsbrieven als feeds"
 
-msgid "Next Unread Story"
-msgstr "Volgend ongelezen artikel"
-
 msgid "Next Update"
 msgstr "Volgende update"
+
+msgid "Next folder"
+msgstr "Volgende map"
 
 msgid "Next site"
 msgstr "Volgende site"
@@ -5545,6 +5907,12 @@ msgstr "Volgend ongelezen artikel aan het einde"
 msgid "Next unread halfway"
 msgstr "Halverwege naar het volgende ongelezen artikel"
 
+msgid "Next unread story"
+msgstr "Volgend ongelezen artikel"
+
+msgid "Next view"
+msgstr "Volgende weergave"
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr ""
 "Maak vervolgens een filter aan voor al je nieuwsbrieven, zodat ze worden doorgestuurd naar het aangepaste "
@@ -5558,6 +5926,10 @@ msgstr "Geen wijzigingen"
 
 msgid "No Trained Classifiers Yet"
 msgstr "Nog geen getrainde classifiers"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr "Geen acties of sneltoetsen komen overeen met \"%(query)s\"."
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "Geen gearchiveerde domeinen gevonden. Begin met browsen om je archief op te bouwen!"
@@ -5649,6 +6021,9 @@ msgstr "Geen resultaten voor “%(value_1)s”"
 msgid "No matching folders or sites"
 msgstr "Geen overeenkomende mappen of sites"
 
+msgid "No matching shortcuts"
+msgstr "Geen overeenkomende sneltoetsen"
+
 msgid "No merge suggestions"
 msgstr "Geen samenvoegsuggesties"
 
@@ -5705,6 +6080,9 @@ msgstr "Nog geen doorverwijzingen. Deel je link om te beginnen!"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Geen resultaten gevonden, maar je kunt je rechtstreeks abonneren als je de naam van de subreddit weet."
 
+msgid "No shortcuts in this view yet."
+msgstr "In deze weergave zijn nog geen sneltoetsen."
+
 msgid "No similar stories found"
 msgstr "Geen vergelijkbare artikelen gevonden"
 
@@ -5756,7 +6134,7 @@ msgid "No story patterns found on this page."
 msgstr "Geen artikelpatronen gevonden op deze pagina."
 
 msgid "No thanks"
-msgstr ""
+msgstr "Nee, bedankt"
 
 msgid "No trending sites available"
 msgstr "Geen trending sites beschikbaar"
@@ -5876,6 +6254,9 @@ msgstr "november"
 
 msgid "Now"
 msgstr "Nu"
+
+msgid "Now press 2nd key…"
+msgstr "Druk nu op de tweede toets…"
 
 msgid "Number of stories to include in each briefing"
 msgstr "Aantal artikelen dat in elke briefing wordt opgenomen"
@@ -6054,6 +6435,9 @@ msgstr "Openen"
 msgid "Open All Site Stories"
 msgstr "Artikelen van alle sites openen"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr "Artikelen van alle sites openen voor al je abonnementen"
+
 msgid "Open Everything"
 msgstr "Alles openen"
 
@@ -6062,6 +6446,12 @@ msgstr "Site openen"
 
 msgid "Open Usage credits"
 msgstr "Gebruikscredits openen"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr "Wereldwijd veelgelezen artikelen openen op NewsBlur"
+
+msgid "Open a clean printable version of the story"
+msgstr "Een schone, afdrukbare versie van het artikel openen"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "Open een mapnaam om alle feeds erin tegelijk te lezen. ‘Artikelen van alle sites’ is de stroom met alles."
@@ -6084,6 +6474,9 @@ msgstr "Openen in e-mailprogramma"
 msgid "Open in new window"
 msgstr "Openen in nieuw venster"
 
+msgid "Open keyboard shortcuts"
+msgstr "Sneltoetsen openen"
+
 msgid "Open links"
 msgstr "Links openen"
 
@@ -6096,17 +6489,47 @@ msgstr "Open het volgende ongelezen artikel wanneer de onderkant van het artikel
 msgid "Open next unread story when story is half-way up"
 msgstr "Open het volgende ongelezen artikel wanneer het artikel halverwege omhoog is gescrold"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr "De sneltoetsen aanpassen openen of sluiten"
+
 msgid "Open preferences"
 msgstr "Voorkeuren openen"
 
-msgid "Open site/feed trainer"
-msgstr "Site-/feedtrainer openen"
+msgid "Open site / feed trainer"
+msgstr "Sitetrainer/feedtrainer openen"
+
+msgid "Open site settings for the active feed"
+msgstr "Site-instellingen voor de actieve feed openen"
+
+msgid "Open stories from low-volume sites"
+msgstr "Artikelen van weinig actieve sites openen"
+
+msgid "Open stories shared across NewsBlur"
+msgstr "Open artikelen die zijn gedeeld via NewsBlur"
+
+msgid "Open stories shared by people you follow"
+msgstr "Artikelen openen die zijn gedeeld door mensen die je volgt"
 
 msgid "Open story trainer"
 msgstr "Artikeltrainer openen"
 
+msgid "Open the Add Site dialog"
+msgstr "Het dialoogvenster ‘Site toevoegen’ openen"
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr "Het menu met Vraag AI-prompts openen voor het actieve artikel"
+
 msgid "Open the Intelligence Trainer"
 msgstr "Open de intelligentietrainer"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr "Het dialoogvenster Artikelen op datum als gelezen markeren openen"
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr "Het dialoogvenster Voorkeuren van NewsBlur openen"
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr "Het dialoogvenster Sites en mappen ordenen openen"
 
 msgid "Open the feed and story title menu"
 msgstr "Open het menu voor de feed en de artikeltitel"
@@ -6117,11 +6540,38 @@ msgstr "Het eerste artikel openen"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "Open de hieronder gekozen map wanneer NewsBlur wordt geladen"
 
+msgid "Open the next folder river in the sidebar"
+msgstr "De volgende mapstroom in de zijbalk openen"
+
 msgid "Open the next one"
 msgstr "Volgende openen"
 
+msgid "Open the next site in the sidebar"
+msgstr "Open de volgende site in de zijbalk"
+
 msgid "Open the next site/folder"
 msgstr "Open de volgende site/map"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr "Open het oorspronkelijke artikel in een tabblad of venster op de voorgrond"
+
+msgid "Open the original article link in a new tab"
+msgstr "Open de link naar het oorspronkelijke artikel in een nieuw tabblad"
+
+msgid "Open the previous folder river in the sidebar"
+msgstr "Open de vorige Nieuwsstroommap in de zijbalk"
+
+msgid "Open the previous site in the sidebar"
+msgstr "De vorige site in de zijbalk openen"
+
+msgid "Open the quick site and folder switcher"
+msgstr "De snelle site- en mapkiezer openen"
+
+msgid "Open the searchable Story Archive"
+msgstr "Doorzoekbaar artikelenarchief openen"
+
+msgid "Open the share box for your blurblog"
+msgstr "Het deelvenster voor je blurblog openen"
 
 msgid "Open the site in a new window"
 msgstr "Open de site in een nieuw venster"
@@ -6135,8 +6585,17 @@ msgstr "Open de trainer voor een feed"
 msgid "Open this story in NewsBlur"
 msgstr "Dit artikel openen in NewsBlur"
 
+msgid "Open your AI Daily Briefing"
+msgstr "Open je AI-dagelijkse briefing"
+
 msgid "Open your Daily Briefing"
 msgstr "Je dagelijkse briefing openen"
+
+msgid "Open your Saved / Starred stories"
+msgstr "Je opgeslagen / gemarkeerde artikelen openen"
+
+msgid "Open your recently Read stories"
+msgstr "Je onlangs gelezen artikelen openen"
 
 msgid "Open your saved stories"
 msgstr "Je opgeslagen artikelen openen"
@@ -6168,6 +6627,12 @@ msgstr "Optie 4:"
 msgid "Options"
 msgstr "Opties"
 
+msgid "Order: Newest first"
+msgstr "Volgorde: nieuwste eerst"
+
+msgid "Order: Oldest first"
+msgstr "Volgorde: oudste eerst"
+
 msgid "Organize Sites"
 msgstr "Sites organiseren"
 
@@ -6176,6 +6641,9 @@ msgstr "Sites organiseren"
 
 msgid "Original"
 msgstr "Origineel"
+
+msgid "Original view"
+msgstr "Oorspronkelijke weergave"
 
 msgid "Outline Icons"
 msgstr "Contourpictogrammen"
@@ -6198,9 +6666,8 @@ msgstr "Pagina ophalen"
 msgid "Page down"
 msgstr "Pagina omlaag"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "Een pagina omlaag, %(slider)s %(percent)s van het scherm"
+msgid "Page down distance"
+msgstr "Afstand voor paginering"
 
 msgid "Page up"
 msgstr "Pagina omhoog"
@@ -6210,6 +6677,9 @@ msgstr "Pagina's worden volgens een instelbaar schema opnieuw gecontroleerd en v
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "In combinatie met zoeken in de volledige tekst wordt het archief een persoonlijke kennisbank."
+
+msgid "Panes, layouts & theme"
+msgstr "Deelvensters, indelingen en thema"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "Deze RSS/XML-feed parseren"
@@ -6223,6 +6693,9 @@ msgstr "Deel van een artikel-URL"
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "Als je de credits van je abonnement overschrijdt, blijven classifiers actief voor %(cents)s¢ per credit."
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr "Plak hierboven een JSON-keymap en klik op Toepassen om deze te importeren."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Plak een URL en NewsBlur maakt een feed van de pagina, ook zonder RSS."
@@ -6479,11 +6952,27 @@ msgstr "Premiumgebruikers kunnen hun blurblog privé maken."
 msgid "Preparing audio..."
 msgstr "Audio voorbereiden..."
 
+msgid "Preset"
+msgstr "Voorinstelling"
+
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr "Standaardvoorinstelling: %(keys)s"
+
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Druk ergens op / om direct naar het zoekveld te gaan."
 
+msgid "Press 1st key of sequence…"
+msgstr "Druk op de eerste toets van de reeks…"
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "Druk op elk gewenst moment op ? om de volledige lijst met sneltoetsen te bekijken."
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr "Druk op Ctrl, Option/Alt of Cmd + een toets…"
+
+msgid "Press any key or combo…"
+msgstr "Druk op een toets of toetscombinatie…"
 
 msgid "Press s to save the story you're reading."
 msgstr "Druk op s om het artikel dat je leest op te slaan."
@@ -6493,9 +6982,6 @@ msgstr "Klik bij een artikel op het tabblad Tekst om het volledige artikel op te
 
 msgid "Press the search icon or hit the / key"
 msgstr "Druk op het zoekpictogram of de /-toets"
-
-msgid "Prev. site"
-msgstr "Vorige site"
 
 msgid "Preview"
 msgstr "Voorbeeld"
@@ -6509,15 +6995,30 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Preview van %(seconds)s seconde. Met Premium Archive kun je volledige artikelen ontgrendelen"
 msgstr[1] "Preview van %(seconds)s seconden. Met Premium Archive kun je volledige artikelen ontgrendelen"
 
+msgid "Previous folder"
+msgstr "Vorige map"
+
+msgid "Previous site"
+msgstr "Vorige site"
+
 msgid "Previous story"
 msgstr "Vorig artikel"
+
+msgid "Previous view"
+msgstr "Vorige weergave"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "Eerder aanbevolen op: %(date)s"
 
+msgid "Previously viewed story"
+msgstr "Eerder bekeken artikel"
+
 msgid "Print"
 msgstr "Afdrukken"
+
+msgid "Print story"
+msgstr "Artikel afdrukken"
 
 msgid "Priority support"
 msgstr "Prioritaire ondersteuning"
@@ -6717,6 +7218,9 @@ msgstr "Gelezen bij scrollen"
 msgid "Read stories by folder"
 msgstr "Artikelen per map lezen"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr "Het huidige artikel hardop voorlezen of afspelen in- of uitschakelen"
+
 msgid "Read the whole story"
 msgstr "Lees het hele artikel"
 
@@ -6740,6 +7244,9 @@ msgid "Reading %(count)s site"
 msgid_plural "Reading %(count)s sites"
 msgstr[0] "%(count)s site lezen"
 msgstr[1] "%(count)s sites lezen"
+
+msgid "Reading & moving"
+msgstr "Lezen en navigeren"
 
 msgid "Reading article..."
 msgstr "Artikel wordt gelezen..."
@@ -6769,6 +7276,21 @@ msgstr "Weet je zeker dat je dit wilt verwijderen?"
 
 msgid "Really unfollow?"
 msgstr "Wil je echt niet meer volgen?"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr "Opnieuw toewijzen aan %(action)s"
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr "%(key)s opnieuw toegewezen aan %(action)s"
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr ""
+"Pas sneltoetsen aan, wissel tussen voorinstellingen (NewsBlur, Google Reader, Feedly, Inoreader, Vim) en "
+"stel op één plek het scrollen met de pijltjestoetsen en spatiebalk in."
 
 msgid "Recency"
 msgstr "Meest recent"
@@ -6828,6 +7350,9 @@ msgstr "Verfijn met een aanwijzing"
 msgid "Refresh"
 msgstr "Vernieuwen"
 
+msgid "Refresh stories for the active site or folder"
+msgstr "Artikelen voor de actieve site of map vernieuwen"
+
 msgid "Refund $12"
 msgstr "$12 terugbetalen"
 
@@ -6876,14 +7401,18 @@ msgstr "Gerelateerde artikelen zijn alleen beschikbaar voor Premium-abonnees."
 msgid "Reload NewsBlur"
 msgstr "NewsBlur opnieuw laden"
 
-msgid "Reload feed/folder"
-msgstr "Feed/map opnieuw laden"
+msgid "Reload feed / folder"
+msgstr "Feed / map opnieuw laden"
 
 msgid "Remember playback position for each episode"
 msgstr "Afspeelpositie voor elke aflevering onthouden"
 
 msgid "Remove"
 msgstr "Verwijderen"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr "Verwijder %(key)s uit %(action)s"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -6900,6 +7429,9 @@ msgstr ""
 "Verwijder herhaalde tekst uit artikelteksten zonder het artikel te verbergen. Gebruik * om tekst binnen een"
 " alinea te matchen."
 
+msgid "Remove shortcut"
+msgstr "Sneltoets verwijderen"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "Map %(folder)s verwijderen"
@@ -6912,6 +7444,10 @@ msgstr "Deze samenvoeggroep verwijderen"
 
 msgid "Removed"
 msgstr "Verwijderd"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr "%(key)s verwijderd uit %(action)s"
 
 msgid "Removed from Up Next"
 msgstr "Verwijderd uit Hierna afspelen"
@@ -6985,11 +7521,30 @@ msgstr "Vereist Premium Archive"
 msgid "Reset"
 msgstr "Opnieuw instellen"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr "%(action)s terugzetten op de standaardinstelling"
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr "%(action)s terugzetten op de standaardinstelling"
+
 msgid "Reset Listen usage"
 msgstr "Luistergebruik resetten"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr "Herstel alle sneltoetsen naar de preset %(preset)s"
+
 msgid "Reset to original favicon"
 msgstr "Terugzetten naar het oorspronkelijke favicon"
+
+msgid "Reset to preset"
+msgstr "Terugzetten naar voorinstelling"
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr "Terugzetten op preset: %(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -7026,6 +7581,9 @@ msgstr "Opnieuw proberen"
 
 msgid "Retry fetching and parsing"
 msgstr "Ophalen en parseren opnieuw proberen"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr "Terug naar het dashboard van NewsBlur"
 
 msgid "Review"
 msgstr "Controleren"
@@ -7112,6 +7670,9 @@ msgstr "Opslaan en sluiten"
 msgid "Save & Next %(value_1)s"
 msgstr "Opslaan en volgende %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr "Artikel opslaan / niet meer opslaan"
+
 msgid "Save Changes"
 msgstr "Wijzigingen opslaan"
 
@@ -7133,8 +7694,8 @@ msgstr "Sla een zoekopdracht op als feed en deze blijft overeenkomsten verzamele
 msgid "Save any story with one click or the s key"
 msgstr "Sla elk artikel met één klik of de s-toets op"
 
-msgid "Save comments"
-msgstr "Reacties opslaan"
+msgid "Save comments / send email"
+msgstr "Reacties opslaan / e-mail versturen"
 
 msgid "Save limit"
 msgstr "Limiet opslaan"
@@ -7160,9 +7721,6 @@ msgstr "Artikelen opslaan met doorzoekbare tags"
 
 msgid "Save this story"
 msgstr "Dit artikel opslaan"
-
-msgid "Save/Unsave story"
-msgstr "Artikel opslaan/niet meer opslaan"
 
 msgid "Saved"
 msgstr "Opgeslagen"
@@ -7206,6 +7764,9 @@ msgstr ""
 msgid "Saving..."
 msgstr "Opslaan..."
 
+msgid "Saving…"
+msgstr "Bezig met opslaan…"
+
 msgid "Say what the AI should change, then try again."
 msgstr "Geef aan wat de AI moet wijzigen en probeer het opnieuw."
 
@@ -7233,8 +7794,30 @@ msgstr "Gerichte classifiers zijn alleen beschikbaar voor %(plan)s-abonnees."
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "Score: %(score)s van de 10 voor je beschrijving"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr "Scrol %(pixels)spx"
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr "Scrollgedrag wordt automatisch opgeslagen in je account."
+
+msgid "Scroll distance"
+msgstr "Scrollafstand"
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr "Een pagina omlaag scrollen of naar het volgende ongelezen artikel gaan"
+
+msgid "Scroll down in story"
+msgstr "Omlaag scrollen in het artikel"
+
 msgid "Scroll only"
 msgstr "Alleen scrollen"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr "Geleidelijk omlaag scrollen zonder naar andere artikelen te springen"
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr "Soe soepel omhoog scrollen in het huidige artikel"
 
 msgid "Scroll the story"
 msgstr "Door het artikel scrollen"
@@ -7245,12 +7828,20 @@ msgstr "Scroll door het artikel met de afstand die je hieronder instelt"
 msgid "Scroll to comments"
 msgstr "Naar de reacties scrollen"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "Scroll %(slider)s %(pixels)s px omhoog/omlaag in het artikel."
+msgid "Scroll up a page inside the current story"
+msgstr "Scrol één pagina omhoog binnen het huidige artikel"
+
+msgid "Scroll up in story"
+msgstr "Omhoog scrollen in het artikel"
+
+msgid "Scrolling"
+msgstr "Scrollen"
 
 msgid "Search"
 msgstr "Zoeken"
+
+msgid "Search & dialogs"
+msgstr "Zoeken en dialoogvensters"
 
 msgid "Search All Site Stories"
 msgstr "Artikelen van alle sites doorzoeken"
@@ -7425,6 +8016,18 @@ msgstr "Mappen selecteren"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "Selecteer een deel van de URL om patronen zoals secties of categorieën te herkennen."
 
+msgid "Select the first visible story in the list"
+msgstr "Selecteer het eerste zichtbare artikel in de lijst"
+
+msgid "Select the last loaded story in the list"
+msgstr "Selecteer het laatst geladen artikel in de lijst"
+
+msgid "Select the next story in the list"
+msgstr "Selecteer het volgende artikel in de lijst"
+
+msgid "Select the previous story in the list"
+msgstr "Het vorige artikel in de lijst selecteren"
+
 msgid "Select title phrase"
 msgstr "Selecteer een woordgroep in de titel"
 
@@ -7451,6 +8054,9 @@ msgstr "Artikel per e-mail verzenden"
 
 msgid "Send me a copy of this email"
 msgstr "Stuur me een kopie van deze e-mail"
+
+msgid "Send the active story by email"
+msgstr "Het actieve artikel per e-mail versturen"
 
 msgid "Send this story"
 msgstr "Dit artikel verzenden"
@@ -7528,6 +8134,9 @@ msgstr ""
 "Deel artikelen met je eigen opmerkingen op je openbare blurblog. Volg vrienden om te zien wat ze lezen en "
 "delen."
 
+msgid "Share story"
+msgstr "Artikel delen"
+
 msgid "Share the link."
 msgstr "Deel de link."
 
@@ -7548,6 +8157,9 @@ msgstr "Delen met reacties"
 
 msgid "Shared"
 msgstr "Gedeeld"
+
+msgid "Shared Stories"
+msgstr "Gedeelde artikelen"
 
 msgid "Shared Stories & Blurblog"
 msgstr "Gedeelde artikelen en Blurblog"
@@ -7699,6 +8311,9 @@ msgstr "Zijbalk"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "Log in en je feeds, training en opgeslagen artikelen worden direct gesynchroniseerd"
 
+msgid "Sign in to customize"
+msgstr "Log in om aan te passen"
+
 msgid "Sign up"
 msgstr "Registreren"
 
@@ -7713,6 +8328,9 @@ msgstr "Gelijkenis"
 
 msgid "Single Story"
 msgstr "Eén artikel"
+
+msgid "Single key"
+msgstr "Enkele toets"
 
 msgid "Single line"
 msgstr "Eén regel"
@@ -7732,11 +8350,17 @@ msgstr "URL of naam van de site, of beschrijf wat je wilt lezen"
 msgid "Site by Site"
 msgstr "Per site"
 
+msgid "Site notifications"
+msgstr "Sitemeldingen"
+
 msgid "Site order"
 msgstr "Sitevolgorde"
 
 msgid "Site settings"
 msgstr "Site-instellingen"
+
+msgid "Site statistics"
+msgstr "Sitestatistieken"
 
 msgid "Site stats"
 msgstr "Sitestatistieken"
@@ -7882,6 +8506,12 @@ msgstr "Bronfeeds"
 msgid "Space bar"
 msgstr "Spatiebalk"
 
+msgid "Space bar action"
+msgstr "Actie voor de spatiebalk"
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr "Afstand voor omlaag bladeren met de spatiebalk, als percentage van het scherm"
+
 msgid "Spacing"
 msgstr "Tussenruimte"
 
@@ -7928,6 +8558,9 @@ msgstr[1] "Mappen met meer dan %(count)s sites splitsen"
 msgid "Split functionality coming soon"
 msgstr "Splitsfunctionaliteit komt binnenkort"
 
+msgid "Split layout"
+msgstr "Gesplitste indeling"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -7958,6 +8591,9 @@ msgstr "Inactief sinds %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "Inactief — laatste artikel %(date)s"
+
+msgid "Star or unstar the current story"
+msgstr "Geef het huidige artikel een ster of verwijder de ster"
 
 msgid "Stars"
 msgstr "Sterren"
@@ -8032,6 +8668,15 @@ msgstr "Gelijkmatig"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "Stap %(step)s van %(count)s"
+
+msgid "Step back to the last story you read"
+msgstr "Ga terug naar het laatst gelezen artikel"
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr "Ga naar links tussen de oorspronkelijke weergave, feedweergave, tekstweergave en artikelweergave"
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "Rechts door de oorspronkelijke weergave, feedweergave, tekstweergave en artikelweergave bladeren"
 
 msgid "Stop any time you like."
 msgstr "Je kunt op elk moment stoppen."
@@ -8163,6 +8808,9 @@ msgstr "Typografie van artikelen"
 msgid "Story URL"
 msgstr "URL van artikel"
 
+msgid "Story actions"
+msgstr "Artikelacties"
+
 msgid "Story buttons"
 msgstr "Artikelknoppen"
 
@@ -8199,6 +8847,12 @@ msgstr "Opmaak van artikeltitels"
 msgid "Story titles beside the open story"
 msgstr "Artikeltitels naast het geopende artikel"
 
+msgid "Story view"
+msgstr "Artikelweergave"
+
+msgid "Story views"
+msgstr "Artikelweergaven"
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "Stream onderbroken. 10 seconden lang geen antwoord ontvangen."
 
@@ -8220,6 +8874,9 @@ msgstr "Stijl"
 
 msgid "Submit Payment"
 msgstr "Betaling indienen"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr "Verzenden wanneer de focus in een reactie-, deel- of e-mailveld staat"
 
 msgid "Submitting..."
 msgstr "Bezig met verzenden..."
@@ -8350,17 +9007,47 @@ msgstr "zondag"
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "Aangevuld met controles om de %(value_1)s"
 
+msgid "Switch & keep my overrides"
+msgstr "Overschakelen en mijn aanpassingen behouden"
+
+msgid "Switch & reset overrides"
+msgstr "Overschrijvingen wisselen en resetten"
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr "Schakelen tussen alleen ongelezen artikelen en alle artikelen"
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "Wissel tussen weergaven (origineel, feed, tekst, artikel)"
 
-msgid "Switch focus/unread"
-msgstr "Focus/ongelezen wisselen"
+msgid "Switch directly to Feed view"
+msgstr "Rechtstreeks naar de feedweergave schakelen"
+
+msgid "Switch directly to Original site view"
+msgstr "Schakel rechtstreeks over naar de oorspronkelijke site"
+
+msgid "Switch directly to Story view"
+msgstr "Direct naar de artikelweergave gaan"
+
+msgid "Switch directly to extracted Text view"
+msgstr "Direct overschakelen naar de geëxtraheerde tekstweergave"
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr "Preset voor sneltoetsen wijzigen (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "Wissel per vraag van model. Bij elk antwoord staat welk model het heeft geschreven."
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "Wissel direct van thema via de onderkant van het menu Beheren."
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr "Wisselen tussen de lichte, sepia-, grijze en donkere thema's"
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr ""
+"Overschakelen naar %(preset)s? De sneltoetsen van %(changes)s zijn anders en je hebt %(custom)s aangepaste "
+"overschrijving(en)."
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8372,8 +9059,31 @@ msgstr "Schakel over naar Alles of Ongelezen."
 msgid "Switch to Credit Card"
 msgstr "Overschakelen naar creditcard"
 
+msgid "Switch to Full story layout"
+msgstr "Overschakelen naar de weergave Volledig artikel"
+
+msgid "Switch to Magazine layout"
+msgstr "Overschakelen naar de magazine-indeling"
+
+msgid "Switch to Split pane layout"
+msgstr "Overschakelen naar de gesplitste indeling"
+
+msgid "Switch to card Grid layout"
+msgstr "Overschakelen naar de rasterindeling met kaarten"
+
+msgid "Switch to compact List layout"
+msgstr "Overschakelen naar de compacte lijstindeling"
+
 msgid "Switch views"
 msgstr "Weergaven wisselen"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr "Overgeschakeld naar %(preset)s (%(skipped)s conflicterende overschrijving(en) overgeslagen)"
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr "Overgeschakeld naar voorinstelling %(preset)s (%(count)s sneltoetsen bijgewerkt)"
 
 msgid "Tag"
 msgstr "Tag"
@@ -8468,6 +9178,9 @@ msgstr "Tekstfilters hebben geen artikelen gevonden in %(context)s."
 
 msgid "Text filters found no stories in this view."
 msgstr "Tekstfilters hebben geen artikelen in deze weergave gevonden."
+
+msgid "Text view"
+msgstr "Tekstweergave"
 
 msgid "Text view extracts the story"
 msgstr "De tekstweergave haalt het volledige artikel op"
@@ -8638,6 +9351,18 @@ msgstr ""
 
 msgid "Theme"
 msgstr "Thema"
+
+msgid "Theme: Dark"
+msgstr "Thema: donker"
+
+msgid "Theme: Gray"
+msgstr "Thema: grijs"
+
+msgid "Theme: Light"
+msgstr "Thema: licht"
+
+msgid "Theme: Sepia"
+msgstr "Thema: sepia"
 
 msgid "Themes & Customization"
 msgstr "Thema's en aanpassingen"
@@ -8967,11 +9692,23 @@ msgstr "Vandaag, %(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "Vandaag, %(date)s %(time)s"
 
-msgid "Toggle read/unread"
-msgstr "Gelezen/ongelezen wisselen"
+msgid "Toggle newest / oldest"
+msgstr "Wisselen tussen nieuwste en oudste"
 
-msgid "Toggle unread/all"
-msgstr "Wisselen tussen ongelezen en alles"
+msgid "Toggle read / unread"
+msgstr "Gelezen/ongelezen omschakelen"
+
+msgid "Toggle selection or collapse the current story"
+msgstr "Selectie wisselen of het huidige artikel samenvouwen"
+
+msgid "Toggle the left sites and folders pane"
+msgstr "Het deelvenster met sites en mappen links in- of uitklappen"
+
+msgid "Toggle the live Story web view for the active story"
+msgstr "De live webweergave van het actieve artikel in- of uitschakelen"
+
+msgid "Toggle unread / all"
+msgstr "Schakelen tussen ongelezen en alle artikelen"
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -9027,6 +9764,12 @@ msgstr "Train op meerdere mappen of globaal met Premium Archive"
 
 msgid "Train and notification settings"
 msgstr "Trainings- en meldingsinstellingen"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr "Train classifiers voor de actieve site"
+
+msgid "Train intelligence classifiers for this story"
+msgstr "Train classifiers voor dit artikel"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "Train de intelligentie: geef auteurs, tags, titels en feeds een like of dislike"
@@ -9093,6 +9836,9 @@ msgstr "Probeer een andere zoekterm of plak rechtstreeks een URL."
 
 msgid "Try again"
 msgstr "Probeer opnieuw"
+
+msgid "Try another key"
+msgstr "Probeer een andere toets"
 
 msgid "Try describing something like"
 msgstr "Probeer iets te beschrijven zoals"
@@ -9184,6 +9930,9 @@ msgstr "URL:"
 msgid "Un-mute this site"
 msgstr "Deze site weer inschakelen"
 
+msgid "Unassigned"
+msgstr "Niet toegewezen"
+
 msgid "Unavailable"
 msgstr "Niet beschikbaar"
 
@@ -9232,6 +9981,10 @@ msgstr "Onbekende feed"
 
 msgid "Unknown error"
 msgstr "Onbekende fout"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr "Onbekende voorinstelling \"%(preset)s\"."
 
 msgid "Unknown question"
 msgstr "Onbekende vraag"
@@ -9310,6 +10063,9 @@ msgstr[1] ""
 
 msgid "Untitled"
 msgstr "Naamloos"
+
+msgid "Up & down arrows"
+msgstr "Pijl-omhoog- en pijl-omlaagtoetsen"
 
 msgid "Up Next"
 msgstr "Hierna"
@@ -9405,6 +10161,9 @@ msgstr "Upgrade naar Premium Archive om al je feeds op duplicaten te scannen, zo
 
 msgid "Upgrade to Premium Pro"
 msgstr "Upgraden naar Premium Pro"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr "Upgrade naar Premium om sneltoetsen aan te passen"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "Upgrade naar een Premium Archive-account"
@@ -9534,11 +10293,19 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "Standaardinstelling: artikelen worden <b>nooit</b> automatisch als gelezen gemarkeerd"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr "Geldige keymap: preset %(preset)s, %(count)s aangepaste overschrijvingen."
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "Variant %(number)s"
 
-msgid "View keyboard shortcuts"
-msgstr "Sneltoetsen bekijken"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr ""
+"Alle sneltoetsen bekijken en scrollen met de spatiebalk instellen. Upgrade naar Premium om sneltoetsen, "
+"voorinstellingen en scrollen met de pijltjestoetsen aan te passen."
 
 msgid "View matching stories"
 msgstr "Overeenkomende artikelen bekijken"
@@ -9549,8 +10316,25 @@ msgstr "Bekijken op GitHub"
 msgid "View profile"
 msgstr "Profiel bekijken"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr "Bekijk het publicatieritme en de statistieken van de actieve feed"
+
 msgid "View settings"
 msgstr "Instellingen bekijken"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr "Je bekijkt de standaardinstellingen van NewsBlur · Druk op / om te zoeken"
+
+msgid "Views & Layout"
+msgstr "Weergaven en indeling"
+
+msgid "Vim"
+msgstr "Vim"
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr ""
+"Op Vim geïnspireerde bediening: hjkl, Ctrl+d/u scrollen, gg/G naar boven en beneden, dd markeren als "
+"gelezen, yy link kopiëren, gf naar de site gaan."
 
 msgid "Visual"
 msgstr "Visueel"
@@ -9736,6 +10520,9 @@ msgstr "Waarom is de volgende update niet volgens het normale schema?"
 
 msgid "Why so infrequently?"
 msgstr "Waarom zo zelden?"
+
+msgid "Widely Read / Trending"
+msgstr "Veelgelezen / trending"
 
 msgid "Widely Read Stories"
 msgstr "Veelgelezen artikelen"
@@ -9998,10 +10785,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "Je moet ingelogd zijn om een artikel per e-mail te versturen."
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "Je hebt een %(link_start)spremiumaccount%(link_end)s nodig om sneltoetsen te wijzigen."
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "Je hebt een %(link_start)spremiumaccount%(link_end)s nodig om de privacy te wijzigen."
 
@@ -10247,6 +11030,10 @@ msgstr "een map"
 msgid "a site you no longer follow"
 msgstr "een site die je niet meer volgt"
 
+#, python-format
+msgid "and %(more)s more"
+msgstr "en nog %(more)s"
+
 msgid "and auto-follow them"
 msgstr "en ze automatisch volgen"
 
@@ -10482,6 +11269,9 @@ msgstr "geabonneerd"
 
 msgid "supply chain"
 msgstr "toeleveringsketen"
+
+msgid "then"
+msgstr "daarna"
 
 msgid "this list"
 msgstr "deze lijst"

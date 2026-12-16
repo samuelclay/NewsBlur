@@ -2219,6 +2219,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
         <item quantity="other">Lass dir eine vorgeschlagene Ordnerstruktur für deine %1$s Websites erstellen und nimm dann jede Änderung an oder lehne sie ab.</item>
     </plurals>
     <string name="organize_prompt_cta">Vorschlag ansehen</string>
+    <string name="organize_prompt_later">Nein, danke</string>
     <string name="organize_prompt_close">Schließen</string>
     <string name="organize_manual_sort">Sortieren</string>
     <string name="organize_manual_sort_name">Name</string>

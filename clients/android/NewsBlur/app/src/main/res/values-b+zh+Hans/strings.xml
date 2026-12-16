@@ -2094,6 +2094,7 @@
         <item quantity="other">为你的 %1$s 个网站生成一组建议的文件夹，然后逐项接受或拒绝更改。</item>
     </plurals>
     <string name="organize_prompt_cta">查看提议</string>
+    <string name="organize_prompt_later">不用了，谢谢</string>
     <string name="organize_prompt_close">关闭</string>
     <string name="organize_manual_sort">排序</string>
     <string name="organize_manual_sort_name">名称</string>

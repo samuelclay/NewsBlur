@@ -121,6 +121,9 @@ msgstr " — 대문자 두 개 이상"
 msgid " — Whole word \"%(word)s\" only"
 msgstr " — 전체 단어 \"%(word)s\"만"
 
+msgid "\"overrides\" must be an object mapping action names to key arrays."
+msgstr "“overrides”는 동작 이름을 키 배열에 매핑하는 객체여야 합니다."
+
 #, python-format
 msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
@@ -225,6 +228,11 @@ msgstr[0] "자연어 분류기 월 %(count)s크레딧"
 msgid "%(count)s curated story"
 msgid_plural "%(count)s curated stories"
 msgstr[0] "%(count)s개의 엄선된 스토리"
+
+#, python-format
+msgid "%(count)s customized"
+msgid_plural "%(count)s customized"
+msgstr[0] "%(count)s개 사용자 지정"
 
 #, python-format
 msgid "%(count)s day"
@@ -739,12 +747,36 @@ msgid_plural "%(indexed)s of %(count)s sites indexed. Index remaining feeds to g
 msgstr[0] "사이트 %(count)s개 중 %(indexed)s개가 색인되었습니다. 더 나은 추천을 받으려면 나머지 피드도 색인하세요."
 
 #, python-format
+msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
+msgstr "%(key)s와 %(others)s이(가) 충돌합니다. 키 하나를 단일 단축키와 2키 시퀀스의 접두 키로 동시에 사용할 수 없습니다."
+
+#, python-format
+msgid "%(key)s is already assigned to %(other)s."
+msgstr "%(key)s은(는) 이미 %(other)s에 할당되어 있습니다."
+
+#, python-format
+msgid "%(key)s is already assigned to this action."
+msgstr "%(key)s은(는) 이미 이 작업에 할당되어 있습니다."
+
+#, python-format
+msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
+msgstr "%(key)s은(는) 일반적으로 브라우저에서 예약되어 있어 NewsBlur에 전달되지 않을 수 있습니다."
+
+#, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
 msgstr "%(message)s 업그레이드하고 전체 아카이브에서 관련 스토리를 확인하세요."
 
 #, python-format
 msgid "%(name)s is sharing a story: %(title)s"
 msgstr "%(name)s님이 스토리를 공유했습니다: %(title)s"
+
+#, python-format
+msgid "%(percent)s of screen"
+msgstr "화면의 %(percent)s"
+
+#, python-format
+msgid "%(preset)s (%(count)s customized)"
+msgstr "%(preset)s (%(count)s 사용자 지정)"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1169,6 +1201,9 @@ msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s개 사이트 더 보기"
 
+msgid "+ Assign key"
+msgstr "+ 키 지정"
+
 #, python-format
 msgid "+%(count)s"
 msgstr "+%(count)s"
@@ -1202,6 +1237,9 @@ msgstr "10시간"
 
 msgid "12-hour"
 msgstr "12시간"
+
+msgid "2-key sequence"
+msgstr "2키 조합"
 
 msgid "24-hour"
 msgstr "24시간"
@@ -1359,6 +1397,9 @@ msgstr "작업"
 msgid "Active"
 msgstr "활성"
 
+msgid "Active preset"
+msgstr "활성 프리셋"
+
 msgid "Active readers · 7 days"
 msgstr "활성 독자 · 7일"
 
@@ -1417,6 +1458,9 @@ msgstr "폴더 추가"
 msgid "Add it to Claude Code with: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 msgstr "다음 명령으로 Claude Code에 추가하세요: claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
+msgid "Add keyboard shortcut"
+msgstr "키보드 단축키 추가"
+
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr "자체 브리핑 섹션을 만드는 키워드 필터를 추가하세요. 모든 키워드가 일치해야 합니다."
 
@@ -1426,8 +1470,8 @@ msgstr "키워드 섹션 추가"
 msgid "Add site"
 msgstr "사이트 추가"
 
-msgid "Add site/folder"
-msgstr "사이트/폴더 추가"
+msgid "Add site / folder"
+msgstr "사이트 / 폴더 추가"
 
 msgid "Add some text besides *"
 msgstr "* 외에 다른 텍스트를 입력하세요"
@@ -1545,6 +1589,9 @@ msgstr "완료!"
 
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "모든 피드를 5~15분마다 가져옵니다"
+
+msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
+msgstr "모든 키보드 설정은 키보드 단축키 대화상자에서 관리합니다"
 
 msgid "All moves"
 msgstr "모든 이동"
@@ -1684,6 +1731,9 @@ msgstr "애플리케이션 이름"
 msgid "Application website"
 msgstr "애플리케이션 웹사이트"
 
+msgid "Applied"
+msgstr "적용됨"
+
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(count)s merges (%(stories)s)"
@@ -1716,6 +1766,9 @@ msgstr[0] "변경 사항 %(count)s개를 적용할까요?"
 
 msgid "Apply All Merges"
 msgstr "모든 병합 적용"
+
+msgid "Apply JSON"
+msgstr "JSON 적용"
 
 msgid "Apply Split"
 msgstr "분할 적용"
@@ -1771,8 +1824,14 @@ msgid "Arriving %(count)s"
 msgid_plural "Arriving %(count)s"
 msgstr[0] "들어오는 사이트 %(count)s개"
 
+msgid "Arrow & spacebar scrolling"
+msgstr "화살표 키 및 스페이스바 스크롤"
+
 msgid "Arrow keys"
 msgstr "화살표 키"
+
+msgid "Arrow scroll distance in pixels"
+msgstr "화살표 키로 스크롤하는 거리(픽셀)"
 
 msgid "Arrows"
 msgstr "화살표"
@@ -1826,6 +1885,16 @@ msgstr "읽은 모든 내용에 관해 질문해 보세요. 탐색 기록을 검
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "질문하고, 요약을 받거나, 핵심 내용을 요청하세요"
+
+msgid "Assign anyway"
+msgstr "그래도 할당"
+
+msgid "Assign the Escape key itself"
+msgstr "Escape 키 자체 지정"
+
+#, python-format
+msgid "Assigned %(key)s to %(action)s"
+msgstr "%(key)s을(를) %(action)s에 할당했습니다"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -1972,6 +2041,9 @@ msgstr "자전거 여행과 장거리 라이딩 여행기"
 #, python-format
 msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "각 %(cents)s¢로 청구됩니다: %(cost)s."
+
+msgid "Bind Esc"
+msgstr "Esc 키 지정"
 
 msgid "Bio"
 msgstr "소개"
@@ -2301,6 +2373,9 @@ msgstr "모델 선택"
 msgid "Choose sites"
 msgstr "사이트 선택"
 
+msgid "Choose what left and right arrow keys switch between"
+msgstr "왼쪽 및 오른쪽 화살표 키로 전환할 항목 선택"
+
 msgid "Choose when stories are marked as read"
 msgstr "스토리를 읽음으로 표시할 시점 선택"
 
@@ -2330,6 +2405,11 @@ msgstr "폴더 아이콘 선택"
 
 msgid "Choosing sites for each folder"
 msgstr "폴더별 사이트 선택"
+
+msgid ""
+"Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
+"preferences (,)."
+msgstr "기본 설정이 적용된 클래식 NewsBlur 키: 보기(1–4), 폴더([ / ]), 텍스트 보기(w), 테마(d), 환경설정(,)"
 
 msgid "Classifier filter scope"
 msgstr "분류 필터 적용 범위"
@@ -2362,6 +2442,9 @@ msgstr "모든 재정의 지우기"
 msgid "Clear classifier filter"
 msgstr "분류 필터 지우기"
 
+msgid "Clear conflicting & assign"
+msgstr "충돌 항목 지우고 할당"
+
 msgid "Clear custom range"
 msgstr "사용자 지정 범위 지우기"
 
@@ -2385,6 +2468,9 @@ msgid "Cleared %(count)s override."
 msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "재정의 항목 %(count)s개를 초기화했습니다."
 
+msgid "Click any key to rebind · Press / to search"
+msgstr "아무 키나 눌러 키를 재설정하세요 · /를 눌러 검색하세요"
+
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "묶인 스토리의 소스 카드를 클릭하면 해당 버전으로 읽을 수 있습니다."
 
@@ -2393,6 +2479,9 @@ msgstr "원하는 출처를 클릭해 해당 버전을 읽거나, 중복 항목�
 
 msgid "Click to block"
 msgstr "클릭하여 차단"
+
+msgid "Click to rebind shortcut"
+msgstr "클릭하여 단축키 재지정"
 
 msgid "Clicks"
 msgstr "클릭"
@@ -2412,6 +2501,9 @@ msgstr "닫기"
 msgid "Close Training and Start Reading"
 msgstr "학습을 닫고 읽기 시작"
 
+msgid "Close keyboard shortcuts"
+msgstr "키보드 단축키 닫기"
+
 msgid "Close player"
 msgstr "플레이어 닫기"
 
@@ -2430,6 +2522,9 @@ msgstr "관련 스토리 묶기"
 msgid "Clustered stories in the titles view"
 msgstr "제목 보기에서 스토리 묶기"
 
+msgid "Collapse / toggle story"
+msgstr "스토리 접기 / 전환"
+
 msgid "Collapse All Folders"
 msgstr "모든 폴더 접기"
 
@@ -2438,9 +2533,6 @@ msgstr "폴더 접기"
 
 msgid "Collapse all"
 msgstr "모두 접기"
-
-msgid "Collapse story"
-msgstr "스토리 접기"
 
 msgid "Collapsed"
 msgstr "접힘"
@@ -2466,6 +2558,9 @@ msgstr "명령어 출력은 jq에 바로 전달할 수 있는 JSON입니다."
 msgid "Comment"
 msgstr "댓글"
 
+msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
+msgstr "댓글 제출 단축키에는 Ctrl, Option/Alt 또는 Cmd가 필요합니다. 그래야 일반 입력이 계속 작동합니다."
+
 msgid "Comments"
 msgstr "댓글"
 
@@ -2484,8 +2579,15 @@ msgstr "완전한 데이터 소유권"
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "각 스토리의 핵심 내용을 간결한 글머리표로 정리"
 
+msgid "Configure email, push, or web alerts for the active feed"
+msgstr "현재 피드의 이메일, 푸시 또는 웹 알림 설정"
+
 msgid "Confirming mark as read"
 msgstr "읽음 표시 확인"
+
+#, python-format
+msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
+msgstr "%(first)s와(과) %(second)s 사이에 키 \"%(key)s\"이(가) 충돌합니다."
 
 msgid "Congratulations! You're done."
 msgstr "축하합니다! 완료했습니다."
@@ -2542,6 +2644,9 @@ msgstr "콘텐츠 분류기"
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "피드 옵션 팝오버에서 피드별로, 또는 환경설정 > 스토리에서 전체적으로 묶기를 설정할 수 있습니다."
 
+msgid "Control when paging down advances to the next unread story"
+msgstr "페이지 아래로 이동할 때 다음 읽지 않은 스토리로 넘어가는 시점을 설정하세요"
+
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "보관할 웹사이트를 관리하세요. 차단된 사이트는 브라우저 확장 프로그램에 저장되지 않습니다."
 
@@ -2551,6 +2656,12 @@ msgstr "복사됨"
 msgid "Copied URL"
 msgstr "URL 복사됨"
 
+msgid "Copied story link"
+msgstr "스토리 링크를 복사했습니다"
+
+msgid "Copied story text"
+msgstr "스토리 텍스트 복사됨"
+
 msgid "Copied text"
 msgstr "텍스트 복사됨"
 
@@ -2559,6 +2670,9 @@ msgstr "복사했습니다!"
 
 msgid "Copy"
 msgstr "복사"
+
+msgid "Copy JSON"
+msgstr "JSON 복사"
 
 msgid "Copy Text"
 msgstr "텍스트 복사"
@@ -2574,6 +2688,18 @@ msgstr "%(folder)s에서 복사"
 msgid "Copy offered to %(folder)s"
 msgstr "%(folder)s에 복사 제안됨"
 
+msgid "Copy story link"
+msgstr "스토리 링크 복사"
+
+msgid "Copy story text"
+msgstr "스토리 텍스트 복사"
+
+msgid "Copy the active story URL to your clipboard"
+msgstr "현재 스토리 URL을 클립보드에 복사"
+
+msgid "Copy title, link, and plain text to your clipboard"
+msgstr "제목, 링크, 일반 텍스트를 클립보드에 복사"
+
 msgid "Copy undecided"
 msgstr "복사 여부 미정"
 
@@ -2582,6 +2708,9 @@ msgstr "클라이언트 시크릿을 지금 복사하세요. 이 값은 한 번�
 
 msgid "Could not add this classifier. Try again."
 msgstr "이 분류기를 추가할 수 없습니다. 다시 시도하세요."
+
+msgid "Could not assign that key."
+msgstr "해당 키를 할당할 수 없습니다."
 
 msgid "Could not create the application. Please try again."
 msgstr "애플리케이션을 만들 수 없습니다. 다시 시도하세요."
@@ -2597,6 +2726,9 @@ msgstr "FAQ를 불러오지 못했습니다. 다시 시도해 주세요."
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "애플리케이션을 불러오지 못했습니다. 새로고침해 보세요."
+
+msgid "Could not save"
+msgstr "저장하지 못했습니다"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "AI로 재구성을 불러오지 못했습니다."
@@ -2707,6 +2839,21 @@ msgstr "브리핑 섹션과 전송 일정을 맞춤 설정하세요"
 msgid "Customize with Claude Code"
 msgstr "Claude Code로 맞춤 설정"
 
+msgid "Customized"
+msgstr "사용자 지정"
+
+msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
+msgstr "키보드 단축키, 프리셋 및 화살표 스크롤을 사용자 지정하려면 프리미엄 계정이 필요합니다."
+
+msgid "Cycle color theme"
+msgstr "색상 테마 순환"
+
+msgid "Cycle story layout"
+msgstr "스토리 레이아웃 순환"
+
+msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
+msgstr "분할, 전체, 목록, 그리드, 매거진 레이아웃 순환"
+
 msgid "DIY"
 msgstr "직접 설정"
 
@@ -2769,6 +2916,9 @@ msgstr "12월"
 
 msgid "Decline all copies"
 msgstr "모든 복사 거부"
+
+msgid "Decrease focus level"
+msgstr "집중 수준 낮추기"
 
 msgid "Deep reads the community gave real time to"
 msgstr "커뮤니티가 시간을 들여 읽은 심층 기사"
@@ -2989,6 +3139,9 @@ msgstr "읽지 않은 항목 수를 두 번 클릭"
 msgid "Download"
 msgstr "다운로드"
 
+msgid "Download .json"
+msgstr ".json 다운로드"
+
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "App Store 또는 Google Play에서 NewsBlur 다운로드"
 
@@ -3195,6 +3348,9 @@ msgstr "오류: %(error)s"
 msgid "Error: %(message)s"
 msgstr "오류: %(message)s"
 
+msgid "Esc to cancel"
+msgstr "Esc 키를 눌러 취소"
+
 msgid "Even geekier"
 msgstr "더 전문적인 설정"
 
@@ -3292,6 +3448,9 @@ msgstr "모든 폴더 펼치기"
 msgid "Expand Folder"
 msgstr "폴더 펼치기"
 
+msgid "Expand a truncated story in place"
+msgstr "잘린 스토리를 해당 위치에서 펼치기"
+
 msgid "Expand all"
 msgstr "모두 펼치기"
 
@@ -3301,8 +3460,14 @@ msgstr "스토리 펼치기"
 msgid "Expanded"
 msgstr "펼침"
 
+msgid "Expected a JSON object."
+msgstr "JSON 객체가 필요합니다."
+
 msgid "Expire 1 YR"
 msgstr "1년 후 만료"
+
+msgid "Export or import keymap JSON"
+msgstr "키맵 JSON 내보내기 또는 가져오기"
 
 msgid "Export trained stories from folders"
 msgstr "폴더의 학습된 스토리 내보내기"
@@ -3449,11 +3614,25 @@ msgstr "피드 푸시"
 msgid "Feed opens:"
 msgstr "피드 열기:"
 
+msgid "Feed view"
+msgstr "피드 보기"
+
 msgid "Feed: "
 msgstr "피드: "
 
+msgid "Feedly"
+msgstr "Feedly"
+
+msgid ""
+"Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
+"layouts."
+msgstr "Feedly 스타일 단축키: g g 사이트로 이동, g l 나중에 읽기, g a 전체, w 전체 텍스트, v 웹사이트 방문, 1–5 레이아웃."
+
 msgid "Feeds"
 msgstr "피드"
+
+msgid "Feeds & Folders"
+msgstr "피드 및 폴더"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "완전한 아카이브를 위해 피드의 과거 스토리까지 수집"
@@ -3469,6 +3648,9 @@ msgstr "이러한 서비스에 안심하고 연결하세요."
 
 msgid "Fetch Feed From Website"
 msgstr "웹사이트에서 피드 가져오기"
+
+msgid "Fetch and toggle extracted full-text view for the story"
+msgstr "스토리의 추출된 전체 텍스트 보기 가져오기 및 전환"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3514,6 +3696,9 @@ msgstr "카메라와 필름 종류에 관한 메모가 담긴 필름 사진"
 msgid "Filter"
 msgstr "필터"
 
+msgid "Filter actions or keys…"
+msgstr "작업 또는 키 필터링…"
+
 msgid "Filter by date range"
 msgstr "날짜 범위로 필터링"
 
@@ -3528,6 +3713,9 @@ msgstr "폴더 필터"
 
 msgid "Filter icons..."
 msgstr "아이콘 필터링..."
+
+msgid "Filter keyboard shortcuts"
+msgstr "키보드 단축키 필터링"
 
 msgid "Filter newsletters..."
 msgstr "뉴스레터 필터링..."
@@ -3552,6 +3740,9 @@ msgstr "서브레딧 필터링..."
 
 msgid "Filtering for"
 msgstr "필터링 기준"
+
+msgid "Filtering, sorting & management"
+msgstr "필터링, 정렬 및 관리"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3623,6 +3814,9 @@ msgstr "문제가 있는 이 사이트 수정"
 msgid "Flat"
 msgstr "평면"
 
+msgid "Flip story sort order between newest first and oldest first"
+msgstr "스토리 정렬 순서를 최신순과 오래된순으로 전환"
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "스토리를 읽기 쉬운 요약으로 엮어 주는 자연스러운 서술"
 
@@ -3631,6 +3825,9 @@ msgstr "집중"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "이 게시자의 모든 스토리를 강조하거나 숨깁니다."
+
+msgid "Focus the search input for the active site or folder"
+msgstr "활성 사이트 또는 폴더의 검색 입력란에 집중"
 
 msgid "Folder"
 msgstr "폴더"
@@ -3744,6 +3941,9 @@ msgstr "Mac용 Safari"
 
 msgid "Force all tall stories to have a max height"
 msgstr "세로로 긴 모든 스토리의 최대 높이 설정"
+
+msgid "Force fetch site"
+msgstr "사이트 강제 새로고침"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -3870,6 +4070,9 @@ msgstr "전액 환불"
 
 msgid "Full articles extracted from the original site"
 msgstr "원본 사이트에서 가져온 전체 기사"
+
+msgid "Full layout"
+msgstr "전체 레이아웃"
 
 msgid "Full paragraph"
 msgstr "전체 문단"
@@ -4023,6 +4226,9 @@ msgstr "Gmail에서 이메일 주소 확인 절차를 안내합니다. NewsBlur�
 msgid "Go Premium — $36/year"
 msgstr "프리미엄 가입 — 연 $36"
 
+msgid "Go To & Tools"
+msgstr "이동 및 도구"
+
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "%(breadcrumb)s(으)로 돌아가기"
@@ -4049,6 +4255,9 @@ msgstr "유용한 기능 &amp; 모바일 앱"
 msgid "Google News"
 msgstr "Google 뉴스"
 
+msgid "Google Reader"
+msgstr "Google Reader"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "회색"
@@ -4061,6 +4270,9 @@ msgstr "그리드"
 
 msgid "Grid View"
 msgstr "그리드 보기"
+
+msgid "Grid layout"
+msgstr "그리드 레이아웃"
 
 msgid "Grid view"
 msgstr "그리드 보기"
@@ -4112,11 +4324,17 @@ msgstr "숨기기"
 msgid "Hide "
 msgstr "숨기기 "
 
+msgid "Hide / show sites sidebar"
+msgstr "사이트 사이드바 숨기기/표시"
+
 msgid "Hide Text"
 msgstr "텍스트 숨기기"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "공유, 댓글, Blurblog 기능 모두 숨기기"
+
+msgid "Hide both sidebar and story list for distraction-free reading"
+msgstr "독서에 집중할 수 있도록 사이드바와 스토리 목록 모두 숨기기"
 
 msgid "Hide discover sites popover"
 msgstr "사이트 탐색 팝오버 숨기기"
@@ -4129,9 +4347,6 @@ msgstr "일치하는 스토리 숨기기"
 
 msgid "Hide overrides everything, even likes"
 msgstr "숨기기는 좋아요를 포함한 모든 항목보다 우선합니다"
-
-msgid "Hide sites"
-msgstr "사이트 숨기기"
 
 msgid "Hide sites you already subscribe to"
 msgstr "이미 구독 중인 사이트 숨기기"
@@ -4212,6 +4427,11 @@ msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps n
 msgid "Icon skipped"
 msgstr "아이콘 건너뜀"
 
+msgid ""
+"Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
+" layouts."
+msgstr "Google Reader의 대표 키 바인딩: g 조합(g a, g s, g h, g u), u 사이드바, f 전체 화면, v 원본 탭, 1/2 레이아웃."
+
 msgid "Identify key people and relationships"
 msgstr "주요 인물과 관계 파악"
 
@@ -4258,6 +4478,12 @@ msgstr "이미지"
 msgid "Immediately"
 msgstr "즉시"
 
+msgid "Immediately re-fetch the active site from its server"
+msgstr "활성 사이트를 서버에서 즉시 다시 가져오기"
+
+msgid "Import / Export"
+msgstr "가져오기 / 내보내기"
+
 msgid "Import feeds"
 msgstr "피드 가져오기"
 
@@ -4266,6 +4492,10 @@ msgstr "Google Reader에서 가져오기 또는 OPML 업로드"
 
 msgid "Import or upload sites"
 msgstr "사이트 가져오기 또는 업로드"
+
+#, python-format
+msgid "Imported %(preset)s keymap (%(count)s override(s))"
+msgstr "%(preset)s 키맵 가져옴 (%(count)s개 재정의)"
 
 msgid "Importing your sites..."
 msgstr "사이트를 가져오는 중..."
@@ -4302,6 +4532,9 @@ msgstr "두 폴더 모두"
 msgid "In rotation"
 msgstr "순환 목록에 있음"
 
+msgid "In text fields"
+msgstr "텍스트 입력란에서"
+
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
 "between like, dislike, and neutral."
@@ -4316,6 +4549,9 @@ msgstr "두 폴더에 있음"
 
 msgid "Include read"
 msgstr "읽은 항목 포함"
+
+msgid "Increase focus level"
+msgstr "집중 수준 높이기"
 
 msgid "Independent"
 msgstr "독립"
@@ -4343,6 +4579,14 @@ msgstr "업데이트가 드문 사이트 기준(월 스토리 수)"
 
 msgid "Inline list"
 msgstr "인라인 목록"
+
+msgid "Inoreader"
+msgstr "Inoreader"
+
+msgid ""
+"Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
+"layouts."
+msgstr "Inoreader 파워 레이아웃: w 전체 콘텐츠, b 백그라운드 탭, f/s 별표, q 사이드바, d 테마, z 읽지 않음/전체, 1–5 레이아웃."
 
 #, python-format
 msgid "Inside %(folder)s"
@@ -4375,9 +4619,16 @@ msgstr "상호작용"
 msgid "Into %(folder)s, then removed"
 msgstr "%(folder)s로 이동한 뒤 삭제"
 
+msgid "Invalid JSON syntax."
+msgstr "잘못된 JSON 구문입니다."
+
 #, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "잘못된 정규식: %(error)s"
+
+#, python-format
+msgid "Invalid shortcut entries: %(keys)s"
+msgstr "잘못된 단축키 항목: %(keys)s"
 
 msgid "Invoice"
 msgstr "청구서"
@@ -4432,11 +4683,32 @@ msgstr "평가 중…"
 msgid "July"
 msgstr "7월"
 
+msgid "Jump between stories or scroll smoothly inside the current story"
+msgstr "스토리 사이를 이동하거나 현재 스토리 안에서 부드럽게 스크롤"
+
+msgid "Jump directly to comments on the active story"
+msgstr "활성 스토리의 댓글로 바로 이동"
+
 msgid "Jump immediately with no animations"
 msgstr "애니메이션 없이 바로 이동"
 
 msgid "Jump to Folder"
 msgstr "폴더로 이동"
+
+msgid "Jump to first story"
+msgstr "첫 번째 스토리로 이동"
+
+msgid "Jump to last story"
+msgstr "마지막 스토리로 이동"
+
+msgid "Jump to section"
+msgstr "섹션으로 이동"
+
+msgid "Jump to the next unread story across feeds"
+msgstr "피드 전체에서 다음 읽지 않은 스토리로 이동"
+
+msgid "Jump to the oldest unread story in this feed"
+msgstr "이 피드에서 가장 오래된 읽지 않은 스토리로 이동"
 
 msgid "June"
 msgstr "6월"
@@ -4501,6 +4773,15 @@ msgctxt ""
 msgid "Kept"
 msgstr "유지됨"
 
+msgid "Keybinding preset"
+msgstr "키보드 단축키 프리셋"
+
+msgid "Keybinding presets"
+msgstr "키 바인딩 프리셋"
+
+msgid "Keybinding presets (Premium)"
+msgstr "키 바인딩 프리셋 (프리미엄)"
+
 msgid "Keyboard"
 msgstr "키보드"
 
@@ -4509,6 +4790,12 @@ msgstr "키보드 단축키"
 
 msgid "Keyboard shortcuts"
 msgstr "키보드 단축키"
+
+msgid "Keyboard shortcuts & scrolling"
+msgstr "키보드 단축키 및 스크롤"
+
+msgid "Keymap JSON"
+msgstr "키맵 JSON"
 
 msgid "Keyword Section"
 msgstr "키워드 섹션"
@@ -4566,6 +4853,21 @@ msgstr "마지막 확인:"
 msgid "Layout"
 msgstr "레이아웃"
 
+msgid "Layout: Full"
+msgstr "레이아웃: 전체"
+
+msgid "Layout: Grid"
+msgstr "레이아웃: 그리드"
+
+msgid "Layout: List"
+msgstr "레이아웃: 목록"
+
+msgid "Layout: Magazine"
+msgstr "레이아웃: 매거진"
+
+msgid "Layout: Split"
+msgstr "레이아웃: 분할"
+
 msgid "Leave unread"
 msgstr "읽지 않은 상태로 두기"
 
@@ -4576,6 +4878,9 @@ msgstr[0] "나가는 사이트 %(count)s개"
 
 msgid "Left"
 msgstr "왼쪽"
+
+msgid "Left & right arrows"
+msgstr "왼쪽 및 오른쪽 화살표"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "제외되었습니다. 이 폴더에는 아무런 변경도 적용되지 않습니다."
@@ -4636,6 +4941,9 @@ msgstr "목록"
 msgid "List View"
 msgstr "목록 보기"
 
+msgid "List layout"
+msgstr "목록 레이아웃"
+
 msgid "List view"
 msgstr "목록 보기"
 
@@ -4659,6 +4967,9 @@ msgstr "스토리 듣기"
 
 msgid "Listen to this story"
 msgstr "이 스토리 듣기"
+
+msgid "Load file…"
+msgstr "파일 불러오기…"
 
 msgid "Loading PayPal..."
 msgstr "PayPal을 불러오는 중..."
@@ -4754,6 +5065,9 @@ msgstr "MCP 서버에 액세스하려면 프리미엄 아카이브 또는 프리
 msgid "Magazine"
 msgstr "매거진"
 
+msgid "Magazine layout"
+msgstr "매거진 레이아웃"
+
 msgid "Making your change"
 msgstr "변경 사항 적용 중"
 
@@ -4811,9 +5125,6 @@ msgstr "스토리를 읽지 않음으로 표시"
 msgid "Mark a story as read"
 msgstr "스토리를 읽음으로 표시"
 
-msgid "Mark above stories read"
-msgstr "위의 스토리를 읽음으로 표시"
-
 msgid "Mark all as read"
 msgstr "모두 읽음으로 표시"
 
@@ -4834,11 +5145,17 @@ msgstr "확인 없이 읽음으로 표시"
 msgid "Mark as unread"
 msgstr "읽지 않음으로 표시"
 
-msgid "Mark below stories read"
-msgstr "아래 스토리를 읽음으로 표시"
-
 msgid "Mark duplicates as read"
 msgstr "중복 항목 읽음으로 표시"
+
+msgid "Mark every story above the current one as read"
+msgstr "현재 스토리 위의 모든 스토리를 읽음으로 표시"
+
+msgid "Mark every story below the current one as read"
+msgstr "현재 스토리 아래의 모든 스토리를 읽음으로 표시"
+
+msgid "Mark every story in the current site or folder read"
+msgstr "현재 사이트 또는 폴더의 모든 스토리를 읽음으로 표시"
 
 msgid "Mark everything read / unread"
 msgstr "모두 읽음/읽지 않음으로 표시"
@@ -4860,16 +5177,28 @@ msgid "Mark older than %(count)s day as read?"
 msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "%(count)s일보다 오래된 항목을 읽음으로 표시할까요?"
 
+msgid "Mark read by date"
+msgstr "날짜 기준으로 읽음으로 표시"
+
+msgid "Mark stories above read"
+msgstr "위쪽 스토리를 읽음으로 표시"
+
 msgid "Mark stories as read when scrolled past"
 msgstr "스크롤해서 지나간 스토리를 읽음으로 표시"
 
 msgid "Mark stories as unread"
 msgstr "스토리를 읽지 않음으로 표시"
 
+msgid "Mark stories below read"
+msgstr "아래 스토리를 읽음으로 표시"
+
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
 msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "지난 <b>%(value_1)s일</b> 동안의 스토리를 읽지 않음으로 표시"
+
+msgid "Mark the active story read or unread"
+msgstr "활성 스토리를 읽음 또는 읽지 않음으로 표시"
 
 msgid "Mark the site as read"
 msgstr "사이트를 읽음으로 표시"
@@ -4916,6 +5245,9 @@ msgstr "좋아요에도 일치하는 경우를 제외하면 일치하는 스토�
 
 msgid "Matching stories show in Focus"
 msgstr "일치하는 스토리는 집중에 표시됩니다"
+
+msgid "Maximum shortcuts reached for this action. Remove one first."
+msgstr "이 작업에 설정할 수 있는 단축키가 최대 개수에 도달했습니다. 먼저 하나를 삭제하세요."
 
 msgid "May"
 msgstr "5월"
@@ -4965,6 +5297,9 @@ msgstr "마이크가 차단되었습니다. 사용하려면 브라우저 주소 
 
 msgid "Misc"
 msgstr "기타"
+
+msgid "Modified"
+msgstr "수정됨"
 
 msgid "Mon"
 msgstr "월"
@@ -5028,6 +5363,12 @@ msgstr[0] "사이트 %(count)s개 이동"
 #, python-format
 msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s을(를) %(folder)s로 이동"
+
+msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
+msgstr "인텔리전스 슬라이더를 왼쪽으로 이동 (저장한 스토리 → 집중 → 읽지 않음 → 전체)"
+
+msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
+msgstr "인텔리전스 슬라이더를 오른쪽으로 이동 (전체 → 읽지 않음 → 집중 → 저장)"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5158,6 +5499,9 @@ msgid ""
 "train, all from the keyboard."
 msgstr "마우스를 건드리지 않고 모든 기능을 이용하세요. 키보드만으로 피드를 열고, 스토리를 스크롤하고, 읽음으로 표시하고, 저장하고, 공유하고, 학습시킬 수 있습니다."
 
+msgid "Navigating subscriptions"
+msgstr "구독 탐색"
+
 msgid "Need at least 2 categories to merge"
 msgstr "병합하려면 카테고리가 2개 이상 필요합니다"
 
@@ -5244,6 +5588,9 @@ msgstr "최신순"
 msgid "Newest first"
 msgstr "최신순"
 
+msgid "NewsBlur"
+msgstr "NewsBlur"
+
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur가 변경 사항을 확인하고 새 스토리를 피드에 전달합니다."
 
@@ -5289,11 +5636,11 @@ msgstr "뉴스레터 및 Substack"
 msgid "Newsletters appearing as feeds"
 msgstr "피드로 표시되는 뉴스레터"
 
-msgid "Next Unread Story"
-msgstr "다음 읽지 않은 스토리"
-
 msgid "Next Update"
 msgstr "다음 업데이트"
+
+msgid "Next folder"
+msgstr "다음 폴더"
 
 msgid "Next site"
 msgstr "다음 사이트"
@@ -5313,6 +5660,12 @@ msgstr "마지막에서 다음 읽지 않은 스토리"
 msgid "Next unread halfway"
 msgstr "다음 읽지 않은 스토리의 중간"
 
+msgid "Next unread story"
+msgstr "다음 읽지 않은 스토리"
+
+msgid "Next view"
+msgstr "다음 보기"
+
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "다음으로 모든 뉴스레터를 포함하는 필터를 만들어 NewsBlur의 맞춤 주소로 전달되도록 설정하세요."
 
@@ -5324,6 +5677,10 @@ msgstr "변경 사항 없음"
 
 msgid "No Trained Classifiers Yet"
 msgstr "아직 학습된 분류기가 없습니다"
+
+#, python-format
+msgid "No actions or keybindings match \"%(query)s\"."
+msgstr "\"%(query)s\"과(와) 일치하는 작업이나 키 바인딩이 없습니다."
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "보관된 도메인이 없습니다. 탐색을 시작해 아카이브를 만들어 보세요!"
@@ -5415,6 +5772,9 @@ msgstr "“%(value_1)s”에 해당하는 항목이 없습니다"
 msgid "No matching folders or sites"
 msgstr "일치하는 폴더나 사이트가 없습니다"
 
+msgid "No matching shortcuts"
+msgstr "일치하는 단축키가 없습니다"
+
 msgid "No merge suggestions"
 msgstr "병합 제안 없음"
 
@@ -5470,6 +5830,9 @@ msgstr "아직 추천 실적이 없습니다. 링크를 공유해 시작하세�
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "검색 결과가 없습니다. 서브레딧 이름을 알고 있다면 직접 구독할 수 있습니다."
 
+msgid "No shortcuts in this view yet."
+msgstr "이 보기에는 아직 단축키가 없습니다."
+
 msgid "No similar stories found"
 msgstr "비슷한 스토리를 찾을 수 없습니다"
 
@@ -5520,7 +5883,7 @@ msgid "No story patterns found on this page."
 msgstr "이 페이지에서 스토리 패턴을 찾을 수 없습니다."
 
 msgid "No thanks"
-msgstr ""
+msgstr "괜찮습니다"
 
 msgid "No trending sites available"
 msgstr "현재 인기 급상승 사이트가 없습니다"
@@ -5640,6 +6003,9 @@ msgstr "11월"
 
 msgid "Now"
 msgstr "지금"
+
+msgid "Now press 2nd key…"
+msgstr "이제 두 번째 키를 누르세요…"
 
 msgid "Number of stories to include in each briefing"
 msgstr "각 브리핑에 포함할 스토리 수"
@@ -5802,6 +6168,9 @@ msgstr "열기"
 msgid "Open All Site Stories"
 msgstr "모든 사이트 스토리 열기"
 
+msgid "Open All Site Stories across all subscriptions"
+msgstr "모든 구독의 모든 사이트 스토리 열기"
+
 msgid "Open Everything"
 msgstr "모두 열기"
 
@@ -5810,6 +6179,12 @@ msgstr "사이트 열기"
 
 msgid "Open Usage credits"
 msgstr "사용량 크레딧 열기"
+
+msgid "Open Widely Read stories across NewsBlur"
+msgstr "NewsBlur 전체에서 많이 읽힌 스토리 열기"
+
+msgid "Open a clean printable version of the story"
+msgstr "스토리의 깔끔한 인쇄용 버전 열기"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "폴더 제목을 열어 폴더 안의 모든 피드를 한 번에 읽으세요. 모든 사이트 스토리는 전체 피드의 흐름입니다."
@@ -5832,6 +6207,9 @@ msgstr "이메일 클라이언트에서 열기"
 msgid "Open in new window"
 msgstr "새 창에서 열기"
 
+msgid "Open keyboard shortcuts"
+msgstr "키보드 단축키 열기"
+
 msgid "Open links"
 msgstr "링크 열기"
 
@@ -5844,17 +6222,47 @@ msgstr "스토리 하단이 보이면 다음 읽지 않은 스토리 열기"
 msgid "Open next unread story when story is half-way up"
 msgstr "스토리가 화면 중간까지 올라오면 다음 읽지 않은 스토리 열기"
 
+msgid "Open or close the Keyboard Shortcuts customizer"
+msgstr "키보드 단축키 사용자 지정 창 열기 또는 닫기"
+
 msgid "Open preferences"
 msgstr "환경설정 열기"
 
-msgid "Open site/feed trainer"
+msgid "Open site / feed trainer"
 msgstr "사이트/피드 트레이너 열기"
+
+msgid "Open site settings for the active feed"
+msgstr "활성 피드의 사이트 설정 열기"
+
+msgid "Open stories from low-volume sites"
+msgstr "업데이트가 드문 사이트의 스토리 열기"
+
+msgid "Open stories shared across NewsBlur"
+msgstr "NewsBlur에서 공유된 스토리 열기"
+
+msgid "Open stories shared by people you follow"
+msgstr "팔로우하는 사람들이 공유한 스토리 열기"
 
 msgid "Open story trainer"
 msgstr "스토리 트레이너 열기"
 
+msgid "Open the Add Site dialog"
+msgstr "사이트 추가 대화상자 열기"
+
+msgid "Open the Ask AI prompt menu for the active story"
+msgstr "현재 스토리의 AI에게 질문 프롬프트 메뉴 열기"
+
 msgid "Open the Intelligence Trainer"
 msgstr "인텔리전스 트레이너 열기"
+
+msgid "Open the Mark Stories Read by Date dialog"
+msgstr "날짜별 스토리 읽음 표시 대화상자 열기"
+
+msgid "Open the NewsBlur Preferences dialog"
+msgstr "NewsBlur 환경설정 대화상자 열기"
+
+msgid "Open the Organize Sites & Folders dialog"
+msgstr "사이트 및 폴더 정리 대화상자 열기"
 
 msgid "Open the feed and story title menu"
 msgstr "피드 및 스토리 제목 메뉴 열기"
@@ -5865,11 +6273,38 @@ msgstr "첫 번째 스토리 열기"
 msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "NewsBlur을(를) 불러올 때 아래에서 선택한 폴더 열기"
 
+msgid "Open the next folder river in the sidebar"
+msgstr "사이드바에서 다음 폴더 리버 열기"
+
 msgid "Open the next one"
 msgstr "다음 항목 열기"
 
+msgid "Open the next site in the sidebar"
+msgstr "사이드바에서 다음 사이트 열기"
+
 msgid "Open the next site/folder"
 msgstr "다음 사이트/폴더 열기"
+
+msgid "Open the original article in a foreground tab or window"
+msgstr "원본 기사를 전경 탭이나 창에서 열기"
+
+msgid "Open the original article link in a new tab"
+msgstr "원본 기사 링크를 새 탭에서 열기"
+
+msgid "Open the previous folder river in the sidebar"
+msgstr "사이드바에서 이전 폴더 리버 열기"
+
+msgid "Open the previous site in the sidebar"
+msgstr "사이드바에서 이전 사이트 열기"
+
+msgid "Open the quick site and folder switcher"
+msgstr "사이트 및 폴더 빠른 전환기 열기"
+
+msgid "Open the searchable Story Archive"
+msgstr "검색 가능한 스토리 보관함 열기"
+
+msgid "Open the share box for your blurblog"
+msgstr "Blurblog 공유 상자 열기"
 
 msgid "Open the site in a new window"
 msgstr "새 창에서 사이트 열기"
@@ -5883,8 +6318,17 @@ msgstr "피드의 트레이너 열기"
 msgid "Open this story in NewsBlur"
 msgstr "NewsBlur에서 이 스토리 열기"
 
+msgid "Open your AI Daily Briefing"
+msgstr "AI 데일리 브리핑 열기"
+
 msgid "Open your Daily Briefing"
 msgstr "데일리 브리핑 열기"
+
+msgid "Open your Saved / Starred stories"
+msgstr "저장한 스토리 / 별표 표시한 스토리 열기"
+
+msgid "Open your recently Read stories"
+msgstr "최근에 읽은 스토리 열기"
 
 msgid "Open your saved stories"
 msgstr "저장한 스토리 열기"
@@ -5916,6 +6360,12 @@ msgstr "옵션 4:"
 msgid "Options"
 msgstr "옵션"
 
+msgid "Order: Newest first"
+msgstr "정렬: 최신순"
+
+msgid "Order: Oldest first"
+msgstr "정렬 순서: 오래된 순"
+
 msgid "Organize Sites"
 msgstr "사이트 정리"
 
@@ -5924,6 +6374,9 @@ msgstr "사이트 정리"
 
 msgid "Original"
 msgstr "원본"
+
+msgid "Original view"
+msgstr "원본 보기"
 
 msgid "Outline Icons"
 msgstr "윤곽선 아이콘"
@@ -5944,9 +6397,8 @@ msgstr "페이지 가져오기"
 msgid "Page down"
 msgstr "페이지 아래로"
 
-#, python-format
-msgid "Page down by %(slider)s %(percent)s of the screen"
-msgstr "%(slider)s 화면의 %(percent)s만큼 아래로 이동"
+msgid "Page down distance"
+msgstr "페이지 아래로 스크롤하는 거리"
 
 msgid "Page up"
 msgstr "페이지 위로"
@@ -5956,6 +6408,9 @@ msgstr "설정된 일정에 따라 페이지를 다시 확인하고 새 콘텐�
 
 msgid "Paired with full-text search, the archive doubles as a personal knowledge base."
 msgstr "전체 텍스트 검색과 함께 사용하면 아카이브가 개인 지식 기반이 됩니다."
+
+msgid "Panes, layouts & theme"
+msgstr "패널, 레이아웃 및 테마"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "이 RSS/XML 피드 파싱"
@@ -5969,6 +6424,9 @@ msgstr "스토리 URL의 일부"
 #, python-format
 msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr "요금제 크레딧을 초과하면 분류기가 크레딧당 %(cents)s¢의 요금으로 계속 실행됩니다."
+
+msgid "Paste a keymap JSON above and click Apply to import."
+msgstr "위에 키맵 JSON을 붙여넣고 적용을 클릭하여 가져오세요."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "URL을 붙여넣으면 RSS가 없어도 NewsBlur가 해당 페이지에서 피드를 만듭니다."
@@ -6219,11 +6677,27 @@ msgstr "프리미엄 사용자는 Blurblog를 비공개로 설정할 수 있습�
 msgid "Preparing audio..."
 msgstr "오디오 준비 중..."
 
+msgid "Preset"
+msgstr "프리셋"
+
+#, python-format
+msgid "Preset default: %(keys)s"
+msgstr "기본 프리셋: %(keys)s"
+
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "/ 키를 누르면 어디서든 바로 검색창으로 이동합니다."
 
+msgid "Press 1st key of sequence…"
+msgstr "순서의 첫 번째 키를 누르세요…"
+
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "언제든지 ?를 눌러 전체 단축키 목록을 확인하세요."
+
+msgid "Press Ctrl, Option/Alt, or Cmd + key…"
+msgstr "Ctrl, Option/Alt 또는 Cmd + 키를 누르세요…"
+
+msgid "Press any key or combo…"
+msgstr "아무 키나 또는 키 조합을 누르세요…"
 
 msgid "Press s to save the story you're reading."
 msgstr "읽고 있는 스토리를 저장하려면 s를 누르세요."
@@ -6233,9 +6707,6 @@ msgstr "아무 스토리에서나 텍스트 탭을 눌러 전체 기사를 가�
 
 msgid "Press the search icon or hit the / key"
 msgstr "검색 아이콘을 누르거나 / 키를 누르세요"
-
-msgid "Prev. site"
-msgstr "이전 사이트"
 
 msgid "Preview"
 msgstr "미리보기"
@@ -6248,15 +6719,30 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s초 미리 보는 중입니다. 프리미엄 아카이브에서 전체 스토리를 이용할 수 있습니다"
 
+msgid "Previous folder"
+msgstr "이전 폴더"
+
+msgid "Previous site"
+msgstr "이전 사이트"
+
 msgid "Previous story"
 msgstr "이전 스토리"
+
+msgid "Previous view"
+msgstr "이전 보기"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "이전에 추천됨: %(date)s"
 
+msgid "Previously viewed story"
+msgstr "이전에 본 스토리"
+
 msgid "Print"
 msgstr "인쇄"
+
+msgid "Print story"
+msgstr "스토리 인쇄"
 
 msgid "Priority support"
 msgstr "우선 지원"
@@ -6444,6 +6930,9 @@ msgstr "스크롤 시 읽음 표시"
 msgid "Read stories by folder"
 msgstr "폴더별로 스토리 읽기"
 
+msgid "Read the current story aloud or toggle playback"
+msgstr "현재 스토리를 소리 내어 읽거나 재생 전환"
+
 msgid "Read the whole story"
 msgstr "스토리 전체 읽기"
 
@@ -6466,6 +6955,9 @@ msgstr "읽기"
 msgid "Reading %(count)s site"
 msgid_plural "Reading %(count)s sites"
 msgstr[0] "사이트 %(count)s개 읽는 중"
+
+msgid "Reading & moving"
+msgstr "읽기 및 이동"
 
 msgid "Reading article..."
 msgstr "기사 읽는 중..."
@@ -6495,6 +6987,19 @@ msgstr "정말 삭제할까요?"
 
 msgid "Really unfollow?"
 msgstr "정말 팔로우를 취소하시겠습니까?"
+
+#, python-format
+msgid "Reassign to %(action)s"
+msgstr "%(action)s에 재할당"
+
+#, python-format
+msgid "Reassigned %(key)s to %(action)s"
+msgstr "%(key)s을(를) %(action)s로 재할당했습니다"
+
+msgid ""
+"Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
+"configure arrow key and spacebar scrolling in one place."
+msgstr "단축키를 다시 지정하고, 프리셋(NewsBlur, Google Reader, Feedly, Inoreader, Vim)을 전환하며, 화살표 키와 스페이스바 스크롤을 한곳에서 설정하세요."
 
 msgid "Recency"
 msgstr "최근순"
@@ -6554,6 +7059,9 @@ msgstr "힌트를 사용해 다듬기"
 msgid "Refresh"
 msgstr "새로고침"
 
+msgid "Refresh stories for the active site or folder"
+msgstr "활성 사이트 또는 폴더의 스토리 새로고침"
+
 msgid "Refund $12"
 msgstr "$12 환불"
 
@@ -6602,14 +7110,18 @@ msgstr "관련 스토리는 프리미엄 구독자만 이용할 수 있습니다
 msgid "Reload NewsBlur"
 msgstr "NewsBlur 새로고침"
 
-msgid "Reload feed/folder"
-msgstr "피드/폴더 새로고침"
+msgid "Reload feed / folder"
+msgstr "피드 / 폴더 새로고침"
 
 msgid "Remember playback position for each episode"
 msgstr "에피소드별 재생 위치 기억하기"
 
 msgid "Remove"
 msgstr "삭제"
+
+#, python-format
+msgid "Remove %(key)s from %(action)s"
+msgstr "%(action)s에서 %(key)s 제거"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -6624,6 +7136,9 @@ msgstr "기록에서 삭제"
 msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
 msgstr "스토리를 숨기지 않고 본문에서 반복되는 텍스트를 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요."
 
+msgid "Remove shortcut"
+msgstr "단축키 제거"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "폴더 %(folder)s 삭제"
@@ -6636,6 +7151,10 @@ msgstr "이 병합 그룹 제거"
 
 msgid "Removed"
 msgstr "삭제됨"
+
+#, python-format
+msgid "Removed %(key)s from %(action)s"
+msgstr "%(action)s에서 %(key)s을(를) 삭제했습니다"
 
 msgid "Removed from Up Next"
 msgstr "다음 재생 목록에서 삭제됨"
@@ -6708,11 +7227,30 @@ msgstr "프리미엄 아카이브 필요"
 msgid "Reset"
 msgstr "초기화"
 
+#, python-format
+msgid "Reset %(action)s to preset"
+msgstr "%(action)s을(를) 기본값으로 재설정"
+
+#, python-format
+msgid "Reset %(action)s to preset default"
+msgstr "%(action)s을(를) 기본 설정으로 재설정"
+
 msgid "Reset Listen usage"
 msgstr "듣기 사용량 초기화"
 
+#, python-format
+msgid "Reset all shortcuts to %(preset)s preset"
+msgstr "모든 단축키를 %(preset)s 프리셋으로 재설정"
+
 msgid "Reset to original favicon"
 msgstr "기본 파비콘으로 재설정"
+
+msgid "Reset to preset"
+msgstr "프리셋으로 재설정"
+
+#, python-format
+msgid "Reset to preset: %(keys)s"
+msgstr "프리셋으로 초기화: %(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -6749,6 +7287,9 @@ msgstr "다시 시도"
 
 msgid "Retry fetching and parsing"
 msgstr "가져오기 및 파싱 다시 시도"
+
+msgid "Return to the NewsBlur dashboard"
+msgstr "NewsBlur 대시보드로 돌아가기"
 
 msgid "Review"
 msgstr "검토"
@@ -6831,6 +7372,9 @@ msgstr "저장 후 닫기"
 msgid "Save & Next %(value_1)s"
 msgstr "저장 후 다음 %(value_1)s"
 
+msgid "Save / unsave story"
+msgstr "스토리 저장 / 저장 취소"
+
 msgid "Save Changes"
 msgstr "변경 사항 저장"
 
@@ -6852,8 +7396,8 @@ msgstr "검색을 피드로 저장하면 사이드바에서 일치하는 항목�
 msgid "Save any story with one click or the s key"
 msgstr "클릭 한 번이나 s 키로 스토리를 저장하세요"
 
-msgid "Save comments"
-msgstr "댓글 저장"
+msgid "Save comments / send email"
+msgstr "댓글 저장 / 이메일 보내기"
 
 msgid "Save limit"
 msgstr "한도 저장"
@@ -6877,9 +7421,6 @@ msgstr "검색 가능한 태그로 스토리 저장"
 
 msgid "Save this story"
 msgstr "이 스토리 저장"
-
-msgid "Save/Unsave story"
-msgstr "스토리 저장/저장 취소"
 
 msgid "Saved"
 msgstr "저장됨"
@@ -6921,6 +7462,9 @@ msgstr "스토리 저장은 모든 요금제에서 이용할 수 있습니다. �
 msgid "Saving..."
 msgstr "저장 중..."
 
+msgid "Saving…"
+msgstr "저장 중…"
+
 msgid "Say what the AI should change, then try again."
 msgstr "AI에 변경할 내용을 설명한 다음 다시 시도하세요."
 
@@ -6946,8 +7490,30 @@ msgstr "범위 지정 분류기는 %(plan)s 구독자만 사용할 수 있습니
 msgid "Scored %(score)s out of 10 for your description"
 msgstr "설명과의 일치도를 10점 만점에 %(score)s점으로 평가했습니다"
 
+#, python-format
+msgid "Scroll %(pixels)spx"
+msgstr "%(pixels)spx 스크롤"
+
+msgid "Scroll behavior saves automatically to your account."
+msgstr "스크롤 동작이 계정에 자동 저장됩니다."
+
+msgid "Scroll distance"
+msgstr "스크롤 거리"
+
+msgid "Scroll down a page or advance to the next unread story"
+msgstr "페이지 아래로 스크롤하거나 다음 읽지 않은 스토리로 이동"
+
+msgid "Scroll down in story"
+msgstr "스토리에서 아래로 스크롤"
+
 msgid "Scroll only"
 msgstr "스크롤만"
+
+msgid "Scroll smoothly downward without jumping stories"
+msgstr "스토리를 건너뛰지 않고 부드럽게 아래로 스크롤"
+
+msgid "Scroll smoothly upward inside the current story"
+msgstr "현재 스토리 안에서 부드럽게 위로 스크롤"
 
 msgid "Scroll the story"
 msgstr "스토리 스크롤"
@@ -6958,12 +7524,20 @@ msgstr "아래에서 설정한 거리만큼 스토리를 스크롤합니다"
 msgid "Scroll to comments"
 msgstr "댓글로 스크롤"
 
-#, python-format
-msgid "Scroll up/down in story by %(slider)s %(pixels)spx."
-msgstr "스토리에서 %(slider)s %(pixels)spx 위/아래로 스크롤합니다."
+msgid "Scroll up a page inside the current story"
+msgstr "현재 스토리 안에서 한 페이지 위로 스크롤"
+
+msgid "Scroll up in story"
+msgstr "스토리에서 위로 스크롤"
+
+msgid "Scrolling"
+msgstr "스크롤"
 
 msgid "Search"
 msgstr "검색"
+
+msgid "Search & dialogs"
+msgstr "검색 및 대화상자"
 
 msgid "Search All Site Stories"
 msgstr "모든 사이트 스토리 검색"
@@ -7136,6 +7710,18 @@ msgstr "폴더 선택"
 msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "섹션이나 카테고리 같은 패턴과 일치하도록 URL의 일부를 선택하세요."
 
+msgid "Select the first visible story in the list"
+msgstr "목록에서 처음으로 보이는 스토리 선택"
+
+msgid "Select the last loaded story in the list"
+msgstr "목록에서 마지막으로 로드된 스토리 선택"
+
+msgid "Select the next story in the list"
+msgstr "목록에서 다음 스토리 선택"
+
+msgid "Select the previous story in the list"
+msgstr "목록에서 이전 스토리 선택"
+
 msgid "Select title phrase"
 msgstr "제목 구문 선택"
 
@@ -7162,6 +7748,9 @@ msgstr "스토리 이메일로 보내기"
 
 msgid "Send me a copy of this email"
 msgstr "이 이메일 사본 보내기"
+
+msgid "Send the active story by email"
+msgstr "현재 스토리 이메일로 보내기"
 
 msgid "Send this story"
 msgstr "이 스토리 보내기"
@@ -7232,6 +7821,9 @@ msgid ""
 "and sharing."
 msgstr "공개 Blurblog에 직접 댓글을 달아 스토리를 공유하세요. 친구를 팔로우하면 친구가 읽고 공유하는 스토리를 볼 수 있습니다."
 
+msgid "Share story"
+msgstr "스토리 공유"
+
 msgid "Share the link."
 msgstr "링크를 공유하세요."
 
@@ -7252,6 +7844,9 @@ msgstr "댓글과 함께 공유"
 
 msgid "Shared"
 msgstr "공유됨"
+
+msgid "Shared Stories"
+msgstr "공유한 스토리"
 
 msgid "Shared Stories & Blurblog"
 msgstr "공유한 스토리 및 Blurblog"
@@ -7402,6 +7997,9 @@ msgstr "사이드바"
 msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "로그인하면 피드, 학습 데이터, 저장한 스토리가 즉시 동기화됩니다"
 
+msgid "Sign in to customize"
+msgstr "사용자 지정하려면 로그인하세요"
+
 msgid "Sign up"
 msgstr "가입"
 
@@ -7416,6 +8014,9 @@ msgstr "유사도"
 
 msgid "Single Story"
 msgstr "단일 스토리"
+
+msgid "Single key"
+msgstr "단일 키"
 
 msgid "Single line"
 msgstr "한 줄"
@@ -7435,11 +8036,17 @@ msgstr "사이트 URL이나 이름을 입력하거나 읽고 싶은 내용을 �
 msgid "Site by Site"
 msgstr "사이트별"
 
+msgid "Site notifications"
+msgstr "사이트 알림"
+
 msgid "Site order"
 msgstr "사이트 순서"
 
 msgid "Site settings"
 msgstr "사이트 설정"
+
+msgid "Site statistics"
+msgstr "사이트 통계"
 
 msgid "Site stats"
 msgstr "사이트 통계"
@@ -7584,6 +8191,12 @@ msgstr "소스 피드"
 msgid "Space bar"
 msgstr "스페이스바"
 
+msgid "Space bar action"
+msgstr "스페이스바 동작"
+
+msgid "Space bar page down distance as percentage of screen"
+msgstr "스페이스바 페이지 아래 이동 거리(화면 비율)"
+
 msgid "Spacing"
 msgstr "간격"
 
@@ -7627,6 +8240,9 @@ msgstr[0] "사이트가 %(count)s개를 넘는 폴더 분할"
 msgid "Split functionality coming soon"
 msgstr "분할 기능이 곧 제공됩니다"
 
+msgid "Split layout"
+msgstr "분할 레이아웃"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -7654,6 +8270,9 @@ msgstr "오래됨 · %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "오래된 피드 — 마지막 스토리 %(date)s"
+
+msgid "Star or unstar the current story"
+msgstr "현재 스토리 별표 표시 또는 취소"
 
 msgid "Stars"
 msgstr "별표"
@@ -7727,6 +8346,15 @@ msgstr "안정적"
 #, python-format
 msgid "Step %(step)s of %(count)s"
 msgstr "%(count)s단계 중 %(step)s단계"
+
+msgid "Step back to the last story you read"
+msgstr "마지막으로 읽은 스토리로 돌아가기"
+
+msgid "Step left across Original, Feed, Text, and Story views"
+msgstr "원본 보기, 피드 보기, 텍스트 보기, 스토리 보기 사이를 왼쪽으로 이동"
+
+msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "원문, 피드, 텍스트, 스토리 보기 간에 오른쪽으로 이동"
 
 msgid "Stop any time you like."
 msgstr "언제든지 중단할 수 있습니다."
@@ -7857,6 +8485,9 @@ msgstr "스토리 글꼴"
 msgid "Story URL"
 msgstr "스토리 URL"
 
+msgid "Story actions"
+msgstr "스토리 작업"
+
 msgid "Story buttons"
 msgstr "스토리 버튼"
 
@@ -7893,6 +8524,12 @@ msgstr "스토리 제목 스타일"
 msgid "Story titles beside the open story"
 msgstr "열린 스토리 옆에 표시되는 스토리 제목"
 
+msgid "Story view"
+msgstr "스토리 보기"
+
+msgid "Story views"
+msgstr "스토리 보기"
+
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "스트림이 중단되었습니다. 10초 동안 응답이 없습니다."
 
@@ -7914,6 +8551,9 @@ msgstr "스타일"
 
 msgid "Submit Payment"
 msgstr "결제하기"
+
+msgid "Submit when focused inside a comment, share, or email box"
+msgstr "댓글, 공유 또는 이메일 입력란에 포커스가 있을 때 제출"
 
 msgid "Submitting..."
 msgstr "제출 중..."
@@ -8039,17 +8679,45 @@ msgstr "일요일"
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "%(value_1)s마다 확인하여 보완"
 
+msgid "Switch & keep my overrides"
+msgstr "전환하고 사용자 설정 유지"
+
+msgid "Switch & reset overrides"
+msgstr "재정의 전환 및 초기화"
+
+msgid "Switch between showing only unread stories or all stories"
+msgstr "읽지 않은 스토리만 표시하거나 모든 스토리를 표시하도록 전환"
+
 msgid "Switch between views (original, feed, text, story)"
 msgstr "보기 전환 (원본, 피드, 텍스트, 스토리)"
 
-msgid "Switch focus/unread"
-msgstr "집중/읽지 않음 전환"
+msgid "Switch directly to Feed view"
+msgstr "피드 보기로 바로 전환"
+
+msgid "Switch directly to Original site view"
+msgstr "원본 사이트 보기로 바로 전환"
+
+msgid "Switch directly to Story view"
+msgstr "바로 스토리 보기로 전환"
+
+msgid "Switch directly to extracted Text view"
+msgstr "추출된 텍스트 보기로 바로 전환"
+
+msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
+msgstr "키 바인딩 프리셋 전환 (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "질문마다 모델을 바꿔 보세요. 각 답변에는 작성한 모델이 표시됩니다."
 
 msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "관리 메뉴 하단에서 테마를 즉시 전환하세요."
+
+msgid "Switch through Light, Sepia, Gray, and Dark themes"
+msgstr "밝게, 세피아, 회색, 어둡게 테마 순환"
+
+#, python-format
+msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
+msgstr "%(preset)s으로 전환하시겠습니까? %(changes)s 단축키는 다르며, 사용자 지정 재정의가 %(custom)s개 있습니다."
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -8061,8 +8729,31 @@ msgstr "전체 또는 읽지 않음으로 전환하세요."
 msgid "Switch to Credit Card"
 msgstr "신용카드로 전환"
 
+msgid "Switch to Full story layout"
+msgstr "전체 스토리 레이아웃으로 전환"
+
+msgid "Switch to Magazine layout"
+msgstr "매거진 레이아웃으로 전환"
+
+msgid "Switch to Split pane layout"
+msgstr "분할 창 레이아웃으로 전환"
+
+msgid "Switch to card Grid layout"
+msgstr "카드 그리드 레이아웃으로 전환"
+
+msgid "Switch to compact List layout"
+msgstr "컴팩트 목록 레이아웃으로 전환"
+
 msgid "Switch views"
 msgstr "보기 전환"
+
+#, python-format
+msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
+msgstr "%(preset)s(으)로 전환했습니다 (%(skipped)s개의 충돌하는 재정의를 건너뛰었습니다)"
+
+#, python-format
+msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
+msgstr "%(preset)s 프리셋으로 전환됨 (%(count)s개 단축키 업데이트됨)"
 
 msgid "Tag"
 msgstr "태그"
@@ -8157,6 +8848,9 @@ msgstr "텍스트 필터에서 %(context)s에 해당하는 스토리를 찾지 �
 
 msgid "Text filters found no stories in this view."
 msgstr "이 보기에서 텍스트 필터에 해당하는 스토리가 없습니다."
+
+msgid "Text view"
+msgstr "텍스트 보기"
 
 msgid "Text view extracts the story"
 msgstr "텍스트 보기에서 스토리 추출"
@@ -8316,6 +9010,18 @@ msgstr "선택한 보기는 사이트별로 기억되므로 요약만 제공하�
 
 msgid "Theme"
 msgstr "테마"
+
+msgid "Theme: Dark"
+msgstr "테마: 어둡게"
+
+msgid "Theme: Gray"
+msgstr "테마: 회색"
+
+msgid "Theme: Light"
+msgstr "테마: 밝게"
+
+msgid "Theme: Sepia"
+msgstr "테마: 세피아"
 
 msgid "Themes & Customization"
 msgstr "테마 및 사용자 지정"
@@ -8616,11 +9322,23 @@ msgstr "오늘, %(date)s"
 msgid "Today, %(date)s %(time)s"
 msgstr "오늘, %(date)s %(time)s"
 
-msgid "Toggle read/unread"
-msgstr "읽음/읽지 않음 전환"
+msgid "Toggle newest / oldest"
+msgstr "최신순 / 오래된 순 전환"
 
-msgid "Toggle unread/all"
-msgstr "읽지 않음/전체 전환"
+msgid "Toggle read / unread"
+msgstr "읽음 / 읽지 않음 전환"
+
+msgid "Toggle selection or collapse the current story"
+msgstr "선택 전환 또는 현재 스토리 접기"
+
+msgid "Toggle the left sites and folders pane"
+msgstr "왼쪽 사이트 및 폴더 창 표시/숨기기"
+
+msgid "Toggle the live Story web view for the active story"
+msgstr "현재 스토리의 실시간 스토리 웹 보기 전환"
+
+msgid "Toggle unread / all"
+msgstr "읽지 않음 / 전체 전환"
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -8673,6 +9391,12 @@ msgstr "프리미엄 아카이브에서 폴더별 또는 전체를 대상으로 
 
 msgid "Train and notification settings"
 msgstr "학습 및 알림 설정"
+
+msgid "Train intelligence classifiers for the active site"
+msgstr "활성 사이트의 인텔리전스 분류기 학습시키기"
+
+msgid "Train intelligence classifiers for this story"
+msgstr "이 스토리의 인텔리전스 분류기 학습시키기"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "인텔리전스 학습: 작성자, 태그, 제목, 피드에 좋아요 또는 싫어요 표시"
@@ -8739,6 +9463,9 @@ msgstr "다른 검색어를 입력하거나 URL을 직접 붙여넣으세요."
 
 msgid "Try again"
 msgstr "다시 시도"
+
+msgid "Try another key"
+msgstr "다른 키를 사용해 보세요"
 
 msgid "Try describing something like"
 msgstr "다음과 같이 설명해 보세요"
@@ -8827,6 +9554,9 @@ msgstr "URL:"
 msgid "Un-mute this site"
 msgstr "이 사이트 음소거 해제"
 
+msgid "Unassigned"
+msgstr "할당되지 않음"
+
 msgid "Unavailable"
 msgstr "사용할 수 없음"
 
@@ -8875,6 +9605,10 @@ msgstr "알 수 없는 피드"
 
 msgid "Unknown error"
 msgstr "알 수 없는 오류"
+
+#, python-format
+msgid "Unknown preset \"%(preset)s\"."
+msgstr "알 수 없는 프리셋 \"%(preset)s\"입니다."
 
 msgid "Unknown question"
 msgstr "알 수 없는 질문"
@@ -8947,6 +9681,9 @@ msgstr[0] "응답이 없는 사이트 %(count)s개의 구독 취소는 실행 �
 
 msgid "Untitled"
 msgstr "제목 없음"
+
+msgid "Up & down arrows"
+msgstr "위쪽 및 아래쪽 화살표"
 
 msgid "Up Next"
 msgstr "다음 재생"
@@ -9037,6 +9774,9 @@ msgstr "프리미엄 아카이브로 업그레이드해 모든 피드에서 중�
 
 msgid "Upgrade to Premium Pro"
 msgstr "프리미엄 프로로 업그레이드"
+
+msgid "Upgrade to Premium to customize shortcuts"
+msgstr "단축키를 맞춤 설정하려면 프리미엄으로 업그레이드하세요"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "프리미엄 아카이브 계정으로 업그레이드"
@@ -9157,11 +9897,17 @@ msgid "Using default: stories will <b>never</b> be auto-marked as read"
 msgstr "기본 설정 사용: 스토리는 자동으로 읽음 처리되지 <b>않습니다</b>"
 
 #, python-format
+msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
+msgstr "유효한 키맵: %(preset)s 프리셋, 사용자 지정 재정의 %(count)s개."
+
+#, python-format
 msgid "Variant %(number)s"
 msgstr "변형 %(number)s"
 
-msgid "View keyboard shortcuts"
-msgstr "키보드 단축키 보기"
+msgid ""
+"View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
+"presets, and arrow scrolling."
+msgstr "모든 키보드 단축키를 확인하고 스페이스바 스크롤을 설정하세요. 단축키, 프리셋 및 화살표 스크롤을 사용자 지정하려면 프리미엄으로 업그레이드하세요."
 
 msgid "View matching stories"
 msgstr "일치하는 스토리 보기"
@@ -9172,8 +9918,23 @@ msgstr "GitHub에서 보기"
 msgid "View profile"
 msgstr "프로필 보기"
 
+msgid "View publishing cadence and stats for the active feed"
+msgstr "활성 피드의 게시 주기 및 통계 보기"
+
 msgid "View settings"
 msgstr "설정 보기"
+
+msgid "Viewing NewsBlur defaults · Press / to search"
+msgstr "NewsBlur 기본값 보기 · 검색하려면 /를 누르세요"
+
+msgid "Views & Layout"
+msgstr "보기 및 레이아웃"
+
+msgid "Vim"
+msgstr "Vim"
+
+msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
+msgstr "Vim에서 영감을 받은 키 동작: hjkl, Ctrl+d/u로 스크롤, gg/G로 맨 위/아래로 이동, dd로 읽음으로 표시, yy로 링크 복사, gf로 사이트로 이동."
 
 msgid "Visual"
 msgstr "시각"
@@ -9353,6 +10114,9 @@ msgstr "다음 업데이트까지 평소보다 오래 걸리는 이유는 무엇
 
 msgid "Why so infrequently?"
 msgstr "왜 이렇게 드물게 업데이트되나요?"
+
+msgid "Widely Read / Trending"
+msgstr "많이 읽힌 스토리 / 인기 급상승"
 
 msgid "Widely Read Stories"
 msgstr "많이 읽힌 스토리"
@@ -9597,10 +10361,6 @@ msgid "You must be logged in to send a story over email."
 msgstr "스토리를 이메일로 보내려면 로그인해야 합니다."
 
 #, python-format
-msgid "You must have a %(link_start)spremium account%(link_end)s to change keyboard shortcuts."
-msgstr "키보드 단축키를 변경하려면 %(link_start)s프리미엄 계정%(link_end)s이 필요합니다."
-
-#, python-format
 msgid "You must have a %(link_start)spremium account%(link_end)s to change privacy."
 msgstr "개인정보 설정을 변경하려면 %(link_start)s프리미엄 계정%(link_end)s이 필요합니다."
 
@@ -9829,6 +10589,10 @@ msgstr "폴더 하나"
 
 msgid "a site you no longer follow"
 msgstr "더 이상 팔로우하지 않는 사이트"
+
+#, python-format
+msgid "and %(more)s more"
+msgstr "외 %(more)s개"
 
 msgid "and auto-follow them"
 msgstr "그리고 자동으로 팔로우"
@@ -10064,6 +10828,9 @@ msgstr "구독 중"
 
 msgid "supply chain"
 msgstr "공급망"
+
+msgid "then"
+msgstr "그런 다음"
 
 msgid "this list"
 msgstr "이 목록"

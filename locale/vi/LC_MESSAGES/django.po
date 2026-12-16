@@ -9759,6 +9759,9 @@ msgstr "Hủy đăng ký nhận email từ NewsBlur"
 msgid "Unsubscribed"
 msgstr "Đã hủy đăng ký"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Cấu hình sẵn phím tắt không được hỗ trợ"
+
 msgid "Unsupported language"
 msgstr "Ngôn ngữ không được hỗ trợ"
 
@@ -11125,6 +11128,9 @@ msgstr ""
 "dự án đó sử dụng API. Tuy nhiên, bạn không được bán quảng cáo dựa trên bất kỳ dữ liệu nào lấy từ API của "
 "NewsBlur. Về cơ bản, bạn có thể thu phí cho ứng dụng hoặc dịch vụ của mình, nhưng không được chèn quảng cáo"
 " vào NewsBlur."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Bạn cần có tài khoản Premium để tùy chỉnh phím tắt."
 
 msgid "You need to provide your email address."
 msgstr "Bạn cần cung cấp địa chỉ email."

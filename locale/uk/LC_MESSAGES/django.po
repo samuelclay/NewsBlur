@@ -9977,6 +9977,9 @@ msgstr "Відписатися від листів NewsBlur"
 msgid "Unsubscribed"
 msgstr "Ви відписалися від листів"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Набір комбінацій клавіш не підтримується"
+
 msgid "Unsupported language"
 msgstr "Мова не підтримується"
 
@@ -11360,6 +11363,9 @@ msgstr ""
 "Ви можете використовувати API у комерційних цілях: тобто брати плату за використання вашого проєкту, який "
 "використовує API. Однак ви не можете розміщувати рекламу на основі даних, отриманих з API NewsBlur. "
 "Фактично, ви можете брати плату за свій застосунок або сервіс, але не можете обгортати NewsBlur рекламою."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Щоб налаштовувати комбінації клавіш, потрібен обліковий запис Premium."
 
 msgid "You need to provide your email address."
 msgstr "Вам потрібно вказати адресу електронної пошти."

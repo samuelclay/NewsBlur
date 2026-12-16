@@ -9466,6 +9466,12 @@ msgid ""
 "or trained up (tilted toward smaller sites), and Global Shared Stories curates reader shares with "
 "commentary."
 msgstr ""
+"Keempat feed komunitas ini ada di bilah samping Anda dan diurutkan berdasarkan apa yang dibaca dan "
+"dibagikan oleh pembaca NewsBlur sungguhan, bukan berdasarkan clickbait: Artikel yang Banyak Dibaca "
+"menampilkan artikel yang menarik perhatian para pembaca, Bacaan Panjang menampilkan artikel mendalam "
+"berdasarkan rata-rata waktu baca, Bacaan Bagus menyoroti artikel yang selesai dibaca lalu disimpan, "
+"dibagikan, atau dilatih oleh pembaca (dengan kecenderungan ke situs yang lebih kecil), dan Artikel yang "
+"Dibagikan Secara Global mengkurasi artikel yang dibagikan pembaca beserta komentarnya."
 
 msgid "They'll be able to sign up or log in and activate their subscription instantly."
 msgstr "Mereka dapat mendaftar atau masuk dan langsung mengaktifkan langganan mereka."
@@ -9881,6 +9887,9 @@ msgstr "Berhenti berlangganan email NewsBlur"
 
 msgid "Unsubscribed"
 msgstr "Berhenti berlangganan"
+
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Preset pintasan keyboard tidak didukung"
 
 msgid "Unsupported language"
 msgstr "Bahasa tidak didukung"
@@ -11257,6 +11266,9 @@ msgstr ""
 "untuk menggunakan proyek Anda yang memanfaatkan API ini. Namun, Anda tidak boleh memasang iklan berdasarkan"
 " data apa pun yang diperoleh dari API NewsBlur. Singkatnya, Anda boleh mengenakan biaya untuk aplikasi atau"
 " layanan Anda, tetapi jangan menyisipkan iklan di NewsBlur."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Anda harus memiliki akun premium untuk menyesuaikan pintasan keyboard."
 
 msgid "You need to provide your email address."
 msgstr "Anda perlu memberikan alamat email."

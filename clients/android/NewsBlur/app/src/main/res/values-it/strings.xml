@@ -2344,6 +2344,7 @@ le persone per parlare del mondo.</string>
         <item quantity="other">Ottieni una proposta di cartelle per i tuoi %1$s siti, quindi approva o rifiuta ogni modifica.</item>
     </plurals>
     <string name="organize_prompt_cta">Vedi una proposta</string>
+    <string name="organize_prompt_later">No, grazie</string>
     <string name="organize_prompt_close">Chiudi</string>
     <string name="organize_manual_sort">Ordina</string>
     <string name="organize_manual_sort_name">Nome</string>

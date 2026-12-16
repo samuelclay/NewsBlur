@@ -9763,6 +9763,9 @@ msgstr "NewsBlur के ईमेल से सदस्यता समाप�
 msgid "Unsubscribed"
 msgstr "ईमेल बंद कर दिए गए"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "असमर्थित कीबोर्ड शॉर्टकट प्रीसेट"
+
 msgid "Unsupported language"
 msgstr "असमर्थित भाषा"
 
@@ -11117,6 +11120,9 @@ msgstr ""
 " पैसे ले सकते हैं जो API का इस्तेमाल करता है। हालांकि, NewsBlur के API से प्राप्त किसी भी डेटा पर विज्ञापन "
 "नहीं बेच सकते। मूलतः, आप अपने ऐप्लिकेशन या सेवा के लिए पैसे ले सकते हैं, लेकिन NewsBlur को विज्ञापनों में "
 "लपेटकर पेश नहीं कर सकते।"
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "कीबोर्ड शॉर्टकट को कस्टमाइज़ करने के लिए आपके पास Premium खाता होना चाहिए।"
 
 msgid "You need to provide your email address."
 msgstr "आपको अपना ईमेल पता देना होगा।"

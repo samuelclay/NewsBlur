@@ -9843,6 +9843,9 @@ msgstr "إلغاء الاشتراك في رسائل NewsBlur الإلكترون�
 msgid "Unsubscribed"
 msgstr "تم إلغاء الاشتراك في الرسائل"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "إعداد اختصارات لوحة المفاتيح المسبق غير مدعوم"
+
 msgid "Unsupported language"
 msgstr "لغة غير مدعومة"
 
@@ -11208,6 +11211,9 @@ msgstr ""
 "يجوز لك استخدام واجهة API لأغراض تجارية، أي يمكنك تقاضي المال من الأشخاص مقابل استخدام مشروعك الذي يستعمل "
 "واجهة API. لكن لا يجوز لك عرض إعلانات استنادًا إلى أي بيانات تسترجعها من واجهة API الخاصة بـ NewsBlur. "
 "باختصار، يمكنك تقاضي المال مقابل تطبيقك أو خدمتك، لكن لا يجوز لك تغليف NewsBlur بالإعلانات."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "يجب أن يكون لديك حساب Premium لتخصيص اختصارات لوحة المفاتيح."
 
 msgid "You need to provide your email address."
 msgstr "يجب إدخال عنوان بريدك الإلكتروني."

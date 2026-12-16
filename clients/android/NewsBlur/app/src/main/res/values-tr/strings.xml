@@ -2219,6 +2219,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
         <item quantity="other">%1$s siteniz için önerilen klasör düzenini alın, ardından her değişikliği kabul edin veya reddedin.</item>
     </plurals>
     <string name="organize_prompt_cta">Bir öneriyi görüntüleyin</string>
+    <string name="organize_prompt_later">Hayır, teşekkürler</string>
     <string name="organize_prompt_close">Kapat</string>
     <string name="organize_manual_sort">Sırala</string>
     <string name="organize_manual_sort_name">Ad</string>

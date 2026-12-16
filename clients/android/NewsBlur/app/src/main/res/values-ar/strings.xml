@@ -2719,6 +2719,7 @@
         <item quantity="zero">احصل على مجموعة مقترحة من المجلدات لمواقعك البالغ عددها %1$s، ثم وافق على كل تغيير أو ارفضه.</item>
     </plurals>
     <string name="organize_prompt_cta">عرض مقترح</string>
+    <string name="organize_prompt_later">لا، شكرًا</string>
     <string name="organize_prompt_close">إغلاق</string>
     <string name="organize_manual_sort">ترتيب</string>
     <string name="organize_manual_sort_name">الاسم</string>

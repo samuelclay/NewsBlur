@@ -2094,6 +2094,7 @@
         <item quantity="other">รับชุดโฟลเดอร์ที่เสนอสำหรับเว็บไซต์ %1$s แล้วอนุมัติหรือปฏิเสธการเปลี่ยนแปลงแต่ละรายการ</item>
     </plurals>
     <string name="organize_prompt_cta">ดูข้อเสนอ</string>
+    <string name="organize_prompt_later">ไม่เป็นไร</string>
     <string name="organize_prompt_close">ปิด</string>
     <string name="organize_manual_sort">เรียงลำดับ</string>
     <string name="organize_manual_sort_name">ชื่อ</string>

@@ -2344,6 +2344,7 @@ as pessoas para conversar sobre o mundo.</string>
         <item quantity="other">Obtenha uma sugestão de pastas para seus %1$s sites e aprove ou rejeite cada alteração.</item>
     </plurals>
     <string name="organize_prompt_cta">Ver uma proposta</string>
+    <string name="organize_prompt_later">Não, obrigado</string>
     <string name="organize_prompt_close">Fechar</string>
     <string name="organize_manual_sort">Ordenar</string>
     <string name="organize_manual_sort_name">Nome</string>

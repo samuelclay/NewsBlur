@@ -2219,6 +2219,7 @@ om over de wereld te praten.</string>
         <item quantity="other">Vraag een voorgestelde set mappen aan voor je %1$s sites en keur daarna elke wijziging goed of wijs die af.</item>
     </plurals>
     <string name="organize_prompt_cta">Een voorstel bekijken</string>
+    <string name="organize_prompt_later">Nee, bedankt</string>
     <string name="organize_prompt_close">Sluiten</string>
     <string name="organize_manual_sort">Sorteren</string>
     <string name="organize_manual_sort_name">Naam</string>

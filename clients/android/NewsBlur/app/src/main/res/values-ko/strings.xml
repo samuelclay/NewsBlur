@@ -2094,6 +2094,7 @@
         <item quantity="other">%1$s개 사이트에 적합한 폴더 구성을 제안받고 각 변경 사항을 승인하거나 거부하세요.</item>
     </plurals>
     <string name="organize_prompt_cta">제안 보기</string>
+    <string name="organize_prompt_later">괜찮습니다</string>
     <string name="organize_prompt_close">닫기</string>
     <string name="organize_manual_sort">정렬</string>
     <string name="organize_manual_sort_name">이름</string>

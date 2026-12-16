@@ -9876,6 +9876,9 @@ msgstr "Afmelden voor e-mails van NewsBlur"
 msgid "Unsubscribed"
 msgstr "Uitgeschreven"
 
+msgid "Unsupported keyboard shortcut preset"
+msgstr "Niet-ondersteunde preset voor sneltoetsen"
+
 msgid "Unsupported language"
 msgstr "Niet-ondersteunde taal"
 
@@ -11258,6 +11261,9 @@ msgstr ""
 " als dat project zelf de API gebruikt. Je mag echter geen advertenties tonen bij gegevens die via de API "
 "van NewsBlur zijn opgehaald. Kortom, je mag geld vragen voor je applicatie of dienst, maar NewsBlur niet "
 "met advertenties omhullen."
+
+msgid "You must have a premium account to customize keyboard shortcuts."
+msgstr "Je hebt een Premium-account nodig om sneltoetsen aan te passen."
 
 msgid "You need to provide your email address."
 msgstr "Je moet je e-mailadres invullen."
