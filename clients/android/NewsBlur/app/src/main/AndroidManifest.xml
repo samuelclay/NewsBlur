@@ -842,6 +842,7 @@
 
         <activity android:name=".activity.SubscriptionActivity" />
         <activity android:name=".team.TeamDialogActivity" />
+        <activity android:name=".team.TeamPlacesActivity" />
         <!-- AndroidManifest.xml: Slack's browser tab returns to <socialCallbackScheme>://team-slack (team/TeamSlackReturnActivity.kt),
              and singleTask puts it in the app's task over the Custom Tab, which it closes by handing the return to the
              open team dialog. -->

@@ -92,6 +92,29 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <!-- row_team_banner.xml: teammates reading this folder right now (Step 17 presence) and unacked must-read prompt. -->
+        <TextView
+            android:id="@+id/team_banner_presence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrong"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/team_banner_must_read"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="?attr/selectableItemBackground"
+            android:paddingVertical="3dp"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/team_banner_settings"
             android:layout_width="wrap_content"

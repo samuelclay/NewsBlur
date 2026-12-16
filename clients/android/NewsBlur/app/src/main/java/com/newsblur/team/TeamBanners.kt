@@ -53,6 +53,8 @@ object TeamBanners {
         val settingsFolder: TeamFolder? = null,
         // TeamBanners.kt: a team folder's banner says its notifications for every teammate (TeamRuleEditor.bannerLine).
         val notify: Notify? = null,
+        // TeamBanners.kt: teammates reading this folder right now (Step 17 presence, null on personal folders).
+        val presenceText: String? = null,
     )
 
     /** What a team folder's notifications line is read for: the team, the folder and the folders holding it, nearest first. */
@@ -79,9 +81,20 @@ object TeamBanners {
         team: TeamState,
         banner: TeamReadStatus.Banner,
         folderPath: List<String>? = null,
+        viewerId: Long? = null,
     ): Content {
         val text = TeamText(context)
         val folder = folderPath?.let { team.folderAtPath(it) }?.takeIf { team.canEdit && it.id != null }
+        val targetFolder = folderPath?.let { team.folderAtPath(it) }
+        val presenceIds =
+            targetFolder?.let {
+                TeamStoryRules.presenceForFolder(
+                    folderId = it.id,
+                    presence = TeamStateStore.presence(),
+                    viewerId = viewerId,
+                    readMode = it.readMode,
+                )
+            }.orEmpty()
         return Content(
             title = text.bannerTitle(banner.title),
             sentence = text.bannerSentence(banner.sentence),
@@ -89,6 +102,7 @@ object TeamBanners {
             assignees = banner.assigneeIds.mapNotNull { team.member(it) },
             settingsFolder = folder,
             notify = folderPath?.let { notifyFor(team, it) },
+            presenceText = presenceIds.takeIf { it.isNotEmpty() }?.let { TeamStoryRules.presenceLineText(it, team.members) },
         )
     }
 }

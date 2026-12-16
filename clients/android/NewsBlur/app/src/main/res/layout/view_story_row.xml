@@ -188,6 +188,22 @@
             android:singleLine="true" />
     </LinearLayout>
 
+    <!-- view_story_row.xml: quiet one-line Reading together summary drawn under the date line (StoryViewAdapter.kt). -->
+    <TextView
+        android:id="@+id/story_item_team_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/story_item_metadata"
+        android:layout_toEndOf="@id/story_item_inteldot_container"
+        android:layout_toStartOf="@id/story_item_thumbnail_right"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textAlignment="viewStart"
+        android:textDirection="firstStrong"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:id="@+id/story_item_inteldot_container"
         android:layout_width="wrap_content"

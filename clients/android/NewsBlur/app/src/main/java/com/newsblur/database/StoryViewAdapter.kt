@@ -996,6 +996,7 @@ class StoryViewAdapter(
         val savedView: View = view.findViewById(R.id.story_item_saved_icon)
         val sharedView: View = view.findViewById(R.id.story_item_shared_icon)
         val teamRead: TextView? = view.findViewById(R.id.story_item_team_read)
+        val teamSummary: TextView? = view.findViewById(R.id.story_item_team_summary)
 
         var story: Story? = null
         private var storyMenu: PopupWindow? = null
@@ -1468,6 +1469,7 @@ class StoryViewAdapter(
             }
         vh.storyDate.text = StoryUtils.formatShortDate(context, story.timestamp)
         bindTeamPill(vh, story)
+        bindTeamSummary(vh, story)
 
         // lists with mixed feeds get added info, but single feeds do not
         if (!singleFeed) {
@@ -1837,7 +1839,7 @@ class StoryViewAdapter(
                 fs.isSingleNormal -> TeamBanners.forSite(team, fs.singleFeed, viewerId)
                 else -> null
             } ?: return null
-        return TeamBanners.content(context, team, banner, FolderPath.parts(fs.folderName).takeIf { fs.isFolder })
+        return TeamBanners.content(context, team, banner, FolderPath.parts(fs.folderName).takeIf { fs.isFolder }, viewerId)
     }
 
     // StoryViewAdapter.kt: a story's "Read by" pill under the team the list holds now, or null when it shows none.
@@ -1878,6 +1880,30 @@ class StoryViewAdapter(
         view.visibility = View.VISIBLE
     }
 
+    private fun bindTeamSummary(
+        vh: StoryViewHolder,
+        story: Story,
+    ) {
+        val view = vh.teamSummary ?: return
+        val team = team
+        val state = if (team != null) com.newsblur.team.TeamStoryState.fromJsonString(story.teamStoryJson) else null
+        if (team == null || state == null) {
+            view.visibility = View.GONE
+            view.text = null
+            return
+        }
+        val colors = AiClassifierPalette.colors(prefsRepo.getResolvedTheme(context))
+        val formatted = com.newsblur.team.TeamStoryViews.formatRowSummary(context, state, team, userId?.toLongOrNull(), colors)
+        if (formatted.isNullOrEmpty()) {
+            view.visibility = View.GONE
+            view.text = null
+            return
+        }
+        view.text = formatted
+        view.alpha = if (story.read || state.status == "ignored") 0.72f else 1f
+        view.visibility = View.VISIBLE
+    }
+
     private fun bindTeamBanner(
         vh: TeamBannerViewHolder,
         content: TeamBanners.Content,
@@ -1896,6 +1922,39 @@ class StoryViewAdapter(
         vh.settings.visibility = if (folder == null) View.GONE else View.VISIBLE
         vh.settings.setOnClickListener {
             folder?.let { TeamDialogActivity.openFolder(context, it.id) }
+        }
+        val colors = AiClassifierPalette.colors(theme)
+        if (!content.presenceText.isNullOrEmpty()) {
+            vh.presence.text = "● ${content.presenceText}"
+            vh.presence.setTextColor(colors.matchText)
+            vh.presence.visibility = View.VISIBLE
+        } else {
+            vh.presence.visibility = View.GONE
+        }
+        val viewerId = userId?.toLongOrNull()
+        val unackedMustReads =
+            if (viewerId != null) {
+                stories.count { st ->
+                    val mr = com.newsblur.team.TeamStoryState.fromJsonString(st.teamStoryJson)?.mustRead
+                    mr != null && mr.acks.none { it.userId == viewerId }
+                }
+            } else {
+                0
+            }
+        if (unackedMustReads > 0) {
+            vh.mustRead.text =
+                if (unackedMustReads == 1) {
+                    context.getString(R.string.team_must_read_banner_one)
+                } else {
+                    context.getString(R.string.team_must_read_banner_many, unackedMustReads)
+                }
+            vh.mustRead.setTextColor(colors.pausedText)
+            vh.mustRead.setOnClickListener {
+                com.newsblur.team.TeamPlacesActivity.open(context, com.newsblur.team.TeamPlacesActivity.Place.MUST_READ)
+            }
+            vh.mustRead.visibility = View.VISIBLE
+        } else {
+            vh.mustRead.visibility = View.GONE
         }
         bindTeamNotifyLine(vh, content.notify)
     }
@@ -1963,6 +2022,8 @@ class StoryViewAdapter(
         val settings: TextView = view.findViewById(R.id.team_banner_settings)
         val notify: TextView = view.findViewById(R.id.team_banner_notify)
         val notifyAction: TextView = view.findViewById(R.id.team_banner_notify_action)
+        val presence: TextView = view.findViewById(R.id.team_banner_presence)
+        val mustRead: TextView = view.findViewById(R.id.team_banner_must_read)
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */

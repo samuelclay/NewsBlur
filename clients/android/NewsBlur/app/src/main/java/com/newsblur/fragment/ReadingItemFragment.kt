@@ -138,6 +138,9 @@ class ReadingItemFragment :
     lateinit var storyApi: StoryApi
 
     @Inject
+    lateinit var teamApi: com.newsblur.team.TeamApi
+
+    @Inject
     lateinit var dbHelper: BlurDatabaseHelper
 
     @Inject
@@ -1334,6 +1337,7 @@ class ReadingItemFragment :
         }
 
         bindTeamReadBy()
+        bindTeamStoryArea()
 
         binding.readingItemAuthors.setOnClickListener(
             View.OnClickListener {
@@ -1396,6 +1400,40 @@ class ReadingItemFragment :
             0,
         )
         view.visibility = View.VISIBLE
+    }
+
+    // ReadingItemFragment.kt: Reading together (Step 17) team bar, shared note, and inline comment thread right under
+    // the team bar above the story body (team/TeamStoryViews.kt).
+    private fun bindTeamStoryArea() {
+        val currentStory = story
+        val theme = prefsRepo.getResolvedTheme(requireContext())
+        val colors = com.newsblur.design.AiClassifierPalette.colors(theme)
+        com.newsblur.team.TeamStoryViews.bind(
+            binding.readingItemTeamArea,
+            currentStory,
+            object : com.newsblur.team.TeamStoryViews.Host {
+                override val scope = viewLifecycleOwner.lifecycleScope
+                override val teamApi = this@ReadingItemFragment.teamApi
+                override val dbHelper = this@ReadingItemFragment.dbHelper
+                override val viewerId = prefsRepo.getUserId()?.toLongOrNull()
+                override val viewerUsername = prefsRepo.getUserName()
+                override val colors = colors
+
+                override fun onStoryStateUpdated(
+                    teamStoryJson: String?,
+                    notes: String?,
+                    notesBy: String?,
+                    starred: Boolean?,
+                ) {
+                    val s = story ?: return
+                    s.teamStoryJson = teamStoryJson
+                    if (notesBy != null) s.teamNotesBy = notesBy
+                    if (starred != null) s.starred = starred
+                    bindTeamStoryArea()
+                    com.newsblur.service.NbSyncManager.submitUpdate(com.newsblur.service.NbSyncManager.UPDATE_STORY)
+                }
+            },
+        )
     }
 
     private fun setupTagsAndIntel() {
