@@ -1188,3 +1188,64 @@ class Test_TeamSavedStoriesFeeds(TeamSavesMixin, TestCase):
             ),
             (["Pier column"], ["Pier column"], 404),
         )
+
+
+class Test_TeamSaveSharedNotes(TeamSavesMixin, TestCase):
+    """Q8: one shared note for the team on a team save that anyone can edit, naming who last edited it
+    (team_notes_by) across single feed, river, and saved story lists, preserving the note editor when another
+    teammate changes only tags or highlights, clearing attribution when the note is cleared, and naming a former
+    teammate editor via team_former_readers."""
+
+    def test_shared_note_tracks_last_editor_preserves_across_tag_edits_and_names_former_teammates(self):
+        fair = self.story(self.harbor, "Harbor fair")
+        forecast = self.story(self.weather, "Forecast")
+
+        # Rosa saves fair with a note; single feed, river, and starred stories all report rosa as team_notes_by.
+        self.save_story(self.rosa, fair, user_tags=["port"], user_notes="Verify permit date.")
+        for path, params in (
+            ("feed/%s" % self.harbor.pk, {}),
+            ("river_stories", {"feeds": [self.harbor.pk]}),
+            ("starred_stories", {}),
+        ):
+            with self.subTest(list=path):
+                answer = self.reader_get(self.tomas, path, **params)
+                story = next(s for s in answer["stories"] if s["story_hash"] == fair.story_hash)
+                self.assertEqual(story["user_notes"], "Verify permit date.")
+                self.assertEqual(story["team_notes_by"]["user_id"], self.rosa.pk)
+                self.assertIn("at", story["team_notes_by"])
+
+        # Tomas adds a highlight via merge without editing the note -> rosa stays the note's editor.
+        self.save_story(
+            self.tomas,
+            fair,
+            add_highlights=["Harbor fair"],
+            user_notes="Verify permit date.",
+        )
+        answer = self.reader_get(self.marta, "starred_stories")
+        story = next(s for s in answer["stories"] if s["story_hash"] == fair.story_hash)
+        self.assertEqual(story["team_notes_by"]["user_id"], self.rosa.pk)
+
+        # Tomas edits the note -> team_notes_by switches to tomas.
+        self.save_story(self.tomas, fair, add_user_tags=["verified"], user_notes="Confirmed for Saturday.")
+        answer = self.reader_get(self.marta, "starred_stories")
+        story = next(s for s in answer["stories"] if s["story_hash"] == fair.story_hash)
+        self.assertEqual(story["user_notes"], "Confirmed for Saturday.")
+        self.assertEqual(story["team_notes_by"]["user_id"], self.tomas.pk)
+
+        # If tomas leaves the team, team_former_readers names him for the note.
+        self.leave(self.tomas)
+        answer = self.reader_get(self.marta, "starred_stories")
+        self.assertEqual(answer["team_former_readers"][str(self.tomas.pk)], self.tomas.username)
+
+        # Clearing the note clears team_notes_by.
+        self.save_story(self.marta, fair, user_notes="")
+        answer = self.reader_get(self.marta, "starred_stories")
+        story = next(s for s in answer["stories"] if s["story_hash"] == fair.story_hash)
+        self.assertNotIn("team_notes_by", story)
+
+        # Owner's own personal save never carries team_notes_by.
+        self.save_story(self.owner, forecast, user_notes="My private weather note.")
+        owner_answer = self.reader_get(self.owner, "starred_stories")
+        personal = next(s for s in owner_answer["stories"] if s["story_hash"] == forecast.story_hash)
+        self.assertEqual(personal["user_notes"], "My private weather note.")
+        self.assertNotIn("team_notes_by", personal)

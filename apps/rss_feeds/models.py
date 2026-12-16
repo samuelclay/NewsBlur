@@ -5185,6 +5185,10 @@ class MStarredStory(mongo.DynamicDocument):
     # (apps/team/saves.py highlight_makers). No default, so a save that names no maker, every save of a person's own
     # among them, stores none.
     highlighted_by = mongo.DictField(mongo.IntField(), default=None)
+    # models.py: on a team's save, who last edited user_notes and when (apps/team/saves.py). No default, so a save
+    # with no note or a person's own save stores neither.
+    notes_by = mongo.IntField()
+    notes_date = mongo.DateTimeField()
 
     meta = {
         "collection": "starred_stories",

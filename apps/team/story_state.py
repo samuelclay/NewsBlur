@@ -893,6 +893,7 @@ def format_team_stories(accounts, story_hashes):
     starred_by_hash = {doc.story_hash: doc for doc in starred_docs}
     saved_by = saves.saved_by([doc for doc in starred_docs if getattr(doc, "team_id", None)])
     highlighted_by = saves.highlighted_by([doc for doc in starred_docs if getattr(doc, "team_id", None)])
+    notes_by = saves.notes_by([doc for doc in starred_docs if getattr(doc, "team_id", None)])
 
     for story in stories:
         story_hash = story["story_hash"]
@@ -914,6 +915,7 @@ def format_team_stories(accounts, story_hashes):
 
     saves.attach_saved_by(stories, saved_by)
     former_names = saves.attach_highlighted_by(stories, highlighted_by, {})
+    former_names = saves.attach_notes_by(stories, notes_by, former_names)
     read_former = accounts.attach_team_reads(stories)
     if read_former:
         former_names = dict(former_names, **read_former)

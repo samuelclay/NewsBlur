@@ -1693,6 +1693,7 @@ def load_single_feed(request, feed_id):
     story_read_filter = "all" if query else read_filter
     unread_story_hashes = []
     team_highlighted_by = {}
+    team_notes_by = {}
     if stories:
         if story_read_filter == "all" and usersub:
             unread_story_hashes = single_feed_unread_hashes(user, usersub)
@@ -1719,6 +1720,7 @@ def load_single_feed(request, feed_id):
         )
         saved_stories(user).attach_saved_by(stories, saved_stories(user).saved_by(starred_stories.values()))
         team_highlighted_by = saved_stories(user).highlighted_by(starred_stories.values())
+        team_notes_by = saved_stories(user).notes_by(starred_stories.values())
 
     checkpoint4 = time.time()
 
@@ -1796,6 +1798,7 @@ def load_single_feed(request, feed_id):
     # views.py: who on the team made each highlight of the team's saves on the page (apps/team/saves.py), and the
     # names of those makers who have left the team.
     former_readers = saved_stories(user).attach_highlighted_by(stories, team_highlighted_by, former_readers)
+    former_readers = saved_stories(user).attach_notes_by(stories, team_notes_by, former_readers)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
     # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
@@ -2189,6 +2192,7 @@ def load_starred_stories(request):
     # views.py: who on the team made each highlight of the team's saves listed (apps/team/saves.py), and the names of
     # those makers who have left the team.
     former_readers = saves.attach_highlighted_by(stories, saves.highlighted_by(team_saves), {})
+    former_readers = saves.attach_notes_by(stories, saves.notes_by(team_saves), former_readers)
 
     # views.py: the team sites in team folders the person sees are theirs to read, through the team owner's
     # subscriptions and read state (apps/team/accounts.py).
@@ -3254,6 +3258,7 @@ def load_river_stories__redis(request):
         starred_stories = saved_stories(user).by_hash(starred_stories).values()
         team_saved_by = saved_stories(user).saved_by(starred_stories)
         team_highlighted_by = saved_stories(user).highlighted_by(starred_stories)
+        team_notes_by = saved_stories(user).notes_by(starred_stories)
         starred_stories = dict(
             [
                 (
@@ -3272,6 +3277,7 @@ def load_river_stories__redis(request):
         starred_stories = {}
         team_saved_by = {}
         team_highlighted_by = {}
+        team_notes_by = {}
     saved_stories(user).attach_saved_by(stories, team_saved_by)
 
     # Intelligence classifiers for all feeds involved. views.py: the person's own for their sites, and for team sites
@@ -3370,6 +3376,7 @@ def load_river_stories__redis(request):
     # views.py: who on the team made each highlight of the team's saves on the page (apps/team/saves.py), and the
     # names of those makers who have left the team.
     former_readers = saved_stories(user).attach_highlighted_by(stories, team_highlighted_by, former_readers)
+    former_readers = saved_stories(user).attach_notes_by(stories, team_notes_by, former_readers)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
     # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).

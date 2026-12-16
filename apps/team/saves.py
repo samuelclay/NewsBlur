@@ -48,7 +48,7 @@ from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import feed_id_of, site_accounts
-from apps.team.story_state import name_former_teammates
+from apps.team.story_state import _unix, name_former_teammates
 from utils import log as logging
 
 # saves.py: where a User's request keeps its SavedStories (saved_stories).
@@ -361,6 +361,40 @@ class SavedStories:
                 makers.update(made_by.values())
         return name_former_teammates(self.accounts, makers, former_names)
 
+    def notes_by(self, saves):
+        """{story hash: {"user_id", "at"}} of who last edited user_notes on each team save among these that has a
+        non-empty note and a recorded editor. Nothing for an account on no team."""
+        if not self.team_id:
+            return {}
+        named = {}
+        for save in saves:
+            if (
+                getattr(save, "team_id", None) == self.team_id
+                and save.user_id == self.owner_id
+                and getattr(save, "notes_by", None)
+                and (save.user_notes or "").strip()
+            ):
+                entry = {"user_id": save.notes_by}
+                at = _unix(getattr(save, "notes_date", None))
+                if at is not None:
+                    entry["at"] = at
+                named[save.story_hash] = entry
+        return named
+
+    def attach_notes_by(self, stories, notes_by, former_names):
+        """Give each story payload whose team save names who last edited its note team_notes_by ({"user_id", "at"}),
+        and fold any former teammate editor into former_names (team_former_readers). Zero queries when no note names
+        a former teammate."""
+        if not notes_by:
+            return former_names
+        editors = set()
+        for story in stories:
+            info = notes_by.get(story["story_hash"])
+            if info and (story.get("user_notes") or "").strip():
+                story["team_notes_by"] = info
+                editors.add(info["user_id"])
+        return name_former_teammates(self.accounts, editors, former_names)
+
     def counts(self, own_counts, own_total):
         """(starred_counts, starred_count) the person sees, from their own (MStarredStoryCounts.user_counts): for a
         teammate the team's saves on the team sites they see added to the total, each tag, each site and the
@@ -623,10 +657,21 @@ class SavedStories:
                 else:
                     cleared["highlighted_by"] = True
             if "user_notes" in after:
+                note_changed = after["user_notes"] != held["user_notes"]
                 if after["user_notes"] is None:
                     cleared["user_notes"] = True
+                    if note_changed:
+                        cleared["notes_by"] = True
+                        cleared["notes_date"] = True
                 else:
                     written["user_notes"] = after["user_notes"]
+                    if note_changed:
+                        if after["user_notes"].strip():
+                            written["notes_by"] = maker_id
+                            written["notes_date"] = datetime.datetime.now()
+                        else:
+                            cleared["notes_by"] = True
+                            cleared["notes_date"] = True
             update = {"$set": written}
             if cleared:
                 update["$unset"] = cleared
@@ -703,6 +748,9 @@ class SavedStories:
                 saved_by=actor.pk,
                 highlighted_by=highlight_makers([], highlights, {}, actor.pk),
             )
+            if (user_notes or "").strip():
+                params["notes_by"] = actor.pk
+                params["notes_date"] = datetime.datetime.now()
             params.pop("story_latest_content_z", None)
             try:
                 team_save = MStarredStory.objects.create(**params)
@@ -771,6 +819,13 @@ class SavedStories:
             team_save.user_tags = user_tags
             team_save.highlights = highlights
             team_save.user_notes = user_notes
+            if changed_user_notes:
+                if (user_notes or "").strip():
+                    team_save.notes_by = actor.pk
+                    team_save.notes_date = datetime.datetime.now()
+                else:
+                    team_save.notes_by = None
+                    team_save.notes_date = None
             try:
                 team_save.save()
             except NotUniqueError:
@@ -901,6 +956,8 @@ def save_values(story, user_tags, highlights, user_notes):
         "team_id",
         "saved_by",
         "highlighted_by",
+        "notes_by",
+        "notes_date",
     ):
         story_db.pop(field, None)
     return dict(
