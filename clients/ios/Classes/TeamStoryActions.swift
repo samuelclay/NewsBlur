@@ -769,6 +769,16 @@ import UIKit
                                               formerNames: TeamFeedList.shared.formerNames, capitalize: true)
         let kind = payload["kind"] as? String ?? ""
         let storyTitle = payload["story_title"] as? String ?? ""
+        let hash = payload["story_hash"] as? String
+        let feedId = TeamReadStatus.feedKey(payload["story_feed_id"])
+        let extra = payload["extra"] as? [String: Any] ?? [:]
+        let text = payload["text"] as? String
+        if let scheduleCopy = TeamScheduleRules.noticeCopy(kind: kind, actorName: actor, text: text,
+                                                           extra: extra, hasStory: hash?.isEmpty == false) {
+            let body = storyTitle.isEmpty ? scheduleCopy.body : storyTitle
+            showToast(title: scheduleCopy.title, body: body, storyHash: hash, feedId: feedId)
+            return
+        }
         let headline: String
         switch kind {
         case "mention":
@@ -780,8 +790,6 @@ import UIKit
         default:
             headline = String(format: NBLocalization.text("%@ assigned a story to you"), actor)
         }
-        let hash = payload["story_hash"] as? String
-        let feedId = TeamReadStatus.feedKey(payload["story_feed_id"])
         showToast(title: headline, body: storyTitle, storyHash: hash, feedId: feedId)
     }
 
@@ -802,6 +810,18 @@ import UIKit
         let parsed = TeamStoryRules.parseAwayMessage(message)
         guard parsed.valid else { return }
         TeamFeedList.shared.setAwaySince(parsed.since)
+    }
+
+    @objc(heardHandoffMessage:)
+    static func heardHandoffMessage(_ message: String) {
+        guard let event = TeamScheduleRules.parseHandoffMessage(message) else { return }
+        switch event {
+        case let .updated(folderId, note):
+            TeamFeedList.shared.updateHandoff(folderId: folderId, note: note)
+        case let .deleted(folderId, _, latest):
+            TeamFeedList.shared.updateHandoff(folderId: folderId, note: latest)
+        }
+        appDelegate?.feedDetailViewController?.reload()
     }
 
     // MARK: - Live Notice Toast

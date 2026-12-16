@@ -35,6 +35,7 @@ enum RealtimeUserMessage: Equatable {
     case teamNoticesSeen
     case teamPresence(message: String)
     case teamAway(message: String)
+    case teamHandoff(message: String)
     /// `relevance:vote:<story hash>:<value>:<user id>:<username>`: a press on a team story, a teammate's or this
     /// person's from another device (apps/relevance/moves.py announce_press, RelevancePress.swift).
     case relevanceVote(message: String)
@@ -84,6 +85,8 @@ enum RealtimeUserMessage: Equatable {
             self = .teamPresence(message: message)
         } else if message.hasPrefix("team:away:") {
             self = .teamAway(message: message)
+        } else if message.hasPrefix("team:handoff:") {
+            self = .teamHandoff(message: message)
         } else if message.hasPrefix("relevance:vote:") {
             self = .relevanceVote(message: message)
         } else if message.hasPrefix("relevance:ranked:") {
@@ -796,6 +799,8 @@ struct RealtimeNewStoryBuffer {
             TeamStoryActions.heardPresenceMessage(message)
         case .teamAway(let message):
             TeamStoryActions.heardAwayMessage(message)
+        case .teamHandoff(let message):
+            TeamStoryActions.heardHandoffMessage(message)
         case .relevanceVote(let message):
             RelevancePressBridge.heard(message)
         case .relevanceRanked(let message):

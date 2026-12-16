@@ -51,6 +51,28 @@ import UIKit
                 banner?.presenceText = TeamStoryRules.presenceLineText(userIds: presentIds, members: team.members)
             }
             banner?.mustReadCount = unackedMustReadCount(in: collection)
+            banner?.folderTitle = entry.title
+            let memberName: (Int) -> String? = { uid in TeamReadStatus.member(team.members, uid)?.username }
+            let now = Int(Date().timeIntervalSince1970)
+            let duty = TeamScheduleRules.dutyStatus(
+                onDuty: entry.onDuty, fallback: entry.scheduleFallback,
+                nextChange: entry.nextChange, nextOnDuty: entry.nextOnDuty,
+                isRotation: entry.scheduleKind == "rotation",
+                memberName: memberName, viewerId: team.viewerId, now: now
+            )
+            banner?.dutyStatus = duty
+            let latestHandoff = entry.id.flatMap { team.teamHandoffs[$0] }.flatMap {
+                TeamScheduleRules.isHandoffVisible($0, now: now) ? $0 : nil
+            }
+            banner?.handoffNote = latestHandoff
+            if let prompt = TeamScheduleRules.shiftEndPrompt(
+                onDuty: entry.onDuty, nextChange: entry.nextChange, nextOnDuty: entry.nextOnDuty,
+                viewerId: team.viewerId, now: now, latestHandoff: latestHandoff
+            ) {
+                banner?.shiftEndPromptText = prompt.minutesLeft == 1
+                    ? NBLocalization.text("Your shift ends in 1 minute. Leave a handoff note?")
+                    : String(format: NBLocalization.text("Your shift ends in %d minutes. Leave a handoff note?"), prompt.minutesLeft)
+            }
             return banner
         }
         guard let feedId = collection.activeFeedIdStr, !feedId.isEmpty else { return nil }
@@ -286,6 +308,9 @@ final class TeamBannerView: UIView {
     private let notifyLabel = UILabel()
     private let notifyButton = UIButton(type: .system)
     private let presenceLabel = UILabel()
+    private let dutyLabel = UILabel()
+    private let handoffLabel = UILabel()
+    private let handoffButton = UIButton(type: .system)
     private let mustReadButton = UIButton(type: .system)
     private static let settingsHeight: CGFloat = 20
     private var facesWidth: CGFloat = 0
@@ -368,6 +393,50 @@ final class TeamBannerView: UIView {
             presenceLabel.textColor = ThemeManager.shared.color(fromLightRGB: 0x2E7D32, sepiaRGB: 0x2E7D32, mediumRGB: 0x81C784, darkRGB: 0x81C784)
             presenceLabel.text = "● \(presenceText)"
             textColumn.addArrangedSubview(presenceLabel)
+        }
+        if let duty = banner.dutyStatus {
+            dutyLabel.numberOfLines = 0
+            dutyLabel.adjustsFontForContentSizeCategory = true
+            dutyLabel.font = Self.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+            dutyLabel.textColor = duty.fallback
+                ? ThemeManager.shared.color(fromLightRGB: 0x9A5308, sepiaRGB: 0x9A5308, mediumRGB: 0xF3C178, darkRGB: 0xF3C178)
+                : TeamFeedListLook.accentText
+            dutyLabel.text = duty.nextLine.map { "\(duty.primary) · \($0)" } ?? duty.primary
+            textColumn.addArrangedSubview(dutyLabel)
+        }
+        if let note = banner.handoffNote {
+            handoffLabel.numberOfLines = 3
+            handoffLabel.adjustsFontForContentSizeCategory = true
+            handoffLabel.font = Self.font(name: "WhitneySSm-Book", size: 12, style: .caption1)
+            handoffLabel.textColor = Self.detailColor
+            let author = note.author ?? NBLocalization.text("A teammate")
+            handoffLabel.text = String(format: NBLocalization.text("Handoff from %1$@: %2$@"), author, note.text)
+            textColumn.addArrangedSubview(handoffLabel)
+        } else if let prompt = banner.shiftEndPromptText {
+            handoffLabel.numberOfLines = 0
+            handoffLabel.adjustsFontForContentSizeCategory = true
+            handoffLabel.font = Self.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+            handoffLabel.textColor = ThemeManager.shared.color(fromLightRGB: 0x9A5308, sepiaRGB: 0x9A5308, mediumRGB: 0xF3C178, darkRGB: 0xF3C178)
+            handoffLabel.text = prompt
+            textColumn.addArrangedSubview(handoffLabel)
+        }
+        if banner.folderId != nil && (banner.dutyStatus != nil || banner.handoffNote != nil || banner.shiftEndPromptText != nil) {
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = banner.handoffNote != nil ? NBLocalization.text("Handoff notes") : NBLocalization.text("Leave handoff")
+            configuration.image = UIImage(systemName: "note.text", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11))
+            configuration.imagePadding = 4
+            configuration.contentInsets = .zero
+            configuration.baseForegroundColor = TeamFeedListLook.accentText
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = TeamBannerView.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+                return attributes
+            }
+            handoffButton.configuration = configuration
+            handoffButton.contentHorizontalAlignment = .leading
+            handoffButton.addTarget(self, action: #selector(openHandoff), for: .touchUpInside)
+            handoffButton.heightAnchor.constraint(equalToConstant: Self.settingsHeight).isActive = true
+            textColumn.addArrangedSubview(handoffButton)
         }
         if banner.mustReadCount > 0 {
             var configuration = UIButton.Configuration.plain()
@@ -459,6 +528,11 @@ final class TeamBannerView: UIView {
         TeamPlacesPresenter.presentMustRead()
     }
 
+    @objc private func openHandoff() {
+        guard let teamId = TeamFeedList.shared.root?.teamId, let folderId = banner.folderId else { return }
+        TeamScheduleActions.presentHandoffSheet(teamId: teamId, folderId: folderId, folderTitle: banner.folderTitle ?? banner.title)
+    }
+
     /// Checkup opens the Notifications tab with the rule lit; Set them up opens the folder's settings at its
     /// Notifications group.
     static func openNotifications(_ banner: TeamBanner) {
@@ -532,6 +606,23 @@ final class TeamBannerView: UIView {
                 with: CGSize(width: textWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
                 attributes: [.font: presenceLabel.font as Any], context: nil).height)
             height += 6 + presenceHeight
+        }
+        if banner.dutyStatus != nil, let text = dutyLabel.text {
+            dutyLabel.preferredMaxLayoutWidth = textWidth
+            let dutyHeight = ceil((text as NSString).boundingRect(
+                with: CGSize(width: textWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: dutyLabel.font as Any], context: nil).height)
+            height += 6 + dutyHeight
+        }
+        if (banner.handoffNote != nil || banner.shiftEndPromptText != nil), let text = handoffLabel.text {
+            handoffLabel.preferredMaxLayoutWidth = textWidth
+            let hHeight = ceil((text as NSString).boundingRect(
+                with: CGSize(width: textWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: handoffLabel.font as Any], context: nil).height)
+            height += 6 + min(hHeight, 60)
+        }
+        if banner.folderId != nil && (banner.dutyStatus != nil || banner.handoffNote != nil || banner.shiftEndPromptText != nil) {
+            height += 6 + Self.settingsHeight
         }
         if banner.mustReadCount > 0 {
             height += 6 + Self.settingsHeight
@@ -625,6 +716,33 @@ struct TeamBannerCard: View {
                     Text(verbatim: "● \(presenceText)")
                         .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
                         .foregroundColor(Color(ThemeManager.shared.color(fromLightRGB: 0x2E7D32, sepiaRGB: 0x2E7D32, mediumRGB: 0x81C784, darkRGB: 0x81C784)))
+                }
+                if let duty = banner.dutyStatus {
+                    Text(verbatim: duty.nextLine.map { "\(duty.primary) · \($0)" } ?? duty.primary)
+                        .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                        .foregroundColor(duty.fallback ? TeamFolderLook.amber : Color(TeamFeedListLook.accentText))
+                }
+                if let note = banner.handoffNote {
+                    let author = note.author ?? NBLocalization.text("A teammate")
+                    Text(verbatim: String(format: NBLocalization.text("Handoff from %1$@: %2$@"), author, note.text))
+                        .font(.custom("WhitneySSm-Book", size: 12, relativeTo: .caption))
+                        .foregroundColor(Color(TeamBannerView.detailColor))
+                        .lineLimit(3)
+                } else if let prompt = banner.shiftEndPromptText {
+                    Text(verbatim: prompt)
+                        .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                        .foregroundColor(TeamFolderLook.amber)
+                }
+                if let folderId = banner.folderId, let teamId = TeamFeedList.shared.root?.teamId,
+                   (banner.dutyStatus != nil || banner.handoffNote != nil || banner.shiftEndPromptText != nil) {
+                    Button {
+                        TeamScheduleActions.presentHandoffSheet(teamId: teamId, folderId: folderId, folderTitle: banner.folderTitle ?? banner.title)
+                    } label: {
+                        Label(banner.handoffNote != nil ? NBLocalization.text("Handoff notes") : NBLocalization.text("Leave handoff"), systemImage: "note.text")
+                            .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                            .foregroundColor(Color(TeamFeedListLook.accentText))
+                    }
+                    .buttonStyle(.plain)
                 }
                 if banner.mustReadCount > 0 {
                     Button {

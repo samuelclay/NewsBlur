@@ -816,6 +816,35 @@ enum TeamActivityLog {
                 return say("%1$@ cleared the must read flag on %2$@", actor, .name(title))
             }
             return say("%@ cleared a must read flag", actor)
+        // TeamActivityLog.swift: Coverage and schedules actions (Step 18: apps/team/schedules.py, time_off.py, unread_alerts.py).
+        case "schedule_changed":
+            let kind = string("kind") ?? "timetable"
+            if kind == "rotation" {
+                return say("%1$@ set a rotation schedule on %2$@", actor, folder(folderPath))
+            }
+            return say("%1$@ set a timetable schedule on %2$@", actor, folder(folderPath))
+        case "schedule_removed":
+            return say("%1$@ removed the schedule on %2$@", actor, folder(folderPath))
+        case "rotation_turned":
+            if let toName = string("to_username") {
+                return say("%1$@ handed %2$@ on to %3$@", actor, folder(folderPath), .name(toName))
+            }
+            return say("%1$@ handed on the rotation for %2$@", actor, folder(folderPath))
+        case "time_off_started":
+            let subject = string("username")
+            if let subject, subject != entry.actor {
+                return say("%1$@ set Time off for %2$@", actor, .name(subject))
+            }
+            return say("%@ started Time off", actor)
+        case "time_off_ended":
+            let subject = string("username")
+            if let subject, subject != entry.actor {
+                return say("%1$@ ended Time off for %2$@", actor, .name(subject))
+            }
+            return say("%@ ended Time off", actor)
+        case "folder_unread_alerted":
+            let days = TeamReadStatus.intValue(details["days"]) ?? 1
+            return say("%1$@ went unread for %2$@ days", folder(folderPath), .count(days))
         default:
             return unknown()
         }

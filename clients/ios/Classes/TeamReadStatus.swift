@@ -52,10 +52,21 @@ struct TeamFolderEntry: Equatable {
     let teamName: String?
     let role: String?
     let members: [TeamMember]
+    /// Coverage and schedules fields from team_folders (Step 18; nil/empty when team has no schedules).
+    let onDuty: [Int]?
+    let scheduleFolderId: Int?
+    let scheduleKind: String?
+    let scheduleFallback: Bool
+    let nextChange: Int?
+    let nextOnDuty: [Int]?
+    let effectiveAssignees: [Int]?
 
     init(id: Int?, path: [String], readMode: String = "shared", audience: [Int]? = nil, assignees: [Int] = [],
          canEdit: Bool = false, isRoot: Bool = false, teamId: Int? = nil, teamName: String? = nil,
-         role: String? = nil, members: [TeamMember] = []) {
+         role: String? = nil, members: [TeamMember] = [],
+         onDuty: [Int]? = nil, scheduleFolderId: Int? = nil, scheduleKind: String? = nil,
+         scheduleFallback: Bool = false, nextChange: Int? = nil, nextOnDuty: [Int]? = nil,
+         effectiveAssignees: [Int]? = nil) {
         self.id = id
         self.path = path
         self.readMode = readMode
@@ -67,6 +78,13 @@ struct TeamFolderEntry: Equatable {
         self.teamName = teamName
         self.role = role
         self.members = members
+        self.onDuty = onDuty
+        self.scheduleFolderId = scheduleFolderId
+        self.scheduleKind = scheduleKind
+        self.scheduleFallback = scheduleFallback
+        self.nextChange = nextChange
+        self.nextOnDuty = nextOnDuty
+        self.effectiveAssignees = effectiveAssignees
     }
 
     /// An entry from the feed list, or nil for anything that isn't one. Unknown keys and modes are left as they come,
@@ -90,6 +108,13 @@ struct TeamFolderEntry: Equatable {
         self.teamName = dictionary["team_name"] as? String
         self.role = dictionary["role"] as? String
         self.members = (dictionary["members"] as? [Any] ?? []).compactMap(TeamMember.init(json:))
+        self.onDuty = (dictionary["on_duty"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        self.scheduleFolderId = TeamReadStatus.intValue(dictionary["schedule_folder_id"])
+        self.scheduleKind = dictionary["schedule_kind"] as? String
+        self.scheduleFallback = (dictionary["schedule_fallback"] as? NSNumber)?.boolValue ?? false
+        self.nextChange = TeamReadStatus.intValue(dictionary["next_change"])
+        self.nextOnDuty = (dictionary["next_on_duty"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        self.effectiveAssignees = (dictionary["effective_assignees"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
     }
 
     var title: String { path.last ?? "" }
@@ -138,6 +163,11 @@ struct TeamBanner: Equatable {
     var presenceText: String? = nil
     /// Unacknowledged must-read stories in this open list (Step 17, 0 when none).
     var mustReadCount: Int = 0
+    /// Coverage and schedules banner fields (Step 18 I3).
+    var dutyStatus: TeamDutyStatus? = nil
+    var shiftEndPromptText: String? = nil
+    var handoffNote: TeamHandoffNote? = nil
+    var folderTitle: String? = nil
 }
 
 /// How a team folder's river is read by the viewer (river_reading).

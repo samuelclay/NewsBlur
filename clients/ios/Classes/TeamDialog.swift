@@ -132,6 +132,9 @@ struct TeamDialogTeam: Equatable {
     /// Whether the team requires single sign-on now. GET /team/ says so by sending personal_email at all, which it
     /// sends null on any other team (contract "GET /team/ gains personal_email"; common/team_security.js requires_sso).
     let requiresSingleSignOn: Bool
+    /// Active and upcoming Time off entries when the team has schedules enabled (Step 18).
+    let timeOff: [TeamTimeOff]
+    let coverageReport: Bool
 
     var isActive: Bool { status == "active" }
 
@@ -158,6 +161,8 @@ struct TeamDialogTeam: Equatable {
         self.removalSignsOut = (team["removal_signs_out"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         self.leavingClosesAccount = (team["leaving_closes_account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         self.requiresSingleSignOn = team["personal_email"] is [String: Any]
+        self.timeOff = (team["time_off"] as? [Any] ?? []).compactMap(TeamTimeOff.init(json:))
+        self.coverageReport = (team["coverage_report"] as? NSNumber)?.boolValue ?? (role == "owner" || role == "manager")
     }
 
     var owner: TeamDialogMember? { members.first { $0.role == "owner" } }

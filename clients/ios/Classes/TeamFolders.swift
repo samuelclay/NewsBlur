@@ -52,6 +52,15 @@ struct TeamListedFolder: Equatable, Identifiable {
     let effectiveAudience: [Int]?
     let assignees: [Int]
     let sites: [TeamListedSite]
+    /// Coverage and schedules fields (Step 18; nil when the team has no schedules yet).
+    let effectiveAssignees: [Int]?
+    let schedule: TeamSchedule?
+    let scheduleFolderId: Int?
+    let onDuty: [Int]?
+    let scheduleFallback: Bool
+    let nextChange: Int?
+    let nextOnDuty: [Int]?
+    let gapsHours: Double?
 
     var id: String { key }
     var isRoot: Bool { parentId == nil }
@@ -70,6 +79,14 @@ struct TeamListedFolder: Equatable, Identifiable {
         self.effectiveAudience = TeamFolderRules.audience(folder["effective_audience"])
         self.assignees = (folder["assignees"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
         self.sites = (folder["sites"] as? [Any] ?? []).compactMap(TeamListedSite.init(json:))
+        self.effectiveAssignees = (folder["effective_assignees"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        self.schedule = TeamSchedule(json: folder["schedule"])
+        self.scheduleFolderId = TeamReadStatus.intValue(folder["schedule_folder_id"])
+        self.onDuty = (folder["on_duty"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        self.scheduleFallback = (folder["schedule_fallback"] as? NSNumber)?.boolValue == true
+        self.nextChange = TeamReadStatus.intValue(folder["next_change"])
+        self.nextOnDuty = (folder["next_on_duty"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        self.gapsHours = (folder["gaps_hours"] as? NSNumber)?.doubleValue
     }
 
     /// The folder as piece 2's requests name one (TeamMenus.swift request).
@@ -96,6 +113,7 @@ struct TeamFolderListing: Equatable {
     let canEdit: Bool
     let members: [TeamListingMember]
     let folders: [TeamListedFolder]
+    let timeOff: [TeamTimeOff]
 
     init?(json: Any?) {
         guard let listing = json as? [String: Any], let teamId = TeamReadStatus.intValue(listing["team_id"]),
@@ -108,6 +126,7 @@ struct TeamFolderListing: Equatable {
                                      photoURL: member["photo_url"] as? String, role: member["role"] as? String ?? "member")
         }
         self.folders = folders.compactMap(TeamListedFolder.init(json:))
+        self.timeOff = (listing["time_off"] as? [Any] ?? []).compactMap(TeamTimeOff.init(json:))
     }
 
     var root: TeamListedFolder? { folders.first { $0.isRoot } }

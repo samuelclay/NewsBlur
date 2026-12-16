@@ -97,6 +97,8 @@ struct TeamRuleGroup: View {
             requiredRow(shown)
             TeamRowDivider()
             frequencyRow(shown)
+            TeamRowDivider()
+            escalateRow(shown)
             if let saved, let reach = TeamNotifyRules.ruleReach(notify.checkup, rule: saved, fmt: fmt) {
                 TeamRowDivider()
                 reachRow(saved, reach)
@@ -249,6 +251,7 @@ struct TeamRuleGroup: View {
         var assignees: [Int] = []
         for folder in folders { assignees += folder.assignees.filter { !assignees.contains($0) } }
         let assignedNames = names(assignees)
+        let onDutyNames = names(folder.onDuty ?? [])
         return TeamRow(title: NBLocalization.text("Who gets them"),
                        text: String(format: site ? NBLocalization.text("Only teammates who get %@ can get its notifications.") :
                         NBLocalization.text("Only teammates who get %@ can get its notifications."), place.title)) {
@@ -262,6 +265,10 @@ struct TeamRuleGroup: View {
                 TeamOptionCard(value: "assigned", title: NBLocalization.text("Assigned teammates"),
                                tip: NBLocalization.text("Whoever is assigned, as the assignments change"), symbol: "person.crop.circle.badge.checkmark",
                                detail: assignedNames.isEmpty ? NBLocalization.text("No one is assigned yet") : assignedNames),
+                TeamOptionCard(value: "on_duty", title: NBLocalization.text("Whoever is on duty"),
+                               tip: NBLocalization.text("Whoever is on shift or on rotation right now, falling back to assigned teammates during gaps"),
+                               symbol: "clock.fill",
+                               detail: onDutyNames.isEmpty ? NBLocalization.text("Falls back to assigned") : onDutyNames),
                 TeamOptionCard(value: "chosen", title: NBLocalization.text("Chosen teammates"),
                                tip: NBLocalization.text("Only the teammates picked here"), symbol: "person.2.circle"),
             ], selected: shown.audience, working: nil, disabled: busy) { rules.pickAudience(place, $0) }
@@ -374,6 +381,46 @@ struct TeamRuleGroup: View {
             .accessibilityIdentifier("team-rule-frequency")
             if let sentence = chosen.sentence { TeamRuleLook.quiet(sentence) }
             TeamErrorText(text: rules.refusal(place, row: "frequency"))
+        }
+    }
+
+    private func escalateRow(_ shown: TeamRuleShown) -> some View {
+        let isPersonal = folder.readMode == "personal"
+        let current = shown.escalateMinutes
+        let choices: [(value: Int?, label: String)] = [
+            (nil, NBLocalization.text("Off")),
+            (5, NBLocalization.text("5 min")),
+            (15, NBLocalization.text("15 min")),
+            (30, NBLocalization.text("30 min")),
+            (60, NBLocalization.text("60 min")),
+        ]
+        return TeamRow(title: NBLocalization.text("If nobody reads it"),
+                       text: isPersonal
+                        ? NBLocalization.text("Escalation isn't available on personal folders because reading is private.")
+                        : NBLocalization.text("Notify the team owner and managers who see this folder if nobody on the team reads an immediate story in time.")) {
+            TeamFlowLayout {
+                ForEach(Array(choices.enumerated()), id: \.offset) { _, option in
+                    let on = option.value == current
+                    Button { if !on { rules.pickEscalate(place, option.value) } } label: {
+                        Text(verbatim: option.label)
+                            .font(TeamSheetLook.font(on ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                            .foregroundColor(on ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(on ? TeamSheetLook.accent : TeamSheetLook.background))
+                            .overlay(Capsule().stroke(on ? TeamSheetLook.accent : TeamSheetLook.separator, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(busy || isPersonal)
+                    .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                }
+            }
+            .opacity(busy || isPersonal ? 0.55 : 1)
+            .accessibilityIdentifier("team-rule-escalate")
+            if current != nil && shown.frequency != "immediately" {
+                TeamRuleLook.quiet(NBLocalization.text("Escalation runs only on stories sent as they come."))
+            }
+            TeamErrorText(text: rules.refusal(place, row: "escalate"))
         }
     }
 

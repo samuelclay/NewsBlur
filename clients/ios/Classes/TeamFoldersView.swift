@@ -876,6 +876,17 @@ struct TeamFolderSettingsView: View {
         TeamFolderReadModeGroup(model: model, listing: listing, folder: folder, controls: controls)
         TeamFolderReadingGroup(folder: folder, readMode: model.shownReadMode(folder))
         TeamFolderAssigneesGroup(model: model, listing: listing, folder: folder, controls: controls)
+        TeamFolderScheduleSection(
+            teamId: team.id,
+            folder: folder,
+            listing: listing,
+            editable: controls.assignees,
+            viewerId: model.dialog?.viewer.userId,
+            onChanged: {
+                model.loadListing()
+                model.loadCoverage()
+            }
+        )
         if let dialog = model.dialog, let folderId = folder.folderId {
             TeamRuleGroup(dialog: dialog, rules: dialog.rules, notify: dialog.notifications, team: team, listing: listing, folder: folder,
                           place: TeamRulePlace(folderId: folderId, feedId: nil, title: folder.title))

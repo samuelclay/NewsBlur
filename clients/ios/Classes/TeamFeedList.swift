@@ -39,6 +39,9 @@ import UIKit
     private(set) var teamAwaySince: Int?
     private(set) var teamAwayHours: Int = 8
     private(set) var teamNoticesUnread: Int = 0
+    /// Coverage and schedules state from the feed list and live pubsub (Step 18).
+    private(set) var teamHandoffs: [Int: TeamHandoffNote] = [:]
+    private(set) var teamTimeOff: [TeamTimeOff] = []
 
     var isOnTeam: Bool { root != nil }
     var members: [TeamMember] { root?.members ?? [] }
@@ -64,6 +67,8 @@ import UIKit
         teamAwaySince = nil
         teamAwayHours = 8
         teamNoticesUnread = 0
+        teamHandoffs = [:]
+        teamTimeOff = []
     }
 
     /// Posted once the team keys of a feed list answer are kept, so a team menu's sheet or question still open can
@@ -97,6 +102,18 @@ import UIKit
             teamAwayHours = hours
         }
         teamNoticesUnread = TeamReadStatus.intValue(results["team_notices_unread"]) ?? 0
+        if let rawHandoffs = results["team_handoffs"] as? [String: Any] {
+            var map: [Int: TeamHandoffNote] = [:]
+            for (k, v) in rawHandoffs {
+                if let fid = Int(k), let note = TeamHandoffNote(json: v) {
+                    map[fid] = note
+                }
+            }
+            teamHandoffs = map
+        }
+        if let rawOff = results["team_time_off"] as? [Any] {
+            teamTimeOff = rawOff.compactMap(TeamTimeOff.init(json:))
+        }
     }
 
     private static func presenceMap(_ value: Any?) -> [Int: TeamPresenceEntry] {
@@ -138,6 +155,15 @@ import UIKit
 
     func setAwaySince(_ since: Int?) {
         teamAwaySince = since
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func updateHandoff(folderId: Int, note: TeamHandoffNote?) {
+        if let note {
+            teamHandoffs[folderId] = note
+        } else {
+            teamHandoffs.removeValue(forKey: folderId)
+        }
         NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
     }
 

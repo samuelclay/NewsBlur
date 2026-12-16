@@ -35,6 +35,8 @@ struct TeamNotifyEntry: Equatable {
     let setBy: TeamNotifyWho?
     let changedBy: TeamNotifyWho?
     let requiredBy: TeamNotifyWho?
+    let onDuty: Bool
+    let escalateMinutes: Int?
 
     init?(json: Any?) {
         guard let entry = json as? [String: Any], let ruleId = TeamReadStatus.intValue(entry["rule_id"]),
@@ -52,6 +54,8 @@ struct TeamNotifyEntry: Equatable {
         setBy = TeamNotifyWho(json: entry["set_by"])
         changedBy = TeamNotifyWho(json: entry["changed_by"])
         requiredBy = TeamNotifyWho(json: entry["required_by"])
+        onDuty = (entry["on_duty"] as? NSNumber)?.boolValue == true
+        escalateMinutes = TeamReadStatus.intValue(entry["escalate_minutes"])
     }
 }
 

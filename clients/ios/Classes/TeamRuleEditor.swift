@@ -41,6 +41,9 @@ struct TeamRuleFields: Equatable {
     var frequency: String?
     /// The team channels it posts to, as a whole list (contract section 8, channel_ids).
     var channelIds: [Int]?
+    /// Escalation wait minutes (5/15/30/60) or clearEscalate = true to turn escalation off (Step 18, Q4/Q6).
+    var escalateMinutes: Int?
+    var clearEscalate: Bool = false
 }
 
 /// A rule as the editor shows it: the saved rule with a change that is out laid over it, or a new rule's defaults.
@@ -54,6 +57,7 @@ struct TeamRuleShown: Equatable {
     var required = false
     var frequency = "immediately"
     var channelIds: [Int] = []
+    var escalateMinutes: Int? = nil
 
     init(_ rule: TeamNotifyRule?) {
         guard let rule else { return }
@@ -66,6 +70,7 @@ struct TeamRuleShown: Equatable {
         required = rule.required
         frequency = rule.frequency ?? "immediately"
         channelIds = rule.channelIds
+        escalateMinutes = rule.escalateMinutes
     }
 
     func applying(_ fields: TeamRuleFields) -> TeamRuleShown {
@@ -79,6 +84,8 @@ struct TeamRuleShown: Equatable {
         if let value = fields.required { shown.required = value }
         if let value = fields.frequency { shown.frequency = value }
         if let value = fields.channelIds { shown.channelIds = value }
+        if fields.clearEscalate { shown.escalateMinutes = nil }
+        else if let value = fields.escalateMinutes { shown.escalateMinutes = value }
         return shown
     }
 
@@ -93,8 +100,8 @@ struct TeamRuleShown: Equatable {
         }
     }
 
-    /// What an estimate is asked for: the trigger and "how often" shown.
-    var estimateKey: String { trigger + ":" + frequency }
+    /// What an estimate is asked for: the trigger, "how often", and on-duty scope shown.
+    var estimateKey: String { trigger + ":" + frequency + (audience == "on_duty" ? ":on_duty" : "") }
 }
 
 /// What a dialog keeps after making a rule optional, for its provenance line (TeamNotifyRules.provenance).
@@ -151,6 +158,7 @@ struct TeamNotifyEstimate: Equatable {
     /// "Only Focus stories" answer only: nil from an older server and for every other trigger.
     let likedRules: [TeamLikedRule]?
     let likedRuleCount: Int
+    let onDuty: Bool
 
     init?(json: Any?) {
         guard let answer = json as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1,
@@ -172,6 +180,7 @@ struct TeamNotifyEstimate: Equatable {
         sites = titles("sites")
         likedRules = (answer["liked"] as? [Any]).map { $0.compactMap(TeamLikedRule.init(json:)) }
         likedRuleCount = TeamReadStatus.intValue(answer["liked_rule_count"]) ?? 0
+        onDuty = (answer["on_duty"] as? NSNumber)?.boolValue == true
     }
 }
 
@@ -295,6 +304,11 @@ extension TeamNotifyRules {
         put("email", fields.email.map(flag))
         put("required", fields.required.map(flag))
         put("frequency", fields.frequency)
+        if fields.clearEscalate {
+            put("escalate_minutes", "")
+        } else if let mins = fields.escalateMinutes {
+            put("escalate_minutes", String(mins))
+        }
         var lists: [String: [String]] = [:]
         // TeamRuleEditor.swift: the rule's team channels go as a whole list, sent only when "Also post to" changed;
         // none goes as one empty value, since an empty list would be left out and the rule would keep its channels.
@@ -321,8 +335,9 @@ extension TeamNotifyRules {
     }
 
     /// The estimate of the trigger and "how often" shown, saved or not.
-    static func estimateRequest(teamId: Int, place: TeamRulePlace, trigger: String, frequency: String) -> TeamMenuRequest {
+    static func estimateRequest(teamId: Int, place: TeamRulePlace, trigger: String, frequency: String, audience: String? = nil) -> TeamMenuRequest {
         var parameters = ["team_id": String(teamId), "trigger": trigger, "frequency": frequency]
+        if audience == "on_duty" { parameters["audience"] = "on_duty" }
         if let feedId = place.feedId {
             parameters["feed_id"] = String(feedId)
         } else {
@@ -406,8 +421,12 @@ extension TeamNotifyRules {
             let scale = pow(10, decimals)
             let shown = NSNumber(value: (answer.perDay * scale).rounded() / scale)
             lines.append(answer.approximate ?
-                counted("About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.", [shown, days]) :
-                counted("%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.", [shown, days]))
+                (answer.onDuty ?
+                    counted("About %1$@ notifications a day while on duty, going by the stories of the last %2$@ days.", [shown, days]) :
+                    counted("About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.", [shown, days])) :
+                (answer.onDuty ?
+                    counted("%1$@ notifications a day while on duty, going by the stories of the last %2$@ days.", [shown, days]) :
+                    counted("%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.", [shown, days])))
             if !answer.sites.isEmpty {
                 lines.append(String(format: NBLocalization.text("Most come from %@."), TeamReadStatus.listNames(answer.sites)))
             }
@@ -548,10 +567,15 @@ extension TeamNotifyRules {
             let chosen = names(rule.userIds)
             sentences.append(chosen.isEmpty ? NBLocalization.text("For chosen teammates, none of whom get it now.") :
                 String(format: NBLocalization.text("For %@."), chosen))
+        } else if rule.audience == "on_duty" {
+            sentences.append(NBLocalization.text("For whoever is on duty."))
         } else if rule.audience == "assigned" {
             sentences.append(String(format: NBLocalization.text("For the teammates assigned to %@."), place))
         } else {
             sentences.append(String(format: NBLocalization.text("For everyone who gets %@."), title))
+        }
+        if let mins = rule.escalateMinutes {
+            sentences.append(String(format: NBLocalization.text("Escalates to managers if unread after %d minutes."), mins))
         }
         if rule.sendsToTeammates, let also = alsoPostedSentence(rule) { sentences.append(also) }
         if fromAbove { sentences.append(String(format: NBLocalization.text("It is the rule of %@."), place)) }
@@ -790,6 +814,17 @@ extension TeamNotifyRules {
         confirming = nil
     }
 
+    func pickEscalate(_ place: TeamRulePlace, _ minutes: Int?) {
+        guard let rule = savedRule(place), rule.escalateMinutes != minutes else { return }
+        var fields = TeamRuleFields()
+        if let minutes {
+            fields.escalateMinutes = minutes
+        } else {
+            fields.clearEscalate = true
+        }
+        save(place, fields, row: "escalate")
+    }
+
     func confirmRemove(_ place: TeamRulePlace) {
         guard let confirming, confirming.key == place.key else { return }
         remove(place, row: confirming.fromFoot ? "remove" : "trigger")
@@ -900,7 +935,8 @@ extension TeamNotifyRules {
         estimate.loading = true
         estimate.asked = wanted
         estimates[key] = estimate
-        let request = TeamNotifyRules.estimateRequest(teamId: teamId, place: place, trigger: shown.trigger, frequency: shown.frequency)
+        let request = TeamNotifyRules.estimateRequest(teamId: teamId, place: place, trigger: shown.trigger,
+                                                    frequency: shown.frequency, audience: shown.audience)
         requests.get(request.path, request.parameters) { [weak self] response in
             guard let self else { return }
             var answered = self.estimates[key] ?? Estimate()

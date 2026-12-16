@@ -82,6 +82,14 @@ struct TeamCoverageFolder: Equatable, Identifiable {
     let ownSites: Int?
     /// Who gets it, nil for everyone.
     let audience: [Int]?
+    /// Coverage and schedules fields (Step 18).
+    let onDuty: [Int]?
+    let scheduleFallback: Bool
+    let nextChange: Int?
+    let nextOnDuty: [Int]?
+    let gapsHours: Double?
+    let firstRead: TeamFirstReadSummary?
+    let slow: Bool
 
     var id: String { folderId.map(String.init) ?? "root" }
     var isRoot: Bool { parentId == nil }
@@ -107,6 +115,13 @@ struct TeamCoverageFolder: Equatable, Identifiable {
         backlogs = (folder["backlogs"] as? [Any]).map { $0.compactMap(TeamCoverageBacklog.init(json:)) }
         ownSites = TeamReadStatus.intValue(folder["own_sites"])
         audience = TeamFolderRules.audience(folder["audience"])
+        onDuty = (folder["on_duty"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        scheduleFallback = (folder["schedule_fallback"] as? NSNumber)?.boolValue == true
+        nextChange = TeamReadStatus.intValue(folder["next_change"])
+        nextOnDuty = (folder["next_on_duty"] as? [Any]).map { $0.compactMap(TeamReadStatus.intValue) }
+        gapsHours = (folder["gaps_hours"] as? NSNumber)?.doubleValue
+        firstRead = TeamFirstReadSummary(json: folder["first_read"])
+        slow = (folder["slow"] as? NSNumber)?.boolValue == true
     }
 
     /// The same folder with another list of assignees, after an assignment of the viewer's own: it is called out for
@@ -130,6 +145,13 @@ struct TeamCoverageFolder: Equatable, Identifiable {
         backlogs = folder.backlogs?.filter { assignees.contains($0.userId) }
         ownSites = folder.ownSites
         audience = folder.audience
+        onDuty = folder.onDuty
+        scheduleFallback = folder.scheduleFallback
+        nextChange = folder.nextChange
+        nextOnDuty = folder.nextOnDuty
+        gapsHours = folder.gapsHours
+        firstRead = folder.firstRead
+        slow = folder.slow
     }
 }
 
@@ -141,6 +163,8 @@ struct TeamCoveragePerson: Equatable, Identifiable {
     let photoURL: String?
     let assigned: [Int]
     let lastRead: Int?
+    let onDutyIn: [Int]
+    let timeOff: TeamTimeOff?
 
     var id: Int { userId }
 
@@ -152,6 +176,8 @@ struct TeamCoveragePerson: Equatable, Identifiable {
         photoURL = person["photo_url"] as? String
         assigned = (person["assigned"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
         lastRead = TeamReadStatus.intValue(person["last_read"])
+        onDutyIn = (person["on_duty_in"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
+        timeOff = TeamTimeOff(json: person["time_off"])
     }
 
     init(copying person: TeamCoveragePerson, assigned: [Int]) {
@@ -161,6 +187,8 @@ struct TeamCoveragePerson: Equatable, Identifiable {
         photoURL = person.photoURL
         self.assigned = assigned
         lastRead = person.lastRead
+        onDutyIn = person.onDutyIn
+        timeOff = person.timeOff
     }
 }
 
@@ -174,6 +202,7 @@ struct TeamCoverage: Equatable {
     let staleDaysEditors: [Int]
     var folders: [TeamCoverageFolder]
     var people: [TeamCoveragePerson]
+    var timeOff: [TeamTimeOff]
 
     init?(json: Any?) {
         guard let coverage = json as? [String: Any], let teamId = TeamReadStatus.intValue(coverage["team_id"]),
@@ -185,6 +214,7 @@ struct TeamCoverage: Equatable {
         staleDaysEditors = (coverage["stale_days_editors"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
         self.folders = folders.compactMap(TeamCoverageFolder.init(json:))
         people = (coverage["people"] as? [Any] ?? []).compactMap(TeamCoveragePerson.init(json:))
+        timeOff = (coverage["time_off"] as? [Any] ?? []).compactMap(TeamTimeOff.init(json:))
     }
 
     func folder(_ folderId: Int?) -> TeamCoverageFolder? { folders.first { $0.folderId == folderId } }

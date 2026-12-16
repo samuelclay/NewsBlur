@@ -165,6 +165,7 @@ struct TeamCoverageFolderRow: View {
 
     private var key: String { "assignees:" + folder.id }
     private var viewerId: Int? { model.viewerId }
+    @State private var showTrend = false
 
     var body: some View {
         let assignees = model.shownAssignees(key: folder.id, saved: folder.assignees)
@@ -179,6 +180,21 @@ struct TeamCoverageFolderRow: View {
                             .foregroundColor(TeamSheetLook.text)
                             .multilineTextAlignment(.leading)
                         TeamDetailLine(text: TeamFolderRules.modeName(folder.readMode))
+                        if let duty = TeamScheduleRules.dutyStatus(
+                            onDuty: folder.onDuty, fallback: folder.scheduleFallback,
+                            nextChange: folder.nextChange, nextOnDuty: folder.nextOnDuty,
+                            isRotation: false, memberName: { coverage.person($0)?.username },
+                            viewerId: viewerId, now: coverage.asOf
+                        ) {
+                            Text(verbatim: duty.primary)
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                                .foregroundColor(duty.fallback ? TeamFolderLook.amber : TeamSheetLook.accent)
+                        }
+                        if let gaps = folder.gapsHours, gaps > 0 {
+                            Text(verbatim: String(format: NBLocalization.text("%.1fh uncovered/wk"), gaps))
+                                .font(TeamSheetLook.font("WhitneySSm-Book", 11, .caption2))
+                                .foregroundColor(TeamFolderLook.amber)
+                        }
                         if let line = TeamCoverageRules.caughtUpLine(folder) {
                             TeamDetailLine(text: TeamCoverageRules.caughtUpText(line))
                         }
@@ -206,6 +222,26 @@ struct TeamCoverageFolderRow: View {
                     }
                 } else {
                     reading
+                }
+            }
+            if folder.showsReading, let fr = folder.firstRead, let fid = folder.folderId {
+                HStack(spacing: 10) {
+                    if let med = TeamScheduleRules.formatDuration(fr.medianSeconds) {
+                        Text(verbatim: String(format: NBLocalization.text("First read: %@"), med))
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                            .foregroundColor(folder.slow ? TeamFolderLook.amber : TeamSheetLook.detail)
+                    }
+                    Button {
+                        showTrend.toggle()
+                    } label: {
+                        Text(verbatim: showTrend ? NBLocalization.text("Hide trend") : NBLocalization.text("12-week trend"))
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                            .foregroundColor(TeamSheetLook.accent)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if showTrend {
+                    TeamCoverageTrendView(teamId: coverage.teamId, folderId: fid)
                 }
             }
             if TeamCoverageRules.canAssign(coverage) {
@@ -380,8 +416,19 @@ struct TeamCoverageByPerson: View {
                                 .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
                                 .foregroundColor(TeamSheetLook.accent)
                         }
+                        if let off = person.timeOff, off.active {
+                            TeamTimeOffPill(entry: off)
+                        }
                     }
-                    TeamDetailLine(text: TeamDialogText.roleName(person.role))
+                    let roleLine: String = {
+                        let base = TeamDialogText.roleName(person.role)
+                        if person.onDutyIn.isEmpty { return base }
+                        let dutyWord = person.onDutyIn.count == 1
+                            ? NBLocalization.text("On duty in 1 folder")
+                            : String(format: NBLocalization.text("On duty in %d folders"), person.onDutyIn.count)
+                        return "\(base) · \(dutyWord)"
+                    }()
+                    TeamDetailLine(text: roleLine)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 1) {

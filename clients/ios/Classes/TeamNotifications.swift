@@ -106,6 +106,7 @@ struct TeamNotifyRule: Equatable, Identifiable {
     /// empty for a rule that posts to none, and on a server older than team channels.
     let channelIds: [Int]
     let channels: [TeamRuleChannel]
+    let escalateMinutes: Int?
 
     var id: Int { ruleId }
 
@@ -134,6 +135,7 @@ struct TeamNotifyRule: Equatable, Identifiable {
         } ?? false
         channelIds = (rule["channel_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
         channels = (rule["channels"] as? [Any] ?? []).compactMap(TeamRuleChannel.init(json:))
+        escalateMinutes = TeamReadStatus.intValue(rule["escalate_minutes"])
     }
 
     /// Whether it sends to any teammate: phone, browser or email.
@@ -200,6 +202,7 @@ struct TeamNotifyCell: Equatable {
     let state: String?
     let channels: [String: TeamNotifyHealth]
     let dropped: [String]
+    let until: String?
 
     init?(json: Any?) {
         guard let cell = json as? [String: Any] else { return nil }
@@ -207,6 +210,7 @@ struct TeamNotifyCell: Equatable {
         state = cell["state"] as? String
         channels = TeamNotifyHealth.map(cell["channels"])
         dropped = (cell["dropped"] as? [Any] ?? []).compactMap { $0 as? String }
+        until = (cell["until"] as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 
@@ -576,9 +580,13 @@ enum TeamNotifyRules {
         let kind = cell?.kind
         var tone = TeamNotifyTone.blank
         if kind == "reached" { tone = cell?.state.map { Self.tone($0) } ?? .off }
-        if kind == "turned_off" { tone = .off }
+        if kind == "turned_off" || kind == "time_off" || kind == "not_scheduled" { tone = .off }
         var word: String?
-        if tone == .bad {
+        if kind == "time_off" {
+            word = NBLocalization.text("On Time off")
+        } else if kind == "not_scheduled" {
+            word = NBLocalization.text("Not on shift")
+        } else if tone == .bad {
             word = firstProblem(cell).map { shortReason($0.channel, $0.health) } ?? toneWord(.bad)
         } else if tone == .off {
             word = toneWord(.off)
@@ -603,6 +611,13 @@ enum TeamNotifyRules {
         case "not_included": source = NBLocalization.text("The notifications for %2$@ aren't for %1$@.")
         case "not_covered": source = NBLocalization.text("The notifications for %2$@ send %1$@ nothing now: the rule is off, or a rule nearer each site takes over.")
         case "turned_off": source = NBLocalization.text("%1$@ turned off the notifications for %2$@. It's their choice.")
+        case "time_off":
+            if let until = cell?.until {
+                return String(format: NBLocalization.text("%1$@ is on Time off until %2$@, so team notifications are paused for them."), username, until)
+            }
+            source = NBLocalization.text("%1$@ is on Time off, so team notifications are paused for them.")
+        case "not_scheduled":
+            source = NBLocalization.text("%1$@ isn't on shift for %2$@ right now.")
         case "reached":
             switch view.tone {
             case .good: source = NBLocalization.text("%1$@ gets the notifications for %2$@.")
@@ -932,11 +947,16 @@ enum TeamNotifyRules {
             let chosen = names(rule.userIds)
             sentences.append(chosen.isEmpty ? NBLocalization.text("For chosen teammates, none of whom get it now.") :
                 String(format: NBLocalization.text("For %@."), chosen))
+        case "on_duty":
+            sentences.append(NBLocalization.text("For whoever is on duty."))
         case "assigned":
             sentences.append(site ? NBLocalization.text("For the teammates assigned to its folders.") :
                 NBLocalization.text("For the teammates assigned to this folder."))
         default:
             sentences.append(site ? NBLocalization.text("For everyone who gets this site.") : NBLocalization.text("For everyone who gets this folder."))
+        }
+        if let mins = rule.escalateMinutes {
+            sentences.append(String(format: NBLocalization.text("If nobody reads it within %d minutes, notify managers."), mins))
         }
         return sentences
     }

@@ -778,6 +778,7 @@ private struct TeamNotifyRefresh: ViewModifier {
 struct TeamMembersTab: View {
     @ObservedObject var model: TeamDialogModel
     let team: TeamDialogTeam
+    @State private var timeOffMember: TeamDialogMember?
 
     private var abilities: TeamDialogAbilities { TeamDialogRules.abilities(team) }
 
@@ -815,6 +816,20 @@ struct TeamMembersTab: View {
                 if index > 0 { TeamRowDivider() }
                 memberRow(member)
             }
+        }
+        .sheet(item: $timeOffMember) { target in
+            let existing = TeamScheduleRules.timeOffForUser(team.timeOff, userId: target.userId)
+            TeamTimeOffSheetView(
+                team: team,
+                member: target,
+                existing: existing,
+                folders: model.folders.listing?.folders ?? [],
+                onSaved: {
+                    model.reload()
+                    model.folders.loadListing()
+                    model.folders.loadCoverage()
+                }
+            )
         }
         if abilities.invite {
             inviteGroup
@@ -902,6 +917,11 @@ struct TeamMembersTab: View {
     private func memberRow(_ member: TeamDialogMember) -> some View {
         let controls = TeamDialogRules.seatControls(team, viewer: model.viewer, member: member)
         let role = model.pendingRoles[member.userId] ?? member.role
+        let memberOff = TeamScheduleRules.timeOffForUser(team.timeOff, userId: member.userId)
+        let canTimeOff = TeamScheduleRules.canManageTimeOff(
+            teamIsActive: team.isActive, canEditFolders: team.canEditFolders,
+            targetUserId: member.userId, viewerId: model.viewer.userId
+        )
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 TeamAvatar(username: member.username, photoURL: member.photoURL)
@@ -919,6 +939,9 @@ struct TeamMembersTab: View {
                                 .padding(.vertical, 1)
                                 .background(Capsule().stroke(TeamSheetLook.accent, lineWidth: 1))
                         }
+                    }
+                    if let memberOff {
+                        TeamTimeOffPill(entry: memberOff)
                     }
                     Text(verbatim: TeamDialogText.joined(member))
                         .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
@@ -944,10 +967,21 @@ struct TeamMembersTab: View {
                     .foregroundColor(TeamSheetLook.detail)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if controls.remove {
-                TeamButton(title: NBLocalization.text("Remove"), style: .destructive,
-                           disabled: model.busy.contains("remove:\(member.userId)")) { model.ask(.remove(userId: member.userId)) }
-                    .accessibilityIdentifier("team-remove-\(member.username)")
+            if canTimeOff || controls.remove {
+                HStack(spacing: 10) {
+                    if canTimeOff {
+                        TeamButton(title: memberOff != nil ? NBLocalization.text("Edit Time off") : NBLocalization.text("Time off"),
+                                   style: .secondary) {
+                            if model.folders.listing == nil { model.folders.loadListing() }
+                            timeOffMember = member
+                        }
+                    }
+                    if controls.remove {
+                        TeamButton(title: NBLocalization.text("Remove"), style: .destructive,
+                                   disabled: model.busy.contains("remove:\(member.userId)")) { model.ask(.remove(userId: member.userId)) }
+                            .accessibilityIdentifier("team-remove-\(member.username)")
+                    }
+                }
             }
             TeamErrorText(text: model.errors["role:\(member.userId)"] ?? model.errors["remove:\(member.userId)"])
         }

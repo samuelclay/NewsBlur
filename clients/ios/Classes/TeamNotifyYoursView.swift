@@ -295,6 +295,26 @@ struct TeamNotifyYoursBlock: View {
                 Text(setBy.attributed(regular: small, bold: TeamSheetLook.font("WhitneySSm-Medium", 13, .footnote)))
                     .foregroundColor(TeamSheetLook.detail)
             }
+            if shown.onDuty || shown.escalateMinutes != nil {
+                HStack(spacing: 6) {
+                    if shown.onDuty {
+                        Label(NBLocalization.text("Only while on duty"), systemImage: "clock.fill")
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                            .foregroundColor(TeamSheetLook.accent)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(TeamSheetLook.accent.opacity(0.12)))
+                    }
+                    if let mins = shown.escalateMinutes {
+                        Label(String(format: NBLocalization.text("Escalates after %d min"), mins), systemImage: "exclamationmark.triangle.fill")
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                            .foregroundColor(TeamFolderLook.amber)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(TeamFolderLook.amber.opacity(0.14)))
+                    }
+                }
+            }
             if !view.off {
                 // TeamNotifyYoursView.swift: the chips side by side, or one under another when the reader's text size
                 // leaves a row too narrow for their words, so a channel's name is never broken.
@@ -426,6 +446,9 @@ struct TeamNotifyFromTeam: View {
             // TeamNotifyYoursView.swift: Mentions and stories sent to you choices (Step 17 Q7), always at the top of
             // "From your team" so teammates can control Phone/Browser/Email delivery even before any folder rule exists.
             TeamNoticeChoicesBlock()
+            // TeamNotifyYoursView.swift: Schedules & alerts (Step 18 Q14) and Weekly coverage report (Q11/Q12).
+            TeamScheduleNoticeChoicesBlock()
+            TeamCoverageReportBlock()
             ForEach(reaching, id: \.entry.ruleId) { item in
                 TeamNotifyYoursBlock(model: model, entry: item.entry, all: true)
             }
