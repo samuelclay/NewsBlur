@@ -11,6 +11,7 @@ import android.provider.OpenableColumns
 import android.text.SpannableStringBuilder
 import android.text.format.DateFormat
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.HorizontalScrollView
@@ -1077,11 +1078,24 @@ class TeamDialogActivity : NbActivity() {
     ) {
         val group = views.group(content, getString(R.string.team_group_teammates))
         val viewerId = prefsRepo.getUserId()?.toLongOrNull()
+        val canEditFolders =
+            pane.listing?.canEdit
+                ?: (team.role == TeamDialogRules.ROLE_OWNER || team.role == TeamDialogRules.ROLE_MANAGER || team.membersEditFolders == true)
+        val teamTimeOff = team.timeOff.orEmpty()
         for (member in team.members) {
             val controls = TeamDialogRules.seatControls(team.role, viewerId, member)
             val name = if (member.userId == viewerId) "${member.username}  ·  ${getString(R.string.team_you)}" else member.username
             val joined = TeamDialogRules.parseDate(member.joinedDate)?.let { getString(R.string.team_joined, views.day(it)) }
             val row = views.row(group, name, joined)
+            val memberTimeOff = TeamScheduleRules.timeOffForUser(teamTimeOff, member.userId)
+            if (memberTimeOff != null) {
+                row.addView(
+                    TeamScheduleViews.timeOffPill(this, views, memberTimeOff),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = UIUtils.dp2px(this@TeamDialogActivity, 4)
+                    },
+                )
+            }
             val removeKey = "remove:${member.userId}"
             val roleKey = "role:${member.userId}"
             if (confirming == removeKey) {
@@ -1115,15 +1129,33 @@ class TeamDialogActivity : NbActivity() {
             } else {
                 row.addView(views.text(getString(TeamDialogRules.roleName(member.role)), 14f, views.colors.textSecondary, bold = true))
             }
+            val actionButtons = mutableListOf<View>()
+            if (TeamScheduleRules.canManageTimeOff(member.userId, viewerId, canEditFolders)) {
+                actionButtons +=
+                    views.button(getString(R.string.team_time_off_button)) {
+                        TeamScheduleViews.showTimeOffDialog(
+                            activity = this,
+                            team = team,
+                            member = member,
+                            existing = memberTimeOff,
+                            folders = pane.listing?.folders.orEmpty(),
+                        ) {
+                            load(showTab = false)
+                            pane.loadFolders()
+                            pane.loadCoverage()
+                        }
+                    }
+            }
             if (controls.remove) {
-                views.buttons(
-                    row,
+                actionButtons +=
                     views.button(getString(R.string.team_remove), enabled = removeKey !in busy) {
                         confirming = removeKey
                         errors.remove(removeKey)
                         render()
-                    },
-                )
+                    }
+            }
+            if (actionButtons.isNotEmpty()) {
+                views.buttons(row, *actionButtons.toTypedArray())
             }
             errors[roleKey]?.let { row.addView(views.error(it)) }
         }

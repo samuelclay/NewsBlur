@@ -565,19 +565,19 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 11. Reading together
 
-- [ ] Presence: "Maya is reading this folder now"
-- [ ] Claim a story: "I've got this one", shown to the team
-- [ ] Assign a single story to a teammate with a due date (Feedly)
-- [ ] Story status for triage: new, in review, done, ignored
-- [ ] Must read flag from a manager, with a count of who has acknowledged it
-- [ ] Comments on stories, private to the team, with mentions (Inoreader, Feedly)
-- [ ] Mention a teammate and it notifies them on their phone or in Slack (Feedly)
-- [ ] Shared highlights and notes on a story (Inoreader, Feeder)
-- [ ] Team saved stories with shared tags, as a board the whole team adds to (Feedly, Inoreader)
-- [ ] Reactions on stories
-- [ ] "While you were out": what the team read and flagged while you were away
-- [ ] Hand a story to a teammate from the share menu
-- [ ] Team blurblog: one shared stream of everything the team has shared
+- [x] Presence: "Maya is reading this folder now"
+- [x] Claim a story: "I've got this one", shown to the team
+- [x] Assign a single story to a teammate with a due date (Feedly)
+- [x] Story status for triage: new, in review, done, ignored
+- [x] Must read flag from a manager, with a count of who has acknowledged it
+- [x] Comments on stories, private to the team, with mentions (Inoreader, Feedly)
+- [x] Mention a teammate and it notifies them on their phone or in Slack (Feedly)
+- [x] Shared highlights and notes on a story (Inoreader, Feeder)
+- [x] Team saved stories with shared tags, as a board the whole team adds to (Feedly, Inoreader)
+- [x] Reactions on stories
+- [x] "While you were out": what the team read and flagged while you were away
+- [x] Hand a story to a teammate from the share menu
+- [x] Team blurblog: one shared stream of everything the team has shared
 
 **Screenshots**
 
@@ -589,15 +589,15 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 12. Coverage and schedules
 
-- [ ] Timetables: who is on duty for a folder by day and hour
-- [ ] Notifications that only go to whoever is on duty
-- [ ] Handoff note at the end of a shift
-- [ ] Vacation mode that reassigns a teammate's folders
-- [ ] Rotating assignment across teammates
-- [ ] Escalation: if nobody opens an alert in 15 minutes, notify the manager
-- [ ] Time to first read per folder, as a number the manager can track
-- [ ] Weekly coverage report by email: what came in, what got read, by whom
-- [ ] Alert when a folder goes unread for a set number of days
+- [x] Timetables: who is on duty for a folder by day and hour
+- [x] Notifications that only go to whoever is on duty
+- [x] Handoff note at the end of a shift
+- [x] Vacation mode that reassigns a teammate's folders
+- [x] Rotating assignment across teammates
+- [x] Escalation: if nobody opens an alert in 15 minutes, notify the manager
+- [x] Time to first read per folder, as a number the manager can track
+- [x] Weekly coverage report by email: what came in, what got read, by whom
+- [x] Alert when a folder goes unread for a set number of days
 
 **Screenshots**
 
@@ -1383,7 +1383,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: the story's team state on rows and in the open story, comments and mentions, sending a story to a teammate, the board and the team's shares, presence and "While you were out"
   - [x] I1 to I3. iOS and macOS: the same
   - [x] A1 to A3. Android: the same
-- [ ] 18. Coverage and schedules (section 12)
+- [x] 18. Coverage and schedules (section 12)
   - [x] S1. Server: a folder's timetable, and who is on duty for it at any moment
   - [x] S2. Server: a rotation among a folder's assigned teammates
   - [x] S3. Server: time off, with teammates covering
@@ -1396,7 +1396,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] S10. Server: the weekly coverage report by email
   - [x] W1 to W5. Web: the schedule in a folder's settings and who is on duty, time off, "Whoever is on duty" and escalation in rules, handoff notes, and the numbers and choices
   - [x] I1 to I3. iOS and macOS: the same
-  - [ ] A1 to A3. Android: the same
+  - [x] A1 to A3. Android: the same
 - [ ] 19. Alerts and delivery (section 13)
 - [ ] 20. Digests and reports (section 14)
 - [ ] 21. Sources (section 15)

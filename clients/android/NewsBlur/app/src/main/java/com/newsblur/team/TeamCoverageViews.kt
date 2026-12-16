@@ -353,6 +353,30 @@ class TeamCoverageViews(
                 )
             }
             block.addView(whoLine.apply { setPadding(0, dp(6), 0, 0) })
+            // Step 18: On-duty status, uncovered gaps, and first-read median + 12-week trend.
+            if (folder.schedule != null) {
+                val onDutyNames = folder.onDuty.mapNotNull { TeamCoverageRules.personById(data, it)?.username }
+                val dutyText =
+                    when {
+                        onDutyNames.isNotEmpty() -> string(R.string.team_schedule_on_duty_now, views.names(onDutyNames))
+                        folder.scheduleFallback -> string(R.string.team_schedule_on_duty_fallback)
+                        else -> string(R.string.team_schedule_on_duty_none)
+                    }
+                val gapSuffix =
+                    if (folder.gapsHours > 0.0) {
+                        "  ·  " + string(R.string.team_coverage_gaps_badge, TeamScheduleRules.formatGapHours(folder.gapsHours))
+                    } else {
+                        ""
+                    }
+                block.addView(
+                    views.text(
+                        dutyText + gapSuffix,
+                        12f,
+                        if (onDutyNames.isNotEmpty()) colors.matchText else colors.warningText,
+                        bold = true,
+                    ).apply { setPadding(0, dp(4), 0, 0) },
+                )
+            }
             when {
                 folder.backlogs != null && assignees.isNotEmpty() -> assignees.forEach { backlogLine(block, data, folder, it, view) }
                 folder.readMode == TeamState.MODE_PERSONAL ->
@@ -364,6 +388,24 @@ class TeamCoverageViews(
                             ).apply { setPadding(0, dp(6), 0, 0) },
                     )
                 else -> sharedLines(block, data, folder, view, max)
+            }
+            val fr = folder.firstRead
+            if (folder.showsReading && fr != null && fr.count > 0) {
+                val parts = mutableListOf(string(R.string.team_coverage_first_read, TeamScheduleRules.formatDuration(fr.medianSeconds)))
+                val pct = ((fr.withinHour.toDouble() / fr.count.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+                parts += string(R.string.team_coverage_first_read_within_hour, pct)
+                if (folder.slow) parts += string(R.string.team_coverage_slow_badge)
+                block.addView(
+                    views.text(
+                        parts.joinToString("  ·  "),
+                        12f,
+                        if (folder.slow) colors.warningText else colors.textSecondary,
+                        bold = folder.slow,
+                    ).apply { setPadding(0, dp(4), 0, 0) },
+                )
+            }
+            if (folder.showsReading && folder.id != null) {
+                pane.scheduleViews.renderCoverageTrend(block, data.teamId, folder.id)
             }
             if (canAssign && pane.picker == pane.key(folder.id)) {
                 folderPicker(block, data, folder, assignees)
@@ -529,6 +571,15 @@ class TeamCoverageViews(
             val who = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
             who.addView(views.text(name, 15f, bold = true))
             who.addView(views.secondary(string(TeamDialogRules.roleName(person.role))))
+            val personTimeOff = person.timeOff ?: TeamScheduleRules.timeOffForUser(data.timeOff, person.userId)
+            if (personTimeOff != null) {
+                who.addView(
+                    TeamScheduleViews.timeOffPill(activity, views, personTimeOff),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(4)
+                    },
+                )
+            }
             group.addView(
                 views.line(
                     facesOf(data, listOf(person.userId), 28),

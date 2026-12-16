@@ -164,6 +164,14 @@ class TeamNotifyYoursViews(
         for (index in 0 until chips.childCount) {
             (chips.getChildAt(index) as? Chip)?.alpha = if (block.required || !block.off) 1f else 0.6f
         }
+        val tags =
+            listOfNotNull(
+                string(R.string.team_yours_on_duty_tag).takeIf { entry.onDuty },
+                entry.escalateMinutes?.takeIf { it > 0 }?.let { string(R.string.team_yours_escalate_tag, it) },
+            )
+        if (tags.isNotEmpty()) {
+            row.addView(views.text(tags.joinToString("  ·  "), 12f, colors.accent, bold = true).apply { setPadding(0, dp(3), 0, 0) })
+        }
         val lines = listOfNotNull(string(R.string.team_yours_turned_off).takeIf { !block.required && block.off }) +
             TeamNotifyYours.entryBy(entry, place).map(::said)
         lines.forEach { row.addView(views.secondary(it).apply { setPadding(0, dp(4), 0, 0) }) }
@@ -191,9 +199,11 @@ class TeamNotifyYoursViews(
         val reaching = TeamNotifyYours.reachingMe(feeds)
         source.loadNoticeChoicesIfNeeded()
         val group = views.group(content, string(R.string.team_yours_from_team))
-        // TeamNotifyYoursViews.kt: Mentions and stories sent to you choices (Step 17 Q7), always at the top of
-        // "From your team" so teammates can control Phone/Browser/Email delivery even before folder rules exist.
+        // TeamNotifyYoursViews.kt: Mentions and stories sent to you choices (Step 17 Q7), Schedules and alerts
+        // choices (Step 18 Q14), and Weekly coverage report toggle (Step 18 Q11/Q12) at the top of "From your team".
         renderNoticeChoicesBlock(group)
+        renderScheduleNoticeChoicesBlock(group)
+        renderCoverageReportBlock(group)
         reaching.forEach { renderBlock(group, it.entry) }
     }
 
@@ -220,6 +230,59 @@ class TeamNotifyYoursViews(
                 source.noticeChoicesSaving -> views.secondary(string(R.string.team_saving))
                 source.noticeChoicesSaved -> views.text(string(R.string.team_saved), 13f, colors.matchText, bold = true)
                 else -> source.noticeChoicesError?.let { views.error(it) }
+            }
+        status?.let { row.addView(it) }
+    }
+
+    private fun renderScheduleNoticeChoicesBlock(group: LinearLayout) {
+        val row = views.row(group, string(R.string.team_schedule_notices_title), string(R.string.team_schedule_notices_hint))
+        val choices = source.scheduleNoticeChoices
+        views.chips(
+            row,
+            listOf(
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName("phone")), choices.phone, enabled = true) {
+                    source.toggleScheduleNoticeChoice("phone")
+                },
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName("browser")), choices.browser, enabled = true) {
+                    source.toggleScheduleNoticeChoice("browser")
+                },
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName("email")), choices.email, enabled = true) {
+                    source.toggleScheduleNoticeChoice("email")
+                },
+            ),
+            dark = false,
+        )
+        val status =
+            when {
+                source.scheduleNoticeChoicesSaving -> views.secondary(string(R.string.team_saving))
+                source.scheduleNoticeChoicesSaved -> views.text(string(R.string.team_saved), 13f, colors.matchText, bold = true)
+                else -> source.scheduleNoticeChoicesError?.let { views.error(it) }
+            }
+        status?.let { row.addView(it) }
+    }
+
+    private fun renderCoverageReportBlock(group: LinearLayout) {
+        val enabled = source.coverageReportEnabled ?: return
+        val row = views.row(group, string(R.string.team_coverage_report_title), string(R.string.team_coverage_report_hint))
+        val toggle =
+            SwitchCompat(context).apply {
+                text = string(R.string.team_coverage_report_switch)
+                setTextColor(colors.textPrimary)
+                isChecked = enabled
+                isEnabled = !source.coverageReportSaving
+                val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                thumbTintList = ColorStateList(states, intArrayOf(colors.accent, colors.textSecondary))
+                trackTintList = ColorStateList(states, intArrayOf(colors.focusBackground, colors.cardBorder))
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked != enabled) source.toggleCoverageReport(checked)
+                }
+            }
+        row.addView(toggle)
+        val status =
+            when {
+                source.coverageReportSaving -> views.secondary(string(R.string.team_saving))
+                source.coverageReportSaved -> views.text(string(R.string.team_saved), 13f, colors.matchText, bold = true)
+                else -> source.coverageReportError?.let { views.error(it) }
             }
         status?.let { row.addView(it) }
     }

@@ -96,6 +96,7 @@ class TeamRuleEditorViews(
             renderPost(group, place)
             renderRequired(group, place, shown)
             renderFrequency(group, place, shown)
+            renderEscalate(group, folder, place, shown)
             if (saved != null) TeamRuleEditor.ruleReach(notify.checkup, saved, formats)?.let { renderReach(group, saved, it) }
         }
         if (saved != null) renderFoot(group, place, saved, above)
@@ -256,6 +257,21 @@ class TeamRuleEditorViews(
             checked = shown.audience == "assigned",
             enabled = !busy,
         ) { editor.pickAudience(place, "assigned") }
+        val onDutyIds = folders.flatMap { it.onDuty }.distinct()
+        val onDutyNames = TeamFolderRules.names(listing, onDutyIds)
+        val onDutySub =
+            when {
+                onDutyNames.isNotEmpty() -> string(R.string.team_schedule_on_duty_now, views.names(onDutyNames))
+                folders.any { it.scheduleFallback } -> string(R.string.team_schedule_on_duty_fallback)
+                else -> string(R.string.team_rule_on_duty_tip)
+            }
+        views.optionCard(
+            row,
+            string(R.string.team_rule_on_duty),
+            onDutySub,
+            checked = shown.audience == "on_duty",
+            enabled = !busy,
+        ) { editor.pickAudience(place, "on_duty") }
         views.optionCard(
             row,
             string(R.string.team_folder_gets_chosen),
@@ -365,6 +381,39 @@ class TeamRuleEditorViews(
         views.chips(row, items, activity.dark, single = true)
         chosen.note?.let { quiet(row, string(it)) }
         refusal(row, place, "frequency")
+    }
+
+    /** Step 18 (Q4–Q6): Escalate an unread immediate story to owner & managers who see the folder. */
+    private fun renderEscalate(
+        group: LinearLayout,
+        folder: TeamListedFolder,
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+    ) {
+        val row = views.row(group, string(R.string.team_rule_escalate_title), string(R.string.team_rule_escalate_hint))
+        val isPersonal = folder.readMode == TeamState.MODE_PERSONAL
+        val isImmediate = shown.frequency == "immediately"
+        val enabled = !editor.isBusy(place) && !isPersonal && isImmediate
+        val current = shown.escalateMinutes
+        val options: List<Pair<Int?, String>> =
+            listOf(null to string(R.string.team_rule_escalate_off)) +
+                TeamScheduleRules.ESCALATE_MINUTES.map { m -> m to string(R.string.team_rule_escalate_minutes, m) }
+        views.chips(
+            row,
+            options.map { (mins, label) ->
+                TeamSheetViews.ChipItem(label, current == mins, enabled) { checked ->
+                    if (checked) editor.pickEscalate(place, mins)
+                }
+            },
+            activity.dark,
+            single = true,
+        )
+        if (isPersonal) {
+            quiet(row, string(R.string.team_rule_escalate_personal_note))
+        } else if (!isImmediate) {
+            quiet(row, string(R.string.team_rule_escalate_digest_note))
+        }
+        refusal(row, place, "escalate")
     }
 
     private fun renderReach(

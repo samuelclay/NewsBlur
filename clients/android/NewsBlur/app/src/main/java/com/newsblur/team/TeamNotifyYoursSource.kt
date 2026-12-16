@@ -166,7 +166,7 @@ class TeamNotifyYoursSource(
             }
     }
 
-    // ===== Reading together notice choices (Step 17 Q7: Phone/Browser/Email all ON by default) =====
+    // ===== Reading together notice choices (Step 17 Q7) + Schedules and alerts & weekly report (Step 18 Q11/Q12/Q14) =====
 
     var noticeChoices: TeamNoticeChoices = TeamNoticeChoices.DEFAULTS
         private set
@@ -176,6 +176,25 @@ class TeamNotifyYoursSource(
         private set
     var noticeChoicesError: String? = null
         private set
+
+    var scheduleNoticeChoices: TeamScheduleNoticeChoices = TeamScheduleNoticeChoices.DEFAULTS
+        private set
+    var scheduleNoticeChoicesSaving: Boolean = false
+        private set
+    var scheduleNoticeChoicesSaved: Boolean = false
+        private set
+    var scheduleNoticeChoicesError: String? = null
+        private set
+
+    var coverageReportEnabled: Boolean? = null
+        private set
+    var coverageReportSaving: Boolean = false
+        private set
+    var coverageReportSaved: Boolean = false
+        private set
+    var coverageReportError: String? = null
+        private set
+
     private var noticeChoicesLoaded = false
 
     fun loadNoticeChoicesIfNeeded() {
@@ -184,10 +203,21 @@ class TeamNotifyYoursSource(
         scope.launch {
             val answer = host.send(TeamRequests.Request("/team/notices/choices", emptyList(), post = false))
             if (answer.ok) {
-                (answer.body?.get("choices") as? JsonObject)?.let {
+                val body = answer.body
+                var updated = false
+                (body?.get("choices") as? JsonObject)?.let {
                     noticeChoices = TeamNoticeChoices.fromJson(it)
-                    host.changed()
+                    updated = true
                 }
+                (body?.get("schedule_choices") as? JsonObject)?.let {
+                    scheduleNoticeChoices = TeamScheduleNoticeChoices.fromJson(it)
+                    updated = true
+                }
+                body?.get("coverage_report")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.let {
+                    coverageReportEnabled = it.asBoolean
+                    updated = true
+                }
+                if (updated) host.changed()
             }
         }
     }
@@ -232,6 +262,70 @@ class TeamNotifyYoursSource(
             } else {
                 noticeChoices = prev
                 noticeChoicesError = answer.message?.takeIf { it.isNotBlank() }
+                host.changed()
+            }
+        }
+    }
+
+    fun toggleScheduleNoticeChoice(channel: String) {
+        if (scheduleNoticeChoicesSaving || host.teamId() == null) return
+        val prev = scheduleNoticeChoices
+        val next =
+            when (channel) {
+                "phone" -> prev.copy(phone = !prev.phone)
+                "browser" -> prev.copy(browser = !prev.browser)
+                "email" -> prev.copy(email = !prev.email)
+                else -> return
+            }
+        scheduleNoticeChoices = next
+        scheduleNoticeChoicesSaving = true
+        scheduleNoticeChoicesSaved = false
+        scheduleNoticeChoicesError = null
+        host.changed()
+        scope.launch {
+            val answer = host.send(TeamScheduleRequests.saveScheduleNoticeChoices(next))
+            scheduleNoticeChoicesSaving = false
+            if (answer.ok) {
+                (answer.body?.get("schedule_choices") as? JsonObject)?.let {
+                    scheduleNoticeChoices = TeamScheduleNoticeChoices.fromJson(it)
+                }
+                scheduleNoticeChoicesSaved = true
+                host.changed()
+                delay(TeamNotifyYours.SAVED_MILLIS)
+                scheduleNoticeChoicesSaved = false
+                host.changed()
+            } else {
+                scheduleNoticeChoices = prev
+                scheduleNoticeChoicesError = answer.message?.takeIf { it.isNotBlank() }
+                host.changed()
+            }
+        }
+    }
+
+    fun toggleCoverageReport(enabled: Boolean) {
+        val teamId = host.teamId() ?: return
+        if (coverageReportSaving) return
+        val prev = coverageReportEnabled
+        coverageReportEnabled = enabled
+        coverageReportSaving = true
+        coverageReportSaved = false
+        coverageReportError = null
+        host.changed()
+        scope.launch {
+            val answer = host.send(TeamScheduleRequests.coverageReport(teamId, enabled))
+            coverageReportSaving = false
+            if (answer.ok) {
+                answer.body?.get("coverage_report")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.let {
+                    coverageReportEnabled = it.asBoolean
+                }
+                coverageReportSaved = true
+                host.changed()
+                delay(TeamNotifyYours.SAVED_MILLIS)
+                coverageReportSaved = false
+                host.changed()
+            } else {
+                coverageReportEnabled = prev
+                coverageReportError = answer.message?.takeIf { it.isNotBlank() }
                 host.changed()
             }
         }

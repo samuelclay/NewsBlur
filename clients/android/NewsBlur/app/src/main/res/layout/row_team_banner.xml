@@ -115,6 +115,56 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <!-- row_team_banner.xml: Step 18 on-duty status, shift-end prompt, pinned handoff card, and handoff button. -->
+        <TextView
+            android:id="@+id/team_banner_duty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrong"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/team_banner_shift_prompt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="?attr/selectableItemBackground"
+            android:paddingVertical="3dp"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/team_banner_handoff"
+            style="?defaultText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:background="?attr/selectableItemBackground"
+            android:lineSpacingExtra="2dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="6dp"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrong"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/team_banner_handoff_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:background="?attr/selectableItemBackground"
+            android:paddingVertical="3dp"
+            android:textColor="?attr/teamAccentTextColor"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/team_banner_settings"
             android:layout_width="wrap_content"

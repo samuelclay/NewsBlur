@@ -55,6 +55,15 @@ object TeamBanners {
         val notify: Notify? = null,
         // TeamBanners.kt: teammates reading this folder right now (Step 17 presence, null on personal folders).
         val presenceText: String? = null,
+        // TeamBanners.kt: Step 18 schedule duty chip, shift-end handoff prompt, and pinned handoff note.
+        val teamId: Long? = null,
+        val folderId: Long? = null,
+        val folderTitle: String? = null,
+        val hasSchedule: Boolean = false,
+        val dutyText: String? = null,
+        val dutyFallback: Boolean = false,
+        val shiftEndPromptText: String? = null,
+        val handoffNote: TeamHandoffNote? = null,
     )
 
     /** What a team folder's notifications line is read for: the team, the folder and the folders holding it, nearest first. */
@@ -95,6 +104,30 @@ object TeamBanners {
                     readMode = it.readMode,
                 )
             }.orEmpty()
+        val handoffNote = targetFolder?.id?.let { TeamStateStore.handoffForFolder(it) }
+        val dutyText =
+            if (targetFolder?.schedule != null) {
+                val names = targetFolder.onDuty.mapNotNull { team.member(it)?.username }
+                when {
+                    names.isNotEmpty() -> context.getString(com.newsblur.R.string.team_schedule_on_duty_now, names.joinToString(", "))
+                    targetFolder.scheduleFallback -> context.getString(com.newsblur.R.string.team_schedule_on_duty_fallback)
+                    else -> context.getString(com.newsblur.R.string.team_schedule_on_duty_none)
+                }
+            } else {
+                null
+            }
+        val shiftPrompt =
+            targetFolder?.let {
+                TeamScheduleRules.shiftEndPrompt(it, viewerId, System.currentTimeMillis() / 1000L, handoffNote)
+            }
+        val shiftPromptText =
+            shiftPrompt?.let {
+                if (it.minutesLeft > 1) {
+                    context.getString(com.newsblur.R.string.team_handoff_shift_ending, it.minutesLeft)
+                } else {
+                    context.getString(com.newsblur.R.string.team_handoff_shift_ending_soon)
+                }
+            }
         return Content(
             title = text.bannerTitle(banner.title),
             sentence = text.bannerSentence(banner.sentence),
@@ -103,6 +136,14 @@ object TeamBanners {
             settingsFolder = folder,
             notify = folderPath?.let { notifyFor(team, it) },
             presenceText = presenceIds.takeIf { it.isNotEmpty() }?.let { TeamStoryRules.presenceLineText(it, team.members) },
+            teamId = team.teamId,
+            folderId = targetFolder?.id,
+            folderTitle = targetFolder?.title,
+            hasSchedule = targetFolder?.schedule != null,
+            dutyText = dutyText,
+            dutyFallback = targetFolder?.scheduleFallback == true && targetFolder.onDuty.isEmpty(),
+            shiftEndPromptText = shiftPromptText,
+            handoffNote = handoffNote,
         )
     }
 }

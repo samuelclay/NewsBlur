@@ -111,6 +111,8 @@ class TeamFoldersPane(
     val coveragePendingDays: Int? get() = coverageSource.pendingDays
     val staleDaysError: String? get() = coverageSource.saveError
 
+    val scheduleViews = TeamScheduleViews(activity, this)
+
     private var view: FolderView? = null
     private var gone: Gone? = null
 
@@ -203,6 +205,7 @@ class TeamFoldersPane(
         membersEditPending = null
         closePickers()
         closeIconChooser()
+        scheduleViews.clearTeamState()
         return true
     }
 
@@ -1153,6 +1156,7 @@ class TeamFoldersPane(
         renderReadMode(content, listing, folder, controls)
         renderReading(content, folder)
         renderAssignees(content, listing, folder, controls)
+        scheduleViews.renderFolderSchedule(content, listing, folder, controls)
         folder.id?.let { activity.ruleViews.render(content, listing, folder, TeamRuleEditor.Place(it, title = folder.title)) }
         renderSites(content, listing, folder, controls)
         if (controls.delete) renderDelete(content, listing, folder)

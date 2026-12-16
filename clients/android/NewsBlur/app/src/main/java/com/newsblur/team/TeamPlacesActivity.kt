@@ -172,9 +172,42 @@ class TeamPlacesActivity : NbActivity() {
         }
         val team = TeamStateStore.peek()
         val viewerId = prefsRepo.getUserId()?.toLongOrNull()
-        if (notices.isNotEmpty()) {
+        val scheduleNotices =
+            notices.filter { item ->
+                val kind = item.get("kind")?.takeIf { it.isJsonPrimitive }?.asString
+                TeamScheduleRules.isScheduleNoticeKind(kind)
+            }
+        val readingNotices =
+            notices.filter { item ->
+                val kind = item.get("kind")?.takeIf { it.isJsonPrimitive }?.asString
+                !TeamScheduleRules.isScheduleNoticeKind(kind)
+            }
+        if (scheduleNotices.isNotEmpty()) {
+            val group = views.group(content, getString(R.string.team_for_you_schedules))
+            scheduleNotices.forEach { item ->
+                val kind = item.get("kind")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val folderTitle = item.get("folder_title")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val storyTitle = item.get("story_title")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val text = item.get("text")?.takeIf { it.isJsonPrimitive }?.asString
+                val feedId = item.get("story_feed_id")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val hash = item.get("story_hash")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val titleRes = TeamScheduleRules.scheduleNoticeTitleRes(kind)
+                val title =
+                    when (kind) {
+                        "covering", "rotation_turn", "handoff", "unread_folder" ->
+                            getString(titleRes, folderTitle.ifEmpty { getString(R.string.team_notify_top_folder) })
+                        else -> getString(titleRes)
+                    }
+                val subtitle = listOfNotNull(storyTitle.takeIf { it.isNotEmpty() }, text?.takeIf { it.isNotEmpty() }).joinToString(" — ")
+                val row = views.row(group, title, subtitle.takeIf { it.isNotEmpty() })
+                if (feedId.isNotEmpty() && hash.isNotEmpty()) {
+                    row.setOnClickListener { openStory(feedId, hash) }
+                }
+            }
+        }
+        if (readingNotices.isNotEmpty()) {
             val group = views.group(content, getString(R.string.team_for_you_notices))
-            notices.forEach { item ->
+            readingNotices.forEach { item ->
                 val actorId = item.get("actor_id")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
                 val actor = TeamStoryRules.personName(actorId, team?.members.orEmpty(), viewerId, capitalize = true)
                 val kind = item.get("kind")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()

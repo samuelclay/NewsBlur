@@ -1956,6 +1956,61 @@ class StoryViewAdapter(
         } else {
             vh.mustRead.visibility = View.GONE
         }
+        // StoryViewAdapter.kt: Step 18 on-duty chip, shift-end prompt, pinned handoff note, and handoff dialog.
+        val openHandoff: (() -> Unit)? =
+            if (content.teamId != null && content.folderId != null && content.folderTitle != null) {
+                {
+                    com.newsblur.team.TeamScheduleViews.showHandoffDialog(
+                        context = context,
+                        scope = context.lifecycleScope,
+                        colors = colors,
+                        send = { req -> context.teamApi.send(req) },
+                        teamId = content.teamId,
+                        folderId = content.folderId,
+                        folderTitle = content.folderTitle,
+                    ) {
+                        rebuildDisplayItemsFromCurrentStories()
+                    }
+                }
+            } else {
+                null
+            }
+        if (!content.dutyText.isNullOrEmpty()) {
+            vh.duty.text = content.dutyText
+            vh.duty.setTextColor(if (content.dutyFallback) colors.warningText else colors.matchText)
+            vh.duty.visibility = View.VISIBLE
+        } else {
+            vh.duty.visibility = View.GONE
+        }
+        if (!content.shiftEndPromptText.isNullOrEmpty() && openHandoff != null) {
+            vh.shiftPrompt.text = content.shiftEndPromptText
+            vh.shiftPrompt.setTextColor(colors.warningText)
+            vh.shiftPrompt.setOnClickListener { openHandoff() }
+            vh.shiftPrompt.visibility = View.VISIBLE
+        } else {
+            vh.shiftPrompt.visibility = View.GONE
+        }
+        val handoff = content.handoffNote
+        if (handoff != null) {
+            val header = context.getString(R.string.team_handoff_pinned_by, handoff.author)
+            val body = SpannableStringBuilder(header)
+            body.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            body.append("\n").append(handoff.text)
+            vh.handoff.text = body
+            vh.handoff.background = com.newsblur.team.TeamSheetViews(context, colors).rounded(colors.billingBackground, colors.billingBorder, 8)
+            vh.handoff.setTextColor(colors.textPrimary)
+            vh.handoff.setOnClickListener { openHandoff?.invoke() }
+            vh.handoff.visibility = View.VISIBLE
+        } else {
+            vh.handoff.visibility = View.GONE
+        }
+        if (openHandoff != null && (content.hasSchedule || handoff != null)) {
+            vh.handoffAction.text = context.getString(if (handoff != null) R.string.team_handoff_title else R.string.team_handoff_leave)
+            vh.handoffAction.setOnClickListener { openHandoff() }
+            vh.handoffAction.visibility = View.VISIBLE
+        } else {
+            vh.handoffAction.visibility = View.GONE
+        }
         bindTeamNotifyLine(vh, content.notify)
     }
 
@@ -2024,6 +2079,10 @@ class StoryViewAdapter(
         val notifyAction: TextView = view.findViewById(R.id.team_banner_notify_action)
         val presence: TextView = view.findViewById(R.id.team_banner_presence)
         val mustRead: TextView = view.findViewById(R.id.team_banner_must_read)
+        val duty: TextView = view.findViewById(R.id.team_banner_duty)
+        val shiftPrompt: TextView = view.findViewById(R.id.team_banner_shift_prompt)
+        val handoff: TextView = view.findViewById(R.id.team_banner_handoff)
+        val handoffAction: TextView = view.findViewById(R.id.team_banner_handoff_action)
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */
