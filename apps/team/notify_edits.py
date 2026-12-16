@@ -27,6 +27,7 @@ from apps.team.models import (
     Team,
     TeamActivity,
     TeamChannel,
+    TeamFolder,
     TeamMember,
     TeamNotificationChoice,
     TeamNotificationRule,
@@ -57,6 +58,8 @@ RULE_DEFAULTS = {
     "email": False,
     "required": False,
     "frequency": TeamNotificationRule.FREQUENCY_IMMEDIATELY,
+    "escalate_minutes": None,
+    "escalate_to": None,
 }
 RULE_CHOICES = {
     "trigger": {name for name, _ in TeamNotificationRule.TRIGGER_CHOICES},
@@ -85,7 +88,23 @@ def parse_rule(post):
         if field not in post:
             continue
         value = post.get(field, "")
-        if field in RULE_CHOICES:
+        if field == "escalate_minutes":
+            raw = str(value or "").strip().lower()
+            if raw in ("", "0", "none", "null", "off", "false"):
+                sent[field] = None
+            elif raw.isdigit() and int(raw) in TeamNotificationRule.ESCALATE_MINUTES_CHOICES:
+                sent[field] = int(raw)
+            else:
+                return None, "invalid_rule"
+        elif field == "escalate_to":
+            raw = str(value or "").strip().lower()
+            if raw in ("", "none", "null"):
+                sent[field] = None
+            elif raw == TeamNotificationRule.ESCALATE_TO_MANAGERS:
+                sent[field] = raw
+            else:
+                return None, "invalid_rule"
+        elif field in RULE_CHOICES:
             if value not in RULE_CHOICES[field]:
                 return None, "invalid_rule"
             sent[field] = value
@@ -171,6 +190,8 @@ def notifications_listing(team, seat):
                     "browser": rule["browser"],
                     "email": rule["email"],
                     "frequency": rule["frequency"],
+                    "escalate_minutes": rule["escalate_minutes"],
+                    "escalate_to": rule["escalate_to"],
                     "required": rule["required"],
                     "required_by": person(rule["required_by_id"], rule["required_by__username"]),
                     "required_date": _date(rule["required_date"]),
@@ -232,6 +253,8 @@ def team_rules(team):
             "required_by__username",
             "required_date",
             "frequency",
+            "escalate_minutes",
+            "escalate_to",
             "created_by_id",
             "created_by__username",
             "created_date",
@@ -316,6 +339,20 @@ def save_rule(member, folder_id, feed_id, sent):
         after = {
             field: sent.get(field, before.get(field, default)) for field, default in RULE_DEFAULTS.items()
         }
+        if after["escalate_minutes"]:
+            # notify_edits.py: Q4 - escalation is never offered on a personal folder.
+            if folder_id:
+                if tree.folders[folder_id]["read_mode"] == TeamFolder.MODE_PERSONAL:
+                    return None, "escalation_personal_folder"
+            else:
+                holding = [fid for fid in tree.walk() if feed_id in tree.feeds_of()[fid]]
+                if holding and all(
+                    tree.folders[fid]["read_mode"] == TeamFolder.MODE_PERSONAL for fid in holding
+                ):
+                    return None, "escalation_personal_folder"
+            after["escalate_to"] = after.get("escalate_to") or TeamNotificationRule.ESCALATE_TO_MANAGERS
+        else:
+            after["escalate_to"] = None
         if after["audience"] != TeamNotificationRule.AUDIENCE_CHOSEN:
             after["user_ids"] = []
         elif "user_ids" in sent:

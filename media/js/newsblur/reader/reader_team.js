@@ -1029,6 +1029,55 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s cleared must read on a story');
                 }
                 break;
+            // reader_team.js: Coverage and schedules (apps/team/schedules.py, time_off.py, unread_alerts.py).
+            case 'schedule_changed':
+                if (details.kind === 'rotation') {
+                    message = gettext('%(actor)s updated the rotation on %(folder)s');
+                } else {
+                    message = gettext('%(actor)s updated the timetable on %(folder)s');
+                }
+                values = { actor: actor, folder: folder_name(details.folder_path) };
+                break;
+            case 'schedule_removed':
+                message = gettext('%(actor)s removed the schedule on %(folder)s');
+                values = { actor: actor, folder: folder_name(details.folder_path) };
+                break;
+            case 'rotation_turned':
+                if (details.early && entry.actor) {
+                    message = gettext('%(actor)s handed the rotation on %(folder)s to %(people)s');
+                    values = {
+                        actor: actor,
+                        folder: folder_name(details.folder_path),
+                        people: (details.to_user_ids || []).map(function (id) { return named(id); }).filter(Boolean).join(', ') || gettext('a teammate')
+                    };
+                } else {
+                    message = gettext('The rotation on %(folder)s turned to %(people)s');
+                    values = {
+                        folder: folder_name(details.folder_path),
+                        people: (details.to_user_ids || []).map(function (id) { return named(id); }).filter(Boolean).join(', ') || gettext('the next teammate')
+                    };
+                }
+                break;
+            case 'time_off_started':
+                message = entry.actor
+                    ? gettext('%(actor)s started Time off for %(username)s')
+                    : gettext('%(username)s started Time off');
+                values = entry.actor
+                    ? { actor: actor, username: named(details.user_id, details.username) }
+                    : { username: named(details.user_id, details.username) };
+                break;
+            case 'time_off_ended':
+                message = entry.actor
+                    ? gettext('%(actor)s ended Time off for %(username)s')
+                    : gettext('%(username)s returned from Time off');
+                values = entry.actor
+                    ? { actor: actor, username: named(details.user_id, details.username) }
+                    : { username: named(details.user_id, details.username) };
+                break;
+            case 'folder_unread_alerted':
+                message = gettext('Unread alert sent for %(folder)s (%(days)s days)');
+                values = { folder: folder_name(details.folder_path), days: details.days || 7 };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

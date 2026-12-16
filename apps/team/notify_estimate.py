@@ -124,7 +124,7 @@ class SiteEstimate:
         self.per_day = 0.0
 
 
-def rule_estimate(member, folder_id, feed_id, trigger, frequency):
+def rule_estimate(member, folder_id, feed_id, trigger, frequency, audience=None):
     """(the estimate, None) for the seat member asking about a rule on the team folder folder_id or the team site
     feed_id with this trigger and "how often" (frequency, a NotificationFrequency name), or (None, failure reason):
     notifications_inactive while the team is not active or has no owner, not_found for a team that is gone or a place
@@ -147,6 +147,8 @@ def rule_estimate(member, folder_id, feed_id, trigger, frequency):
     if sites:
         liked = _count(team_holder(team), sites, trigger)
     answer = _answer(sites, frequency, team_limits(team))
+    if audience == TeamNotificationRule.AUDIENCE_ON_DUTY:
+        answer["on_duty"] = True
     if trigger == TeamNotificationRule.TRIGGER_FOCUS:
         answer["liked"] = [_liked_named(rule) for rule in liked[:LIKED_RULES_NAMED]]
         answer["liked_rule_count"] = len(liked)

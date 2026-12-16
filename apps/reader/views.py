@@ -943,6 +943,15 @@ def load_feeds(request):
         data["team_presence_hidden"] = bool(accounts.seat.presence_hidden)
         data["team_away_since"] = _team_unix(accounts.seat.away_since)
         data["team_away_hours"] = away_hours_for(accounts.seat)
+        if accounts.seat.team.schedules_since is not None:
+            from apps.team.handoffs import active_handoffs_for_viewer
+
+            visible_folder_ids = [
+                info["id"] for info in resolved_folders.team.folders.values() if info.get("id") is not None
+            ]
+            data["team_handoffs"] = active_handoffs_for_viewer(accounts.seat.team, visible_folder_ids)
+            if resolved_folders.team.time_off:
+                data["team_time_off"] = resolved_folders.team.time_off
     return data
 
 
@@ -1169,6 +1178,15 @@ def load_feeds_flat(request):
         data["team_presence_hidden"] = bool(accounts.seat.presence_hidden)
         data["team_away_since"] = _team_unix(accounts.seat.away_since)
         data["team_away_hours"] = away_hours_for(accounts.seat)
+        if accounts.seat.team.schedules_since is not None:
+            from apps.team.handoffs import active_handoffs_for_viewer
+
+            visible_folder_ids = [
+                info["id"] for info in resolved_folders.team.folders.values() if info.get("id") is not None
+            ]
+            data["team_handoffs"] = active_handoffs_for_viewer(accounts.seat.team, visible_folder_ids)
+            if resolved_folders.team.time_off:
+                data["team_time_off"] = resolved_folders.team.time_off
     return data
 
 

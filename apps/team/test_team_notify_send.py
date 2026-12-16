@@ -92,7 +92,7 @@ class NotifySendMixin(NotifyRulesMixin, FrequencyMixin):
     def delete_rule_state(self):
         MUserFeedNotification.objects(user_id__lte=-FIRST_TEAM_ID, user_id__gte=-LAST_TEAM_ID).delete()
         for pattern in (
-            "team:nmap:v1:949[0-9][0-9][0-9]:*",
+            "team:nmap:v*:949[0-9][0-9][0-9]:*",
             "team:nsync:949[0-9][0-9][0-9]",
             "notify_budget:team:949[0-9][0-9][0-9]:*",
         ):

@@ -12,7 +12,7 @@ An Off rule gives no entry, nor does a rule that reaches nobody and posts to no 
 posted whoever it reaches (apps/team/notify_send.py). Choices are given for optional rules alone.
 
 Redis (REDIS_STORY_HASH_POOL), each with a time to live:
-- team:nmap:v1:<team>:<folders_version>:<notifications_version>, a hash of each covered site's entries as JSON and
+- team:nmap:v2:<team>:<folders_version>:<notifications_version>, a hash of each covered site's entries as JSON and
   _built, for MAP_CACHE_SECONDS. A change to the team's folders, to who is on it, to a rule or to a choice raises one
   of the versions in its transaction (apps/team/models.py Team.bump_folders_version, bump_notifications_version), so
   no request after its commit reads the old map;
@@ -42,6 +42,7 @@ from apps.team import bells
 from apps.team.folders import TeamFolderTree, team_seats
 from apps.team.models import (
     Team,
+    TeamFolder,
     TeamNotificationChoice,
     TeamNotificationRule,
     TeamNotificationRuleChannel,
@@ -80,6 +81,12 @@ RuleEntry = collections.namedtuple(
         "recipient_ids",
         "channel_ids",
         "choices",
+        "audience",
+        "duty",
+        "off_users",
+        "escalate_minutes",
+        "escalate_to",
+        "personal_only",
     ],
 )
 
@@ -107,7 +114,7 @@ def team_limits(team):
 
 
 def rule_map_key(team):
-    return "team:nmap:v1:%s:%s:%s" % (team.pk, team.folders_version or 0, team.notifications_version or 0)
+    return "team:nmap:v2:%s:%s:%s" % (team.pk, team.folders_version or 0, team.notifications_version or 0)
 
 
 def sync_pending_key(team_id):
@@ -157,6 +164,8 @@ def build_rule_map(team):
             "email",
             "required",
             "frequency",
+            "escalate_minutes",
+            "escalate_to",
         )
     )
     if not rules:
@@ -164,6 +173,22 @@ def build_rule_map(team):
     tree = TeamFolderTree(team)
     feeds_of = tree.feeds_of()
     seat_ids = {user_id for user_id, _, _ in team_seats(team)}
+    schedules = {}
+    time_off_map = {}
+    off_users = []
+    if team.schedules_since is not None:
+        from apps.team.schedules import (
+            active_time_off_map,
+            load_active_time_off,
+            load_team_schedules,
+            nearest_schedule,
+        )
+
+        schedules = load_team_schedules(team)
+        time_off_map = active_time_off_map(load_active_time_off(team))
+        off_users = sorted(time_off_map)
+    else:
+        nearest_schedule = None
     chosen = collections.defaultdict(set)
     for rule_id, user_id in TeamNotificationRulePerson.objects.filter(rule__team_id=team.pk).values_list(
         "rule_id", "user_id"
@@ -200,17 +225,70 @@ def build_rule_map(team):
                 return folder_rules[chain_id]
         return None
 
+    def _duty_specs(rule, folder_ids):
+        """Compact on-duty evaluation specs for an AUDIENCE_ON_DUTY rule across the folders it covers a site through."""
+        targets = [rule["team_folder_id"]] if rule["team_folder_id"] else folder_ids
+        specs = []
+        seen_keys = set()
+        for folder_id in targets:
+            seeing = viewers(folder_id)
+            sched_fid, plan = (
+                nearest_schedule(tree, schedules, folder_id) if nearest_schedule is not None else (None, None)
+            )
+            eff_fid = sched_fid or folder_id
+            key = (folder_id, eff_fid)
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            raw_assignees = sorted(tree.assignees(eff_fid) & seat_ids)
+            specs.append(
+                {
+                    "folder_id": eff_fid,
+                    "plan": plan,
+                    "assignees": raw_assignees,
+                    "viewers": sorted(seeing),
+                    "time_off": {str(uid): covers for uid, covers in time_off_map.items()},
+                }
+            )
+        return specs
+
     def reached(rule, folder_ids):
         """Who the rule reaches for a site it covers through these folders: of those who see each folder, everyone,
-        the assignees of the rule's folder (for a site's rule, of each folder), or the rule's chosen people.
-        """
+        the effective assignees of the rule's folder (for a site's rule, of each folder), the on-duty candidate pool
+        (assignees + shift/rotation users + active covers), or the rule's chosen people."""
         people = set()
         for folder_id in folder_ids:
             seeing = viewers(folder_id)
             if rule["audience"] == TeamNotificationRule.AUDIENCE_EVERYONE:
                 people |= seeing
             elif rule["audience"] == TeamNotificationRule.AUDIENCE_ASSIGNED:
-                people |= tree.assignees(rule["team_folder_id"] or folder_id) & seeing
+                target_fid = rule["team_folder_id"] or folder_id
+                people |= tree.effective_assignees(target_fid, time_off_map, seat_ids=seat_ids) & seeing
+            elif rule["audience"] == TeamNotificationRule.AUDIENCE_ON_DUTY:
+                target_fid = rule["team_folder_id"] or folder_id
+                sched_fid, plan = (
+                    nearest_schedule(tree, schedules, target_fid)
+                    if nearest_schedule is not None
+                    else (None, None)
+                )
+                eff_fid = sched_fid or target_fid
+                pool = tree.assignees(eff_fid) | tree.effective_assignees(
+                    eff_fid, time_off_map, seat_ids=seat_ids
+                )
+                if plan:
+                    for shift in plan.get("shifts") or ():
+                        pool.add(shift["user_id"])
+                    for uid in plan.get("turn_order") or ():
+                        pool.add(int(uid))
+                    if plan.get("turn_override_user_id"):
+                        pool.add(int(plan["turn_override_user_id"]))
+                # notify_rules.py: include active covers for anyone in the schedule pool too.
+                for uid in list(pool):
+                    if uid in time_off_map:
+                        cover_id = time_off_map[uid].get(str(eff_fid))
+                        if cover_id:
+                            pool.add(cover_id)
+                people |= pool & seeing
             else:
                 people |= chosen[rule["id"]] & seeing
         return people
@@ -243,6 +321,12 @@ def build_rule_map(team):
             place = (
                 ["folder", rule["team_folder_id"]] if rule["team_folder_id"] else ["site", rule["feed_id"]]
             )
+            duty = (
+                _duty_specs(rule, through)
+                if rule["audience"] == TeamNotificationRule.AUDIENCE_ON_DUTY
+                else None
+            )
+            personal_only = all(tree.folders[fid]["read_mode"] == TeamFolder.MODE_PERSONAL for fid in through)
             entries.append(
                 RuleEntry(
                     rule_id,
@@ -260,6 +344,12 @@ def build_rule_map(team):
                         for user_id, choice in choices[rule_id].items()
                         if user_id in recipient_ids
                     },
+                    rule["audience"],
+                    duty,
+                    off_users,
+                    rule["escalate_minutes"],
+                    rule["escalate_to"],
+                    personal_only,
                 )
             )
         if entries:
@@ -392,7 +482,11 @@ def _build_and_cache(team, r):
 def _loaded_entries(value):
     """A site's entries as the cache keeps them, with the choices keyed by user id again (JSON keys them by text)."""
     return [
-        RuleEntry(*entry[:-1], {int(user_id): choice for user_id, choice in entry[-1].items()})
+        RuleEntry(
+            *entry[:10],
+            {int(user_id): choice for user_id, choice in entry[10].items()},
+            *entry[11:],
+        )
         for entry in json.loads(value)
     ]
 

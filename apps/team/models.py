@@ -159,6 +159,9 @@ class Team(models.Model):
     # (apps/team/folder_days.py). Empty until the team's first count, so Coverage reads no rows for a team that has
     # none.
     folder_days_through = models.DateField(null=True, blank=True)
+    # models.py: when the team first created a folder schedule, time off, or handoff note (apps/team/schedules.py).
+    # Empty until then, so teams that never used schedules pay zero queries in the feed list, Coverage, and rule maps.
+    schedules_since = models.DateTimeField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -221,6 +224,14 @@ class Team(models.Model):
         the old map."""
         cls.objects.filter(pk=team_id).update(
             notifications_version=Coalesce(F("notifications_version"), 0) + 1
+        )
+
+    @classmethod
+    def start_schedules(cls, team_id):
+        """Stamp schedules_since the first time a team saves a schedule, time off, or handoff note, so read paths
+        skip schedule tables for teams that have never used them."""
+        cls.objects.filter(pk=team_id, schedules_since__isnull=True).update(
+            schedules_since=datetime.datetime.now()
         )
 
     @classmethod
@@ -879,6 +890,7 @@ class Team(models.Model):
             "status": self.status,
             "presence_hidden": bool(membership.presence_hidden),
             "away_hours": membership.away_hours if membership.away_hours is not None else 8,
+            "coverage_report": membership.wants_coverage_report,
             # models.py: the team's maximum size, owner included, how many hold a seat now, and whether this viewer
             # may change the maximum, as only the owner may (set_seat_limit), up to the largest it takes
             # (chosen_seat_limit).
@@ -1021,6 +1033,9 @@ class TeamMember(models.Model):
     away_since = models.DateTimeField(null=True, blank=True)
     # models.py: per-person threshold in hours before "While you were out" greets them (Q13; None means 8, 0 means off).
     away_hours = models.PositiveSmallIntegerField(null=True, blank=True)
+    # models.py: whether this teammate receives the weekly coverage report email (apps/team/coverage_report.py).
+    # None means the role default: on for owner and managers, off for members (Q11).
+    coverage_report = models.BooleanField(null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")
@@ -1042,6 +1057,13 @@ class TeamMember(models.Model):
     @property
     def is_manager(self):
         return self.role in (self.ROLE_OWNER, self.ROLE_MANAGER)
+
+    @property
+    def wants_coverage_report(self):
+        """Whether this seat receives the weekly coverage report email (Q11: owner and managers by default)."""
+        if self.coverage_report is None:
+            return self.is_manager
+        return bool(self.coverage_report)
 
     @classmethod
     def role_edits_folders(cls, role, team):
@@ -1582,11 +1604,17 @@ class TeamNotificationRule(models.Model):
     AUDIENCE_EVERYONE = "everyone"
     AUDIENCE_ASSIGNED = "assigned"
     AUDIENCE_CHOSEN = "chosen"
+    AUDIENCE_ON_DUTY = "on_duty"
     AUDIENCE_CHOICES = (
         (AUDIENCE_EVERYONE, "Everyone who gets it"),
         (AUDIENCE_ASSIGNED, "Assigned teammates"),
         (AUDIENCE_CHOSEN, "Chosen teammates"),
+        (AUDIENCE_ON_DUTY, "Whoever is on duty"),
     )
+
+    ESCALATE_MINUTES_CHOICES = (5, 15, 30, 60)
+    ESCALATE_MINUTES_DEFAULT = 15
+    ESCALATE_TO_MANAGERS = "managers"
 
     FREQUENCY_IMMEDIATELY = NOTIFICATION_FREQUENCIES[0]
     FREQUENCIES = NOTIFICATION_FREQUENCIES
@@ -1617,6 +1645,10 @@ class TeamNotificationRule(models.Model):
         choices=tuple((name, name) for name in FREQUENCIES),
         default=FREQUENCY_IMMEDIATELY,
     )
+    # models.py: if set (5, 15, 30 or 60 minutes), an unread immediately-sent story escalates once to managers who see
+    # the folder (apps/team/escalation.py; rests on personal folders per Q4).
+    escalate_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    escalate_to = models.CharField(max_length=16, null=True, blank=True)
     created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
     updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
     created_date = models.DateTimeField(default=datetime.datetime.now)
@@ -1719,13 +1751,18 @@ class TeamNotificationChoice(models.Model):
 
 class TeamNoticeChoice(models.Model):
     """One teammate's delivery choices for team notices (mentions, sent/assigned stories, must reads;
-    apps/team/notices.py). Phone, browser and email are all on by default when no row exists."""
+    apps/team/notices.py) and for schedule/alert notices (covering, rotation turn, handoff note, escalation, unread
+    folder; Q14). Phone, browser and email are all on by default when no row exists or when the schedule columns are
+    null."""
 
     team = models.ForeignKey(Team, related_name="notice_choices", on_delete=models.CASCADE)
     user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
     phone = models.BooleanField(default=True)
     browser = models.BooleanField(default=True)
     email = models.BooleanField(default=True)
+    schedule_phone = models.BooleanField(null=True, blank=True)
+    schedule_browser = models.BooleanField(null=True, blank=True)
+    schedule_email = models.BooleanField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
     updated_date = models.DateTimeField(auto_now=True)
 
@@ -1734,6 +1771,156 @@ class TeamNoticeChoice(models.Model):
 
     def __str__(self):
         return "%s notices on team %s" % (self.user_id, self.team_id)
+
+
+class TeamSchedule(models.Model):
+    """A team folder's on-duty schedule (apps/team/schedules.py): either a weekly/dated timetable of shifts
+    (KIND_TIMETABLE) or a rotation among assigned teammates (KIND_ROTATION). A folder without a schedule of its own
+    inherits the nearest ancestor's schedule."""
+
+    KIND_TIMETABLE = "timetable"
+    KIND_ROTATION = "rotation"
+    KIND_CHOICES = (
+        (KIND_TIMETABLE, "Timetable"),
+        (KIND_ROTATION, "Rotation"),
+    )
+
+    TURN_DAYS_MIN = 1
+    TURN_DAYS_MAX = 30
+    TURN_DAYS_DEFAULT = 7
+    PER_TURN_MIN = 1
+    PER_TURN_MAX = 4
+    MAX_SHIFTS = 200
+
+    team = models.ForeignKey(Team, related_name="schedules", on_delete=models.CASCADE)
+    team_folder = models.OneToOneField(TeamFolder, related_name="schedule", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    timezone = models.CharField(max_length=64, default="UTC")
+    turn_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    turn_minute = models.PositiveSmallIntegerField(null=True, blank=True)
+    turn_anchor = models.DateField(null=True, blank=True)
+    turn_order = models.JSONField(default=list, blank=True)
+    per_turn = models.PositiveSmallIntegerField(default=1)
+    # models.py: index of the last rotation turn announced by the beat task, so turns are announced once.
+    turn_announced = models.IntegerField(null=True, blank=True)
+    # models.py: one-off early handoff ("Hand it on") override until the next regular rotation boundary, so handing
+    # a turn on early never shifts the regular change day/time.
+    turn_override_user = models.ForeignKey(
+        User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    turn_override_until = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "%s schedule on folder %s of team %s" % (self.kind, self.team_folder_id, self.team_id)
+
+
+class TeamShift(models.Model):
+    """One shift inside a timetable TeamSchedule (apps/team/schedules.py). Either a weekly repeating shift (date is
+    None, days is a bitmask with bit 0 = Monday .. bit 6 = Sunday) or a date-specific override shift (date set,
+    days = 0; Q2: dated shifts replace that calendar date's weekly shifts). end_minute <= start_minute wraps past
+    midnight into the following day."""
+
+    schedule = models.ForeignKey(TeamSchedule, related_name="shifts", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    days = models.PositiveSmallIntegerField(default=0)
+    date = models.DateField(null=True, blank=True)
+    start_minute = models.PositiveSmallIntegerField()
+    end_minute = models.PositiveSmallIntegerField()
+
+    class Meta:
+        indexes = [models.Index(fields=["schedule", "date"], name="team_shift_schedule_date")]
+
+    def __str__(self):
+        return "Shift %s on schedule %s (%s-%s)" % (
+            self.user_id,
+            self.schedule_id,
+            self.start_minute,
+            self.end_minute,
+        )
+
+
+class TeamTimeOff(models.Model):
+    """A teammate's Time off (apps/team/time_off.py): starts..ends (both inclusive in the person's timezone, ends
+    None for until ended), with optional per-folder covers {str(folder_id): cover_user_id_or_None}. While active
+    (started_date set and ended_date None), all team notification rules and team notices pause for the teammate (Q8)
+    and their covers stand in on covered folders."""
+
+    team = models.ForeignKey(Team, related_name="time_off", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="team_time_off", on_delete=models.CASCADE)
+    starts = models.DateField()
+    ends = models.DateField(null=True, blank=True)
+    covers = models.JSONField(default=dict, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    started_date = models.DateTimeField(null=True, blank=True)
+    ended_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["team", "ended_date"], name="team_time_off_team_ended"),
+            models.Index(fields=["starts"], name="team_time_off_starts"),
+            models.Index(fields=["ends"], name="team_time_off_ends"),
+        ]
+
+    def __str__(self):
+        return "Time off for %s on team %s (%s..%s)" % (self.user_id, self.team_id, self.starts, self.ends)
+
+
+class TeamHandoffNote(models.Model):
+    """A handoff note left on a team folder at the end of a shift (apps/team/handoffs.py). Notifies for_user_ids
+    immediately and stays pinned at the top of the folder until their shift ends (for_date) and visible for 24h (Q10).
+    """
+
+    MAX_LENGTH = 2000
+    KEEP_DAYS = 90
+    KEEP_PER_FOLDER = 200
+
+    team = models.ForeignKey(Team, related_name="handoff_notes", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(TeamFolder, related_name="handoff_notes", on_delete=models.CASCADE)
+    author = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    text = models.TextField()
+    for_user_ids = models.JSONField(default=list, blank=True)
+    # models.py: UTC naive datetime when the incoming person's shift ends (for pinning in the folder banner).
+    for_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["team_folder", "created_date"], name="team_handoff_folder_created")]
+
+    def __str__(self):
+        return "Handoff note %s on folder %s" % (self.pk, self.team_folder_id)
+
+
+class TeamFolderAlert(models.Model):
+    """Tracks one alerted stale-unread episode of a team folder (apps/team/unread_alerts.py): user is None for a
+    shared folder episode, or the stale assignee for a read-receipts folder episode. Deleted once the folder/assignee
+    is no longer stale so a future episode alerts again."""
+
+    team_folder = models.ForeignKey(TeamFolder, related_name="unread_alerts", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.CASCADE)
+    alerted_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team_folder", "user"],
+                condition=Q(user__isnull=False),
+                name="team_folder_alert_one_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["team_folder"],
+                condition=Q(user__isnull=True),
+                name="team_folder_alert_one_shared",
+            ),
+        ]
+
+    def __str__(self):
+        return "Unread alert on folder %s (user %s)" % (self.team_folder_id, self.user_id)
 
 
 class TeamNotificationTest(models.Model):

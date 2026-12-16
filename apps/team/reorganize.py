@@ -182,6 +182,8 @@ CHANGE_KINDS = (
     "assignees_moved",
     "rules_moved",
     "rules_removed",
+    "schedules_moved",
+    "schedules_removed",
 )
 # reorganize.py: the changes to notification rules an apply's Activity entry counts, each only when it made any, so the
 # entry of a team without rules says what it always said.
@@ -668,6 +670,7 @@ class _TeamApply(_TeamChange):
             if takers[folder_id] is not None:
                 self._give_assignees(folder_id, takers[folder_id])
         self._carry_rules(takers)
+        self._carry_schedules(takers)
         # reorganize.py: deepest first in the tree as row 2 left it, where a leaving folder is still where it was and
         # only the folders that stay have moved out of it.
         for folder_id in sorted(takers, key=lambda leaving_id: (-len(self._path_of(leaving_id)), leaving_id)):
@@ -752,6 +755,39 @@ class _TeamApply(_TeamChange):
             holders.add(into_id)
             self.changes["rules_moved"].append({"rule": record, "to_folder_id": into_id})
         rules_changed(self.team.pk)
+
+    def _carry_schedules(self, takers):
+        """Carry each leaving folder's schedule onto the folder it merges into when that target has no schedule of
+        its own, and record moved/removed schedules so undo puts them back. Zero queries when schedules_since is None.
+        """
+        if self.team.schedules_since is None:
+            return
+        from apps.team.models import TeamSchedule
+        from apps.team.schedules import schedule_records
+
+        records = schedule_records(
+            TeamSchedule.objects.filter(team_id=self.team.pk, team_folder_id__in=list(takers))
+        )
+        if not records:
+            return
+        by_folder = {record["team_folder_id"]: record for record in records}
+        holders = set(
+            TeamSchedule.objects.filter(
+                team_id=self.team.pk,
+                team_folder_id__in=[taker for taker in takers.values() if taker is not None],
+            ).values_list("team_folder_id", flat=True)
+        )
+        for folder_id, into_id in takers.items():
+            record = by_folder.get(folder_id)
+            if record is None:
+                continue
+            if into_id is None or into_id in holders:
+                self.changes["schedules_removed"].append(record)
+                continue
+            TeamSchedule.objects.filter(pk=record["id"]).update(team_folder_id=into_id)
+            holders.add(into_id)
+            self.changes["schedules_moved"].append({"schedule": record, "to_folder_id": into_id})
+        Team.bump_notifications_version(self.team.pk)
 
     def _delete_empty(self, folder_id, into_id):
         if (
@@ -1097,6 +1133,7 @@ class _TeamUndo(_TeamChange):
         self._assignees_back()
         self._sites_back()
         self._rules_back()
+        self._schedules_back()
         self._icons_back()
         self._delete_made_folders()
         self._record()
@@ -1640,6 +1677,40 @@ class _TeamUndo(_TeamChange):
             remake_rule(self.team.pk, record, users)
             self._put_back("site", feed_id, replaced=now is not None)
         rules_changed(self.team.pk)
+
+    def _schedules_back(self):
+        """Put back schedules moved or removed during apply when their folders are recreated by undo."""
+        moved = self.changes.get("schedules_moved", [])
+        removed = self.changes.get("schedules_removed", [])
+        if not moved and not removed:
+            return
+        from django.contrib.auth.models import User
+
+        from apps.team.models import TeamSchedule
+        from apps.team.schedules import remake_schedule
+
+        all_records = [entry["schedule"] for entry in moved] + removed
+        user_ids = {
+            uid
+            for rec in all_records
+            for uid in list(rec.get("turn_order") or []) + [s["user_id"] for s in rec.get("shifts") or []]
+        }
+        existing_users = (
+            set(User.objects.filter(pk__in=user_ids).values_list("pk", flat=True)) if user_ids else set()
+        )
+        for entry in moved:
+            record, into_id = entry["schedule"], entry["to_folder_id"]
+            folder_id = record["team_folder_id"]
+            if folder_id not in self.made_again:
+                continue
+            if into_id in self.left_out:
+                continue
+            TeamSchedule.objects.filter(pk=record["id"]).delete()
+            remake_schedule(self.team.pk, record, existing_users)
+        for record in removed:
+            if record["team_folder_id"] in self.made_again:
+                remake_schedule(self.team.pk, record, existing_users)
+        Team.bump_notifications_version(self.team.pk)
 
     def _icons_back(self):
         """Step 6: each icon the run gave a folder goes back to the icon the folder had before the run, none, over an

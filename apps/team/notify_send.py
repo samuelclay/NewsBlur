@@ -243,7 +243,45 @@ class TeamNotificationPlan:
         for user_id, kinds in claimed.items():
             if kinds:
                 fetched[user_id] += 1
+        if not force and sending_rules:
+            for entry in self.entries:
+                if (
+                    entry.rule_id in sending_rules
+                    and entry.escalate_minutes
+                    and not entry.personal_only
+                    and entry.frequency == TeamNotificationRule.FREQUENCY_IMMEDIATELY
+                ):
+                    from apps.team.escalation import schedule_escalation
+
+                    schedule_escalation(
+                        self.team.pk, entry.rule_id, story["story_hash"], entry.escalate_minutes
+                    )
         return sent
+
+    def _active_recipients(self, entry, at=None):
+        """The user ids entry actually sends to right now: excludes teammates on active Time off (Q8), and for
+        AUDIENCE_ON_DUTY evaluates the schedule (with Q3 fallback to effective assignees)."""
+        off = set(entry.off_users or ())
+        if entry.audience == TeamNotificationRule.AUDIENCE_ON_DUTY and entry.duty:
+            from apps.team.schedules import evaluate_duty, now_unix
+
+            ts = now_unix() if at is None else at
+            on_duty_ids = set()
+            for spec in entry.duty:
+                tmap = {int(uid): covers for uid, covers in (spec.get("time_off") or {}).items()}
+                duty = evaluate_duty(
+                    spec.get("plan"),
+                    spec["folder_id"],
+                    spec["assignees"],
+                    at=ts,
+                    time_off_map=tmap,
+                    viewers=set(spec["viewers"]),
+                )
+                on_duty_ids.update(duty["on_duty"])
+            return [uid for uid in entry.recipient_ids if uid in on_duty_ids and uid not in off]
+        if not off:
+            return entry.recipient_ids
+        return [uid for uid in entry.recipient_ids if uid not in off]
 
     def reaching(self, score, people, fetched):
         """[(entry, {user_id: notification types})] of the rules whose trigger the story meets, each with what it sends
@@ -254,7 +292,7 @@ class TeamNotificationPlan:
             if not meets(entry.trigger, score):
                 continue
             sends = {}
-            for user_id in entry.recipient_ids:
+            for user_id in self._active_recipients(entry):
                 if user_id not in people or fetched[user_id] >= fetch_limit:
                     continue
                 _, _, _, channels = entry_state(entry, user_id)
@@ -603,6 +641,8 @@ def rule_delivery(recipient_id, feed_id, rule_id):
         (entry for entry in rule_entries(team, [feed_id]).get(feed_id, []) if entry.rule_id == rule_id), None
     )
     if not entry or recipient_id not in entry.recipient_ids:
+        return None
+    if recipient_id in (entry.off_users or ()):
         return None
     _, _, _, channels = entry_state(entry, recipient_id)
     if not channels:

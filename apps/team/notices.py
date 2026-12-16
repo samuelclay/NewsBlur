@@ -58,6 +58,22 @@ KIND_HANDED = "handed"
 KIND_MUST_READ = "must_read"
 NOTICE_KINDS = (KIND_MENTION, KIND_ASSIGNED, KIND_HANDED, KIND_MUST_READ)
 
+KIND_COVER_STARTED = "cover_started"
+KIND_COVER_ENDED = "cover_ended"
+KIND_YOUR_TURN = "your_turn"
+KIND_HANDOFF = "handoff"
+KIND_ESCALATION = "escalation"
+KIND_UNREAD_FOLDER = "unread_folder"
+SCHEDULE_NOTICE_KINDS = (
+    KIND_COVER_STARTED,
+    KIND_COVER_ENDED,
+    KIND_YOUR_TURN,
+    KIND_HANDOFF,
+    KIND_ESCALATION,
+    KIND_UNREAD_FOLDER,
+)
+ALL_NOTICE_KINDS = NOTICE_KINDS + SCHEDULE_NOTICE_KINDS
+
 NOTICE_PAGE_SIZE = 25
 TEXT_PREVIEW_LIMIT = 140
 DEDUP_SECONDS = 24 * 60 * 60
@@ -88,6 +104,77 @@ def set_choices(team, user, phone=None, browser=None, email=None):
         defaults=defaults,
     )
     return {"phone": bool(row.phone), "browser": bool(row.browser), "email": bool(row.email)}
+
+
+def schedule_choices_for(team_id, user_id):
+    """The person's delivery choices for schedule and alert notices (Q14): phone, browser, and email are all on by
+    default when no row exists or when the columns are null."""
+    row = TeamNoticeChoice.objects.filter(team_id=team_id, user_id=user_id).first()
+    if row is None:
+        return {"phone": True, "browser": True, "email": True}
+    return {
+        "phone": True if row.schedule_phone is None else bool(row.schedule_phone),
+        "browser": True if row.schedule_browser is None else bool(row.schedule_browser),
+        "email": True if row.schedule_email is None else bool(row.schedule_email),
+    }
+
+
+def set_schedule_choices(team, user, phone=None, browser=None, email=None):
+    """Save the person's delivery choices for schedule and alert notices (Q14), updating only provided channels."""
+    current = schedule_choices_for(team.pk, user.pk)
+    if phone is not None:
+        current["phone"] = bool(phone)
+    if browser is not None:
+        current["browser"] = bool(browser)
+    if email is not None:
+        current["email"] = bool(email)
+    row, _ = TeamNoticeChoice.objects.update_or_create(
+        team=team,
+        user=user,
+        defaults={
+            "schedule_phone": current["phone"],
+            "schedule_browser": current["browser"],
+            "schedule_email": current["email"],
+        },
+    )
+    return {
+        "phone": True if row.schedule_phone is None else bool(row.schedule_phone),
+        "browser": True if row.schedule_browser is None else bool(row.schedule_browser),
+        "email": True if row.schedule_email is None else bool(row.schedule_email),
+    }
+
+
+def queue_schedule_notice(
+    team_id,
+    recipient_id,
+    kind,
+    actor_id=None,
+    folder_id=None,
+    story_hash=None,
+    story_feed_id=None,
+    text="",
+    extra=None,
+    dedup_key=None,
+):
+    """Queue one schedule/alert team notice (covering, rotation turn, handoff, escalation, unread folder)."""
+    from apps.team.tasks import SendTeamNotice
+
+    if kind not in SCHEDULE_NOTICE_KINDS:
+        return
+    if actor_id is not None and recipient_id == actor_id:
+        return
+    SendTeamNotice.delay(
+        team_id=team_id,
+        recipient_id=recipient_id,
+        actor_id=actor_id,
+        kind=kind,
+        story_hash=story_hash,
+        story_feed_id=story_feed_id,
+        text=(text or "")[:500],
+        folder_id=folder_id,
+        extra=extra or {},
+        dedup_key=dedup_key,
+    )
 
 
 def queue_mention_notices(accounts, story_hash, story_feed_id, comment_id, recipient_ids, text):
@@ -169,19 +256,26 @@ def send_team_notice(
     recipient_id,
     actor_id,
     kind,
-    story_hash,
-    story_feed_id,
+    story_hash=None,
+    story_feed_id=None,
     text="",
     due=None,
     comment_id=None,
     private_story=False,
     dedup_key=None,
+    folder_id=None,
+    extra=None,
 ):
     """Deliver one team notice to recipient_id across live pubsub, phone (APNs/FCM), browser (Web Push), and email.
+    Supports both reading-together notices (NOTICE_KINDS) and schedule/alert notices (SCHEDULE_NOTICE_KINDS).
     Returns dict summarizing what went out: {"live": bool, "phone": bool, "browser": bool, "email": bool}."""
     result = {"live": False, "phone": False, "browser": False, "email": False}
-    if kind not in NOTICE_KINDS or recipient_id == actor_id:
+    if kind not in ALL_NOTICE_KINDS:
         return result
+    if actor_id is not None and recipient_id == actor_id:
+        return result
+    is_schedule = kind in SCHEDULE_NOTICE_KINDS
+    extra = extra or {}
 
     seat = active_seat(recipient_id)
     if not seat or seat.team_id != team_id:
@@ -190,12 +284,28 @@ def send_team_notice(
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return result
 
+    # notices.py: Q8 - while a teammate is on Time off, all team notices pause.
+    if team.schedules_since is not None:
+        from apps.team.time_off import is_user_on_time_off
+
+        if is_user_on_time_off(team.pk, recipient_id):
+            return result
+
     recipient = User.objects.select_related("profile").filter(pk=recipient_id).first()
-    actor = User.objects.filter(pk=actor_id).first()
-    if not recipient or not actor or not recipient.profile.is_pro:
+    actor = User.objects.filter(pk=actor_id).first() if actor_id is not None else None
+    if not recipient or not recipient.profile.is_pro:
+        return result
+    if not is_schedule and not actor:
         return result
 
-    if private_story:
+    if is_schedule:
+        if folder_id is not None:
+            from apps.team.folders import TeamFolderTree, sees
+
+            tree = TeamFolderTree(team)
+            if folder_id not in tree.folders or not sees(tree.effective_audience(folder_id), recipient_id):
+                return result
+    elif private_story:
         doc = MTeamStory._get_collection().find_one(
             {"team_id": team_id, "story_hash": story_hash, "assignee_id": recipient_id},
             {"story_title": 1},
@@ -222,36 +332,49 @@ def send_team_notice(
         if not rsh.set("team_notice_sent:%s" % dedup_key, 1, nx=True, ex=DEDUP_SECONDS):
             return result
 
-    story_doc = MStory.objects(story_hash=story_hash).only("story_title", "story_feed_id").first()
-    team_doc = MTeamStory._get_collection().find_one(
-        {"team_id": team_id, "story_hash": story_hash}, {"story_title": 1}
-    )
-    raw_title = (
-        (story_doc.story_title if story_doc else None)
-        or (team_doc.get("story_title") if team_doc else None)
-        or ""
-    )
-    story_title = html.unescape(raw_title).strip()
-    feed = Feed.objects.filter(pk=story_feed_id).only("pk", "feed_title", "favicon_color").first()
-    feed_title = (feed.feed_title if feed else "") or ""
+    story_title = ""
+    feed = None
+    feed_title = ""
+    if story_hash:
+        story_doc = MStory.objects(story_hash=story_hash).only("story_title", "story_feed_id").first()
+        team_doc = MTeamStory._get_collection().find_one(
+            {"team_id": team_id, "story_hash": story_hash}, {"story_title": 1}
+        )
+        raw_title = (
+            (story_doc.story_title if story_doc else None)
+            or (team_doc.get("story_title") if team_doc else None)
+            or extra.get("story_title")
+            or ""
+        )
+        story_title = html.unescape(raw_title).strip()
+    if story_feed_id:
+        feed = Feed.objects.filter(pk=story_feed_id).only("pk", "feed_title", "favicon_color").first()
+        feed_title = (feed.feed_title if feed else "") or ""
 
     now = datetime.datetime.now()
     preview = (text or "").strip()[:TEXT_PREVIEW_LIMIT]
     live_payload = {
         "kind": kind,
-        "actor_id": actor.pk,
-        "actor": actor.username,
-        "story_hash": story_hash,
-        "story_feed_id": story_feed_id,
-        "story_title": story_title[:200],
+        "actor_id": actor.pk if actor else None,
+        "actor": actor.username if actor else None,
         "at": _unix(now),
     }
+    if story_hash:
+        live_payload["story_hash"] = story_hash
+    if story_feed_id:
+        live_payload["story_feed_id"] = story_feed_id
+    if story_title:
+        live_payload["story_title"] = story_title[:200]
+    if folder_id is not None:
+        live_payload["folder_id"] = folder_id
     if preview:
         live_payload["text"] = preview
     if due:
         live_payload["due"] = due
     if comment_id:
         live_payload["comment_id"] = str(comment_id)
+    if is_schedule and extra:
+        live_payload["extra"] = extra
 
     ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     ps.publish(recipient.username, "team:notice:%s" % stdlib_json.dumps(live_payload, separators=(",", ":")))
@@ -262,9 +385,16 @@ def send_team_notice(
     if last_seen and last_seen < datetime.datetime.utcnow() - SEEN_WITHIN:
         return result
 
-    choices = choices_for(team_id, recipient_id)
+    choices = (
+        schedule_choices_for(team_id, recipient_id) if is_schedule else choices_for(team_id, recipient_id)
+    )
     with account_translation(recipient.profile):
-        headline, push_body = _notice_copy(kind, actor.username, story_title, preview, due)
+        if is_schedule:
+            headline, push_body = _schedule_notice_copy(
+                kind, actor.username if actor else None, extra, story_title, preview
+            )
+        else:
+            headline, push_body = _notice_copy(kind, actor.username, story_title, preview, due)
 
     if choices["phone"] or choices["browser"]:
         limits = team_limits(team)
@@ -273,11 +403,22 @@ def send_team_notice(
         if hour is not None:
             sent_push = False
             if choices["phone"]:
-                if _send_phone(recipient, source, headline, push_body, story_hash, story_feed_id):
+                if _send_phone(
+                    recipient, source, headline, push_body, story_hash, story_feed_id, folder_id=folder_id
+                ):
                     result["phone"] = True
                     sent_push = True
             if choices["browser"]:
-                if _send_browser(recipient, source, headline, push_body, story_hash, story_feed_id, feed):
+                if _send_browser(
+                    recipient,
+                    source,
+                    headline,
+                    push_body,
+                    story_hash,
+                    story_feed_id,
+                    feed,
+                    folder_id=folder_id,
+                ):
                     result["browser"] = True
                     sent_push = True
             if not sent_push:
@@ -288,15 +429,81 @@ def send_team_notice(
             recipient,
             team,
             headline,
-            story_title,
+            story_title or extra.get("folder_title") or "",
             feed_title,
-            preview,
+            preview or (push_body if is_schedule else ""),
             due,
             story_hash,
             story_feed_id,
+            folder_id=folder_id,
         )
 
     return result
+
+
+def _schedule_notice_copy(kind, actor_name, extra, story_title, preview):
+    """(headline, body) for schedule and alert notices in the active translation."""
+    folder_title = extra.get("folder_title") or ""
+    if kind == KIND_COVER_STARTED:
+        off_name = extra.get("off_username") or actor_name or gettext("A teammate")
+        folders = extra.get("folders") or []
+        names = ", ".join(item.get("title") or "" for item in folders[:3] if item.get("title"))
+        headline = gettext("You're covering for %(user)s") % {"user": off_name}
+        body = names or folder_title or gettext("Team folders while they're on Time off")
+    elif kind == KIND_COVER_ENDED:
+        off_name = extra.get("off_username") or actor_name or gettext("A teammate")
+        headline = gettext("%(user)s is back from Time off") % {"user": off_name}
+        body = gettext("Your cover assignment has ended.")
+    elif kind == KIND_YOUR_TURN:
+        if extra.get("early") and actor_name:
+            headline = gettext("%(actor)s handed %(folder)s to you") % {
+                "actor": actor_name,
+                "folder": folder_title or gettext("a team folder"),
+            }
+        else:
+            headline = gettext("It's your turn on %(folder)s") % {
+                "folder": folder_title or gettext("a team folder"),
+            }
+        body = gettext("You are now on duty for this folder.")
+    elif kind == KIND_HANDOFF:
+        headline = gettext("%(actor)s left a handoff note on %(folder)s") % {
+            "actor": actor_name or gettext("A teammate"),
+            "folder": folder_title or gettext("a team folder"),
+        }
+        body = preview or gettext("Open the folder to read the handoff note.")
+    elif kind == KIND_ESCALATION:
+        count = int(extra.get("count") or 1)
+        minutes = int(extra.get("minutes") or 15)
+        if count == 1:
+            headline = gettext("Unread after %(m)s min in %(folder)s") % {
+                "m": minutes,
+                "folder": folder_title or gettext("team folder"),
+            }
+            body = story_title or gettext("A story is still unread.")
+        else:
+            headline = gettext("%(n)s stories unread after %(m)s min in %(folder)s") % {
+                "n": count,
+                "m": minutes,
+                "folder": folder_title or gettext("team folder"),
+            }
+            body = story_title or gettext("Open the folder to review unread stories.")
+    else:
+        days = int(extra.get("days") or 7)
+        folders = extra.get("folders") or []
+        if len(folders) <= 1:
+            headline = gettext("%(folder)s hasn't been read in %(days)s days") % {
+                "folder": folder_title or gettext("A team folder"),
+                "days": days,
+            }
+            body = gettext("Open Coverage to see what's waiting.")
+        else:
+            names = ", ".join(item.get("title") or "" for item in folders[:3] if item.get("title"))
+            headline = gettext("%(n)s team folders haven't been read in %(days)s days") % {
+                "n": len(folders),
+                "days": days,
+            }
+            body = names or gettext("Open Coverage to see what's waiting.")
+    return headline, body
 
 
 def _notice_copy(kind, actor_name, story_title, preview, due):
@@ -323,16 +530,23 @@ def _notice_copy(kind, actor_name, story_title, preview, due):
     return headline, body
 
 
-def _send_phone(recipient, source, title, body, story_hash, story_feed_id):
+def _send_phone(recipient, source, title, body, story_hash, story_feed_id, folder_id=None):
     """Send APNs and FCM pushes to recipient's devices, enforcing per-destination daily caps."""
     sent = False
+    ios_custom = {}
+    if story_hash:
+        ios_custom["story_hash"] = story_hash
+    if story_feed_id:
+        ios_custom["story_feed_id"] = story_feed_id
+    if folder_id is not None:
+        ios_custom["team_folder_id"] = folder_id
     ios_tokens = MUserNotificationTokens.get_tokens_for_user(recipient.pk)
     if ios_tokens.ios_tokens:
         alert = IOSPayloadAlert(title=title, body=body)
         payload = IOSPayload(
             alert=alert,
-            custom={"story_hash": story_hash, "story_feed_id": story_feed_id},
-            category="STORY_CATEGORY",
+            custom=ios_custom,
+            category="STORY_CATEGORY" if story_hash else "TEAM_CATEGORY",
             mutable_content=True,
         )
         pushes = [
@@ -359,8 +573,9 @@ def _send_phone(recipient, source, title, body, story_hash, story_feed_id):
     android_tokens = MUserAndroidTokens.objects(user_id=recipient.pk).first()
     if android_tokens and android_tokens.android_tokens:
         data = {
-            "story_hash": str(story_hash),
-            "story_feed_id": str(story_feed_id),
+            "story_hash": str(story_hash or ""),
+            "story_feed_id": str(story_feed_id or ""),
+            "team_folder_id": str(folder_id or ""),
             "title": title,
             "body": body,
             "type": "team_notice",
@@ -388,15 +603,16 @@ def _send_phone(recipient, source, title, body, story_hash, story_feed_id):
     return sent
 
 
-def _send_browser(recipient, source, title, body, story_hash, story_feed_id, feed):
+def _send_browser(recipient, source, title, body, story_hash, story_feed_id, feed, folder_id=None):
     """Send Web Push to recipient's subscribed browsers, enforcing per-destination daily caps."""
     devices = web_push.subscribed_devices(recipient)
     if not devices:
         return False
     payload = {
         "type": "team_notice",
-        "story_hash": story_hash,
-        "story_feed_id": story_feed_id,
+        "story_hash": story_hash or "",
+        "story_feed_id": story_feed_id or 0,
+        "team_folder_id": folder_id or 0,
         "user_id": recipient.pk,
         "title": title,
         "body": body,
@@ -428,23 +644,28 @@ def _count_notice_email(recipient):
     return True
 
 
-def _send_email(recipient, team, headline, story_title, feed_title, body, due, story_hash, story_feed_id):
+def _send_email(
+    recipient, team, headline, story_title, feed_title, body, due, story_hash, story_feed_id, folder_id=None
+):
     """Email one team notice to recipient, bounded by their daily notification email limit."""
     if not recipient.email:
         return False
     if not _count_notice_email(recipient):
         return False
     domain = Site.objects.get_current().domain
-    story_url = "https://%s/site/%s/%s?story=%s" % (
-        domain,
-        story_feed_id,
-        slugify(feed_title) or "site",
-        story_hash,
-    )
+    if story_hash and story_feed_id:
+        story_url = "https://%s/site/%s/%s?story=%s" % (
+            domain,
+            story_feed_id,
+            slugify(feed_title) or "site",
+            story_hash,
+        )
+    else:
+        story_url = "https://%s/?team_tab=coverage" % domain
     params = {
         "team_name": team.name,
         "headline": headline,
-        "story_title": story_title or gettext("Untitled story"),
+        "story_title": story_title or gettext("Team update"),
         "feed_title": feed_title,
         "body": body,
         "due": due,
@@ -453,7 +674,9 @@ def _send_email(recipient, team, headline, story_title, feed_title, body, due, s
     with account_translation(recipient.profile):
         text_body = render_to_string("mail/email_team_notice.txt", params)
         html_body = render_to_string("mail/email_team_notice.xhtml", params)
-    subject = ("%s: %s" % (headline, params["story_title"])).replace("\n", " ")[:200]
+    subject = (("%s: %s" % (headline, params["story_title"])) if story_title else headline).replace(
+        "\n", " "
+    )[:200]
     to_address = "%s <%s>" % (recipient.username, recipient.email)
     msg = EmailMultiAlternatives(
         subject, text_body, from_email="NewsBlur <notifications@newsblur.com>", to=[to_address]

@@ -183,27 +183,28 @@ def _team_site_setting(user_id, own, entries, names, folder_paths):
             frequencies.append(entry.frequency)
         kind, place_id = entry.place
         rule_names = names.get(entry.rule_id, {})
-        rules.append(
-            {
-                "rule_id": entry.rule_id,
-                "place": (
-                    {"kind": "folder", "folder_id": place_id, "folder_path": folder_paths.get(place_id, [])}
-                    if kind == "folder"
-                    else {"kind": "site", "feed_id": place_id}
-                ),
-                "trigger": entry.trigger,
-                "frequency": entry.frequency,
-                "channels": named,
-                "dropped": dropped,
-                "off": off,
-                "required": entry.required,
-                "set_by": person(rule_names.get("created_by_id"), rule_names.get("created_by__username")),
-                "changed_by": person(rule_names.get("updated_by_id"), rule_names.get("updated_by__username")),
-                "required_by": person(
-                    rule_names.get("required_by_id"), rule_names.get("required_by__username")
-                ),
-            }
-        )
+        rule_payload = {
+            "rule_id": entry.rule_id,
+            "place": (
+                {"kind": "folder", "folder_id": place_id, "folder_path": folder_paths.get(place_id, [])}
+                if kind == "folder"
+                else {"kind": "site", "feed_id": place_id}
+            ),
+            "trigger": entry.trigger,
+            "frequency": entry.frequency,
+            "channels": named,
+            "dropped": dropped,
+            "off": off,
+            "required": entry.required,
+            "set_by": person(rule_names.get("created_by_id"), rule_names.get("created_by__username")),
+            "changed_by": person(rule_names.get("updated_by_id"), rule_names.get("updated_by__username")),
+            "required_by": person(rule_names.get("required_by_id"), rule_names.get("required_by__username")),
+        }
+        if entry.audience == TeamNotificationRule.AUDIENCE_ON_DUTY:
+            rule_payload["on_duty"] = True
+        if entry.escalate_minutes:
+            rule_payload["escalate_minutes"] = entry.escalate_minutes
+        rules.append(rule_payload)
     if types:
         setting["notification_types"] = [name for name in TYPE_ORDER if name in types]
         setting["notification_filter"] = UNREAD if every else FOCUS

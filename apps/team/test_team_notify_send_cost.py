@@ -44,7 +44,7 @@ MONGO_VOLATILE_FIELDS = ("lsid", "$clusterTime", "$db", "$readPreference", "txnN
 IN_LIST = re.compile(r"IN \(([^()]*)\)")
 # apps/team/test_team_notify_send_cost.py: the rule map's key names the team's folders and notifications versions
 # (apps/team/notify_rules.py), which every teammate joining raises.
-RULE_MAP_VERSIONS = re.compile(r"^(team:nmap:v1:[^:]+):.+$")
+RULE_MAP_VERSIONS = re.compile(r"^(team:nmap:v\d+:[^:]+):.+$")
 TEAM_SIZE = ("owner", "marta", "rosa", "tomas")
 JOINING = ("ines", "jonah", "kofi")
 

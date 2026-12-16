@@ -97,6 +97,11 @@ def seat_ended(member):
         needs_unread_recalc=True
     )
     previous_owner_left(member.team_id, member.user_id)
+    from apps.team.schedules import cleanup_departed_member_schedules
+    from apps.team.time_off import cleanup_departed_member_time_off
+
+    cleanup_departed_member_time_off(member.team_id, member.user_id)
+    cleanup_departed_member_schedules(member.team_id, member.user_id)
     team_id, user_id = member.team_id, member.user_id
     root_title = member.folder_title or member.team.name
     transaction.on_commit(
@@ -465,9 +470,10 @@ def end_seat_with_account(user):
 
 def _delete_team_keys(team_id):
     # lifecycle.py: apps/team/reads.py imports apps.reader, which imports this app's models.
+    from apps.team.handoffs import handoffs_key
     from apps.team.presence import presence_key
     from apps.team.reads import last_reads_key, reader_reads_key
 
     redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(
-        last_reads_key(team_id), reader_reads_key(team_id), presence_key(team_id)
+        last_reads_key(team_id), reader_reads_key(team_id), presence_key(team_id), handoffs_key(team_id)
     )

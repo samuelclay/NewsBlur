@@ -395,8 +395,8 @@ def notices_seen(request):
 @ajax_login_required
 @json.json_view
 def notice_choices(request):
-    """story_views.py: GET reads the person's team notice delivery choices (phone, browser, email; all on by default);
-    POST updates any of phone, browser, email."""
+    """story_views.py: GET reads the person's team notice delivery choices (mentions/sent/assigned/must reads) plus
+    schedule_choices (Q14) and coverage_report preference; POST updates any of phone, browser, email."""
     accounts = site_accounts(get_user(request))
     if accounts.team_id is None:
         return _failure("not_found")
@@ -407,8 +407,47 @@ def notice_choices(request):
         choices = team_notices.set_choices(
             accounts.team, accounts.user, phone=phone, browser=browser, email=email
         )
-        return {"code": 1, "choices": choices}
-    return {"code": 1, "choices": team_notices.choices_for(accounts.team_id, accounts.user_id)}
+        return {
+            "code": 1,
+            "choices": choices,
+            "schedule_choices": team_notices.schedule_choices_for(accounts.team_id, accounts.user_id),
+            "coverage_report": accounts.seat.wants_coverage_report,
+        }
+    return {
+        "code": 1,
+        "choices": team_notices.choices_for(accounts.team_id, accounts.user_id),
+        "schedule_choices": team_notices.schedule_choices_for(accounts.team_id, accounts.user_id),
+        "coverage_report": accounts.seat.wants_coverage_report,
+    }
+
+
+@ajax_login_required
+@json.json_view
+def schedule_notice_choices(request):
+    """story_views.py: GET reads the person's delivery choices for schedule and alert notices (covering, rotation
+    turn, handoff note, escalation, unread folder; Q14, phone/browser/email all on by default); POST updates any.
+    """
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    if request.method == "POST":
+        phone = is_true(request.POST["phone"]) if "phone" in request.POST else None
+        browser = is_true(request.POST["browser"]) if "browser" in request.POST else None
+        email = is_true(request.POST["email"]) if "email" in request.POST else None
+        schedule_choices = team_notices.set_schedule_choices(
+            accounts.team, accounts.user, phone=phone, browser=browser, email=email
+        )
+        return {
+            "code": 1,
+            "schedule_choices": schedule_choices,
+            "choices": schedule_choices,
+        }
+    schedule_choices = team_notices.schedule_choices_for(accounts.team_id, accounts.user_id)
+    return {
+        "code": 1,
+        "schedule_choices": schedule_choices,
+        "choices": schedule_choices,
+    }
 
 
 @required_params("story_hash", user_id=int)

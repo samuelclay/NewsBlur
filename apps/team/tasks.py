@@ -686,9 +686,9 @@ def ExportClosedAccount(user_id, staff_key=None):
     send_closed_sites(user_id, staff_key=staff_key)
 
 
-# tasks.py: queued when a teammate is mentioned in a comment, sent/assigned a story, or a manager flags a must read
-# (apps/team/notices.py). Re-checks seat and site visibility at delivery time and deduplicates by dedup_key so a retry
-# never double-notifies.
+# tasks.py: queued when a teammate is mentioned in a comment, sent/assigned a story, a manager flags a must read, or
+# a schedule/alert event fires (apps/team/notices.py). Re-checks seat, Time off (Q8), and visibility at delivery time
+# and deduplicates by dedup_key so a retry never double-notifies.
 @app.task(
     name="team-send-notice",
     autoretry_for=(Exception,),
@@ -698,15 +698,17 @@ def ExportClosedAccount(user_id, staff_key=None):
 def SendTeamNotice(
     team_id,
     recipient_id,
-    actor_id,
-    kind,
-    story_hash,
-    story_feed_id,
+    actor_id=None,
+    kind=None,
+    story_hash=None,
+    story_feed_id=None,
     text="",
     due=None,
     comment_id=None,
     private_story=False,
     dedup_key=None,
+    folder_id=None,
+    extra=None,
 ):
     from apps.team.notices import send_team_notice
 
@@ -722,7 +724,45 @@ def SendTeamNotice(
         comment_id=comment_id,
         private_story=private_story,
         dedup_key=dedup_key,
+        folder_id=folder_id,
+        extra=extra,
     )
+
+
+# tasks.py: every five minutes. Starts and ends Time off in each person's local timezone and announces regular
+# rotation turns (apps/team/time_off.py run_team_schedules). Skips teams that have never used schedules.
+@app.task(name="team-schedules")
+def TeamSchedules():
+    from apps.team.time_off import run_team_schedules
+
+    return run_team_schedules()
+
+
+# tasks.py: every minute. Checks due unread-story escalations (apps/team/escalation.py process_due_escalations).
+# One Redis call when nothing is due.
+@app.task(name="team-escalations")
+def TeamEscalations():
+    from apps.team.escalation import process_due_escalations
+
+    return process_due_escalations()
+
+
+# tasks.py: hourly. Checks each active team at 9 AM in its owner's timezone for folders unread for coverage_stale_days
+# and alerts once per unread episode (apps/team/unread_alerts.py run_unread_folder_alerts).
+@app.task(name="team-unread-alerts")
+def TeamUnreadAlerts():
+    from apps.team.unread_alerts import run_unread_folder_alerts
+
+    return run_unread_folder_alerts()
+
+
+# tasks.py: hourly. Sends the weekly coverage report email on Friday at 4 PM in each recipient's local timezone
+# (apps/team/coverage_report.py run_coverage_reports, Q12).
+@app.task(name="team-coverage-reports")
+def TeamCoverageReports():
+    from apps.team.coverage_report import run_coverage_reports
+
+    return run_coverage_reports()
 
 
 # tasks.py: queued when a comment mentions teammates, posting a mention line naming their NewsBlur usernames to any

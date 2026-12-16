@@ -58,7 +58,7 @@ class NotifyEndpointsMixin(NotifyRulesMixin):
 
     def delete_rule_state(self):
         MUserFeedNotification.objects(user_id__lte=-FIRST_TEAM_ID, user_id__gte=-LAST_TEAM_ID).delete()
-        for pattern in ("team:nmap:v1:948[0-9][0-9][0-9]:*", "team:nsync:948[0-9][0-9][0-9]"):
+        for pattern in ("team:nmap:v*:948[0-9][0-9][0-9]:*", "team:nsync:948[0-9][0-9][0-9]"):
             for key in self.r.scan_iter(match=pattern, count=1000):
                 self.r.delete(key)
 

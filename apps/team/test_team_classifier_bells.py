@@ -70,7 +70,7 @@ class TeamBellsMixin(NotifySendMixin):
         for document in (MUserFeedNotification, MUserClassifierNotification):
             document.objects(user_id__lte=-FIRST_BELL_TEAM_ID, user_id__gte=-LAST_BELL_TEAM_ID).delete()
         for pattern in (
-            "team:nmap:v1:961[0-9][0-9][0-9]:*",
+            "team:nmap:v*:961[0-9][0-9][0-9]:*",
             "team:nsync:961[0-9][0-9][0-9]",
             "notify_budget:team:961[0-9][0-9][0-9]:*",
         ):

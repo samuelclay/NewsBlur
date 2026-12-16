@@ -92,7 +92,7 @@ class ChannelRulesMixin(NotifySendMixin):
     def delete_rule_state(self):
         MUserFeedNotification.objects(user_id__lte=-FIRST_TEAM_ID, user_id__gte=-LAST_TEAM_ID).delete()
         for pattern in (
-            "team:nmap:v1:958[0-9][0-9][0-9]:*",
+            "team:nmap:v*:958[0-9][0-9][0-9]:*",
             "team:nsync:958[0-9][0-9][0-9]",
             "notify_budget:team:958[0-9][0-9][0-9]:*",
         ):

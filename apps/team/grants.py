@@ -696,14 +696,17 @@ def send_own_plan_email(user, team, subscription):
     _send(profile, subject, text, html, "team_own_plan")
 
 
-def _send(profile, subject, text, html, email_type):
+def _send(profile, subject, text, html, email_type, extra_headers=None):
     user = profile.user
+    headers = dict(profile.email_unsubscribe_headers())
+    if extra_headers:
+        headers.update(extra_headers)
     msg = EmailMultiAlternatives(
         one_line(subject),
         text,
         from_email="NewsBlur <%s>" % settings.HELLO_EMAIL,
         to=["%s <%s>" % (user, user.email)],
-        headers=profile.email_unsubscribe_headers(),
+        headers=headers,
     )
     msg.attach_alternative(html, "text/html")
     msg.send()

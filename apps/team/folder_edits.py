@@ -155,9 +155,10 @@ def _seat_names(team):
     return {user_id: username for user_id, username, _ in team_seats(team)}
 
 
-def _drop_unseen_assignments(tree):
+def _drop_unseen_assignments(tree, team=None):
     """Take each assignment away from the person if they no longer see its folder, with tree read after the change
-    that narrowed who sees it. Returns their user ids."""
+    that narrowed who sees it. Also prunes removed assignees from any folder schedule. Returns their user ids.
+    """
     unassigned = set()
     for folder_id in tree.folders:
         audience = tree.effective_audience(folder_id)
@@ -167,6 +168,10 @@ def _drop_unseen_assignments(tree):
                 team_folder_id=folder_id, kind=TeamFolderMember.KIND_ASSIGNED, user_id__in=unseen
             ).delete()
             unassigned |= unseen
+            if team is not None and team.schedules_since is not None:
+                from apps.team.schedules import prune_removed_assignees
+
+                prune_removed_assignees(team, folder_id, tree.assignees(folder_id) - unseen)
     return sorted(unassigned)
 
 
@@ -259,7 +264,7 @@ def move_team_folder(member, folder_id, parent_id):
         new_path = tree.path(parent.pk) + [folder.title]
         folder.parent = parent
         folder.save(update_fields=["parent", "updated_date"])
-        unassigned = _drop_unseen_assignments(TeamFolderTree(team))
+        unassigned = _drop_unseen_assignments(TeamFolderTree(team), team=team)
         TeamActivity.log(
             team,
             seat.user,
@@ -371,7 +376,7 @@ def set_folder_audience(member, folder_id, audience, user_ids=()):
             ]
         )
         tree = TeamFolderTree(team)
-        unassigned = _drop_unseen_assignments(tree)
+        unassigned = _drop_unseen_assignments(tree, team=team)
         Team.bump_folders_version(team.pk)
         TeamActivity.log(
             team,
@@ -481,6 +486,10 @@ def set_folder_assignees(member, folder_id, user_ids):
                 for user_id in sorted(assignees)
             ]
         )
+        if team.schedules_since is not None:
+            from apps.team.schedules import prune_removed_assignees
+
+            prune_removed_assignees(team, folder.pk, assignees)
         Team.bump_folders_version(team.pk)
         TeamActivity.log(
             team,

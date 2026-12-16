@@ -811,6 +811,30 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Starts and ends Time off in each person's timezone and announces regular rotation turns (apps/team/time_off.py).
+    "team-schedules": {
+        "task": "team-schedules",
+        "schedule": datetime.timedelta(minutes=5),
+        "options": {"queue": "cron_queue"},
+    },
+    # Checks due unread-story escalations for team notification rules (apps/team/escalation.py).
+    "team-escalations": {
+        "task": "team-escalations",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Alerts once per unread episode when a team folder goes unread for coverage_stale_days (apps/team/unread_alerts.py).
+    "team-unread-alerts": {
+        "task": "team-unread-alerts",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Sends the weekly coverage report email on Friday afternoon in each recipient's timezone (apps/team/coverage_report.py).
+    "team-coverage-reports": {
+        "task": "team-coverage-reports",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
     # Looks again for the DNS record of every verified single sign-on domain of a Premium Team Enterprise team, emails
     # the owner when one goes missing and unverifies a domain missing it for 7 days (apps/team/sso_domains.py).
     "team-recheck-domains": {

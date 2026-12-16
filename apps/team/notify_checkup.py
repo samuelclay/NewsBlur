@@ -46,6 +46,8 @@ NOT_SEEING = "not_seeing"
 NOT_INCLUDED = "not_included"
 NOT_COVERED = "not_covered"
 TURNED_OFF = "turned_off"
+TIME_OFF = "time_off"
+NOT_SCHEDULED = "not_scheduled"
 REACHED = "reached"
 
 
@@ -92,6 +94,33 @@ def team_checkup(team, seat, own=False):
                         reach[entry.rule_id].setdefault(user_id, entry)
 
     healths = notification_health_many(people)
+    time_off_by_user = {}
+    on_duty_by_rule = {}
+    if team.schedules_since is not None:
+        from apps.team.schedules import evaluate_duty, load_active_time_off, now_unix
+
+        for item in load_active_time_off(team):
+            time_off_by_user[item["user_id"]] = item
+        now_ts = now_unix()
+        for rule_id, by_user in reach.items():
+            sample = next(iter(by_user.values()), None)
+            if sample and sample.audience == TeamNotificationRule.AUDIENCE_ON_DUTY and sample.duty:
+                active_ids = set()
+                next_change = None
+                for spec in sample.duty:
+                    tmap = {int(uid): covers for uid, covers in (spec.get("time_off") or {}).items()}
+                    duty = evaluate_duty(
+                        spec.get("plan"),
+                        spec["folder_id"],
+                        spec["assignees"],
+                        at=now_ts,
+                        time_off_map=tmap,
+                        viewers=set(spec["viewers"]),
+                    )
+                    active_ids.update(duty["on_duty"])
+                    if duty["next_change"] and (next_change is None or duty["next_change"] < next_change):
+                        next_change = duty["next_change"]
+                on_duty_by_rule[rule_id] = (active_ids, next_change)
     sees_devices = seat.is_manager
     rows = []
     for person in people:
@@ -107,10 +136,22 @@ def team_checkup(team, seat, own=False):
             "role": roles[person.pk],
             "channels": channels,
             "cells": {
-                str(rule["id"]): _cell(rule, viewers, person.pk, reach, chosen, tree, channels)
+                str(rule["id"]): _cell(
+                    rule,
+                    viewers,
+                    person.pk,
+                    reach,
+                    chosen,
+                    tree,
+                    channels,
+                    time_off_by_user,
+                    on_duty_by_rule,
+                )
                 for rule, _, viewers in seen
             },
         }
+        if person.pk in time_off_by_user:
+            row["time_off"] = time_off_by_user[person.pk]
         if sees_devices or person.pk == seat.user_id:
             row["devices"] = [_device(device) for device in health["devices"]]
         rows.append(row)
@@ -126,6 +167,7 @@ def team_checkup(team, seat, own=False):
                 "browser": rule["browser"],
                 "email": rule["email"],
                 "required": rule["required"],
+                "escalate_minutes": rule["escalate_minutes"],
             }
             for rule, place, _ in seen
         ],
@@ -133,13 +175,19 @@ def team_checkup(team, seat, own=False):
     }
 
 
-def _cell(rule, viewers, user_id, reach, chosen, tree, channels):
+def _cell(rule, viewers, user_id, reach, chosen, tree, channels, time_off_by_user=None, on_duty_by_rule=None):
     """One person's cell for one rule (the module's docstring)."""
     if user_id not in viewers:
         return {"cell": NOT_SEEING}
     entry = reach[rule["id"]].get(user_id)
     if entry is None:
         return {"cell": NOT_COVERED if _in_audience(rule, user_id, chosen, tree) else NOT_INCLUDED}
+    if time_off_by_user and user_id in time_off_by_user:
+        return {"cell": TIME_OFF, "ends": time_off_by_user[user_id].get("ends")}
+    if on_duty_by_rule and rule["id"] in on_duty_by_rule:
+        active_ids, next_change = on_duty_by_rule[rule["id"]]
+        if user_id not in active_ids:
+            return {"cell": NOT_SCHEDULED, "next_change": next_change}
     _, dropped, off, sending = entry_state(entry, user_id)
     if off:
         return {"cell": TURNED_OFF}

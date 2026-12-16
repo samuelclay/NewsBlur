@@ -56,6 +56,7 @@ from apps.team.channel_edits import (
 from apps.team.channel_posts import send_channel_test
 from apps.team.coverage import coverage_trend as folder_coverage_trend
 from apps.team.coverage import set_stale_days, team_coverage
+from apps.team.coverage_report import set_coverage_report_pref, turn_off_by_token
 from apps.team.folder_edits import (
     create_team_folder,
     delete_team_folder,
@@ -74,6 +75,7 @@ from apps.team.folders import (
     visible_team_site_ids,
 )
 from apps.team.grants import own_plan_on_join
+from apps.team.handoffs import add_handoff, delete_handoff, list_handoffs
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -118,6 +120,13 @@ from apps.team.reads import (
 from apps.team.reorganize import ACTION as REORGANIZED
 from apps.team.reorganize import UNDO_ACTION as REORGANIZATION_UNDONE
 from apps.team.reorganize import UNDONE_CODE, standing_undo, undo_team_reorganization
+from apps.team.schedules import (
+    SCHEDULE_FOLDER_ACTIONS,
+    TIME_OFF_ACTIONS,
+    delete_schedule,
+    hand_on_rotation,
+    save_schedule,
+)
 from apps.team.sites import (
     add_team_site,
     move_team_site,
@@ -137,6 +146,7 @@ from apps.team.slack_edits import (
     start_install,
 )
 from apps.team.story_state import MUST_READ_ACTIONS
+from apps.team.time_off import end_time_off, save_time_off
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, validate_folder_path
 from utils.url_safety import UnsafeUrlError, validate_public_url
@@ -274,6 +284,22 @@ FAILURE_MESSAGES = {
     ),
     "missing_scope": gettext_lazy(
         "Slack didn't give NewsBlur the permissions it needs. Try again, or ask your Slack admin."
+    ),
+    # views.py: Coverage and schedules (apps/team/schedules.py, time_off.py, handoffs.py, escalation.py).
+    "invalid_schedule": gettext_lazy("Check the schedule settings and try again."),
+    "invalid_timezone": gettext_lazy("Choose a valid time zone."),
+    "schedule_not_assigned": gettext_lazy("Only teammates assigned to this folder can be on its schedule."),
+    "schedule_not_rotation": gettext_lazy("This folder doesn't have a rotation schedule."),
+    "schedule_no_next_person": gettext_lazy("Add at least two assigned teammates to hand a rotation on."),
+    "schedule_already_on_duty": gettext_lazy("That teammate is already on duty."),
+    "invalid_time_off_dates": gettext_lazy("Choose a start date and an end date on or after it."),
+    "time_off_overlap": gettext_lazy("That overlaps with existing Time off for this teammate."),
+    "invalid_time_off_cover": gettext_lazy("Choose an active teammate to cover each folder."),
+    "cover_cannot_see": gettext_lazy("A cover must be someone who sees the folder."),
+    "cover_also_off": gettext_lazy("That teammate is also on Time off during those dates."),
+    "invalid_handoff_note": gettext_lazy("Write a handoff note of up to 2,000 characters."),
+    "escalation_personal_folder": gettext_lazy(
+        "Escalation isn't available on personal folders because reading is private."
     ),
 }
 
@@ -733,6 +759,8 @@ def activity(request):
             | Q(action__in=RULE_ACTIONS, details__folder_id__in=sorted(folder_ids))
             | Q(action__in=RULE_ACTIONS, details__feed_id__in=sorted(feed_ids))
             | Q(action__in=MUST_READ_ACTIONS, details__feed_id__in=sorted(feed_ids))
+            | Q(action__in=SCHEDULE_FOLDER_ACTIONS, details__folder_id__in=sorted(folder_ids))
+            | Q(action__in=TIME_OFF_ACTIONS)
         )
     activities = list(
         listed.select_related("actor").order_by("-created_date", "-pk")[
@@ -1070,6 +1098,7 @@ def notification_estimate(request):
         feed_id,
         sent["trigger"],
         sent.get("frequency", TeamNotificationRule.FREQUENCY_IMMEDIATELY),
+        audience=sent.get("audience"),
     )
     if reason:
         return _failure(reason)
@@ -2042,4 +2071,266 @@ def staff_open_closed_account(request):
     )
     if response["code"] == 1:
         response["message"] = str(sso_recovery.STAFF_OPENED_MESSAGE)
+    return response
+
+
+# ==========================
+# = Coverage and schedules =
+# ==========================
+
+
+def _parse_json_param(raw, default):
+    if raw in (None, ""):
+        return default, None
+    if isinstance(raw, (dict, list)):
+        return raw, None
+    try:
+        return stdlib_json.loads(raw), None
+    except ValueError:
+        return None, "invalid_schedule"
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def schedule_save(request):
+    """views.py: create or update a folder's timetable or rotation schedule (apps/team/schedules.py save_schedule)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = _folder_id(request.POST.get("folder_id"))
+    if folder_id == 0:
+        return folder_failure("not_found")
+    if "schedule" in request.POST:
+        payload, err = _parse_json_param(request.POST.get("schedule"), {})
+        if err or not isinstance(payload, dict):
+            return _failure("invalid_schedule")
+    else:
+        payload = {"kind": request.POST.get("kind", "")}
+        if request.POST.get("timezone"):
+            payload["timezone"] = request.POST.get("timezone")
+        if "shifts" in request.POST:
+            shifts, err = _parse_json_param(request.POST.get("shifts"), [])
+            if err:
+                return _failure("invalid_schedule")
+            payload["shifts"] = shifts
+        for key in ("turn_days", "turn_minute", "turn_anchor", "per_turn"):
+            if key in request.POST and request.POST.get(key) != "":
+                payload[key] = request.POST.get(key)
+        if "turn_order" in request.POST:
+            order_raw = request.POST.get("turn_order", "").strip()
+            if order_raw.startswith("["):
+                order, err = _parse_json_param(order_raw, [])
+                if err:
+                    return _failure("invalid_schedule")
+                payload["turn_order"] = order
+            else:
+                payload["turn_order"] = [v for v in request.POST.getlist("turn_order") if v != ""]
+        elif "turn_order[]" in request.POST:
+            payload["turn_order"] = [v for v in request.POST.getlist("turn_order[]") if v != ""]
+    data, reason = save_schedule(membership, folder_id, payload)
+    if reason:
+        return (
+            folder_failure(reason)
+            if reason in ("not_found", "not_allowed", "managed_by_team", "team_inactive", "team_moving")
+            else _failure(reason)
+        )
+    return {"code": 1, "schedule": data}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def schedule_delete(request):
+    """views.py: remove a folder's schedule (apps/team/schedules.py delete_schedule)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = _folder_id(request.POST.get("folder_id"))
+    if folder_id == 0:
+        return folder_failure("not_found")
+    reason = delete_schedule(membership, folder_id)
+    if reason:
+        return (
+            folder_failure(reason)
+            if reason in ("not_found", "not_allowed", "managed_by_team", "team_inactive", "team_moving")
+            else _failure(reason)
+        )
+    return {"code": 1}
+
+
+@required_params(team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def schedule_turn(request):
+    """views.py: hand a folder's rotation on early ("Hand it on") as a one-off override until the next regular change."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = int(request.POST["folder_id"])
+    to_user_id = None
+    if request.POST.get("to_user_id"):
+        try:
+            to_user_id = int(request.POST["to_user_id"])
+        except ValueError:
+            return _failure("invalid_schedule")
+    data, reason = hand_on_rotation(membership, folder_id, to_user_id=to_user_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "schedule": data}
+
+
+@required_params(team_id=int, starts=str)
+@ajax_login_required
+@json.json_view
+def time_off_save(request):
+    """views.py: create or update Time off for yourself or (if can_edit_folders) any active teammate (Q9)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    target_user_id = user.pk
+    if request.POST.get("user_id"):
+        try:
+            target_user_id = int(request.POST["user_id"])
+        except ValueError:
+            return _failure("not_found")
+    time_off_id = None
+    if request.POST.get("time_off_id"):
+        try:
+            time_off_id = int(request.POST["time_off_id"])
+        except ValueError:
+            return _failure("not_found")
+    covers, err = _parse_json_param(request.POST.get("covers"), {})
+    if err or not isinstance(covers, dict):
+        return _failure("invalid_time_off_cover")
+    data, reason = save_time_off(
+        membership,
+        user_id=target_user_id,
+        starts_raw=request.POST.get("starts"),
+        ends_raw=request.POST.get("ends"),
+        covers=covers,
+        time_off_id=time_off_id,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "time_off": data}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def time_off_end(request):
+    """views.py: end active Time off early or cancel a planned Time off (apps/team/time_off.py end_time_off)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    time_off_id = None
+    user_id = None
+    if request.POST.get("time_off_id"):
+        try:
+            time_off_id = int(request.POST["time_off_id"])
+        except ValueError:
+            return _failure("not_found")
+    if request.POST.get("user_id"):
+        try:
+            user_id = int(request.POST["user_id"])
+        except ValueError:
+            return _failure("not_found")
+    reason = end_time_off(membership, time_off_id=time_off_id, user_id=user_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1}
+
+
+@required_params(team_id=int, text=str)
+@ajax_login_required
+@json.json_view
+def handoff_add(request):
+    """views.py: add a handoff note on a team folder (apps/team/handoffs.py add_handoff)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = _folder_id(request.POST.get("folder_id"))
+    if folder_id == 0:
+        return _failure("not_found")
+    note, reason = add_handoff(membership, folder_id, request.POST.get("text"))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "note": note}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def handoffs_list(request):
+    """views.py: list handoff notes on a team folder, newest first (apps/team/handoffs.py list_handoffs)."""
+    user = get_user(request)
+    membership = _membership(user, request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = _folder_id(request.GET.get("folder_id"))
+    if folder_id == 0:
+        return _failure("not_found")
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        page = 1
+    data, reason = list_handoffs(membership, folder_id, page=page)
+    if reason:
+        return _failure(reason)
+    return dict(code=1, **data)
+
+
+@required_params(team_id=int, note_id=int)
+@ajax_login_required
+@json.json_view
+def handoff_delete(request):
+    """views.py: delete a handoff note (author, owner, or manager; apps/team/handoffs.py delete_handoff)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    latest, folder_id, reason = delete_handoff(membership, int(request.POST["note_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "folder_id": folder_id, "latest": latest}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def coverage_report_pref(request):
+    """views.py: toggle this teammate's weekly coverage report email preference (Q11)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    val = set_coverage_report_pref(membership, is_true(request.POST.get("on", "1")))
+    return {"code": 1, "coverage_report": val}
+
+
+@csrf_exempt
+def coverage_report_off(request, token):
+    """views.py: RFC 8058 one-click unsubscribe from the weekly coverage report email (no login required)."""
+    from django.utils.html import escape
+
+    team_name, ok = turn_off_by_token(token)
+    if not ok:
+        return HttpResponseNotFound(gettext("That link isn't valid or has expired."))
+    message = gettext("You won't receive the weekly coverage report for %(team)s anymore.") % {
+        "team": escape(team_name)
+    }
+    response = HttpResponse(
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>NewsBlur</title></head>"
+        "<body style='font-family:-apple-system,Helvetica,Arial,sans-serif;padding:40px;color:#222;'>"
+        "<p>%s</p></body></html>" % message,
+        content_type="text/html; charset=utf-8",
+    )
+    add_never_cache_headers(response)
     return response

@@ -163,6 +163,11 @@ def count_team_folder_days(team_id, now=None):
             sites |= tree_sites[child_id]
         tree_sites[folder_id] = sites
 
+    # folder_days.py: per-day handoff note counts (only when the team has ever used schedules) and escalation counts
+    # (only when the team has ever had notification rules).
+    handoffs_by_day = _handoff_counts(team, days, bounds, zone)
+    esc_by_day = _escalation_counts(team, days)
+
     rows = []
     for day, (start, end) in zip(days, bounds):
         site_figures = _site_figures(
@@ -174,14 +179,22 @@ def count_team_folder_days(team_id, now=None):
             measured,
             first_reads,
         )
+        day_handoffs = handoffs_by_day.get(day, {})
+        day_escalations = esc_by_day.get(day, {})
         for folder_id in walk:
             mode = tree.folders[folder_id]["read_mode"]
             reading = mode in TEAM_SITE_MODES
             per_reader = mode == TeamFolder.MODE_RECEIPTS
             whole = _figure(site_figures, tree_sites[folder_id], measured, reading, per_reader)
-            if not whole["in"]:
-                continue
             own = _figure(site_figures, feeds_of[folder_id], measured, reading, per_reader)
+            if reading:
+                subtree_ids = tree.subtree(folder_id)
+                own["handoffs"] = day_handoffs.get(folder_id, 0)
+                whole["handoffs"] = sum(day_handoffs.get(fid, 0) for fid in subtree_ids)
+                own["escalations"] = day_escalations.get(folder_id, 0)
+                whole["escalations"] = sum(day_escalations.get(fid, 0) for fid in subtree_ids)
+            if not whole["in"] and not whole["escalations"] and not whole["handoffs"]:
+                continue
             rows.append(
                 TeamFolderDay(team_id=team.pk, team_folder_id=folder_id, day=day, own=own, tree=whole)
             )
@@ -199,7 +212,39 @@ def count_team_folder_days(team_id, now=None):
         ).update(folder_days_through=days[-1])
     today = datetime.datetime.fromtimestamp(now, zone).date()
     TeamFolderDay.objects.filter(team_id=team.pk, day__lt=today - datetime.timedelta(days=KEEP_DAYS)).delete()
+    if team.schedules_since is not None:
+        from apps.team.handoffs import prune_old_handoffs
+
+        prune_old_handoffs(team.pk, now_dt=datetime.datetime.utcfromtimestamp(now))
     return days
+
+
+def _handoff_counts(team, days, bounds, zone):
+    """{day: {folder_id: count}} of TeamHandoffNote created during these days. Zero queries when schedules_since is None."""
+    if team.schedules_since is None or not days:
+        return {}
+    from apps.team.models import TeamHandoffNote
+
+    start_dt = datetime.datetime.utcfromtimestamp(bounds[0][0])
+    end_dt = datetime.datetime.utcfromtimestamp(bounds[-1][1])
+    counts = {}
+    for folder_id, created_date in TeamHandoffNote.objects.filter(
+        team_id=team.pk, created_date__gte=start_dt, created_date__lt=end_dt
+    ).values_list("team_folder_id", "created_date"):
+        ts = int(datetime.datetime.replace(created_date, tzinfo=pytz.utc).timestamp())
+        day = datetime.datetime.fromtimestamp(ts, zone).date()
+        bucket = counts.setdefault(day, {})
+        bucket[folder_id] = bucket.get(folder_id, 0) + 1
+    return counts
+
+
+def _escalation_counts(team, days):
+    """{day: {folder_id: count}} from Redis team:esc_count:<team>:<day>. Zero Redis calls when no notification rules."""
+    if team.notifications_version is None or not days:
+        return {}
+    from apps.team.escalation import read_day_counts
+
+    return {day: read_day_counts(team.pk, day) for day in days}
 
 
 def _batches(values):

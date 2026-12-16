@@ -42,8 +42,8 @@ OVERLAY_CACHE_SECONDS = 60 * 60 * 24
 # folders.py: raised whenever what overlay_data or team_site_map caches changes shape or meaning, so no copy made by
 # an older release is read. 2: the owner is in every chosen audience, and site_readers. 3: site_receivers, and the
 # site map's receivers. 4: the site map's taught_since. 5: taught_since by read state and site (TeamSiteTaught). 6:
-# taught_since's TAUGHT_WAITING.
-OVERLAY_FORMAT = 6
+# taught_since's TAUGHT_WAITING. 7: optional schedules and active time_off when Team.schedules_since is set.
+OVERLAY_FORMAT = 7
 # folders.py: the moment taught_since gives a read state still marked as read only in personal folders whose site
 # teaches now, a folder edit having made it so before the task stamped its moment (apps/team/read_rows.py
 # _settle_taught): later than every story, so none of its reading is measured until the stamp, which raises the
@@ -108,6 +108,22 @@ class TeamOverlay:
         self.feed_ids = set(tree_feed_ids(self.tree))
         self.folders = {}
         self.icons = {}
+        schedules = data.get("schedules")
+        active_time_off = data.get("time_off")
+        self.time_off = active_time_off or []
+        time_off_map = None
+        eval_duty = None
+        if schedules or active_time_off:
+            from apps.team.schedules import (
+                active_time_off_map,
+                apply_time_off,
+                evaluate_duty,
+                now_unix,
+            )
+
+            time_off_map = active_time_off_map(active_time_off)
+            eval_duty = (evaluate_duty, apply_time_off, now_unix())
+        seat_ids = {m["user_id"] for m in self.members}
         for entry in data["folders"]:
             path = [root_title] + entry["path"]
             flat_path = " - ".join(path)
@@ -119,6 +135,33 @@ class TeamOverlay:
                 "assignees": entry["assignees"],
                 "can_edit": self.can_edit,
             }
+            if eval_duty is not None and entry["id"] is not None:
+                evaluate_fn, apply_fn, at = eval_duty
+                viewers = (
+                    seat_ids if entry["audience"] == TeamFolder.AUDIENCE_EVERYONE else set(entry["audience"])
+                )
+                sched_folder_id = entry.get("schedule_folder_id")
+                plan = (schedules or {}).get(sched_folder_id) if sched_folder_id is not None else None
+                eff_assignees = apply_fn(entry["assignees"], entry["id"], time_off_map, allowed_ids=viewers)
+                info["effective_assignees"] = eff_assignees
+                if plan is not None:
+                    sched_assignees = entry.get("schedule_assignees")
+                    if sched_assignees is None:
+                        sched_assignees = entry["assignees"]
+                    duty = evaluate_fn(
+                        plan,
+                        sched_folder_id,
+                        sched_assignees,
+                        at=at,
+                        time_off_map=time_off_map,
+                        viewers=viewers,
+                    )
+                    info["schedule_folder_id"] = sched_folder_id
+                    info["schedule_kind"] = plan["kind"]
+                    info["on_duty"] = duty["scheduled"]
+                    info["schedule_fallback"] = duty["fallback"]
+                    info["next_change"] = duty["next_change"]
+                    info["next_on_duty"] = duty["next_on_duty"]
             if not entry["path"]:
                 info.update(
                     root=True,
@@ -269,6 +312,19 @@ def overlay_data(team, user_id):
     photos = profile_photos(member_ids)
     folder_tree = TeamFolderTree(team)
     feeds_of = folder_tree.feeds_of()
+    schedules = None
+    active_time_off = None
+    nearest_fn = None
+    if team.schedules_since is not None:
+        from apps.team.schedules import (
+            load_active_time_off,
+            load_team_schedules,
+            nearest_schedule,
+        )
+
+        schedules = load_team_schedules(team)
+        active_time_off = load_active_time_off(team)
+        nearest_fn = nearest_schedule
 
     entries = []
     site_modes = {}
@@ -279,16 +335,21 @@ def overlay_data(team, user_id):
         if not sees(audience, user_id):
             return None
         folder = folder_tree.folders[folder_id]
-        entries.append(
-            {
-                "id": folder_id,
-                "path": path,
-                "read_mode": folder["read_mode"],
-                "audience": TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(audience & seat_ids),
-                "assignees": sorted(folder_tree.assignees(folder_id) & seat_ids),
-                "icon": TeamFolder.icon_json(*(folder[field] for field in TeamFolder.ICON_FIELDS)),
-            }
-        )
+        folder_entry = {
+            "id": folder_id,
+            "path": path,
+            "read_mode": folder["read_mode"],
+            "audience": TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(audience & seat_ids),
+            "assignees": sorted(folder_tree.assignees(folder_id) & seat_ids),
+            "icon": TeamFolder.icon_json(*(folder[field] for field in TeamFolder.ICON_FIELDS)),
+        }
+        if nearest_fn is not None and schedules:
+            sched_fid, _ = nearest_fn(folder_tree, schedules, folder_id)
+            if sched_fid is not None:
+                folder_entry["schedule_folder_id"] = sched_fid
+                if sched_fid != folder_id:
+                    folder_entry["schedule_assignees"] = sorted(folder_tree.assignees(sched_fid) & seat_ids)
+        entries.append(folder_entry)
         tree = list(feeds_of[folder_id])
         if folder["read_mode"] in TEAM_SITE_MODES:
             for feed_id in tree:
@@ -317,7 +378,7 @@ def overlay_data(team, user_id):
             }
         )
     site_people = folder_tree.site_people(seat_ids)
-    return {
+    result = {
         "tree": tree,
         "folders": entries,
         "site_modes": site_modes,
@@ -336,6 +397,11 @@ def overlay_data(team, user_id):
             for member_id, username in members
         ],
     }
+    if schedules:
+        result["schedules"] = schedules
+    if active_time_off:
+        result["time_off"] = active_time_off
+    return result
 
 
 def team_site_map(team):
@@ -501,6 +567,31 @@ class TeamFolderTree:
 
     def assignees(self, folder_id):
         return self.people[TeamFolderMember.KIND_ASSIGNED][folder_id]
+
+    def effective_assignees(self, folder_id, time_off_map=None, seat_ids=None):
+        """Folder assignees after applying active Time off covers (replacing off teammates with their active cover
+        for this folder who sees it and isn't also off)."""
+        raw = self.assignees(folder_id)
+        if seat_ids is not None:
+            raw = raw & seat_ids
+        if not time_off_map:
+            return set(raw)
+        audience = self.effective_audience(folder_id)
+        folder_key = str(folder_id)
+        result = set()
+        for uid in raw:
+            if uid in time_off_map:
+                cover_id = time_off_map[uid].get(folder_key)
+                if (
+                    cover_id
+                    and cover_id not in time_off_map
+                    and (seat_ids is None or cover_id in seat_ids)
+                    and sees(audience, cover_id)
+                ):
+                    result.add(cover_id)
+            else:
+                result.add(uid)
+        return result
 
     def feeds_of(self):
         """{folder_id: [the folder's sites in the order they were added]}: one query, made the first time it is
@@ -913,6 +1004,32 @@ def team_folder_listing(team, member):
             "muted_by": None if active else muted_by.get(feed_id),
         }
 
+    schedules = {}
+    open_time_off = []
+    time_off_map = {}
+    eval_fn = None
+    nearest_fn = None
+    gaps_fn = None
+    now_ts = None
+    if team.schedules_since is not None:
+        from apps.team.schedules import (
+            active_time_off_map,
+            evaluate_duty,
+            load_open_time_off,
+            load_team_schedules,
+            nearest_schedule,
+            now_unix,
+            weekly_gaps_hours,
+        )
+
+        schedules = load_team_schedules(team)
+        open_time_off = load_open_time_off(team)
+        time_off_map = active_time_off_map([row for row in open_time_off if row["active"]])
+        eval_fn = evaluate_duty
+        nearest_fn = nearest_schedule
+        gaps_fn = weekly_gaps_hours
+        now_ts = now_unix()
+
     folders = []
     if tree.root_id is None:
         # folders.py: a team with no folder yet lists its empty top level folder, where managers add the first
@@ -933,21 +1050,45 @@ def team_folder_listing(team, member):
         )
     for folder_id in folder_ids:
         folder = tree.folders[folder_id]
-        folders.append(
-            {
-                "id": folder_id,
-                "parent_id": folder["parent_id"],
-                "title": team.name if folder_id == tree.root_id else folder["title"],
-                "path": tree.path(folder_id),
-                "icon": TeamFolder.icon_json(*(folder[field] for field in TeamFolder.ICON_FIELDS)),
-                "read_mode": folder["read_mode"],
-                "audience": shown(tree.own_audience(folder_id)),
-                "effective_audience": shown(tree.effective_audience(folder_id)),
-                "assignees": sorted(tree.assignees(folder_id) & seat_ids),
-                "sites": [site(folder_id, feed_id) for feed_id in sites_of[folder_id]],
-            }
-        )
-    return {
+        eff_aud = tree.effective_audience(folder_id)
+        entry = {
+            "id": folder_id,
+            "parent_id": folder["parent_id"],
+            "title": team.name if folder_id == tree.root_id else folder["title"],
+            "path": tree.path(folder_id),
+            "icon": TeamFolder.icon_json(*(folder[field] for field in TeamFolder.ICON_FIELDS)),
+            "read_mode": folder["read_mode"],
+            "audience": shown(tree.own_audience(folder_id)),
+            "effective_audience": shown(eff_aud),
+            "assignees": sorted(tree.assignees(folder_id) & seat_ids),
+            "sites": [site(folder_id, feed_id) for feed_id in sites_of[folder_id]],
+        }
+        if team.schedules_since is not None:
+            own_sched = schedules.get(folder_id)
+            sched_fid, inherited_plan = nearest_fn(tree, schedules, folder_id)
+            viewers = seat_ids if eff_aud is None else (eff_aud & seat_ids)
+            entry["effective_assignees"] = sorted(
+                tree.effective_assignees(folder_id, time_off_map, seat_ids=seat_ids)
+            )
+            entry["schedule"] = own_sched
+            entry["schedule_folder_id"] = sched_fid
+            if inherited_plan is not None:
+                sched_assignees = sorted(tree.assignees(sched_fid) & seat_ids)
+                duty = eval_fn(
+                    inherited_plan,
+                    sched_fid,
+                    sched_assignees,
+                    at=now_ts,
+                    time_off_map=time_off_map,
+                    viewers=viewers,
+                )
+                entry["on_duty"] = duty["scheduled"]
+                entry["schedule_fallback"] = duty["fallback"]
+                entry["next_change"] = duty["next_change"]
+                entry["next_on_duty"] = duty["next_on_duty"]
+                entry["gaps_hours"] = gaps_fn(inherited_plan, sched_assignees)
+        folders.append(entry)
+    listing = {
         "team_id": team.pk,
         "can_edit": can_edit,
         "members": [
@@ -956,6 +1097,9 @@ def team_folder_listing(team, member):
         ],
         "folders": folders,
     }
+    if team.schedules_since is not None:
+        listing["time_off"] = open_time_off
+    return listing
 
 
 def more_shared(mode, other_mode):

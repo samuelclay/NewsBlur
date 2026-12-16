@@ -169,6 +169,26 @@ def team_coverage(team, member, now=None):
         """The sites whose reading is the team's one read state, among those the feed list counts."""
         return [feed_id for feed_id in counted(sites) if feed_id in team_read_sites]
 
+    # coverage.py: schedules and Time off, read only for teams that have ever used them (zero queries otherwise).
+    schedules = {}
+    open_time_off = []
+    time_off_map = {}
+    if team.schedules_since is not None:
+        from apps.team.schedules import (
+            active_time_off_map,
+            evaluate_duty,
+            load_open_time_off,
+            load_team_schedules,
+            nearest_schedule,
+            weekly_gaps_hours,
+        )
+
+        schedules = load_team_schedules(team)
+        open_time_off = load_open_time_off(team)
+        for item in open_time_off:
+            item["username"] = usernames.get(item["user_id"])
+        time_off_map = active_time_off_map([row for row in open_time_off if row["active"]])
+
     # coverage.py: how each assignee of a read receipts folder this person sees reads each of its sites, and their own
     # counts of those they read on a read state of their own, asked only when there is such a folder.
     backlog_folders = [
@@ -176,11 +196,15 @@ def team_coverage(team, member, now=None):
         for folder_id in folder_ids
         if SHOWS_BACKLOGS in coverage_shows(tree.folders[folder_id]["read_mode"])
     ]
+    seat_ids = set(usernames)
     backlog_people = {
         user_id
         for folder_id in backlog_folders
-        for user_id in tree.assignees(folder_id)
-        if user_id in usernames
+        for user_id in (
+            tree.effective_assignees(folder_id, time_off_map, seat_ids=seat_ids)
+            if time_off_map
+            else (tree.assignees(folder_id) & seat_ids)
+        )
     }
     backlog_sites = {feed_id for folder_id in backlog_folders for feed_id in counted(sites_in[folder_id])}
     modes = tree.site_modes(backlog_people, backlog_sites) if backlog_people and backlog_sites else {}
@@ -247,9 +271,15 @@ def team_coverage(team, member, now=None):
     for folder_id in folder_ids:
         folder = tree.folders[folder_id]
         shows = coverage_shows(folder["read_mode"])
-        assignees = sorted(tree.assignees(folder_id) & set(usernames))
+        assignees = sorted(tree.assignees(folder_id) & seat_ids)
+        eff_assignees = (
+            sorted(tree.effective_assignees(folder_id, time_off_map, seat_ids=seat_ids))
+            if time_off_map
+            else assignees
+        )
         audience = audiences[folder_id]
-        audience = TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(audience & set(usernames))
+        viewers = seat_ids if audience is None else (audience & seat_ids)
+        audience = TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(viewers)
         entry = {
             "id": folder_id,
             "parent_id": folder["parent_id"],
@@ -274,8 +304,29 @@ def team_coverage(team, member, now=None):
             "caught_up": None,
             "stale_assignees": None,
         }
+        if team.schedules_since is not None:
+            entry["effective_assignees"] = eff_assignees
+            own_sched = schedules.get(folder_id)
+            sched_fid, inherited_plan = nearest_schedule(tree, schedules, folder_id)
+            entry["schedule"] = own_sched
+            entry["schedule_folder_id"] = sched_fid
+            if inherited_plan is not None:
+                sched_assignees = sorted(tree.assignees(sched_fid) & seat_ids)
+                duty = evaluate_duty(
+                    inherited_plan,
+                    sched_fid,
+                    sched_assignees,
+                    at=now,
+                    time_off_map=time_off_map,
+                    viewers=viewers,
+                )
+                entry["on_duty"] = duty["scheduled"]
+                entry["schedule_fallback"] = duty["fallback"]
+                entry["next_change"] = duty["next_change"]
+                entry["next_on_duty"] = duty["next_on_duty"]
+                entry["gaps_hours"] = weekly_gaps_hours(inherited_plan, sched_assignees)
         if SHOWS_BACKLOGS in shows:
-            backlogs = [backlog(folder, folder_id, user_id) for user_id in assignees]
+            backlogs = [backlog(folder, folder_id, user_id) for user_id in eff_assignees]
             # coverage.py: from the team's first counted day (apps/team/folder_days.py), each assignee's own time to
             # first read.
             if figures is not None:
@@ -337,8 +388,15 @@ def team_coverage(team, member, now=None):
     for (reader_id, feed_id), when in reader_reads.items():
         if feed_id in read_sites and when > last_read_by.get(reader_id, 0):
             last_read_by[reader_id] = when
-    people = [
-        {
+    time_off_by_user = {}
+    for item in open_time_off:
+        # coverage.py: prefer active Time off over an upcoming one when showing a teammate's status.
+        prev = time_off_by_user.get(item["user_id"])
+        if prev is None or (item["active"] and not prev["active"]):
+            time_off_by_user[item["user_id"]] = item
+    people = []
+    for user_id, username, role in seats:
+        person_entry = {
             "user_id": user_id,
             "username": username,
             "role": role,
@@ -346,10 +404,14 @@ def team_coverage(team, member, now=None):
             "assigned": [entry["id"] for entry in folders if user_id in entry["assignees"]],
             "last_read": last_read_by.get(user_id),
         }
-        for user_id, username, role in seats
-    ]
+        if team.schedules_since is not None:
+            person_entry["on_duty_in"] = [
+                entry["id"] for entry in folders if user_id in (entry.get("on_duty") or ())
+            ]
+            person_entry["time_off"] = time_off_by_user.get(user_id)
+        people.append(person_entry)
 
-    return {
+    answer = {
         "team_id": team.pk,
         "as_of": now,
         # coverage.py: who may assign and set the days is who may change the team's folders.
@@ -361,6 +423,9 @@ def team_coverage(team, member, now=None):
         "people": people,
         "folders": folders,
     }
+    if team.schedules_since is not None:
+        answer["time_off"] = open_time_off
+    return answer
 
 
 def set_stale_days(member, days):
