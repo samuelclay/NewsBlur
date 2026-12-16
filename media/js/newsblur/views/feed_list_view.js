@@ -153,6 +153,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                         return feed.attributes;
                     }), window);
                 }
+                if (NEWSBLUR.assets.team_root() && NEWSBLUR.reader.start_team_reading) {
+                    NEWSBLUR.reader.start_team_reading();
+                }
                 NEWSBLUR.reader.toggle_focus_in_slider();
                 this.scroll_to_selected();
                 if (NEWSBLUR.reader.socket) {

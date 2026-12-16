@@ -197,6 +197,8 @@ test('every action the server logs reads as its own sentence with every name fil
         unverify_date: '2027-12-10T18:00:00Z',
         // apps/team/sso_connection.py _provider_details: a single sign-on provider by its protocol and issuer's host.
         protocol: 'oidc', issuer_host: 'idp.acme.example',
+        // apps/team/story_state.py set_must_read: flagging or clearing a must read logs the story's title.
+        story_title: 'Waterfront overtime',
     };
     // apps/team/folder_edits.py, apps/team/sites.py and apps/team/reorganize.py count the notification rules that went
     // or moved with a folder or a site only when any did, so every action reads with those counts and without them.
@@ -209,6 +211,10 @@ test('every action the server logs reads as its own sentence with every name fil
             assert.doesNotMatch(interpolate(sentence.message, sentence.values), /undefined|%\(/, action);
         }
     }
+    const flagged = rules.activity_message({ action: 'story_must_read', actor: 'maya', details: { story_title: 'Waterfront overtime' } }, []);
+    assert.equal(interpolate(flagged.message, flagged.values), 'maya flagged "Waterfront overtime" as must read');
+    const cleared = rules.activity_message({ action: 'story_must_read_cleared', actor: 'maya', details: { story_title: 'Waterfront overtime' } }, []);
+    assert.equal(interpolate(cleared.message, cleared.values), 'maya cleared must read on "Waterfront overtime"');
 });
 
 test('a team domain\'s entries each read as a sentence naming the domain, with the daily check\'s own named by nobody', () => {

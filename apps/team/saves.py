@@ -1136,7 +1136,13 @@ class SavedStories:
         starred_counts, starred_count = self.counts(
             *MStarredStoryCounts.user_counts(self.user_id, include_total=True)
         )
-        answer = {"code": 1, "message": "", "starred_count": starred_count, "starred_counts": starred_counts}
+        answer = {
+            "code": 1,
+            "message": "",
+            "starred_count": starred_count,
+            "starred_counts": starred_counts,
+            "team_saved": self.team_saved_payload(),
+        }
         return answer, created, team_save
 
     def unsave_for_team(self, request, story_hash):

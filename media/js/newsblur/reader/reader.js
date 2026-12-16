@@ -835,6 +835,9 @@
             this.$s.$header_dashboard.addClass('NB-selected');
             this.flags['splash_page_frontmost'] = true;
             if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.splash_shown();
+            if (NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root()) {
+                this.mount_team_while_away();
+            }
 
             if (!skip_router) {
                 NEWSBLUR.log(["Navigating to splash"]);
@@ -1686,6 +1689,12 @@
                 NEWSBLUR.assets.flush_read_times();
             }
 
+            var was_team_place = !!this.flags['team_place_view'];
+            if (this.team_board_view) {
+                this.team_board_view.remove();
+                this.team_board_view = null;
+            }
+            this.$s.$story_titles.removeClass('NB-team-board-pane');
             $.extend(this.flags, {
                 'scrolling_by_selecting_story_title': false,
                 'page_view_showing_feed_view': false,
@@ -1707,7 +1716,13 @@
                 'select_story_in_feed': null,
                 'global_blurblogs': false,
                 'reloading_feeds': false,
+                'team_place_view': null,
+                'team_board_tag': null,
+                'team_must_read_folder_id': null
             });
+            if (was_team_place && NEWSBLUR.assets && NEWSBLUR.assets.feeds) {
+                NEWSBLUR.assets.feeds.trigger('team:place_changed');
+            }
 
             $.extend(this.cache, {
                 'iframe': {},
@@ -4373,6 +4388,411 @@
             return _.compact(_.map(feed_ids, function (feed_id) { return parseInt(feed_id, 10) || null; }));
         },
 
+        // reader.js: Reading together (Step 17 W1–W5): startup, realtime updates, story places, and dashboard card.
+        start_team_reading: function () {
+            if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root()) return;
+            if (!this._team_notices_fetched) {
+                this._team_notices_fetched = true;
+                NEWSBLUR.assets.fetch_team_notices(1, false);
+            }
+            if (!this._team_presence_timer) {
+                this._team_presence_timer = setInterval(_.bind(function () {
+                    if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root()) return;
+                    NEWSBLUR.assets.feeds.trigger('team:presence_changed');
+                    if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.redraw_team_presence_line) {
+                        NEWSBLUR.app.story_titles.redraw_team_presence_line(false);
+                    }
+                }, this), 30000);
+            }
+            this.mount_team_while_away();
+        },
+
+        mount_team_while_away: function () {
+            var $center = $('.NB-modules-center');
+            if (!$center.length) return;
+            if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root() || !NEWSBLUR.assets.team_away_since) {
+                if (this.team_while_away_view) {
+                    this.team_while_away_view.$el.empty();
+                }
+                return;
+            }
+            if (!this.team_while_away_view && NEWSBLUR.Views.TeamWhileAwayView) {
+                this.team_while_away_view = new NEWSBLUR.Views.TeamWhileAwayView();
+                $center.prepend(this.team_while_away_view.$el);
+            } else if (this.team_while_away_view && !this.team_while_away_view.el.isConnected) {
+                $center.prepend(this.team_while_away_view.$el);
+            }
+            if (this.team_while_away_view) {
+                this.team_while_away_view.refresh();
+            }
+        },
+
+        loaded_team_story_models: function (story_hash) {
+            var lists = [NEWSBLUR.assets.stories].concat(_.flatten(_.map(NEWSBLUR.app.dashboard_rivers || {}, function (side) {
+                return side.story_lists ? side.story_lists() : [];
+            })));
+            var found = [];
+            _.each(lists, function (stories) {
+                if (!stories || !stories.find) return;
+                var model = stories.find(function (s) { return s.get('story_hash') === story_hash; });
+                if (model) found.push(model);
+            });
+            return found;
+        },
+
+        heard_team_story: function (message) {
+            if (!NEWSBLUR.team_story_state) return;
+            var parsed = NEWSBLUR.team_story_state.parse_story_message(message);
+            if (!parsed) return;
+            _.each(this.loaded_team_story_models(parsed.story_hash), function (model) {
+                var current = model.get('team_story') || {};
+                var merged = _.extend({}, parsed.team_story || {});
+                if (!merged.comment_thread && current.comment_thread) {
+                    merged.comment_thread = current.comment_thread;
+                    if (current.comment_thread_more) merged.comment_thread_more = true;
+                }
+                model.set('team_story', _.isEmpty(merged) ? null : merged);
+                if (model.story_title_view && model.story_title_view.flash_team_update) {
+                    model.story_title_view.flash_team_update();
+                }
+            });
+        },
+
+        heard_team_comment: function (message) {
+            if (!NEWSBLUR.team_story_state) return;
+            var parsed = NEWSBLUR.team_story_state.parse_comment_message(message);
+            if (!parsed) return;
+            _.each(this.loaded_team_story_models(parsed.story_hash), function (model) {
+                var current = _.clone(model.get('team_story') || {});
+                var before_len = (current.comment_thread || []).length;
+                current.comment_thread = NEWSBLUR.team_story_state.merge_comment(current.comment_thread || [], parsed.comment);
+                if (!current.comments || current.comment_thread.length > before_len) {
+                    var active_count = _.filter(current.comment_thread, function (c) { return !c.removed; }).length;
+                    current.comments = Math.max(current.comments || 0, active_count);
+                }
+                model.set('team_story', current);
+                if (model.story_title_view && model.story_title_view.flash_team_update) {
+                    model.story_title_view.flash_team_update();
+                }
+            });
+        },
+
+        heard_team_notice: function (message) {
+            if (!NEWSBLUR.team_story_state) return;
+            var notice = NEWSBLUR.team_story_state.parse_notice_message(message);
+            if (!notice) return;
+            NEWSBLUR.assets.team_notices_unread = (NEWSBLUR.assets.team_notices_unread || 0) + 1;
+            NEWSBLUR.assets.feeds.trigger('team:notices_changed');
+            if (NEWSBLUR.Views.TeamNoticeToast) {
+                NEWSBLUR.Views.TeamNoticeToast.show(notice);
+            }
+        },
+
+        heard_team_notices_seen: function () {
+            NEWSBLUR.assets.team_notices_unread = 0;
+            NEWSBLUR.assets.feeds.trigger('team:notices_changed');
+        },
+
+        heard_team_presence: function (message) {
+            if (!NEWSBLUR.team_story_state) return;
+            var parsed = NEWSBLUR.team_story_state.parse_presence_message(message);
+            if (!parsed) return;
+            NEWSBLUR.assets.team_presence = NEWSBLUR.assets.team_presence || {};
+            if (parsed.place === 'none') {
+                delete NEWSBLUR.assets.team_presence[String(parsed.user_id)];
+            } else {
+                NEWSBLUR.assets.team_presence[String(parsed.user_id)] = {
+                    place: parsed.place,
+                    since: parsed.at
+                };
+            }
+            NEWSBLUR.assets.feeds.trigger('team:presence_changed');
+            if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.redraw_team_presence_line) {
+                NEWSBLUR.app.story_titles.redraw_team_presence_line(parsed.place !== 'none');
+            }
+        },
+
+        heard_team_away: function (message) {
+            if (!NEWSBLUR.team_story_state) return;
+            var parsed = NEWSBLUR.team_story_state.parse_away_message(message);
+            if (!parsed) return;
+            NEWSBLUR.assets.team_away_since = parsed.since;
+            this.mount_team_while_away();
+        },
+
+        open_team_place_shell: function (place, feed_id, options) {
+            options = options || {};
+            this.reset_feed(options, { entering_river: true });
+            this.hide_splash_page();
+            this.iframe_scroll = null;
+            this.active_feed = feed_id;
+            this.flags['river_view'] = true;
+            this.flags['team_place_view'] = place;
+            if (options.tag !== undefined) this.flags['team_board_tag'] = options.tag;
+            if (options.folder_id !== undefined) this.flags['team_must_read_folder_id'] = options.folder_id;
+            this.$s.$layout.addClass('NB-view-river');
+            $('.task_view_page', this.$s.$taskbar).addClass('NB-disabled');
+            this.set_correct_story_view_for_feed(this.active_feed, 'feed');
+            this.switch_taskbar_view(this.story_view);
+            this.switch_story_layout();
+            this.setup_mousemove_on_views();
+            this.make_feed_title_in_stories();
+            NEWSBLUR.assets.feeds.trigger('team:place_changed');
+            this.flags['opening_feed'] = true;
+            this.flags['story_titles_loaded'] = false;
+            NEWSBLUR.app.story_titles.show_loading();
+            NEWSBLUR.app.story_list.show_loading();
+        },
+
+        // reader.js: "For you" place in the team's feed list band (W2).
+        open_team_for_you: function () {
+            if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root()) return;
+            this.open_team_place_shell('foryou', 'team:foryou');
+            NEWSBLUR.assets.fetch_team_notices(1, true, _.bind(function (res) {
+                if (this.flags['team_place_view'] !== 'foryou') return;
+                this.flags['opening_feed'] = false;
+                this.flags['story_titles_loaded'] = true;
+                NEWSBLUR.app.story_titles.hide_loading();
+                NEWSBLUR.app.story_list.hide_loading();
+                var $titles = this.$s.$story_titles.empty();
+                var notices = (res && res.notices) || [];
+                var team = NEWSBLUR.assets.team_root();
+                var members = (team && team.members) || [];
+                var me = NEWSBLUR.Globals.user_id;
+                var former = NEWSBLUR.assets.team_former_readers;
+                var rules = NEWSBLUR.team_story_state;
+                var now_sec = Math.floor(Date.now() / 1000);
+
+                if (!notices.length) {
+                    $titles.append($.make('div', { className: 'NB-team-place-empty' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-foryou', 'aria-hidden': 'true' }),
+                        $.make('b', gettext('Nothing for you right now.')),
+                        $.make('span', gettext('Stories teammates send or assign to you, and comments that mention you, show up here until you mark them done.'))
+                    ]));
+                    return;
+                }
+
+                var sent = _.filter(notices, function (n) { return (n.kind === 'assigned' || n.kind === 'handed') && !n.done_at; });
+                var mentions = _.filter(notices, function (n) { return n.kind === 'mention'; });
+                var must_reads = _.filter(notices, function (n) { return n.kind === 'must_read' && !n.acknowledged; });
+
+                var render_group = _.bind(function (heading, list) {
+                    if (!list.length) return;
+                    $titles.append($.make('div', { className: 'NB-team-list-heading' }, [
+                        document.createTextNode(heading),
+                        $.make('span', String(list.length))
+                    ]));
+                    _.each(list, _.bind(function (item) {
+                        var who = rules.person_name(item.actor_id, members, me, former);
+                        var actor = rules.member_of(members, item.actor_id);
+                        var when = item.at ? rules.relative_time(now_sec - item.at) : '';
+                        var feed = NEWSBLUR.assets.get_feed(item.story_feed_id);
+                        var site_title = feed ? NEWSBLUR.text_utils.decode_entities(feed.get('feed_title') || '') : '';
+                        var what_text;
+                        if (item.kind === 'handed') what_text = gettext('sent you this');
+                        else if (item.kind === 'mention') what_text = gettext('mentioned you');
+                        else if (item.kind === 'must_read') what_text = gettext('flagged this as must read');
+                        else what_text = item.due ?
+                            interpolate(gettext('assigned it to you, due %(due)s'), { due: rules.format_due(item.due, rules.local_ymd(), document.documentElement.lang || 'en') }, true) :
+                            gettext('assigned it to you');
+
+                        var $done = (item.kind === 'assigned' || item.kind === 'handed') ? $.make('button', {
+                            type: 'button',
+                            className: 'NB-modal-submit-button NB-modal-submit-grey NB-team-foryou-done'
+                        }, gettext('Done')) : null;
+
+                        var $row = $.make('div', {
+                            className: 'NB-team-place-item',
+                            'data-story-hash': item.story_hash,
+                            'data-feed-id': String(item.story_feed_id)
+                        }, [
+                            $.make('div', { className: 'NB-team-place-item-head' }, _.compact([
+                                $.make('img', { src: $.favicon(item.story_feed_id), alt: '' }),
+                                site_title && $.make('span', { dir: 'auto' }, site_title),
+                                when && $.make('span', { style: 'margin-left: auto' }, when)
+                            ])),
+                            $.make('div', { className: 'NB-team-place-item-title', dir: 'auto' },
+                                NEWSBLUR.text_utils.decode_entities(item.story_title || gettext('Untitled story'))),
+                            $.make('div', { className: 'NB-team-place-line NB-team-foryou-line' }, _.compact([
+                                $.make('div', { className: 'NB-team-place-line-text' }, _.compact([
+                                    actor && NEWSBLUR.Views.Folder.make_face(actor, 'small'),
+                                    $.make('b', { dir: 'auto' }, who),
+                                    document.createTextNode(' ' + what_text + '.'),
+                                    item.text && document.createTextNode(' '),
+                                    item.text && $.make('q', { className: 'NB-team-note-quote', dir: 'auto' }, item.text)
+                                ])),
+                                $done
+                            ]))
+                        ]);
+                        $row.on('click', _.bind(function (e) {
+                            if ($(e.target).closest('.NB-team-foryou-done').length) return;
+                            this.open_team_story_by_hash(item.story_hash, item.story_feed_id);
+                        }, this));
+                        if ($done) {
+                            $done.on('click', _.bind(function (e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                $done.prop('disabled', true);
+                                NEWSBLUR.assets.team_story_action('assignment_done', {
+                                    story_hash: item.story_hash,
+                                    done: 1
+                                }, function (ans) {
+                                    if (ans && ans.code > 0) $row.remove();
+                                    else $done.prop('disabled', false);
+                                });
+                            }, this));
+                        }
+                        $titles.append($row);
+                    }, this));
+                }, this);
+
+                render_group(gettext('Sent and assigned to you'), sent);
+                render_group(gettext('Mentions of you'), mentions);
+                render_group(gettext('Must read'), must_reads);
+            }, this));
+        },
+
+        // reader.js: "Must read" list reached from a team folder's banner (W1).
+        open_team_must_read: function (folder_id) {
+            if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root()) return;
+            this.open_team_place_shell('must_read', 'team:must_read', { folder_id: folder_id || null });
+            NEWSBLUR.assets.fetch_team_must_read(folder_id || null, 1, _.bind(function (res) {
+                if (this.flags['team_place_view'] !== 'must_read') return;
+                this.flags['opening_feed'] = false;
+                this.flags['story_titles_loaded'] = true;
+                NEWSBLUR.app.story_titles.hide_loading();
+                NEWSBLUR.app.story_list.hide_loading();
+                var stories = (res && res.stories) || [];
+                NEWSBLUR.assets.stories.reset(stories, { parse: true });
+                if (!stories.length) {
+                    this.$s.$story_titles.empty().append($.make('div', { className: 'NB-team-place-empty' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-flag', 'aria-hidden': 'true' }),
+                        $.make('b', gettext('No must read stories right now.')),
+                        $.make('span', gettext('Stories flagged as must read by your team\'s owner or managers show up here.'))
+                    ]));
+                } else {
+                    NEWSBLUR.app.story_titles.render();
+                    NEWSBLUR.app.story_list.render();
+                    this.find_story_with_action_preference_on_open_feed();
+                }
+            }, this));
+        },
+
+        // reader.js: "Saved by the team" board (W4, Q9: opens in Kanban Board columns first with List one click away).
+        open_team_board: function (options) {
+            if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root()) return;
+            options = options || {};
+            var tag = options.tag || null;
+            var look = options.look || (tag ? 'list' : (this.flags['team_board_look'] || 'columns'));
+            this.flags['team_board_look'] = look;
+            this.open_team_place_shell('board', 'team:board', { tag: tag });
+            NEWSBLUR.assets.fetch_team_board_stories(1, tag, false, _.bind(function () {
+                if (this.flags['team_place_view'] !== 'board') return;
+                this.flags['opening_feed'] = false;
+                this.flags['story_titles_loaded'] = true;
+                NEWSBLUR.app.story_titles.hide_loading();
+                NEWSBLUR.app.story_list.hide_loading();
+                this.render_team_board_body();
+            }, this), null, true);
+        },
+
+        switch_team_board_look: function (look) {
+            if (this.flags['team_place_view'] !== 'board') return;
+            this.flags['team_board_look'] = look === 'list' ? 'list' : 'columns';
+            this.make_feed_title_in_stories();
+            this.render_team_board_body();
+        },
+
+        render_team_board_body: function () {
+            if (this.team_board_view) {
+                this.team_board_view.remove();
+                this.team_board_view = null;
+            }
+            var look = this.flags['team_board_look'] || 'columns';
+            if (look === 'columns' && NEWSBLUR.Views.TeamBoardView) {
+                this.$s.$story_titles.addClass('NB-team-board-pane').empty();
+                this.team_board_view = new NEWSBLUR.Views.TeamBoardView({
+                    stories: NEWSBLUR.assets.stories.models.slice()
+                });
+                this.$s.$story_titles.append(this.team_board_view.render().$el);
+            } else {
+                this.$s.$story_titles.removeClass('NB-team-board-pane');
+                if (!NEWSBLUR.assets.stories.length) {
+                    this.$s.$story_titles.empty().append($.make('div', { className: 'NB-team-place-empty' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-kanban', 'aria-hidden': 'true' }),
+                        $.make('b', gettext('Nothing saved by the team yet.')),
+                        $.make('span', gettext('Save a story in any team folder and it shows up here for everyone who gets that folder, with the team\'s tags.'))
+                    ]));
+                } else {
+                    NEWSBLUR.app.story_titles.render();
+                    NEWSBLUR.app.story_list.render();
+                    this.find_story_with_action_preference_on_open_feed();
+                }
+            }
+        },
+
+        // reader.js: "Shared by the team" private in-app list (W4, Q11 A).
+        open_team_shares: function () {
+            if (!NEWSBLUR.assets.team_root || !NEWSBLUR.assets.team_root()) return;
+            this.open_team_place_shell('shared', 'team:shares');
+            NEWSBLUR.assets.fetch_team_shares(1, _.bind(function (res) {
+                if (this.flags['team_place_view'] !== 'shared') return;
+                this.flags['opening_feed'] = false;
+                this.flags['story_titles_loaded'] = true;
+                NEWSBLUR.app.story_titles.hide_loading();
+                NEWSBLUR.app.story_list.hide_loading();
+                var stories = (res && res.stories) || [];
+                NEWSBLUR.assets.stories.reset(stories, { parse: true });
+                if (!stories.length) {
+                    this.$s.$story_titles.empty().append($.make('div', { className: 'NB-team-place-empty' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-shared', 'aria-hidden': 'true' }),
+                        $.make('b', gettext('Nothing shared by the team yet.')),
+                        $.make('span', gettext('Stories teammates share from team sites show up here for everyone who gets them.'))
+                    ]));
+                } else {
+                    NEWSBLUR.app.story_titles.render();
+                    NEWSBLUR.app.story_list.render();
+                    this.find_story_with_action_preference_on_open_feed();
+                }
+            }, this));
+        },
+
+        // reader.js: open a story referenced by hash from For you, While you were out, a Kanban board card, or a
+        // live notice toast — handles both team sites and private stories explicitly sent to a teammate (Q10).
+        open_team_story_by_hash: function (story_hash, feed_id) {
+            if (!story_hash) return;
+            var existing = NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.find(function (s) {
+                return s.get('story_hash') === story_hash;
+            });
+            if (existing && this.flags['team_place_view'] !== 'board' && !this.flags['splash_page_frontmost']) {
+                this.select_story(existing);
+                return;
+            }
+            if (feed_id && NEWSBLUR.assets.get_feed(feed_id)) {
+                this.open_feed(feed_id, { story_id: story_hash });
+                return;
+            }
+            // Private story sent by a teammate whose site the viewer does not subscribe to (Q10): open via story_hash.
+            this.reset_feed({}, { entering_river: true });
+            this.hide_splash_page();
+            this.active_feed = 'river:';
+            this.flags['river_view'] = true;
+            this.$s.$layout.addClass('NB-view-river');
+            this.set_correct_story_view_for_feed(this.active_feed, 'feed');
+            this.switch_taskbar_view(this.story_view);
+            this.switch_story_layout();
+            this.make_feed_title_in_stories();
+            NEWSBLUR.assets.make_request('/reader/river_stories', { h: story_hash }, _.bind(function (data) {
+                if (data && data.feeds) NEWSBLUR.assets.feeds.add(data.feeds);
+                NEWSBLUR.assets.take_team_former_readers(data || {});
+                NEWSBLUR.assets.stories.reset((data && data.stories) || [], { parse: true });
+                NEWSBLUR.app.story_titles.render();
+                NEWSBLUR.app.story_list.render();
+                var target = NEWSBLUR.assets.stories.first();
+                if (target) this.select_story(target);
+            }, this), null, { request_type: 'GET' });
+        },
+
         // reader.js: a teammate read team stories, or this person did on another device (team:read, apps/team/reads.py
         // reader_message, heard beside that read's story:read, which changes the read state). Each loaded copy of those
         // stories lists the reader (common/team_read_status.js with_reader). Stories that aren't loaded are left
@@ -5509,6 +5929,16 @@
                 feed_title = feed.get('folder_title');
             } else if (feed_id == "read") {
                 feed_title = gettext("Read Stories");
+            } else if (feed_id == "team:foryou") {
+                feed_title = gettext("For you");
+            } else if (feed_id == "team:must_read") {
+                feed_title = gettext("Must read");
+            } else if (feed_id == "team:board") {
+                feed_title = this.flags['team_board_tag'] ?
+                    interpolate(gettext('Saved by the team - %(tag)s'), { tag: this.flags['team_board_tag'] }, true) :
+                    gettext("Saved by the team");
+            } else if (feed_id == "team:shares") {
+                feed_title = gettext("Shared by the team");
             } else if (_.string.startsWith(feed_id, 'starred')) {
                 feed_title = gettext("Saved Stories");
                 var tag = feed_id.replace('starred:', '');
@@ -6934,14 +7364,15 @@
                         $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
                             story.story_share_menu_view.render().el
                         ])
-                    ]),
+                    ])
+                ].concat(this.make_team_story_menu_items(story)).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-story-train', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
-                ].concat(this.make_relevance_menu_items(story), this.make_relevance_why_item(story), feed_submenu_items).concat([
+                ]).concat(this.make_relevance_menu_items(story), this.make_relevance_why_item(story), feed_submenu_items).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -6968,6 +7399,53 @@
             }
 
             return $manage_menu;
+        },
+
+        // reader.js: story row manage menu items for Reading together (W1, W3, W4, Q10). Empty for accounts on no team.
+        make_team_story_menu_items: function (story) {
+            var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+            if (!team || !story) return [];
+            var is_team_site = NEWSBLUR.assets.is_team_site(story.get('story_feed_id'));
+            var ts = story.get('team_story') || {};
+            var me = NEWSBLUR.Globals.user_id;
+            var make_item = function (cls, glyph, title, sub) {
+                return $.make('li', { className: 'NB-menu-item NB-team-menu-team ' + cls, role: 'button' }, _.compact([
+                    $.make('div', { className: 'NB-menu-manage-image' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-' + glyph, 'aria-hidden': 'true' })
+                    ]),
+                    $.make('div', { className: 'NB-menu-manage-title' }, title),
+                    sub && $.make('div', { className: 'NB-menu-manage-subtitle' }, sub)
+                ]));
+            };
+            var items = [
+                make_item('NB-team-menu-send', 'paper-plane', gettext('Send to a teammate'), gettext('In NewsBlur, with a note'))
+            ];
+            if (is_team_site) {
+                var claim_title;
+                var claim_sub = null;
+                if (!ts.claimed_by) {
+                    claim_title = gettext('Claim this story');
+                    claim_sub = gettext('Tell the team you have it');
+                } else if (ts.claimed_by == me) {
+                    claim_title = gettext('Release your claim');
+                } else {
+                    var holder = NEWSBLUR.team_story_state ?
+                        NEWSBLUR.team_story_state.person_name(ts.claimed_by, team.members || [], me, NEWSBLUR.assets.team_former_readers) :
+                        gettext('a teammate');
+                    claim_title = interpolate(gettext('Take it over from %(name)s'), { name: holder }, true);
+                }
+                items.push(
+                    $.make('li', { className: 'NB-menu-separator' }),
+                    make_item('NB-team-menu-claim', 'claim', claim_title, claim_sub),
+                    make_item('NB-team-menu-assign', 'assign', gettext('Assign with a due date'))
+                );
+            } else {
+                // Q10: add a story from a caller's own private site to the team's board.
+                items.push(
+                    make_item('NB-team-menu-board-add', 'kanban', gettext('Add to team board'), gettext('Share only this story on the team board'))
+                );
+            }
+            return items;
         },
 
         // reader.js: More like this and Less like this in a story's menu, after Train, with their keys, the chosen one
@@ -9317,6 +9795,18 @@
                     this.apply_story_read_status(story_hash, read_status);
                 } else if (_.string.startsWith(message, 'team:read:')) {
                     this.heard_team_reader(message);
+                } else if (_.string.startsWith(message, 'team:story:')) {
+                    this.heard_team_story(message);
+                } else if (_.string.startsWith(message, 'team:comment:')) {
+                    this.heard_team_comment(message);
+                } else if (_.string.startsWith(message, 'team:notice:')) {
+                    this.heard_team_notice(message);
+                } else if (_.string.startsWith(message, 'team:notices_seen:')) {
+                    this.heard_team_notices_seen(message);
+                } else if (_.string.startsWith(message, 'team:presence:')) {
+                    this.heard_team_presence(message);
+                } else if (_.string.startsWith(message, 'team:away:')) {
+                    this.heard_team_away(message);
                 } else if (_.string.startsWith(message, 'team:test:')) {
                     this.heard_team_test(message);
                 } else if (_.string.startsWith(message, 'relevance:vote:')) {
@@ -11835,6 +12325,58 @@
             $.targetIs(e, { tagSelector: '.NB-menu-manage-story-share-confirm' }, function ($t, $p) {
                 e.preventDefault();
                 e.stopPropagation();
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-send' }, function ($t, $p) {
+                e.preventDefault();
+                var story_id = $t.parents('.NB-menu-manage').data('story_id');
+                var story = NEWSBLUR.assets.get_story(story_id);
+                self.hide_manage_menu();
+                if (story && NEWSBLUR.Views.TeamSendPickerView) {
+                    NEWSBLUR.Views.TeamSendPickerView.open_modal(story, 'send');
+                }
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-assign' }, function ($t, $p) {
+                e.preventDefault();
+                var story_id = $t.parents('.NB-menu-manage').data('story_id');
+                var story = NEWSBLUR.assets.get_story(story_id);
+                self.hide_manage_menu();
+                if (story && NEWSBLUR.Views.TeamSendPickerView) {
+                    NEWSBLUR.Views.TeamSendPickerView.open_modal(story, 'assign');
+                }
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-claim' }, function ($t, $p) {
+                e.preventDefault();
+                var story_id = $t.parents('.NB-menu-manage').data('story_id');
+                var story = NEWSBLUR.assets.get_story(story_id);
+                self.hide_manage_menu();
+                if (!story) return;
+                var ts = story.get('team_story') || {};
+                var me = NEWSBLUR.Globals.user_id;
+                var endpoint = ts.claimed_by == me ? 'release' : 'claim';
+                var params = { story_hash: story.get('story_hash') };
+                if (endpoint === 'claim' && ts.claimed_by && ts.claimed_by != me) params.take = 1;
+                NEWSBLUR.assets.team_story_action(endpoint, params, function (res) {
+                    if (res && res.code > 0) {
+                        var merged = _.extend({}, res.team_story || {});
+                        if (!merged.comment_thread && ts.comment_thread) {
+                            merged.comment_thread = ts.comment_thread;
+                            if (ts.comment_thread_more) merged.comment_thread_more = true;
+                        }
+                        story.set('team_story', _.isEmpty(merged) ? null : merged);
+                    }
+                });
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-board-add' }, function ($t, $p) {
+                e.preventDefault();
+                var story_id = $t.parents('.NB-menu-manage').data('story_id');
+                var story = NEWSBLUR.assets.get_story(story_id);
+                self.hide_manage_menu();
+                if (!story) return;
+                NEWSBLUR.assets.team_board_action('add', {
+                    story_hash: story.get('story_hash'),
+                    user_tags: story.get('user_tags') || [],
+                    user_notes: story.get('user_notes') || ''
+                });
             });
             // reader.js: a mark from the feed list that reaches teammates asks beside the row it came from.
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-mark-read' }, function ($t, $p) {

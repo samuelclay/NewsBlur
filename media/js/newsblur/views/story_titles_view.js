@@ -55,6 +55,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         "click .NB-team-notify-banner-setup": function (e) {
             e.preventDefault();
             NEWSBLUR.reader.open_team_modal({ tab: 'folders', folder_id: parseInt($(e.currentTarget).attr('data-folder-id'), 10), notify: true });
+        },
+        "click .NB-team-banner-must-show": function (e) {
+            e.preventDefault();
+            var fid = parseInt($(e.currentTarget).attr('data-folder-id'), 10) || null;
+            if (NEWSBLUR.reader.open_team_must_read) NEWSBLUR.reader.open_team_must_read(fid);
         }
     },
 
@@ -351,10 +356,85 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 ]),
                 $detail,
                 $ranked,
+                place.kind == 'folder' && this.team_presence_slot(place),
+                this.team_must_read_slot(place),
                 place.kind == 'folder' && this.team_notify_slot(place)
             ]))
         ]);
         this.$el.prepend($banner);
+    },
+
+    // story_titles_view.js: live presence line in a non-personal team folder's banner (W5, Q12).
+    team_presence_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-presence-banner-slot' });
+        this.team_presence_place = place;
+        this.fill_team_presence_slot($slot, place, false);
+        return $slot;
+    },
+
+    fill_team_presence_slot: function ($slot, place, flash) {
+        $slot.empty();
+        if (!place || !place.entry || !place.entry.id || place.entry.read_mode === 'personal' || !NEWSBLUR.team_story_state) return;
+        var people = NEWSBLUR.team_story_state.presence_for_folder(
+            place.entry.id,
+            NEWSBLUR.assets.team_presence,
+            NEWSBLUR.Globals.user_id,
+            Math.floor(Date.now() / 1000),
+            place.entry.read_mode
+        );
+        if (!people.length) return;
+        var members = (place.team && place.team.members) || [];
+        var faces = _.compact(_.map(people.slice(0, 4), function (uid) {
+            var m = NEWSBLUR.team_story_state.member_of(members, uid);
+            return m && NEWSBLUR.Views.Folder.make_face(m, 'small');
+        }));
+        var sentence = NEWSBLUR.team_story_state.presence_line_text(people, members, document.documentElement.lang || 'en');
+        $slot.append($.make('div', { className: 'NB-team-notify-banner-line NB-team-presence-line' + (flash ? ' NB-team-flash' : '') }, [
+            $.make('span', { className: 'NB-team-presence-live', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-notify-banner-text' }, _.compact([
+                faces.length && $.make('span', { className: 'NB-team-faces' }, faces),
+                $.make('span', { dir: 'auto' }, sentence)
+            ]))
+        ]));
+    },
+
+    redraw_team_presence_line: function (flash) {
+        var $slot = this.$el.find('.NB-team-presence-banner-slot');
+        if (!$slot.length || !this.team_presence_place) return;
+        this.fill_team_presence_slot($slot, this.team_presence_place, !!flash);
+    },
+
+    // story_titles_view.js: unacknowledged must read banner line (W1, Q4) linking to the Must read view.
+    team_must_read_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-must-banner-slot' });
+        if (!place || !NEWSBLUR.team_story_state) return $slot;
+        var waiting = 0;
+        var me = NEWSBLUR.Globals.user_id;
+        var members = (place.team && place.team.members) || [];
+        if (this.collection) {
+            this.collection.each(function (story) {
+                var mr = NEWSBLUR.team_story_state.must_read_info(story.get('team_story'), members, me);
+                if (mr && !mr.acked) waiting++;
+            });
+        }
+        if (!waiting) return $slot;
+        var folder_id = place.kind === 'folder' && place.entry ? place.entry.id : '';
+        $slot.append($.make('div', { className: 'NB-team-notify-banner-line NB-team-must-line' }, [
+            $.make('span', { className: 'NB-team-icon NB-team-icon-flag', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-notify-banner-text' }, [
+                $.make('span', { dir: 'auto' }, interpolate(ngettext(
+                    '%(count)s must read story in this folder is waiting for you.',
+                    '%(count)s must read stories in this folder are waiting for you.',
+                    waiting
+                ), { count: waiting }, true))
+            ]),
+            $.make('button', {
+                type: 'button',
+                className: 'NB-team-link NB-team-banner-must-show',
+                'data-folder-id': folder_id ? String(folder_id) : ''
+            }, waiting === 1 ? gettext('Show it') : gettext('Show them'))
+        ]));
+        return $slot;
     },
 
     // story_titles_view.js: the notifications line of a team folder's banner, for every teammate who sees the

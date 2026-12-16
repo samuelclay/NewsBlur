@@ -28,6 +28,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.model.bind('change:starred', this.toggle_starred, this);
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
         this.model.bind('change:team_reads', this.render_team_read, this);
+        this.model.bind('change:team_story', this.render_team_story_line, this);
         // story_title_view.js: only an account with relevance listens for presses (render_relevance_vote).
         if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
             this.model.bind('change:relevance_vote change:relevance_voted_by', this.render_relevance_vote, this);
@@ -90,6 +91,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }));
         this.$st = this.$(".NB-story-title");
         this.render_team_read();
+        this.render_team_story_line();
         this.render_relevance_vote();
         if (this.collection && this.collection.relevance) this.render_relevance_marks();
         this.render_cluster_sources();
@@ -111,18 +113,22 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // gets no pill and nothing else, so its row is exactly as it was. Names are drawn as text.
     render_team_read: function () {
         if (!this.$st) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team && !this.drew_team_read) return;
         this.$st.find('.NB-team-read').remove();
         this.$st.find('.NB-team-read-line').removeClass('NB-team-read-line');
-        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
-        if (team) this.render_team_saved_by();
+        this.drew_team_read = false;
+        if (!team) return;
+        this.render_team_saved_by();
         // story_title_view.js: each row is drawn by its own site's read mode, so a folder or river mixing modes gives
         // every story its own site's pill ("Read by devon", "3 of 5 read", or none in a personal site).
         var feed_id = this.model.get('story_feed_id');
-        var mode = team && (NEWSBLUR.assets.team_sites || {})[feed_id];
-        var pill = team && NEWSBLUR.team_read_status.pill(this.model.get('team_reads'), team.members,
+        var mode = (NEWSBLUR.assets.team_sites || {})[feed_id];
+        var pill = NEWSBLUR.team_read_status.pill(this.model.get('team_reads'), team.members,
             NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en', NEWSBLUR.assets.team_former_readers,
             mode, (NEWSBLUR.assets.team_site_receivers || {})[feed_id]);
         if (!pill) return;
+        this.drew_team_read = true;
 
         var $read = $.make('span', { className: 'NB-team-read' }, [
             ' ',
@@ -163,6 +169,89 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         } else {
             $star.removeAttr('data-tip');
         }
+    },
+
+    // story_title_view.js: Reading together row line (W1, common/team_story_state.js row_summary): one quiet line
+    // of words under the date line (split/grid/magazine) or under the title (list), with reaction and comment
+    // counts at its end. Zero DOM work for accounts on no team or stories with no team_story.
+    render_team_story_line: function () {
+        if (!this.$st) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team && !this.drew_team_story_line) return;
+        this.$st.find('.NB-team-story-line').remove();
+        this.$st.removeClass('NB-team-row-line NB-team-row-ignored');
+        this.drew_team_story_line = false;
+        if (!team) return;
+        var ts = this.model.get('team_story');
+        if (!ts) return;
+        var rules = NEWSBLUR.team_story_state;
+        if (!rules) return;
+        if (ts.status === 'ignored') {
+            this.$st.addClass('NB-team-row-ignored');
+        }
+        var summary = rules.row_summary(ts, {
+            members: team.members || [],
+            viewer_id: NEWSBLUR.Globals.user_id,
+            former_names: NEWSBLUR.assets.team_former_readers || {},
+            language: document.documentElement.lang || 'en',
+            in_for_you: !!this.options.in_for_you
+        });
+        if (!summary) return;
+
+        var word_nodes = [];
+        _.each(summary.words, function (w, idx) {
+            if (idx > 0) word_nodes.push($.make('span', { className: 'NB-middot' }, '\u00B7'));
+            var cls = 'NB-team-word NB-team-word-' + w.kind +
+                (w.acked ? ' NB-acked' : '') +
+                (w.mine ? ' NB-team-word-mine' : '') +
+                (w.status ? ' NB-team-word-' + w.status : '');
+            word_nodes.push($.make('span', { className: cls }, _.compact([
+                w.icon && $.make('span', { className: 'NB-team-icon NB-team-icon-' + w.icon, 'aria-hidden': 'true' }),
+                document.createTextNode(w.text)
+            ])));
+        });
+
+        var count_nodes = _.map(summary.counts, function (c) {
+            if (c.kind === 'reaction') {
+                return $.make('span', { className: 'NB-team-count', 'data-tip': c.tip }, [
+                    $.make('span', { className: 'NB-team-emoji' }, c.emoji),
+                    document.createTextNode(String(c.count))
+                ]);
+            }
+            return $.make('span', {
+                className: 'NB-team-count NB-team-count-comments' + (c.mentioned ? ' NB-team-count-mentioned' : ''),
+                'data-tip': c.tip
+            }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + c.icon, 'aria-hidden': 'true' }),
+                document.createTextNode(String(c.count))
+            ]);
+        });
+
+        var $line = $.make('div', { className: 'NB-team-story-line' }, _.compact([
+            word_nodes.length && $.make('span', { className: 'NB-team-words' }, word_nodes),
+            count_nodes.length && $.make('span', { className: 'NB-team-counts' }, count_nodes)
+        ]));
+
+        var $bottom = this.$st.find('.NB-story-title-split-bottom, .NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom').first();
+        if ($bottom.length) {
+            $bottom.after($line);
+        } else {
+            var $title_link = this.$st.find('a.story_title').first();
+            if ($title_link.length) {
+                $title_link.append($line);
+            } else {
+                this.$st.append($line);
+            }
+        }
+        this.$st.addClass('NB-team-row-line');
+        this.drew_team_story_line = true;
+    },
+
+    flash_team_update: function () {
+        if (!this.$st) return;
+        this.$st.removeClass('NB-team-flash');
+        if (this.$st[0]) void this.$st[0].offsetWidth;
+        this.$st.addClass('NB-team-flash');
     },
 
     // story_title_view.js: More like this and Less like this, two arrows at the end of the row's date line in every

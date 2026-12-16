@@ -6730,7 +6730,10 @@ def _mark_story_as_unstarred(request):
     if unsaved_for_team or starred_counts is not None:
         starred_counts = saves.unsaved_counts(starred_counts)
 
-    return {"code": code, "starred_counts": starred_counts, "messages": datas}
+    response = {"code": code, "starred_counts": starred_counts, "messages": datas}
+    if saves.team_id:
+        response["team_saved"] = saves.team_saved_payload()
+    return response
 
 
 @ajax_login_required
@@ -6738,14 +6741,18 @@ def _mark_story_as_unstarred(request):
 def starred_counts(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
     # views.py: a teammate's hold the team's saves on the team sites they see (apps/team/saves.py).
-    starred_counts, starred_count = saved_stories(request.user).counts(starred_counts, starred_count)
+    saves = saved_stories(request.user)
+    starred_counts, starred_count = saves.counts(starred_counts, starred_count)
     logging.user(
         request,
         "~FCRequesting starred counts: ~SB%s stories (%s tags)"
         % (starred_count, len([s for s in starred_counts if s["tag"]])),
     )
 
-    return {"starred_count": starred_count, "starred_counts": starred_counts}
+    response = {"starred_count": starred_count, "starred_counts": starred_counts}
+    if saves.team_id:
+        response["team_saved"] = saves.team_saved_payload()
+    return response
 
 
 @ajax_login_required

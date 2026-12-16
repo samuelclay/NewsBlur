@@ -81,6 +81,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.team_site_modes = null;
         this.team_site_readers = {};
         this.team_site_receivers = {};
+        // assetmodel.js: Reading together state from the feed list and realtime updates (apps/team).
+        this.team_saved = null;
+        this.team_presence = {};
+        this.team_presence_hidden = false;
+        this.team_away_since = null;
+        this.team_away_hours = 8;
+        this.team_notices_unread = 0;
         // assetmodel.js: the usernames of readers of team stories who have left the team, by user id as a string, as
         // story lists name them (take_team_former_readers).
         this.team_former_readers = {};
@@ -554,6 +561,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 self.starred_feeds.get(selected).set('selected', true);
             }
 
+            if (data.team_saved) {
+                self.team_saved = data.team_saved;
+                self.feeds.trigger('team:saved_changed');
+            }
             if (callback) callback(data);
         };
 
@@ -581,6 +592,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 self.starred_feeds.get(selected).set('selected', true);
             }
 
+            if (data.team_saved) {
+                self.team_saved = data.team_saved;
+                self.feeds.trigger('team:saved_changed');
+            }
             if (callback) callback(data);
         };
 
@@ -593,6 +608,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var pre_callback = _.bind(function (data) {
             this.starred_feeds.reset(data.starred_counts, { parse: true, update: true });
             this.starred_count = data.starred_count;
+            if (data.team_saved) {
+                this.team_saved = data.team_saved;
+                this.feeds.trigger('team:saved_changed');
+            }
 
             if (callback) callback(data);
         }, this);
@@ -1016,6 +1035,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 classifier_filter_scope: cf ? cf.scope : null,
                 include_hidden: true
             };
+            if (page <= 1 && this.team_root && this.team_root()) {
+                var site_mode = this.team_site_mode(feed_id);
+                params.team_place = (site_mode && site_mode !== 'personal') ? ('feed:' + feed_id) : 'none';
+            }
             if (relevance && page <= 1) relevance.state.list = { url: '/reader/feed/' + feed_id, params: _.clone(params) };
             this.make_request('/reader/feed/' + feed_id,
                 _.extend(params, relevance && relevance.params), pre_callback,
@@ -1238,6 +1261,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             cf
         );
         var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, this.stories);
+        if (page <= 1 && this.team_root && this.team_root() && !options.team_place) {
+            var active_folder = NEWSBLUR.reader && NEWSBLUR.reader.active_folder;
+            var folder_entry = active_folder && active_folder.team_folder && active_folder.team_folder();
+            options.team_place = (folder_entry && folder_entry.id && folder_entry.read_mode !== 'personal') ?
+                ('folder:' + folder_entry.id) : 'none';
+        }
         if (relevance && page <= 1) relevance.state.list = { url: '/reader/river_stories', params: _.clone(options) };
         // assetmodel.js: every later page names the sites the first one did, since the snapshot is bound to them.
         if (relevance && page > 1 && relevance.state.list) options.feeds = relevance.state.list.params.feeds;
@@ -3450,6 +3479,192 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.team_site_modes = subscriptions.team_site_modes || null;
         this.team_site_readers = subscriptions.team_site_readers || {};
         this.team_site_receivers = subscriptions.team_site_receivers || {};
+        if (subscriptions.team_folders) {
+            if (subscriptions.team_saved !== undefined) this.team_saved = subscriptions.team_saved;
+            if (subscriptions.team_presence !== undefined) this.team_presence = subscriptions.team_presence || {};
+            if (subscriptions.team_presence_hidden !== undefined) this.team_presence_hidden = !!subscriptions.team_presence_hidden;
+            if (subscriptions.team_away_since !== undefined) this.team_away_since = subscriptions.team_away_since;
+            if (subscriptions.team_away_hours !== undefined) this.team_away_hours = subscriptions.team_away_hours;
+        } else {
+            this.team_saved = null;
+            this.team_presence = {};
+            this.team_presence_hidden = false;
+            this.team_away_since = null;
+            this.team_notices_unread = 0;
+        }
+    },
+
+    // assetmodel.js: active teammates who see feed_id on this team (all active members for a caller's private site,
+    // or the union of effective audiences of the team folders holding feed_id).
+    team_site_viewers: function (feed_id, is_private) {
+        var team = this.team_root();
+        if (!team) return [];
+        var members = team.members || [];
+        if (is_private || !this.is_team_site(feed_id)) {
+            return NEWSBLUR.team_story_state.site_viewers({ members: members, is_private: true });
+        }
+        var feed = this.get_feed(feed_id);
+        var root_title = this.team_root_title();
+        var entries = [];
+        if (feed && feed.folders) {
+            _.each(feed.folders, _.bind(function (folder_collection) {
+                var path = _.compact(folder_collection.parent_folder_names()).reverse();
+                if (path[0] === root_title) {
+                    var entry = this.team_folder_for_path(path);
+                    if (entry) entries.push(entry);
+                }
+            }, this));
+        }
+        return NEWSBLUR.team_story_state.site_viewers({
+            members: members,
+            folder_entries: entries,
+            is_private: false
+        });
+    },
+
+    // assetmodel.js: the team folder entry holding feed_id (first match), for privacy notes and presence hints.
+    team_folder_for_site: function (feed_id) {
+        var feed = this.get_feed(feed_id);
+        var root_title = this.team_root_title();
+        if (!feed || !feed.folders || !root_title) return null;
+        for (var i = 0; i < feed.folders.length; i++) {
+            var path = _.compact(feed.folders[i].parent_folder_names()).reverse();
+            if (path[0] === root_title) {
+                var entry = this.team_folder_for_path(path);
+                if (entry) return entry;
+            }
+        }
+        return this.team_root();
+    },
+
+    // assetmodel.js: Reading together story actions (apps/team/story_views.py): claim, release, status, must_read,
+    // acknowledge, react, comment, edit_comment, delete_comment, assign, unassign, assignment_done.
+    team_story_action: function (action, data, callback, error_callback) {
+        this.make_request('/team/stories/' + action, data || {}, callback, error_callback, { retry: false });
+    },
+
+    fetch_team_story_comments: function (story_hash, before, callback, error_callback) {
+        var params = { story_hash: story_hash };
+        if (before) params.before = before;
+        this.make_request('/team/stories/comments', params, _.bind(function (data) {
+            this.take_team_former_readers(data);
+            if (callback) callback(data);
+        }, this), error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    fetch_team_must_read: function (folder_id, page, callback, error_callback) {
+        var params = { page: page || 1 };
+        if (folder_id) params.folder_id = folder_id;
+        this.make_request('/team/stories/must_read', params, _.bind(function (data) {
+            this.take_team_former_readers(data);
+            if (callback) callback(data);
+        }, this), error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    fetch_team_notices: function (page, mark_seen, callback, error_callback) {
+        var params = { page: page || 1 };
+        if (mark_seen) params.mark_seen = 1;
+        this.make_request('/team/notices', params, _.bind(function (data) {
+            this.take_team_former_readers(data);
+            if (data && typeof data.unread_count === 'number') {
+                this.team_notices_unread = data.unread_count;
+                this.feeds.trigger('team:notices_changed');
+            }
+            if (callback) callback(data);
+        }, this), error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    mark_team_notices_seen: function (callback, error_callback) {
+        this.make_request('/team/notices/seen', {}, _.bind(function (data) {
+            this.team_notices_unread = 0;
+            this.feeds.trigger('team:notices_changed');
+            if (callback) callback(data);
+        }, this), error_callback, { retry: false });
+    },
+
+    fetch_team_notice_choices: function (callback, error_callback) {
+        this.make_request('/team/notices/choices', {}, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    save_team_notice_choices: function (choices, callback, error_callback) {
+        this.make_request('/team/notices/choices', choices || {}, callback, error_callback, { retry: false });
+    },
+
+    fetch_team_board_stories: function (page, tag, untagged, callback, error_callback, first_load) {
+        var self = this;
+        var pre_callback = function (data) {
+            if (data && data.team_saved) {
+                self.team_saved = data.team_saved;
+                self.feeds.trigger('team:saved_changed');
+            }
+            return self.load_feed_precallback(data, 'team:board', callback, first_load);
+        };
+        this.feed_id = 'team:board';
+        var params = {
+            page: page || 1,
+            team: 1,
+            order: this.view_setting('starred', 'order'),
+            v: 2
+        };
+        if (tag) params.tag = tag;
+        if (untagged) params.untagged = 1;
+        this.make_request('/reader/starred_stories', params, pre_callback, error_callback, {
+            ajax_group: (page > 1 ? 'feed_page' : 'feed'),
+            request_type: 'GET'
+        });
+    },
+
+    team_board_action: function (action, data, callback, error_callback) {
+        this.make_request('/team/board/' + action, data || {}, _.bind(function (res) {
+            if (res && res.team_saved) {
+                this.team_saved = res.team_saved;
+                this.feeds.trigger('team:saved_changed');
+            }
+            if (callback) callback(res);
+        }, this), error_callback, { retry: false });
+    },
+
+    fetch_team_shares: function (page, callback, error_callback) {
+        this.make_request('/team/shares', { page: page || 1 }, _.bind(function (data) {
+            this.take_team_former_readers(data);
+            if (callback) callback(data);
+        }, this), error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    save_team_presence_hidden: function (hidden, callback, error_callback) {
+        this.make_request('/team/presence', { hidden: hidden ? 1 : 0 }, _.bind(function (data) {
+            if (data && data.code > 0) {
+                this.team_presence_hidden = !!data.presence_hidden;
+            }
+            if (callback) callback(data);
+        }, this), error_callback, { retry: false });
+    },
+
+    fetch_team_while_away: function (since, callback, error_callback) {
+        var params = {};
+        if (since) params.since = since;
+        this.make_request('/team/while_away', params, _.bind(function (data) {
+            this.take_team_former_readers(data);
+            if (callback) callback(data);
+        }, this), error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    dismiss_team_while_away: function (callback, error_callback) {
+        this.make_request('/team/while_away/dismiss', {}, _.bind(function (data) {
+            this.team_away_since = null;
+            if (callback) callback(data);
+        }, this), error_callback, { retry: false });
+    },
+
+    save_team_away_hours: function (hours, callback, error_callback) {
+        this.make_request('/team/while_away/settings', { away_hours: hours }, _.bind(function (data) {
+            if (data && data.code > 0) {
+                this.team_away_hours = data.away_hours;
+            }
+            if (callback) callback(data);
+        }, this), error_callback, { retry: false });
     },
 
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
@@ -3495,15 +3710,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     team_root: function () {
-        return NEWSBLUR.team_feed_list.root_entry(this.team_folders);
+        return NEWSBLUR.team_feed_list ? NEWSBLUR.team_feed_list.root_entry(this.team_folders) : null;
     },
 
     team_root_title: function () {
-        return NEWSBLUR.team_feed_list.root_title(this.team_folders);
+        return NEWSBLUR.team_feed_list ? NEWSBLUR.team_feed_list.root_title(this.team_folders) : null;
     },
 
     team_folder_for_path: function (path) {
-        return NEWSBLUR.team_feed_list.entry_for_path(this.team_folders, path);
+        return NEWSBLUR.team_feed_list ? NEWSBLUR.team_feed_list.entry_for_path(this.team_folders, path) : null;
     },
 
     // assetmodel.js: the read mode of a team site this person gets, "shared", "receipts" or "personal", in whichever

@@ -1012,6 +1012,23 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('Your directory turned off %(username)s, who owns the team and stays on it');
                 values = { username: named(details.user_id, details.username) || gettext('the owner') };
                 break;
+            // reader_team.js: a manager flagging or clearing a story as must read (apps/team/story_state.py).
+            case 'story_must_read':
+                if (details.story_title) {
+                    message = gettext('%(actor)s flagged "%(story)s" as must read');
+                    values = { actor: actor, story: details.story_title };
+                } else {
+                    message = gettext('%(actor)s flagged a story as must read');
+                }
+                break;
+            case 'story_must_read_cleared':
+                if (details.story_title) {
+                    message = gettext('%(actor)s cleared must read on "%(story)s"');
+                    values = { actor: actor, story: details.story_title };
+                } else {
+                    message = gettext('%(actor)s cleared must read on a story');
+                }
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
@@ -1753,6 +1770,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.make_personal_email_card(),
             sections.rename && team.name_needs_confirming && this.make_name_prompt(),
             this.make_team_group(sections),
+            this.make_reading_presence_group(),
             this.make_teammates_group(),
             sections.invite && this.make_invite_group(),
             sections.hand_over && this.make_hand_over_group(),
@@ -2031,6 +2049,129 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ])
             ])));
         return this.make_group(gettext('Team'), rows);
+    },
+
+    // reader_team.js: per-person Reading together preferences in Members (W5, Q12 presence opt-out and Q13
+    // "While you were out" absence threshold, defaulting to 8 hours).
+    make_reading_presence_group: function () {
+        var team = this.team;
+        if (!team || team.status !== 'active') return null;
+        var assets = this.model || NEWSBLUR.assets || {};
+        var hidden = typeof team.presence_hidden === 'boolean' ? team.presence_hidden : !!assets.team_presence_hidden;
+        var shown = !hidden;
+        var viewer = NEWSBLUR.Globals.username || gettext('You');
+        var self_member = _.find(team.members || [], function (m) { return m.user_id == NEWSBLUR.Globals.user_id; });
+        var $preview = $.make('div', { className: 'NB-team-presence-preview' }, shown ? [
+            (self_member && NEWSBLUR.Views && NEWSBLUR.Views.Folder) ? NEWSBLUR.Views.Folder.make_face(self_member, 'small') :
+                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+            $.make('span', interpolate(gettext('%(name)s is reading this folder now.'), { name: viewer }, true))
+        ] : [
+            $.make('span', { className: 'NB-team-icon NB-team-icon-eye-slash', 'aria-hidden': 'true' }),
+            $.make('span', gettext('Teammates don\'t see where you are.'))
+        ]);
+
+        var presence_row = this.make_row(
+            'NB-team-presence-own',
+            gettext('Show teammates which folder I\'m reading'),
+            gettext('Your name shows in the banner of the team folder you\'re reading, and as a dot on its row, for everyone who gets it. It goes 5 minutes after you stop. Never in a personal folder.'),
+            [
+                $.make('button', {
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': shown ? 'true' : 'false',
+                    'aria-label': gettext('Show teammates which folder I\'m reading'),
+                    className: 'NB-team-notify-switch NB-team-presence-switch' + (shown ? ' NB-active' : '') + (this.busy.presence ? ' NB-disabled' : '')
+                }, [$.make('span', { className: 'NB-team-notify-switch-knob' })]),
+                $preview,
+                this.make_error('presence')
+            ]
+        );
+
+        var away_hours = typeof team.away_hours === 'number' ? team.away_hours :
+            (typeof assets.team_away_hours === 'number' ? assets.team_away_hours : 8);
+        var away_choices = [
+            [0, gettext('Off')],
+            [4, gettext('4 hours')],
+            [8, gettext('8 hours')],
+            [12, gettext('12 hours')],
+            [24, gettext('24 hours')],
+            [48, gettext('48 hours')]
+        ];
+        var away_row = this.make_row(
+            'NB-team-away-hours',
+            gettext('While you were out'),
+            gettext('Show a catch-up card on your dashboard when you return after being away at least this long.'),
+            [
+                $.make('div', { className: 'NB-team-chips', role: 'radiogroup', 'aria-label': gettext('While you were out') },
+                    _.map(away_choices, function (choice) {
+                        var active = away_hours === choice[0];
+                        return $.make('button', {
+                            type: 'button',
+                            role: 'radio',
+                            'aria-checked': active ? 'true' : 'false',
+                            className: 'NB-team-chip NB-team-away-hours-chip' + (active ? ' NB-active' : ''),
+                            'data-hours': String(choice[0])
+                        }, choice[1]);
+                    })),
+                this.make_error('away_hours')
+            ]
+        );
+
+        var $group = this.make_group(gettext('Where you\'re reading'), [presence_row, away_row]);
+        $group.addClass('NB-team-presence-group');
+        return $group;
+    },
+
+    toggle_presence_hidden: function () {
+        if (this.busy.presence) return;
+        var current_hidden = typeof this.team.presence_hidden === 'boolean' ?
+            this.team.presence_hidden : !!NEWSBLUR.assets.team_presence_hidden;
+        var next_hidden = !current_hidden;
+        this.busy.presence = true;
+        delete this.errors.presence;
+        this.team.presence_hidden = next_hidden;
+        this.render();
+        NEWSBLUR.assets.save_team_presence_hidden(next_hidden, _.bind(function (res) {
+            this.busy.presence = false;
+            if (res && res.code > 0) {
+                this.team.presence_hidden = !!res.presence_hidden;
+                this.show_saved();
+            } else {
+                this.team.presence_hidden = current_hidden;
+                this.errors.presence = (res && res.message) || gettext('That change could not be saved');
+            }
+            this.render();
+        }, this), _.bind(function () {
+            this.busy.presence = false;
+            this.team.presence_hidden = current_hidden;
+            this.errors.presence = gettext('That change could not be saved');
+            this.render();
+        }, this));
+    },
+
+    set_away_hours: function (hours) {
+        if (this.busy.away_hours) return;
+        var prev = typeof this.team.away_hours === 'number' ? this.team.away_hours : NEWSBLUR.assets.team_away_hours;
+        this.busy.away_hours = true;
+        delete this.errors.away_hours;
+        this.team.away_hours = hours;
+        this.render();
+        NEWSBLUR.assets.save_team_away_hours(hours, _.bind(function (res) {
+            this.busy.away_hours = false;
+            if (res && res.code > 0) {
+                this.team.away_hours = res.away_hours;
+                this.show_saved();
+            } else {
+                this.team.away_hours = prev;
+                this.errors.away_hours = (res && res.message) || gettext('That change could not be saved');
+            }
+            this.render();
+        }, this), _.bind(function () {
+            this.busy.away_hours = false;
+            this.team.away_hours = prev;
+            this.errors.away_hours = gettext('That change could not be saved');
+            this.render();
+        }, this));
     },
 
     make_seats_meter: function (used, limit) {
@@ -10379,6 +10520,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         this.bind_security_events(on);
         on('.NB-team-save-seat-limit', function () { this.save_seat_limit(); });
+        on('.NB-team-presence-switch', function () { this.toggle_presence_hidden(); });
+        on('.NB-team-away-hours-chip', function ($el) {
+            this.set_away_hours(parseInt($el.attr('data-hours'), 10));
+        });
         on('.NB-team-change-size', function () {
             this.switch_to_tab('billing');
             var $input = $('.NB-team-seat-limit-input', this.$modal);

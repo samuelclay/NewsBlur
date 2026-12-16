@@ -53,6 +53,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-story-content-expander": "expand_story",
         "click .NB-highlight-selection": "highlight_selected_text",
         "click .NB-unhighlight-selection": "unhighlight_selected_text",
+        "click .NB-team-comment-selection": "comment_on_selected_text",
         "click .NB-train-selection": "train_selected_text",
         "click .NB-hide-text-selection": "train_selected_text",
         "click .NB-quote-selection": "quote_selected_text",
@@ -81,6 +82,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:starred', this.render_starred, this);
         this.model.bind('change:intelligence', this.render_header, this);
         this.model.bind('change:team_reads', this.render_team_read_by, this);
+        this.model.bind('change:highlighted_by', this.apply_starred_story_selections, this);
         // story_detail_view.js: only an account with relevance listens for presses (render_relevance_sideoptions).
         if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
             this.model.bind('change:relevance_vote change:relevance_voted_by', this.render_relevance_sideoptions, this);
@@ -161,6 +163,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_intelligence();
         this.render_team_read_by();
         this.render_team_saved_by();
+        this.render_team_story_area();
         this.generate_gradients();
         this.render_comments();
         this.render_cluster_stories();
@@ -296,7 +299,29 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
         this.render_team_read_by();
         this.render_team_saved_by();
+        this.render_team_story_area();
         this.generate_gradients();
+    },
+
+    // story_detail_view.js: mount the Reading together team bar, bar lines, team note, and inline comment thread
+    // (views/team_story_view.js) under the date / Read by line. Zero work for accounts on no team.
+    render_team_story_area: function () {
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team && !this.team_story_view) return;
+        if (this.team_story_view) {
+            this.team_story_view.remove();
+            this.team_story_view = null;
+        }
+        if (!team || !NEWSBLUR.Views.TeamStoryView) return;
+        var is_team = NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id'));
+        var ts = this.model.get('team_story');
+        if (!is_team && !(ts && (ts.assignee || ts.private_story))) return;
+        this.team_story_view = new NEWSBLUR.Views.TeamStoryView({ model: this.model });
+        this.team_story_view.render();
+        var $after = this.$('.NB-feed-story-header-info .NB-team-read-by').first();
+        if (!$after.length) $after = this.$('.NB-feed-story-header-info .NB-feed-story-starred-date').first();
+        if (!$after.length) $after = this.$('.NB-feed-story-header-info .NB-feed-story-date-line').first();
+        $after.after(this.team_story_view.$el);
     },
 
     // story_detail_view.js: a story saved for the team says who saved it where it says it is saved, "Saved for the team
@@ -914,6 +939,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (this.collection) this.collection.unbind(null, null, this);
         // this.sideoptions_view.destroy();
         if (this.comments_view) this.comments_view.destroy();
+        if (this.team_story_view) {
+            this.team_story_view.remove();
+            this.team_story_view = null;
+        }
         delete this.model.inline_story_detail_view;
         this.remove();
     },
@@ -1644,7 +1673,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var first_item = is_highlighted ?
             menu_item('NB-unhighlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM213.67,103,160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z'/></svg>", gettext("Unhighlight")) :
             menu_item('NB-highlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m9 11-6 6v3h9l3-3'/><path d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'/></svg>", gettext("Highlight"));
+        var team_comment_item = (NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root() &&
+            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id'))) ?
+            menu_item('NB-team-comment-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm-32,88h64a8,8,0,0,1,0,16H96a8,8,0,0,1,0-16Zm0,32h40a8,8,0,0,1,0,16H96a8,8,0,0,1,0-16Z'/></svg>", gettext("Team comment")) : '';
         return first_item +
+            team_comment_item +
             menu_item('NB-train-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 150 150' fill='white'><path d='M59.1 60.5V121.2c3.6 2.7 6 4.9 11.2 4.9h42.9c8.5 0 14.2-6.8 12-13.7 4.2-4.4 5.3-9.4 2.7-14.7 3.9-5.5 4.4-11.3.2-16.8 6.3-10.1.5-21.9-13.5-21.9h-17.1c0-7.2-.4-18.9-3.4-25.5-5.9-13.5-24.6-11.9-24 .4-.5 9.7-3.3 19.3-11.1 26.6M17.6 59.2V126h34.7V59.2H17.6z'/></svg>", gettext("Train")) +
             hide_item + (can_hide ? '<br>' : '') +
             menu_item('NB-quote-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M116,72v88a48.05,48.05,0,0,1-48,48,8,8,0,0,1,0-16,32,32,0,0,0,32-32v-8H40a16,16,0,0,1-16-16V72A16,16,0,0,1,40,56h60A16,16,0,0,1,116,72ZM216,56H156a16,16,0,0,0-16,16v64a16,16,0,0,0,16,16h60v8a32,32,0,0,1-32,32,8,8,0,0,0,0,16,48.05,48.05,0,0,0,48-48V72A16,16,0,0,0,216,56Z'/></svg>", gettext("Quote")) +
@@ -1721,6 +1754,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var highlights = this.model.get('highlights');
         if (!highlights || !$.isArray(highlights)) highlights = [];
         highlights.push(this.serialized_highlight);
+        if (NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root() &&
+            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id'))) {
+            var makers = _.clone(this.model.get('highlighted_by') || {});
+            makers[this.serialized_highlight] = NEWSBLUR.Globals.user_id;
+            this.model.set('highlighted_by', makers, { silent: true });
+        }
         this.model.set('highlights', highlights, { silent: true });
         this.model.trigger('change:highlights');
         console.log(['highlight_selected_text', this.serialized_highlight, highlights]);
@@ -1761,6 +1800,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.apply_starred_story_selections(true);
 
         return true;
+    },
+
+    comment_on_selected_text: function () {
+        var passage = this.serialized_highlight;
+        if (this.tooltip && this.tooltip.tooltips && this.tooltip.tooltips.length) {
+            this.tooltip.tooltips[0].hide();
+        }
+        this.$(".NB-starred-story-selection-highlight").contents().unwrap();
+        if (passage && this.team_story_view) {
+            this.team_story_view.start_highlight_comment(passage);
+        }
     },
 
     train_selected_text: function (e) {
@@ -1957,23 +2007,59 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
         var $doc = this.$(".NB-feed-story-content");
         $doc.unmark();
-        // Remove orphaned score icons left behind by unmark() which unwraps
-        // mark elements but preserves their children including appended icons
-        $doc.find('.NB-score-icon, .NB-score-icon-double').remove();
+        // Remove orphaned score icons and shared highlight maker faces left behind by unmark().
+        $doc.find('.NB-score-icon, .NB-score-icon-double, .NB-team-highlight-face').remove();
+        $doc.find('.NB-team-highlights-line').remove();
 
         $doc.attr('id', 'NB-highlighting');
 
-        // Apply user saved highlights
+        // Apply user saved highlights, attributing each shared team highlight to its maker (W1, design 3.5).
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        var makers_map = (team && this.model.get('highlighted_by')) || null;
+        var maker_names = [];
+        var seen_makers = {};
         _.each(highlights, _.bind(function (highlight, index) {
+            var maker_id = makers_map && makers_map[highlight];
+            var first_mark = true;
             $doc.mark(highlight, {
-                "className": "NB-highlight",
+                "className": maker_id ? "NB-highlight NB-team-highlight" : "NB-highlight",
                 "separateWordSearch": false,
                 "acrossElements": true,
                 "each": function (element) {
-                    $(element).attr('data-highlight-index', index);
+                    var $el = $(element);
+                    $el.attr('data-highlight-index', index);
+                    if (maker_id && NEWSBLUR.team_story_state) {
+                        var name = NEWSBLUR.team_story_state.person_name(
+                            maker_id, team.members || [], NEWSBLUR.Globals.user_id, NEWSBLUR.assets.team_former_readers
+                        );
+                        $el.attr('data-tip', interpolate(gettext('Highlighted by %(name)s'), { name: name }, true));
+                        if (first_mark) {
+                            first_mark = false;
+                            var member = NEWSBLUR.team_story_state.member_of(team.members || [], maker_id);
+                            var $face = member ? NEWSBLUR.Views.Folder.make_face(member, 'small') :
+                                $.make('span', {
+                                    className: 'NB-team-face NB-team-face-small NB-team-face-former',
+                                    style: '--nb-avatar-hue: ' + NEWSBLUR.team_feed_list.hue(name),
+                                    'aria-hidden': 'true'
+                                }, (name || '?').charAt(0).toUpperCase());
+                            $face.addClass('NB-team-highlight-face');
+                            $el.prepend($face);
+                        }
+                        if (!seen_makers[String(maker_id)]) {
+                            seen_makers[String(maker_id)] = true;
+                            maker_names.push(name);
+                        }
+                    }
                 }
             });
         }, this));
+        if (maker_names.length && NEWSBLUR.team_story_state) {
+            var joined = NEWSBLUR.team_story_state.list_names(maker_names, document.documentElement.lang || 'en');
+            $doc.prepend($.make('div', { className: 'NB-team-highlights-line' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-highlight', 'aria-hidden': 'true' }),
+                document.createTextNode(interpolate(gettext('Highlights by %(names)s. Point at one to see whose it is.'), { names: joined }, true))
+            ]));
+        }
 
         // Apply text classifier highlights
         var self = this;

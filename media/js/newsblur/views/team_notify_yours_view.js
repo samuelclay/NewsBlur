@@ -14,7 +14,9 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
     events: {
         'click .NB-team-notify-yours-chip': 'press_chip',
         'click .NB-team-notify-switch': 'press_switch',
-        'click .NB-team-notify-yours-open': 'open_rule'
+        'click .NB-team-notify-yours-open': 'open_rule',
+        'click .NB-team-notice-choice-chip': 'press_notice_chip',
+        'click .NB-team-notice-choice-switch': 'press_notice_switch'
     },
 
     // options.model is the site, or options.all draws "From your team" for every site. options.popover draws the
@@ -28,6 +30,11 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         this.errors = {};
         this.saved_rule = null;
         this.focus_key = null;
+        this.notice_choices = null;
+        this.notice_loading = false;
+        this.notice_saving = false;
+        this.notice_saved = false;
+        this.notice_error = null;
         if (this.model) {
             this.listenTo(this.model, 'change:team_notifications change:notification_types', this.heard);
         } else {
@@ -41,15 +48,21 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         if (this.own_view) this.own_view.$el.detach();
         this.$el.empty();
         if (this.options.all) {
+            var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
             var listed = rules.rules_reaching_me(NEWSBLUR.assets.feeds.map(function (feed) {
                 return _.extend({ id: feed.id }, feed.attributes);
             }));
-            this.$el.toggleClass('NB-hidden', !listed.length).addClass('NB-team-notify-from-team');
-            if (!listed.length) return this;
+            var show_any = !!(team || listed.length);
+            this.$el.toggleClass('NB-hidden', !show_any).addClass('NB-team-notify-from-team');
+            if (!show_any) return this;
             this.$el.append($.make('div', { className: 'NB-notification-scope-label NB-team-notify-from-team-label' }, [
                 this.make_glyph('team'),
                 gettext('From your team')
             ]));
+            if (team) {
+                this.ensure_notice_choices();
+                this.$el.append(this.make_notice_choices_block());
+            }
             _.each(listed, function (listing) {
                 this.$el.append(this.make_block(listing.entry, listing.feed_ids[0]));
             }, this);
@@ -275,6 +288,136 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         } else {
             open();
         }
+    },
+
+    // team_notify_yours_view.js: "Mentions and stories sent to you" (W2, Q7: phone, browser, and email all ON by
+    // default), saved via GET/POST /team/notices/choices.
+    ensure_notice_choices: function () {
+        if (this.notice_choices !== null || this.notice_loading) return;
+        this.notice_loading = true;
+        NEWSBLUR.assets.fetch_team_notice_choices(_.bind(function (res) {
+            this.notice_loading = false;
+            if (res && res.code > 0 && res.choices) {
+                this.notice_choices = res.choices;
+                this.render();
+            }
+        }, this), _.bind(function () {
+            this.notice_loading = false;
+        }, this));
+    },
+
+    make_notice_choices_block: function () {
+        // Default all three channels ON per Q7 until the server answers.
+        var c = this.notice_choices || { phone: true, browser: true, email: true };
+        var any_on = !!(c.phone || c.browser || c.email);
+        var channels = [
+            ['phone', gettext('Phone'), gettext('on your phone')],
+            ['browser', gettext('Browser'), gettext('in this browser')],
+            ['email', gettext('Email'), gettext('by email')]
+        ];
+        var active_words = _.compact(_.map(channels, function (ch) { return c[ch[0]] ? ch[2] : null; }));
+        var result_text = active_words.length ?
+            interpolate(gettext('You get them %(where)s, and in For you.'), {
+                where: NEWSBLUR.team_story_state ?
+                    NEWSBLUR.team_story_state.list_names(active_words, document.documentElement.lang || 'en') :
+                    active_words.join(', ')
+            }, true) :
+            gettext('You see them only in For you, in NewsBlur.');
+
+        return $.make('div', {
+            className: 'NB-team-notify-yours-rule NB-team-notice-choice' + (any_on ? '' : ' NB-team-notify-yours-off')
+        }, _.compact([
+            $.make('div', { className: 'NB-team-notify-yours-head' }, [
+                $.make('span', { className: 'NB-team-notify-yours-sentence NB-team-notify-yours-lead' }, [
+                    $.make('b', gettext('Mentions and stories sent to you'))
+                ]),
+                $.make('span', {
+                    className: 'NB-team-notify-yours-status' + (this.notice_saving || this.notice_saved ? ' NB-visible' : ''),
+                    role: 'status'
+                }, this.notice_saving ? gettext('Saving...') : this.notice_saved ? gettext('Saved') : ''),
+                $.make('button', {
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': any_on ? 'true' : 'false',
+                    'aria-label': gettext('Notify me about mentions and stories sent to me'),
+                    className: 'NB-team-notify-switch NB-team-notice-choice-switch' + (any_on ? ' NB-active' : ''),
+                    'data-focus': 'notice:switch'
+                }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+            ]),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-set-by' },
+                gettext('When a teammate mentions you in a comment, sends you a story, assigns you one, or flags a must read.')),
+            $.make('div', {
+                role: 'group',
+                'aria-label': gettext('Where to get them'),
+                className: 'NB-team-notify-yours-chips'
+            }, _.map(channels, _.bind(function (ch) {
+                var on = !!c[ch[0]];
+                return $.make('button', {
+                    type: 'button',
+                    'aria-pressed': on ? 'true' : 'false',
+                    className: 'NB-team-notify-yours-chip NB-team-notice-choice-chip' + (on ? ' NB-active' : ''),
+                    'data-channel': ch[0],
+                    'data-focus': 'notice:chip:' + ch[0]
+                }, [this.make_glyph(ch[0]), ch[1]]);
+            }, this))),
+            $.make('div', { className: 'NB-team-notice-result' }, [
+                this.make_glyph('foryou'),
+                result_text
+            ]),
+            this.notice_error && $.make('div', { className: 'NB-team-notify-yours-error', role: 'alert' }, this.notice_error)
+        ]));
+    },
+
+    press_notice_chip: function (e) {
+        e.preventDefault();
+        var channel = $(e.currentTarget).attr('data-channel');
+        var current = _.clone(this.notice_choices || { phone: true, browser: true, email: true });
+        current[channel] = !current[channel];
+        this.save_notice_choices(current, $(e.currentTarget).attr('data-focus'));
+    },
+
+    press_notice_switch: function (e) {
+        e.preventDefault();
+        var current = _.clone(this.notice_choices || { phone: true, browser: true, email: true });
+        var any_on = !!(current.phone || current.browser || current.email);
+        var next = any_on ?
+            { phone: false, browser: false, email: false } :
+            { phone: true, browser: true, email: true };
+        this.save_notice_choices(next, $(e.currentTarget).attr('data-focus'));
+    },
+
+    save_notice_choices: function (next, focus_key) {
+        if (this.notice_saving) return;
+        var prev = this.notice_choices;
+        this.notice_choices = next;
+        this.notice_saving = true;
+        this.notice_error = null;
+        this.redraw(focus_key);
+        NEWSBLUR.assets.save_team_notice_choices({
+            phone: next.phone ? 1 : 0,
+            browser: next.browser ? 1 : 0,
+            email: next.email ? 1 : 0
+        }, _.bind(function (res) {
+            this.notice_saving = false;
+            if (res && res.code > 0 && res.choices) {
+                this.notice_choices = res.choices;
+                this.notice_saved = true;
+                this.redraw(focus_key);
+                _.delay(_.bind(function () {
+                    this.notice_saved = false;
+                    this.render();
+                }, this), 2000);
+            } else {
+                this.notice_choices = prev;
+                this.notice_error = (res && res.message) || gettext('That change could not be saved');
+                this.redraw(focus_key);
+            }
+        }, this), _.bind(function () {
+            this.notice_saving = false;
+            this.notice_choices = prev;
+            this.notice_error = gettext('That change could not be saved');
+            this.redraw(focus_key);
+        }, this));
     }
 
 });

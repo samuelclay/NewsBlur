@@ -115,6 +115,9 @@ jobs:
       - name: Test the team dialog's Security tab
         run: node --test node/tests/team_security.test.js
 
+      - name: Test Reading together story state and rules
+        run: node --test node/tests/team_story_state.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 
