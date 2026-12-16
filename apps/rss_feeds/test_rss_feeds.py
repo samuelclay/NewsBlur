@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import management
 from django.core.management.base import CommandError
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 from django.utils.encoding import smart_str
@@ -1082,6 +1082,25 @@ class Test_PremiumSetupResyncPassthrough(TestCase):
         self.feed.setup_feed_for_premium_subscribers()
 
         mock_sync.assert_called_once_with(self.feed.pk, allow_skip_resync=False)
+
+
+class Test_PageImporterOptOut(SimpleTestCase):
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_opt_out_skips_site_and_story_fetches_only_on_publisher_hosts(self, get):
+        from apps.rss_feeds.page_importer import PageImporter
+
+        feed = MagicMock(feed_link="https://www.teltarif.de/", log_title="Test")
+        story = MagicMock(story_permalink="https://teltarif.de/news/article")
+        importer = PageImporter(feed, story)
+        get.return_value.content = b""
+        get.return_value.encoding = "utf-8"
+        importer.fetch_page()
+        importer.fetch_story()
+        get.assert_not_called()
+
+        story.story_permalink = "https://example.org/review/teltarif.de"
+        get.return_value.content = b"<html><body>Review</body></html>"
+        self.assertIn("Review", importer.fetch_story())
 
 
 class Test_PageImporterEncoding(TestCase):

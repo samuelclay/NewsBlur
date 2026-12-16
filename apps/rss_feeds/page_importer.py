@@ -52,6 +52,21 @@ BROKEN_PAGE_URLS = [
 ]
 
 
+def is_page_disabled(url):
+    lower_url = url.lower()
+    if any(s in lower_url for s in BROKEN_PAGE_URLS) or is_x_host(url):
+        return True
+
+    # Match publisher opt-outs by hostname, as in reader_utils.js. Other sites may link to them.
+    if "://" not in url and not url.startswith("//"):
+        url = "//" + url
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    return host == "teltarif.de" or host.endswith(".teltarif.de")
+
+
 class PageImporter(object):
     def __init__(self, feed, story=None, request=None):
         self.feed = feed
@@ -95,7 +110,7 @@ class PageImporter(object):
             if any(feed_link.startswith(s) for s in BROKEN_PAGES):
                 self.save_no_page(reason="Broken page")
                 return
-            elif any(s in feed_link.lower() for s in BROKEN_PAGE_URLS) or is_x_host(feed_link):
+            elif is_page_disabled(feed_link):
                 self.save_no_page(reason="Banned")
                 return
             elif feed_link.startswith("http"):
@@ -224,7 +239,7 @@ class PageImporter(object):
             return
         if any(story_permalink.startswith(s) for s in BROKEN_PAGES):
             return
-        if any(s in story_permalink.lower() for s in BROKEN_PAGE_URLS) or is_x_host(story_permalink):
+        if is_page_disabled(story_permalink):
             return
         if not story_permalink.startswith("http"):
             return

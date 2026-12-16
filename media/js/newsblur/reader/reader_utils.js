@@ -613,7 +613,7 @@ NEWSBLUR.utils = {
     },
 
     is_url_iframe_buster: function (url) {
-        // Also change in utils/page_importer.py.
+        // Also change in apps/rss_feeds/page_importer.py.
         var BROKEN_URLS = [
             'nytimes.com',
             'github.com',
@@ -626,9 +626,18 @@ NEWSBLUR.utils = {
             'gamespot.com',
             'royalroad.com'
         ];
-        return _.any(BROKEN_URLS, function (broken_url) {
+        if (_.any(BROKEN_URLS, function (broken_url) {
             return _.string.contains(url, broken_url);
-        });
+        })) return true;
+
+        if (!url) return false;
+        if (url.indexOf('://') === -1) url = 'https://' + url.replace(/^\/\//, '');
+        try {
+            var host = new URL(url).hostname.replace(/\.$/, '');
+            return host === 'teltarif.de' || host.endsWith('.teltarif.de');
+        } catch (e) {
+            return false;
+        }
     },
 
     calculate_update_interval: function (update_interval_minutes) {
