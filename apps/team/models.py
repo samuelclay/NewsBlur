@@ -877,6 +877,7 @@ class Team(models.Model):
             "slug": self.slug,
             "plan": self.plan,
             "status": self.status,
+            "presence_hidden": bool(membership.presence_hidden),
             # models.py: the team's maximum size, owner included, how many hold a seat now, and whether this viewer
             # may change the maximum, as only the owner may (set_seat_limit), up to the largest it takes
             # (chosen_seat_limit).
@@ -1011,6 +1012,9 @@ class TeamMember(models.Model):
     # models.py: when this teammate last viewed their team notices ("For you": mentions, sent/assigned stories, must
     # reads, apps/team/notices.py). Nullable so existing rows default to unseen without locking team_teammember.
     notices_seen_date = models.DateTimeField(null=True, blank=True)
+    # models.py: when True, this teammate opts out of live folder presence (Q12, apps/team/presence.py). Nullable
+    # so existing rows default to visible (False) without locking team_teammember.
+    presence_hidden = models.BooleanField(null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")

@@ -797,6 +797,10 @@ class TeamAccounts(SiteAccounts):
         if recorded:
             now, _ = write_team_reads(pipeline, self.team_id, self.user_id, recorded, last_read=last_read)
             self.announce_readers(recorded, now)
+            if not self.seat.presence_hidden:
+                from apps.team.presence import touch_on_read
+
+                touch_on_read(self)
         return bool(recorded)
 
     def record_reads(self, story_hashes, last_read=True):
@@ -809,6 +813,10 @@ class TeamAccounts(SiteAccounts):
         )
         results = pipeline.execute()
         self.announce_readers([story_hash for story_hash, index in first_reads if results[index]], now)
+        if not self.seat.presence_hidden:
+            from apps.team.presence import touch_on_read
+
+            touch_on_read(self)
 
     def note_reading(self, story_hashes=None):
         """A teammate's first read of a span (apps/team/months.py span_start, the moment taken from team billing's

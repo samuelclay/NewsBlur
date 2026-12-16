@@ -600,3 +600,23 @@ def shares(request):
     if former_names:
         response["team_former_readers"] = former_names
     return response
+
+
+@ajax_login_required
+@json.json_view
+def presence(request):
+    """story_views.py: GET returns the caller's presence opt-out flag and active team presence; POST updates
+    presence_hidden (hidden=1|0) per Q12."""
+    from apps.team import presence as team_presence
+
+    accounts = site_accounts(get_user(request))
+    if accounts.team_id is None:
+        return _failure("not_found")
+    if request.method == "POST":
+        hidden = team_presence.set_presence_hidden(accounts, is_true(request.POST.get("hidden")))
+        return {"code": 1, "presence_hidden": hidden}
+    return {
+        "code": 1,
+        "presence_hidden": bool(accounts.seat.presence_hidden),
+        "team_presence": team_presence.active_presence(accounts),
+    }

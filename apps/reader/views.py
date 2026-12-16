@@ -935,6 +935,10 @@ def load_feeds(request):
             json.decode(user.profile.view_settings)
         )
         data["team_saved"] = saved_stories(user).team_saved_payload()
+        from apps.team import presence as team_presence
+
+        data["team_presence"] = team_presence.active_presence(accounts)
+        data["team_presence_hidden"] = bool(accounts.seat.presence_hidden)
     return data
 
 
@@ -1153,6 +1157,10 @@ def load_feeds_flat(request):
     data.update(_team_folder_keys(resolved_folders))
     if resolved_folders.team:
         data["team_saved"] = saved_stories(user).team_saved_payload()
+        from apps.team import presence as team_presence
+
+        data["team_presence"] = team_presence.active_presence(accounts)
+        data["team_presence_hidden"] = bool(accounts.seat.presence_hidden)
     return data
 
 
@@ -1516,6 +1524,10 @@ def load_single_feed(request, feed_id):
     # (apps/team/accounts.py), with the owner's read state, unread window and training. Any other site is the
     # person's own, followed or not.
     accounts = site_accounts(user)
+    if page == 1 and accounts.team_id is not None and request.GET.get("team_place"):
+        from apps.team import presence as team_presence
+
+        team_presence.note_place(accounts, request.GET.get("team_place"))
     usersub = accounts.read_subscription(feed)
     # views.py: the account whose unread window this site is read with.
     window_profile = read_window_profile(user, usersub)
@@ -2877,6 +2889,10 @@ def load_river_stories__redis(request):
     requested_hashes = len(story_hashes)
     original_feed_ids = list(feed_ids)
     page = int_or_default(get_post.get("page", 1), 1)
+    if page == 1 and accounts.team_id is not None and get_post.get("team_place"):
+        from apps.team import presence as team_presence
+
+        team_presence.note_place(accounts, get_post.get("team_place"))
     order = get_post.get("order", "newest")
     read_filter = get_post.get("read_filter", "unread")
     if page > MAX_STORY_PAGE and not story_hashes:

@@ -119,8 +119,10 @@ def clear_team_from_account(team_id, user_id, root_title):
         return 0, 0
     release_teammate(team_id, user_id)
     from apps.team.models import TeamNoticeChoice
+    from apps.team.presence import clear_presence
 
     TeamNoticeChoice.objects.filter(team_id=team_id, user_id=user_id).delete()
+    clear_presence(team_id, user_id)
     sites = set(TeamFeed.objects.filter(team_id=team_id).values_list("feed_id", flat=True))
     stories = _clear_team_reads(user_id, sites)
     settings_cleared = _clear_team_folder_settings(team, user_id, root_title)
@@ -463,8 +465,9 @@ def end_seat_with_account(user):
 
 def _delete_team_keys(team_id):
     # lifecycle.py: apps/team/reads.py imports apps.reader, which imports this app's models.
+    from apps.team.presence import presence_key
     from apps.team.reads import last_reads_key, reader_reads_key
 
     redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(
-        last_reads_key(team_id), reader_reads_key(team_id)
+        last_reads_key(team_id), reader_reads_key(team_id), presence_key(team_id)
     )

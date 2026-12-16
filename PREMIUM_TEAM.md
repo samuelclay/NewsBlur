@@ -1378,7 +1378,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] S7. Server: a team's saved story keeps every teammate's highlights and tags and says who made each highlight, and the team's note
   - [x] S8. Server: the team's board of saved stories
   - [x] S9. Server: the list of what teammates shared
-  - [ ] S10. Server: who is reading a team folder now
+  - [x] S10. Server: who is reading a team folder now
   - [ ] S11. Server: "While you were out"
   - [ ] W1 to W5. Web: the story's team state on rows and in the open story, comments and mentions, sending a story to a teammate, the board and the team's shares, presence and "While you were out"
   - [ ] I1 to I3. iOS and macOS: the same
