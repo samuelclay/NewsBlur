@@ -803,12 +803,13 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
             # apps/relevance/test_order.py: the profile's revision, the stories to score, the presses, the profile
             # marked used, then the page and its presses (apps/relevance/feedback.py attach_relevance_votes); the
             # score generations and the kept scores of each site, the new scores kept by the one script
-            # (apps/relevance/scorer.py), the snapshot written, and whether presses are used.
-            "none kept": (13, scored, 12, [["HMGET", "HMGET", "HMGET"], ["EVAL"]]),
-            "all kept": (12, scored[:1] + scored[2:], 6, [["HMGET", "HMGET", "HMGET"]]),
+            # (apps/relevance/scorer.py), the snapshot written, and whether presses are used. The page loads the
+            # six standard classifier collections plus classifier_hidden_text (7), and scoring adds its six (13).
+            "none kept": (13, scored, 13, [["HMGET", "HMGET", "HMGET"], ["EVAL"]]),
+            "all kept": (12, scored[:1] + scored[2:], 7, [["HMGET", "HMGET", "HMGET"]]),
             # apps/relevance/test_order.py: the training on the second site forgot its scores, and only they are
             # scored again.
-            "after training": (13, scored, 12, [["HMGET", "HMGET", "HMGET"], ["EVAL"]]),
+            "after training": (13, scored, 13, [["HMGET", "HMGET", "HMGET"], ["EVAL"]]),
         }
         for step, (sql_count, calls, finds, trips) in expected.items():
             with self.subTest(step=step):
@@ -825,7 +826,7 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         _, sql, calls, trips = small_costs["later page"]
         self.assertEqual(len(sql), 9)
         self.assertEqual(relevance_calls(calls), [("stories", "find"), ("relevance_feedback", "find")])
-        self.assertEqual(classifier_finds(calls), 6)
+        self.assertEqual(classifier_finds(calls), 7)
         self.assertEqual(
             self.relevance_trips(trips),
             [["HMGET"] + ["ZREVRANGEBYSCORE"] * 6 + ["EXPIRE"] * 3, presses_and_shown],
