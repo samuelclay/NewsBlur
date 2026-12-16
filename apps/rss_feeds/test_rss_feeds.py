@@ -7235,6 +7235,44 @@ class Test_PreProcessStoryContentSelection(TestCase):
         self.assertIn("Real article body.", out["story_content"])
         self.assertGreater(len(out["story_content"]), 1000)
 
+    def test_related_links_do_not_replace_the_article_permalink(self):
+        from utils.story_functions import pre_process_story
+
+        article = "<link>https://example.org/news/1234</link>"
+        related = """<rbc_news:related_links>
+            <link url="https://example.org/news/91234"><rbc_news:title>Other</rbc_news:title></link>
+            </rbc_news:related_links>"""
+        for links in (article + related, related + article):
+            with self.subTest(links=links):
+                fp, entry = self._parse_first_entry(
+                    f"""<rss version="2.0" xmlns:rbc_news="https://www.rbc.ru"><channel><item>
+                    <title>Match report</title><rbc_news:news_id>1234</rbc_news:news_id>
+                    <guid isPermaLink="false">example:news:1234</guid>{links}
+                    </item></channel></rss>""".encode()
+                )
+                self.assertEqual(
+                    Feed.get_permalink(pre_process_story(entry, fp.encoding)), "https://example.org/news/1234"
+                )
+
+    def test_thumbnail_supplies_an_image_only_when_the_story_has_none(self):
+        from utils.story_functions import pre_process_story
+
+        for summary, expected in (
+            ("Plain summary", "https://images.example.org/cover.jpg"),
+            ('&lt;img src="https://example.org/full.jpg" /&gt;', "https://example.org/full.jpg"),
+        ):
+            with self.subTest(summary=summary):
+                fp, entry = self._parse_first_entry(
+                    f"""<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><item>
+                    <title>Match report</title><link>https://example.org/article</link>
+                    <description>{summary}</description>
+                    <media:thumbnail url="https://images.example.org/cover.jpg" />
+                    </item></channel></rss>""".encode()
+                )
+                content = pre_process_story(entry, fp.encoding)["story_content"]
+                self.assertIn(expected, content)
+                self.assertEqual(content.count("<img "), 1)
+
     def test_adds_media_content_image_without_declared_type(self):
         # apps/rss_feeds/test_rss_feeds.py: mirrors the Le Figaro RSS shape where
         # media:content has a URL plus dimensions, but no type or medium attribute.
