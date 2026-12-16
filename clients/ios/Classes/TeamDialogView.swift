@@ -808,6 +808,8 @@ struct TeamMembersTab: View {
         // TeamDialogView.swift: the Team group is drawn whenever Members is, so its appearing is Members opening.
         teamGroup
             .onAppear { model.membersShown() }
+        // TeamDialogView.swift: Reading together places, presence opt-out (Q12) and While you were out threshold (Q13).
+        TeamReadingSettingsGroup()
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }
@@ -1766,6 +1768,24 @@ struct TeamSeatsMeter: View {
             menu.addTitle(NBLocalization.text("Team"), iconImage: menuIcon, destructive: false, selectionShouldDismiss: true) {
                 present()
             }
+            let unread = TeamFeedList.shared.teamNoticesUnread
+            let forYouTitle = unread > 0
+                ? String(format: NBLocalization.text("For you (%d)"), unread)
+                : NBLocalization.text("For you")
+            menu.addTitle(forYouTitle, iconImage: symbolIcon("tray.fill"), destructive: false, selectionShouldDismiss: true) {
+                TeamPlacesPresenter.presentForYou()
+            }
+            menu.addTitle(NBLocalization.text("Saved by the team"), iconImage: symbolIcon("rectangle.split.3x1.fill"), destructive: false, selectionShouldDismiss: true) {
+                TeamPlacesPresenter.presentBoard()
+            }
+            menu.addTitle(NBLocalization.text("Shared by the team"), iconImage: symbolIcon("bubble.left.and.bubble.right.fill"), destructive: false, selectionShouldDismiss: true) {
+                TeamPlacesPresenter.presentShares()
+            }
+            if TeamFeedList.shared.teamAwaySince != nil {
+                menu.addTitle(NBLocalization.text("While you were out"), iconImage: symbolIcon("clock.arrow.circlepath"), destructive: false, selectionShouldDismiss: true) {
+                    TeamPlacesPresenter.presentWhileAway()
+                }
+            }
         } else {
             menu.addTitle(NBLocalization.text("Have an invite link?"), iconImage: menuIcon, destructive: false,
                           selectionShouldDismiss: true) {
@@ -1776,8 +1796,12 @@ struct TeamSeatsMeter: View {
 
     /// The team glyph at the settings menu's icon size, tinted as the menu tints its own icons (MenuViewController.m).
     private static var menuIcon: UIImage {
+        symbolIcon("person.3.fill")
+    }
+
+    private static func symbolIcon(_ name: String) -> UIImage {
         let side: CGFloat = 18
-        guard let symbol = UIImage(systemName: "person.3.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)) else {
+        guard let symbol = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)) else {
             return UIImage()
         }
         let scale = min(side / symbol.size.width, side / symbol.size.height, 1)
@@ -1798,7 +1822,13 @@ struct TeamSeatsMeter: View {
     static func menuBarActions() -> [UIMenuElement] {
         guard readerIsShowing else { return [] }
         if TeamFeedList.shared.isOnTeam {
-            return [UIAction(title: NBLocalization.text("Team…"), image: UIImage(systemName: "person.3")) { _ in present() }]
+            return [
+                UIAction(title: NBLocalization.text("Team…"), image: UIImage(systemName: "person.3")) { _ in present() },
+                UIAction(title: NBLocalization.text("For you"), image: UIImage(systemName: "tray")) { _ in TeamPlacesPresenter.presentForYou() },
+                UIAction(title: NBLocalization.text("Saved by the team"), image: UIImage(systemName: "rectangle.split.3x1")) { _ in TeamPlacesPresenter.presentBoard() },
+                UIAction(title: NBLocalization.text("Shared by the team"), image: UIImage(systemName: "bubble.left.and.bubble.right")) { _ in TeamPlacesPresenter.presentShares() },
+                UIAction(title: NBLocalization.text("While you were out"), image: UIImage(systemName: "clock.arrow.circlepath")) { _ in TeamPlacesPresenter.presentWhileAway() },
+            ]
         }
         return [UIAction(title: NBLocalization.text("Have an invite link?"), image: UIImage(systemName: "person.3")) { _ in
             TeamJoinScreen.presentPasteEntry()

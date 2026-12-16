@@ -1381,7 +1381,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] S10. Server: who is reading a team folder now
   - [x] S11. Server: "While you were out"
   - [x] W1 to W5. Web: the story's team state on rows and in the open story, comments and mentions, sending a story to a teammate, the board and the team's shares, presence and "While you were out"
-  - [ ] I1 to I3. iOS and macOS: the same
+  - [x] I1 to I3. iOS and macOS: the same
   - [ ] A1 to A3. Android: the same
 - [ ] 18. Coverage and schedules (section 12)
   - [ ] S1. Server: a folder's timetable, and who is on duty for it at any moment

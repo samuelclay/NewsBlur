@@ -71,7 +71,7 @@ import UIKit
             sections.append(Section(header: NBLocalization.text("SITE NOTIFICATIONS"),
                                     rows: team ? [.blocks, .own(feedId), .result] : [.own(feedId)]))
         }
-        var all: [Row] = onTeam && !TeamNotifyYours.reachingMe(feeds).isEmpty ? [.fromTeam] : []
+        var all: [Row] = onTeam ? [.fromTeam] : []
         all += feedIds.filter { TeamNotifyYours.listedAmongOwn(feeds[$0]) }.map { Row.own($0) }
         sections.append(Section(header: NBLocalization.text("ALL NOTIFICATIONS"), rows: all.isEmpty ? [.empty] : all))
         if onTeam, checkup != .hidden {
@@ -423,6 +423,9 @@ struct TeamNotifyFromTeam: View {
             }
             .foregroundColor(TeamSheetLook.detail)
             .accessibilityAddTraits(.isHeader)
+            // TeamNotifyYoursView.swift: Mentions and stories sent to you choices (Step 17 Q7), always at the top of
+            // "From your team" so teammates can control Phone/Browser/Email delivery even before any folder rule exists.
+            TeamNoticeChoicesBlock()
             ForEach(reaching, id: \.entry.ruleId) { item in
                 TeamNotifyYoursBlock(model: model, entry: item.entry, all: true)
             }

@@ -440,3 +440,55 @@ span.NB-listen-run.NB-listen-highlight {
 .NB-team-read-by-time {
     color: #ADB2A6;
 }
+.NB-team-area {
+    background-color: rgba(143, 189, 232, 0.12);
+    border-color: rgba(143, 189, 232, 0.28);
+    color: #EAEAEA;
+}
+.NB-team-btn, .NB-team-react {
+    background-color: rgba(54, 54, 54, 0.9);
+    border-color: rgba(143, 189, 232, 0.35);
+    color: #B5D4F0 !important;
+}
+.NB-team-btn-active, .NB-team-react-mine {
+    background-color: rgba(143, 189, 232, 0.24);
+    border-color: #8FBDE8;
+}
+.NB-team-btn-must {
+    background-color: rgba(255, 138, 128, 0.18);
+    border-color: rgba(255, 138, 128, 0.45);
+    color: #FF8A80 !important;
+}
+.NB-team-bar-line-must .NB-team-bar-line-text,
+.NB-team-bar-line-overdue .NB-team-bar-line-text {
+    color: #FF8A80;
+}
+.NB-team-inline-link, .NB-team-earlier, .NB-team-comment-act, .NB-team-mention {
+    color: #B5D4F0 !important;
+}
+.NB-team-action-pill {
+    background-color: #8FBDE8;
+    color: #1C1C1C !important;
+}
+.NB-team-action-pill-must {
+    background-color: #FF8A80;
+    color: #1C1C1C !important;
+}
+.NB-team-acked-tag {
+    color: #81C784;
+}
+.NB-team-note, .NB-team-comment-compose {
+    background-color: rgba(54, 54, 54, 0.78);
+    border-color: rgba(143, 189, 232, 0.25);
+    color: #D0D0D0 !important;
+}
+.NB-team-note-body {
+    color: #EAEAEA;
+}
+.NB-team-note-head, .NB-team-highlights-line, .NB-team-comment-time {
+    color: #ADB2A6;
+}
+.NB-team-comment-quote {
+    background-color: rgba(230, 184, 0, 0.18);
+    color: #E2E2E2;
+}

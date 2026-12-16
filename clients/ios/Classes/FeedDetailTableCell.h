@@ -69,6 +69,9 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 @property (nonatomic, copy) NSString *teamReadText;
 @property (nonatomic, copy) NSString *teamReadDetail;
 @property (nonatomic) BOOL teamReadIsReceipts;
+// FeedDetailTableCell.h: quiet one-line Reading together summary drawn under the date line (TeamStoryActions.swift).
+@property (nonatomic, copy) NSAttributedString *teamStorySummary;
+@property (nonatomic) BOOL teamStoryIgnored;
 @property (nonatomic, copy) NSString *clusterTier;
 @property (nonatomic) UIImage *storyImage;
 @property (nonatomic) NSInteger storyTimestamp;

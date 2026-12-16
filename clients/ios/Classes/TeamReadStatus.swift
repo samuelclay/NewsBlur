@@ -134,6 +134,10 @@ struct TeamBanner: Equatable {
     var folderId: Int? = nil
     /// A team folder's notifications line (TeamReading.swift notifyLine), nil until the team's rules are in.
     var notify: TeamNotifyBannerLine? = nil
+    /// Teammates reading this folder now (Step 17 presence, nil on personal folders or when nobody else is here).
+    var presenceText: String? = nil
+    /// Unacknowledged must-read stories in this open list (Step 17, 0 when none).
+    var mustReadCount: Int = 0
 }
 
 /// How a team folder's river is read by the viewer (river_reading).

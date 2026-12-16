@@ -28,6 +28,13 @@ enum RealtimeUserMessage: Equatable {
     /// `team:read:<user_id>:<unix time>:<story hashes>` and `team:unread:...`: who on the team read team stories
     /// (apps/team/reads.py reader_message), heard beside the read's own story:read (TeamReadStatus.swift).
     case teamReader(message: String)
+    /// Reading together live messages (Step 17: team:story, team:comment, team:notice, team:notices_seen, team:presence, team:away).
+    case teamStory(message: String)
+    case teamComment(message: String)
+    case teamNotice(message: String)
+    case teamNoticesSeen
+    case teamPresence(message: String)
+    case teamAway(message: String)
     /// `relevance:vote:<story hash>:<value>:<user id>:<username>`: a press on a team story, a teammate's or this
     /// person's from another device (apps/relevance/moves.py announce_press, RelevancePress.swift).
     case relevanceVote(message: String)
@@ -65,6 +72,18 @@ enum RealtimeUserMessage: Equatable {
             self = .reloadFeeds
         } else if message.hasPrefix("team:read:") || message.hasPrefix("team:unread:") {
             self = .teamReader(message: message)
+        } else if message.hasPrefix("team:story:") {
+            self = .teamStory(message: message)
+        } else if message.hasPrefix("team:comment:") {
+            self = .teamComment(message: message)
+        } else if message.hasPrefix("team:notice:") {
+            self = .teamNotice(message: message)
+        } else if message == "team:notices_seen" || message.hasPrefix("team:notices_seen:") {
+            self = .teamNoticesSeen
+        } else if message.hasPrefix("team:presence:") {
+            self = .teamPresence(message: message)
+        } else if message.hasPrefix("team:away:") {
+            self = .teamAway(message: message)
         } else if message.hasPrefix("relevance:vote:") {
             self = .relevanceVote(message: message)
         } else if message.hasPrefix("relevance:ranked:") {
@@ -765,6 +784,18 @@ struct RealtimeNewStoryBuffer {
             followTeamBulkChange(nil)
         case .teamReader(let message):
             TeamStoryList.heardReaderMessage(message)
+        case .teamStory(let message):
+            TeamStoryActions.heardStoryMessage(message)
+        case .teamComment(let message):
+            TeamStoryActions.heardCommentMessage(message)
+        case .teamNotice(let message):
+            TeamStoryActions.heardNoticeMessage(message)
+        case .teamNoticesSeen:
+            TeamStoryActions.heardNoticesSeen()
+        case .teamPresence(let message):
+            TeamStoryActions.heardPresenceMessage(message)
+        case .teamAway(let message):
+            TeamStoryActions.heardAwayMessage(message)
         case .relevanceVote(let message):
             RelevancePressBridge.heard(message)
         case .relevanceRanked(let message):

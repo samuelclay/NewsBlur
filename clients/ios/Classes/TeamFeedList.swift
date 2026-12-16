@@ -32,11 +32,19 @@ import UIKit
     /// Usernames of people who have left the team, from story lists (team_former_readers), by user id.
     private(set) var formerNames: [String: String] = [:]
     private(set) var root: TeamFolderEntry?
+    /// Reading together state from the feed list (Step 17, matching assetmodel.js).
+    private(set) var teamSaved: TeamSavedSummary = TeamSavedSummary()
+    private(set) var teamPresence: [Int: TeamPresenceEntry] = [:]
+    private(set) var teamPresenceHidden: Bool = false
+    private(set) var teamAwaySince: Int?
+    private(set) var teamAwayHours: Int = 8
+    private(set) var teamNoticesUnread: Int = 0
 
     var isOnTeam: Bool { root != nil }
     var members: [TeamMember] { root?.members ?? [] }
     var teamName: String { root?.teamName ?? root?.title ?? "" }
     var rootNativeName: String? { root.map { Self.nativeName($0.path) } }
+    var isManagerOrOwner: Bool { root?.role == "owner" || root?.role == "manager" }
 
     static func nativeName(_ path: [String]) -> String { path.joined(separator: nativeSeparator) }
 
@@ -50,6 +58,12 @@ import UIKit
         viewerId = nil
         formerNames = [:]
         root = nil
+        teamSaved = TeamSavedSummary()
+        teamPresence = [:]
+        teamPresenceHidden = false
+        teamAwaySince = nil
+        teamAwayHours = 8
+        teamNoticesUnread = 0
     }
 
     /// Posted once the team keys of a feed list answer are kept, so a team menu's sheet or question still open can
@@ -73,6 +87,111 @@ import UIKit
         siteReaders = Self.idListMap(results["team_site_readers"])
         siteReceivers = Self.idListMap(results["team_site_receivers"])
         siteModes = results["team_site_modes"] is [String: Any] ? Self.stringMap(results["team_site_modes"]) : nil
+        if let saved = TeamSavedSummary(json: results["team_saved"]) {
+            teamSaved = saved
+        }
+        teamPresence = Self.presenceMap(results["team_presence"])
+        teamPresenceHidden = (results["team_presence_hidden"] as? NSNumber)?.boolValue == true
+        teamAwaySince = TeamReadStatus.intValue(results["team_away_since"])
+        if let hours = TeamReadStatus.intValue(results["team_away_hours"]), hours > 0 {
+            teamAwayHours = hours
+        }
+        teamNoticesUnread = TeamReadStatus.intValue(results["team_notices_unread"]) ?? 0
+    }
+
+    private static func presenceMap(_ value: Any?) -> [Int: TeamPresenceEntry] {
+        guard let raw = value as? [String: Any] else { return [:] }
+        var map: [Int: TeamPresenceEntry] = [:]
+        for (key, item) in raw {
+            guard let uid = Int(key), let dict = item as? [String: Any],
+                  let place = dict["place"] as? String, !place.isEmpty,
+                  let since = TeamReadStatus.intValue(dict["since"]) else { continue }
+            map[uid] = TeamPresenceEntry(place: place, since: since)
+        }
+        return map
+    }
+
+    // MARK: - Reading together live state (Step 17)
+
+    func updateTeamSaved(_ json: Any?) {
+        guard let saved = TeamSavedSummary(json: json) else { return }
+        teamSaved = saved
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func updatePresence(userId: Int, place: String, at: Int) {
+        if place == "none" {
+            teamPresence.removeValue(forKey: userId)
+        } else {
+            teamPresence[userId] = TeamPresenceEntry(place: place, since: at)
+        }
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func setPresenceHidden(_ hidden: Bool) {
+        teamPresenceHidden = hidden
+        if hidden, let viewerId {
+            teamPresence.removeValue(forKey: viewerId)
+        }
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func setAwaySince(_ since: Int?) {
+        teamAwaySince = since
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func setAwayHours(_ hours: Int) {
+        teamAwayHours = max(1, hours)
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func setNoticesUnread(_ count: Int) {
+        teamNoticesUnread = max(0, count)
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    func incrementNoticesUnread() {
+        teamNoticesUnread += 1
+        NotificationCenter.default.post(name: Self.didUpdateNotification, object: self)
+    }
+
+    /// Teammates who can see a site (or everyone on the team for a private story handed/added via Q10).
+    func siteViewers(feedId: String?, isPrivate: Bool = false) -> [TeamMember] {
+        guard isOnTeam else { return [] }
+        if isPrivate || !isTeamSite(feedId) {
+            return members
+        }
+        guard let feedId else { return members }
+        if let ids = siteReceivers[feedId], !ids.isEmpty {
+            let set = Set(ids)
+            return members.filter { set.contains($0.userId) }
+        }
+        if let ids = siteReaders[feedId], !ids.isEmpty {
+            let set = Set(ids)
+            return members.filter { set.contains($0.userId) }
+        }
+        return members
+    }
+
+    /// Live teammates reading a team folder right now (suppressed on personal folders per Q12).
+    func presenceForFolder(id: Int?, readMode: String?) -> [Int] {
+        TeamStoryRules.presenceForFolder(folderId: id, presence: teamPresence, viewerId: viewerId, readMode: readMode)
+    }
+
+    /// Query parameter suffix `&team_place=...` appended on page 1 of team folder or site fetches so teammates see
+    /// where each other are reading (suppressed when hidden or on personal folders).
+    @objc(teamPlaceQueryParamForFeedId:nativeFolder:)
+    func teamPlaceQueryParam(feedId: String?, nativeFolder: String?) -> String {
+        guard isOnTeam, !teamPresenceHidden else { return "" }
+        if let nativeFolder, let entry = entry(forNativeFolder: nativeFolder) {
+            guard entry.readMode != "personal", let folderId = entry.id else { return "" }
+            return "&team_place=folder:\(folderId)"
+        }
+        if let feedId, isTeamSite(feedId), siteMode(feedId) != "personal" {
+            return "&team_place=feed:\(feedId)"
+        }
+        return ""
     }
 
     /// Keeps the usernames a story list gives for readers who have left the team.

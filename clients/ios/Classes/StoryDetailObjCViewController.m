@@ -1794,6 +1794,9 @@
     // StoryDetailObjCViewController.m names who on the team has read a team story, with when, under its date line,
     // or under its Saved line when it has one (TeamReading.swift). Any other story gets nothing.
     NSString *storyTeamReadBy = [TeamStoryList readByHTMLForStory:self.activeStory];
+    // StoryDetailObjCViewController.m adds the Reading together bar, shared note and inline team comment thread right
+    // under the story header above the story body (TeamStoryActions.swift).
+    NSString *storyTeamArea = [TeamStoryActions teamAreaHTMLForStory:self.activeStory];
     BOOL teamReadByAfterSaved = storyStarred.length > 0;
     NSString *storyHeader = [NSString stringWithFormat:@
                              "<div class=\"NB-header\"><div class=\"NB-header-inner\">"
@@ -1804,6 +1807,7 @@
                              "%@"
                              "%@"
                              "<div class=\"NB-story-date\">%@</div>"
+                             "%@"
                              "%@"
                              "%@"
                              "%@"
@@ -1827,7 +1831,8 @@
                              storyAIClassifiers,
                              storyStarred,
                              teamReadByAfterSaved ? storyTeamReadBy : @"",
-                             storyUserTags];
+                             storyUserTags,
+                             storyTeamArea];
     return storyHeader;
 }
 
@@ -2853,6 +2858,12 @@
                 [loadId isEqualToString:expectedLoadId]) {
                 [self webViewNotifyLoaded];
             }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
+
+        if ([action isEqualToString:@"team-story"]) {
+            [TeamStoryActions handleStoryURL:url story:self.activeStory presentingFrom:self];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         }

@@ -805,6 +805,17 @@ enum TeamActivityLog {
         case "scim_owner_kept":
             return say("Your directory turned off %@, who owns the team and stays on it",
                        .name(named() ?? NBLocalization.text("the owner")))
+        // TeamActivityLog.swift: must-read flags on team stories (apps/team/story_state.py).
+        case "story_must_read":
+            if let title = string("story_title") {
+                return say("%1$@ marked %2$@ as must read", actor, .name(title))
+            }
+            return say("%@ marked a story as must read", actor)
+        case "story_must_read_cleared":
+            if let title = string("story_title") {
+                return say("%1$@ cleared the must read flag on %2$@", actor, .name(title))
+            }
+            return say("%@ cleared a must read flag", actor)
         default:
             return unknown()
         }

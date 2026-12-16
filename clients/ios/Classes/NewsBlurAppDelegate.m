@@ -1429,6 +1429,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     NSArray *activityItems = @[activityItemSource, url];
     
     NSMutableArray *appActivities = [[NSMutableArray alloc] init];
+    if (TeamFeedList.shared.isOnTeam && activeStory) {
+        // NewsBlurAppDelegate.m offers "Send to a teammate" in the Share sheet on both team and private sites (Step 17 Q10).
+        [appActivities addObject:[[TeamSendToTeammateActivity alloc] initWithStory:activeStory]];
+    }
     if (url) [appActivities addObject:[[TUSafariActivity alloc] init]];
     if (url) [appActivities addObject:[[ARChromeActivity alloc]
                                        initWithCallbackURL:[NSURL URLWithString:@"newsblur://"]]];

@@ -363,6 +363,26 @@ span.NB-listen-run.NB-listen-highlight {
 .NB-team-read-by-time {
     color: #8B7B6B;
 }
+.NB-team-area {
+    background-color: rgba(92, 137, 201, 0.10);
+    border-color: rgba(92, 137, 201, 0.24);
+    color: #3C2E22;
+}
+.NB-team-btn, .NB-team-react {
+    background-color: rgba(250, 245, 237, 0.9);
+    border-color: rgba(92, 137, 201, 0.30);
+    color: #345C94 !important;
+}
+.NB-team-inline-link, .NB-team-earlier, .NB-team-comment-act, .NB-team-mention {
+    color: #345C94 !important;
+}
+.NB-team-note, .NB-team-comment-compose {
+    background-color: rgba(250, 245, 237, 0.8);
+    border-color: rgba(92, 137, 201, 0.24);
+}
+.NB-team-note-head, .NB-team-highlights-line, .NB-team-comment-time {
+    color: #8B7B6B;
+}
 
 /* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */
 del.NB-hidden-text,

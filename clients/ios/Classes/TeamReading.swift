@@ -46,6 +46,11 @@ import UIKit
                                                shared: reading.shared, teamName: team.teamName, members: team.members,
                                                viewerId: team.viewerId, canEdit: root.canEdit)
             banner?.notify = notifyLine(entry, root: root)
+            let presentIds = team.presenceForFolder(id: entry.id, readMode: entry.readMode)
+            if !presentIds.isEmpty {
+                banner?.presenceText = TeamStoryRules.presenceLineText(userIds: presentIds, members: team.members)
+            }
+            banner?.mustReadCount = unackedMustReadCount(in: collection)
             return banner
         }
         guard let feedId = collection.activeFeedIdStr, !feedId.isEmpty else { return nil }
@@ -62,8 +67,23 @@ import UIKit
         case "receipts": people = team.siteReceivers[feedId]?.count ?? 0
         default: people = TeamReadStatus.audienceCount(entry, members: team.members)
         }
-        return TeamReadStatus.banner(isSite: true, entry: entry, mode: mode, people: people, teamName: team.teamName,
-                                     members: team.members, viewerId: team.viewerId, canEdit: root.canEdit)
+        var banner = TeamReadStatus.banner(isSite: true, entry: entry, mode: mode, people: people, teamName: team.teamName,
+                                           members: team.members, viewerId: team.viewerId, canEdit: root.canEdit)
+        banner?.mustReadCount = unackedMustReadCount(in: collection)
+        return banner
+    }
+
+    private static func unackedMustReadCount(in collection: StoriesCollection) -> Int {
+        let team = TeamFeedList.shared
+        guard let viewerId = team.viewerId else { return 0 }
+        var count = 0
+        for case let story as [AnyHashable: Any] in collection.activeFeedStories ?? [] {
+            guard let state = TeamStoryState(json: story["team_story"]), let mr = state.mustRead else { continue }
+            if !mr.acks.contains(where: { $0.userId == viewerId }) {
+                count += 1
+            }
+        }
+        return count
     }
 
     /// The notifications line of a team folder's banner (design 2, question 12), from what TeamNotifySummary keeps of
@@ -265,6 +285,8 @@ final class TeamBannerView: UIView {
     private let settingsButton = UIButton(type: .system)
     private let notifyLabel = UILabel()
     private let notifyButton = UIButton(type: .system)
+    private let presenceLabel = UILabel()
+    private let mustReadButton = UIButton(type: .system)
     private static let settingsHeight: CGFloat = 20
     private var facesWidth: CGFloat = 0
     /// The width it was measured at. A table stretches its header to its own width without measuring it again, so a
@@ -339,6 +361,35 @@ final class TeamBannerView: UIView {
             notifyButton.heightAnchor.constraint(equalToConstant: Self.settingsHeight).isActive = true
             textColumn.addArrangedSubview(notifyButton)
         }
+        if let presenceText = banner.presenceText, !presenceText.isEmpty {
+            presenceLabel.numberOfLines = 0
+            presenceLabel.adjustsFontForContentSizeCategory = true
+            presenceLabel.font = Self.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+            presenceLabel.textColor = ThemeManager.shared.color(fromLightRGB: 0x2E7D32, sepiaRGB: 0x2E7D32, mediumRGB: 0x81C784, darkRGB: 0x81C784)
+            presenceLabel.text = "● \(presenceText)"
+            textColumn.addArrangedSubview(presenceLabel)
+        }
+        if banner.mustReadCount > 0 {
+            var configuration = UIButton.Configuration.plain()
+            let countWord = banner.mustReadCount == 1
+                ? NBLocalization.text("1 must read · Show it")
+                : String(format: NBLocalization.text("%d must reads · Show them"), banner.mustReadCount)
+            configuration.title = countWord
+            configuration.image = UIImage(systemName: "exclamationmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11))
+            configuration.imagePadding = 4
+            configuration.contentInsets = .zero
+            configuration.baseForegroundColor = ThemeManager.shared.color(fromLightRGB: 0xB3261E, sepiaRGB: 0xA0321E, mediumRGB: 0xFF8A80, darkRGB: 0xFF8A80)
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = TeamBannerView.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+                return attributes
+            }
+            mustReadButton.configuration = configuration
+            mustReadButton.contentHorizontalAlignment = .leading
+            mustReadButton.addTarget(self, action: #selector(openMustRead), for: .touchUpInside)
+            mustReadButton.heightAnchor.constraint(equalToConstant: Self.settingsHeight).isActive = true
+            textColumn.addArrangedSubview(mustReadButton)
+        }
         if banner.canOpenSettings {
             // TeamReading.swift: those who may change the team's folders get the folder's settings, as on the web.
             var configuration = UIButton.Configuration.plain()
@@ -402,6 +453,10 @@ final class TeamBannerView: UIView {
 
     @objc private func openNotifications() {
         Self.openNotifications(banner)
+    }
+
+    @objc private func openMustRead() {
+        TeamPlacesPresenter.presentMustRead()
     }
 
     /// Checkup opens the Notifications tab with the rule lit; Set them up opens the folder's settings at its
@@ -470,6 +525,16 @@ final class TeamBannerView: UIView {
                                                                              options: [.usesLineFragmentOrigin, .usesFontLeading],
                                                                              context: nil).height ?? 0)
             height += 6 + notifyHeight + 6 + Self.settingsHeight
+        }
+        if let presenceText = banner.presenceText, !presenceText.isEmpty {
+            presenceLabel.preferredMaxLayoutWidth = textWidth
+            let presenceHeight = ceil((("● \(presenceText)") as NSString).boundingRect(
+                with: CGSize(width: textWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: presenceLabel.font as Any], context: nil).height)
+            height += 6 + presenceHeight
+        }
+        if banner.mustReadCount > 0 {
+            height += 6 + Self.settingsHeight
         }
         if banner.canOpenSettings {
             height += 6 + Self.settingsHeight
@@ -555,6 +620,24 @@ struct TeamBannerCard: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("team-banner-notify-button")
+                }
+                if let presenceText = banner.presenceText, !presenceText.isEmpty {
+                    Text(verbatim: "● \(presenceText)")
+                        .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                        .foregroundColor(Color(ThemeManager.shared.color(fromLightRGB: 0x2E7D32, sepiaRGB: 0x2E7D32, mediumRGB: 0x81C784, darkRGB: 0x81C784)))
+                }
+                if banner.mustReadCount > 0 {
+                    Button {
+                        TeamPlacesPresenter.presentMustRead()
+                    } label: {
+                        let label = banner.mustReadCount == 1
+                            ? NBLocalization.text("1 must read · Show it")
+                            : String(format: NBLocalization.text("%d must reads · Show them"), banner.mustReadCount)
+                        Label(label, systemImage: "exclamationmark.circle.fill")
+                            .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                            .foregroundColor(Color(ThemeManager.shared.color(fromLightRGB: 0xB3261E, sepiaRGB: 0xA0321E, mediumRGB: 0xFF8A80, darkRGB: 0xFF8A80)))
+                    }
+                    .buttonStyle(.plain)
                 }
                 if banner.canOpenSettings {
                     Button {

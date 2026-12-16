@@ -2688,6 +2688,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                             theFeedDetailURL,
                             [storiesCollection.searchQuery stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLHostAllowedCharacterSet]]];
     }
+    if (page == 1 && !storiesCollection.isSocialView && !storiesCollection.isSavedView && !storiesCollection.isReadView) {
+        NSString *feedId = [NSString stringWithFormat:@"%@", [storiesCollection.activeFeed objectForKey:@"id"] ?: @""];
+        theFeedDetailURL = [theFeedDetailURL stringByAppendingString:[TeamFeedList.shared teamPlaceQueryParamForFeedId:feedId nativeFolder:nil]];
+    }
 
     return theFeedDetailURL;
 }
@@ -2759,6 +2763,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         theFeedDetailURL = [NSString stringWithFormat:@"%@&query=%@",
                             theFeedDetailURL,
                             [storiesCollection.searchQuery stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLHostAllowedCharacterSet]]];
+    }
+    if (page == 1 && !storiesCollection.isSocialRiverView && !storiesCollection.isSavedView && !storiesCollection.isReadView) {
+        theFeedDetailURL = [theFeedDetailURL stringByAppendingString:[TeamFeedList.shared teamPlaceQueryParamForFeedId:nil nativeFolder:storiesCollection.activeFolder]];
     }
 
     return theFeedDetailURL;
@@ -4987,6 +4994,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.teamReadText = isClusterRow ? nil : [TeamStoryList pillTextForStory:story];
     cell.teamReadIsReceipts = cell.teamReadText && [TeamStoryList pillIsReceiptsForStory:story];
     cell.teamReadDetail = cell.teamReadText ? [TeamStoryList pillAccessibilityForStory:story] : nil;
+    UIFont *summaryFont = [UIFont fontWithName:@"WhitneySSm-Book" size:11] ?: [UIFont systemFontOfSize:11];
+    cell.teamStorySummary = isClusterRow ? nil : [TeamStoryActions storySummaryAttributedTextForStory:story font:summaryFont];
+    cell.teamStoryIgnored = !isClusterRow && [TeamStoryActions storyIsIgnored:story];
     cell.clusterTier = isClusterRow ? [StoryClusterDisplayDecision normalizedClusterTierValue:story[@"cluster_tier"]] : nil;
     NSString *storyIdentifier = [story[@"story_hash"] isKindOfClass:[NSString class]] ? story[@"story_hash"] : [NSString stringWithFormat:@"%@", @(location)];
     cell.accessibilityIdentifier = [NSString stringWithFormat:@"story-row-%@", storyIdentifier];
@@ -5650,6 +5660,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
         NSDictionary *story = location < storyCount ? [self getStoryAtLocation:location] : nil;
         NSString *heightCacheKey = nil;
+        BOOL hasTeamSummary = story && [TeamStoryActions storyHasSummary:story];
         if (story) {
             NSString *layoutMode = (storiesCollection.isRiverView ||
                                     storiesCollection.isSavedView ||
@@ -5657,13 +5668,14 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
                                     storiesCollection.isWidgetView ||
                                     storiesCollection.isSocialView ||
                                     storiesCollection.isSocialRiverView) ? @"river" : @"feed";
-            heightCacheKey = [NSString stringWithFormat:@"%@|%@|%ld|%@|%.1f|%d",
+            heightCacheKey = [NSString stringWithFormat:@"%@|%@|%ld|%@|%.1f|%d|%d",
                               [self storyRenderCacheKeyForStory:story location:location],
                               layoutMode,
                               (long)self.textSize,
                               spacing ?: @"default",
                               fontDescriptor.pointSize,
-                              [self isShortTitles]];
+                              [self isShortTitles],
+                              hasTeamSummary];
             NSNumber *cachedHeight = [self.storyHeightCache objectForKey:heightCacheKey];
             if (cachedHeight) {
                 rowHeight = [cachedHeight doubleValue];
@@ -5732,6 +5744,10 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 
             CGFloat minHeight = font.pointSize * 3;
             rowHeight = MAX(titleOnlyHeight, minHeight);
+        }
+
+        if (hasTeamSummary) {
+            rowHeight += 16.0f;
         }
 
         if (heightCacheKey) {

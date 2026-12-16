@@ -2551,3 +2551,195 @@ html[dir="rtl"] .NB-cluster-feed-border-inner {
     font-style: italic;
     font-weight: normal;
 }
+
+/* storyDetailView.css: Reading together (Step 17) team bar, bar lines, shared team note, highlight makers, and
+ * inline comment thread right under the team bar above the story body (TeamStoryActions.swift). */
+.NB-team-area {
+    margin: 10px 0 4px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: rgba(92, 137, 201, 0.09);
+    border: 1px solid rgba(92, 137, 201, 0.22);
+    font-size: 12px;
+    line-height: 17px;
+    color: #2B2B2B;
+}
+.NB-team-area-private {
+    background-color: rgba(92, 137, 201, 0.05);
+}
+.NB-team-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.NB-team-btn, .NB-team-react {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 14px;
+    border: 1px solid rgba(92, 137, 201, 0.28);
+    background-color: rgba(255, 255, 255, 0.85);
+    color: #3F6AA6 !important;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none !important;
+    line-height: 16px;
+}
+.NB-team-btn-active, .NB-team-react-mine {
+    background-color: rgba(92, 137, 201, 0.20);
+    border-color: #5C89C9;
+}
+.NB-team-btn-must {
+    background-color: rgba(179, 38, 30, 0.12);
+    border-color: rgba(179, 38, 30, 0.45);
+    color: #B3261E !important;
+}
+.NB-team-react-add {
+    padding: 4px 8px;
+}
+.NB-team-bar-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(92, 137, 201, 0.18);
+    font-size: 12px;
+}
+.NB-team-bar-line-must .NB-team-bar-line-text,
+.NB-team-bar-line-overdue .NB-team-bar-line-text {
+    color: #B3261E;
+    font-weight: 600;
+}
+.NB-team-inline-link {
+    color: #3F6AA6 !important;
+    text-decoration: underline !important;
+    font-weight: 600;
+}
+.NB-team-action-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background-color: #3F6AA6;
+    color: #FFFFFF !important;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none !important;
+}
+.NB-team-action-pill-must {
+    background-color: #B3261E;
+}
+.NB-team-acked-tag {
+    color: #2E7D32;
+    font-weight: 600;
+    font-size: 11px;
+}
+.NB-team-note {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(92, 137, 201, 0.2);
+}
+.NB-team-note-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #6B6D68;
+    margin-bottom: 3px;
+}
+.NB-team-note-body {
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 18px;
+}
+.NB-team-highlights-line {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #6B6D68;
+}
+.NB-team-thread {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(92, 137, 201, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.NB-team-earlier {
+    font-size: 12px;
+    font-weight: 600;
+    color: #3F6AA6 !important;
+    text-decoration: none !important;
+}
+.NB-team-comment {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+.NB-team-comment-removed {
+    font-style: italic;
+    color: #818776;
+    font-size: 12px;
+}
+.NB-team-comment-main {
+    flex: 1;
+    min-width: 0;
+}
+.NB-team-comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    margin-bottom: 2px;
+}
+.NB-team-comment-author {
+    font-weight: 700;
+}
+.NB-team-comment-time {
+    color: #818776;
+}
+.NB-team-comment-act {
+    color: #3F6AA6 !important;
+    text-decoration: none !important;
+    font-weight: 600;
+}
+.NB-team-comment-quote {
+    margin: 3px 0 4px;
+    padding: 3px 8px;
+    border-left: 3px solid #E6B800;
+    background-color: rgba(255, 224, 102, 0.28);
+    font-size: 12px;
+    color: #4C4D4A;
+}
+.NB-team-comment-body {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 18px;
+}
+.NB-team-mention {
+    color: #3F6AA6;
+    font-weight: 600;
+}
+.NB-team-mention-you {
+    background-color: rgba(92, 137, 201, 0.22);
+    border-radius: 4px;
+    padding: 0 3px;
+}
+.NB-team-comment-compose {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px dashed rgba(92, 137, 201, 0.35);
+    background-color: rgba(255, 255, 255, 0.6);
+    color: #6B6D68 !important;
+    font-size: 12px;
+    text-decoration: none !important;
+}

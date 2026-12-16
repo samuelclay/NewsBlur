@@ -883,7 +883,8 @@ static UIFont *indicatorFont = nil;
     }
     
     // story date
-    int storyAuthorDateY = r.size.height - 18 - comfortMargin;
+    BOOL hasTeamSummary = cell.teamStorySummary.length > 0;
+    int storyAuthorDateY = r.size.height - (hasTeamSummary ? 34 : 18) - comfortMargin;
     
 #if TARGET_OS_MACCATALYST
     font = [UIFont fontWithName:@"WhitneySSm-Book" size:11];
@@ -933,6 +934,15 @@ static UIFont *indicatorFont = nil;
          withAttributes:@{NSFontAttributeName: font,
                           NSForegroundColorAttributeName: textColor,
                           NSParagraphStyleAttributeName: rightToLeft ? leadingParagraphStyle : paragraphStyle}];
+    }
+    if (hasTeamSummary) {
+        // FeedDetailTableCell.m draws the quiet one-line team story state right under the date line (TeamStoryActions.swift).
+        CGContextSaveGState(context);
+        if (cell.isRead || cell.teamStoryIgnored) CGContextSetAlpha(context, 0.72);
+        [cell.teamStorySummary drawWithRect:[self nb_directionalRect:CGRectMake(leftMargin, storyAuthorDateY + 16, dateRect.size.width - 12, 15.0) within:r]
+                                    options:NSStringDrawingTruncatesLastVisibleLine | NSStringDrawingUsesLineFragmentOrigin
+                                    context:nil];
+        CGContextRestoreGState(context);
     }
     
     // feed bar
