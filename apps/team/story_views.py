@@ -38,6 +38,7 @@ FAILURE_MESSAGES = {
     "bad_due": gettext_lazy("Enter a due date as YYYY-MM-DD."),
     "note_too_long": gettext_lazy("A note can be up to 500 characters long."),
     "not_assigned": gettext_lazy("This story isn't assigned to anyone."),
+    "conflict": gettext_lazy("That story couldn't be added to the team board."),
 }
 
 
@@ -502,3 +503,76 @@ def assigned(request):
     if former_names:
         response["team_former_readers"] = former_names
     return response
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def board_add(request):
+    """story_views.py: add a story from a visible team site OR from one of the person's own private sites (Q10) to
+    the team's board of saved stories."""
+    from apps.team.saves import posted_list, saved_stories
+
+    user = get_user(request)
+    accounts = site_accounts(user)
+    story, is_private = _seen_or_private_story(accounts, request.POST["story_hash"])
+    if not story:
+        return _failure("not_found")
+    # story_views.py: load full MStory so MStarredStory preserves full content/permalink/authors.
+    full_story = MStory.objects(story_hash=story.story_hash).first()
+    if not full_story:
+        return _failure("not_found")
+    user_tags = posted_list(request.POST, "user_tags")
+    highlights = posted_list(request.POST, "highlights")
+    user_notes = request.POST.get("user_notes")
+    answer, reason = saved_stories(user).add_to_board(
+        request,
+        full_story,
+        user_tags=user_tags,
+        user_notes=user_notes,
+        highlights=highlights,
+        private_story=is_private,
+    )
+    if reason:
+        return _failure(reason)
+    return answer
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def board_remove(request):
+    """story_views.py: remove a team save (team site or private board save) from the team's board."""
+    from apps.team.saves import saved_stories
+
+    user = get_user(request)
+    accounts = site_accounts(user)
+    if accounts.team_id is None:
+        return _failure("not_found")
+    saves = saved_stories(user)
+    removed = saves.remove_from_board(request, request.POST["story_hash"])
+    if not removed:
+        return _failure("not_found")
+    return {"code": 1, "team_saved": saves.team_saved_payload()}
+
+
+@required_params("story_hash")
+@ajax_login_required
+@json.json_view
+def board_move(request):
+    """story_views.py: move a card between Kanban tag columns on the team board (optional from_tag and to_tag)."""
+    from apps.team.saves import saved_stories
+
+    user = get_user(request)
+    accounts = site_accounts(user)
+    if accounts.team_id is None:
+        return _failure("not_found")
+    answer, reason = saved_stories(user).move_board_card(
+        request,
+        request.POST["story_hash"],
+        from_tag=request.POST.get("from_tag"),
+        to_tag=request.POST.get("to_tag"),
+    )
+    if reason:
+        return _failure(reason)
+    return answer

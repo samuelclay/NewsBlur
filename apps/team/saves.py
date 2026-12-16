@@ -61,7 +61,7 @@ HIGHLIGHT_COUNT = {"$size": {"$ifNull": ["$highlights", []]}}
 TEAM_COUNTS_SECONDS = 60 * 60 * 24
 SAVES_VERSION_SECONDS = 60 * 60 * 24 * 30
 # saves.py: raised whenever what a kept count holds changes shape or meaning, so no copy an older release kept is read.
-TEAM_COUNTS_FORMAT = 1
+TEAM_COUNTS_FORMAT = 2
 # saves.py: what a save by address keeps of a team save of its story made a moment before its own
 # (SavedStories.save_for_team): all of it, as IFTTT leaves a story already saved, or its highlights, as the bookmarklet
 # replaces only tags and notes.
@@ -101,6 +101,17 @@ def team_counts_key(team_id, owner_id, folders_version, user_id, own_on_team):
         folders_version or 0,
         user_id,
         own_on_team,
+    )
+
+
+def board_counts_key(team_id, owner_id, folders_version, user_id):
+    """Cache key for the team board counts alone (used for the owner or a teammate whose counts() didn't run)."""
+    return "team:saves:board:v%s:%s:%s:%s:%s" % (
+        TEAM_COUNTS_FORMAT,
+        team_id,
+        owner_id,
+        folders_version or 0,
+        user_id,
     )
 
 
@@ -219,6 +230,7 @@ class SavedStories:
         # saves.py: whether the person sees saves kept on another account, the team's on the owner's.
         self.through_team = accounts.through_owner
         self._own_on_team = {}
+        self._board_counts = None
 
     def team_sites(self, filters):
         """The team sites the person sees that a query's story_feed_id or story_feed_id__in leaves, sorted, or every
@@ -252,6 +264,22 @@ class SavedStories:
             if own:
                 team &= Q(story_hash__nin=own)
         return team
+
+    def board_query(self):
+        """A Q naming every save on the team's board that the person sees: team saves on team sites they see, plus
+        private-site stories explicitly added to the team board (Q10). Never includes any personal save (team_id
+        absent) or any team save on a site in a hidden folder."""
+        team_sites = sorted(self.accounts.team_feed_ids)
+        base = Q(user_id=self.owner_id, team_id=self.team_id)
+        if team_sites:
+            return base & (Q(story_feed_id__in=team_sites) | Q(team_board_private=True))
+        return base & Q(team_board_private=True)
+
+    def board_objects(self, **filters):
+        """MStarredStory queryset for the team board alone (GET /reader/starred_stories?team=1)."""
+        if not self.team_id:
+            return MStarredStory.objects(user_id=-1)
+        return MStarredStory.objects(self.board_query(), **filters)
 
     def whose(self, team_sites=None, distinct=True):
         """A Q naming every save the person sees on these team sites, or on all of them, and of their own, for a query
@@ -303,13 +331,15 @@ class SavedStories:
             if saver_id in names
         }
 
-    def team_saves_for(self, stories):
+    def team_saves_for(self, stories, board_only=False):
         """The team's saves of these story payloads, read for them: for the saved story list, whose payloads are made
         before anything asks who saved them or made their highlights (saved_by, highlighted_by). One query for an
         account on a team, none otherwise."""
         if not self.team_id or not stories:
             return []
         story_hashes = [story["story_hash"] for story in stories]
+        if board_only:
+            return list(MStarredStory.objects(self.board_query(), story_hash__in=story_hashes))
         team_sites = sorted(self.accounts.team_feed_ids)
         if not team_sites:
             return []
@@ -476,25 +506,92 @@ class SavedStories:
         version = kept.get(version_key)
         counted = kept.get(key)
         if counted is not None and counted["version"] == version:
+            self._board_counts = counted["board"]
             return counted["counts"]
-        team = self._count_team_saves()
-        cache.set(key, {"version": version, "counts": team}, TEAM_COUNTS_SECONDS)
+        team, board = self._count_team_saves()
+        self._board_counts = board
+        cache.set(key, {"version": version, "counts": team, "board": board}, TEAM_COUNTS_SECONDS)
         return team
+
+    def _board_match(self):
+        team_sites = sorted(self.accounts.team_feed_ids)
+        base = {"user_id": self.owner_id, "team_id": self.team_id}
+        if team_sites:
+            base["$or"] = [{"story_feed_id": {"$in": team_sites}}, {"team_board_private": True}]
+        else:
+            base["team_board_private"] = True
+        return base
 
     def _count_team_saves(self):
         team_sites = sorted(self.accounts.team_feed_ids)
-        match = {"user_id": self.owner_id, "team_id": self.team_id, "story_feed_id": {"$in": team_sites}}
-        own = self.own_hashes_on(team_sites)
+        own = self.own_hashes_on(team_sites) if team_sites else []
+        merged_filter = {"story_feed_id": {"$in": team_sites}}
         if own:
-            match["story_hash"] = {"$nin": own}
+            merged_filter["story_hash"] = {"$nin": own}
         facets = list(
             MStarredStory._get_collection().aggregate(
                 [
-                    {"$match": match},
+                    {"$match": self._board_match()},
+                    {
+                        "$facet": {
+                            "total": [{"$match": merged_filter}, {"$count": "count"}],
+                            "feeds": [
+                                {"$match": merged_filter},
+                                {"$group": {"_id": "$story_feed_id", "count": {"$sum": 1}}},
+                            ],
+                            "tags": [
+                                {"$match": merged_filter},
+                                {"$unwind": "$user_tags"},
+                                {"$group": {"_id": "$user_tags", "count": {"$sum": 1}}},
+                            ],
+                            "highlights": [
+                                {"$match": merged_filter},
+                                {
+                                    "$group": {
+                                        "_id": None,
+                                        "count": {"$sum": {"$cond": [{"$gt": [HIGHLIGHT_COUNT, 0]}, 1, 0]}},
+                                    }
+                                },
+                            ],
+                            "board_total": [{"$count": "count"}],
+                            "board_tags": [
+                                {"$unwind": "$user_tags"},
+                                {"$group": {"_id": "$user_tags", "count": {"$sum": 1}}},
+                            ],
+                            "board_highlights": [
+                                {
+                                    "$group": {
+                                        "_id": None,
+                                        "count": {"$sum": {"$cond": [{"$gt": [HIGHLIGHT_COUNT, 0]}, 1, 0]}},
+                                    }
+                                }
+                            ],
+                        }
+                    },
+                ]
+            )
+        )[0]
+        merged = {
+            "total": facets["total"][0]["count"] if facets["total"] else 0,
+            "feeds": {feed["_id"]: feed["count"] for feed in facets["feeds"]},
+            "tags": {tag["_id"]: tag["count"] for tag in facets["tags"]},
+            "highlights": facets["highlights"][0]["count"] if facets["highlights"] else 0,
+        }
+        board = {
+            "total": facets["board_total"][0]["count"] if facets["board_total"] else 0,
+            "tags": {tag["_id"]: tag["count"] for tag in facets["board_tags"]},
+            "highlights": facets["board_highlights"][0]["count"] if facets["board_highlights"] else 0,
+        }
+        return merged, board
+
+    def _count_board_saves(self):
+        facets = list(
+            MStarredStory._get_collection().aggregate(
+                [
+                    {"$match": self._board_match()},
                     {
                         "$facet": {
                             "total": [{"$count": "count"}],
-                            "feeds": [{"$group": {"_id": "$story_feed_id", "count": {"$sum": 1}}}],
                             "tags": [
                                 {"$unwind": "$user_tags"},
                                 {"$group": {"_id": "$user_tags", "count": {"$sum": 1}}},
@@ -514,10 +611,191 @@ class SavedStories:
         )[0]
         return {
             "total": facets["total"][0]["count"] if facets["total"] else 0,
-            "feeds": {feed["_id"]: feed["count"] for feed in facets["feeds"]},
             "tags": {tag["_id"]: tag["count"] for tag in facets["tags"]},
             "highlights": facets["highlights"][0]["count"] if facets["highlights"] else 0,
         }
+
+    def board_counts(self):
+        """Cached counts of the team board for this seat ({total, tags, highlights}), reusing _board_counts computed
+        by team_counts() in the same request when available (zero extra queries for teammates)."""
+        if not self.team_id:
+            return {"total": 0, "tags": {}, "highlights": 0}
+        if self._board_counts is not None:
+            return self._board_counts
+        key = board_counts_key(self.team_id, self.owner_id, self.accounts.team.folders_version, self.user_id)
+        version_key = saves_version_key(self.team_id)
+        kept = cache.get_many([version_key, key])
+        version = kept.get(version_key)
+        counted = kept.get(key)
+        if counted is not None and counted["version"] == version:
+            self._board_counts = counted["board"]
+            return self._board_counts
+        board = self._count_board_saves()
+        self._board_counts = board
+        cache.set(key, {"version": version, "board": board}, TEAM_COUNTS_SECONDS)
+        return board
+
+    def team_saved_payload(self):
+        """Feed-list and board payload: {total, tags: [{tag, count}], highlights}, tags sorted by count desc then
+        name. Returns None for an account on no team."""
+        if not self.team_id:
+            return None
+        board = self.board_counts()
+        return {
+            "total": board["total"],
+            "tags": [
+                {"tag": tag, "count": count}
+                for tag, count in sorted(board["tags"].items(), key=lambda item: (-item[1], item[0].lower()))
+            ],
+            "highlights": board["highlights"],
+        }
+
+    def _announce_board(self, feed_id, message, private_story=False):
+        if private_story:
+            import redis
+
+            ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+            for username in self.accounts.member_names.values():
+                ps.publish(username, message)
+            return
+        self.accounts.announce_state([feed_id], message)
+
+    def add_to_board(
+        self, request, story, user_tags=None, user_notes=None, highlights=None, private_story=False
+    ):
+        """Add or update a story on the team's board, supporting both visible team sites and a teammate's private
+        site (Q10, stored with team_board_private=True). Returns (answer_dict, reason_or_None)."""
+        user_tags = [tag.strip() for tag in (user_tags or []) if tag and tag.strip()]
+        highlights = list(highlights or [])
+        user_notes = (user_notes or "").strip() or None
+        if not private_story:
+            target = self.save_to_team(story)
+            if target is None:
+                return None, "conflict"
+            team_save = target[0]
+            values = save_values(story, user_tags, highlights, user_notes)
+            answer, _, _ = self.save_for_team(
+                request, story, values, user_tags, user_notes, highlights, team_save
+            )
+            if answer is None or answer.get("code") != 1:
+                return None, "conflict"
+            return {"code": 1, "team_saved": self.team_saved_payload()}, None
+
+        actor = self.accounts.user
+        held = MStarredStory.objects(user_id=self.owner_id, story_guid=story.story_guid).first()
+        if held is not None:
+            if not self.is_team_save_of(held, story):
+                return None, "conflict"
+            changes = SaveChanges(
+                {"user_tags": (user_tags, []), "highlights": (highlights, [])},
+                {"user_notes": user_notes} if user_notes is not None else {},
+            )
+            merged = self.merge_changes(held, changes, actor.pk)
+            if merged is None:
+                return None, "conflict"
+            before, after = merged
+            MStarredStoryCounts.adjust_highlights_count(
+                self.owner_id, before["highlights"], after["highlights"]
+            )
+            for tag in set(after["user_tags"]) - set(before["user_tags"]):
+                MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=1)
+            for tag in set(before["user_tags"]) - set(after["user_tags"]):
+                MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=-1)
+            team_saves_changed(self.team_id)
+            self._board_counts = None
+            self._announce_board(
+                story.story_feed_id, "story:starred:%s" % story.story_hash, private_story=True
+            )
+            return {"code": 1, "team_saved": self.team_saved_payload()}, None
+
+        values = save_values(story, user_tags, highlights, user_notes)
+        params = dict(values, story_guid=story.story_guid, user_id=self.owner_id)
+        params.update(
+            team_id=self.team_id,
+            saved_by=actor.pk,
+            team_board_private=True,
+            highlighted_by=highlight_makers([], highlights, {}, actor.pk),
+        )
+        if user_notes:
+            params["notes_by"] = actor.pk
+            params["notes_date"] = datetime.datetime.now()
+        params.pop("story_latest_content_z", None)
+        try:
+            MStarredStory.objects.create(**params)
+        except NotUniqueError:
+            return None, "conflict"
+        MStarredStoryCounts.adjust_highlights_count(self.owner_id, [], highlights)
+        for tag in user_tags:
+            MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=1)
+        MStarredStoryCounts.adjust_count(self.owner_id, feed_id=story.story_feed_id, amount=1)
+        MStarredStoryCounts.count_for_user(self.owner_id, total_only=True)
+        team_saves_changed(self.team_id)
+        self._board_counts = None
+        self._announce_board(story.story_feed_id, "story:starred:%s" % story.story_hash, private_story=True)
+        return {"code": 1, "team_saved": self.team_saved_payload()}, None
+
+    def remove_from_board(self, request, story_hash):
+        """Remove a team save (team site or private board save) from the team's board. Returns True if removed."""
+        if not self.team_id:
+            return False
+        if self.accounts.is_team_site(feed_id_of(story_hash)):
+            removed = self.unsave_for_team(request, story_hash)
+            if removed:
+                team_saves_changed(self.team_id)
+                self._board_counts = None
+            return removed
+        team_save = MStarredStory.objects(
+            user_id=self.owner_id,
+            team_id=self.team_id,
+            story_hash=story_hash,
+            team_board_private=True,
+        ).first()
+        if not team_save:
+            return False
+        user_tags = team_save.user_tags or []
+        feed_id = team_save.story_feed_id
+        team_save.user_id = 0
+        try:
+            team_save.save()
+        except NotUniqueError:
+            team_save.delete()
+        MStarredStoryCounts.adjust_count(self.owner_id, feed_id=feed_id, amount=-1)
+        for tag in user_tags:
+            MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=-1)
+        MStarredStoryCounts.schedule_count_tags_for_user(self.owner_id)
+        MStarredStoryCounts.count_for_user(self.owner_id, total_only=True)
+        team_saves_changed(self.team_id)
+        self._board_counts = None
+        self._announce_board(feed_id, "story:unstarred:%s" % story_hash, private_story=True)
+        return True
+
+    def move_board_card(self, request, story_hash, from_tag=None, to_tag=None):
+        """Move a story card between Kanban tag columns on the team board by removing from_tag and adding to_tag in
+        one atomic merge_changes update. Returns (payload, None) or (None, 'not_found')."""
+        if not self.team_id:
+            return None, "not_found"
+        team_save = MStarredStory.objects(self.board_query(), story_hash=story_hash).first()
+        if not team_save:
+            return None, "not_found"
+        add_tags = [to_tag.strip()] if to_tag and to_tag.strip() else []
+        remove_tags = [from_tag.strip()] if from_tag and from_tag.strip() else []
+        changes = SaveChanges({"user_tags": (add_tags, remove_tags)}, {})
+        merged = self.merge_changes(team_save, changes, self.user_id)
+        if merged is None:
+            return None, "not_found"
+        before, after = merged
+        for tag in set(after["user_tags"]) - set(before["user_tags"]):
+            MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=1)
+        for tag in set(before["user_tags"]) - set(after["user_tags"]):
+            MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=-1)
+        team_saves_changed(self.team_id)
+        self._board_counts = None
+        self._announce_board(
+            team_save.story_feed_id,
+            "story:starred:%s" % story_hash,
+            private_story=bool(getattr(team_save, "team_board_private", False)),
+        )
+        return {"code": 1, "user_tags": after["user_tags"], "team_saved": self.team_saved_payload()}, None
 
     def feed_count(self, starred_counts, tag_slug):
         """The count among starred_counts (counts) whose feed address names this tag slug, a tag's or the
@@ -958,6 +1236,7 @@ def save_values(story, user_tags, highlights, user_notes):
         "highlighted_by",
         "notes_by",
         "notes_date",
+        "team_board_private",
     ):
         story_db.pop(field, None)
     return dict(

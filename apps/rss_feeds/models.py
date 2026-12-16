@@ -5189,6 +5189,9 @@ class MStarredStory(mongo.DynamicDocument):
     # with no note or a person's own save stores neither.
     notes_by = mongo.IntField()
     notes_date = mongo.DateTimeField()
+    # models.py: True when this team save came from a teammate's private site explicitly added to the team board (Q10),
+    # visible on the team board to every active teammate without exposing any other story of that private site.
+    team_board_private = mongo.BooleanField()
 
     meta = {
         "collection": "starred_stories",

@@ -45,6 +45,9 @@ urlpatterns = [
     url(r"^notices/?$", story_views.notices, name="team-notices"),
     url(r"^notices/seen/?$", story_views.notices_seen, name="team-notices-seen"),
     url(r"^notices/choices/?$", story_views.notice_choices, name="team-notices-choices"),
+    url(r"^board/add/?$", story_views.board_add, name="team-board-add"),
+    url(r"^board/remove/?$", story_views.board_remove, name="team-board-remove"),
+    url(r"^board/move/?$", story_views.board_move, name="team-board-move"),
     url(r"^notifications/?$", views.notifications, name="team-notifications"),
     url(r"^notifications/rule/?$", views.notification_rule, name="team-notifications-rule"),
     url(

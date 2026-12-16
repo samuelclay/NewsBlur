@@ -934,6 +934,7 @@ def load_feeds(request):
         data["team_view_settings"] = team_view_settings(user, resolved_folders).payload(
             json.decode(user.profile.view_settings)
         )
+        data["team_saved"] = saved_stories(user).team_saved_payload()
     return data
 
 
@@ -1150,6 +1151,8 @@ def load_feeds_flat(request):
         "organize_prompt_due": rollout.prompt_due(user, rollout.active_count(feeds)),
     }
     data.update(_team_folder_keys(resolved_folders))
+    if resolved_folders.team:
+        data["team_saved"] = saved_stories(user).team_saved_payload()
     return data
 
 
@@ -2100,6 +2103,8 @@ def load_starred_stories(request):
         date_filter_end = None
     tag = request.GET.get("tag")
     highlights = is_true(request.GET.get("highlights", False))
+    team_board = is_true(request.GET.get("team", False))
+    untagged = is_true(request.GET.get("untagged", False))
     story_hashes = request.GET.getlist("h") or request.GET.getlist("h[]")
     story_hashes = story_hashes[:100]
     try:
@@ -2113,6 +2118,8 @@ def load_starred_stories(request):
         offset = limit * (page - 1)
     # views.py: a teammate's saved stories hold the team's saves on the team sites they see (apps/team/saves.py).
     saves = saved_stories(user)
+    if team_board and not saves.team_id:
+        return dict(code=-1, reason="not_found", stories=[], user_profiles=[], feeds={})
 
     # Normalize date filters from user timezone to UTC
     date_filter_start_utc, date_filter_end_utc, date_filter_end_start_utc = normalize_date_filters(
@@ -2124,6 +2131,11 @@ def load_starred_stories(request):
         read_filter, date_filter_start_utc, date_filter_end_start_utc, user.profile.unread_cutoff
     )
 
+    saves_qs = (
+        (lambda **f: saves.board_objects(**f))
+        if team_board
+        else (lambda **f: saves.objects(distinct=True, **f))
+    )
     if query:
         # results = SearchStarredStory.query(user.pk, query)
         # story_ids = [result.db_id for result in results]
@@ -2137,15 +2149,15 @@ def load_starred_stories(request):
                 order=order,
                 date_filter_start=date_filter_start_utc,
                 date_filter_end=date_filter_end_utc,
-                whose=saves.whose(),
+                whose=saves.board_query() if team_board else saves.whose(),
             )
         else:
             stories = []
             message = "You must be a premium subscriber to search."
     elif highlights:
         if user.profile.is_premium:
-            mstories_query = saves.objects(
-                distinct=True, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
+            mstories_query = saves_qs(
+                highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
             )
             if date_filter_start_utc:
                 mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
@@ -2158,7 +2170,7 @@ def load_starred_stories(request):
             message = "You must be a premium subscriber to read through saved story highlights."
     elif tag:
         if user.profile.is_premium:
-            mstories_query = saves.objects(distinct=True, user_tags__contains=tag)
+            mstories_query = saves_qs(user_tags__contains=tag)
             if date_filter_start_utc:
                 mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
             if date_filter_end_utc:
@@ -2168,9 +2180,19 @@ def load_starred_stories(request):
         else:
             stories = []
             message = "You must be a premium subscriber to read saved stories by tag."
+    elif untagged and team_board:
+        mstories_query = saves_qs(
+            __raw__={"$or": [{"user_tags": {"$exists": False}}, {"user_tags": []}, {"user_tags": None}]}
+        )
+        if date_filter_start_utc:
+            mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
+        if date_filter_end_utc:
+            mstories_query = mstories_query.filter(starred_date__lt=date_filter_end_utc)
+        mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
+        stories = Feed.format_stories(mstories)
     elif story_hashes:
         limit = 100
-        mstories_query = saves.objects(distinct=True, story_hash__in=story_hashes)
+        mstories_query = saves_qs(story_hash__in=story_hashes)
         if date_filter_start_utc:
             mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
         if date_filter_end_utc:
@@ -2178,7 +2200,7 @@ def load_starred_stories(request):
         mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
         stories = Feed.format_stories(mstories)
     else:
-        mstories_query = saves.objects(distinct=True)
+        mstories_query = saves_qs()
         if date_filter_start_utc:
             mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
         if date_filter_end_utc:
@@ -2187,7 +2209,7 @@ def load_starred_stories(request):
         stories = Feed.format_stories(mstories)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
-    team_saves = saves.team_saves_for(stories)
+    team_saves = saves.team_saves_for(stories, board_only=team_board)
     saves.attach_saved_by(stories, saves.saved_by(team_saves))
     # views.py: who on the team made each highlight of the team's saves listed (apps/team/saves.py), and the names of
     # those makers who have left the team.
@@ -2299,6 +2321,8 @@ def load_starred_stories(request):
     }
     if former_readers:
         data["team_former_readers"] = former_readers
+    if team_board:
+        data["team_saved"] = saves.team_saved_payload()
     return data
 
 
