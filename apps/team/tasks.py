@@ -717,3 +717,33 @@ def SendTeamNotice(
         private_story=private_story,
         dedup_key=dedup_key,
     )
+
+
+# tasks.py: queued when a comment mentions teammates, posting a mention line naming their NewsBlur usernames to any
+# active Slack channel linked to a notification rule covering the story's site (apps/team/slack_posts.py).
+@app.task(
+    name="team-post-slack-mention",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def PostTeamSlackMention(
+    team_id,
+    actor_id,
+    recipient_ids,
+    story_hash,
+    story_feed_id,
+    comment_id,
+    comment_text="",
+):
+    from apps.team.slack_posts import post_mention_to_channels
+
+    return post_mention_to_channels(
+        team_id=team_id,
+        actor_id=actor_id,
+        recipient_ids=recipient_ids,
+        story_hash=story_hash,
+        story_feed_id=story_feed_id,
+        comment_id=comment_id,
+        comment_text=comment_text,
+    )

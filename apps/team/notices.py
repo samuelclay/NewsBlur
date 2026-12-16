@@ -91,12 +91,14 @@ def set_choices(team, user, phone=None, browser=None, email=None):
 
 
 def queue_mention_notices(accounts, story_hash, story_feed_id, comment_id, recipient_ids, text):
-    """Queue a team notice for each newly mentioned teammate (deduplicated, never the author)."""
-    from apps.team.tasks import SendTeamNotice
+    """Queue a team notice for each newly mentioned teammate (deduplicated, never the author), and one Slack channel
+    mention post if any active Slack channel covers the site."""
+    from apps.team.tasks import PostTeamSlackMention, SendTeamNotice
 
-    for recipient_id in dict.fromkeys(recipient_ids):
-        if recipient_id == accounts.user_id:
-            continue
+    targets = [uid for uid in dict.fromkeys(recipient_ids) if uid != accounts.user_id]
+    if not targets:
+        return
+    for recipient_id in targets:
         SendTeamNotice.delay(
             team_id=accounts.team_id,
             recipient_id=recipient_id,
@@ -108,6 +110,15 @@ def queue_mention_notices(accounts, story_hash, story_feed_id, comment_id, recip
             comment_id=str(comment_id),
             dedup_key="mention:%s:%s" % (comment_id, recipient_id),
         )
+    PostTeamSlackMention.delay(
+        team_id=accounts.team_id,
+        actor_id=accounts.user_id,
+        recipient_ids=targets,
+        story_hash=story_hash,
+        story_feed_id=story_feed_id,
+        comment_id=str(comment_id),
+        comment_text=(text or "")[:500],
+    )
 
 
 def queue_must_read_notices(accounts, story, flagged_at=None):

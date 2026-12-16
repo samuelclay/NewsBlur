@@ -202,6 +202,155 @@ def summary_message(team, rule_id, feed_id, stories, count):
     return {"text": mrkdwn(heading), "blocks": blocks}
 
 
+MENTION_CHARACTERS = 300
+MENTION_DEDUP_SECONDS = 24 * 60 * 60
+
+
+def mention_message(team, actor_name, recipient_names, story, comment_text, owner_profile=None):
+    """A comment mentioning teammates on a story, as Slack blocks for the site's notification Slack channel (Q6 B):
+    names the author and each mentioned teammate by their NewsBlur username, quotes the comment, links the story and
+    adds an Open in NewsBlur button. Every string from a user, comment or story is escaped with mrkdwn so nothing can
+    make a Slack link or Slack mention."""
+    feed = Feed.objects.filter(pk=story.story_feed_id).first()
+    site = (feed.feed_title if feed else "") or ""
+    title = html.unescape(story.story_title or "").strip()
+    with account_translation(owner_profile) if owner_profile else _nothing():
+        title = title or gettext("Untitled story")
+        open_label = gettext("Open in NewsBlur")
+        mentioned_str = ", ".join("@%s" % name for name in recipient_names)
+        lead = gettext("%(actor)s mentioned %(people)s on %(story)s") % {
+            "actor": mrkdwn(actor_name),
+            "people": mrkdwn(mentioned_str),
+            "story": (
+                "<%s|%s>" % (_link(story.story_permalink), mrkdwn(title[:TITLE_CHARACTERS]))
+                if _link(story.story_permalink)
+                else "*%s*" % mrkdwn(title[:TITLE_CHARACTERS])
+            ),
+        }
+        plain_text = gettext("%(actor)s mentioned %(people)s on %(story)s") % {
+            "actor": actor_name,
+            "people": mentioned_str,
+            "story": title[:TITLE_CHARACTERS],
+        }
+    excerpt = (comment_text or "").strip()[:MENTION_CHARACTERS]
+    section_text = lead
+    if excerpt:
+        quoted = "\n".join("> %s" % mrkdwn(line) for line in excerpt.splitlines())
+        section_text += "\n" + quoted
+    blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": section_text}}]
+    if site:
+        blocks.append(
+            {"type": "context", "elements": [{"type": "mrkdwn", "text": mrkdwn(site[:NAME_CHARACTERS])}]}
+        )
+    newsblur_url = "https://%s/site/%s/%s?story=%s" % (
+        _domain(),
+        story.story_feed_id,
+        slugify(site) or "site",
+        story.story_hash,
+    )
+    blocks.append(
+        {
+            "type": "actions",
+            "block_id": STORY_BLOCK_ID % story.story_hash,
+            "elements": [
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": open_label},
+                    "url": newsblur_url,
+                    "action_id": OPEN_ACTION_ID,
+                }
+            ],
+        }
+    )
+    return {"text": mrkdwn(plain_text), "blocks": blocks}
+
+
+def post_mention_to_channels(
+    team_id, actor_id, recipient_ids, story_hash, story_feed_id, comment_id, comment_text
+):
+    """Post a team comment mention line to every active Slack channel linked to a notification rule covering
+    story_feed_id. Makes no Slack call when the team has no active Slack channel on the site. Returns
+    {channel_id: outcome}."""
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    from django.contrib.auth.models import User
+
+    from apps.rss_feeds.models import MStory
+    from apps.team import channel_posts
+    from apps.team.models import Team, TeamChannel, TeamMember, TeamSlackWorkspace
+    from apps.team.notify_rules import rule_entries
+    from apps.team.story_comments import MTeamComment
+
+    team = Team.objects.filter(pk=team_id, status=Team.STATUS_ACTIVE, owner__isnull=False).first()
+    if not team:
+        return {}
+    entries = rule_entries(team, [story_feed_id]).get(story_feed_id) or ()
+    channel_ids = sorted({cid for entry in entries for cid in entry.channel_ids})
+    if not channel_ids:
+        return {}
+    channels = list(
+        TeamChannel.objects.select_related("workspace", "team").filter(
+            pk__in=channel_ids,
+            team_id=team.pk,
+            kind=TeamChannel.KIND_SLACK,
+            status=TeamChannel.STATUS_ACTIVE,
+            workspace__status=TeamSlackWorkspace.STATUS_WORKING,
+        )
+    )
+    if not channels:
+        return {}
+
+    if comment_id:
+        try:
+            oid = ObjectId(comment_id)
+        except (InvalidId, TypeError):
+            return {}
+        comment = MTeamComment._get_collection().find_one(
+            {"_id": oid, "team_id": team_id, "removed": {"$ne": True}}, {"_id": 1}
+        )
+        if not comment:
+            return {}
+
+    actor = User.objects.filter(pk=actor_id).only("username").first()
+    if not actor:
+        return {}
+    active_ids = set(
+        TeamMember.objects.filter(
+            team_id=team.pk, status=TeamMember.STATUS_ACTIVE, user_id__in=recipient_ids
+        ).values_list("user_id", flat=True)
+    )
+    ordered_ids = [uid for uid in dict.fromkeys(recipient_ids) if uid in active_ids and uid != actor_id]
+    if not ordered_ids:
+        return {}
+    names_by_id = dict(User.objects.filter(pk__in=ordered_ids).values_list("pk", "username"))
+    recipient_names = [names_by_id[uid] for uid in ordered_ids if uid in names_by_id]
+    if not recipient_names:
+        return {}
+
+    story = (
+        MStory.objects(story_hash=story_hash)
+        .only("story_hash", "story_feed_id", "story_title", "story_permalink")
+        .first()
+    )
+    if not story:
+        return {}
+
+    owner_profile = Profile.objects.filter(user_id=team.owner_id).first()
+    body = mention_message(team, actor.username, recipient_names, story, comment_text, owner_profile)
+    r = _redis()
+    outcomes = {}
+    recipient_tag = ",".join(str(uid) for uid in sorted(ordered_ids))
+    for channel in channels:
+        dedup_key = "team_slack_mention:%s:%s:%s" % (comment_id or story_hash, channel.pk, recipient_tag)
+        if not r.set(dedup_key, 1, nx=True, ex=MENTION_DEDUP_SECONDS):
+            continue
+        outcome, _, _ = post(channel, body)
+        outcomes[channel.pk] = outcome
+        if outcome in channel_posts.PAUSE_AT_ONCE:
+            channel_posts._record(channel, EVENT_STORY, outcome)
+    return outcomes
+
+
 def post(channel, body):
     """Post body (message) to the channel with chat.postMessage, one post at a time for the channel. Returns
     (outcome, Slack's ts of an accepted post, seconds to wait): BUSY with the seconds left of another try's turn or of
