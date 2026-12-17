@@ -54,20 +54,43 @@ class Test_TeamTimeOffAndNoticeChoices(CoverageMixin, TestCase):
         Team.bump_folders_version(self.team.pk)
 
     def test_permissions_q9_and_validation_and_cover_notices(self):
-        # Q9: rosa can set Time off for marta when members_edit_folders=True; refused when False.
-        Team.objects.filter(pk=self.team.pk).update(members_edit_folders=False)
-        refused = self.post(
-            self.rosa,
+        # Boundary checks: outsiders, non-teammate targets, and lapsed teams are refused.
+        outsider = self.reader("outsider")
+        outsider_refused = self.post(
+            outsider,
             "time_off/save",
             team_id=self.team.pk,
             user_id=self.marta.pk,
             starts="2026-12-20",
             ends="2026-12-22",
         )
-        self.assertEqual(refused["code"], -1)
-        self.assertEqual(refused["reason"], "not_allowed")
+        self.assertEqual(outsider_refused["code"], -1)
+        self.assertEqual(outsider_refused["reason"], "not_found")
 
-        # Rosa can always set her own Time off even when members_edit_folders=False.
+        not_teammate = self.post(
+            self.rosa,
+            "time_off/save",
+            team_id=self.team.pk,
+            user_id=outsider.pk,
+            starts="2026-12-20",
+            ends="2026-12-22",
+        )
+        self.assertEqual(not_teammate["code"], -1)
+        self.assertEqual(not_teammate["reason"], "not_teammate")
+
+        Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_INACTIVE)
+        lapsed = self.post(
+            self.rosa,
+            "time_off/save",
+            team_id=self.team.pk,
+            starts="2026-12-20",
+            ends="2026-12-22",
+        )
+        self.assertEqual(lapsed["code"], -1)
+        self.assertEqual(lapsed["reason"], "team_inactive")
+        Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_ACTIVE, members_edit_folders=False)
+
+        # Rosa can set her own Time off (and later marta's) even with legacy members_edit_folders=False.
         own_ok = self.post(
             self.rosa,
             "time_off/save",
@@ -89,7 +112,6 @@ class Test_TeamTimeOffAndNoticeChoices(CoverageMixin, TestCase):
         self.assertEqual(overlap["reason"], "time_off_overlap")
 
         # Cover who cannot see Competitors (rosa can't see Competitors) is rejected.
-        Team.objects.filter(pk=self.team.pk).update(members_edit_folders=True)
         bad_cover = self.post(
             self.marta,
             "time_off/save",
@@ -113,7 +135,8 @@ class Test_TeamTimeOffAndNoticeChoices(CoverageMixin, TestCase):
         self.assertEqual(also_off["code"], -1)
         self.assertEqual(also_off["reason"], "cover_also_off")
 
-        # With members_edit_folders=True, rosa CAN set Time off for marta with tomas covering City Hall (Q9).
+        # Flat-team principle: rosa CAN set and end Time off for marta with tomas covering City Hall even
+        # when legacy members_edit_folders=False.
         with patch("apps.team.notices.queue_schedule_notice") as queued:
             today_str = datetime.datetime.utcnow().date().isoformat()
             ok_other = self.post(

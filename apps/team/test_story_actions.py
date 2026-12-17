@@ -111,19 +111,20 @@ class Test_ClaimAndRelease(TeamStoryActionsMixin, TestCase):
         self.assertEqual(again["code"], 1)
         self.assertEqual(again["team_story"]["claimed_by"], self.rosa.pk)
 
-        # A member cannot release someone else's claim, but can take it over with take=1.
-        bad_release = self.release(self.tomas, self.fair)
-        self.assertEqual(bad_release["code"], -1)
-        self.assertEqual(bad_release["reason"], "not_yours")
+        # An outsider cannot release a team story's claim; a teammate can take it over with take=1.
+        outsider_release = self.release(self.solo, self.fair)
+        self.assertEqual(outsider_release["code"], -1)
+        self.assertEqual(outsider_release["reason"], "not_found")
 
         taken = self.claim(self.tomas, self.fair, take=1)
         self.assertEqual(taken["code"], 1)
         self.assertEqual(taken["team_story"]["claimed_by"], self.tomas.pk)
         self.assertEqual(Team.objects.get(pk=self.team.pk).story_state_since, first_started)
 
-        # A manager can release another teammate's claim, and releasing an unclaimed story refuses not_claimed.
+        # Flat-team principle: any active teammate who sees the site can release another teammate's claim,
+        # and releasing an unclaimed story refuses not_claimed.
         self.messages.clear()
-        released = self.release(self.marta, self.fair)
+        released = self.release(self.rosa, self.fair)
         self.assertEqual(released, {"code": 1, "team_story": {}})
         self.assertEqual(self.told_story(self.fair)[self.tomas.username], [{}])
 
@@ -283,23 +284,27 @@ class Test_EmojiReactions(TeamStoryActionsMixin, TestCase):
 
 class Test_MustReadAndAcknowledge(TeamStoryActionsMixin, TestCase):
     def test_must_read_permissions_auto_ack_activity_and_ordering(self):
-        # Members cannot flag must read.
-        denied = self.flag_must_read(self.rosa, self.fair, on=1)
-        self.assertEqual(denied["code"], -1)
-        self.assertEqual(denied["reason"], "not_manager")
+        # Outsiders and teammates who cannot see a story's folder cannot flag must read.
+        for denied in (
+            self.flag_must_read(self.solo, self.fair, on=1),
+            self.flag_must_read(self.rosa, self.scoop, on=1),
+        ):
+            self.assertEqual(denied["code"], -1)
+            self.assertEqual(denied["reason"], "not_found")
 
         # Cannot acknowledge a story that isn't flagged.
         no_flag = self.acknowledge(self.rosa, self.fair)
         self.assertEqual(no_flag["code"], -1)
         self.assertEqual(no_flag["reason"], "not_must_read")
 
-        # Manager flags fair and vote as must read; flagger is automatically acknowledged.
-        flagged_fair = self.flag_must_read(self.marta, self.fair, on=1)
+        # Flat-team principle: any active teammate who sees the site can flag must read; flagger is
+        # automatically acknowledged.
+        flagged_fair = self.flag_must_read(self.tomas, self.fair, on=1)
         self.assertEqual(flagged_fair["code"], 1)
         mr = flagged_fair["team_story"]["must_read"]
-        self.assertEqual(mr["by"], self.marta.pk)
+        self.assertEqual(mr["by"], self.tomas.pk)
         self.assertEqual(mr["audience"], 4)
-        self.assertEqual([uid for uid, _ in mr["acks"]], [self.marta.pk])
+        self.assertEqual([uid for uid, _ in mr["acks"]], [self.tomas.pk])
 
         # Re-flagging does not create duplicate TeamActivity rows.
         self.flag_must_read(self.owner, self.fair, on=1)
@@ -312,14 +317,17 @@ class Test_MustReadAndAcknowledge(TeamStoryActionsMixin, TestCase):
         self.flag_must_read(self.marta, self.vote, on=1)
         self.flag_must_read(self.marta, self.scoop, on=1)
 
-        # Rosa sees fair and vote in Activity, never scoop.
+        # Flat-team principle: active teammates read the full team activity log; outsiders get not_found.
+        self.assertEqual(self.get(self.solo, "activity", team_id=self.team.pk)["reason"], "not_found")
         rosa_activity = self.get(self.rosa, "activity", team_id=self.team.pk)
         rosa_hashes = [
             entry["details"]["story_hash"]
             for entry in rosa_activity["activities"]
             if entry["action"] == "story_must_read"
         ]
-        self.assertEqual(set(rosa_hashes), {self.fair.story_hash, self.vote.story_hash})
+        self.assertEqual(
+            set(rosa_hashes), {self.fair.story_hash, self.vote.story_hash, self.scoop.story_hash}
+        )
 
         # Rosa acknowledges vote; must_read list orders unacknowledged (fair) before acknowledged (vote),
         # and excludes unseen scoop.

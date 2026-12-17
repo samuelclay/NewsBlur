@@ -121,23 +121,14 @@
             return result;
         }
 
-        if (view.team_role != 'owner') {
-            if (view.team_is_pending_owner && plan == team_plan) {
-                if (take_over_is_free(view)) {
-                    result.kind = 'take_over_comped';
-                    result.action = { kind: 'team_dialog', tab: 'members' };
-                    return result;
-                }
-                result.kind = 'take_over';
-                result.action = buy_action(plan);
+        if (view.team_role != 'owner' && view.team_is_pending_owner && plan == team_plan) {
+            if (take_over_is_free(view)) {
+                result.kind = 'take_over_comped';
+                result.action = { kind: 'team_dialog', tab: 'members' };
                 return result;
             }
-            if (plan == team_plan) {
-                result.kind = 'teammate';
-                result.action = { kind: 'team_dialog', tab: 'members' };
-            } else {
-                result.kind = 'teammate_other';
-            }
+            result.kind = 'take_over';
+            result.action = buy_action(plan);
             return result;
         }
 
@@ -301,7 +292,7 @@
 
     // Whether this account owns a team that is on a team plan now.
     function owns_team(view) {
-        return view.team_role == 'owner' && !!view.team_plan;
+        return !!view.team_plan;
     }
 
     // A team card's prices: the base a month and the amount for each other teammate who reads a story that month,

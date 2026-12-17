@@ -195,7 +195,11 @@ class Test_MarkingChosenTeamStories(ChosenStoriesMixin, TestCase):
         )
         listed = self.get(self.rosa, "activity", team_id=self.team.pk)["activities"]
         self.assertEqual(
-            [(entry["action"], entry["actor"], entry["undoable"]) for entry in listed],
+            [
+                (entry["action"], entry["actor"], entry["undoable"])
+                for entry in listed
+                if entry["action"] == "stories_marked_read"
+            ],
             [("stories_marked_read", "tomas", True)],
         )
         # A bulk mark is nobody's reading of each story: no story names a reader, nobody's "Read stories" list gains
@@ -402,18 +406,18 @@ class Test_UndoingChosenTeamStories(ChosenStoriesMixin, TestCase):
             self.r.smembers(blurblog_reads % (self.tomas.pk, self.marta.pk)), {self.fair.story_hash}
         )
 
-    def test_a_members_activity_counts_only_the_stories_of_sites_they_see(self):
+    def test_every_active_teammates_activity_counts_all_stories_of_the_mark(self):
         scoop = self.story(self.rival, "Rival scoop", days_ago=1)
 
         marked = self.mark(self.marta, self.fair, self.dredging, scoop)
 
-        for user, sites, stories in ((self.rosa, 1, 2), (self.marta, 2, 3)):
+        for user in (self.rosa, self.marta, self.owner):
             with self.subTest(user=user.username):
                 listed = self.get(user, "activity", team_id=self.team.pk)["activities"]
                 entry = next(entry for entry in listed if entry["action"] == "stories_marked_read")
                 self.assertEqual(
                     (entry["details"]["undo_id"], entry["details"]["sites"], entry["details"]["stories"]),
-                    (marked["team_undo_id"], sites, stories),
+                    (marked["team_undo_id"], 2, 3),
                 )
 
 

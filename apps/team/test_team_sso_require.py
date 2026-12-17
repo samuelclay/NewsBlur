@@ -822,15 +822,15 @@ class Test_RequireSSOSwitch(RequireMixin, TestCase):
     def switch(self, user, on, team=None):
         return self.post(user, "sso/require", team_id=(team or self.team).pk, on="true" if on else "false")
 
-    def test_only_the_owner_of_an_enterprise_team_turns_it_on_or_off(self):
-        for user in (self.manager, self.member):
-            self.assert_refused(self.switch(user, True), "not_allowed")
+    def test_any_active_teammate_of_an_enterprise_team_turns_it_on_or_off(self):
+        self.assert_refused(self.switch(self.other_owner, True), "not_found")
         self.assert_refused(self.switch(self.plain_owner, True, team=self.plain_team), "enterprise_only")
         self.assert_refused(
             self.post(self.owner, "sso/require", team_id=self.team.pk, on="maybe"), "invalid_require"
         )
+        self.assertEqual(self.switch(self.member, True)["code"], 1)
+        self.assertEqual(self.switch(self.manager, False)["code"], 1)
         self.assertEqual(self.switch(self.owner, True)["code"], 1)
-        self.assert_refused(self.switch(self.manager, False), "not_allowed")
         Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_INACTIVE)
         self.assert_refused(self.switch(self.owner, False), "enterprise_only")
         self.assertIsNotNone(TeamSSOConnection.objects.get(team=self.team).require_sso_date)
@@ -953,11 +953,13 @@ class Test_RequireSSOSwitch(RequireMixin, TestCase):
             (read["on"], read["by"]["user_id"], read["can_turn_on"]), (True, self.owner.pk, False)
         )
         self.assertTrue(read["since"])
-        managed = self.read(self.manager)["require_sso"]
-        self.assertEqual(
-            (managed["on"], managed["since"], managed["covered"], managed["unlinked"], managed["reasons"]),
-            (True, None, None, None, []),
-        )
+        for viewer in (self.manager, self.member):
+            managed = self.read(viewer)["require_sso"]
+            self.assertEqual(
+                (managed["on"], managed["covered"], managed["unlinked"], managed["reasons"]),
+                (True, 2, 1, []),
+            )
+            self.assertTrue(managed["since"])
 
 
 @require_settings()

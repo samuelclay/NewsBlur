@@ -259,13 +259,12 @@ def team_run_seat(user):
 
 
 def manager_usernames(team_id):
-    """The usernames of everyone holding the team's owner or manager seat now, whose channels hear about the team's
-    proposal (apps/reorganize/team_proposals.py), in one query. A member's never do."""
+    """The usernames of every active teammate now, whose channels hear about the team's
+    proposal (apps/reorganize/team_proposals.py), in one query (flat-team principle)."""
     return list(
         TeamMember.objects.filter(
             team_id=team_id,
             status=TeamMember.STATUS_ACTIVE,
-            role__in=(TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER),
         )
         .order_by("user_id")
         .values_list("user__username", flat=True)

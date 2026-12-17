@@ -327,24 +327,24 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
             {str(city.pk): RECEIPTS, str(harbor.pk): SHARED},
         )
 
-    def test_the_owner_and_managers_can_edit_team_folders_and_members_only_while_the_team_lets_them(self):
+    def test_every_active_teammate_can_edit_team_folders(self):
         self.team_folder("City Hall")
         self.assertTrue(self.feed_list(self.rosa)["team_folders"]["Harbor Dispatch - City Hall"]["can_edit"])
-        # apps/team/test_folders.py: the feed list rosa had cached stays at the same folders version, and still
-        # answers what she may change now.
+        # apps/team/test_folders.py: flat-team principle — every active teammate can edit team folders even when
+        # the legacy members_edit_folders column is False.
         self.stop_member_folder_edits()
 
-        for user, role, can_edit in (
-            (self.owner, "owner", True),
-            (self.marta, "manager", True),
-            (self.rosa, "member", False),
+        for user, role in (
+            (self.owner, "owner"),
+            (self.marta, "manager"),
+            (self.rosa, "member"),
         ):
             with self.subTest(role=role):
                 team_folders = self.feed_list(user)["team_folders"]
                 self.assertEqual(team_folders["Harbor Dispatch"]["role"], role)
                 self.assertEqual(
                     {path: folder["can_edit"] for path, folder in team_folders.items()},
-                    {"Harbor Dispatch": can_edit, "Harbor Dispatch - City Hall": can_edit},
+                    {"Harbor Dispatch": True, "Harbor Dispatch - City Hall": True},
                 )
 
     def test_someone_who_left_is_in_no_audience_or_assignment_and_sees_only_their_own_folders(self):

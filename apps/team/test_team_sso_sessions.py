@@ -298,10 +298,9 @@ class Test_RemovalSignsOut(SessionsMixin, TestCase):
         feed = self.client_for(None).get("/reader/starred_rss/%s/%s/" % (self.member.pk, secret_token))
         self.assertEqual(feed.status_code, 200)
 
-    def test_the_team_payload_tells_the_owner_and_managers_where_a_removal_signs_out(self):
-        for user in (self.owner, self.manager):
+    def test_the_team_payload_tells_every_teammate_where_a_removal_signs_out(self):
+        for user in (self.owner, self.manager, self.member):
             self.assertTrue(self.get(user, "")["team"]["removal_signs_out"], user.username)
-        self.assertNotIn("removal_signs_out", self.get(self.member, "")["team"])
         for user in (self.plain_owner, self.other_owner):
             self.assertIsNone(self.get(user, "")["team"]["removal_signs_out"], user.username)
 
@@ -455,12 +454,11 @@ class Test_SessionLength(SessionsMixin, TestCase):
         EndLongTeamSessions()
         self.assertIsNone(self.signed_in_as(old))
 
-    def test_only_the_owner_of_an_enterprise_team_with_a_connection_sets_it_to_a_whole_number_in_its_range(
+    def test_any_active_teammate_of_an_enterprise_team_with_a_connection_sets_it_to_a_whole_number_in_its_range(
         self,
     ):
         for user, team, reason in (
-            (self.manager, self.team, "not_allowed"),
-            (self.member, self.team, "not_allowed"),
+            (self.other_owner, self.team, "not_found"),
             (self.plain_owner, self.plain_team, "enterprise_only"),
             (self.other_owner, self.other_team, "no_connection"),
         ):
@@ -503,17 +501,12 @@ class Test_SessionLength(SessionsMixin, TestCase):
         self.assertLessEqual(owner_read["min_days"], 30)
         self.assertGreaterEqual(owner_read["max_days"], 30)
         self.assertTrue(owner_read["hint"])
-        manager_read = self.read(self.manager)["session_length"]
-        self.assertEqual(
-            (
-                manager_read["days"],
-                manager_read["min_days"],
-                manager_read["max_days"],
-                manager_read["can_change"],
-                manager_read["hint"],
-            ),
-            (30, None, None, False, None),
-        )
+        for viewer in (self.manager, self.member):
+            teammate_read = self.read(viewer)["session_length"]
+            self.assertEqual((teammate_read["days"], teammate_read["can_change"]), (30, True))
+            self.assertLessEqual(teammate_read["min_days"], 30)
+            self.assertGreaterEqual(teammate_read["max_days"], 30)
+            self.assertTrue(teammate_read["hint"])
         # An Enterprise owner with no connection yet is told what it needs.
         unconnected = self.read(self.other_owner, team=self.other_team)["session_length"]
         self.assertFalse(unconnected["can_change"])

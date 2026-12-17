@@ -956,7 +956,7 @@ enum TeamNotifyRules {
             sentences.append(site ? NBLocalization.text("For everyone who gets this site.") : NBLocalization.text("For everyone who gets this folder."))
         }
         if let mins = rule.escalateMinutes {
-            sentences.append(String(format: NBLocalization.text("If nobody reads it within %d minutes, notify managers."), mins))
+            sentences.append(String(format: NBLocalization.text("If nobody reads it within %d minutes, notify the team."), mins))
         }
         return sentences
     }

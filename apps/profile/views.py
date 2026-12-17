@@ -1486,16 +1486,31 @@ def switch_stripe_subscription(request):
         paypal_url = request.user.profile.paypal_change_billing_details_url()
         return HttpResponseRedirect(paypal_url)
     if plan in TEAM_PLANS:
+        # views.py: flat-team principle — any active teammate on a Stripe-billed team may switch its team plan
+        # between Team and Team Enterprise on the team's Stripe subscription.
+        from apps.team.models import Team, TeamMember
+
+        membership = TeamMember.active_membership(request.user)
+        if (
+            membership
+            and membership.team.status == Team.STATUS_ACTIVE
+            and membership.team.billing_provider == Team.PROVIDER_STRIPE
+            and membership.team.owner_id
+        ):
+            billing_profile = (
+                request.user.profile
+                if membership.team.owner_id == request.user.pk
+                else Profile.objects.select_related("user").get(user_id=membership.team.owner_id)
+            )
+            switch = switch_team_plan(billing_profile, plan, request.POST.get("agreed_rate_version"))
+            if switch.refusal:
+                return _team_purchase_refused(request, switch.refusal)
+            if switch.switched:
+                logging.user(request, "~FCSwitching team plan to ~SB%s~SN~FC at once" % plan)
+                return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode({"plan": plan})))
         refusal = team_purchase_refusal(request.user)
         if refusal:
             return _team_purchase_refused(request, refusal)
-        # views.py: the switch posts the rate version of the rates the owner was shown (billing.rates.version).
-        switch = switch_team_plan(request.user.profile, plan, request.POST.get("agreed_rate_version"))
-        if switch.refusal:
-            return _team_purchase_refused(request, switch.refusal)
-        if switch.switched:
-            logging.user(request, "~FCSwitching team plan to ~SB%s~SN~FC at once" % plan)
-            return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode({"plan": plan})))
         # views.py: with no team of theirs billed by Stripe, a team plan is a new subscription from Stripe Checkout,
         # anchored to the 1st (apps/team/stripe_billing.py team_checkout).
         return stripe_checkout(request)
@@ -1599,8 +1614,26 @@ def stripe_checkout(request):
         return HttpResponseRedirect(reverse("index"))
 
     if plan == "change_stripe":
+        stripe_customer_id = request.user.profile.stripe_id
+        if request.POST.get("team_billing") or not stripe_customer_id:
+            from apps.team.models import Team, TeamMember
+
+            membership = TeamMember.active_membership(request.user)
+            if (
+                membership
+                and membership.team.status == Team.STATUS_ACTIVE
+                and membership.team.billing_provider == Team.PROVIDER_STRIPE
+                and membership.team.owner_id
+            ):
+                owner_stripe_id = (
+                    Profile.objects.filter(user_id=membership.team.owner_id)
+                    .values_list("stripe_id", flat=True)
+                    .first()
+                )
+                if owner_stripe_id:
+                    stripe_customer_id = owner_stripe_id
         checkout_session = stripe.billing_portal.Session.create(
-            customer=request.user.profile.stripe_id,
+            customer=stripe_customer_id,
             return_url="https://%s%s?next=payments" % (domain, reverse("index")),
         )
         return HttpResponseRedirect(checkout_session.url, status=303)
@@ -1684,21 +1717,8 @@ def _usage_billing_app_error(message, status=200):
 
 
 def _team_billing_refusal(request):
-    """views.py: The refusal a teammate on an active team gets from every request that changes usage billing, or
-    None for anyone who manages their own. A team's natural language classifiers spend the owner's credits, and
-    usage billing past them is the owner's (Profile.credits_profile), so only the owner turns it on or off, sets its
-    limit or changes its card."""
-    if request.user.profile.credits_profile.user_id == request.user.pk:
-        return None
-    logging.user(request, "~BR~FRUsage billing change refused: the team's owner manages it")
-    return {
-        "code": -1,
-        "reason": "team_owner_only",
-        "message": gettext(
-            "On a team, natural language classifiers use the team owner's credits. "
-            "Only the owner manages usage billing."
-        ),
-    }
+    """views.py: flat-team principle — every active teammate may manage their team's AI credit usage billing."""
+    return None
 
 
 def _refuse_team_billing_change(request, app_platform, domain):
@@ -1745,7 +1765,7 @@ def setup_usage_billing(request):
     if refused:
         return refused
 
-    profile = request.user.profile
+    profile = request.user.profile.credits_profile
     if ai_credits.has_usage_billing(profile):
         logging.user(request, "~BR~FRUsage billing already on")
         if app_platform:
@@ -1760,7 +1780,7 @@ def setup_usage_billing(request):
     if not profile.stripe_id:
         try:
             customer = stripe.Customer.create(
-                email=request.user.email, metadata={"newsblur_user_id": request.user.pk}
+                email=profile.user.email, metadata={"newsblur_user_id": profile.user_id}
             )
         except stripe.error.StripeError as e:
             logging.user(request, f"~BR~FRStripe customer for usage billing failed: {e}")
@@ -1781,7 +1801,7 @@ def setup_usage_billing(request):
         "mode": "setup",
         "currency": "usd",
         "customer": profile.stripe_id,
-        "metadata": {"newsblur_user_id": request.user.pk, "purpose": "usage_billing"},
+        "metadata": {"newsblur_user_id": profile.user_id, "purpose": "usage_billing"},
         "success_url": success_url,
         "cancel_url": cancel_url,
     }
@@ -1812,7 +1832,8 @@ def manage_usage_billing(request):
     if refused:
         return refused
 
-    if not request.user.profile.stripe_id:
+    credits_profile = request.user.profile.credits_profile
+    if not credits_profile.stripe_id:
         if app_platform:
             return _usage_billing_app_error(gettext("No usage billing set up."))
         return HttpResponseRedirect(reverse("index"))
@@ -1824,7 +1845,7 @@ def manage_usage_billing(request):
 
     try:
         portal_session = stripe.billing_portal.Session.create(
-            customer=request.user.profile.stripe_id,
+            customer=credits_profile.stripe_id,
             return_url=return_url,
         )
     except stripe.error.StripeError as e:
@@ -1851,8 +1872,7 @@ def cancel_usage_billing(request):
     refused = _team_billing_refusal(request)
     if refused:
         return refused
-    # views.py: past the refusal the account spends its own credits, so its state is its own.
-    profile = request.user.profile
+    profile = request.user.profile.credits_profile
     if profile.is_usage_billing:
         ai_credits.charge_unbilled(profile, ai_credits.MINIMUM_CHARGE_MILLICENTS)
         profile.refresh_from_db()
@@ -1864,7 +1884,7 @@ def cancel_usage_billing(request):
             return {
                 "code": -1,
                 "message": gettext("Couldn't reach Stripe to charge what's due. Please try again."),
-                **profile.credits_payloads(profile, include_x_feeds=True),
+                **request.user.profile.credits_payloads(profile, include_x_feeds=True),
             }
         from django.db import transaction
 
@@ -1873,7 +1893,7 @@ def cancel_usage_billing(request):
             Profile.objects.filter(pk=profile.pk).update(is_usage_billing=False)
             profile.is_usage_billing = False
         logging.user(request, "~BC~FBTurned off usage billing")
-    return {"code": 0, **profile.credits_payloads(profile, include_x_feeds=True)}
+    return {"code": 0, **request.user.profile.credits_payloads(profile, include_x_feeds=True)}
 
 
 @require_GET
@@ -1940,15 +1960,13 @@ def usage_billing_history(request):
         # ai_credits["unbilled_usd"] is what's waiting. Kept for app builds that read it.
         "upcoming_invoice": None,
     }
-    if credits_profile.user_id != profile.user_id:
-        return response
-    if not profile.stripe_id or not ai_credits.is_billing_available():
+    if not credits_profile.stripe_id or not ai_credits.is_billing_available():
         return response
 
     stripe.api_key = settings.STRIPE_SECRET
     usage_price_ids = Profile.usage_billing_price_ids()
     try:
-        for inv in stripe.Invoice.list(customer=profile.stripe_id, limit=24).data:
+        for inv in stripe.Invoice.list(customer=credits_profile.stripe_id, limit=24).data:
             line_items = _usage_invoice_lines(inv, usage_price_ids)
             if line_items:
                 response["invoices"].append(
@@ -1983,15 +2001,18 @@ def save_usage_billing_limit(request):
     refused = _team_billing_refusal(request)
     if refused:
         return refused
-    # views.py: past the refusal the account spends its own credits, so its state is its own.
-    profile = request.user.profile
+    profile = request.user.profile.credits_profile
     limit_str = request.POST.get("limit", "").strip().lstrip("$")
 
     if not limit_str:
         profile.usage_billing_limit = None
         profile.save()
         logging.user(request, "~BC~FBCleared AI credit monthly limit")
-        return {"code": 1, "limit": None, **profile.credits_payloads(profile, include_x_feeds=True)}
+        return {
+            "code": 1,
+            "limit": None,
+            **request.user.profile.credits_payloads(profile, include_x_feeds=True),
+        }
 
     try:
         limit = Decimal(limit_str)
@@ -2008,7 +2029,7 @@ def save_usage_billing_limit(request):
     return {
         "code": 1,
         "limit": float(profile.usage_billing_limit),
-        **profile.credits_payloads(profile, include_x_feeds=True),
+        **request.user.profile.credits_payloads(profile, include_x_feeds=True),
     }
 
 

@@ -1,6 +1,6 @@
 """Any teammate undoing a bulk mark of team sites, whoever made it (apps/team/views.py undo_mark_read), and the
-Activity tab a member reads to find those marks (apps/team/views.py activity): only the bulk marks, and only of the
-sites they see in the team's folders."""
+Activity tab every active teammate reads (apps/team/views.py activity): full team activity under the flat-team
+principle, while pubsub refreshes only touch the sites each teammate sees in their feed list."""
 
 from unittest.mock import patch
 
@@ -85,26 +85,31 @@ class Test_MemberUndo(MemberUndoMixin, TestCase):
         self.assertEqual(response["reason"], "undo_not_found")
         self.assertEqual(self.owner_dates(self.harbor), marked_dates)
 
-    def test_a_member_who_undoes_a_mark_is_told_only_of_the_sites_they_see(self):
+    def test_any_active_teammate_who_undoes_a_mark_is_told_of_every_site_and_only_refreshes_sites_they_see(
+        self,
+    ):
         mixed = self.mark(self.marta, self.harbor, self.rival)
         rival_marked = self.owner_dates(self.rival)
         self.news(self.rival)
         rival_only = self.mark(self.marta, self.rival)
         self.messages.clear()
 
-        # rival was marked again since, so the mixed mark leaves it, and tomas isn't told of it.
+        # rival was marked again since, so the mixed mark restores harbor and leaves rival unchanged.
         undone = self.undo(self.tomas, mixed)
-        self.assertEqual((undone["restored_feed_ids"], undone["unchanged_feed_ids"]), ([self.harbor.pk], []))
-        # A mark of sites none of which they see is put back all the same, and they're told of none of it.
+        self.assertEqual(
+            (undone["restored_feed_ids"], undone["unchanged_feed_ids"]), ([self.harbor.pk], [self.rival.pk])
+        )
+        # A mark of rival is put back and reported to any active teammate, while tomas's feed list pubsub only
+        # refreshes sites he sees.
         undone = self.undo(self.tomas, rival_only)
         self.assertEqual(
-            (undone["code"], undone["restored_feed_ids"], undone["unchanged_feed_ids"]), (1, [], [])
+            (undone["code"], undone["restored_feed_ids"], undone["unchanged_feed_ids"]),
+            (1, [self.rival.pk], []),
         )
         self.assertEqual(self.owner_dates(self.rival), rival_marked)
         tomas_told = [message for channel, message in self.messages if channel == "tomas"]
         self.assertEqual(tomas_told, ["feed:%s" % self.harbor.pk])
 
-        # A manager is told of every site, as before.
         for feed in (self.harbor, self.rival):
             self.news(feed)
         undone = self.undo(self.marta, self.mark(self.marta, self.harbor, self.rival))
@@ -112,7 +117,7 @@ class Test_MemberUndo(MemberUndoMixin, TestCase):
 
 
 class Test_MemberActivity(MemberUndoMixin, TestCase):
-    def test_a_members_activity_lists_only_bulk_marks_of_sites_they_see_counting_only_those(self):
+    def test_every_active_teammates_activity_lists_the_whole_team_log_with_all_sites(self):
         self.mark(self.marta, self.rival)
         self.news(self.rival)
         mixed = self.mark(self.marta, self.harbor, self.rival)
@@ -123,17 +128,8 @@ class Test_MemberActivity(MemberUndoMixin, TestCase):
         self.undo(self.marta, mixed)
 
         everything = TeamActivity.objects.filter(team=self.team).count()
-        self.assertEqual(
-            self.shown(self.activity(self.tomas)),
-            [
-                ("sites_read_undone", "marta", {"feed_title": None, "sites": 0, "left": 1}, None),
-                ("sites_marked_read", "tomas", {"feed_title": "harbor", "sites": 1, "left": None}, True),
-                ("sites_marked_read", "owner", {"feed_title": "city", "sites": 1, "left": None}, True),
-                ("sites_marked_read", "marta", {"feed_title": None, "sites": 1, "left": None}, False),
-            ],
-        )
-        # The owner's and a manager's log is the whole of it, naming every site.
-        for user in (self.owner, self.marta):
+        # Every active teammate reads the full team log, naming every site.
+        for user in (self.owner, self.marta, self.tomas):
             with self.subTest(user=user.username):
                 listed = self.activity(user)
                 self.assertEqual(len(listed), everything)
@@ -164,7 +160,10 @@ class Test_MemberActivity(MemberUndoMixin, TestCase):
                 )
                 self.assertIn("member_joined", [entry["action"] for entry in listed])
 
-    def test_a_member_pages_through_the_marks_they_see(self):
+        outsider = self.reader("outsider")
+        self.assertEqual(self.get(outsider, "activity", team_id=self.team.pk)["reason"], "not_found")
+
+    def test_a_member_pages_through_the_teams_activity(self):
         for _ in range(3):
             self.news(self.harbor)
             self.mark(self.rosa, self.harbor)
@@ -174,9 +173,22 @@ class Test_MemberActivity(MemberUndoMixin, TestCase):
         with patch.object(TeamActivity, "PAGE_SIZE", 2):
             first = self.get(self.tomas, "activity", team_id=self.team.pk)
             second = self.get(self.tomas, "activity", team_id=self.team.pk, page=2)
+            third = self.get(self.tomas, "activity", team_id=self.team.pk, page=3)
+            pages = [first, second, third]
+            page_num = 3
+            while pages[-1]["has_more"]:
+                page_num += 1
+                pages.append(self.get(self.tomas, "activity", team_id=self.team.pk, page=page_num))
 
         self.assertEqual(
-            [[entry["details"]["feed_title"] for entry in page["activities"]] for page in (first, second)],
-            [["harbor", "harbor"], ["harbor"]],
+            [
+                [entry["details"]["feed_title"] for entry in page["activities"]]
+                for page in (first, second, third)
+            ],
+            [["rival", "harbor"], ["rival", "harbor"], ["rival", "harbor"]],
         )
-        self.assertEqual((first["has_more"], second["has_more"]), (True, False))
+        self.assertEqual((first["has_more"], second["has_more"], third["has_more"]), (True, True, True))
+        self.assertFalse(pages[-1]["has_more"])
+        all_ids = [entry["id"] for page in pages for entry in page["activities"]]
+        self.assertEqual(len(all_ids), len(set(all_ids)))
+        self.assertEqual(len(all_ids), TeamActivity.objects.filter(team=self.team).count())

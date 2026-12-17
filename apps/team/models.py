@@ -185,9 +185,8 @@ class Team(models.Model):
 
     @property
     def members_may_edit_folders(self):
-        """Whether the team lets its members change its folders, as it does until its owner or a manager stops them
-        (members_edit_folders)."""
-        return self.members_edit_folders is not False
+        """Flat-team principle: every active teammate has full folder editing permissions."""
+        return True
 
     @property
     def state_holder_id(self):
@@ -529,16 +528,21 @@ class Team(models.Model):
         return size if 1 <= size <= cls.SEAT_LIMIT_COLUMN_MAX else None
 
     def set_seat_limit(self, actor, seat_limit, as_owner=False):
-        """The owner (as_owner) or staff set the team's maximum size (chosen_seat_limit), up as far as they like or
-        down to the seats in use and never below, so a lower size takes nobody's seat. The seats are counted under the
-        team row lock every join takes (TeamInvite.accept), and the owner is read again under it, so someone who handed
-        the team on meanwhile is refused. Returns a failure reason or None."""
+        """Any active teammate (as_owner) or staff set the team's maximum size (chosen_seat_limit), up as far as they
+        like or down to the seats in use and never below, so a lower size takes nobody's seat. The seats are counted
+        under the team row lock every join takes (TeamInvite.accept), and the actor's active seat is verified under it.
+        Returns a failure reason or None."""
         seat_limit = self.chosen_seat_limit(seat_limit)
         if not seat_limit:
             return "invalid_seat_limit"
         with transaction.atomic():
             team = self.lock()
-            if as_owner and team.owner_id != actor.pk:
+            if (
+                as_owner
+                and not TeamMember.objects.filter(
+                    team=team, user_id=actor.pk, status=TeamMember.STATUS_ACTIVE
+                ).exists()
+            ):
                 return "not_allowed"
             if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() > seat_limit:
                 return "seat_limit_below_seats"
@@ -655,56 +659,18 @@ class Team(models.Model):
         return actor, seats.filter(pk=member.pk).first()
 
     def change_role(self, actor_membership, member, role):
-        """Only the owner changes roles, and never their own. Returns a failure reason or None."""
-        with transaction.atomic():
-            actor, member = self._locked_seats(actor_membership, member)
-            if not actor or actor.role != TeamMember.ROLE_OWNER:
-                return "not_allowed"
-            if not member:
-                return "not_found"
-            if member.role == TeamMember.ROLE_OWNER:
-                return "not_allowed"
-            old_role = member.role
-            if old_role == role:
-                return None
-            member.role = role
-            member.save(update_fields=["role"])
-            TeamActivity.log(
-                self,
-                actor.user,
-                "role_changed",
-                user_id=member.user_id,
-                username=member.user.username,
-                old_role=old_role,
-                role=role,
-            )
-        return None
+        """Roles are flat (Owner + Member only); ownership moves via transfer_ownership."""
+        return "not_allowed"
 
     def set_members_edit_folders(self, actor_membership, allowed):
-        """The owner or a manager lets the team's members change its folders as they do (allowed True), or stops them.
-        The actor's seat is read again under the team row lock, so someone made a member while the change waits is
-        refused. The change is written to the team's activity with who made it and to what, and once it commits
-        everyone on the team is told to reload their feed list, whose team folders say what each of them may change
-        (apps/team/folders.py TeamOverlay). Nothing that is cached of the team's folders holds what anyone may change,
-        so their next request is answered by the new setting. Returns a failure reason or None."""
-        # models.py: apps/team/folders.py imports apps.reader, which imports apps.profile, which imports this module.
-        from apps.team.folders import reload_on_commit, team_seats
-
+        """Flat-team principle: every active teammate can always edit team folders; legacy endpoint is a no-op."""
         with transaction.atomic():
-            team = self.lock()
-            actor = (
-                TeamMember.objects.select_related("user")
-                .filter(pk=actor_membership.pk, status=TeamMember.STATUS_ACTIVE)
-                .first()
-            )
-            if not actor or not actor.is_manager:
+            self.lock()
+            actor = TeamMember.objects.filter(
+                pk=actor_membership.pk, team=self, status=TeamMember.STATUS_ACTIVE
+            ).first()
+            if not actor:
                 return "not_allowed"
-            if team.members_may_edit_folders != allowed:
-                team.members_edit_folders = allowed
-                team.save(update_fields=["members_edit_folders", "updated_date"])
-                TeamActivity.log(team, actor.user, "members_edit_folders_changed", allowed=allowed)
-                reload_on_commit(username for _, username, _ in team_seats(team))
-        self.members_edit_folders = allowed
         return None
 
     def remove_member(self, actor_membership, member):
@@ -887,7 +853,10 @@ class Team(models.Model):
 
     def canonical(self, membership):
         # models.py: apps/team/sso_sessions.py and apps/team/sso_accounts.py import this module.
-        from apps.team.sso_accounts import leaving_closes_account, removal_closes_account
+        from apps.team.sso_accounts import (
+            leaving_closes_account,
+            removal_closes_account,
+        )
         from apps.team.sso_recovery import personal_email_payload
         from apps.team.sso_sessions import removal_sign_out_message
 
@@ -909,19 +878,20 @@ class Team(models.Model):
             "seat_limit": self.seat_limit,
             "max_seat_limit": self.SEAT_LIMIT_COLUMN_MAX,
             "seats_used": len(members),
-            "can_change_seat_limit": membership.role == TeamMember.ROLE_OWNER,
-            "role": membership.role,
+            "can_change_seat_limit": True,
+            "can_manage_billing": True,
+            "role": TeamMember.ROLE_OWNER
+            if membership.role == TeamMember.ROLE_OWNER
+            else TeamMember.ROLE_MEMBER,
             "members": [member.canonical(photos.get(member.user_id)) for member in members],
             "transfer": self.transfer_canonical(membership.user_id),
-            # models.py: whether the team's members may change its folders, whether this viewer may change that, and
-            # whether this viewer may change the folders now (TeamMember.can_edit_folders).
-            "members_edit_folders": self.members_may_edit_folders,
-            "can_change_members_edit_folders": membership.is_manager,
+            # models.py: flat-team principle — every active teammate can edit folders and manage the team.
+            "members_edit_folders": True,
+            "can_change_members_edit_folders": False,
             "can_edit_folders": membership.can_edit_folders(self),
         }
-        # models.py: only the owner, who pays, sees what the team costs and who read; managers and members see none of it.
-        if membership.role == TeamMember.ROLE_OWNER:
-            data["billing"] = self.billing_canonical()
+        # models.py: flat-team principle — every active teammate sees and manages billing, invites, and removals.
+        data["billing"] = self.billing_canonical()
         if membership.is_manager:
             invites = self.pending_invites().select_related("created_by").order_by("-created_date")
             data["invites"] = [invite.canonical() for invite in invites]
@@ -1080,43 +1050,31 @@ class TeamMember(models.Model):
 
     @property
     def is_manager(self):
-        return self.role in (self.ROLE_OWNER, self.ROLE_MANAGER)
+        """Flat-team principle: every active teammate has full team permissions."""
+        return self.status == self.STATUS_ACTIVE
 
     @property
     def wants_coverage_report(self):
-        """Whether this seat receives the weekly coverage report email (Q11: owner and managers by default)."""
+        """Whether this seat receives the weekly coverage report email (default ON for every active teammate)."""
         if self.coverage_report is None:
-            return self.is_manager
+            return self.status == self.STATUS_ACTIVE
         return bool(self.coverage_report)
 
     @classmethod
     def role_edits_folders(cls, role, team):
-        """Whether someone holding a seat in this role on this team may change the team's folders: the owner and
-        managers always, and members while the team lets them (Team.members_edit_folders). can_edit_folders asks it of
-        one seat, and Coverage of each teammate (apps/team/coverage.py)."""
-        return role in (cls.ROLE_OWNER, cls.ROLE_MANAGER) or team.members_may_edit_folders
+        """Flat-team principle: every active teammate may change the team's folders."""
+        return True
 
     def can_edit_folders(self, team=None):
-        """The one question every change to the team's folders asks, and every answer that tells a client what its
-        viewer may change: whether this seat may make, rename, move and delete the team's folders, put sites in and out
-        of them and move them between them, Move to team, fix a team site's feed, choose who gets a folder and who is
-        assigned to it, give it an icon and set how many days Coverage waits. Nobody whose seat has ended may, and
-        otherwise role_edits_folders decides.
-
-        team is the seat's team as the caller has read it, such as the row a change locks (apps/team/sites.py
-        lock_folder_change, which also refuses every change while the team has lapsed or a hand over is moving it),
-        and the seat's own team otherwise. A member acts only on the folders they see in their feed list
-        (apps/team/folders.py FolderReach)."""
-        return self.status == self.STATUS_ACTIVE and self.role_edits_folders(self.role, team or self.team)
+        """Flat-team principle: every active teammate may manage the team's folders, sites, schedules, and settings."""
+        return self.status == self.STATUS_ACTIVE
 
     def can_remove(self, member):
-        """Owners remove managers and members, managers remove members. Nobody removes the owner or
-        themselves; leaving is its own action."""
-        if member.pk == self.pk or member.role == self.ROLE_OWNER:
+        """Flat-team principle: any active teammate can remove any other member; nobody removes the owner (transfer
+        ownership first) or themselves (leave is its own action)."""
+        if self.status != self.STATUS_ACTIVE or member.pk == self.pk or member.role == self.ROLE_OWNER:
             return False
-        if self.role == self.ROLE_OWNER:
-            return True
-        return self.role == self.ROLE_MANAGER and member.role == self.ROLE_MEMBER
+        return True
 
     def mark_removed(self, removed_by, departure):
         """Called under the team row lock (Team._locked_seats, leave). Team Pro ends with the seat, in the same
@@ -1187,7 +1145,7 @@ class TeamMember(models.Model):
         return {
             "user_id": self.user_id,
             "username": self.user.username,
-            "role": self.role,
+            "role": self.ROLE_OWNER if self.role == self.ROLE_OWNER else self.ROLE_MEMBER,
             "joined_date": self.joined_date,
             "photo_url": photo_url,
         }
@@ -3528,7 +3486,11 @@ def team_plan_fields(profile):
     on an active team carries the Pro flags, so other accounts skip the lookup, and the rest take one query.
     """
     # models.py: apps/team/client_billing.py imports this module.
-    from apps.team.client_billing import offered_rates_canonical, team_plans_url, transfer_terms
+    from apps.team.client_billing import (
+        offered_rates_canonical,
+        team_plans_url,
+        transfer_terms,
+    )
 
     fields = dict(
         team_plan=None,
@@ -3570,7 +3532,10 @@ def team_plan_fields(profile):
     if seat["team__status"] != Team.STATUS_ACTIVE:
         fields["team_owned_inactive_plan"] = seat["team__plan"]
         return fields
-    fields.update(team_plan=seat["team__plan"], team_role=seat["role"])
+    fields.update(
+        team_plan=seat["team__plan"],
+        team_role=TeamMember.ROLE_OWNER if seat["role"] == TeamMember.ROLE_OWNER else TeamMember.ROLE_MEMBER,
+    )
     # models.py: the team as this query read it, so the request is judged by Team's own rules.
     team = Team(
         plan=seat["team__plan"],
@@ -3592,14 +3557,13 @@ def team_plan_fields(profile):
             team_transfer_seat_limit=terms["seat_limit"],
             team_transfer_rate_version=terms["rate_version"],
         )
-    if seat["role"] == TeamMember.ROLE_OWNER:
-        paid_through = seat["team__paid_through"]
-        fields.update(
-            team_billing_provider=seat["team__billing_provider"],
-            team_paid_through=int(paid_through.strftime("%s")) if paid_through else None,
-            team_pending_plan=seat["team__pending_plan"],
-            team_plans_url=team_plans_url(owns_active_team=True),
-        )
+    paid_through = seat["team__paid_through"]
+    fields.update(
+        team_billing_provider=seat["team__billing_provider"],
+        team_paid_through=int(paid_through.strftime("%s")) if paid_through else None,
+        team_pending_plan=seat["team__pending_plan"],
+        team_plans_url=team_plans_url(owns_active_team=True),
+    )
     return fields
 
 

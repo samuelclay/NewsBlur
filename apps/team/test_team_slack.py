@@ -24,8 +24,8 @@ Ways this can fail, listed before the code (design 2's 12b "Fails if", the recon
   doesn't break the channel, or invalid_blocks breaks it;
 - a 429 counts against the channel or is tried again before its Retry-After, or two posts to one channel go out at
   once;
-- a token Slack says is gone leaves a channel working, or sends an email per channel, to the installer, or twice for
-  a repeated event;
+- a token Slack says is gone leaves a channel working, or sends an email per channel, misses an active
+  teammate, or sends twice for a repeated event;
 - an unsigned or old event is acted on, the challenge is answered to an unsigned request, an event for another app's
   id is acted on, or the interact endpoint acts on anything;
 - disconnecting leaves a channel or a channel only rule behind, deletes a rule that still sends to people, or ends
@@ -64,7 +64,11 @@ from apps.team.models import (
     TeamNotificationRuleChannel,
     TeamSlackWorkspace,
 )
-from apps.team.tasks import EmailTeamChannelPaused, EmailTeamSlackRemoved, SlackWorkspaceRevoked
+from apps.team.tasks import (
+    EmailTeamChannelPaused,
+    EmailTeamSlackRemoved,
+    SlackWorkspaceRevoked,
+)
 from apps.team.tests import TeamClientMixin
 from utils import log as logging
 
@@ -770,7 +774,7 @@ class Test_PostingToSlack(SlackPostsMixin, TestCase):
         self.assertEqual(len(self.entries("channel_broken")), len(cases))
         self.assertEqual(
             sorted({address(message) for message in mail.outbox}),
-            ["slackmanager@example.com", "slackowner@example.com"],
+            ["slackmanager@example.com", "slackmember@example.com", "slackowner@example.com"],
         )
         self.assertIn("Invite @NewsBlur back in Slack", mail.outbox[0].body)
 
@@ -815,7 +819,7 @@ class Test_PostingToSlack(SlackPostsMixin, TestCase):
         self.assertEqual(self.run_committed(lambda: channel_posts.deliver(**waited["kwargs"])), "accepted")
         self.assertEqual(len(self.slack.calls("chat.postMessage")), 2)
 
-    def test_a_token_slack_says_is_gone_revokes_the_workspace_once_with_one_email_to_the_owner_and_managers(
+    def test_a_token_slack_says_is_gone_revokes_the_workspace_once_with_one_email_to_every_active_teammate(
         self,
     ):
         transit_id = self.pick(self.member, self.workspace, "C0TRANSIT")["channel_id"]
@@ -837,7 +841,7 @@ class Test_PostingToSlack(SlackPostsMixin, TestCase):
         )
         self.assertEqual(
             sorted(address(message) for message in mail.outbox),
-            ["slackmanager@example.com", "slackowner@example.com"],
+            ["slackmanager@example.com", "slackmember@example.com", "slackowner@example.com"],
         )
         self.assertIn("Harbor Dispatch Slack", mail.outbox[0].subject)
         self.assertEqual(self.entries("channel_broken"), [])
@@ -904,7 +908,7 @@ class Test_SlackEvents(SlackMixin, TestCase):
         self.assertEqual([workspace.status, workspace.token], ["revoked", ""])
         self.assertEqual(TeamChannel.objects.get(workspace=workspace).paused_reason, "revoked")
         self.assertEqual(len(self.entries("slack_removed")), 1)
-        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(mail.outbox), 3)
 
     def test_the_interact_address_answers_a_signed_press_with_an_empty_200_and_does_nothing(self):
         workspace = self.connected()

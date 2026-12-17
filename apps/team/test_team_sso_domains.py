@@ -204,28 +204,27 @@ class Test_TeamSSOEnterpriseGate(SSODomainsMixin, TestCase):
 
 
 class Test_TeamSSODomainRoles(SSODomainsMixin, TestCase):
-    def test_only_the_owner_changes_domains_and_a_manager_reads_them_without_the_records_value(self):
+    def test_every_active_teammate_reads_and_changes_domains_with_the_records_value(self):
         row = self.added("harbor.example")
         self.put_record(row)
 
-        for user in (self.manager, self.member):
-            self.assert_refused(self.add(user, "dispatch.example"), "not_allowed")
-            self.assert_refused(self.verify(user, row.pk), "not_allowed")
-            self.assert_refused(self.remove(user, row.pk), "not_allowed")
-        self.assert_refused(self.read(self.member), "not_allowed")
+        for user in (self.owner, self.manager, self.member):
+            view = self.read(user)
+            self.assertTrue(view["can_change"], user.username)
+            self.assertEqual(view["domains"][0]["record_name"], "_newsblur.harbor.example")
+            self.assertEqual(view["domains"][0]["record_value"], row.record_value)
+
+        added = self.add(self.member, "dispatch.example")
+        self.assertEqual(added["code"], 1)
+        added_row = TeamDomain.objects.get(team=self.team, domain="dispatch.example")
+        verified = self.verify(self.member, row.pk)
+        self.assertEqual(verified["code"], 1)
+        removed = self.remove(self.member, added_row.pk)
+        self.assertEqual(removed["code"], 1)
         self.assertEqual(
             list(TeamDomain.objects.filter(team=self.team).values_list("domain", flat=True)),
             ["harbor.example"],
         )
-        self.assertEqual(self.lookups, [])
-
-        manager_view = self.read(self.manager)
-        self.assertFalse(manager_view["can_change"])
-        self.assertEqual(manager_view["domains"][0]["record_name"], "_newsblur.harbor.example")
-        self.assertIsNone(manager_view["domains"][0]["record_value"])
-        owner_view = self.read(self.owner)
-        self.assertTrue(owner_view["can_change"])
-        self.assertEqual(owner_view["domains"][0]["record_value"], row.record_value)
 
     def test_someone_on_another_team_neither_reads_nor_changes_this_teams_domains(self):
         row = self.added("harbor.example")

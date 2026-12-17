@@ -150,37 +150,29 @@ _.extend(NEWSBLUR.ReaderTeam, {
         return _.find(team.members, function (member) { return member.role == 'owner'; });
     },
 
-    // reader_team.js: what the viewer can do to one seat, the way the server allows it (apps/team/models.py
-    // TeamMember.can_remove, apps/team/views.py change_role): the owner sets managers and members and removes
-    // either, a manager removes members, nobody removes the owner or themselves, and everyone but the owner
-    // can leave.
+    // reader_team.js: flat-team principle — any active teammate can remove any other member; nobody removes the owner
+    // (transfer ownership first) or themselves (leave is its own action). Roles are flat (Owner + Member only).
     seat_controls: function (viewer_role, viewer_id, member) {
         var is_self = member.user_id == viewer_id;
-        var removable = !is_self && member.role != 'owner' &&
-            (viewer_role == 'owner' || (viewer_role == 'manager' && member.role == 'member'));
         return {
-            change_role: viewer_role == 'owner' && member.role != 'owner',
-            remove: removable,
+            change_role: false,
+            remove: !is_self && member.role != 'owner',
             leave: is_self && member.role != 'owner'
         };
     },
 
-    // reader_team.js: which parts of the dialog the viewer gets. Managers invite (apps/team/views.py invite), only
-    // the owner invites managers, renames the team and hands it over, and an inactive team takes no invites
-    // (Team.invite_by_email). Everyone reads the activity log: the owner and managers all of it, and a member the
-    // bulk marks of sites they see, any of which they can undo for 7 days (apps/team/views.py activity,
-    // undo_mark_read), and the changes to the notification rules of the folders they get and the sites they see.
+    // reader_team.js: flat-team principle — every active teammate can rename, invite, manage folders, rules,
+    // schedules, security, and billing, and read the full activity log. Only the current owner initiates hand-over.
     team_sections: function (team) {
         var is_owner = team.role == 'owner';
-        var is_manager = is_owner || team.role == 'manager';
         return {
-            rename: is_owner,
-            invite: is_manager && team.status == 'active',
-            invite_managers: is_owner,
+            rename: true,
+            invite: team.status == 'active',
+            invite_managers: false,
             hand_over: is_owner,
             leave: !is_owner,
             activity: true,
-            full_activity: is_manager
+            full_activity: true
         };
     },
 
@@ -1084,6 +1076,39 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('Unread alert sent for %(folder)s (%(days)s days)');
                 values = { folder: folder_name(details.folder_path), days: details.days || 7 };
                 break;
+            // reader_team.js: Step 19 Alerts and delivery activity entries.
+            case 'quiet_hours_changed':
+                message = details.enabled
+                    ? gettext('%(actor)s updated the team quiet hours')
+                    : gettext('%(actor)s turned off team quiet hours');
+                values = { actor: actor };
+                break;
+            case 'alert_settings_changed':
+                message = gettext('%(actor)s updated the team alert settings');
+                values = { actor: actor };
+                break;
+            case 'broken_feed_alerted':
+                message = details.reason === 'silent'
+                    ? gettext('Broken feed alert sent: %(feed)s has gone quiet')
+                    : gettext('Broken feed alert sent: %(feed)s is failing to fetch');
+                values = { feed: details.feed_title || gettext('a team site') };
+                break;
+            case 'keyword_alert_created':
+                message = details.is_spike
+                    ? gettext('%(actor)s created the spike alert %(name)s')
+                    : gettext('%(actor)s created the keyword alert %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'keyword_alert_changed':
+                message = details.is_spike
+                    ? gettext('%(actor)s updated the spike alert %(name)s')
+                    : gettext('%(actor)s updated the keyword alert %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'keyword_alert_deleted':
+                message = gettext('%(actor)s removed the keyword alert %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
@@ -1233,7 +1258,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
             actions: []
         };
         var billing = team.billing;
-        if (team.role != 'owner' || !billing) {
+        if (!billing) {
             state.kind = 'teammate';
             return state;
         }
@@ -1322,28 +1347,14 @@ _.extend(NEWSBLUR.ReaderTeam, {
         };
     },
 
-    // reader_team.js: who edits the team's folders (apps/team/models.py Team.members_may_edit_folders): everyone on
-    // the team, or only the owner and managers. The owner and managers choose (can_change_members_edit_folders), and
-    // a member reads the choice. pending is a choice whose save is still out, shown meanwhile. A team payload
-    // without the setting shows nothing of it.
+    // reader_team.js: flat-team principle — every active teammate can always edit team folders; toggle removed.
     members_edit_setting: function (team, pending) {
-        if (!team || !_.has(team, 'members_edit_folders')) return null;
-        return {
-            allowed: _.isBoolean(pending) ? pending : team.members_edit_folders !== false,
-            can_change: !!team.can_change_members_edit_folders
-        };
+        return null;
     },
 
-    // reader_team.js: whether a new audience for a folder takes it from the viewer when they are a member: leaving
-    // themselves out of it, or out of a folder it is inside, means they no longer reach it and can't give it back
-    // (apps/team/folders.py FolderReach). The owner gets every folder, and managers still list and change a folder
-    // they don't get. viewer is {user_id, role}.
+    // reader_team.js: flat-team principle — every active teammate has full access to manage team folders.
     leaves_viewer_out: function (listing, folder_id, audience, viewer) {
-        if (!viewer || viewer.role != 'member') return false;
-        var rules = NEWSBLUR.ReaderTeam;
-        var change = { folder_id: folder_id, audience: audience };
-        return rules.sees(rules.effective_audience(listing, folder_id), viewer.user_id) &&
-            !rules.sees(rules.effective_audience(listing, folder_id, change), viewer.user_id);
+        return false;
     },
 
     // reader_team.js: a team folder's read modes from the least shared to the most (apps/team/models.py
@@ -1524,18 +1535,16 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.load_team();
     },
 
-    // reader_team.js: every tab the dialog can show, in order. A tab with roles shows to those roles only.
+    // reader_team.js: every tab the dialog shows, in order. Flat-team principle: every active teammate sees all tabs.
     tabs: function () {
         return [
             { name: 'members', title: gettext('Members'), make: this.make_members_tab },
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
             { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
             { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
-            // reader_team.js: single sign-on, which the owner changes and managers read (apps/team/sso_views.py).
-            { name: 'security', title: gettext('Security'), make: this.make_security_tab, roles: ['owner', 'manager'] },
+            { name: 'security', title: gettext('Security'), make: this.make_security_tab },
             { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
-            // reader_team.js: billing is the owner's alone, as the server sends it (apps/team/client_billing.py).
-            { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab, roles: ['owner'] }
+            { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab }
         ];
     },
 
@@ -1891,8 +1900,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 }, true));
         }
         var text = free ?
-            gettext('%(owner)s stays on as a manager. This request runs out on %(date)s.') :
-            gettext('From the day you pay, the team is yours, and %(owner)s stays on as a manager. This request runs out on %(date)s.');
+            gettext('%(owner)s stays on as a member. This request runs out on %(date)s.') :
+            gettext('From the day you pay, the team is yours, and %(owner)s stays on as a member. This request runs out on %(date)s.');
         return this.make_notice('accent NB-team-transfer-request', _.compact([
             $.make('div', { className: 'NB-team-notice-title' }, this.make_sentence(
                 gettext('%(owner)s asked you to take over %(team)s'), values, ['owner', 'team'])),
@@ -2074,23 +2083,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var rows = [];
 
         if (!(sections.rename && team.name_needs_confirming)) {
-            rows.push(this.make_row('NB-team-name', gettext('Name'), sections.rename ? gettext('Press Enter to save') : null, sections.rename ? [
+            rows.push(this.make_row('NB-team-name', gettext('Name'), sections.rename ? gettext('Press Enter to save') : null, sections.rename ? _.compact([
                 this.make_name_input(),
-                this.make_error('name')
-            ] : this.make_value(this.make_text('NB-team-name-text', team.name), this.sso_member_line())));
+                this.make_error('name'),
+                this.sso_member_line()
+            ]) : this.make_value(this.make_text('NB-team-name-text', team.name), this.sso_member_line())));
         }
-        // reader_team.js: a manager or member sees the team's plan and who pays for it here, since billing is the
-        // owner's alone (tabs).
-        if (team.role != 'owner') {
-            var owner = NEWSBLUR.ReaderTeam.owner_of(team);
-            var line = team.status != 'active' ?
-                gettext('The team\'s plan has ended. When %(owner)s pays for it again, the team comes straight back.') :
-                gettext('%(owner)s owns this team and pays for its plan.');
-            rows.push(this.make_row('NB-team-plan', gettext('Plan'), null, this.make_value(NEWSBLUR.ReaderTeam.plan_name(team.plan),
-                this.make_sentence(line, { owner: owner ? owner.username : gettext('The owner') }, ['owner']))));
-        }
-        // reader_team.js: everyone sees the team's maximum size, which its owner sets, and how many places are used;
-        // the owner changes it in Billing (make_seat_limit_group).
+        // reader_team.js: everyone sees the team's maximum size and how many places are used, and can change it in
+        // Billing (make_seat_limit_group).
         rows.push(this.make_row('NB-team-seats', gettext('Team size'),
             open_seats ? interpolate(ngettext('%(count)s place is open', '%(count)s places are open', open_seats), { count: open_seats }, true) :
                 gettext('Every place is taken'), _.compact([
@@ -2620,12 +2620,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     hand_over_note: function () {
         var provider = this.team.billing && (this.team.billing.comped ? 'comp' : this.team.billing.provider);
         if (provider == 'comp') {
-            return gettext('The team stays comped, so they have nothing to pay, and you stay on as a manager.');
+            return gettext('The team stays comped, so they have nothing to pay, and you stay on as a member.');
         }
         if (provider == 'stripe') {
-            return gettext('They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month\'s base is refunded to you, and the teammates who read a story before then are charged to you.');
+            return gettext('They pay for the team from the day they take it over, and you stay on as a member. The unused part of this month\'s base is refunded to you, and the teammates who read a story before then are charged to you.');
         }
-        return gettext('They pay for the team\'s plan from then on, and you stay on as a manager.');
+        return gettext('They pay for the team\'s plan from then on, and you stay on as a member.');
     },
 
     make_hand_over_group: function () {
@@ -9011,7 +9011,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.make_sso_loading_group('NB-team-sso-joining', gettext('Joining')),
                 this.make_sso_loading_group('NB-team-sso-require', gettext('Require single sign-on')),
                 this.make_sso_loading_group('NB-team-sso-sessions', gettext('Sessions')),
-                this.team.role == 'owner' && this.make_sso_loading_group('NB-team-sso-scim', gettext('Provisioning (SCIM)'))
+                this.make_sso_loading_group('NB-team-sso-scim', gettext('Provisioning (SCIM)'))
             ]);
         }
         var mode = NEWSBLUR.team_security.tab_mode(read, this.team.role);
@@ -9826,7 +9826,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_sso_joining_group: function (read, mode) {
         var joining = read.joining;
         if (!joining) return null;
-        var view = NEWSBLUR.team_security.joining_view(joining, this.team.role == 'owner', this.security_view.pending_joining);
+        var view = NEWSBLUR.team_security.joining_view(joining, mode.changes || mode.kind == 'preview', this.security_view.pending_joining);
         var key = 'sso_joining';
         var confirming = mode.changes && this.confirming == 'sso_joining_on';
         var controls;
@@ -10064,7 +10064,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // people the directory sent.
     make_sso_scim_group: function (read, mode) {
         var scim = read.scim;
-        if (!scim || this.team.role != 'owner') return null;
+        if (!scim) return null;
         var rules = NEWSBLUR.team_security;
         var rows = [
             this.make_row('NB-team-sso-scim-url-row', gettext('SCIM base URL'), null, [
@@ -11395,7 +11395,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         on('.NB-team-manage-stripe', function ($button) {
             $button.prop('disabled', true).text(gettext('Opening Stripe...'));
-            $.redirectPost('/profile/switch_stripe_subscription', { plan: 'change_stripe' });
+            $.redirectPost('/profile/switch_stripe_subscription', { plan: 'change_stripe', team_billing: 1 });
         });
         on('.NB-team-undo:not(.NB-team-reorganize-undo)', function ($button) {
             this.confirming = 'undo:' + $button.attr('data-undo-id');

@@ -35,7 +35,13 @@ from apps.team.models import (
     TeamNotificationRulePerson,
 )
 from apps.team.notify_feedlist import person
-from apps.team.notify_rules import LIMITS, build_rule_map, rules_changed, team_limits, team_rule_map
+from apps.team.notify_rules import (
+    LIMITS,
+    build_rule_map,
+    rules_changed,
+    team_limits,
+    team_rule_map,
+)
 from utils.view_functions import is_true
 
 # notify_edits.py: the channels a rule names, as its columns and the RuleEntry fields call them.
@@ -268,7 +274,7 @@ def notifications_listing(team, seat):
             else None
         ),
         "limits_changed_date": _date(last_change.created_date) if last_change else None,
-        "can_set_limits": seat.role == TeamMember.ROLE_OWNER and team.status == Team.STATUS_ACTIVE,
+        "can_set_limits": team.status == Team.STATUS_ACTIVE,
     }
 
 
@@ -569,8 +575,6 @@ def set_limits(member, values):
         team, seat, reason = _locked_seat(member)
         if reason:
             return reason
-        if seat.role != TeamMember.ROLE_OWNER:
-            return "not_allowed"
         stored = {}
         changes = {}
         for column, value in values.items():

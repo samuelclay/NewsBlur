@@ -162,7 +162,7 @@ struct TeamDialogTeam: Equatable {
         self.leavingClosesAccount = (team["leaving_closes_account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         self.requiresSingleSignOn = team["personal_email"] is [String: Any]
         self.timeOff = (team["time_off"] as? [Any] ?? []).compactMap(TeamTimeOff.init(json:))
-        self.coverageReport = (team["coverage_report"] as? NSNumber)?.boolValue ?? (role == "owner" || role == "manager")
+        self.coverageReport = (team["coverage_report"] as? NSNumber)?.boolValue ?? true
     }
 
     var owner: TeamDialogMember? { members.first { $0.role == "owner" } }
@@ -291,15 +291,12 @@ enum TeamDialogRules {
 
     // MARK: - What the viewer may do
 
-    /// The owner renames the team, invites managers and hands the team over; the owner and managers invite while the
-    /// team is active (the answer lists invites only for them, and Team.invite_by_email takes none for a lapsed team),
-    /// and read the whole activity log; everyone but the owner can leave. A member's Activity tab lists the bulk marks
-    /// of sites they see (apps/team/views.py activity).
+    /// Flat-team principle: every active teammate can rename, invite, manage folders, rules, security, and billing,
+    /// and read the full activity log. Only the current owner initiates ownership transfer.
     static func abilities(_ team: TeamDialogTeam) -> TeamDialogAbilities {
         let owner = team.role == "owner"
-        let manager = owner || team.role == "manager"
-        return TeamDialogAbilities(rename: owner, invite: team.invites != nil && team.isActive, inviteManagers: owner,
-                                   handOver: owner, leave: !owner, fullActivity: manager)
+        return TeamDialogAbilities(rename: true, invite: team.invites != nil && team.isActive, inviteManagers: false,
+                                   handOver: owner, leave: !owner, fullActivity: true)
     }
 
     /// The tabs this viewer gets: Billing is the owner's alone, as only the owner's answers carry billing, and Security
@@ -321,15 +318,11 @@ enum TeamDialogRules {
         tabs(team).contains(picked) ? picked : .members
     }
 
-    /// GET /team/ carries no flag for each seat, so a seat's controls follow the viewer's role as apps/team/views.py
-    /// change_role and TeamMember.can_remove check it: the owner sets managers and members and removes either, a manager
-    /// removes members, nobody removes the owner or themselves, and everyone but the owner can leave. A refusal shows
-    /// the server's words if the two ever disagree.
+    /// Flat-team principle: any active teammate can remove any other non-owner member; nobody removes the owner or
+    /// themselves. Roles are flat (Owner + Member only).
     static func seatControls(_ team: TeamDialogTeam, viewer: TeamDialogViewer, member: TeamDialogMember) -> TeamSeatControls {
         let isSelf = viewer.isSelf(member)
-        let removable = !isSelf && member.role != "owner" &&
-            (team.role == "owner" || (team.role == "manager" && member.role == "member"))
-        return TeamSeatControls(changeRole: team.role == "owner" && member.role != "owner", remove: removable,
+        return TeamSeatControls(changeRole: false, remove: !isSelf && member.role != "owner",
                                 leave: isSelf && member.role != "owner")
     }
 
@@ -570,12 +563,12 @@ enum TeamDialogText {
     /// refunded and the teammates who read before then charged to the owner.
     static func handOverNote(_ team: TeamDialogTeam) -> String {
         guard let billing = team.billing else {
-            return NBLocalization.text("They pay for the team's plan from then on, and you stay on as a manager.")
+            return NBLocalization.text("They pay for the team's plan from then on, and you stay on as a member.")
         }
         if billing.comped {
-            return NBLocalization.text("The team stays comped, so they have nothing to pay, and you stay on as a manager.")
+            return NBLocalization.text("The team stays comped, so they have nothing to pay, and you stay on as a member.")
         }
-        return NBLocalization.text("They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month's base is refunded to you, and the teammates who read a story before then are charged to you.")
+        return NBLocalization.text("They pay for the team from the day they take it over, and you stay on as a member. The unused part of this month's base is refunded to you, and the teammates who read a story before then are charged to you.")
     }
 
     static func waitingFor(_ transfer: TeamDialogTransfer) -> String {
@@ -598,9 +591,9 @@ enum TeamDialogText {
         let owner = team.owner?.username ?? NBLocalization.text("The owner")
         let date = TeamDialogDates.day(transfer.expireDate)
         if transfer.comped {
-            return String(format: NBLocalization.text("%1$@ stays on as a manager. This request runs out on %2$@."), owner, date)
+            return String(format: NBLocalization.text("%1$@ stays on as a member. This request runs out on %2$@."), owner, date)
         }
-        return String(format: NBLocalization.text("From the day you pay, the team is yours, and %1$@ stays on as a manager. This request runs out on %2$@."),
+        return String(format: NBLocalization.text("From the day you pay, the team is yours, and %1$@ stays on as a member. This request runs out on %2$@."),
                       owner, date)
     }
 

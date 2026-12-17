@@ -144,13 +144,25 @@ class Test_MentionAndMustReadNotices(TeamNoticesMixin, TestCase):
 class Test_NoticeChoicesAndLimits(TeamNoticesMixin, TestCase):
     def test_defaults_all_on_choices_endpoint_and_channel_filtering(self):
         # Defaults are phone=True, browser=True, email=True with no row in Postgres yet.
+        all_on = {"phone": True, "browser": True, "email": True}
         got = self.said(self.get(self.marta, "notices/choices"))
-        self.assertEqual(got, {"code": 1, "choices": {"phone": True, "browser": True, "email": True}})
+        self.assertEqual(
+            got,
+            {"code": 1, "choices": all_on, "schedule_choices": all_on, "coverage_report": True},
+        )
         self.assertEqual(TeamNoticeChoice.objects.filter(team=self.team, user=self.marta).count(), 0)
 
         # Turn off email, keep phone and browser on.
         saved = self.said(self.post(self.marta, "notices/choices", email="0"))
-        self.assertEqual(saved, {"code": 1, "choices": {"phone": True, "browser": True, "email": False}})
+        self.assertEqual(
+            saved,
+            {
+                "code": 1,
+                "choices": {"phone": True, "browser": True, "email": False},
+                "schedule_choices": all_on,
+                "coverage_report": True,
+            },
+        )
 
         # Give marta an iOS token and verify phone fires while email does not.
         MUserNotificationTokens.objects(user_id=self.marta.pk).update_one(

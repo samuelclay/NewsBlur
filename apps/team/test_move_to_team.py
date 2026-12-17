@@ -116,27 +116,38 @@ class MoveToTeamMixin(TeamFolderEditsMixin):
 
 
 class Test_MoveToTeamRoles(MoveToTeamMixin, TestCase):
-    def test_a_member_a_lapsed_team_and_someone_on_no_team_move_nothing(self):
-        # apps/team/test_move_to_team.py: rosa is a member of a team that doesn't let its members change its folders.
+    def test_a_former_teammate_a_lapsed_team_and_someone_on_no_team_move_nothing(self):
+        # apps/team/test_move_to_team.py: flat-team principle — any active teammate can Move to team even when
+        # legacy members_edit_folders is False; former teammates, outsiders and lapsed teams move nothing.
         self.stop_member_folder_edits()
         nieman = self.site("nieman")
         self.own_folders(self.rosa, [{"Reading": [nieman.pk]}])
         self.own_folders(self.marta, [{"Reading": [nieman.pk]}])
+        self.own_folders(self.tomas, [{"Reading": [nieman.pk]}])
+        self.leave(self.tomas)
+        outsider = self.reader("outsider")
+        self.own_folders(outsider, [{"Reading": [nieman.pk]}])
+        self.reloaded()
         before = self.everything()
 
-        for data in (dict(folder_path=["Reading"]), dict(feed_id=nieman.pk)):
-            with self.subTest(data=data):
-                self.assertEqual(self.preview(self.rosa, **dict(data))["reason"], "not_allowed")
-                self.assertEqual(self.move(self.rosa, **dict(data))["reason"], "not_allowed")
-        outsider = self.reader("outsider")
-        self.assertEqual(self.move(outsider, feed_id=nieman.pk)["reason"], "not_found")
+        for user in (self.tomas, outsider):
+            for data in (dict(folder_path=["Reading"]), dict(feed_id=nieman.pk)):
+                with self.subTest(user=user.username, data=data):
+                    self.assertEqual(self.preview(user, **dict(data))["reason"], "not_found")
+                    self.assertEqual(self.move(user, **dict(data))["reason"], "not_found")
         self.assertEqual(self.everything(), before)
         self.assertEqual(self.reloaded(), set())
 
+        self.assertEqual(self.preview(self.rosa, folder_path=["Reading"])["code"], 1)
+        self.assertEqual(self.move(self.rosa, folder_path=["Reading"])["code"], 1)
+        self.assertEqual(self.team_feed_ids(self.folder("Reading")), [nieman.pk])
+
         self.lapse(self.owner)
         before = self.everything()
-        self.assertEqual(self.preview(self.owner, folder_path=["Desk"])["reason"], "team_inactive")
-        self.assertEqual(self.move(self.owner, folder_path=["Desk"])["reason"], "team_inactive")
+        for user, folder_path in ((self.owner, ["Desk"]), (self.marta, ["Reading"])):
+            with self.subTest(lapsed_user=user.username):
+                self.assertEqual(self.preview(user, folder_path=folder_path)["reason"], "team_inactive")
+                self.assertEqual(self.move(user, folder_path=folder_path)["reason"], "team_inactive")
         self.assertEqual(self.everything(), before)
 
 

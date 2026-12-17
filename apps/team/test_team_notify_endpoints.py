@@ -13,7 +13,7 @@ Ways this can fail, listed before the code:
 - a released app's toggle loses the person's own setting or turns a rule off;
 - dropped channels, or a rule turned off, still show in the feed list's notification_types;
 - the Notifications tab lists a rule of a folder the asker doesn't get;
-- a manager or member sets a limit, or a hand over that lands during the owner's change lets the old owner through;
+- a non-member, a removed seat (including mid-change), or a lapsed team sets a limit;
 - a limit below its floor or above twice its default is stored;
 - an empty value doesn't go back to the default;
 - setting the value a limit already has logs anything;
@@ -352,23 +352,38 @@ class Test_TeamNotificationChoices(NotifyEndpointsMixin, TestCase):
 
 
 class Test_TeamNotificationLimits(NotifyEndpointsMixin, TestCase):
-    def test_only_the_owner_sets_the_limits_and_a_hand_over_during_the_change_refuses_the_previous_owner(
+    def test_every_active_teammate_sets_the_limits_and_outsiders_removed_seats_or_lapsed_teams_are_refused(
         self,
     ):
-        for user in (self.marta, self.rosa):
+        for user, value in ((self.marta, "30"), (self.rosa, "25")):
             with self.subTest(user=user.username):
-                self.assertEqual(self.limits(user, notify_hourly_limit="30")["reason"], "not_allowed")
+                answer = self.limits(user, notify_hourly_limit=value)
+                self.assertEqual(answer["code"], 1, answer)
+                self.assertEqual(answer["limits"]["notify_hourly_limit"]["value"], int(value))
+                self.assertTrue(answer["can_set_limits"])
 
-        # apps/team/test_team_notify_endpoints.py: the owner's change read their seat, and a hand over to marta
-        # landed before it took the team row lock.
-        seat = self.owner_seat()
-        TeamMember.objects.filter(pk=seat.pk).update(role=TeamMember.ROLE_MANAGER)
-        TeamMember.objects.filter(team=self.team, user=self.marta).update(role=TeamMember.ROLE_OWNER)
-        Team.objects.filter(pk=self.team.pk).update(owner=self.marta)
-        self.assertEqual(set_limits(seat, {"notify_hourly_limit": 30}), "not_allowed")
+        # apps/team/test_team_notify_endpoints.py: a non-member is refused.
+        self.assertEqual(self.limits(self.solo, notify_hourly_limit="35")["reason"], "not_found")
 
-        self.assertIsNone(Team.objects.get(pk=self.team.pk).notify_hourly_limit)
-        self.assertEqual(self.logged(), [])
+        # apps/team/test_team_notify_endpoints.py: a seat read before removal is refused once it takes the team
+        # row lock, and the endpoint refuses the removed seat too.
+        rosa_seat = TeamMember.objects.get(team=self.team, user=self.rosa)
+        TeamMember.objects.filter(pk=rosa_seat.pk).update(status=TeamMember.STATUS_REMOVED)
+        self.assertEqual(set_limits(rosa_seat, {"notify_hourly_limit": 35}), "not_found")
+        self.assertEqual(self.limits(self.rosa, notify_hourly_limit="35")["reason"], "not_found")
+
+        # apps/team/test_team_notify_endpoints.py: a lapsed team cannot change limits.
+        Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_INACTIVE)
+        self.assertFalse(self.listing(self.owner)["can_set_limits"])
+        self.assertEqual(
+            self.limits(self.owner, notify_hourly_limit="35")["reason"], "notifications_inactive"
+        )
+
+        self.assertEqual(Team.objects.get(pk=self.team.pk).notify_hourly_limit, 25)
+        self.assertEqual(
+            [(actor, action) for actor, action, _ in self.logged()],
+            [("marta", "notification_limits_changed"), ("rosa", "notification_limits_changed")],
+        )
 
     def test_a_limit_outside_its_range_is_refused_with_the_range_and_nothing_is_stored(self):
         for value in ("4", "41", "ten"):
@@ -419,7 +434,7 @@ class Test_TeamNotificationLimits(NotifyEndpointsMixin, TestCase):
         )
         listing = self.listing(self.rosa)
         self.assertEqual(
-            (listing["limits_changed_by"], listing["can_set_limits"]), (self.person(self.owner), False)
+            (listing["limits_changed_by"], listing["can_set_limits"]), (self.person(self.owner), True)
         )
 
 

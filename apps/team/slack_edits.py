@@ -453,7 +453,6 @@ def revoke_workspace(workspace_id):
             TeamMember.objects.filter(
                 team_id=workspace.team_id,
                 status=TeamMember.STATUS_ACTIVE,
-                role__in=(TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER),
             )
             .order_by("joined_date")
             .values_list("user_id", flat=True)

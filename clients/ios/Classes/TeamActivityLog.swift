@@ -845,6 +845,29 @@ enum TeamActivityLog {
         case "folder_unread_alerted":
             let days = TeamReadStatus.intValue(details["days"]) ?? 1
             return say("%1$@ went unread for %2$@ days", folder(folderPath), .count(days))
+        case "quiet_hours_changed":
+            let enabled = (details["enabled"] as? NSNumber)?.boolValue == true
+            return enabled ? say("%@ updated the team quiet hours", actor) : say("%@ turned off team quiet hours", actor)
+        case "alert_settings_changed":
+            return say("%@ updated the team alert settings", actor)
+        case "broken_feed_alerted":
+            let feedTitle = string("feed_title") ?? NBLocalization.text("a team site")
+            return string("reason") == "silent"
+                ? say("Broken feed alert sent: %@ has gone quiet", .name(feedTitle))
+                : say("Broken feed alert sent: %@ is failing to fetch", .name(feedTitle))
+        case "keyword_alert_created":
+            let alertName = string("name") ?? NBLocalization.text("Untitled")
+            return (details["is_spike"] as? NSNumber)?.boolValue == true
+                ? say("%1$@ created the spike alert %2$@", actor, .name(alertName))
+                : say("%1$@ created the keyword alert %2$@", actor, .name(alertName))
+        case "keyword_alert_changed":
+            let alertName = string("name") ?? NBLocalization.text("Untitled")
+            return (details["is_spike"] as? NSNumber)?.boolValue == true
+                ? say("%1$@ updated the spike alert %2$@", actor, .name(alertName))
+                : say("%1$@ updated the keyword alert %2$@", actor, .name(alertName))
+        case "keyword_alert_deleted":
+            let alertName = string("name") ?? NBLocalization.text("Untitled")
+            return say("%1$@ removed the keyword alert %2$@", actor, .name(alertName))
         default:
             return unknown()
         }
@@ -904,7 +927,7 @@ enum TeamReorganize {
 
     /// The line beside Undo: who can undo it, and until when, in the moment form of every Activity date.
     static func undoUntil(_ date: Date) -> String {
-        String(format: NBLocalization.text("You or any manager can undo this until %@."), TeamDialogDates.moment(date))
+        String(format: NBLocalization.text("Any teammate can undo this until %@."), TeamDialogDates.moment(date))
     }
 
     /// What an undo answered ({put_back, replaced, left, left_items, renamed}) as lines, each a count that isn't 0

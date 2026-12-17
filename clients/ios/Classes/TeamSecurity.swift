@@ -392,11 +392,9 @@ enum TeamSecurityRules {
 
     // MARK: Who sees what
 
-    /// Only the owner and managers get the tab (reader_team.js tabs, roles owner and manager), so a member's app and
-    /// an account on no team never ask GET /team/sso.
+    /// Flat-team principle: every active teammate gets the Security tab and full Enterprise SSO management.
     static func visible(_ team: TeamDialogTeam?) -> Bool {
-        guard let role = team?.role else { return false }
-        return role == "owner" || role == "manager"
+        return team != nil
     }
 
     static func mode(_ read: TeamSecurityRead?, role: String) -> TeamSecurityMode {
@@ -404,9 +402,9 @@ enum TeamSecurityRules {
             return TeamSecurityMode(kind: .ended, notice: read.refusalMessage)
         }
         if let read, read.refused {
-            return TeamSecurityMode(kind: .preview, controls: true, disabled: true, card: true, switchPlan: role == "owner")
+            return TeamSecurityMode(kind: .preview, controls: true, disabled: true, card: true, switchPlan: true)
         }
-        if let read, read.canChange, role == "owner" {
+        if let read, read.canChange {
             return TeamSecurityMode(kind: .owner, changes: true, controls: true)
         }
         return TeamSecurityMode(kind: .manager, readOnlyLine: true)

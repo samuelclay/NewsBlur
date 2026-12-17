@@ -231,10 +231,13 @@ import XCTest
         XCTAssertEqual(TeamPlanText.status(TeamPlanRules.card("team", viewer: maya))?.detail, "NewsBlur comps your team")
 
         for role in ["manager", "member"] {
-            let teammate = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": role]))
-            XCTAssertEqual(kinds(teammate), [.teammate, .teammateOther], role)
-            XCTAssertFalse(TeamPlanRules.offersWeb(teammate), role)
-            XCTAssertEqual(TeamPlanRules.card("team", viewer: teammate).teamTab, .members, "\(role) sees the team, not its billing")
+            let teammate = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": role, "team_billing_provider": "stripe"]))
+            XCTAssertEqual(kinds(teammate), [.current, .otherOnWeb], role)
+            XCTAssertTrue(TeamPlanRules.offersWeb(teammate), role)
+            XCTAssertEqual(TeamPlanRules.card("team", viewer: teammate).teamTab, .billing, "\(role) sees team billing")
+            let compTeammate = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": role, "team_billing_provider": "comp"]))
+            XCTAssertEqual(kinds(compTeammate), [.current, .comped], role)
+            XCTAssertFalse(TeamPlanRules.offersWeb(compTeammate), role)
         }
         XCTAssertEqual(TeamPlanViewer(profile: [:]).plansURL, nil)
         XCTAssertNil(TeamPlanViewer(profile: profile(["team_plans_url": "javascript:alert(1)"])).plansURL, "Only a web page is opened")
@@ -287,7 +290,7 @@ import XCTest
         XCTAssertTrue(TeamPlanRules.offersWeb(paid))
         XCTAssertEqual(TeamPlanText.note(card, viewer: paid),
                        "From the day you pay, the team is yours, at $55 a month plus $7 for each other teammate who reads a story that month.")
-        XCTAssertEqual(TeamPlanRules.card("team_enterprise", viewer: paid).kind, .teammateOther, "Only the team's own plan takes it over")
+        XCTAssertEqual(TeamPlanRules.card("team_enterprise", viewer: paid).kind, .comped, "Only the team's own plan takes it over")
 
         let comped = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "manager", "team_is_pending_owner": true,
                                                       "team_transfer_base_cents": 0, "team_transfer_teammate_cents": 0,

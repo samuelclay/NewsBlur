@@ -245,10 +245,7 @@ def run_coverage_reports(now=None):
             team__status=Team.STATUS_ACTIVE,
             team__owner__isnull=False,
         )
-        .filter(
-            Q(coverage_report=True)
-            | Q(coverage_report__isnull=True, role__in=(TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER))
-        )
+        .filter(Q(coverage_report=True) | Q(coverage_report__isnull=True))
         .exclude(user__email="")
         .select_related("team__owner__profile", "user__profile")
         .order_by("team_id", "user_id")

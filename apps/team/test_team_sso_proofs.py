@@ -533,16 +533,16 @@ class Test_TeamSSOTestEmailNote(SSOProofsMixin, TestCase):
 class Test_TeamSSOJoiningInActivity(SSOProofsMixin, TestCase):
     def test_turning_joining_on_or_off_is_written_to_activity_by_who_and_which_way(self):
         self.assert_refused(
-            self.post(self.manager, "sso/joining", team_id=self.team.pk, join_on_sign_in="false"),
-            "not_allowed",
+            self.post(self.other_owner, "sso/joining", team_id=self.team.pk, join_on_sign_in="false"),
+            "not_found",
         )
-        for value in ("false", "false", "true"):
+        for user, value in ((self.member, "false"), (self.owner, "false"), (self.owner, "true")):
             self.assertEqual(
-                self.post(self.owner, "sso/joining", team_id=self.team.pk, join_on_sign_in=value)["code"], 1
+                self.post(user, "sso/joining", team_id=self.team.pk, join_on_sign_in=value)["code"], 1
             )
         self.assertEqual(
             self.actions("sso_joining_changed"),
-            [(self.owner.pk, {"join_on_sign_in": False}), (self.owner.pk, {"join_on_sign_in": True})],
+            [(self.member.pk, {"join_on_sign_in": False}), (self.owner.pk, {"join_on_sign_in": True})],
         )
 
 

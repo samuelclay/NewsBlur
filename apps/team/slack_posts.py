@@ -240,6 +240,9 @@ def mention_message(team, actor_name, recipient_names, story, comment_text, owne
     title = html.unescape(story.story_title or "").strip()
     with account_translation(owner_profile) if owner_profile else _nothing():
         title = title or gettext("Untitled story")
+        mark_read_label = gettext("Mark read")
+        claim_label = gettext("Claim")
+        save_label = gettext("Save")
         open_label = gettext("Open in NewsBlur")
         mentioned_str = ", ".join("@%s" % name for name in recipient_names)
         lead = gettext("%(actor)s mentioned %(people)s on %(story)s") % {

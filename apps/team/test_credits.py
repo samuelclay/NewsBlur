@@ -437,12 +437,11 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             [("cus_member", 500), ("cus_member", 600), ("cus_owner", 600), ("cus_owner", 1000)],
         )
 
-    def test_only_the_owner_changes_usage_billing(self):
+    def test_any_active_teammate_changes_the_teams_usage_billing(self):
         member = self.teammate("member", "premium")
         Profile.objects.filter(user=member).update(
             stripe_id="cus_member", is_usage_billing=True, usage_billing_limit=Decimal("5.00")
         )
-        manager = self.teammate("manager", role=TeamMember.ROLE_MANAGER)
         checkout = self.patch(
             stripe.checkout.Session,
             "create",
@@ -453,9 +452,8 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             "create",
             return_value=MagicMock(url="https://billing.stripe.com/p/team"),
         )
-        self.patch(stripe.Customer, "create", return_value=MagicMock(id="cus_manager"))
 
-        def billing_requests(user):
+        def billing_requests(user, limit="50"):
             client = self.client_for(user)
             answers = {}
             for path in ("setup_usage_billing", "manage_usage_billing"):
@@ -466,36 +464,67 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                 )
             answers["cancel"] = json.decode(client.post("/profile/cancel_usage_billing").content)
             answers["limit"] = json.decode(
-                client.post("/profile/save_usage_billing_limit", {"limit": "50"}).content
+                client.post("/profile/save_usage_billing_limit", {"limit": limit}).content
             )
             return answers
 
-        for teammate in (member, manager):
-            answers = billing_requests(teammate)
-            for path in ("setup_usage_billing", "manage_usage_billing"):
-                self.assertIn("next=ai_credits&usage_billing=team_owner_only", answers.pop(path + " web"))
-            self.assertEqual(
-                {request: (answer["code"], answer["reason"]) for request, answer in answers.items()},
-                {request: (-1, "team_owner_only") for request in answers},
-            )
-        checkout.assert_not_called()
-        portal.assert_not_called()
+        # apps/team/test_credits.py: flat-team principle — an active teammate manages the team's usage billing on
+        # the owner's Stripe customer and profile, leaving their own personal usage billing untouched.
+        answers = billing_requests(member, limit="50")
+        self.assertEqual(answers["setup_usage_billing web"], "https://checkout.stripe.com/c/team")
         self.assertEqual(
-            list(
-                Profile.objects.filter(user__in=[member, manager])
-                .order_by("user_id")
-                .values_list("is_usage_billing", "usage_billing_limit")
-            ),
-            [(True, Decimal("5.00")), (False, None)],
+            answers["setup_usage_billing app"], {"code": 0, "url": "https://checkout.stripe.com/c/team"}
+        )
+        self.assertEqual(answers["manage_usage_billing web"], "https://billing.stripe.com/p/team")
+        self.assertEqual(
+            answers["manage_usage_billing app"], {"code": 0, "url": "https://billing.stripe.com/p/team"}
+        )
+        self.assertEqual((answers["cancel"]["code"], answers["limit"]["code"]), (0, 1))
+        self.assertEqual(
+            [kwargs["customer"] for _, kwargs in checkout.call_args_list], ["cus_owner", "cus_owner"]
+        )
+        self.assertEqual(
+            [kwargs["metadata"]["newsblur_user_id"] for _, kwargs in checkout.call_args_list],
+            [self.owner.pk, self.owner.pk],
+        )
+        self.assertEqual(
+            [kwargs["customer"] for _, kwargs in portal.call_args_list], ["cus_owner", "cus_owner"]
+        )
+        self.assertEqual(Profile.objects.get(user=self.owner).usage_billing_limit, Decimal("50.00"))
+        self.assertEqual(
+            Profile.objects.filter(user=member)
+            .values_list("is_usage_billing", "usage_billing_limit")
+            .first(),
+            (True, Decimal("5.00")),
         )
 
-        answers = billing_requests(self.owner)
+        # Turning off usage billing as a teammate disables the owner's usage billing, not the teammate's own.
+        Profile.objects.filter(user=self.owner).update(is_usage_billing=True)
+        cancelled = json.decode(self.client_for(member).post("/profile/cancel_usage_billing").content)
+        self.assertEqual(cancelled["code"], 0)
+        self.assertFalse(Profile.objects.get(user=self.owner).is_usage_billing)
+        self.assertTrue(Profile.objects.get(user=member).is_usage_billing)
+
+        answers = billing_requests(self.owner, limit="75")
         self.assertEqual(answers["setup_usage_billing web"], "https://checkout.stripe.com/c/team")
         self.assertEqual(answers["manage_usage_billing app"]["url"], "https://billing.stripe.com/p/team")
         self.assertEqual((answers["cancel"]["code"], answers["limit"]["code"]), (0, 1))
-        self.assertEqual(Profile.objects.get(user=self.owner).usage_billing_limit, Decimal("50.00"))
+        self.assertEqual(Profile.objects.get(user=self.owner).usage_billing_limit, Decimal("75.00"))
 
-    def test_a_teammate_reads_the_teams_credits_and_that_its_owner_manages_them(self):
+        # Once a teammate leaves, usage billing changes act on their own account again, not the team owner's.
+        self.assertEqual(self.post(member, "leave", team_id=self.team.pk)["code"], 1)
+        portal.reset_mock()
+        after_leave = self.client_for(member).post("/profile/manage_usage_billing/", {"platform": "ios"})
+        self.assertEqual(json.decode(after_leave.content)["url"], "https://billing.stripe.com/p/team")
+        self.assertEqual([kwargs["customer"] for _, kwargs in portal.call_args_list], ["cus_member"])
+        own_limit = json.decode(
+            self.client_for(member).post("/profile/save_usage_billing_limit", {"limit": "12"}).content
+        )
+        self.assertEqual(own_limit["code"], 1)
+        self.assertEqual(Profile.objects.get(user=member).usage_billing_limit, Decimal("12.00"))
+        self.assertEqual(Profile.objects.get(user=self.owner).usage_billing_limit, Decimal("75.00"))
+
+    def test_a_teammate_reads_and_manages_the_teams_credits(self):
         Profile.objects.filter(user=self.owner).update(
             is_usage_billing=True, usage_billing_limit=Decimal("20.00")
         )
@@ -557,7 +586,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             seen_by,
             {
                 "owner": dict(team, is_managed_by_team_owner=False, lists_x_feed_sites=True),
-                "member": dict(team, is_managed_by_team_owner=True, lists_x_feed_sites=False),
+                "member": dict(team, is_managed_by_team_owner=False, lists_x_feed_sites=False),
                 "outsider": dict(
                     used=0.3,
                     included=10,
@@ -570,8 +599,11 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                 ),
             },
         )
-        # apps/team/test_credits.py: the charges are the owner's own, so only the owner's are looked up.
-        self.assertEqual([kwargs["customer"] for _, kwargs in invoices.call_args_list], ["cus_owner"])
+        # apps/team/test_credits.py: flat-team principle — every active teammate reads the team's invoices on the
+        # owner's Stripe customer, never the member's personal customer.
+        self.assertEqual(
+            [kwargs["customer"] for _, kwargs in invoices.call_args_list], ["cus_owner", "cus_owner"]
+        )
 
     def test_the_free_tests_are_each_persons_own_and_counted_while_the_team_is_paused(self):
         member = self.teammate("member", "premium")

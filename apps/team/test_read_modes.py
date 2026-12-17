@@ -395,7 +395,9 @@ class Test_TeamReadModes(ReadModesMixin, TestCase):
 
 
 class Test_TeamFolderReadMode(ReadModesMixin, TestCase):
-    def test_whoever_may_change_the_teams_folders_sets_a_folders_read_mode_on_the_folders_they_reach(self):
+    def test_every_active_teammate_sets_read_mode_on_any_team_folder_and_outsiders_or_lapsed_teams_cannot(
+        self,
+    ):
         answer = self.set_mode(self.rosa, self.receipts, RECEIPTS)
 
         listed = {folder["id"]: folder["read_mode"] for folder in answer["folders"]}
@@ -411,13 +413,30 @@ class Test_TeamFolderReadMode(ReadModesMixin, TestCase):
             self.marta, "folders/read_mode", folder_id=self.personal.pk, read_mode="everyone"
         )
         self.assertEqual(refused["reason"], "invalid_read_mode")
-        unseen = self.team_post(self.tomas, "folders/read_mode", folder_id=self.board.pk, read_mode=PERSONAL)
-        self.assertEqual(unseen["reason"], "not_found")
+        # apps/team/test_read_modes.py: flat-team principle — every active teammate can change any team folder's
+        # read mode, including folders outside their feed-list audience and even if legacy members_edit_folders is
+        # False.
         self.stop_member_folder_edits()
-        stopped = self.team_post(
-            self.tomas, "folders/read_mode", folder_id=self.personal.pk, read_mode=PERSONAL
+        board_answer = self.team_post(
+            self.tomas, "folders/read_mode", folder_id=self.board.pk, read_mode=PERSONAL
         )
-        self.assertEqual(stopped["reason"], "not_allowed")
+        self.assertEqual(board_answer["code"], 1)
+        self.assertEqual(TeamFolder.objects.get(pk=self.board.pk).read_mode, PERSONAL)
+
+        outsider = self.reader("outsider")
+        self.leave(self.tomas)
+        for user in (outsider, self.tomas):
+            with self.subTest(user=user.username):
+                blocked = self.team_post(
+                    user, "folders/read_mode", folder_id=self.personal.pk, read_mode=PERSONAL
+                )
+                self.assertEqual(blocked["reason"], "not_found")
+
+        self.lapse(self.owner)
+        lapsed = self.team_post(
+            self.rosa, "folders/read_mode", folder_id=self.personal.pk, read_mode=PERSONAL
+        )
+        self.assertEqual(lapsed["reason"], "team_inactive")
         self.assertEqual(TeamFolder.objects.get(pk=self.personal.pk).read_mode, SHARED)
 
 

@@ -82,7 +82,8 @@ def check_team_unread_alerts(team, now=None):
     seats = team_seats(team)
     usernames = {uid: uname for uid, uname, _ in seats}
     seat_ids = set(usernames)
-    manager_ids = {uid for uid, _, role in seats if role in (TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER)}
+    # unread_alerts.py: flat-team principle — owner + all active teammates who see the folder when unassigned.
+    manager_ids = {uid for uid, _, _ in seats}
     time_off_map = active_time_off_map(load_active_time_off(team))
 
     existing = {

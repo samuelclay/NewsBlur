@@ -196,7 +196,14 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
         self.assertEqual((record.undone_by, record.outcome["put_back"]), (self.owner, 2))
         self.assertIsNotNone(record.undone_date)
         self.assertEqual(self.stored(proposal).status, UNDONE)
-        self.assertEqual(self.heard(), [("marta", "changed", str(proposal.id), "owner")])
+        self.assertEqual(
+            self.heard(),
+            [
+                ("marta", "changed", str(proposal.id), "owner"),
+                ("rosa", "changed", str(proposal.id), "owner"),
+                ("tomas", "changed", str(proposal.id), "owner"),
+            ],
+        )
 
     def test_a_folder_the_run_changed_that_a_teammate_deleted_since_comes_back_whole_with_its_id(self):
         alpha, beta = self.site("alpha"), self.site("beta")
@@ -818,15 +825,16 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
         self.assertEqual(refused, [reorganize.HANDED_OVER, reorganize.HANDED_OVER])
         self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
 
-    def test_an_undo_is_refused_to_a_member_and_for_a_record_gone_undone_expired_superseded_or_handed_over(
+    def test_an_undo_is_refused_to_an_outsider_and_for_a_record_gone_undone_expired_superseded_or_handed_over(
         self,
     ):
         _, first = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
         _, second = self.applied(ops=[op("o1", "rename", ["Civic"], name="Town")])
         state = self.folder_state()
+        outsider = self.reader("outsider", plan="pro")
 
         refused = {
-            "member": self.undo(self.rosa, second)["reason"],
+            "outsider": self.undo(outsider, second)["reason"],
             "older": self.undo(self.owner, first)["reason"],
             "unknown": self.post(
                 self.owner, "undo_reorganize", team_id=self.team.pk, reorganization_id=second.pk + 1000
@@ -849,7 +857,7 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
         self.assertEqual(
             refused,
             {
-                "member": "not_allowed",
+                "outsider": "not_found",
                 "older": reorganize.SUPERSEDED,
                 "unknown": reorganize.UNDO_NOT_FOUND,
                 "expired": reorganize.UNDO_EXPIRED,
@@ -858,7 +866,7 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
             },
         )
         self.assertEqual(self.folder_state(), state)
-        self.assertEqual(self.counts(self.undo(self.marta, second)), (1, 0, 0))
+        self.assertEqual(self.counts(self.undo(self.rosa, second)), (1, 0, 0))
         self.assertEqual(self.undo(self.owner, second)["reason"], reorganize.ALREADY_UNDONE)
         self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
 
@@ -905,19 +913,8 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
         }
         listed = {username: [item["action"] for item in items] for username, items in entries.items()}
         self.assertIn(reorganize.UNDO_ACTION, listed["marta"])
-        self.assertNotIn(reorganize.UNDO_ACTION, listed["rosa"])
-        # apps/reorganize/test_team_undo.py: a member lists neither entry, so nothing offers them its Undo or names
-        # who made or applied a reorganization (failure 47).
-        self.assertNotIn(reorganize.ACTION, listed["rosa"])
-        self.assertEqual(
-            [
-                item
-                for item in entries["rosa"]
-                if "undo_until" in item
-                or {"made_by", "applied_by", "reorganization_id"} & set(item["details"])
-            ],
-            [],
-        )
+        self.assertIn(reorganize.UNDO_ACTION, listed["rosa"])
+        self.assertIn(reorganize.ACTION, listed["rosa"])
 
     def test_an_undo_that_fails_partway_changes_nothing_and_can_be_tried_again(self):
         quiet = self.site("quiet")
@@ -1209,7 +1206,7 @@ class Test_TeamUndoOffered(TeamUndoMixin, ReorganizeGauges, TestCase):
             return len(records), whole, len(naming)
 
         self.assertEqual(reads(self.marta, "/team/activity", team_id=self.team.pk), (1, [], 1))
-        self.assertEqual(reads(self.rosa, "/team/activity", team_id=self.team.pk), (0, [], 0))
+        self.assertEqual(reads(self.rosa, "/team/activity", team_id=self.team.pk), (1, [], 1))
         self.assertEqual(reads(self.marta, "/reorganize/status", scope="team")[1], [])
 
     def test_the_status_names_the_reorganization_an_apply_would_end_the_undo_of(self):

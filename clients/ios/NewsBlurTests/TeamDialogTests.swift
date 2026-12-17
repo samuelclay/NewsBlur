@@ -93,11 +93,12 @@ import XCTest
 
     func test_eachViewerGetsOnlyWhatTheServerLetsThemDo() throws {
         let owner = team("owner"), manager = team("manager"), memberTeam = team("member")
-        XCTAssertEqual(TeamDialogRules.abilities(owner), TeamDialogAbilities(rename: true, invite: true, inviteManagers: true,
+        XCTAssertEqual(TeamDialogRules.abilities(owner), TeamDialogAbilities(rename: true, invite: true, inviteManagers: false,
                                                                             handOver: true, leave: false, fullActivity: true))
-        XCTAssertEqual(TeamDialogRules.abilities(manager), TeamDialogAbilities(rename: false, invite: true, inviteManagers: false,
+        XCTAssertEqual(TeamDialogRules.abilities(manager), TeamDialogAbilities(rename: true, invite: true, inviteManagers: false,
                                                                               handOver: false, leave: true, fullActivity: true))
-        XCTAssertEqual(TeamDialogRules.abilities(memberTeam), TeamDialogAbilities(leave: true))
+        XCTAssertEqual(TeamDialogRules.abilities(memberTeam), TeamDialogAbilities(rename: true, invite: true, inviteManagers: false,
+                                                                                 handOver: false, leave: true, fullActivity: true))
         XCTAssertFalse(TeamDialogRules.abilities(team("owner", status: "inactive")).invite,
                        "A team whose plan ended takes no invites (Team.invite_by_email)")
         var withoutInvites = teamJSON("manager")
@@ -106,20 +107,20 @@ import XCTest
                        "Inviting follows the answer listing invites, never the role's name")
         XCTAssertNil(TeamDialogTeam(json: NSNull()), "An account on no team gets no team, and nothing to do with one")
 
-        // TeamDialogTests.swift: apps/team/views.py change_role and TeamMember.can_remove, seat by seat.
+        // TeamDialogTests.swift: flat-team principle — every active teammate removes any other non-owner teammate; no role changes.
         let otherManager = member(28, "casey", "manager")
         let five = team("manager", extraMembers: [otherManager])
         func controls(_ team: TeamDialogTeam, _ viewerId: Int, _ userId: Int) -> TeamSeatControls {
             TeamDialogRules.seatControls(team, viewer: viewer(viewerId), member: team.members.first { $0.userId == userId }!)
         }
         XCTAssertEqual(controls(owner, 23, 23), TeamSeatControls())
-        XCTAssertEqual(controls(owner, 23, 24), TeamSeatControls(changeRole: true, remove: true, leave: false))
-        XCTAssertEqual(controls(owner, 23, 25), TeamSeatControls(changeRole: true, remove: true, leave: false))
+        XCTAssertEqual(controls(owner, 23, 24), TeamSeatControls(changeRole: false, remove: true, leave: false))
+        XCTAssertEqual(controls(owner, 23, 25), TeamSeatControls(changeRole: false, remove: true, leave: false))
         XCTAssertEqual(controls(five, 24, 25), TeamSeatControls(changeRole: false, remove: true, leave: false))
-        XCTAssertEqual(controls(five, 24, 28), TeamSeatControls(), "A manager can't remove another manager")
+        XCTAssertEqual(controls(five, 24, 28), TeamSeatControls(changeRole: false, remove: true, leave: false))
         XCTAssertEqual(controls(five, 24, 23), TeamSeatControls(), "Nobody removes the owner")
         XCTAssertEqual(controls(five, 24, 24), TeamSeatControls(changeRole: false, remove: false, leave: true))
-        XCTAssertEqual(controls(memberTeam, 25, 26), TeamSeatControls())
+        XCTAssertEqual(controls(memberTeam, 25, 26), TeamSeatControls(changeRole: false, remove: true, leave: false))
         XCTAssertEqual(controls(memberTeam, 25, 25), TeamSeatControls(changeRole: false, remove: false, leave: true))
         XCTAssertTrue(TeamDialogViewer(userId: nil, username: "priya").isSelf(memberTeam.members[2]),
                       "Before the feed list gives the viewer's id, they are known by their username")
@@ -159,9 +160,9 @@ import XCTest
         XCTAssertEqual(paid.message, paidTerms["message"] as? String)
         XCTAssertEqual(TeamDialogText.transferMost(paid), "At its maximum size of 10 people, the team costs at most $118 a month.")
         XCTAssertEqual(TeamDialogText.transferText(manager, paid),
-                       "From the day you pay, the team is yours, and maya stays on as a manager. This request runs out on December 7, 2026.")
+                       "From the day you pay, the team is yours, and maya stays on as a member. This request runs out on December 7, 2026.")
         XCTAssertNil(TeamDialogText.transferMost(comp), "A comp costs nothing at any size")
-        XCTAssertEqual(TeamDialogText.transferText(manager, comp), "maya stays on as a manager. This request runs out on December 7, 2026.")
+        XCTAssertEqual(TeamDialogText.transferText(manager, comp), "maya stays on as a member. This request runs out on December 7, 2026.")
 
         // TeamDialogTests.swift: an Accept the server turns away for a paid team shows its words.
         let requests = Requests()
@@ -414,10 +415,10 @@ import XCTest
 
         owner.ask(.handOver(userId: 24))
         XCTAssertEqual(owner.question?.title, "Ask devon to take over Harbor Dispatch?")
-        XCTAssertEqual(owner.question?.message, "The team stays comped, so they have nothing to pay, and you stay on as a manager.")
+        XCTAssertEqual(owner.question?.message, "The team stays comped, so they have nothing to pay, and you stay on as a member.")
         owner.cancelQuestion()
         XCTAssertEqual(TeamDialogText.handOverNote(team("owner", provider: "stripe")),
-                       "They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month's base is refunded to you, and the teammates who read a story before then are charged to you.")
+                       "They pay for the team from the day they take it over, and you stay on as a member. The unused part of this month's base is refunded to you, and the teammates who read a story before then are charged to you.")
 
         owner.ask(.remove(userId: 25))
         owner.confirm()

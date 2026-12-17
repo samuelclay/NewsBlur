@@ -300,7 +300,14 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
         # apps/reorganize/test_team_apply.py: everyone on the team is told to reload once for the whole run, and the
         # team's other manager hears that marta applied it.
         self.assertEqual(self.reloads(), ["marta", "owner", "rosa", "tomas"])
-        self.assertEqual(self.heard(), [("owner", "changed", str(proposal.id), "marta")])
+        self.assertEqual(
+            self.heard(),
+            [
+                ("owner", "changed", str(proposal.id), "marta"),
+                ("rosa", "changed", str(proposal.id), "marta"),
+                ("tomas", "changed", str(proposal.id), "marta"),
+            ],
+        )
 
         record = TeamReorganization.objects.get(team=self.team)
         shown = applied["proposal"]
@@ -385,7 +392,7 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
             [{"from_folder_id": metro_id, "to_folder_id": city_hall_id, "user_ids": [self.rosa.pk]}],
         )
 
-        # apps/reorganize/test_team_apply.py: one Activity entry, which the team's managers list and a member doesn't.
+        # apps/reorganize/test_team_apply.py: flat-team principle — every active teammate lists the Activity entry.
         [entry] = TeamActivity.objects.filter(team=self.team, action=reorganize.ACTION)
         self.assertEqual((entry.actor, entry.details["reorganization_id"]), (self.marta, record.pk))
         listed = {
@@ -395,7 +402,7 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
             for user in (self.owner, self.rosa)
         }
         self.assertIn(reorganize.ACTION, listed["owner"])
-        self.assertNotIn(reorganize.ACTION, listed["rosa"])
+        self.assertIn(reorganize.ACTION, listed["rosa"])
 
     def test_an_apply_changes_nothing_of_anyones_own_but_the_owners_subscriptions_as_the_teams_sites(self):
         gale, stale = self.site("gale"), self.site("stale")
@@ -787,7 +794,14 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
         shown = self.team_status(self.marta)["proposal"]
 
         self.assertEqual((shown["status"], shown["applied_by"]), (READY, None))
-        self.assertEqual(self.heard(), [("owner", "changed", str(proposal.id), None)])
+        self.assertEqual(
+            self.heard(),
+            [
+                ("owner", "changed", str(proposal.id), None),
+                ("rosa", "changed", str(proposal.id), None),
+                ("tomas", "changed", str(proposal.id), None),
+            ],
+        )
         self.assertEqual(self.team_tree(), [self.harbor.pk, {"City Hall": [self.city.pk]}])
 
         with patch.object(reorganize._TeamApply, "finish", side_effect=ProcessGone), self.assertRaises(
@@ -1210,13 +1224,15 @@ class Test_TeamApplyAtOnce(TeamApplyMixin, TransactionTestCase):
         self.assertEqual(self.skips(applied), {"a1": SITE_LIMIT})
         self.assertEqual(self.team_feed_ids(self.city_hall), [self.city.pk, other.pk])
 
-    def test_a_manager_made_a_member_while_their_apply_waits_is_refused_and_the_proposal_stays_ready(self):
+    def test_a_teammate_removed_while_their_apply_waits_is_refused_and_the_proposal_stays_ready(self):
         proposal = self.proposal_ready(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
 
-        def demote():
-            TeamMember.objects.filter(team=self.team, user=self.marta).update(role=TeamMember.ROLE_MEMBER)
+        def remove():
+            TeamMember.objects.filter(team=self.team, user=self.marta).update(
+                status=TeamMember.STATUS_REMOVED
+            )
 
-        _, refused = self.while_held(self.team.lock, self.request_apply(self.marta, proposal), demote)
+        _, refused = self.while_held(self.team.lock, self.request_apply(self.marta, proposal), remove)
 
         self.assertEqual(refused["reason"], NOT_ALLOWED)
         self.assertEqual(self.city_hall_title(), "City Hall")

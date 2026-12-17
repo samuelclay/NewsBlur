@@ -274,7 +274,8 @@ class Profile(models.Model):
         own_credits = credits_profile.user_id == self.user_id
         payloads = ai_credits.payloads(credits_profile, include_x_feeds=include_x_feeds and own_credits)
         for payload in payloads.values():
-            payload["is_managed_by_team_owner"] = not own_credits
+            # models.py: flat-team principle — any active teammate may manage the team's AI credit usage billing.
+            payload["is_managed_by_team_owner"] = False
         credits = payloads["usage_credits"]
         team = include_x_feeds and own_credits and credits["x_used"] and credits_profile.credits_team
         if team and team.owner_id == self.user_id:

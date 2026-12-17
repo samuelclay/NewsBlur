@@ -358,20 +358,19 @@ class Test_TeamProposalAccess(TeamProposalMixin, TestCase):
                 self.reorganize(user, "undo", **named).get("reason"),
             )
 
-        # apps/reorganize/test_team_proposals.py: Harbor Dispatch lets its members change its folders, which plays no
-        # part.
+        # apps/reorganize/test_team_proposals.py: flat-team principle — every active teammate reads and manages the
+        # team's proposal, while outsiders and another team's owner cannot reach Harbor Dispatch's proposal.
         self.assertTrue(self.team.members_may_edit_folders)
-        self.assertEqual(asked(self.rosa), (NOT_ALLOWED,) * 5)
         self.assertEqual(asked(drifter), (NOT_ALLOWED,) + (NOT_FOUND,) * 4)
         self.assertEqual(asked(pier), (str(theirs.id),) + (NOT_FOUND,) * 4)
-        self.assertEqual(self.team_propose(self.rosa)["reason"], NOT_ALLOWED)
         self.assertEqual(self.team_status(self.marta)["proposal"]["id"], str(proposal.id))
+        self.assertEqual(self.team_status(self.rosa)["proposal"]["id"], str(proposal.id))
         self.assertEqual(
             [self.status(user)["team_run"] for user in (self.owner, self.marta, self.rosa, drifter, pier)],
             [
                 {"team_id": self.team.pk, "team_name": "Harbor Dispatch"},
                 {"team_id": self.team.pk, "team_name": "Harbor Dispatch"},
-                None,
+                {"team_id": self.team.pk, "team_name": "Harbor Dispatch"},
                 None,
                 {"team_id": pier_desk.pk, "team_name": "Pier Desk"},
             ],
@@ -380,43 +379,25 @@ class Test_TeamProposalAccess(TeamProposalMixin, TestCase):
         self.assertEqual((proposal.status, proposal.decisions, proposal.decisions_version), (READY, {}, 0))
         self.assertEqual(MReorganizeProposal.objects(team_id=self.team.pk).count(), 1)
 
-    def test_a_manager_made_a_member_or_removed_loses_the_proposal_and_the_others_keep_it_with_their_choices(
+    def test_a_removed_teammate_loses_the_proposal_and_the_others_keep_it_with_their_choices(
         self,
     ):
         proposal = self.team_proposal_on(self.marta)
         self.assertEqual(self.choose(self.marta, proposal, o1=False)["code"], 1)
-        self.make_manager(self.tomas)
-        demoted = self.post(
-            self.owner,
-            "change_role",
-            team_id=self.team.pk,
-            user_id=self.marta.pk,
-            role=TeamMember.ROLE_MEMBER,
-        )
-        self.assertEqual(demoted["code"], 1, demoted)
         removed = self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=self.tomas.pk)
         self.assertEqual(removed["code"], 1, removed)
 
         named = dict(proposal_id=str(proposal.id))
-        refused = {
-            user.username: (
-                self.team_status(user)["reason"],
-                self.choose(user, proposal, o2=False)["reason"],
-                self.reorganize(user, "revise", request="Fewer folders.", **named)["reason"],
-                self.reorganize(user, "apply", **named)["reason"],
-                self.team_propose(user)["reason"],
-                self.status(user)["team_run"],
-            )
-            for user in (self.marta, self.tomas)
-        }
-
-        self.assertEqual(
-            refused,
-            {
-                "marta": (NOT_ALLOWED, NOT_ALLOWED, NOT_ALLOWED, NOT_ALLOWED, NOT_ALLOWED, None),
-                "tomas": (NOT_ALLOWED, NOT_FOUND, NOT_FOUND, NOT_FOUND, NOT_ALLOWED, None),
-            },
+        refused = (
+            self.team_status(self.tomas)["reason"],
+            self.choose(self.tomas, proposal, o2=False)["reason"],
+            self.reorganize(self.tomas, "revise", request="Fewer folders.", **named)["reason"],
+            self.reorganize(self.tomas, "apply", **named)["reason"],
+            self.team_propose(self.tomas)["reason"],
+            self.status(self.tomas)["team_run"],
         )
+
+        self.assertEqual(refused, (NOT_ALLOWED, NOT_FOUND, NOT_FOUND, NOT_FOUND, NOT_ALLOWED, None))
         shown = self.team_status(self.owner)["proposal"]
         self.assertEqual(
             (
@@ -598,12 +579,11 @@ class Test_TeamProposalOneAtATime(TeamProposalMixin, TestCase):
 
 
 class Test_TeamProposalEvents(TeamProposalMixin, TestCase):
-    def test_the_teams_other_owners_and_managers_hear_of_each_run_and_change_and_members_hear_nothing(self):
-        self.make_manager(self.tomas)
+    def test_every_other_active_teammate_hears_of_each_run_and_change_and_removed_ones_hear_nothing(self):
         self.heard()
-        managers = ("owner", "marta", "tomas")
+        teammates = ("owner", "marta", "rosa", "tomas")
 
-        def run_events(heard, proposal_id, to=managers):
+        def run_events(heard, proposal_id, to=teammates):
             """(the first kind, the other kinds but the last, the last kind) of a run's events, `heard`, each of which
             names `proposal_id` and went to every one of `to`, in turn, and to nobody else."""
             kinds = [kind for _, kind, _, _ in heard[:: len(to)]]
@@ -631,31 +611,48 @@ class Test_TeamProposalEvents(TeamProposalMixin, TestCase):
         expiring = self.team_proposal_on(self.owner, finished=SEVEN_DAYS + SECONDS)
         self.team_status(self.marta)
         expired = self.heard()
-        self.post(self.owner, "change_role", team_id=self.team.pk, user_id=self.marta.pk, role="member")
-        after_demotion = self.team_propose(self.owner)
+        self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=self.marta.pk)
+        after_removal = self.team_propose(self.owner)
         self.run_queued()
 
         proposal_id, revision_id = str(proposal.id), revision["proposal"]["id"]
         self.assertEqual(
-            decided, [("owner", "changed", proposal_id, "marta"), ("tomas", "changed", proposal_id, "marta")]
+            decided,
+            [
+                ("owner", "changed", proposal_id, "marta"),
+                ("rosa", "changed", proposal_id, "marta"),
+                ("tomas", "changed", proposal_id, "marta"),
+            ],
         )
         self.assertEqual(
             revision_started,
-            [("marta", "changed", revision_id, "owner"), ("tomas", "changed", revision_id, "owner")],
+            [
+                ("marta", "changed", revision_id, "owner"),
+                ("rosa", "changed", revision_id, "owner"),
+                ("tomas", "changed", revision_id, "owner"),
+            ],
         )
         # apps/reorganize/test_team_proposals.py: the revision changes nothing of the proposal, so it fails.
         self.assertEqual(run_events(revision_ran, revision_id), ("start", {"progress"}, "error"))
         self.assertEqual(set_aside["code"], 1, set_aside)
         self.assertEqual(
             set_aside_heard,
-            [("owner", "changed", proposal_id, "tomas"), ("marta", "changed", proposal_id, "tomas")],
+            [
+                ("owner", "changed", proposal_id, "tomas"),
+                ("marta", "changed", proposal_id, "tomas"),
+                ("rosa", "changed", proposal_id, "tomas"),
+            ],
         )
         self.assertEqual(
             expired,
-            [("owner", "changed", str(expiring.id), None), ("tomas", "changed", str(expiring.id), None)],
+            [
+                ("owner", "changed", str(expiring.id), None),
+                ("rosa", "changed", str(expiring.id), None),
+                ("tomas", "changed", str(expiring.id), None),
+            ],
         )
         self.assertEqual(
-            run_events(self.heard(), after_demotion["proposal"]["id"], to=("owner", "tomas")),
+            run_events(self.heard(), after_removal["proposal"]["id"], to=("owner", "rosa", "tomas")),
             ("start", {"progress"}, "ready"),
         )
 
@@ -705,7 +702,14 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
             (ended["id"], ended["status"], ended["error"]),
             (team["proposal"]["id"], FAILED, usage.NOT_STARTED),
         )
-        self.assertEqual(told, [("marta", "changed", team["proposal"]["id"], None)])
+        self.assertEqual(
+            told,
+            [
+                ("marta", "changed", team["proposal"]["id"], None),
+                ("rosa", "changed", team["proposal"]["id"], None),
+                ("tomas", "changed", team["proposal"]["id"], None),
+            ],
+        )
         self.assertEqual(remaining_after, remaining)
         self.assertEqual(again["code"], 1, again)
 
@@ -732,12 +736,19 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
             told_again = self.heard()
 
         self.assertEqual((ended["id"], ended["status"], ended["error"]), (run_id, FAILED, usage.NOT_STARTED))
-        self.assertEqual(told, [("owner", "changed", run_id, None), ("tomas", "changed", run_id, None)])
+        self.assertEqual(
+            told,
+            [
+                ("owner", "changed", run_id, None),
+                ("rosa", "changed", run_id, None),
+                ("tomas", "changed", run_id, None),
+            ],
+        )
         self.assertEqual(told_again, [])
 
     def test_the_starters_own_status_read_first_fails_their_stale_team_run_and_the_others_hear_once(self):
         """The starter opening the dialog on their own folders fails their stale team run with the limits it reads, and
-        the team's other owners and managers are told, once, and the starter is not."""
+        the team's other teammates are told, once, and the starter is not."""
         self.make_manager(self.tomas)
         run_id = self.stale_team_run(self.marta)
 
@@ -749,7 +760,14 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
 
         self.assertFalse(own_running)
         self.assertEqual((ended["id"], ended["status"], ended["error"]), (run_id, FAILED, usage.NOT_STARTED))
-        self.assertEqual(told, [("owner", "changed", run_id, None), ("tomas", "changed", run_id, None)])
+        self.assertEqual(
+            told,
+            [
+                ("owner", "changed", run_id, None),
+                ("rosa", "changed", run_id, None),
+                ("tomas", "changed", run_id, None),
+            ],
+        )
         self.assertEqual(told_again, [])
 
     def test_a_teams_run_whose_task_began_and_then_stopped_is_failed_as_stalled_and_counted(self):
@@ -1183,23 +1201,10 @@ class Test_TeamProposalRuns(TeamGenerationMixin, TestCase):
         run_after("emptied", self.marta, lambda: self.edit(self.owner, "read_mode", read_mode="personal"))
         self.assertEqual(self.edit(self.owner, "read_mode", read_mode="shared")["code"], 1)
         run_after(
-            "made a member",
-            self.marta,
-            lambda: self.post(
-                self.owner,
-                "change_role",
-                team_id=self.team.pk,
-                user_id=self.marta.pk,
-                role=TeamMember.ROLE_MEMBER,
-            ),
-        )
-        self.make_manager(self.tomas)
-        run_after(
             "removed",
             self.tomas,
             lambda: self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=self.tomas.pk),
         )
-        self.make_manager(self.rosa)
         run_after("deleted", self.rosa, lambda: User.objects.filter(pk=self.rosa.pk).delete())
 
         self.assertEqual(
@@ -1210,7 +1215,6 @@ class Test_TeamProposalRuns(TeamGenerationMixin, TestCase):
                 "start while handed over": TEAM_MOVING,
                 "handed over": (FAILED, TEAM_MOVING),
                 "emptied": (FAILED, NOTHING_TO_ORGANIZE),
-                "made a member": (FAILED, NOT_ALLOWED),
                 "removed": (FAILED, NOT_ALLOWED),
                 "deleted": (FAILED, NOT_ALLOWED),
             },

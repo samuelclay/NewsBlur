@@ -416,13 +416,8 @@ class Test_TeamSSOProviderGate(SSOOidcMixin, TestCase):
         self.assertEqual(self.page_reason(started), "enterprise_only")
         self.assertEqual(len(self.provider.calls), fetches)
 
-    def test_only_the_owner_changes_the_provider_and_a_manager_reads_it_without_the_secrets_last_four(self):
+    def test_every_active_teammate_reads_and_changes_the_provider_while_outsiders_cannot(self):
         self.saved()
-        for user in (self.manager, self.member):
-            self.assert_refused(self.choose(user), "not_allowed")
-            self.assert_refused(self.save(user, issuer="https://idp.elsewhere.example"), "not_allowed")
-            self.assert_refused(self.remove(user), "not_allowed")
-        self.assert_refused(self.read(self.member), "not_allowed")
         for answer in (
             self.read(self.other_owner),
             self.choose(self.other_owner),
@@ -432,36 +427,40 @@ class Test_TeamSSOProviderGate(SSOOidcMixin, TestCase):
             self.assert_refused(answer, "not_found")
         self.assertEqual(TeamSSOConnection.objects.get(team=self.team).oidc_issuer, ISSUER)
 
-        as_owner = self.read(self.owner)["provider"]
-        self.assertEqual(as_owner["client_secret_hint"], "8f2c")
-        self.assertTrue(as_owner["test_url"])
-        as_manager = self.read(self.manager)["provider"]
-        self.assertTrue(as_manager["client_secret_saved"])
-        self.assertIsNone(as_manager["client_secret_hint"])
-        self.assertIsNone(as_manager["test_url"])
-        self.assertEqual(as_manager["client_id"], CLIENT_ID)
+        for user in (self.owner, self.manager, self.member):
+            view = self.read(user)["provider"]
+            self.assertTrue(view["client_secret_saved"], user.username)
+            self.assertEqual(view["client_secret_hint"], "8f2c", user.username)
+            self.assertTrue(view["test_url"], user.username)
+            self.assertEqual(view["client_id"], CLIENT_ID, user.username)
 
-    def test_only_the_teams_owner_starts_or_finishes_a_test_sign_in(self):
+        self.assertEqual(self.remove(self.member)["code"], 1)
+        self.assertEqual(self.choose(self.member)["code"], 1)
+        self.assertEqual(self.save(self.member)["code"], 1)
+
+    def test_any_active_teammate_starts_or_finishes_a_test_sign_in_and_removed_teammates_cannot(self):
         connection = self.saved()
         for user, status, reason in (
-            (self.manager, 403, "not_allowed"),
-            (self.member, 403, "not_allowed"),
             (self.other_owner, 404, "not_found"),
             (None, 401, "signed_out"),
         ):
             started = self.start(self.client_for(user), connection=connection)
             self.assertEqual(started.status_code, status, user)
             self.assertEqual(self.page_reason(started), reason)
+        for user in (self.owner, self.manager, self.member):
+            started = self.start(self.client_for(user), connection=connection)
+            self.assertEqual(started.status_code, 302, user)
 
-        # apps/team/test_team_sso_oidc.py: the team changes hands while its owner is at the provider.
-        def hand_over(nonce):
-            TeamMember.objects.filter(team=self.team, user=self.owner).update(role=TeamMember.ROLE_MANAGER)
-            TeamMember.objects.filter(team=self.team, user=self.manager).update(role=TeamMember.ROLE_OWNER)
+        # apps/team/test_team_sso_oidc.py: the teammate's seat ends while they are at the provider.
+        def seat_ended(nonce):
+            TeamMember.objects.filter(team=self.team, user=self.owner).update(
+                status=TeamMember.STATUS_REMOVED
+            )
             return self.token(nonce)
 
-        finished = self.try_sign_in(hand_over)
-        self.assertEqual(finished.status_code, 403)
-        self.assertEqual(self.page_reason(finished), "not_allowed")
+        finished = self.try_sign_in(seat_ended)
+        self.assertEqual(finished.status_code, 404)
+        self.assertEqual(self.page_reason(finished), "not_found")
         self.assertEqual(self.provider.fetched(ISSUER + "/token"), [])
         kept = TeamSSOConnection.objects.get(pk=connection.pk)
         self.assertIsNone(kept.last_test_date)

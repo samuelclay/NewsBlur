@@ -108,19 +108,15 @@ test('each kind of account sees the team cards it can use, and each button posts
         assert.equal(plans.personal_card('pro', view).action, null, String(provider));
     }
 
-    // A manager or member sees their team's plan, managed by the owner, and nothing to buy; the card leads to the
-    // team dialog's Members tab, since billing is the owner's alone.
-    const members = ['team_dialog', null];
-    assert.deepEqual(cards('devon'), [['teammate'].concat(members), ['teammate_other', null, null]]);
-    assert.deepEqual(cards('priya'), [['teammate'].concat(members), ['teammate_other', null, null]]);
-    assert.equal(plans.card('team', plans.viewer(accounts.priya)).action.tab, 'members');
+    // Flat-team principle: any active teammate sees their team's plan cards and opens Billing (not Members).
+    const billing_card = ['team_dialog', null];
+    assert.deepEqual(cards('devon'), [['current'].concat(billing_card), ['comped'].concat(billing_card)]);
+    assert.deepEqual(cards('priya'), [['current'].concat(billing_card), ['comped'].concat(billing_card)]);
+    assert.equal(plans.card('team', plans.viewer(accounts.priya)).action.tab, 'billing');
 
     // The teammate asked to take the team over accepts by buying its plan at the team's own size, or in the team
     // dialog for a comp (apps/team/stripe_billing.py team_purchase_refusal).
-    assert.deepEqual(cards('asked_to_take_over'), [
-        ['take_over', 'checkout', checkout('team', 10)],
-        ['teammate_other', null, null],
-    ]);
+    assert.deepEqual(cards('asked_to_take_over')[0], ['take_over', 'checkout', checkout('team', 10)]);
     assert.deepEqual(cards('asked_to_take_over_comp')[0], ['take_over_comped', 'team_dialog', null]);
 });
 
@@ -372,13 +368,13 @@ test('Start a team opens the step before Stripe, whose button posts once a size 
     owner.dialog.take_team_action(switch_up, button);
     assert.deepEqual(plain(owner.posted), [{ url: '/profile/switch_stripe_subscription', data: { plan: 'team_enterprise', agreed_rate_version: 1 } }]);
 
-    // A teammate's card opens the team dialog's Members tab instead of posting anything.
+    // A teammate's current-plan card opens the team dialog's Billing tab instead of posting anything.
     const opened = [];
     const member = dialog_for('priya', { close(callback) { callback(); } });
     member.context.NEWSBLUR.reader = { open_team_modal: options => opened.push(options) };
     member.dialog.take_team_action(member.plans.card('team', member.dialog.team_view), button);
     assert.deepEqual(member.posted, []);
-    assert.deepEqual(plain(opened), [{ tab: 'members' }]);
+    assert.deepEqual(plain(opened), [{ tab: 'billing' }]);
 });
 
 test('the owner of a team is shown, asked and switched at the team\'s rates in force this month, told when newer ones start, and everyone else sees the rates sold now', () => {

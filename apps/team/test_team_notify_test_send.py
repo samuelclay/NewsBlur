@@ -12,8 +12,8 @@ Ways this can fail, listed before the code (design 2's 11e and 5.3, the reconcil
 - a test reaches someone who holds no seat now, or does not say who sent it;
 - an ack for one test or device counts for another, or tells anyone but the sender, or tells them twice;
 - a team test's ack costs a device more than its own test's did, beyond the one message to the sender;
-- a member who sent a test reads the recipients' device names, there or at step 10's address, or someone who neither
-  sent it nor manages the team reads it at all;
+- an active teammate misses each channel outcome or device name on a team test, someone reads a teammate's
+  step 10 test, or an outsider or another team reads the team's test;
 - the results read each recipient's test with a query of its own;
 - a test email's "I got it" is not shown to the sender."""
 
@@ -201,25 +201,28 @@ class Test_TeamNotificationTests(TeamTestsMixin, TestCase):
         }
         self.assertEqual(phones, {"rosa": True, "tomas": False})
 
-    def test_a_member_who_sent_a_test_reads_each_outcome_by_channel_and_no_device_names(self):
+    def test_every_active_teammate_reads_test_outcomes_with_device_names_and_outsiders_are_refused(self):
         answer = self.send(self.rosa, user_ids=[self.tomas.pk])
 
-        as_rosa = self.results(self.rosa, answer["test_id"])
-        as_marta = self.results(self.marta, answer["test_id"])
-        as_tomas = self.results(self.tomas, answer["test_id"])
+        for viewer in (self.rosa, self.marta, self.tomas):
+            with self.subTest(viewer=viewer.username):
+                seen = self.results(viewer, answer["test_id"])
+                self.assertEqual(seen["code"], 1, seen)
+                tomas_row = seen["test"]["recipients"][0]
+                self.assertEqual(
+                    (tomas_row["channels"]["phone"]["outcome"], tomas_row["channels"]["email"]["outcome"]),
+                    ("accepted", "accepted"),
+                )
+                self.assertEqual(
+                    [(device["platform"], device["name"]) for device in tomas_row["devices"]],
+                    [("ios", "Tomas's phone")],
+                )
 
-        tomas_row = as_rosa["test"]["recipients"][0]
-        self.assertNotIn("devices", tomas_row)
-        self.assertEqual(
-            (tomas_row["channels"]["phone"]["outcome"], tomas_row["channels"]["email"]["outcome"]),
-            ("accepted", "accepted"),
-        )
-        self.assertNotIn("Tomas's phone", stdlib_json.dumps(as_rosa))
-        self.assertEqual(
-            [(device["platform"], device["name"]) for device in as_marta["test"]["recipients"][0]["devices"]],
-            [("ios", "Tomas's phone")],
-        )
-        self.assertEqual(as_tomas.get("reason"), "test_not_found")
+        self.assertEqual(self.results(self.solo, answer["test_id"]).get("reason"), "not_found")
+        other = self.reader("otherowner")
+        other_team = self.create_team(other, "Bayport Courier")
+        across = self.get(other, "notifications/test", team_id=other_team.pk, test_id=answer["test_id"])
+        self.assertEqual(across.get("reason"), "test_not_found")
 
     def test_a_teammates_test_is_read_at_step_10s_address_by_its_recipient_alone(self):
         self.send(self.rosa, user_ids=[self.tomas.pk])

@@ -242,11 +242,9 @@ class ScimMixin(AccountsMixin):
 
 @require_settings()
 class Test_ScimToken(ScimMixin, TestCase):
-    def test_only_the_owner_of_an_enterprise_team_with_a_provider_makes_a_token(self):
+    def test_any_active_teammate_of_an_enterprise_team_with_a_provider_makes_a_token(self):
         outsider = self.person("scimoutsider")
         for user, team, reason in (
-            (self.manager, self.team, "not_allowed"),
-            (self.member, self.team, "not_allowed"),
             (outsider, self.team, "not_found"),
             (self.plain_owner, self.plain_team, "enterprise_only"),
             (self.other_owner, self.other_team, "provider_not_saved"),
@@ -262,14 +260,14 @@ class Test_ScimToken(ScimMixin, TestCase):
         )
         self.assertEqual(self.scim("GET", "Users").status_code, 200)
 
-        # The owner reads the state; a manager reads nothing of it.
-        self.assertIsNone(self.read(self.manager)["scim"])
-        state = self.read(self.owner)["scim"]
-        self.assertEqual(
-            (state["on"], state["token_hint"], state["token_by"]["user_id"], state["can_change"]),
-            (True, self.scim_token[-4:], self.owner.pk, True),
-        )
-        self.assertEqual(state["base_url"], "https://%s/scim/v2" % Site.objects.get_current().domain)
+        # Flat-team principle: every active teammate reads and manages SCIM.
+        for viewer in (self.owner, self.manager, self.member):
+            state = self.read(viewer)["scim"]
+            self.assertEqual(
+                (state["on"], state["token_hint"], state["token_by"]["user_id"], state["can_change"]),
+                (True, self.scim_token[-4:], self.owner.pk, True),
+            )
+            self.assertEqual(state["base_url"], "https://%s/scim/v2" % Site.objects.get_current().domain)
         refused = self.read(self.other_owner, team=self.other_team)["scim"]
         self.assertEqual((refused["on"], refused["can_change"]), (False, False))
         self.assertEqual(refused["refusal"]["reason"], "provider_not_saved")

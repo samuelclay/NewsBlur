@@ -507,53 +507,106 @@ class Test_TeamRoles(TeamClientMixin, TestCase):
     def roles(self):
         return dict(self.team.active_members().values_list("user__username", "role"))
 
-    def test_a_member_can_only_leave(self):
-        self.post(self.owner, "invite", team_id=self.team.pk, emails="friend@example.com")
-        pending = TeamInvite.objects.get(email="friend@example.com")
-        roles_before = self.roles()
+    def test_any_active_teammate_manages_the_team_except_owner_account_rules(self):
+        # Flat-team principle: any active teammate can rename, invite/revoke, manage join link, remove other
+        # members, and read full activity, while owner-account-specific rules and flat-role refusals hold.
+        self.assertEqual(self.post(self.member, "rename", team_id=self.team.pk, name="Desk")["code"], 1)
+        self.team.refresh_from_db()
+        self.assertEqual(self.team.name, "Desk")
 
-        self.assert_refused(self.member, "rename", name="Taken over")
-        self.assert_refused(self.member, "invite", emails="stranger@example.com")
-        self.assert_refused(self.member, "revoke_invite", invite_id=pending.pk)
-        self.assert_refused(self.member, "join_link")
-        self.assert_refused(self.member, "revoke_join_link")
-        self.assert_refused(self.member, "remove_member", user_id=self.other_member.pk)
+        self.assertEqual(
+            self.post(self.member, "invite", team_id=self.team.pk, emails="friend@example.com")["code"], 1
+        )
+        pending = TeamInvite.objects.get(email="friend@example.com")
+        self.assertEqual(
+            self.post(self.member, "revoke_invite", team_id=self.team.pk, invite_id=pending.pk)["code"], 1
+        )
+        self.assertEqual(list(self.team.pending_invites()), [])
+
+        self.assertEqual(self.post(self.member, "join_link", team_id=self.team.pk)["code"], 1)
+        self.assertIsNotNone(self.team.live_join_link())
+        self.assertEqual(self.post(self.member, "revoke_join_link", team_id=self.team.pk)["code"], 1)
+        self.assertIsNone(self.team.live_join_link())
+
+        self.assertEqual(
+            self.post(self.member, "remove_member", team_id=self.team.pk, user_id=self.other_member.pk)[
+                "code"
+            ],
+            1,
+        )
+        self.assertTrue(self.get(self.member, "activity", team_id=self.team.pk)["activities"])
+
+        # Owner-account rules and flat-team role rules are still enforced.
+        for bad_role in ("manager", "owner"):
+            response = self.post(
+                self.member, "invite", team_id=self.team.pk, emails="boss@example.com", role=bad_role
+            )
+            self.assertEqual(response["reason"], "invalid_role")
+        self.assertFalse(TeamInvite.objects.filter(email="boss@example.com").exists())
+        self.assert_refused(self.member, "remove_member", user_id=self.owner.pk)
+        self.assert_refused(self.member, "remove_member", user_id=self.member.pk)
         self.assert_refused(self.member, "change_role", user_id=self.member.pk, role="manager")
         self.assert_refused(self.member, "transfer_ownership", user_id=self.member.pk)
-        # A member's Activity tab lists only bulk marks of sites they see, so none of the team's log of its people.
-        self.assertEqual(self.get(self.member, "activity", team_id=self.team.pk)["activities"], [])
 
-        self.team.refresh_from_db()
-        self.assertEqual(self.team.name, "Newsroom")
-        self.assertEqual(self.roles(), roles_before)
-        self.assertEqual(list(self.team.pending_invites()), [pending])
-        self.assertIsNone(self.team.live_join_link())
         self.assertEqual(self.post(self.member, "leave", team_id=self.team.pk)["code"], 1)
+        # Once gone, a former teammate gets not_found on every team endpoint.
+        for path, data in (
+            ("rename", {"name": "After leaving"}),
+            ("invite", {"emails": "stranger@example.com"}),
+            ("join_link", {}),
+            ("remove_member", {"user_id": self.manager.pk}),
+            ("change_role", {"user_id": self.manager.pk, "role": "manager"}),
+            ("transfer_ownership", {"user_id": self.manager.pk}),
+        ):
+            self.assertEqual(
+                self.post(self.member, path, team_id=self.team.pk, **data)["reason"], "not_found", path
+            )
+        self.assertEqual(self.get(self.member, "activity", team_id=self.team.pk)["reason"], "not_found")
 
-    def test_a_manager_runs_membership_but_not_roles_ownership_or_the_name(self):
+    def test_legacy_manager_row_is_treated_as_a_flat_member(self):
         other_manager = User.objects.create_user(username="othermanager")
         self.add_member(self.team, other_manager, TeamMember.ROLE_MANAGER)
 
-        response = self.post(self.manager, "invite", team_id=self.team.pk, emails="friend@example.com")
-        self.assertEqual(response["code"], 1)
-        response = self.post(
-            self.manager, "remove_member", team_id=self.team.pk, user_id=self.other_member.pk
+        loaded = self.get(self.manager, "")["team"]
+        self.assertEqual(loaded["role"], TeamMember.ROLE_MEMBER)
+        self.assertEqual(
+            {entry["username"]: entry["role"] for entry in loaded["members"]},
+            {
+                "owner": TeamMember.ROLE_OWNER,
+                "manager": TeamMember.ROLE_MEMBER,
+                "member": TeamMember.ROLE_MEMBER,
+                "othermember": TeamMember.ROLE_MEMBER,
+                "othermanager": TeamMember.ROLE_MEMBER,
+            },
         )
-        self.assertEqual(response["code"], 1)
+
+        self.assertEqual(self.post(self.manager, "rename", team_id=self.team.pk, name="City Desk")["code"], 1)
+        self.assertEqual(
+            self.post(self.manager, "invite", team_id=self.team.pk, emails="friend@example.com")["code"], 1
+        )
+        self.assertEqual(
+            self.post(self.manager, "remove_member", team_id=self.team.pk, user_id=self.other_member.pk)[
+                "code"
+            ],
+            1,
+        )
+        self.assertEqual(
+            self.post(self.manager, "remove_member", team_id=self.team.pk, user_id=other_manager.pk)["code"],
+            1,
+        )
         roles_before = self.roles()
 
-        self.assert_refused(self.manager, "rename", name="Taken over")
-        self.assert_refused(self.manager, "invite", emails="boss@example.com", role="manager")
-        response = self.post(
-            self.manager, "invite", team_id=self.team.pk, emails="boss@example.com", role="owner"
-        )
-        self.assertEqual(response["code"], -1)
+        for bad_role in ("manager", "owner"):
+            response = self.post(
+                self.manager, "invite", team_id=self.team.pk, emails="boss@example.com", role=bad_role
+            )
+            self.assertEqual(response["reason"], "invalid_role")
         self.assert_refused(self.manager, "change_role", user_id=self.member.pk, role="manager")
         self.assert_refused(self.manager, "transfer_ownership", user_id=self.manager.pk)
-        self.assert_refused(self.manager, "remove_member", user_id=other_manager.pk)
+        self.assert_refused(self.manager, "remove_member", user_id=self.owner.pk)
 
         self.team.refresh_from_db()
-        self.assertEqual(self.team.name, "Newsroom")
+        self.assertEqual(self.team.name, "City Desk")
         self.assertEqual(self.roles(), roles_before)
         self.assertFalse(TeamInvite.objects.filter(email="boss@example.com").exists())
 
@@ -571,17 +624,19 @@ class Test_TeamRoles(TeamClientMixin, TestCase):
         owners = [username for username, role in self.roles().items() if role == TeamMember.ROLE_OWNER]
         self.assertEqual(owners, ["owner"])
 
-    def test_the_owner_promotes_and_demotes_teammates(self):
-        self.post(self.owner, "change_role", team_id=self.team.pk, user_id=self.member.pk, role="manager")
-        response = self.post(
-            self.owner, "change_role", team_id=self.team.pk, user_id=self.manager.pk, role="member"
-        )
+    def test_change_role_is_refused_for_everyone_on_a_flat_team(self):
+        roles_before = self.roles()
 
-        self.assertEqual(response["code"], 1)
-        self.assertEqual(
-            self.roles(),
-            {"owner": "owner", "manager": "member", "member": "manager", "othermember": "member"},
-        )
+        for actor, target, role in (
+            (self.owner, self.member, "manager"),
+            (self.owner, self.manager, "member"),
+            (self.member, self.other_member, "manager"),
+        ):
+            response = self.post(actor, "change_role", team_id=self.team.pk, user_id=target.pk, role=role)
+            self.assertEqual(response["code"], -1)
+            self.assertEqual(response["reason"], "not_allowed")
+
+        self.assertEqual(self.roles(), roles_before)
 
     def test_transferring_ownership_hands_over_every_owner_power(self):
         self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.member.pk)
@@ -589,14 +644,19 @@ class Test_TeamRoles(TeamClientMixin, TestCase):
 
         roles = {member["username"]: member["role"] for member in response["team"]["members"]}
         self.assertEqual(roles["member"], TeamMember.ROLE_OWNER)
-        self.assertEqual(roles["owner"], TeamMember.ROLE_MANAGER)
+        self.assertEqual(roles["owner"], TeamMember.ROLE_MEMBER)
         self.assertEqual(list(roles.values()).count(TeamMember.ROLE_OWNER), 1)
         self.team.refresh_from_db()
         self.assertEqual(self.team.owner, self.member)
         self.assertEqual(
             {team_owner_id(user) for user in (self.owner, self.manager, self.member)}, {self.member.pk}
         )
-        self.assert_refused(self.owner, "rename", name="Old owner's name")
+        # The former owner loses owner-only powers and can now leave; the new owner cannot leave or be removed.
+        self.assert_refused(self.owner, "transfer_ownership", user_id=self.other_member.pk)
+        self.assert_refused(self.owner, "remove_member", user_id=self.member.pk)
+        self.assertEqual(
+            self.post(self.member, "leave", team_id=self.team.pk)["reason"], "owner_cannot_leave"
+        )
         self.assertEqual(self.post(self.member, "rename", team_id=self.team.pk, name="Desk")["code"], 1)
         self.assertEqual(self.post(self.owner, "leave", team_id=self.team.pk)["code"], 1)
 
@@ -614,9 +674,15 @@ class Test_TeamRoles(TeamClientMixin, TestCase):
             outsider, "change_role", team_id=other_team.pk, user_id=self.member.pk, role="manager"
         )
         self.assertEqual(response["reason"], "not_found")
+        response = self.post(
+            outsider, "change_role", team_id=self.team.pk, user_id=self.member.pk, role="manager"
+        )
+        self.assertEqual(response["reason"], "not_found")
         response = self.post(outsider, "transfer_ownership", team_id=other_team.pk, user_id=self.member.pk)
         self.assertEqual(response["reason"], "not_found")
         response = self.post(outsider, "rename", team_id=self.team.pk, name="Mine now")
+        self.assertEqual(response["reason"], "not_found")
+        response = self.post(outsider, "seat_limit", team_id=self.team.pk, seat_limit="50")
         self.assertEqual(response["reason"], "not_found")
 
         self.assertEqual(list(self.team.pending_invites()), [pending])
@@ -812,25 +878,23 @@ class Test_TeamOneTeamPerAccount(TeamClientMixin, TestCase):
 
 
 class Test_TeamLoad(TeamClientMixin, TestCase):
-    def test_only_the_owner_and_managers_see_pending_invites_and_the_join_link(self):
+    def test_every_active_teammate_sees_pending_invites_and_the_join_link(self):
         owner = User.objects.create_user(username="owner")
-        manager = User.objects.create_user(username="manager")
         member = User.objects.create_user(username="member")
         outsider = User.objects.create_user(username="outsider")
         team = self.create_team(owner)
-        self.add_member(team, manager, TeamMember.ROLE_MANAGER)
         self.add_member(team, member)
         self.post(owner, "invite", team_id=team.pk, emails="pending@example.com")
         self.join_link_token(team, owner)
 
-        for user in (owner, manager):
+        for user in (owner, member):
             loaded = self.get(user, "")["team"]
             self.assertEqual([invite["email"] for invite in loaded["invites"]], ["pending@example.com"])
             self.assertIn("/team/join/", loaded["join_link"]["url"])
-        loaded = self.get(member, "")["team"]
-        self.assertNotIn("invites", loaded)
-        self.assertNotIn("join_link", loaded)
         self.assertIsNone(self.get(outsider, "")["team"])
+
+        self.post(owner, "remove_member", team_id=team.pk, user_id=member.pk)
+        self.assertIsNone(self.get(member, "")["team"])
 
     def test_teammates_carry_the_profile_photo_they_chose_and_nothing_otherwise(self):
         owner = User.objects.create_user(username="owner")
@@ -2591,7 +2655,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         self.assertEqual(self.plan_of(lapsed), "pro")
         self.assertEqual(self.muted_sites(lapsed), 0)
 
-    def test_the_profile_payload_names_the_team_plan_and_shows_billing_to_the_owner_only(self):
+    def test_the_profile_payload_names_the_team_plan_and_shows_billing_to_every_teammate(self):
         owner = self.reader("teamowner")
         paid_through = self.now + self.days(31)
         team = self.pay(owner, paid_through, plan=Team.PLAN_TEAM_ENTERPRISE).team
@@ -2616,89 +2680,63 @@ class Test_TeamBilling(TeamProMixin, TestCase):
 
         owner_fields, owner_all, _ = payload(owner)
         member_fields, member_all, member_lookups = payload(member)
-        self.assertEqual(
-            owner_fields,
-            dict(
-                team_plan=Team.PLAN_TEAM_ENTERPRISE,
-                team_role=TeamMember.ROLE_OWNER,
-                team_billing_provider=Team.PROVIDER_STRIPE,
-                team_paid_through=int(paid_through.strftime("%s")),
-                team_pending_plan=None,
-                team_pending_owner=None,
-                team_transfer_expire_date=None,
-                team_is_pending_owner=None,
-                team_transfer_base_cents=None,
-                team_transfer_teammate_cents=None,
-                team_transfer_seat_limit=None,
-                team_transfer_rate_version=None,
-            ),
+        expected_billing = dict(
+            team_plan=Team.PLAN_TEAM_ENTERPRISE,
+            team_billing_provider=Team.PROVIDER_STRIPE,
+            team_paid_through=int(paid_through.strftime("%s")),
+            team_pending_plan=None,
+            team_pending_owner=None,
+            team_transfer_expire_date=None,
+            team_is_pending_owner=None,
+            team_transfer_base_cents=None,
+            team_transfer_teammate_cents=None,
+            team_transfer_seat_limit=None,
+            team_transfer_rate_version=None,
         )
-        self.assertEqual(
-            member_fields,
-            dict(
-                team_plan=Team.PLAN_TEAM_ENTERPRISE,
-                team_role=TeamMember.ROLE_MEMBER,
-                team_billing_provider=None,
-                team_paid_through=None,
-                team_pending_plan=None,
-                team_pending_owner=None,
-                team_transfer_expire_date=None,
-                team_is_pending_owner=None,
-                team_transfer_base_cents=None,
-                team_transfer_teammate_cents=None,
-                team_transfer_seat_limit=None,
-                team_transfer_rate_version=None,
-            ),
-        )
-        # The owner manages the team's plan in its Billing tab, and a teammate is sent to the plans themselves.
+        self.assertEqual(owner_fields, dict(expected_billing, team_role=TeamMember.ROLE_OWNER))
+        self.assertEqual(member_fields, dict(expected_billing, team_role=TeamMember.ROLE_MEMBER))
+        # Flat-team principle: every active teammate manages the team's plan in its Billing tab; non-members are
+        # sent to the team plans themselves.
         self.assertEqual(parse_qs(urlparse(owner_all["team_plans_url"]).query)["team_tab"], ["billing"])
-        self.assertEqual(parse_qs(urlparse(member_all["team_plans_url"]).query)["plan"], ["teams"])
+        self.assertEqual(parse_qs(urlparse(member_all["team_plans_url"]).query)["team_tab"], ["billing"])
         for user in (solo_pro, free):
             fields, all_fields, _ = payload(user)
             self.assertEqual(set(fields.values()), {None})
-            self.assertEqual(all_fields["team_plans_url"], member_all["team_plans_url"])
+            self.assertEqual(parse_qs(urlparse(all_fields["team_plans_url"]).query)["plan"], ["teams"])
             self.assertEqual(all_fields["team_rates"], owner_all["team_rates"])
         # The credits account lookup (Profile.credits_profile), once for every credits field, and the plan's.
         self.assertLessEqual(member_lookups, 2)
         self.assertEqual(payload(free)[2], 0)
 
-    def test_the_team_dialog_shows_billing_to_the_owner_alone_at_the_rates_of_its_plan(self):
+    def test_the_team_dialog_shows_billing_to_every_teammate_at_the_rates_of_its_plan(self):
         owner = self.reader("teamowner")
         paid_through = self.now + self.days(31)
         team = self.pay(owner, paid_through, plan=Team.PLAN_TEAM_ENTERPRISE).team
-        manager, member = self.reader("manager"), self.reader("member")
-        for user in (manager, member):
-            self.join(user, self.join_link_token(team, owner))
-        self.post(owner, "change_role", team_id=team.pk, user_id=manager.pk, role=TeamMember.ROLE_MANAGER)
+        member, outsider = self.reader("member"), self.reader("outsider")
+        self.join(member, self.join_link_token(team, owner))
 
         def billing(user):
             return self.get(user, "")["team"].get("billing")
 
-        def keys_of(value):
-            if isinstance(value, dict):
-                return set(value) | set().union(*(keys_of(item) for item in value.values()))
-            if isinstance(value, list):
-                return set().union(*(keys_of(item) for item in value))
-            return set()
-
         owner_billing = billing(owner)
         plan_rates = owner_billing["rates"][Team.PLAN_TEAM_ENTERPRISE]
-        self.assertEqual(
-            (
-                owner_billing["provider"],
-                owner_billing["comped"],
-                owner_billing["base_cents"],
-                owner_billing["teammate_cents"],
-            ),
-            (Team.PROVIDER_STRIPE, False, plan_rates["base_cents"], plan_rates["teammate_cents"]),
-        )
-        self.assertEqual(owner_billing["paid_through"], int(paid_through.timestamp()))
-        # Managers and members get nothing of what the team costs or who read.
-        for user in (manager, member):
+        # Flat-team principle: every active teammate sees the team's billing details and rates; outsiders do not.
+        for user in (owner, member):
             with self.subTest(user=user.username):
                 team_payload = self.get(user, "")["team"]
-                self.assertNotIn("billing", team_payload)
-                self.assertEqual([key for key in keys_of(team_payload) if key.endswith("_cents")], [])
+                self.assertTrue(team_payload["can_manage_billing"])
+                user_billing = team_payload["billing"]
+                self.assertEqual(
+                    (
+                        user_billing["provider"],
+                        user_billing["comped"],
+                        user_billing["base_cents"],
+                        user_billing["teammate_cents"],
+                    ),
+                    (Team.PROVIDER_STRIPE, False, plan_rates["base_cents"], plan_rates["teammate_cents"]),
+                )
+                self.assertEqual(user_billing["paid_through"], int(paid_through.timestamp()))
+        self.assertIsNone(self.get(outsider, "")["team"])
         # A team of any maximum size pays its plan's base, and a comp costs nothing.
         Team.objects.filter(pk=team.pk).update(seat_limit=25)
         self.assertEqual(billing(owner)["base_cents"], plan_rates["base_cents"])
@@ -2984,7 +3022,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.assertEqual(team.paid_through, heir_paid_through)
         self.assertEqual(
             dict(team.active_members().values_list("user__username", "role")),
-            {"oldowner": "manager", "heir": "owner", "teammate": "member"},
+            {"oldowner": "member", "heir": "owner", "teammate": "member"},
         )
         held = TeamProGrant.objects.filter(user__in=(old_owner, heir, teammate))
         self.assertEqual({grant.user.username: grant.pk for grant in held}, grants)
@@ -4639,7 +4677,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
             (Team.PLAN_TEAM_ENTERPRISE, Team.STATUS_ACTIVE, self.paid_through(subscription)),
         )
         self.assertEqual(Profile.objects.get(user=owner).canonical()["team_pending_plan"], "pro")
-        self.assertIsNone(Profile.objects.get(user=member).canonical()["team_pending_plan"])
+        self.assertEqual(Profile.objects.get(user=member).canonical()["team_pending_plan"], "pro")
         self.stripe.modify.assert_not_called()
         self.assertEqual(self.plan_of(member), "pro")
 
@@ -4654,6 +4692,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.switch_plan(owner, Team.PLAN_TEAM)
         self.assertIsNone(subscription.schedule)
         self.assertIsNone(Profile.objects.get(user=owner).canonical()["team_pending_plan"])
+        self.assertIsNone(Profile.objects.get(user=member).canonical()["team_pending_plan"])
 
         # A lower price put on the subscription some other way still waits for the month paid for.
         self.stripe.set_plan(subscription, "pro")
@@ -5004,6 +5043,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.assertLess(self.premium_expire(credited), self.now + self.days(11))
 
     def test_a_subscription_switched_down_to_an_own_plan_is_that_plan_from_then_on(self):
+        self.pin_clock(self.mid_month())
         owner, subscription = self.team_owner("teamowner", period_end=self.now - datetime.timedelta(hours=1))
         self.profile_post(owner, "switch_stripe_subscription", plan="archive")
         self.stripe.reach_next_phase(subscription)
@@ -5891,22 +5931,19 @@ class Test_TeamMaximumSize(TeamProMixin, TestCase):
     def invite(self, user, *emails):
         return self.post(user, "invite", team_id=self.team.pk, emails=", ".join(emails))
 
-    def test_only_the_owner_sets_the_maximum_size_with_no_ceiling_and_never_below_the_seats_held(self):
-        manager, member = self.reader("manager"), self.reader("member")
-        for user in (manager, member):
+    def test_any_active_teammate_sets_the_maximum_size_with_no_ceiling_and_never_below_the_seats_held(self):
+        other, member, outsider = self.reader("other"), self.reader("member"), self.reader("outsider")
+        for user in (other, member):
             self.join(user)
-        self.post(
-            self.owner, "change_role", team_id=self.team.pk, user_id=manager.pk, role=TeamMember.ROLE_MANAGER
-        )
 
-        for user in (manager, member):
-            self.assertEqual(self.set_size(user, "20")["reason"], "not_allowed")
-            self.assertFalse(self.get(user, "")["team"]["can_change_seat_limit"])
-        for seat_limit, reason in (("2", "seat_limit_below_seats"), ("0", "invalid_seat_limit")):
-            self.assertEqual(self.set_size(self.owner, seat_limit)["reason"], reason)
+        self.assertEqual(self.set_size(outsider, "20")["reason"], "not_found")
+        for user in (self.owner, member):
+            self.assertTrue(self.get(user, "")["team"]["can_change_seat_limit"])
+            for seat_limit, reason in (("2", "seat_limit_below_seats"), ("0", "invalid_seat_limit")):
+                self.assertEqual(self.set_size(user, seat_limit)["reason"], reason)
         self.assertEqual(Team.objects.get(pk=self.team.pk).seat_limit, Team.DEFAULT_SEAT_LIMIT)
 
-        team = self.set_size(self.owner, "3")["team"]
+        team = self.set_size(member, "3")["team"]
 
         self.assertEqual(
             (team["seat_limit"], team["seats_used"], team["can_change_seat_limit"]), (3, 3, True)
@@ -5918,8 +5955,11 @@ class Test_TeamMaximumSize(TeamProMixin, TestCase):
         changes = TeamActivity.objects.filter(team=self.team, action="seat_limit_changed").order_by("pk")
         self.assertEqual(
             [(change.actor, change.details["seat_limit"]) for change in changes],
-            [(self.owner, 3), (self.owner, 2500)],
+            [(member, 3), (self.owner, 2500)],
         )
+
+        self.assertEqual(self.post(other, "leave", team_id=self.team.pk)["code"], 1)
+        self.assertEqual(self.set_size(other, "20")["reason"], "not_found")
 
     def test_an_email_invite_past_the_maximum_size_is_refused_counting_the_invites_still_waiting(self):
         self.join(self.reader("member"))

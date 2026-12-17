@@ -671,19 +671,16 @@ class Test_TeamSSOSamlProvider(SSOSamlMixin, TestCase):
         self.assertIsNotNone(row.metadata_refreshed_date)
         self.assertEqual(answer["provider"]["provider_metadata_url"], METADATA_URL)
 
-    def test_only_an_enterprise_teams_owner_saves_a_saml_provider(self):
+    def test_any_active_teammate_of_an_enterprise_team_saves_a_saml_provider_and_outsiders_cannot(self):
         elsewhere = self.metadata(entity_id="https://idp.elsewhere.example")
-        for user, reason in (
-            (self.manager, "not_allowed"),
-            (self.member, "not_allowed"),
-            (self.other_owner, "not_found"),
-        ):
-            self.assert_refused(self.save_saml(user, metadata_xml=elsewhere), reason)
+        self.assert_refused(self.save_saml(self.other_owner, metadata_xml=elsewhere), "not_found")
         self.assert_refused(
             self.save_saml(self.plain_owner, self.plain_team, metadata_xml=self.metadata()), "enterprise_only"
         )
         self.assertEqual(self.row().idp_entity_id, IDP_ENTITY_ID)
         self.assertFalse(TeamSSOConnection.objects.filter(team=self.plain_team).exists())
+        self.assertEqual(self.save_saml(self.member, metadata_xml=elsewhere)["code"], 1)
+        self.assertEqual(self.row().idp_entity_id, "https://idp.elsewhere.example")
 
     def test_saving_one_protocol_replaces_the_other_and_choosing_the_other_waits_for_a_removal(self):
         oidc = self.save(user=self.other_owner, team=self.other_team)

@@ -11,7 +11,12 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Exists, OuterRef, Q
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
+from django.http import (
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseNotFound,
+    HttpResponseRedirect,
+)
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext, gettext_lazy, ngettext
@@ -23,8 +28,20 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import channel_secrets, slack_api, sso_accounts, sso_recovery, sso_require
-from apps.team.billing import accept_comped_transfer, comp_refusal, comp_team, end_comp, start_comp_team
+from apps.team import (
+    channel_secrets,
+    slack_api,
+    sso_accounts,
+    sso_recovery,
+    sso_require,
+)
+from apps.team.billing import (
+    accept_comped_transfer,
+    comp_refusal,
+    comp_team,
+    end_comp,
+    start_comp_team,
+)
 from apps.team.channel_edits import (
     channels_listing,
     check_webhook_address,
@@ -51,7 +68,12 @@ from apps.team.folder_edits import (
     set_folder_icon,
     set_folder_read_mode,
 )
-from apps.team.folders import forget_seat, places_seen_by, team_folder_listing, visible_team_site_ids
+from apps.team.folders import (
+    forget_seat,
+    places_seen_by,
+    team_folder_listing,
+    visible_team_site_ids,
+)
 from apps.team.grants import own_plan_on_join
 from apps.team.handoffs import add_handoff, delete_handoff, list_handoffs
 from apps.team.models import (
@@ -82,7 +104,11 @@ from apps.team.notify_edits import (
 )
 from apps.team.notify_estimate import rule_estimate
 from apps.team.notify_feedlist import feed_notifications
-from apps.team.notify_test_send import parse_recipients, send_team_test, team_test_results
+from apps.team.notify_test_send import (
+    parse_recipients,
+    send_team_test,
+    team_test_results,
+)
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -101,7 +127,12 @@ from apps.team.schedules import (
     hand_on_rotation,
     save_schedule,
 )
-from apps.team.sites import add_team_site, move_team_site, personal_site_reason, remove_team_site
+from apps.team.sites import (
+    add_team_site,
+    move_team_site,
+    personal_site_reason,
+    remove_team_site,
+)
 from apps.team.slack_edits import (
     APP_CHALLENGE,
     disconnect_workspace,
@@ -128,7 +159,7 @@ FAILURE_MESSAGES = {
     "not_allowed": gettext_lazy("Your role on this team can't do that."),
     "invalid_name": gettext_lazy("Give the team a name of up to 100 characters."),
     "invalid_plan": gettext_lazy("That plan isn't available."),
-    "invalid_role": gettext_lazy("Teammates can be invited as a manager or a member."),
+    "invalid_role": gettext_lazy("Teammates join as team members."),
     "invalid_email": gettext_lazy("Check the email addresses and try again."),
     "invite_limit": gettext_lazy("This team has sent a lot of invites today. Try again tomorrow."),
     # views.py: what someone joining a team at its maximum size is told when it has no owner to name (accept_invite).
@@ -262,6 +293,7 @@ FAILURE_MESSAGES = {
     "schedule_no_next_person": gettext_lazy("Add at least two assigned teammates to hand a rotation on."),
     "schedule_already_on_duty": gettext_lazy("That teammate is already on duty."),
     "invalid_time_off_dates": gettext_lazy("Choose a start date and an end date on or after it."),
+    "not_teammate": gettext_lazy("That person isn't on this team."),
     "time_off_overlap": gettext_lazy("That overlaps with existing Time off for this teammate."),
     "invalid_time_off_cover": gettext_lazy("Choose an active teammate to cover each folder."),
     "cover_cannot_see": gettext_lazy("A cover must be someone who sees the folder."),
@@ -402,8 +434,6 @@ def rename_team(request):
     membership = _membership(user, request.POST["team_id"])
     if not membership:
         return _failure("not_found")
-    if membership.role != TeamMember.ROLE_OWNER:
-        return _failure("not_allowed")
     name = _clean_name(request.POST["name"])
     if not name:
         return _failure("invalid_name")
@@ -436,14 +466,13 @@ def members_edit_folders(request):
 @ajax_login_required
 @json.json_view
 def seat_limit(request):
-    """views.py: the owner sets the team's maximum size, the most people who may hold a seat on it, owner included, up
-    with no ceiling or down to the seats held (Team.set_seat_limit), answered with the team as it is after."""
+    """views.py: any active teammate sets the team's maximum size, the most people who may hold a seat on it, owner
+    included, up with no ceiling or down to the seats held (Team.set_seat_limit), answered with the team as it is
+    after."""
     user = get_user(request)
     membership = _membership(user, request.POST["team_id"])
     if not membership:
         return _failure("not_found")
-    if membership.role != TeamMember.ROLE_OWNER:
-        return _failure("not_allowed")
 
     reason = membership.team.set_seat_limit(user, request.POST["seat_limit"], as_owner=True)
     if reason:
@@ -459,13 +488,9 @@ def invite(request):
     membership = _membership(user, request.POST["team_id"])
     if not membership:
         return _failure("not_found")
-    if not membership.is_manager:
-        return _failure("not_allowed")
     role = request.POST.get("role", TeamMember.ROLE_MEMBER)
-    if role not in (TeamMember.ROLE_MANAGER, TeamMember.ROLE_MEMBER):
+    if role != TeamMember.ROLE_MEMBER:
         return _failure("invalid_role")
-    if role == TeamMember.ROLE_MANAGER and membership.role != TeamMember.ROLE_OWNER:
-        return _failure("not_allowed")
     emails = _emails_from(request.POST)
     invalid_emails = [email for email in emails if not _is_valid_email(email)]
     if not emails or invalid_emails:
@@ -586,25 +611,15 @@ def accept_invite(request):
 @ajax_login_required
 @json.json_view
 def change_role(request):
+    """views.py: legacy role-change endpoint; teams are flat (Owner + Member only)."""
     user = get_user(request)
     membership = _membership(user, request.POST["team_id"])
     if not membership:
         return _failure("not_found")
-    if membership.role != TeamMember.ROLE_OWNER:
-        return _failure("not_allowed")
     member = _membership(request.POST["user_id"], membership.team_id)
     if not member:
         return _failure("not_found")
-    if member.role == TeamMember.ROLE_OWNER:
-        return _failure("not_allowed")
-    role = request.POST["role"]
-    if role not in (TeamMember.ROLE_MANAGER, TeamMember.ROLE_MEMBER):
-        return _failure("invalid_role")
-
-    reason = membership.team.change_role(membership, member, role)
-    if reason:
-        return _failure(reason)
-    return _team_response(user, membership.team_id)
+    return _failure("not_allowed")
 
 
 @required_params(team_id=int, user_id=int)
@@ -1030,16 +1045,13 @@ def notification_choice(request):
 @ajax_login_required
 @json.json_view
 def notification_limits(request):
-    """views.py: the team's owner sets any of its notification limits, each a whole number from its least to its most
-    or empty for NewsBlur's default (notify_edits.set_limits), answered with the tab as it is after. Anyone else is
-    refused before what they sent is read, and a value out of its range is refused with the range and its limit, with
-    nothing set."""
+    """views.py: any active teammate sets any of the team's notification limits, each a whole number from its least to
+    its most or empty for NewsBlur's default (notify_edits.set_limits), answered with the tab as it is after.
+    """
     user = get_user(request)
     membership = _membership(user, request.POST["team_id"])
     if not membership:
         return _failure("not_found")
-    if membership.role != TeamMember.ROLE_OWNER:
-        return _failure("not_allowed")
     values, refusal = parse_limits(request.POST)
     if refusal:
         reason, column, limit = refusal

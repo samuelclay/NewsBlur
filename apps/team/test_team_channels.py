@@ -11,7 +11,7 @@ the step 12 design's section 11 and the brief):
 - an address or a signing secret is stored in the clear, or a secret is answered twice, or to anyone but whoever made
   or rolled it;
 - a twenty first channel is saved;
-- an Activity entry is listed to a member, or holds an address, a hint or a secret;
+- an Activity entry holds an address, a hint or a secret, or is listed to someone off the team;
 - a lapsed team connects or changes a channel, or can't list or remove one;
 - reconnecting leaves a channel paused, or "Try again" leaves it paused;
 - removing a channel deletes a rule that still sends to people or posts to another channel, deletes an Off rule, leaves
@@ -265,7 +265,7 @@ class Test_TeamChannels(ChannelsMixin, TestCase):
         self.assertEqual(TeamChannel.objects.filter(team=self.team).count(), 20)
         self.assertEqual(self.connect(self.other_owner, team=self.other_team)["code"], 1)
 
-    def test_changes_are_logged_for_the_owner_and_managers_without_an_address_and_never_listed_to_a_member(
+    def test_changes_are_logged_for_every_active_teammate_without_an_address_and_refused_to_outsiders(
         self,
     ):
         connected = self.connect(self.member)
@@ -319,9 +319,8 @@ class Test_TeamChannels(ChannelsMixin, TestCase):
         ):
             self.assertNotIn(kept, text)
         self.assertEqual(self.activity(self.owner), entries)
-        self.assertFalse(
-            [entry for entry in self.activity(self.member) if entry["action"].startswith("channel_")]
-        )
+        self.assertEqual(self.activity(self.member), entries)
+        self.assertEqual(self.get(self.outsider, "activity", team_id=self.team.pk).get("reason"), "not_found")
 
     def test_a_lapsed_team_lists_and_removes_its_channels_and_changes_nothing_else(self):
         channel_id = self.connect(self.member)["channel_id"]

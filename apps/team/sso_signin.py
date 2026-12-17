@@ -1643,8 +1643,8 @@ def _signed_in_person(connection, context):
 
 
 def _owner_refusal(request, connection):
-    """None for the signed in owner of the connection's team, while the team may use single sign-on, else the reason:
-    not_found for no seat on the team, enterprise_only, then not_allowed for anyone but its owner."""
+    """None for any active teammate of the connection's team while the team may use single sign-on
+    (flat-team principle), else not_found or enterprise_only."""
     seat = TeamMember.objects.filter(
         team_id=connection.team_id, user=request.user, status=TeamMember.STATUS_ACTIVE
     ).first()
@@ -1652,8 +1652,6 @@ def _owner_refusal(request, connection):
         return "not_found"
     if enterprise_refusal(connection.team):
         return ENTERPRISE_ONLY
-    if seat.role != TeamMember.ROLE_OWNER:
-        return "not_allowed"
     return None
 
 

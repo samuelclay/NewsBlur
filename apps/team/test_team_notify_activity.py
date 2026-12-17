@@ -1,14 +1,12 @@
-"""Decision 39: a team member's Activity lists the changes to the notification rules of the folders they get and the
-sites they see now (apps/team/views.py activity), with everything else of the team's notifications kept for the owner
-and its managers, all through the endpoints the dialogs call.
+"""Flat-team Activity: every active teammate lists all team Activity entries (apps/team/views.py activity), including
+every notification rule change and limits change, while non-members are refused.
 
 Ways this can fail, listed before the code:
-- a member misses a rule change on a folder they get or a site they see, their own changes included;
-- a member is listed a rule change on a folder they don't get or a site in no folder they get, or the limits' changes;
-- a member is listed the entries of a rule whose folder was deleted since, or whose site left the team's folders since;
-- a member's page holds fewer entries than a page holds while more of theirs are left, as when the entries are picked
-  after the page is read;
-- a member's Activity costs more queries as the team gains folders, sites and teammates."""
+- an active teammate misses a rule change or limits change in the team's Activity;
+- a non-member lists the team's Activity;
+- a teammate's page holds fewer entries than a page holds while more entries are left, or pagination drops/duplicates
+  entries;
+- Activity costs more queries as the team gains folders, sites and teammates."""
 
 from unittest.mock import patch
 
@@ -24,12 +22,9 @@ from utils import json_functions as json
 # uses.
 NOTIFY_ACTIVITY_IDS = (("auth_user", 952600), ("feeds", 994012600), ("team_team", 952600))
 NOTIFY_ACTIVITY_RANGE = (952600, 952899)
-# apps/team/test_team_notify_activity.py: the queries of a member's first Activity page once their feed list has been
-# served, as measured: the account, its profile and the member's seat; the four that build the team's site map
-# (apps/team/folders.py team_site_map), once for each change to the team's folders; the team's bulk changes of the sites
-# they see; and the page of entries with their actors. The folders and sites the member gets come from the feed list's
-# cache (apps/team/folders.py places_seen_by), with no query.
-MEMBER_ACTIVITY_QUERIES = 9
+# apps/team/test_team_notify_activity.py: the queries of an active teammate's first Activity page once their feed list
+# has been served: the account, its profile, the member's seat, and the page of entries with their actors.
+MEMBER_ACTIVITY_QUERIES = 4
 
 
 class Test_MemberActivityOfRules(NotifyPlacesMixin, TestCase):
@@ -55,9 +50,7 @@ class Test_MemberActivityOfRules(NotifyPlacesMixin, TestCase):
             for entry in answer["activities"]
         ], answer["has_more"]
 
-    def test_a_member_lists_the_rule_changes_of_the_places_they_get_now_and_nothing_else_of_notifications(
-        self,
-    ):
+    def test_every_active_teammate_lists_all_notification_and_team_activity(self):
         alpha, beta, secret = self.site("alpha"), self.site("beta"), self.site("secret")
         private = self.team_folder("Private", audience=[self.marta], feeds=[secret])
         metro = self.team_folder("Metro", feeds=[alpha])
@@ -81,23 +74,32 @@ class Test_MemberActivityOfRules(NotifyPlacesMixin, TestCase):
         removed = self.post(self.rosa, "notifications/rule/delete", team_id=self.team.pk, rule_id=harbor_rule)
         self.assertEqual(removed["code"], 1, removed)
 
-        for member in (self.rosa, self.tomas):
+        owner_listed = self.listed(self.owner)
+        self.assertFalse(owner_listed[1])
+        notification_entries = [entry for entry in owner_listed[0] if entry[1].startswith("notification_")]
+        self.assertEqual(
+            notification_entries,
+            [
+                ("rosa", "notification_rule_deleted", "harbor"),
+                ("tomas", "notification_rule_changed", "City Hall"),
+                ("owner", "notification_limits_changed", ""),
+                ("marta", "notification_rule_created", "beta"),
+                ("marta", "notification_rule_created", "Metro"),
+                ("tomas", "notification_rule_required", "harbor"),
+                ("rosa", "notification_rule_created", "harbor"),
+                ("marta", "notification_rule_created", "secret"),
+                ("marta", "notification_rule_created", "Private"),
+                ("marta", "notification_rule_created", "City Hall"),
+            ],
+        )
+        for member in (self.marta, self.rosa, self.tomas):
             with self.subTest(member=member.username):
-                self.assertEqual(
-                    self.listed(member),
-                    (
-                        [
-                            ("rosa", "notification_rule_deleted", "harbor"),
-                            ("tomas", "notification_rule_changed", "City Hall"),
-                            ("tomas", "notification_rule_required", "harbor"),
-                            ("rosa", "notification_rule_created", "harbor"),
-                            ("marta", "notification_rule_created", "City Hall"),
-                        ],
-                        False,
-                    ),
-                )
+                self.assertEqual(self.listed(member), owner_listed)
 
-    def test_a_members_page_is_full_while_more_of_their_entries_are_left(self):
+        outsider = self.reader("outsider")
+        self.assertEqual(self.get(outsider, "activity", team_id=self.team.pk)["reason"], "not_found")
+
+    def test_a_members_page_is_full_while_more_entries_are_left(self):
         private = self.team_folder("Private", audience=[self.marta])
         self.site_rule(self.marta, self.city, trigger="every", phone="true")
         for trigger in ("focus", "every", "focus"):
@@ -105,14 +107,25 @@ class Test_MemberActivityOfRules(NotifyPlacesMixin, TestCase):
             self.site_rule(self.marta, self.city, trigger=trigger)
 
         with patch.object(TeamActivity, "PAGE_SIZE", 3):
-            pages = [self.listed(self.rosa, page) for page in (1, 2)]
+            pages = [self.listed(self.rosa, 1), self.listed(self.rosa, 2)]
+            page_num = 2
+            while pages[-1][1]:
+                page_num += 1
+                pages.append(self.listed(self.rosa, page_num))
 
         self.assertEqual(
-            [([action for _, action, _ in entries], has_more) for entries, has_more in pages],
+            [([action for _, action, _ in entries], has_more) for entries, has_more in pages[:2]],
             [
                 (["notification_rule_changed"] * 3, True),
-                (["notification_rule_created"], False),
+                (
+                    ["notification_rule_changed", "notification_rule_changed", "notification_rule_created"],
+                    True,
+                ),
             ],
+        )
+        self.assertFalse(pages[-1][1])
+        self.assertEqual(
+            sum(len(entries) for entries, _ in pages), TeamActivity.objects.filter(team=self.team).count()
         )
 
     def test_a_members_activity_costs_the_same_queries_whatever_the_size_of_the_team(self):
@@ -125,7 +138,8 @@ class Test_MemberActivityOfRules(NotifyPlacesMixin, TestCase):
             with CaptureQueriesContext(connection) as queries:
                 response = client.get("/team/activity", {"team_id": self.team.pk})
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(len(json.decode(response.content)["activities"]), 1)
+            activities = json.decode(response.content)["activities"]
+            self.assertTrue(any(entry["action"] == "notification_rule_created" for entry in activities))
             return len(queries.captured_queries)
 
         small = page_queries()

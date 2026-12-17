@@ -92,21 +92,32 @@ class Test_TeamSitesAdd(TeamSitesMixin, TestCase):
             [self.city.pk, courts.pk],
         )
 
-    def test_a_member_cannot_add_or_remove_a_team_site(self):
-        # apps/team/test_sites.py: on a team that doesn't let its members change its folders.
+    def test_a_member_adds_and_removes_team_sites_while_a_former_teammate_or_other_team_cannot(self):
+        # apps/team/test_sites.py: flat-team principle — every active teammate adds and removes team sites, even
+        # when the legacy members_edit_folders column is False; former teammates and other teams are refused.
         self.stop_member_folder_edits()
         courts = self.site("courts")
         marta_seat = self.seat(self.marta)
         self.leave(self.marta)
+        outsider = self.reader("outsider")
+        other_team = self.create_team(outsider, "Elsewhere")
+        outsider_seat = TeamMember.objects.get(team=other_team, user=outsider)
 
-        for seat in (self.seat(self.rosa), marta_seat):
+        for seat, reason in ((marta_seat, "not_allowed"), (outsider_seat, "not_found")):
             with self.subTest(user=seat.user.username):
-                self.assertEqual(add_team_site(seat, self.city_hall, courts), "not_allowed")
-                self.assertEqual(remove_team_site(seat, self.city_hall, self.city), "not_allowed")
+                self.assertEqual(add_team_site(seat, self.city_hall, courts), reason)
+                self.assertEqual(remove_team_site(seat, self.city_hall, self.city), reason)
 
         self.assertEqual(self.team_feed_ids(self.city_hall), [self.city.pk])
         self.assertFalse(UserSubscription.objects.filter(feed=courts).exists())
         self.assertTrue(self.subscribed(self.owner)[self.city.pk])
+
+        self.assertIsNone(add_team_site(self.seat(self.rosa), self.city_hall, courts))
+        self.assertEqual(self.team_feed_ids(self.city_hall), [self.city.pk, courts.pk])
+        self.assertTrue(self.subscribed(self.owner)[courts.pk])
+        self.assertIsNone(remove_team_site(self.seat(self.rosa), self.city_hall, courts))
+        self.assertEqual(self.team_feed_ids(self.city_hall), [self.city.pk])
+        self.assertNotIn(courts.pk, self.subscribed(self.owner))
 
     def test_newsletters_briefings_and_private_feeds_stay_personal(self):
         newsletter = Feed.objects.create(feed_address="newsletter:marta-letters", feed_title="Letters")

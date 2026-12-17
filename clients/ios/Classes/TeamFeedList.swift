@@ -47,7 +47,8 @@ import UIKit
     var members: [TeamMember] { root?.members ?? [] }
     var teamName: String { root?.teamName ?? root?.title ?? "" }
     var rootNativeName: String? { root.map { Self.nativeName($0.path) } }
-    var isManagerOrOwner: Bool { root?.role == "owner" || root?.role == "manager" }
+    /// Flat-team principle: every active teammate has full collaborative permissions.
+    var isManagerOrOwner: Bool { root != nil }
 
     static func nativeName(_ path: [String]) -> String { path.joined(separator: nativeSeparator) }
 

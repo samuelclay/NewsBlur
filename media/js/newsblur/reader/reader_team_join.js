@@ -180,7 +180,7 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
             this.make_sentence(gettext('%(inviter)s invited you to join %(team)s'), { inviter: invite.inviter, team: team }, ['inviter', 'team']) :
             this.make_sentence(gettext('You\'re invited to join %(team)s'), { team: team }, ['team']);
         var people = interpolate(ngettext('%(count)s person is on the team now.', '%(count)s people are on the team now.', invite.member_count), { count: invite.member_count }, true);
-        var role = invite.role == 'manager' ? gettext('You\'d join as a manager.') : gettext('You\'d join as a member.');
+        var role = gettext('You\'d join as a member.');
         var own_plan = state.kind == 'ready' && state.own_plan && state.own_plan.message ? state.own_plan : null;
 
         return [

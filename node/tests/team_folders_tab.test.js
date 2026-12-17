@@ -417,43 +417,13 @@ test('deleting a folder says how many folders and sites go with it and which sit
     });
 });
 
-test('the owner and managers choose who edits the team\'s folders, a member reads the choice, and a save that fails puts the choice back', () => {
+test('flat-team principle: members_edit_setting toggle is removed and members can always edit team folders', () => {
     const { rules } = dialog_fixture();
-    // apps/team/models.py Team payload: the setting and whether the viewer may change it. A payload without the
-    // setting shows nothing of it.
-    assert.deepEqual(plain(rules.members_edit_setting({ role: 'manager', members_edit_folders: false, can_change_members_edit_folders: true })),
-        { allowed: false, can_change: true });
-    assert.deepEqual(plain(rules.members_edit_setting({ role: 'member', members_edit_folders: true, can_change_members_edit_folders: false })),
-        { allowed: true, can_change: false });
-    assert.equal(rules.members_edit_setting({ role: 'owner' }), null);
-
-    // devon, a manager, stops members. The card he picked shows while the save is out, and a second pick waits.
-    const fixture = dialog_fixture({ role: 'manager', user_id: 24, team: { members_edit_folders: true, can_change_members_edit_folders: true, can_edit_folders: true } });
-    const { dialog, team_sent } = fixture;
-    const allowed = () => rules.members_edit_setting(dialog.team, dialog.pending_members_edit).allowed;
-    dialog.set_members_edit_folders(false);
-    assert.deepEqual(team_sent.map(request => [request.action, request.params]), [['members_edit_folders', { team_id: 1, allowed: false }]]);
-    assert.equal(allowed(), false);
-    dialog.set_members_edit_folders(true);
-    assert.equal(team_sent.length, 1);
-
-    // apps/team/models.py Team.set_members_edit_folders refuses a manager made a member while it waited: the saved
-    // choice comes back, with why under the cards, and picking again sends it again.
-    team_sent[0].answered({ code: -1, reason: 'not_allowed', message: 'Your role on this team can\'t do that.' });
-    assert.deepEqual([allowed(), dialog.errors.members_edit_folders], [true, 'Your role on this team can\'t do that.']);
-    dialog.set_members_edit_folders(false);
-    team_sent[1].answered({ code: 1, team: Object.assign({}, dialog.team, { members_edit_folders: false }) });
-    assert.deepEqual([allowed(), dialog.errors.members_edit_folders], [false, undefined]);
-
-    // priya, a member, reads the choice: picking a card sends nothing.
-    const member = dialog_fixture({ role: 'member', user_id: 25, team: { members_edit_folders: true, can_change_members_edit_folders: false, can_edit_folders: true } });
-    member.dialog.set_members_edit_folders(false);
-    assert.equal(member.team_sent.length, 0);
+    assert.equal(rules.members_edit_setting({ role: 'owner', members_edit_folders: true, can_change_members_edit_folders: false }), null);
+    assert.equal(rules.members_edit_setting({ role: 'member', members_edit_folders: true, can_change_members_edit_folders: false }), null);
 });
 
-test('a member about to leave themselves out of a folder is asked first, since only the owner or a manager can give it back, and the owner and managers aren\'t', () => {
-    // Courts goes to maya, devon and priya, and nobody is assigned to it. Budget, inside City Hall, goes to everyone
-    // City Hall goes to.
+test('flat-team principle: any active teammate can update folder audience directly without lock-out warnings', () => {
     const courts = result => {
         result.folders.push({ id: 10, parent_id: 1, title: 'Courts', path: ['Courts'], icon: null, audience: [23, 24, 25],
             effective_audience: [23, 24, 25], assignees: [], sites: [] });
@@ -461,27 +431,10 @@ test('a member about to leave themselves out of a folder is asked first, since o
     const fixture = dialog_fixture({ role: 'member', user_id: 25, changes: courts });
     const { dialog, rules, sent } = fixture;
     const priya = { user_id: 25, role: 'member' };
-    // apps/team/folders.py FolderReach: a member reaches only the folders they get.
-    assert.equal(rules.leaves_viewer_out(dialog.folders.listing, 10, [23, 24], priya), true);
-    assert.equal(rules.leaves_viewer_out(dialog.folders.listing, 10, [23, 25], priya), false);
-    assert.equal(rules.leaves_viewer_out(dialog.folders.listing, 10, [23, 24], { user_id: 24, role: 'manager' }), false);
-
-    // Clearing her own chip asks, and sends nothing until she agrees.
+    assert.equal(rules.leaves_viewer_out(dialog.folders.listing, 10, [23, 24], priya), false);
     dialog.folder_view = { folder_id: 10, from: 'list' };
     dialog.toggle_audience_person(fixture.folder(10), 25);
-    assert.deepEqual([sent.length, dialog.confirming, dialog.audience_change.leaves_you, dialog.audience_change.lost.length],
-        [0, 'audience:10', true, 0]);
-    dialog.save_audience(fixture.folder(10), dialog.audience_change.audience);
     assert.deepEqual(sent.map(request => request.params), [{ team_id: 1, folder_id: 10, audience: 'chosen', user_ids: [23, 24] }]);
-
-    // Clearing devon's chip takes the folder from nobody who can't get it back, so it goes at once.
-    const others = dialog_fixture({ role: 'member', user_id: 25, changes: courts });
-    others.dialog.toggle_audience_person(others.folder(10), 24);
-    assert.deepEqual(others.sent.map(request => request.params.user_ids), [[23, 25]]);
-    // devon, a manager, still lists and changes a folder he leaves himself out of.
-    const manager = dialog_fixture({ role: 'manager', user_id: 24, changes: courts });
-    manager.dialog.toggle_audience_person(manager.folder(10), 24);
-    assert.deepEqual(manager.sent.map(request => request.params.user_ids), [[23, 25]]);
 });
 
 test('a change to a folder no longer theirs reads the folders again and leaves its settings calmly, and Managed by your team stays under the control that asked', () => {
@@ -518,8 +471,7 @@ test('a change to a folder no longer theirs reads the folders again and leaves i
     assert.deepEqual([said.length, feed_list_loads.length], [2, 1]);
 });
 
-test('who edits the team\'s folders, changed elsewhere, reaches the open dialog with the folders, and what is being typed stays', () => {
-    // priya, a member, has City Hall's settings open with a new name typed, while the team lets members edit.
+test('folder updates from reload:feeds refresh the open dialog without losing what is being typed', () => {
     const fixture = dialog_fixture({ role: 'member', user_id: 25, team: { members_edit_folders: true, can_change_members_edit_folders: false, can_edit_folders: true } });
     const { dialog, reads, team_reads, rules } = fixture;
     const { reader } = realtime_reader(fixture);
@@ -527,26 +479,12 @@ test('who edits the team\'s folders, changed elsewhere, reaches the open dialog 
     dialog.drafts['folder_title:2'] = 'City Desk';
     assert.equal(rules.folder_controls(dialog.folders.listing, fixture.folder(2), 'active').rename, true);
 
-    // maya stops members, and everyone is told to reload (apps/team/models.py Team.set_members_edit_folders).
     reader.handle_realtime_update('maya', 'reload:feeds');
     assert.deepEqual([team_reads.length, reads.length], [1, 1]);
-    team_reads[0].success({ team: Object.assign({}, dialog.team, { members_edit_folders: false, can_edit_folders: false }) });
-    reads[0].success(listing(result => { result.can_edit = false; }));
-    assert.equal(rules.members_edit_setting(dialog.team, dialog.pending_members_edit).allowed, false);
-    assert.equal(rules.folder_controls(dialog.folders.listing, fixture.folder(2), 'active').rename, false);
+    team_reads[0].success({ team: Object.assign({}, dialog.team, { members_edit_folders: true, can_edit_folders: true }) });
+    reads[0].success(listing(result => { result.can_edit = true; }));
+    assert.equal(rules.folder_controls(dialog.folders.listing, fixture.folder(2), 'active').rename, true);
     assert.deepEqual([dialog.folder_view.folder_id, dialog.drafts['folder_title:2']], [2, 'City Desk']);
-
-    // devon's dialog has his own change out when it hears it: the team is read once his answer is in, so the read
-    // can't be from before his change.
-    const manager = dialog_fixture({ role: 'manager', user_id: 24, team: { members_edit_folders: false, can_change_members_edit_folders: true, can_edit_folders: true } });
-    const heard = realtime_reader(manager);
-    manager.dialog.set_members_edit_folders(true);
-    heard.reader.handle_realtime_update('maya', 'reload:feeds');
-    assert.equal(manager.team_reads.length, 0);
-    manager.team_sent[0].answered({ code: 1, team: Object.assign({}, manager.dialog.team, { members_edit_folders: true }) });
-    assert.equal(manager.team_reads.length, 1);
-    manager.team_reads[0].success({ team: Object.assign({}, manager.dialog.team, { members_edit_folders: true }) });
-    assert.equal(rules.members_edit_setting(manager.dialog.team, manager.dialog.pending_members_edit).allowed, true);
 });
 
 test('a read mode picked is asked about first and sent once agreed, shows at once, a second pick waits, a refusal puts the saved mode back, and a viewer who may not edit picks nothing', () => {

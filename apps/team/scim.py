@@ -181,13 +181,9 @@ def base_url():
 
 
 def scim_listing(team, seat):
-    """The SCIM group of the Security tab (apps/team/sso_views.py _sso_response), for the team's owner alone; managers
-    read None. Whether it is on, the token's last four characters, when and by whom it was made, when a request last
-    came (to the minute), the base URL, how many people the directory sent and how many of them are tied to an account
-    (signed in through the team's provider, or found by their identity), whether the owner can make a token now, and
-    why not. Two queries: the connection and the counts."""
-    if seat.role != TeamMember.ROLE_OWNER:
-        return {"scim": None}
+    """The SCIM group of the Security tab (apps/team/sso_views.py _sso_response). Under the flat-team
+    principle, every active teammate reads and manages SCIM on an Enterprise team. Two queries: the
+    connection and the counts."""
     connection = TeamSSOConnection.objects.filter(team_id=team.pk).select_related("scim_token_by").first()
     counts = TeamDirectoryUser.objects.filter(team_id=team.pk, deleted_date__isnull=True).aggregate(
         people=Count("pk"), signed_in=Count("user")

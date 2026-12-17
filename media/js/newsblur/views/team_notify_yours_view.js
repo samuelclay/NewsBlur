@@ -168,8 +168,8 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
                 shown.escalate_minutes && $.make('span', { className: 'NB-team-notify-yours-tag' }, [
                     this.make_glyph('warning'),
                     interpolate(
-                        ngettext('Escalates to managers after %(minutes)s min',
-                            'Escalates to managers after %(minutes)s min', shown.escalate_minutes),
+                        ngettext('Escalates to the team after %(minutes)s min',
+                            'Escalates to the team after %(minutes)s min', shown.escalate_minutes),
                         { minutes: shown.escalate_minutes },
                         true
                     )
@@ -566,10 +566,9 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
     },
 
     // team_notify_yours_view.js: "Weekly coverage report" toggle (W5, Q11/Q12: Friday afternoon email, ON by default
-    // for owner and managers, opt-in for members), saved via POST /team/coverage/report.
+    // for all active teammates), saved via POST /team/coverage/report.
     make_coverage_report_block: function (team) {
-        var on = this.coverage_report !== null ? !!this.coverage_report :
-            (team && (team.role === 'owner' || team.role === 'manager'));
+        var on = this.coverage_report !== null ? !!this.coverage_report : !!team;
         return $.make('div', {
             className: 'NB-team-notify-yours-rule NB-team-coverage-report-block' + (on ? '' : ' NB-team-notify-yours-off')
         }, _.compact([
@@ -607,8 +606,7 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
         if (!team || !team.team_id) return;
         var focus_key = $(e.currentTarget).attr('data-focus');
-        var prev = this.coverage_report !== null ? !!this.coverage_report :
-            (team.role === 'owner' || team.role === 'manager');
+        var prev = this.coverage_report !== null ? !!this.coverage_report : true;
         var next = !prev;
         this.coverage_report = next;
         this.report_saving = true;

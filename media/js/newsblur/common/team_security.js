@@ -65,19 +65,16 @@
     // = Who sees what =
     // =================
 
-    // What the tab is for the reader: the owner of a team that passes the gate changes everything; a manager reads
-    // it; a Premium Team sees the Enterprise card over the groups drawn disabled, with the switch for the owner alone;
-    // an Enterprise team whose plan ended reads the server's sentence, and what was saved, read only. controls says
-    // whether the change controls are drawn at all, disabled whether they are drawn as a preview nothing can press.
+    // Flat-team principle: every active teammate gets the same SSO management access the server grants via can_change.
     function tab_mode(read, role) {
         var refusal = read && read.enterprise_refusal;
         if (refusal && read.plan === 'team_enterprise') {
             return { kind: 'ended', changes: false, controls: false, disabled: false, notice: refusal.message || '' };
         }
         if (refusal) {
-            return { kind: 'preview', changes: false, controls: true, disabled: true, card: true, switch_plan: role === 'owner' };
+            return { kind: 'preview', changes: false, controls: true, disabled: true, card: true, switch_plan: true };
         }
-        if (read && read.can_change === true && role === 'owner') {
+        if (read && read.can_change === true) {
             return { kind: 'owner', changes: true, controls: true, disabled: false };
         }
         return { kind: 'manager', changes: false, controls: false, disabled: false, read_only_line: true };

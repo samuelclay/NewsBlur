@@ -294,9 +294,9 @@ extension TeamSecurityRules {
 
     // MARK: SCIM
 
-    /// SCIM is the owner's alone: a manager's read has none, and a manager's tab has no such group.
+    /// Flat-team principle: every active teammate sees SCIM whenever the server sends it.
     static func scimShown(_ read: TeamSecurityRead?, role: String) -> Bool {
-        read?.scim != nil && role == "owner"
+        read?.scim != nil
     }
 
     /// Off, or on with when and by whom its token was made and the token's last four characters, then when the provider

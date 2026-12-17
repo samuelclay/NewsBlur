@@ -18,7 +18,7 @@ from django.conf import settings
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.folder_days import owner_zone
 from apps.team.folders import TeamFolderTree, sees, team_seats
-from apps.team.models import Team, TeamFolder, TeamMember, TeamNotificationRule
+from apps.team.models import Team, TeamFolder, TeamNotificationRule
 from apps.team.reads import receipts_key
 from apps.team.time_off import is_user_on_time_off
 
@@ -128,7 +128,8 @@ def _process_rule(r, member, team_id, rule_id, now):
     team = rule.team
     tree = TeamFolderTree(team)
     seats = team_seats(team)
-    manager_ids = {uid for uid, _, role in seats if role in (TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER)}
+    # escalation.py: flat-team principle — escalate unread stories to all active teammates who see the folder.
+    manager_ids = {uid for uid, _, _ in seats}
 
     if rule.team_folder_id:
         if rule.team_folder_id not in tree.folders:

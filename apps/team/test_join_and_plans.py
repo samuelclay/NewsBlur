@@ -200,14 +200,13 @@ class Test_TeamInvitePreviewViewer(JoinAndPlansMixin, TestCase):
         self.assertNotIn("relation", answer["invite"])
 
     def test_the_preview_says_where_the_viewer_stands_with_the_team_as_accepting_would_judge(self):
-        manager, member, leaver, removed, outsider = (
-            self.reader(name) for name in ("manager", "member", "leaver", "removed", "outsider")
+        member, leaver, removed, outsider = (
+            self.reader(name) for name in ("member", "leaver", "removed", "outsider")
         )
-        for user in (manager, member, leaver, removed):
+        for user in (member, leaver, removed):
             self.join(user)
-        self.post(self.owner, "change_role", team_id=self.team.pk, user_id=manager.pk, role="manager")
         self.leave(leaver)
-        self.post(manager, "remove_member", team_id=self.team.pk, user_id=removed.pk)
+        self.post(member, "remove_member", team_id=self.team.pk, user_id=removed.pk)
         rival_owner, rival_member, lapsed_owner = (
             self.reader(name) for name in ("rivalowner", "rivalmember", "lapsedowner")
         )
@@ -221,7 +220,6 @@ class Test_TeamInvitePreviewViewer(JoinAndPlansMixin, TestCase):
             outsider: ({"kind": "none"}, None),
             leaver: ({"kind": "none"}, None),
             self.owner: ({"kind": "this_team", "role": "owner"}, "already_member"),
-            manager: ({"kind": "this_team", "role": "manager"}, "already_member"),
             member: ({"kind": "this_team", "role": "member"}, "already_member"),
             removed: ({"kind": "removed"}, "removed_by_team"),
             rival_member: (
@@ -369,12 +367,12 @@ class Test_TeamPlanGlobals(JoinAndPlansMixin, TestCase):
         billing_tab = {"next": ["team"], "team_tab": ["billing"]}
         team_plans = {"next": ["premium"], "plan": ["teams"]}
 
-        # The owner of an active team manages it in its Billing tab; everyone else, an owner whose team lapsed too, is
-        # sent to the team plans.
+        # Every active teammate on an active team manages it in its Billing tab; everyone else, an owner whose
+        # team lapsed too, is sent to the team plans.
         for user, query in (
             (owner, billing_tab),
             (self.owner, billing_tab),
-            (member, team_plans),
+            (member, billing_tab),
             (lapsed_owner, team_plans),
             (free, team_plans),
         ):

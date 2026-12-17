@@ -101,43 +101,36 @@ const team_sources = () => fs.readdirSync(path.join(__dirname, '../../apps/team'
 test('each seat shows only the controls the server lets the viewer use on it', () => {
     const { rules } = team_rules();
     const owner = { user_id: 1, role: 'owner' };
-    const manager = { user_id: 2, role: 'manager' };
-    const other_manager = { user_id: 3, role: 'manager' };
+    const other_member = { user_id: 3, role: 'member' };
     const member = { user_id: 4, role: 'member' };
     const none = { change_role: false, remove: false, leave: false };
     const controls = (viewer_role, viewer_id, seat) => plain(rules.seat_controls(viewer_role, viewer_id, seat));
 
-    // apps/team/models.py TeamMember.can_remove and apps/team/views.py change_role.
+    // Flat-team principle: any active teammate can remove any other non-owner member; no manager role switching.
     assert.deepEqual(controls('owner', 1, owner), none);
-    assert.deepEqual(controls('owner', 1, manager), { change_role: true, remove: true, leave: false });
-    assert.deepEqual(controls('owner', 1, member), { change_role: true, remove: true, leave: false });
-    assert.deepEqual(controls('manager', 2, member), { change_role: false, remove: true, leave: false });
-    assert.deepEqual(controls('manager', 2, other_manager), none);
-    assert.deepEqual(controls('manager', 2, owner), none);
-    assert.deepEqual(controls('manager', 2, manager), { change_role: false, remove: false, leave: true });
-    assert.deepEqual(controls('member', 4, manager), none);
+    assert.deepEqual(controls('owner', 1, member), { change_role: false, remove: true, leave: false });
+    assert.deepEqual(controls('member', 4, other_member), { change_role: false, remove: true, leave: false });
+    assert.deepEqual(controls('member', 4, owner), none);
     assert.deepEqual(controls('member', 4, member), { change_role: false, remove: false, leave: true });
 });
 
-test('only owners and managers invite and read the whole activity log, members get the bulk marks they can undo, and only the owner renames, hands over and invites managers', () => {
+test('all active teammates can rename, invite, and read the full activity log, while only the owner initiates hand over', () => {
     const { rules, Dialog } = team_rules();
     const sections = (role, status) => plain(rules.team_sections({ role: role, status: status || 'active' }));
 
     assert.deepEqual(sections('owner'), {
-        rename: true, invite: true, invite_managers: true, hand_over: true, leave: false, activity: true, full_activity: true,
+        rename: true, invite: true, invite_managers: false, hand_over: true, leave: false, activity: true, full_activity: true,
     });
-    assert.deepEqual(sections('manager'), {
-        rename: false, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: true,
-    });
-    // apps/team/views.py activity answers a member with the bulk marks of sites they see, any of which they can undo,
-    // and the changes to the notification rules of the folders they get and the sites they see.
     assert.deepEqual(sections('member'), {
-        rename: false, invite: false, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: false,
+        rename: true, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: true,
     });
     const tabs = role => Object.assign(Object.create(Dialog.prototype), { team: { role: role } }).visible_tabs().map(tab => tab.name);
     assert.ok(tabs('member').includes('activity'));
+    assert.ok(tabs('member').includes('security'));
+    assert.ok(tabs('member').includes('billing'));
     // An inactive team takes no invites (apps/team/models.py Team.invite_by_email).
     assert.equal(sections('owner', 'inactive').invite, false);
+    assert.equal(sections('member', 'inactive').invite, false);
 });
 
 test('a member\'s log says an undo that put back only sites they don\'t see changed none of theirs, without counting zero sites', () => {
@@ -614,19 +607,15 @@ test('the Billing tab offers a change of plan only where the web can make it', (
     assert.equal(state(team_with({ provider: 'stripe', pending_plan: 'team' })).pending.ends_team, false);
 });
 
-test('only the owner has a Billing tab, and a manager or member is shown no billing even from a payload that carried it', () => {
+test('all active teammates have a Billing tab and see team billing when present', () => {
     const { rules, Dialog } = team_rules();
     const tabs = role => Object.assign(Object.create(Dialog.prototype), { team: { role: role } }).visible_tabs().map(tab => tab.name);
 
     assert.ok(tabs('owner').includes('billing'));
-    assert.ok(!tabs('manager').includes('billing'));
-    assert.ok(!tabs('member').includes('billing'));
-    // apps/team/client_billing.py sends billing to the owner alone; the dialog doesn't lean on that.
-    for (const role of ['manager', 'member']) {
-        const state = plain(rules.billing_state(Object.assign(owner_team(), { role: role })));
-        assert.deepEqual([state.kind, state.paid_through, state.provider], ['teammate', undefined, undefined], role);
-    }
+    assert.ok(tabs('member').includes('billing'));
     assert.equal(rules.billing_state(owner_team()).kind, 'owner');
+    assert.equal(rules.billing_state(Object.assign(owner_team(), { role: 'member' })).kind, 'owner');
+    assert.equal(rules.billing_state(Object.assign(owner_team(), { billing: null })).kind, 'teammate');
 });
 
 test('the Billing tab reads its times as Unix seconds and names each month from its "YYYY-MM", so a reader west of UTC sees the right month', () => {
@@ -874,16 +863,13 @@ test('an AI reorganization of the team\'s folders and its undo each read as a se
     assert.equal(text(undone(null, 0, 0)), 'maya undid an AI reorganization of the team\'s folders.');
 });
 
-test('Undo of the team\'s reorganization is offered only on the entry the server says can be undone, only to its owner and managers, until a last day read as UTC', () => {
+test('Undo of the team\'s reorganization is offered to every active teammate on the entry the server says can be undone, until a last day read as UTC', () => {
     const { rules } = team_rules();
     const owner = { role: 'owner', status: 'active' };
-    const manager = { role: 'manager', status: 'active' };
     const member = { role: 'member', status: 'active' };
     assert.equal(rules.reorganize_undo_offered(reorganized(), owner), true);
-    assert.equal(rules.reorganize_undo_offered(reorganized(), manager), true);
+    assert.equal(rules.reorganize_undo_offered(reorganized(), member), true);
     assert.equal(rules.reorganize_undo_offered(reorganized({ undoable: false, undo_until: null }), owner), false);
-    // A member is never given the entry (apps/team/views.py activity), and is never offered its Undo if one came.
-    assert.equal(rules.reorganize_undo_offered(reorganized(), member), false);
     assert.equal(rules.reorganize_undo_offered({ action: 'folders_reorganization_undone', undoable: true, details: { reorganization_id: 1143 } }, owner), false);
     assert.equal(rules.reorganize_undo_until(reorganized()).getTime(), Date.UTC(2026, 11, 12, 20, 57, 35, 129));
 });

@@ -163,8 +163,6 @@ def require_listing(team, seat):
         "confirm_message": None,
         "off_confirm_message": None,
     }
-    if seat.role != TeamMember.ROLE_OWNER:
-        return {"require_sso": answer}
     covered = covered_user_ids(team)
     reasons = blocking_reasons(team, connection) if is_enterprise(team) else []
     needs_test = on and NOT_TESTED in reasons

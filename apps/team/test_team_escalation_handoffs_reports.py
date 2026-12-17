@@ -58,7 +58,7 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
             u.save(update_fields=["email"])
             Profile.objects.filter(user=u).update(last_seen_on=datetime.datetime.now(), timezone="UTC")
 
-    def test_s7_escalation_personal_refused_read_dropped_unread_batched_once_to_managers(self):
+    def test_s7_escalation_personal_refused_read_dropped_unread_batched_once_to_teammates(self):
         owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
         # Q4: personal folder refuses escalation.
         personal_folder = self.team_folder("Private Reading", read_mode=PERSONAL)
@@ -103,12 +103,12 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         # Rosa reads s_read before the 15-minute timer fires -> Q4 drops it silently.
         self.mark_read(self.rosa, s_read)
 
-        # At t0 + 16m -> batches s_unread_1 & s_unread_2 into ONE notice per owner/manager (owner + marta, NOT rosa/tomas).
+        # At t0 + 16m -> batches s_unread_1 & s_unread_2 into ONE notice per active teammate who sees City Hall.
         with patch("apps.team.notices.queue_schedule_notice") as q_due:
             escalated = escalation.process_due_escalations(now=t0 + 16 * 60)
         self.assertEqual(escalated, 2)
         recipients = {call[1]["recipient_id"] for call in q_due.call_args_list}
-        self.assertEqual(recipients, {self.owner.pk, self.marta.pk})
+        self.assertEqual(recipients, {self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk})
         for call in q_due.call_args_list:
             self.assertEqual(call[1]["kind"], notices.KIND_ESCALATION)
             self.assertEqual(call[1]["extra"]["count"], 2)
@@ -147,42 +147,47 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         )
 
         # Owner posts a handoff note at 15:50 UTC -> targets marta (next shift 16:00..22:00).
-        with patch("apps.team.notices.queue_schedule_notice") as q, patch(
-            "apps.team.handoffs._publish_handoff"
-        ) as pub:
-            add_resp = self.post(
-                self.owner,
-                "handoffs/add",
-                team_id=self.team.pk,
-                folder_id=self.city_folder.pk,
-                text="Watch the budget vote story at 5pm.",
-            )
-        self.assertEqual(add_resp["code"], 1, add_resp)
-        note = add_resp["note"]
-        self.assertEqual(note["text"], "Watch the budget vote story at 5pm.")
-        self.assertEqual(pub.call_count, 1)
-        self.assertEqual(q.call_count, 1)
-        self.assertEqual(q.call_args[1]["kind"], notices.KIND_HANDOFF)
+        at_1550 = _unix(2026, 12, 15, 15, 50, "UTC")
+        with patch("apps.team.handoffs.now_unix", return_value=at_1550):
+            with patch("apps.team.notices.queue_schedule_notice") as q, patch(
+                "apps.team.handoffs._publish_handoff"
+            ) as pub:
+                add_resp = self.post(
+                    self.owner,
+                    "handoffs/add",
+                    team_id=self.team.pk,
+                    folder_id=self.city_folder.pk,
+                    text="Watch the budget vote story at 5pm.",
+                )
+            self.assertEqual(add_resp["code"], 1, add_resp)
+            note = add_resp["note"]
+            self.assertEqual(note["text"], "Watch the budget vote story at 5pm.")
+            self.assertEqual(pub.call_count, 1)
+            self.assertEqual(q.call_count, 1)
+            self.assertEqual(q.call_args[1]["kind"], notices.KIND_HANDOFF)
+            self.assertEqual(q.call_args[1]["recipient_id"], self.marta.pk)
 
-        # Feed list includes team_handoffs for teammates who see City Hall.
-        feeds = self.feed_list(self.marta)
-        self.assertIn("team_handoffs", feeds)
-        self.assertEqual(feeds["team_handoffs"][str(self.city_folder.pk)]["id"], note["id"])
+            # Feed list includes team_handoffs for teammates who see City Hall.
+            feeds = self.feed_list(self.marta)
+            self.assertIn("team_handoffs", feeds)
+            self.assertEqual(feeds["team_handoffs"][str(self.city_folder.pk)]["id"], note["id"])
 
-        # History endpoint lists the note; rosa cannot delete owner's note; marta (manager) can!
-        hist = self.get(self.rosa, "handoffs", team_id=self.team.pk, folder_id=self.city_folder.pk)
-        self.assertEqual(hist["code"], 1)
-        self.assertEqual(len(hist["notes"]), 1)
-        self.assertFalse(hist["notes"][0]["can_delete"])
+            # History endpoint lists the note; every active teammate who sees the folder can delete it, while
+            # an outsider is refused.
+            hist = self.get(self.rosa, "handoffs", team_id=self.team.pk, folder_id=self.city_folder.pk)
+            self.assertEqual(hist["code"], 1)
+            self.assertEqual(len(hist["notes"]), 1)
+            self.assertTrue(hist["notes"][0]["can_delete"])
 
-        refused = self.post(self.rosa, "handoffs/delete", team_id=self.team.pk, note_id=note["id"])
-        self.assertEqual(refused["code"], -1)
-        self.assertEqual(refused["reason"], "not_allowed")
+            outsider = self.reader("outsider")
+            refused = self.post(outsider, "handoffs/delete", team_id=self.team.pk, note_id=note["id"])
+            self.assertEqual(refused["code"], -1)
+            self.assertEqual(refused["reason"], "not_found")
 
-        deleted = self.post(self.marta, "handoffs/delete", team_id=self.team.pk, note_id=note["id"])
-        self.assertEqual(deleted["code"], 1)
-        self.assertIsNone(deleted["latest"])
-        self.assertNotIn(str(self.city_folder.pk), self.feed_list(self.marta).get("team_handoffs", {}))
+            deleted = self.post(self.rosa, "handoffs/delete", team_id=self.team.pk, note_id=note["id"])
+            self.assertEqual(deleted["code"], 1)
+            self.assertIsNone(deleted["latest"])
+            self.assertNotIn(str(self.city_folder.pk), self.feed_list(self.marta).get("team_handoffs", {}))
 
         # Prune drops notes older than 90 days.
         old_note = TeamHandoffNote.objects.create(
@@ -214,13 +219,13 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         )
         self.assertFalse(TeamFolderAlert.objects.filter(team_folder=self.competitors).exists())
 
-        # Recipients for City Hall include rosa (assignee) + owner & marta (managers who see it).
+        # Recipients for City Hall include every active teammate who sees it.
         alerted_for_city = {
             call[1]["recipient_id"]
             for call in q1.call_args_list
             if any(f["folder_id"] == self.city_folder.pk for f in call[1]["extra"]["folders"])
         }
-        self.assertEqual(alerted_for_city, {self.owner.pk, self.marta.pk, self.rosa.pk})
+        self.assertEqual(alerted_for_city, {self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk})
         self.assertTrue(TeamActivity.objects.filter(team=self.team, action="folder_unread_alerted").exists())
 
         # Next day at 9 AM: still unread -> same episode, NO duplicate alert!
@@ -255,8 +260,8 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         fig["first"] = {str(self.owner.pk): 6, str(self.rosa.pk): 4}
         TeamFolderDay.objects.create(team=self.team, team_folder=self.city_folder, day=day, own=fig, tree=fig)
 
-        # Q11: owner & marta ON by default; rosa & tomas OFF by default.
-        # Put owner in UTC and marta in America/New_York (UTC-5 in Dec).
+        # Flat-team principle: every active teammate is ON by default.
+        # Put owner/rosa/tomas in UTC and marta in America/New_York (UTC-5 in Dec).
         Profile.objects.filter(user=self.owner).update(timezone="UTC")
         Profile.objects.filter(user=self.marta).update(timezone="America/New_York")
 
@@ -264,13 +269,16 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         mail.outbox = []
         self.assertEqual(coverage_report.run_coverage_reports(now=_unix(2026, 12, 17, 16, 5, "UTC")), 0)
 
-        # Friday 2026-12-18 16:05 UTC -> owner gets report; marta is 11:05 EST (not 16:00 yet); rosa is opted out.
+        # Friday 2026-12-18 16:05 UTC -> owner, rosa, and tomas get reports; marta is 11:05 EST (not 16:00 yet).
         mail.outbox = []
         sent = coverage_report.run_coverage_reports(now=_unix(2026, 12, 18, 16, 5, "UTC"))
-        self.assertEqual(sent, 1)
-        self.assertEqual(len(mail.outbox), 1)
-        msg = mail.outbox[0]
-        self.assertIn("owner@example.com", msg.to[0])
+        self.assertEqual(sent, 3)
+        self.assertEqual(len(mail.outbox), 3)
+        recipients = {m.to[0] for m in mail.outbox}
+        self.assertTrue(any("owner@example.com" in r for r in recipients))
+        self.assertTrue(any("rosa@example.com" in r for r in recipients))
+        self.assertTrue(any("tomas@example.com" in r for r in recipients))
+        msg = next(m for m in mail.outbox if "owner@example.com" in m.to[0])
         self.assertIn("List-Unsubscribe", msg.extra_headers)
         self.assertEqual(msg.extra_headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
         html_alt = msg.alternatives[0][0]
@@ -280,14 +288,21 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         # Running again same week does NOT double-send.
         self.assertEqual(coverage_report.run_coverage_reports(now=_unix(2026, 12, 18, 16, 30, "UTC")), 0)
 
-        # Rosa opts in via POST /team/coverage/report -> gets report on Friday 16:00 UTC too!
-        pref = self.post(self.rosa, "coverage/report", team_id=self.team.pk, on="1")
+        # Marta opts out via POST /team/coverage/report -> skipped at Friday 16:05 EST (21:05 UTC).
+        pref_off = self.post(self.marta, "coverage/report", team_id=self.team.pk, on="0")
+        self.assertEqual(pref_off["code"], 1)
+        self.assertFalse(pref_off["coverage_report"])
+        mail.outbox = []
+        self.assertEqual(coverage_report.run_coverage_reports(now=_unix(2026, 12, 18, 21, 5, "UTC")), 0)
+
+        # Marta opts back in via POST /team/coverage/report -> gets report at Friday 16:40 EST (21:40 UTC)!
+        pref = self.post(self.marta, "coverage/report", team_id=self.team.pk, on="1")
         self.assertEqual(pref["code"], 1)
         self.assertTrue(pref["coverage_report"])
         mail.outbox = []
-        sent_rosa = coverage_report.run_coverage_reports(now=_unix(2026, 12, 18, 16, 40, "UTC"))
-        self.assertEqual(sent_rosa, 1)
-        self.assertIn("rosa@example.com", mail.outbox[0].to[0])
+        sent_marta = coverage_report.run_coverage_reports(now=_unix(2026, 12, 18, 21, 40, "UTC"))
+        self.assertEqual(sent_marta, 1)
+        self.assertIn("marta@example.com", mail.outbox[0].to[0])
 
         # RFC 8058 one-click unsubscribe works WITHOUT login (POST) and turns coverage_report=False!
         token = coverage_report.make_report_off_token(self.team.pk, self.rosa.pk)

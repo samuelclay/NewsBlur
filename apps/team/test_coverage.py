@@ -1,5 +1,5 @@
 """The team's coverage (apps/team/coverage.py): every teammate sees, for the team folders they can see, who is assigned,
-how much is still to read, who last read in each and when, and the folders that need someone; the owner or a manager
+how much is still to read, who last read in each and when, and the folders that need someone; any active teammate
 sets how long a folder may go unread. Also what a read on a team site tells the open lists of everyone who reads it,
 and the names of readers who have left the team in a story list."""
 
@@ -139,16 +139,19 @@ class Test_Coverage(CoverageMixin, TestCase):
                 "sites": 2,
             },
         )
-        # apps/team/test_coverage.py: whoever may change the team's folders assigns and sets the days: everyone while
-        # the team lets its members, and the owner and managers once it doesn't.
+        # apps/team/test_coverage.py: flat-team principle — every active teammate assigns and sets the days, even if
+        # the legacy members_edit_folders column was False.
         self.assertTrue(rosas["can_edit"])
         self.assertEqual(
             rosas["stale_days_editors"], [self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk]
         )
         self.stop_member_folder_edits()
-        self.assertFalse(self.coverage(self.rosa)["can_edit"])
+        self.assertTrue(self.coverage(self.rosa)["can_edit"])
         self.assertTrue(self.coverage(self.marta)["can_edit"])
-        self.assertEqual(self.coverage(self.rosa)["stale_days_editors"], [self.owner.pk, self.marta.pk])
+        self.assertEqual(
+            self.coverage(self.rosa)["stale_days_editors"],
+            [self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk],
+        )
         # apps/team/test_coverage.py: marta's assignment to Competitors is hers, but rosa never hears of the folder.
         assigned = {person["username"]: person["assigned"] for person in rosas["people"]}
         self.assertEqual(assigned["rosa"], [self.port_folder.pk])
@@ -206,9 +209,14 @@ class Test_Coverage(CoverageMixin, TestCase):
             },
         )
         self.assertEqual(owners["Port"]["own_sites"], 2)
-        # apps/team/test_coverage.py: rosa gets the folders the listing gives her, and no site of one she can't see.
+        # apps/team/test_coverage.py: in the team dialog listing rosa sees every team folder, while Coverage shows
+        # only the folders in her feed list and no site of one she doesn't get.
         rosas = self.coverage(self.rosa)
-        self.assertEqual([entry["id"] for entry in rosas["folders"]], list(listing(self.rosa)))
+        self.assertEqual(list(listing(self.rosa)), list(listing(self.owner)))
+        self.assertEqual(
+            [entry["id"] for entry in rosas["folders"]],
+            [self.root.pk, self.city_hall.pk, self.port_folder.pk, self.labor.pk],
+        )
         self.assertEqual(
             {feed_id for entry in rosas["folders"] for feed_id in entry["feed_ids"]},
             {self.harbor.pk, self.city.pk, self.gazette.pk, self.port.pk, self.dock.pk},
@@ -309,30 +317,29 @@ class Test_Coverage(CoverageMixin, TestCase):
         self.assertEqual(stale(self.owner), {"City Hall", "Competitors", "Private"})
         self.assertEqual(stale(self.rosa), {"City Hall"})
 
-        # apps/team/test_coverage.py: a member of a team that doesn't let its members change its folders is refused
-        # before what they sent is read.
-        self.stop_member_folder_edits()
+        # apps/team/test_coverage.py: a non-member is refused before what they sent is read, and a teammate removed
+        # while their change waits for the team row lock is refused too.
+        outsider = self.reader("outsider")
         for days in ("14", "0"):
-            response = self.post(self.tomas, "coverage/stale_days", team_id=self.team.pk, days=days)
-            self.assertEqual((response["code"], response["reason"]), (-1, "not_allowed"))
-        # apps/team/test_coverage.py: a manager made a member while their change waits for the team is refused.
+            response = self.post(outsider, "coverage/stale_days", team_id=self.team.pk, days=days)
+            self.assertEqual((response["code"], response["reason"]), (-1, "not_found"))
         seat = TeamMember.objects.get(team=self.team, user=self.marta)
-        TeamMember.objects.filter(pk=seat.pk).update(role=TeamMember.ROLE_MEMBER)
-        self.assertEqual(set_stale_days(seat, 14), "not_allowed")
-        TeamMember.objects.filter(pk=seat.pk).update(role=TeamMember.ROLE_MANAGER)
+        TeamMember.objects.filter(pk=seat.pk).update(status=TeamMember.STATUS_REMOVED)
+        self.assertEqual(set_stale_days(seat, 14), "not_found")
+        TeamMember.objects.filter(pk=seat.pk).update(status=TeamMember.STATUS_ACTIVE)
         for days in ("0", "91", "seven", ""):
             with self.subTest(days=days):
-                response = self.post(self.marta, "coverage/stale_days", team_id=self.team.pk, days=days)
+                response = self.post(self.tomas, "coverage/stale_days", team_id=self.team.pk, days=days)
                 self.assertEqual(response["reason"], "invalid_stale_days")
         self.assertEqual(self.coverage(self.rosa)["stale_days"], 7)
         self.assertFalse(TeamActivity.objects.filter(action="coverage_stale_days_changed").exists())
 
-        response = self.post(self.marta, "coverage/stale_days", team_id=self.team.pk, days=14)
+        response = self.post(self.tomas, "coverage/stale_days", team_id=self.team.pk, days=14)
 
         self.assertEqual((response["code"], response["stale_days"]), (1, 14))
         self.assertEqual(stale(self.owner), {"Competitors", "Private"})
         activity = TeamActivity.objects.get(team=self.team, action="coverage_stale_days_changed")
-        self.assertEqual((activity.actor_id, activity.details), (self.marta.pk, {"days": 14, "old_days": 7}))
+        self.assertEqual((activity.actor_id, activity.details), (self.tomas.pk, {"days": 14, "old_days": 7}))
 
         self.post(self.owner, "coverage/stale_days", team_id=self.team.pk, days=31)
         self.assertEqual(stale(self.rosa), set())

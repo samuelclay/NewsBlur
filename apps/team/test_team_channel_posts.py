@@ -10,7 +10,7 @@ sections 6, 7 and 11, the reconcile's C2 row and the brief):
   30 minutes;
 - a channel is paused after one passing failure, or never after 3 days of them, or twice, with two Activity entries
   or two emails when two failing posts race;
-- the pause email goes to whoever connected the channel or to a member, misses the owner or a manager, or names the
+- the pause email misses an active teammate, goes to a removed seat or someone off the team, or names the
   address;
 - a post queued for a channel since removed, paused or unlinked, or for a lapsed team, or with no key, is sent, or one
   story is posted twice to one channel;
@@ -268,7 +268,7 @@ class Test_PostingToAWebhook(ChannelPostsMixin, TestCase):
         self.assertEqual(self.deliver(self.story("g7h8i9", "Bridge closure")), "redirect")
         self.assertEqual([len(self.address.sent), self.retries.call_count], [7, 4])
 
-    def test_a_410_pauses_the_channel_once_logs_it_and_emails_the_owner_and_managers_once(self):
+    def test_a_410_pauses_the_channel_once_logs_it_and_emails_every_active_teammate_once(self):
         second = self.story("d4e5f6", "Ferry schedule")
         self.address.answers = [410, 410]
         # apps/team/test_team_channel_posts.py: a second story's post reads the channel as active, while the first's
@@ -294,7 +294,7 @@ class Test_PostingToAWebhook(ChannelPostsMixin, TestCase):
         )
         self.assertEqual(
             sorted(message.to[0].split(" <")[1][:-1] for message in mail.outbox),
-            sorted([self.owner.email, self.manager.email]),
+            sorted([self.owner.email, self.manager.email, self.member.email]),
         )
         message = mail.outbox[0]
         self.assertIn("NewsBlur stopped posting to Newsroom wall", message.subject)
@@ -304,7 +304,7 @@ class Test_PostingToAWebhook(ChannelPostsMixin, TestCase):
             self.assertNotIn("hooks.example.com", text)
 
         self.assertEqual(self.deliver(self.story("g7h8i9", "Bridge closure")), "not_posted:paused")
-        self.assertEqual([len(self.broken_entries()), len(mail.outbox), len(self.address.sent)], [1, 2, 2])
+        self.assertEqual([len(self.broken_entries()), len(mail.outbox), len(self.address.sent)], [1, 3, 2])
 
     def test_a_channel_is_paused_once_every_post_has_failed_for_three_days_and_never_after_one(self):
         self.address.answers = [500, 404]
@@ -332,7 +332,7 @@ class Test_PostingToAWebhook(ChannelPostsMixin, TestCase):
         channel = self.channel()
         self.assertEqual([channel.status, channel.paused_reason, channel.failures], ["paused", "failing", 3])
         self.assertEqual([entry.details["reason"] for entry in self.broken_entries()], ["failing"])
-        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(len(mail.outbox), 3)
         self.assertIn("failed for 3 days", mail.outbox[0].body)
 
     def test_nothing_is_posted_for_a_channel_removed_paused_or_unlinked_a_lapsed_team_or_without_a_key(self):

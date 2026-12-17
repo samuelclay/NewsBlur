@@ -1138,21 +1138,18 @@ class TeamSiteExceptionFixMixin(TeamSettingsMixin):
 
 
 class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
-    def test_only_the_owner_and_managers_fix_a_team_site_and_the_teams_folders_follow_the_new_feed(self):
-        # apps/team/test_team_settings.py: on a team that doesn't let its members change its folders.
+    def test_any_active_teammate_fixes_a_team_site_and_the_teams_folders_and_mute_follow_the_new_feed(self):
+        # apps/team/test_team_settings.py: flat-team principle — any active teammate can retry or fix a team site
+        # even when legacy members_edit_folders is False, and TeamFeed + TeamSiteMute follow the new feed.
         self.stop_member_folder_edits()
         self.reader_post(self.tomas, "set_feed_mute", feed_id=self.harbor.pk, mute="true")
-        refused = self.fix_address(self.rosa)
         retried = self.client_for(self.rosa).post(
             "/rss_feeds/exception_retry", {"feed_id": self.harbor.pk, "reset_fetch": "false"}
         )
-
-        self.assertEqual(refused, dict(refused, code=-1, message=str(MANAGED_BY_TEAM)))
-        self.assertEqual(json.decode(retried.content)["code"], -1)
-        self.assertFalse(Feed.objects.filter(feed_address="https://harbor.example/new.xml").exists())
+        self.assertEqual(json.decode(retried.content)["code"], 1)
         self.messages.clear()
 
-        fixed = self.fix_address(self.marta)
+        fixed = self.fix_address(self.rosa)
 
         new_feed = Feed.objects.get(feed_address="https://harbor.example/new.xml")
         self.assertEqual((fixed["code"], fixed.get("new_feed_id")), (1, new_feed.pk))
@@ -1163,7 +1160,7 @@ class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
         self.assertTrue(UserSubscription.objects.filter(user=self.owner, feed=new_feed).exists())
         self.assertFalse(UserSubscription.objects.filter(user=self.owner, feed=self.harbor).exists())
         self.assertEqual(TeamSiteMute.objects.get(team=self.team).feed_id, new_feed.pk)
-        self.assertIn(str(new_feed.pk), self.feed_list(self.rosa)["feeds"])
+        self.assertIn(str(new_feed.pk), self.feed_list(self.marta)["feeds"])
         self.assertEqual(self.told("reload:feeds"), EVERYONE)
 
     def test_a_member_whose_team_lets_members_change_its_folders_fixes_a_team_site_for_everyone(self):
@@ -1176,24 +1173,29 @@ class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
         self.assertTrue(UserSubscription.objects.filter(user=self.owner, feed=new_feed).exists())
         self.assertEqual(self.told("reload:feeds"), EVERYONE)
 
-    def test_a_members_fix_of_a_team_site_that_leaves_the_folders_they_see_while_it_is_fetched_moves_nothing(
+    def test_a_members_fix_of_a_team_site_moved_to_another_team_folder_while_fetched_updates_the_team_site(
         self,
     ):
         competitors = TeamFolder.objects.get(team=self.team, title="Competitors")
 
-        def hidden_from_rosa():
+        def moved_to_competitors():
             TeamFeed.objects.filter(team=self.team, feed=self.harbor).update(team_folder=competitors)
             Team.bump_folders_version(self.team.pk)
 
-        self.fetching(hidden_from_rosa)
-        feeds_before = self.feed_ids()
+        self.fetching(moved_to_competitors)
+        self.messages.clear()
 
-        refused = self.fix_address(self.rosa)
+        response = self.fix_address(self.rosa)
 
-        self.assertEqual((refused["code"], refused.get("message")), (-1, str(MANAGED_BY_TEAM)))
-        self.assertEqual(self.feed_ids(), feeds_before)
-        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, self.harbor.pk]))
-        self.assertTrue(UserSubscription.objects.filter(user=self.owner, feed=self.harbor).exists())
+        # apps/team/test_team_settings.py: flat-team principle — rosa is an active teammate whose FolderReach
+        # covers every team folder, so the team site switches to the new feed in Competitors, while rosa's own
+        # response omits subscription details because Competitors is outside her feed-list audience.
+        new_feed = Feed.objects.get(feed_address=self.NEW_ADDRESS)
+        self.assertEqual((response["code"], response.get("message")), (-1, None))
+        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, new_feed.pk]))
+        self.assertTrue(UserSubscription.objects.filter(user=self.owner, feed=new_feed).exists())
+        self.assertFalse(UserSubscription.objects.filter(user=self.owner, feed=self.harbor).exists())
+        self.assertEqual(self.told("reload:feeds"), {"owner", "marta", "rosa"})
 
     def test_an_owners_retry_whose_fetch_merges_the_site_keeps_the_teams_site_on_the_feed_it_moved_to(self):
         MClassifierTitle.objects.create(
@@ -1275,18 +1277,18 @@ class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
         self.assertEqual((fixed["code"], fixed.get("new_feed_id")), (1, held.pk))
         self.assertEqual(self.told("reload:feeds"), {"owner", "marta", "rosa"})
 
-    def test_a_manager_made_a_member_while_the_site_is_fetched_moves_nothing_and_leaves_no_new_feed(self):
-        self.stop_member_folder_edits()
+    def test_a_teammate_removed_while_the_site_is_fetched_moves_nothing_and_leaves_no_new_feed(self):
+        def removed():
+            TeamMember.objects.filter(team=self.team, user=self.marta).update(
+                status=TeamMember.STATUS_REMOVED
+            )
 
-        def demoted():
-            TeamMember.objects.filter(team=self.team, user=self.marta).update(role=TeamMember.ROLE_MEMBER)
-
-        self.fetching(demoted)
+        self.fetching(removed)
 
         for fix in (self.fix_address, self.fix_link, self.retry):
             with self.subTest(fix=fix.__name__):
                 TeamMember.objects.filter(team=self.team, user=self.marta).update(
-                    role=TeamMember.ROLE_MANAGER
+                    status=TeamMember.STATUS_ACTIVE
                 )
                 feeds_before = self.feed_ids()
                 self.messages.clear()
@@ -1329,13 +1331,12 @@ class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
 
 class Test_TeamSiteExceptionFixFeedRemoval(TeamSiteExceptionFixMixin, TransactionTestCase):
     def test_a_follow_of_the_feed_a_refused_fix_made_waits_for_its_removal_and_never_goes_with_it(self):
-        self.stop_member_folder_edits()
         outsider = self.reader("outsider")
-        # apps/team/test_team_settings.py: marta's fix is refused, as she is made a member while it fetches, so the
-        # feed it made for the new address is removed again.
+        # apps/team/test_team_settings.py: marta's fix is refused, as she is removed from the team while it
+        # fetches, so the feed it made for the new address is removed again.
         self.fetching(
             lambda: TeamMember.objects.filter(team=self.team, user=self.marta).update(
-                role=TeamMember.ROLE_MEMBER
+                status=TeamMember.STATUS_REMOVED
             )
         )
         follows = []

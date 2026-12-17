@@ -575,7 +575,7 @@ extension TeamNotifyRules {
             sentences.append(String(format: NBLocalization.text("For everyone who gets %@."), title))
         }
         if let mins = rule.escalateMinutes {
-            sentences.append(String(format: NBLocalization.text("Escalates to managers if unread after %d minutes."), mins))
+            sentences.append(String(format: NBLocalization.text("Escalates to the team if unread after %d minutes."), mins))
         }
         if rule.sendsToTeammates, let also = alsoPostedSentence(rule) { sentences.append(also) }
         if fromAbove { sentences.append(String(format: NBLocalization.text("It is the rule of %@."), place)) }

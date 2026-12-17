@@ -4,7 +4,8 @@ service stood in for.
 
 Ways this can fail, listed before the code (design 2's 11e, the reconcile's S6 row and the brief):
 - a cell shows ok before anything reached the person's device, or for a token the push service said is gone;
-- a member gets another teammate's device names, or the checkup gives anyone a token, key, app version or permission;
+- the checkup omits a teammate's device names for an active teammate, or gives anyone a token, key, app
+  version or permission;
 - a member gets a column for a folder or site they don't get, or the columns differ from the rules the Notifications
   tab lists for them;
 - a channel the person dropped is judged, or shows as a problem;
@@ -226,26 +227,27 @@ class Test_TeamNotificationCheckup(NotifyCheckupMixin, TestCase):
             ("problem", "push_unregistered"),
         )
 
-    def test_a_member_gets_device_names_on_their_own_row_alone_and_nobody_gets_a_token_or_app_version(self):
+    def test_every_active_teammate_gets_device_names_and_nobody_gets_a_token_or_app_version(self):
         self.rule(self.root, phone=True)
         self.report(self.rosa, "rosa-iphone", "ios", push="abcd01", name="Rosa's iPhone")
         self.report(self.tomas, "tomas-pixel", "android", push="fcm:tomas-pixel", name="Tomas's Pixel")
 
-        as_rosa = self.checkup(self.rosa)
-        as_marta = self.checkup(self.marta)
-
-        self.assertNotIn("devices", self.row(as_rosa, self.tomas))
-        self.assertNotIn("Tomas's Pixel", stdlib_json.dumps(as_rosa))
-        self.assertEqual(
-            [device["name"] for device in self.row(as_rosa, self.rosa)["devices"]], ["Rosa's iPhone"]
-        )
-        tomas_devices = self.row(as_marta, self.tomas)["devices"]
-        self.assertEqual(
-            [(device["platform"], device["name"]) for device in tomas_devices], [("android", "Tomas's Pixel")]
-        )
-        self.assertEqual(sorted(tomas_devices[0]), DEVICE_FIELDS)
-        for secret in ("fcm:tomas-pixel", "abcd01", "7.1", "allowed", "tomas-pixel"):
-            self.assertNotIn(secret, stdlib_json.dumps(as_marta))
+        for viewer in (self.rosa, self.marta, self.owner):
+            with self.subTest(viewer=viewer.username):
+                answer = self.checkup(viewer)
+                self.assertEqual(
+                    [device["name"] for device in self.row(answer, self.rosa)["devices"]],
+                    ["Rosa's iPhone"],
+                )
+                tomas_devices = self.row(answer, self.tomas)["devices"]
+                self.assertEqual(
+                    [(device["platform"], device["name"]) for device in tomas_devices],
+                    [("android", "Tomas's Pixel")],
+                )
+                self.assertEqual(sorted(tomas_devices[0]), DEVICE_FIELDS)
+                dumped = stdlib_json.dumps(answer)
+                for secret in ("fcm:tomas-pixel", "abcd01", "7.1", "allowed", "tomas-pixel"):
+                    self.assertNotIn(secret, dumped)
 
     def test_the_columns_are_the_rules_the_notifications_tab_lists_for_the_asker(self):
         on_root = self.rule(self.root, phone=True)

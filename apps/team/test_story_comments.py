@@ -221,18 +221,22 @@ class Test_TeamCommentsWriting(TeamCommentsMixin, TestCase):
         self.assertEqual(self.delete(self.rosa, note["id"])["code"], 1)
         self.assertEqual(self.edit(self.rosa, note["id"], "Third draft")["reason"], "comment_removed")
 
-    def test_a_member_deletes_only_their_own_comments_and_the_owner_and_managers_delete_anyones(self):
+    def test_any_active_teammate_who_sees_the_site_deletes_comments_and_outsiders_cannot(self):
         first = self.written(self.rosa, self.fair, "First")
         second = self.written(self.tomas, self.fair, "Second")
         third = self.written(self.rosa, self.fair, "Third")
         fourth = self.written(self.marta, self.fair, "Fourth")
+        hidden = self.written(self.marta, self.scoop, "Hidden")
         self.messages.clear()
 
-        self.assertEqual(self.delete(self.tomas, first["id"])["reason"], "not_allowed")
-        self.assertEqual(self.delete(self.rosa, fourth["id"])["reason"], "not_allowed")
+        # apps/team/test_story_comments.py: outsiders and teammates who don't see the folder get not_found.
+        self.assertEqual(self.delete(self.solo, first["id"])["reason"], "not_found")
+        self.assertEqual(self.delete(self.rosa, hidden["id"])["reason"], "not_found")
         self.assertEqual(self.messages, [])
 
-        removed = {first["id"]: (self.marta, 3), second["id"]: (self.owner, 2), third["id"]: (self.rosa, 1)}
+        # apps/team/test_story_comments.py: flat-team principle — any active teammate who sees the site deletes
+        # comments on it, whether another teammate's or their own.
+        removed = {first["id"]: (self.tomas, 3), second["id"]: (self.owner, 2), third["id"]: (self.rosa, 1)}
         for comment_id, (user, left) in removed.items():
             with self.subTest(deleted_by=user.username):
                 answer = self.delete(user, comment_id)
@@ -254,7 +258,7 @@ class Test_TeamCommentsWriting(TeamCommentsMixin, TestCase):
         )
         self.assertEqual([comment["text"] for comment in self.stored(removed=True)], ["", "", ""])
 
-        last = self.delete(self.marta, fourth["id"])
+        last = self.delete(self.rosa, fourth["id"])
         self.assertEqual(last["team_story"], {})
         self.assertEqual(self.told("story", self.fair)["rosa"][-1], {})
         self.assertEqual(self.by_hash(self.rosa, self.fair), {"Harbor fair": None})

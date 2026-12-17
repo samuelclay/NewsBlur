@@ -603,7 +603,7 @@ import UniformTypeIdentifiers
     /// A press on Require single sign-on's switch asks its question: on only while the server says it can turn on.
     func switchRequire(_ on: Bool) {
         guard mode.changes, let require = read?.requireSSO, !busy.contains(TeamSecurityChange.requireSSO(on).key) else { return }
-        let view = TeamSecurityRules.requireView(require, owner: role == "owner", pending: pendingRequire, formats: formats)
+        let view = TeamSecurityRules.requireView(require, owner: mode.changes, pending: pendingRequire, formats: formats)
         if on == view.on {
             if asking == .requireOn || asking == .requireOff { asking = nil }
             return
@@ -618,7 +618,7 @@ import UniformTypeIdentifiers
     func confirmRequire() {
         guard asking == .requireOn || asking == .requireOff, let require = read?.requireSSO else { return }
         let on = asking == .requireOn
-        if on, !TeamSecurityRules.requireView(require, owner: role == "owner", pending: nil, formats: formats).canTurnOn { return }
+        if on, !TeamSecurityRules.requireView(require, owner: mode.changes, pending: nil, formats: formats).canTurnOn { return }
         let change = TeamSecurityChange.requireSSO(on)
         guard mode.changes, !busy.contains(change.key) else { return }
         pendingRequire = on

@@ -1,7 +1,8 @@
-"""The team folder endpoints (apps/team/views.py, apps/team/folder_edits.py): the owner and managers make, rename, move
-and delete team folders, add, remove and move their sites, and choose who gets each folder, who is assigned to it
-and its icon. Members read the folders they see and change nothing. Every change reaches the feed list of everyone
-who saw the folder before it or sees it after, and nobody else is told to reload."""
+"""The team folder endpoints (apps/team/views.py, apps/team/folder_edits.py): every active teammate makes, renames,
+moves and deletes team folders, adds, removes and moves their sites, and chooses who gets each folder, who is
+assigned to it and its icon. Former teammates, other teams, lapsed teams and logged-out visitors change nothing.
+Every change reaches the feed list of everyone who saw the folder before it or sees it after, and nobody else is told
+to reload."""
 
 import threading
 
@@ -90,9 +91,10 @@ class TeamFolderEditsMixin(TeamSitesMixin):
 
 
 class Test_TeamFolderEditRoles(TeamFolderEditsMixin, TestCase):
-    def test_a_member_a_former_teammate_another_team_and_a_logged_out_visitor_change_nothing(self):
-        # apps/team/test_folder_edits.py: rosa is a member of a team that doesn't let its members change its folders
-        # (apps/team/test_member_folder_edits.py has a team that does).
+    def test_a_former_teammate_another_team_and_a_logged_out_visitor_change_nothing(self):
+        # apps/team/test_folder_edits.py: flat-team principle — former teammates, another team and logged-out
+        # visitors are refused on every endpoint, while an active member can edit even if legacy
+        # members_edit_folders is False.
         self.stop_member_folder_edits()
         legal = self.team_folder("Legal", audience=[self.rosa])
         courts = self.site("courts")
@@ -102,7 +104,6 @@ class Test_TeamFolderEditRoles(TeamFolderEditsMixin, TestCase):
         outsider = self.reader("outsider")
         self.create_team(outsider, "Elsewhere")
         changes = [
-            # apps/team/test_folder_edits.py: a member is told it's their role, before anything they sent is read.
             ("create", dict(title="")),
             ("rename", dict(folder_id=self.city_hall.pk, title="Town Hall")),
             ("move", dict(folder_id=legal.pk, parent_id=self.city_hall.pk)),
@@ -120,7 +121,7 @@ class Test_TeamFolderEditRoles(TeamFolderEditsMixin, TestCase):
         before = self.folder_state()
         self.reloaded()
 
-        for user, reason in ((self.rosa, "not_allowed"), (self.tomas, "not_found"), (outsider, "not_found")):
+        for user, reason in ((self.tomas, "not_found"), (outsider, "not_found")):
             for change, data in changes:
                 with self.subTest(user=user.username, change=change):
                     self.assertEqual(self.edit(user, change, **data).get("reason"), reason)
@@ -138,6 +139,10 @@ class Test_TeamFolderEditRoles(TeamFolderEditsMixin, TestCase):
         self.assertEqual(
             self.client_for(None).get("/team/folders", {"team_id": self.team.pk}).status_code, 403
         )
+
+        created = self.edit(self.rosa, "create", title="Courts")
+        self.assertEqual(created["code"], 1)
+        self.assertEqual(self.edit(self.rosa, "delete", folder_id=created["folder_id"])["code"], 1)
 
     def test_a_lapsed_teams_folders_stay_and_cannot_be_changed(self):
         self.lapse(self.owner)
@@ -606,7 +611,7 @@ class Test_TeamFolderAudiences(TeamFolderEditsMixin, TestCase):
 
 
 class Test_TeamFolderListing(TeamFolderEditsMixin, TestCase):
-    def test_managers_list_every_folder_and_members_only_those_they_get(self):
+    def test_every_active_teammate_lists_every_team_folder_in_the_team_dialog(self):
         brief = self.site("brief")
         legal = self.team_folder(
             "Legal", audience=[self.rosa], assigned=[self.rosa], feeds=[brief, self.city]
@@ -616,13 +621,15 @@ class Test_TeamFolderListing(TeamFolderEditsMixin, TestCase):
         manager = self.listing(self.marta)
         member = self.listing(self.tomas)
 
-        # apps/team/test_folder_edits.py: a member whose team lets them change its folders lists only those they get.
+        # apps/team/test_folder_edits.py: flat-team principle — every active teammate lists every team folder in
+        # the team dialog, while feed-list audience narrowing still hides Legal from tomas's feed list.
         self.assertEqual((manager["can_edit"], member["can_edit"]), (True, True))
         self.assertEqual([folder["path"] for folder in manager["folders"]], [[], ["City Hall"], ["Legal"]])
-        self.assertEqual([folder["path"] for folder in member["folders"]], [[], ["City Hall"]])
+        self.assertEqual([folder["path"] for folder in member["folders"]], [[], ["City Hall"], ["Legal"]])
         self.assertEqual(
             [folder["path"] for folder in self.listing(self.rosa)["folders"]], [[], ["City Hall"], ["Legal"]]
         )
+        self.assertNotIn(ROOT + " - Legal", self.team_paths(self.tomas))
         self.assertEqual(
             [(person["username"], person["role"]) for person in manager["members"]],
             [("owner", "owner"), ("marta", "manager"), ("rosa", "member"), ("tomas", "member")],
@@ -658,8 +665,8 @@ class Test_TeamFolderListing(TeamFolderEditsMixin, TestCase):
             (self.city.pk, "city", [self.city_hall.pk], True),
         )
         self.assertEqual(city_site["favicon_url"], self.city.favicon_url)
-        # apps/team/test_folder_edits.py: Legal holds city too, and tomas mustn't learn of a folder he doesn't get.
-        self.assertEqual(member["folders"][1]["sites"][0]["also_in"], [])
+        # apps/team/test_folder_edits.py: tomas lists Legal in the team dialog too, so city names Legal in also_in.
+        self.assertEqual(member["folders"][1]["sites"][0]["also_in"], [legal.pk])
 
     def test_a_new_team_lists_its_empty_top_level_folder(self):
         TeamFolder.objects.filter(team=self.team).delete()
@@ -753,29 +760,26 @@ class Test_TeamFoldersAtOnce(TeamFolderEditsMixin, TransactionTestCase):
         self.assertNotIn(courts.pk, self.subscribed(self.owner))
         self.assertNotIn(self.city.pk, self.subscribed(self.owner))
 
-    def test_a_manager_made_a_member_while_their_change_waits_is_refused(self):
-        self.stop_member_folder_edits()
-
-        def demote():
-            TeamMember.objects.filter(user=self.marta).update(role=TeamMember.ROLE_MEMBER)
+    def test_a_teammate_removed_while_their_change_waits_is_refused(self):
+        def remove():
+            TeamMember.objects.filter(user=self.marta).update(status=TeamMember.STATUS_REMOVED)
 
         _, response = self.while_held(
-            self.team.lock, self.request(self.marta, "create", title="Courts"), demote
+            self.team.lock, self.request(self.marta, "create", title="Courts"), remove
         )
 
         self.assertEqual(response["reason"], "not_allowed")
         self.assertFalse(TeamFolder.objects.filter(title="Courts").exists())
 
-    def test_a_manager_made_a_member_while_adding_to_a_new_teams_top_level_folder_makes_nothing(self):
-        self.stop_member_folder_edits()
+    def test_a_teammate_removed_while_adding_to_a_new_teams_top_level_folder_makes_nothing(self):
         TeamFolder.objects.filter(team=self.team).delete()
         Team.bump_folders_version(self.team.pk)
         courts = self.site("courts")
         client = self.client_for(self.marta)
         before = self.folder_state()
 
-        def demote():
-            TeamMember.objects.filter(user=self.marta).update(role=TeamMember.ROLE_MEMBER)
+        def remove():
+            TeamMember.objects.filter(user=self.marta).update(status=TeamMember.STATUS_REMOVED)
 
         # apps/team/test_folder_edits.py: the personal endpoint, naming the team's top level folder by its title.
         _, response = self.while_held(
@@ -783,7 +787,7 @@ class Test_TeamFoldersAtOnce(TeamFolderEditsMixin, TransactionTestCase):
             lambda: json.decode(
                 client.post("/reader/add_feeds", {"feed_ids": [courts.pk], "folder": ROOT}).content
             ),
-            demote,
+            remove,
         )
 
         self.assertEqual((response["code"], response["message"]), (-1, str(FAILURE_MESSAGES["not_allowed"])))

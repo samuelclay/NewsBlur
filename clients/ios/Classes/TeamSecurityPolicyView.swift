@@ -26,7 +26,7 @@ struct TeamSecurityJoiningGroup: View {
     let team: TeamDialogTeam
 
     var body: some View {
-        let view = TeamSecurityRules.joiningView(joining, owner: model.role == "owner", pending: model.pendingJoining, teamName: team.name)
+        let view = TeamSecurityRules.joiningView(joining, owner: mode.changes || mode.kind == .preview, pending: model.pendingJoining, teamName: team.name)
         let key = TeamSecurityChange.joining(true).key
         let busy = model.busy.contains(key)
         return TeamGroup(title: NBLocalization.text("Joining")) {
@@ -69,7 +69,7 @@ struct TeamSecurityRequireGroup: View {
     let mode: TeamSecurityMode
 
     var body: some View {
-        let view = TeamSecurityRules.requireView(require, owner: model.role == "owner", pending: model.pendingRequire, formats: model.formats)
+        let view = TeamSecurityRules.requireView(require, owner: mode.changes || mode.kind == .preview, pending: model.pendingRequire, formats: model.formats)
         let key = TeamSecurityChange.requireSSO(true).key
         let busy = model.busy.contains(key)
         return TeamGroup(title: NBLocalization.text("Require single sign-on")) {

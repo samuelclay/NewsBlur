@@ -753,12 +753,13 @@ class Test_TeamSSOJoiningSwitch(SSOPeopleMixin, TestCase):
     def joining(self, user, team=None):
         return self.get(user, "sso", team_id=(team or self.team).pk)["joining"]
 
-    def test_only_the_owner_of_an_enterprise_team_turns_joining_off_and_on(self):
-        for user in (self.manager, self.member):
-            refused = self.post(user, "sso/joining", team_id=self.team.pk, join_on_sign_in="false")
-            self.assert_refused(refused, "not_allowed")
+    def test_any_active_teammate_of_an_enterprise_team_turns_joining_off_and_on(self):
+        self.assert_refused(
+            self.post(self.other_owner, "sso/joining", team_id=self.team.pk, join_on_sign_in="false"),
+            "not_found",
+        )
         self.assertTrue(TeamSSOConnection.objects.get(pk=self.connection.pk).join_on_sign_in)
-        answer = self.post(self.owner, "sso/joining", team_id=self.team.pk, join_on_sign_in="false")
+        answer = self.post(self.member, "sso/joining", team_id=self.team.pk, join_on_sign_in="false")
         self.assertFalse(answer["joining"]["join_on_sign_in"])
         self.assertFalse(TeamSSOConnection.objects.get(pk=self.connection.pk).join_on_sign_in)
         self.assert_refused(
@@ -766,15 +767,15 @@ class Test_TeamSSOJoiningSwitch(SSOPeopleMixin, TestCase):
             "invalid_joining",
         )
         self.assertTrue(
-            self.post(self.owner, "sso/joining", team_id=self.team.pk, join_on_sign_in="true")["joining"][
+            self.post(self.manager, "sso/joining", team_id=self.team.pk, join_on_sign_in="true")["joining"][
                 "join_on_sign_in"
             ]
         )
-        # A manager reads the switch but no amounts.
-        managers = self.joining(self.manager)
-        self.assertTrue(managers["join_on_sign_in"])
-        self.assertIsNone(managers["teammate_cents"])
-        self.assertIsNone(managers["message"])
+        # Flat-team principle: every active teammate reads the switch and amounts.
+        for viewer in (self.manager, self.member):
+            seen = self.joining(viewer)
+            self.assertTrue(seen["join_on_sign_in"])
+            self.assertIsNotNone(seen["message"])
 
         for plan, status in (
             (Team.PLAN_TEAM, Team.STATUS_ACTIVE),

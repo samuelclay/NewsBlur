@@ -138,20 +138,19 @@ def session_length_listing(team, seat):
         "hint": None,
         "refusal": None,
     }
-    if seat.role == TeamMember.ROLE_OWNER:
-        enterprise = is_enterprise(team)
-        no_connection = refusal(NO_CONNECTION)
-        answer.update(
-            min_days=MIN_SESSION_DAYS,
-            max_days=MAX_SESSION_DAYS,
-            can_change=enterprise and connection is not None,
-            hint=str(SESSION_LENGTH_HINT),
-            refusal=(
-                {"reason": no_connection["reason"], "message": no_connection["message"]}
-                if enterprise and connection is None
-                else None
-            ),
-        )
+    enterprise = is_enterprise(team)
+    no_connection = refusal(NO_CONNECTION)
+    answer.update(
+        min_days=MIN_SESSION_DAYS,
+        max_days=MAX_SESSION_DAYS,
+        can_change=enterprise and connection is not None,
+        hint=str(SESSION_LENGTH_HINT),
+        refusal=(
+            {"reason": no_connection["reason"], "message": no_connection["message"]}
+            if enterprise and connection is None
+            else None
+        ),
+    )
     return {"session_length": answer}
 
 

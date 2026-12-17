@@ -19,7 +19,14 @@ from django.db import transaction
 
 from apps.rss_feeds.models import Feed
 from apps.team.folders import TeamFolderTree, sees, team_seats
-from apps.team.models import Team, TeamActivity, TeamBrokenFeedAlert, TeamChannel, TeamFeed, TeamMember
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamBrokenFeedAlert,
+    TeamChannel,
+    TeamFeed,
+    TeamMember,
+)
 
 EXCEPTION_HOURS = 24
 MIN_SILENT_DAYS = 7
@@ -76,9 +83,9 @@ def diagnose_feed(feed, now=None):
 
 
 def _recipients_for_feed(team, tree, feed_id, feed_folders):
-    """Folder assignees + owner/managers who see any team folder holding feed_id."""
+    """Folder assignees (plus team owner), or all active teammates who see the folder when unassigned."""
     seats = team_seats(team)
-    manager_ids = {uid for uid, _, role in seats if role in (TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER)}
+    owner_ids = {uid for uid, _, role in seats if role == TeamMember.ROLE_OWNER}
     seat_ids = {uid for uid, _, _ in seats}
     recipients = set()
     folder_names = []
@@ -92,12 +99,12 @@ def _recipients_for_feed(team, tree, feed_id, feed_folders):
         if path:
             folder_names.append(path[-1])
         aud = tree.effective_audience(fid)
-        for uid in tree.assignees(fid):
-            if uid in seat_ids and sees(aud, uid):
-                recipients.add(uid)
-        for uid in manager_ids:
-            if sees(aud, uid):
-                recipients.add(uid)
+        folder_assignees = {uid for uid in tree.assignees(fid) if uid in seat_ids and sees(aud, uid)}
+        if folder_assignees:
+            recipients.update(folder_assignees)
+            recipients.update(uid for uid in owner_ids if sees(aud, uid))
+        else:
+            recipients.update(uid for uid in seat_ids if sees(aud, uid))
     return sorted(recipients), first_folder_id, folder_names
 
 

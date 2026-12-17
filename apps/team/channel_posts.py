@@ -751,7 +751,6 @@ def _paused(channel, reason):
         TeamMember.objects.filter(
             team_id=team.pk,
             status=TeamMember.STATUS_ACTIVE,
-            role__in=(TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER),
         )
         .order_by("joined_date")
         .values_list("user_id", flat=True)

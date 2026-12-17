@@ -397,7 +397,7 @@ struct TeamRuleGroup: View {
         return TeamRow(title: NBLocalization.text("If nobody reads it"),
                        text: isPersonal
                         ? NBLocalization.text("Escalation isn't available on personal folders because reading is private.")
-                        : NBLocalization.text("Notify the team owner and managers who see this folder if nobody on the team reads an immediate story in time.")) {
+                        : NBLocalization.text("Notify teammates who see this folder if nobody on the team reads an immediate story in time.")) {
             TeamFlowLayout {
                 ForEach(Array(choices.enumerated()), id: \.offset) { _, option in
                     let on = option.value == current

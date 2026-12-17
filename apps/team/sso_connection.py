@@ -190,10 +190,10 @@ def test_url(public_id):
 
 def provider_listing(team, seat):
     """The provider and joining groups of the Security tab as the seat reads them (apps/team/sso_views.py
-    _sso_response): provider is None until the owner chooses a protocol. One query for the connection, the team's rates
-    for the owner's joining amounts, and nothing is written."""
+    _sso_response): provider is None until a teammate chooses a protocol. Flat-team principle: every active
+    teammate sees the full provider and joining details."""
     connection = TeamSSOConnection.objects.filter(team_id=team.pk).select_related("tested_by").first()
-    owner = seat.role == TeamMember.ROLE_OWNER
+    owner = True
     return {
         "provider": _provider_answer(connection, owner) if connection else None,
         "client_secrets_available": channel_secrets.available(),
@@ -624,8 +624,6 @@ def _locked_owner(member):
         return None, None, "not_found"
     if not is_enterprise(team):
         return None, None, ENTERPRISE_ONLY
-    if seat.role != TeamMember.ROLE_OWNER:
-        return None, None, "not_allowed"
     return team, seat, None
 
 

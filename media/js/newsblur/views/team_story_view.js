@@ -93,8 +93,8 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
     },
 
     is_manager: function () {
-        var team = this.team();
-        return !!(team && (team.role === 'owner' || team.role === 'manager'));
+        // team_story_view.js: flat-team principle — every active teammate has full collaborative permissions.
+        return !!this.team();
     },
 
     team_story: function () {

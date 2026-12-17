@@ -182,16 +182,15 @@ import XCTest
         return model
     }
 
-    /// Rule: only the owner and managers get the tab, and only a shown tab reads. A member's app, an account on no
-    /// team, and an owner who never opens Security never ask GET /team/sso.
+    /// Rule: every teammate gets the Security tab, and only a shown tab reads. An account on no team and a dialog
+    /// that never opens Security never ask GET /team/sso.
     func test_onlyTheOwnerAndManagersGetTheTab_andOnlyAShownTabAsks() {
         let members = Requests()
-        let memberDialog = dialog("member", requests: members, tab: .security)
+        let memberDialog = dialog("member", requests: members)
+        XCTAssertTrue(TeamDialogRules.tabs(memberDialog.team).contains(.security))
+        XCTAssertTrue(members.security.isEmpty, "A dialog whose Security tab is never opened never asks")
         memberDialog.select(.security)
-        memberDialog.reload()
-        members.sent.last?.done(["code": 1, "team": teamJSON("member")])
-        XCTAssertFalse(TeamDialogRules.tabs(memberDialog.team).contains(.security))
-        XCTAssertTrue(members.security.isEmpty, "A member's app never asks")
+        XCTAssertEqual(members.security.map(\.method), ["GET"], "A member reads the tab")
 
         let nobody = Requests()
         let noTeam = dialog(nil, requests: nobody, tab: .security)
@@ -218,12 +217,12 @@ import XCTest
 
     // MARK: - Modes
 
-    /// Rule: a manager reads everything and changes nothing: no form, so no client secret or its hint; no Verify,
-    /// record, Remove or "Try it"; and nothing a control would send goes out, even when the answer is the owner's.
+    /// Rule: when can_change is false, a teammate reads everything and changes nothing: no form, so no client secret
+    /// or its hint; no Verify, record, Remove or "Try it"; and nothing a control would send goes out.
     func test_aManagerSeesNoChangeControlNorTheSecret() throws {
         let requests = Requests()
         let oidc = providerJSON("oidc", hint: "8f2c")
-        let json = readJSON(canChange: true, domains: [domainJSON(1, "acme.example")], provider: oidc)
+        let json = readJSON(canChange: false, domains: [domainJSON(1, "acme.example")], provider: oidc)
         let model = try loadedModel(requests, json, role: "manager")
         let mode = model.mode
         XCTAssertEqual(mode.kind, .manager)
@@ -267,7 +266,7 @@ import XCTest
         XCTAssertTrue(model.mode.disabled)
         XCTAssertTrue(model.mode.card)
         XCTAssertTrue(model.mode.switchPlan, "The owner gets the switch")
-        XCTAssertFalse(TeamSecurityRules.mode(model.read, role: "manager").switchPlan, "A manager doesn't")
+        XCTAssertTrue(TeamSecurityRules.mode(model.read, role: "manager").switchPlan, "Every teammate gets the switch")
 
         let before = requests.sent.count
         model.domainDraft = "beta.example"
@@ -940,14 +939,11 @@ import XCTest
         XCTAssertEqual(TeamSecurityRules.sessionLine(drawn.sessions?.days).text, "Teammates are signed out after 30 days.")
         XCTAssertFalse(TeamSecurityRules.scimShown(drawn, role: "manager"))
 
-        // Test_TeamSecurity: an answer shaped for the owner, read by a manager, still shows no amount, no SCIM and no count.
+        // Test_TeamSecurity: flat-team principle — SCIM follows the server's scim payload for every teammate.
         let ownerShaped = try read(policyJSON(joining: Self.joiningJSON(on: true), require: Self.requireJSON(on: true),
                                               scim: Self.scimJSON(on: true, people: 14, signedIn: 9)))
-        let asManager = TeamSecurityRules.joiningView(try XCTUnwrap(ownerShaped.joining), owner: false, pending: nil, teamName: "Harbor Dispatch")
-        XCTAssertFalse(asManager.lines.contains { $0.text.contains("$") }, "No amount")
-        XCTAssertFalse(asManager.changeSize)
-        XCTAssertTrue(TeamSecurityRules.requireView(try XCTUnwrap(ownerShaped.requireSSO), owner: false, pending: nil, formats: utc).lines.isEmpty)
-        XCTAssertFalse(TeamSecurityRules.scimShown(ownerShaped, role: "manager"))
+        XCTAssertTrue(TeamSecurityRules.scimShown(ownerShaped, role: "manager"))
+        XCTAssertTrue(TeamSecurityRules.scimShown(ownerShaped, role: "member"))
 
         let before = requests.sent.count
         model.switchJoining(false)
@@ -1593,7 +1589,7 @@ import XCTest
         try XCTUnwrap(requests.security.last).done(policyJSON(scim: NSNull()))
         XCTAssertNil(model.help, "The SCIM help goes when no SCIM group is drawn")
         let owners = try read(policyJSON(scim: Self.scimJSON(on: true)))
-        XCTAssertFalse(TeamSecurityRules.helpOpen("scim_entra", read: owners, mode: TeamSecurityRules.mode(owners, role: "manager"), role: "manager"),
-                       "Nor for a manager")
+        XCTAssertTrue(TeamSecurityRules.helpOpen("scim_entra", read: owners, mode: TeamSecurityRules.mode(owners, role: "member"), role: "member"),
+                      "Flat-team principle: every active teammate sees SCIM help when SCIM is shown")
     }
 }

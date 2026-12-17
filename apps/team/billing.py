@@ -290,7 +290,7 @@ def _hand_over(team, new_owner, paid_through, replaces_own_plan, former_billing,
     if not reactivated:
         seat_grant_for_former_owner(old_owner, held_as_owner=True)
 
-    old_seat.role = TeamMember.ROLE_MANAGER
+    old_seat.role = TeamMember.ROLE_MEMBER
     old_seat.save(update_fields=["role"])
     new_seat.role = TeamMember.ROLE_OWNER
     new_seat.save(update_fields=["role"])

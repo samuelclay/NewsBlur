@@ -313,11 +313,9 @@ enum TeamFolderRules {
                                   assignees: editable, sites: editable)
     }
 
-    /// Who edits the team's folders: everyone, or only the owner and managers. The owner and managers choose
-    /// (can_change_members_edit_folders) and a member reads the choice. pending is a choice whose save is still out.
+    /// Flat-team principle: every active teammate can always edit team folders; toggle removed.
     static func membersEditSetting(_ team: TeamDialogTeam, pending: Bool?) -> TeamMembersEditSetting? {
-        guard let allowed = team.membersEditFolders else { return nil }
-        return TeamMembersEditSetting(allowed: pending ?? allowed, canChange: team.canChangeMembersEditFolders)
+        return nil
     }
 
     // MARK: - Words of the list and the settings
@@ -495,13 +493,9 @@ enum TeamFolderRules {
         }
     }
 
-    /// Whether a new audience takes the folder from the member making it, who then no longer reaches it and can't give
-    /// it back (apps/team/folders.py FolderReach). The owner gets every folder, and managers still list a folder they
-    /// don't get.
+    /// Flat-team principle: every active teammate has full access to manage team folders.
     static func leavesViewerOut(_ listing: TeamFolderListing, _ folderId: Int?, audience: [Int]?, viewerId: Int, role: String) -> Bool {
-        guard role == "member" else { return false }
-        return sees(effectiveAudience(listing, folderId), viewerId) &&
-            !sees(effectiveAudience(listing, folderId, change: (folderId, audience)), viewerId)
+        return false
     }
 
     /// What is asked before a new audience is sent, or nil when it ends nothing (reader_team.js make_audience_confirm):

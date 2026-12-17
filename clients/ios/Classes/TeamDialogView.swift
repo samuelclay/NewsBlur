@@ -861,20 +861,18 @@ struct TeamMembersTab: View {
                         Text(verbatim: team.name)
                             .font(TeamSheetLook.font("WhitneySSm-Book", 16, .body))
                             .foregroundColor(TeamSheetLook.text)
-                        // TeamDialogView.swift: a member of a team that requires single sign-on reads so under its name.
-                        if let line = TeamDialogText.ssoMemberLine(team) {
-                            Text(verbatim: line)
-                                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
-                                .foregroundColor(TeamSheetLook.detail)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    }
+                    if let line = TeamDialogText.ssoMemberLine(team) {
+                        Text(verbatim: line)
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                            .foregroundColor(TeamSheetLook.detail)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 TeamRowDivider()
             }
-            // TeamDialogView.swift: a manager or member sees the team's plan and who pays for it here, since billing is
-            // the owner's alone (reader_team.js make_team_group).
-            if team.role != "owner" {
+            // TeamDialogView.swift: flat-team principle — every teammate gets the Billing tab when billing is sent.
+            if team.billing == nil && team.role != "owner" {
                 TeamRow(title: NBLocalization.text("Plan")) {
                     TeamValue(title: TeamDialogText.planName(team.plan), detail: TeamBillingText.teammateLine(team))
                 }

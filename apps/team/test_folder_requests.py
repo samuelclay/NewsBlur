@@ -1,7 +1,7 @@
 """The personal folder endpoints (apps/reader/views.py) when the folder they are handed is one of the team's
-(apps/team/folder_requests.py): a member is refused, the owner's or a manager's change is made on the team's tables,
-and nothing crosses between someone's own folders and the team's. Renames and moves, of someone's own folders and of
-the team's, take what is kept under a folder's place with them (apps/reader/folders.py move_folder_path)."""
+(apps/team/folder_requests.py): every active teammate's change is made on the team's tables, and nothing crosses
+between someone's own folders and the team's. Renames and moves, of someone's own folders and of the team's, take
+what is kept under a folder's place with them (apps/reader/folders.py move_folder_path)."""
 
 import datetime
 import threading
@@ -45,7 +45,6 @@ from apps.team.test_sites import TeamSitesMixin
 from utils import json_functions as json
 
 TEAM = "Harbor Dispatch"
-MANAGED = "Managed by your team"
 
 
 class TeamFolderRequestsMixin(TeamSitesMixin):
@@ -110,80 +109,150 @@ class TeamFolderRequestsMixin(TeamSitesMixin):
 
 
 class Test_TeamFolderRequestsMembers(TeamFolderRequestsMixin, TestCase):
-    def test_a_member_is_refused_on_every_folder_endpoint_by_path_and_by_title(self):
-        # apps/team/test_folder_requests.py: on a team that doesn't let its members change its folders.
+    def test_a_member_edits_team_folders_on_every_folder_endpoint_by_path_and_by_title(self):
+        # apps/team/test_folder_requests.py: flat-team principle — every active teammate edits team folders through
+        # every personal folder endpoint, by path and by title, even when legacy members_edit_folders is False.
         self.stop_member_folder_edits()
-        courts = self.site("courts")
+        courts, docks, ships, ferries = (self.site(name) for name in ("courts", "docks", "ships", "ferries"))
         city_hall = json.encode([TEAM, "City Hall"])
-        requests = {
-            "add_url by title": ("add_url", {"url": courts.feed_address, "folder": "City Hall"}),
-            "add_url by path": ("add_url", {"url": courts.feed_address, "folder_path": city_hall}),
-            "add_feeds by title": ("add_feeds", {"feed_ids": [courts.pk], "folder": "City Hall"}),
-            "add_feeds by path": ("add_feeds", {"feed_ids": [courts.pk], "folder_path": city_hall}),
-            "add_folder by title": ("add_folder", {"folder": "Budget", "parent_folder": "City Hall"}),
-            "add_folder by path": ("add_folder", {"folder": "Budget", "parent_folder_path": city_hall}),
-            "delete_feed by title": ("delete_feed", {"feed_id": self.city.pk, "in_folder": "City Hall"}),
-            "delete_feed by path": ("delete_feed", {"feed_id": self.city.pk, "folder_path": city_hall}),
-            "delete_feed_by_url": (
+        ports_path = json.encode([TEAM, "Ports"])
+        blobs = self.blobs()
+        steps = [
+            (
+                self.rosa,
+                "add_url by title",
+                "add_url",
+                {"url": courts.feed_address, "folder": "City Hall", "skip_fetch": "true"},
+            ),
+            (
+                self.tomas,
+                "add_url by path",
+                "add_url",
+                {"url": docks.feed_address, "folder_path": city_hall, "skip_fetch": "true"},
+            ),
+            (self.rosa, "add_feeds by title", "add_feeds", {"feed_ids": [ships.pk], "folder": "Ports"}),
+            (
+                self.tomas,
+                "add_feeds by path",
+                "add_feeds",
+                {"feed_ids": [ferries.pk], "folder_path": ports_path},
+            ),
+            (
+                self.rosa,
+                "add_folder by title",
+                "add_folder",
+                {"folder": "Budget", "parent_folder": "City Hall"},
+            ),
+            (
+                self.tomas,
+                "add_folder by path",
+                "add_folder",
+                {"folder": "Slips", "parent_folder_path": ports_path},
+            ),
+            (
+                self.rosa,
+                "rename_folder by title",
+                "rename_folder",
+                {"folder_name": "Budget", "in_folder": "City Hall", "new_folder_name": "Bills"},
+            ),
+            (
+                self.tomas,
+                "rename_folder by path",
+                "rename_folder",
+                {"folder_path": json.encode([TEAM, "Ports", "Slips"]), "new_folder_name": "Berths"},
+            ),
+            (
+                self.rosa,
+                "move_folder_to_folder by title",
+                "move_folder_to_folder",
+                {"folder_name": "Bills", "in_folder": "City Hall", "to_folder": "Ports"},
+            ),
+            (
+                self.tomas,
+                "move_folder_to_folder by path",
+                "move_folder_to_folder",
+                {"folder_name": "Berths", "in_folder_path": ports_path, "to_folder_path": city_hall},
+            ),
+            (
+                self.rosa,
+                "move_feed_to_folder",
+                "move_feed_to_folder",
+                {"feed_id": courts.pk, "in_folder": "City Hall", "to_folder": "Ports"},
+            ),
+            (
+                self.tomas,
+                "move_feed_to_folders by title",
+                "move_feed_to_folders",
+                {"feed_id": docks.pk, "in_folders": ["City Hall"], "to_folders": ["Ports"]},
+            ),
+            (
+                self.rosa,
+                "move_feed_to_folders by path",
+                "move_feed_to_folders",
+                {
+                    "feed_id": ships.pk,
+                    "in_folder_paths": json.encode([[TEAM, "Ports"]]),
+                    "to_folder_paths": json.encode([[TEAM, "City Hall"]]),
+                },
+            ),
+            (
+                self.tomas,
+                "move_feeds_by_folder_to_folder",
+                "move_feeds_by_folder_to_folder",
+                {"feeds_by_folder": json.encode([[ferries.pk, "Ports"]]), "to_folder": "City Hall"},
+            ),
+            (self.rosa, "delete_feed by title", "delete_feed", {"feed_id": courts.pk, "in_folder": "Ports"}),
+            (
+                self.tomas,
+                "delete_feed by path",
+                "delete_feed",
+                {"feed_id": docks.pk, "folder_path": ports_path},
+            ),
+            (
+                self.rosa,
                 "delete_feed_by_url",
-                {"url": self.city.feed_address, "in_folder": "City Hall"},
+                "delete_feed_by_url",
+                {"url": ships.feed_address, "in_folder": "City Hall"},
             ),
-            "delete_folder by title": ("delete_folder", {"folder_name": "City Hall", "in_folder": TEAM}),
-            "delete_folder by path": ("delete_folder", {"folder_path": city_hall}),
-            "delete_feeds_by_folder by title": (
+            (
+                self.tomas,
+                "delete_feeds_by_folder by title",
                 "delete_feeds_by_folder",
-                {"feeds_by_folder": json.encode([[self.city.pk, "City Hall"]])},
+                {"feeds_by_folder": json.encode([[ferries.pk, "City Hall"]])},
             ),
-            "delete_feeds_by_folder by path": (
+            (
+                self.rosa,
+                "delete_feeds_by_folder by path",
                 "delete_feeds_by_folder",
                 {"feeds_by_folder": json.encode([[self.city.pk, [TEAM, "City Hall"]]])},
             ),
-            "rename_folder by title": (
-                "rename_folder",
-                {"folder_name": "City Hall", "in_folder": TEAM, "new_folder_name": "Council"},
+            (
+                self.tomas,
+                "delete_folder by title",
+                "delete_folder",
+                {"folder_name": "Bills", "in_folder": "Ports"},
             ),
-            "rename_folder by path": (
-                "rename_folder",
-                {"folder_path": city_hall, "new_folder_name": "Council"},
+            (
+                self.rosa,
+                "delete_folder by path",
+                "delete_folder",
+                {"folder_path": json.encode([TEAM, "City Hall", "Berths"])},
             ),
-            "move_feed_to_folder": (
-                "move_feed_to_folder",
-                {"feed_id": self.city.pk, "in_folder": "City Hall", "to_folder": "Ports"},
-            ),
-            "move_feed_to_folders by title": (
-                "move_feed_to_folders",
-                {"feed_id": self.city.pk, "in_folders": ["City Hall"], "to_folders": ["Ports"]},
-            ),
-            "move_feed_to_folders by path": (
-                "move_feed_to_folders",
-                {
-                    "feed_id": self.city.pk,
-                    "in_folder_paths": json.encode([[TEAM, "City Hall"]]),
-                    "to_folder_paths": json.encode([[TEAM, "Ports"]]),
-                },
-            ),
-            "move_folder_to_folder by title": (
-                "move_folder_to_folder",
-                {"folder_name": "Ports", "in_folder": TEAM, "to_folder": "City Hall"},
-            ),
-            "move_folder_to_folder by path": (
-                "move_folder_to_folder",
-                {"folder_name": "Ports", "in_folder_path": json.encode([TEAM]), "to_folder_path": city_hall},
-            ),
-            "move_feeds_by_folder_to_folder": (
-                "move_feeds_by_folder_to_folder",
-                {"feeds_by_folder": json.encode([[self.city.pk, "City Hall"]]), "to_folder": "Ports"},
-            ),
-        }
-        before = self.state()
+        ]
 
-        for member in (self.rosa, self.tomas):
-            for name, (path, data) in requests.items():
-                with self.subTest(member=member.username, request=name):
-                    response = self.send(member, path, **data)
-                    self.assertEqual((response["code"], response["message"]), (-1, MANAGED))
-                    self.assertEqual(self.state(), before)
-                    self.assertEqual(self.reloaded(), set())
+        for member, name, path, data in steps:
+            with self.subTest(member=member.username, request=name):
+                response = self.send(member, path, **data)
+                self.assertEqual(response["code"], 1, response)
+                self.assertIn("owner", self.reloaded())
+
+        self.assertEqual(self.blobs(), blobs)
+        self.assertEqual(self.subscribed(self.owner), {self.harbor.pk: True, self.weather.pk: True})
+        flat_folders = self.flat_folders(self.owner)
+        self.assertEqual(
+            {path: feed_ids for path, feed_ids in flat_folders.items() if path.startswith(TEAM)},
+            {TEAM: [self.harbor.pk], "Harbor Dispatch - City Hall": [], "Harbor Dispatch - Ports": []},
+        )
         self.assertEqual(mail.outbox, [])
 
     def test_a_folder_title_two_team_folders_share_names_neither_of_them(self):
@@ -198,13 +267,13 @@ class Test_TeamFolderRequestsMembers(TeamFolderRequestsMixin, TestCase):
         self.assertEqual(
             shared, dict(shared, code=-1, message=folder_requests.SHARED_TITLE % {"title": "Budget"})
         )
-        # apps/team/test_folder_requests.py: rosa's team lets its members change its folders, so she is told what
-        # marta is.
+        # apps/team/test_folder_requests.py: flat-team principle — every active teammate can edit team folders, so
+        # rosa is told what marta is, even if legacy members_edit_folders is False.
         self.assertEqual(member["message"], folder_requests.SHARED_TITLE % {"title": "Budget"})
         self.assertEqual(self.state(), before)
         self.stop_member_folder_edits()
         member = self.send(self.rosa, "add_url", url=courts.feed_address, folder="Budget", skip_fetch="true")
-        self.assertEqual(member["message"], MANAGED)
+        self.assertEqual(member["message"], folder_requests.SHARED_TITLE % {"title": "Budget"})
         self.assertEqual(self.state(), before)
         by_path = json.encode([TEAM, "Ports", "Budget"])
         self.assertEqual(
@@ -503,14 +572,14 @@ class Test_TeamFolderRequestsManagers(TeamFolderRequestsMixin, TestCase):
         own_site_into_team = self.send(
             self.rosa, "move_feed_to_folder", feed_id=self.notes.pk, in_folder="Notes", to_folder="City Hall"
         )
-        # apps/team/test_folder_requests.py: rosa's team lets its members change its folders, so she is told what
-        # marta is, and Managed once it doesn't.
+        # apps/team/test_folder_requests.py: flat-team principle — every active teammate can edit team folders, so
+        # rosa is told what marta is even when legacy members_edit_folders is False.
         self.assertEqual(own_site_into_team["message"], str(folder_requests.ACROSS_FOLDERS))
         self.stop_member_folder_edits()
         own_site_into_team = self.send(
             self.rosa, "move_feed_to_folder", feed_id=self.notes.pk, in_folder="Notes", to_folder="City Hall"
         )
-        self.assertEqual(own_site_into_team["message"], MANAGED)
+        self.assertEqual(own_site_into_team["message"], str(folder_requests.ACROSS_FOLDERS))
         self.assertEqual(self.state(), before)
 
     def test_the_team_s_top_level_folder_is_renamed_only_as_the_team(self):

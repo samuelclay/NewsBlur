@@ -383,9 +383,9 @@ test('on Premium Team the groups are a preview nothing in can be pressed, focuse
         const inside = groups.flatMap(group => group.all());
         for (const node of inside.filter(node => node.tag == 'input' || node.tag == 'button')) assert.equal(node.attrs.disabled, true, node.attrs.className);
         for (const card of $tab.find('NB-pref-field-card')) assert.deepEqual([card.attrs.tabindex, card.attrs['aria-disabled']], ['-1', 'true']);
-        // The card on top, with the way to the plan for the owner alone.
+        // The card on top, with the way to the plan for every teammate (flat-team principle).
         assert.ok(spaced($tab.text()).includes('Single sign-on is part of Premium Team Enterprise'));
-        assert.equal($tab.find('NB-team-open-upgrade').length, role == 'owner' ? 1 : 0);
+        assert.equal($tab.find('NB-team-open-upgrade').length, 1);
 
         type('sso_domain', 'harbordispatch.com');
         dialog.add_sso_domain();
@@ -689,17 +689,21 @@ test('a domain is named as people read it, never by its encoded form', () => {
     assert.ok(spaced(row_of(draw(), 10).find('NB-team-sso-confirm')[0].text()).startsWith('Remove bücher.de?'));
 });
 
-test('an account on no team, or a member, never asks for the read, even opened with team_tab=security', () => {
-    for (const role of ['member', null]) {
-        const team = role ? { id: 1, name: 'Harbor Dispatch', status: 'active', role: role, members: MEMBERS } : null;
-        const { dialog, reads } = security_dialog({ role: role, read: null, team: team });
-        dialog.model.fetch_team = success => success({ code: 1, team: team });
-        dialog.load_team();
-        dialog.switch_to_tab('security');
-        dialog.load_security();
-        assert.deepEqual(reads, [], String(role));
-        if (team) assert.ok(!dialog.visible_tabs().some(tab => tab.name == 'security'));
-    }
+test('an account on no team never asks for Security, while any active teammate gets the Security tab', () => {
+    const no_team = security_dialog({ role: null, read: null, team: null });
+    no_team.dialog.model.fetch_team = success => success({ code: 1, team: null });
+    no_team.dialog.load_team();
+    no_team.dialog.switch_to_tab('security');
+    no_team.dialog.load_security();
+    assert.deepEqual(no_team.reads, []);
+
+    const team = { id: 1, name: 'Harbor Dispatch', status: 'active', role: 'member', members: MEMBERS };
+    const member = security_dialog({ role: 'member', read: null, team: team });
+    member.dialog.model.fetch_team = success => success({ code: 1, team: team });
+    member.dialog.load_team();
+    assert.ok(member.dialog.visible_tabs().some(tab => tab.name == 'security'));
+    member.dialog.switch_to_tab('security');
+    assert.equal(member.reads.length, 1);
 });
 
 test('the address team_tab=security opens the team dialog on Security, which the owner and a manager read at once', () => {

@@ -336,8 +336,10 @@ class Test_ClosingWithTheSeat(AccountsMixin, TestCase):
             (
                 "refused",
                 refused,
-                lambda: self.post(self.member, "remove_member", team_id=self.team.pk, user_id=refused.pk),
-                "not_allowed",
+                lambda: self.post(
+                    self.other_owner, "remove_member", team_id=self.team.pk, user_id=refused.pk
+                ),
+                "not_found",
             ),
             ("rolled back", kept, lambda: self.committed(rolled_back), None),
             ("Premium Team", switched, on_premium_team, None),
@@ -977,10 +979,9 @@ class Test_TellingPeople(AccountsMixin, TestCase):
             "This account was made by Harbor Dispatch's single sign-on, so leaving closes it. Your sites and folders "
             "are kept."
         )
-        for viewer in (self.owner, self.manager):
+        for viewer in (self.owner, self.manager, made):
             team = self.get(viewer, "")["team"]
             self.assertEqual(team["removal_closes_account"], {"user_ids": [made.pk], "message": removal})
-        self.assertNotIn("removal_closes_account", self.get(made, "")["team"])
         self.assertEqual(self.get(made, "")["team"]["leaving_closes_account"], leaving)
         for viewer in (existed, self.member, self.manager, self.owner):
             self.assertIsNone(self.get(viewer, "")["team"]["leaving_closes_account"], viewer.username)

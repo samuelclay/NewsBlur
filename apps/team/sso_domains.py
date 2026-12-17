@@ -107,9 +107,9 @@ def display_name(domain):
 
 
 def domains_listing(team, seat):
-    """The team's domains, oldest first, as its owner or a manager reads them, each with its state, the record's name,
-    and the record's value for the owner alone. One query."""
-    with_value = seat.role == TeamMember.ROLE_OWNER
+    """The team's domains, oldest first, with each state, record name, and TXT record value for every active
+    teammate (flat-team principle). One query."""
+    with_value = True
     rows = TeamDomain.objects.filter(team_id=team.pk).select_related("created_by").order_by("pk")
     return {
         "domains": [_domain_answer(row, with_value) for row in rows],
@@ -384,8 +384,6 @@ def _locked_owner(member):
         return None, None, "not_found"
     if not is_enterprise(team):
         return None, None, ENTERPRISE_ONLY
-    if seat.role != TeamMember.ROLE_OWNER:
-        return None, None, "not_allowed"
     return team, seat, None
 
 

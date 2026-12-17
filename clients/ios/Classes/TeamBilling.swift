@@ -270,11 +270,10 @@ struct TeamBillingTab: Equatable {
 }
 
 enum TeamBillingRules {
-    /// Whether the viewer gets the Billing tab: the owner, whose answers alone carry billing (reader_team.js tabs). It
-    /// reads the role and the payload and formats nothing, so the tab bar can ask on every redraw.
+    /// Flat-team principle: every active teammate gets the Billing tab whenever the server sends billing.
     static func isShown(_ team: TeamDialogTeam?) -> Bool {
         guard let team else { return false }
-        return team.role == "owner" && team.billing != nil
+        return team.billing != nil
     }
 
     /// The Billing tab, the owner's alone: nil for anyone else, whose answers carry no billing (reader_team.js tabs,
@@ -429,7 +428,7 @@ struct TeamPlanViewer: Equatable {
         }
     }
 
-    var isOwner: Bool { teamPlan != nil && teamRole == "owner" }
+    var isOwner: Bool { teamPlan != nil }
 
     /// Taking the team over costs nothing only when the server says both its prices are 0 (common/team_plans.js
     /// take_over_is_free). A price missing from the profile is not a comp: the button goes to the web, where the
@@ -520,12 +519,8 @@ enum TeamPlanRules {
             if let ended = viewer.ownedInactivePlan { card.kind = plan == ended ? .renew : .renewOn }
             return card
         }
-        if viewer.teamRole != "owner" {
-            if viewer.isPendingOwner, plan == teamPlan {
-                card.kind = viewer.takeOverIsFree ? .takeOverComped : .takeOver
-            } else {
-                card.kind = plan == teamPlan ? .teammate : .teammateOther
-            }
+        if viewer.teamRole != "owner", viewer.isPendingOwner, plan == teamPlan {
+            card.kind = viewer.takeOverIsFree ? .takeOverComped : .takeOver
             return card
         }
         card.provider = viewer.billingProvider
@@ -545,8 +540,8 @@ enum TeamPlanRules {
     /// bills), and not for a teammate, who has nothing to change, or a comp's owner, whose plan NewsBlur changes.
     static func offersWeb(_ viewer: TeamPlanViewer) -> Bool {
         guard viewer.teamPlan != nil else { return true }
-        if viewer.teamRole == "owner" { return ["stripe", "paypal"].contains(viewer.billingProvider ?? "") }
-        return viewer.isPendingOwner && !viewer.takeOverIsFree
+        if viewer.isPendingOwner && !viewer.takeOverIsFree { return true }
+        return ["stripe", "paypal"].contains(viewer.billingProvider ?? "")
     }
 
     /// What a team screen shows where team plans are bought and managed on the web: nothing until the storefront has

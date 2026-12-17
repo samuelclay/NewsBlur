@@ -178,12 +178,11 @@ import XCTest
         XCTAssertEqual(TeamFolderRules.controls(editing, zz, teamActive: false), TeamFolderControls(root: false),
                        "A team whose plan ended changes no folder")
 
-        // TeamFoldersTests.swift: who edits the team's folders is the owner's and managers' to choose, and a member reads it.
+        // TeamFoldersTests.swift: flat-team principle — the members-can-edit-folders toggle is gone for every role.
         let owner = TeamDialogTeam(json: teamJSON("owner"))!, member = TeamDialogTeam(json: teamJSON("member", membersEdit: false))!
-        XCTAssertEqual(TeamFolderRules.membersEditSetting(owner, pending: nil), TeamMembersEditSetting(allowed: true, canChange: true))
-        XCTAssertEqual(TeamFolderRules.membersEditSetting(owner, pending: false), TeamMembersEditSetting(allowed: false, canChange: true),
-                       "A choice whose save is out shows at once")
-        XCTAssertEqual(TeamFolderRules.membersEditSetting(member, pending: nil), TeamMembersEditSetting(allowed: false, canChange: false))
+        XCTAssertNil(TeamFolderRules.membersEditSetting(owner, pending: nil))
+        XCTAssertNil(TeamFolderRules.membersEditSetting(owner, pending: false))
+        XCTAssertNil(TeamFolderRules.membersEditSetting(member, pending: nil))
 
         // TeamFoldersTests.swift: a teammate the folder doesn't go to has a dash in Coverage, never a ring to press.
         let cov = coverage()
@@ -268,10 +267,11 @@ import XCTest
         XCTAssertEqual(post.parameters, ["team_id": "1", "folder_id": "9", "audience": "chosen"])
         XCTAssertEqual(post.lists, ["user_ids": ["23", "25"]])
 
-        // TeamFoldersTests.swift: a member who leaves themselves out loses the folder at once, which is said first.
+        // TeamFoldersTests.swift: flat-team principle — every teammate can still see and edit every folder in the team
+        // dialog, so removing themselves from an audience warns only about ended assignments.
         let one = TeamFolderListing(json: listingJSON(subAssignees: []))!
         XCTAssertEqual(TeamFolderRules.audienceQuestion(one, one.folder(9)!, audience: [23, 24], viewerId: 25, role: "member"),
-                       "You won't get Zz any more, and your assignment to it ends. Only the owner or a manager can give it back to you.")
+                       "priya is assigned to Zz and wouldn't get it any more, so that assignment ends.")
         XCTAssertNil(TeamFolderRules.audienceQuestion(one, one.folder(9)!, audience: [23, 24, 25, 26], viewerId: 25, role: "member"))
     }
 

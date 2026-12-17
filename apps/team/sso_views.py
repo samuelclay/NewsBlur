@@ -189,10 +189,6 @@ def _seat(request, params, change):
         refusal = enterprise_refusal(seat.team)
         if refusal:
             return None, refusal
-        if seat.role != TeamMember.ROLE_OWNER:
-            return None, _failure("not_allowed")
-    elif not seat.is_manager:
-        return None, _failure("not_allowed")
     return seat, None
 
 
@@ -208,7 +204,7 @@ def _sso_response(seat, **extra):
         "enterprise_refusal": (
             {"reason": refusal["reason"], "message": refusal["message"]} if refusal else None
         ),
-        "can_change": refusal is None and seat.role == TeamMember.ROLE_OWNER,
+        "can_change": refusal is None,
     }
     response.update(sso_domains.domains_listing(team, seat))
     response.update(sso_connection.provider_listing(team, seat))

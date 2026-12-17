@@ -283,13 +283,13 @@ class Test_TeamRunLocks(TeamRunMixin, TestCase):
         outsider = self.reader("outsider", plan="pro")
         self.own_folders(self.marta, [{"Metro": []}])
 
-        # apps/reorganize/test_team_runs.py: the team lets its members change its folders, and rosa still may not.
+        # apps/reorganize/test_team_runs.py: flat-team principle — every active teammate shares the team locks,
+        # while an outsider is refused.
         self.assertTrue(Team.objects.get(pk=self.team.pk).members_may_edit_folders)
-        for user in (self.rosa, outsider):
-            refused = self.lock(user, skip=[["Metro"]], scope="team")
-            self.assertEqual((refused["code"], refused.get("reason")), (-1, NOT_ALLOWED))
+        refused = self.lock(outsider, skip=[["Metro"]], scope="team")
+        self.assertEqual((refused["code"], refused.get("reason")), (-1, NOT_ALLOWED))
         saved = self.lock(
-            self.marta, keep=[["Metro"]], skip=[["Metro", "Notes"], ["Private"], ["Nowhere"]], scope="team"
+            self.rosa, keep=[["Metro"]], skip=[["Metro", "Notes"], ["Private"], ["Nowhere"]], scope="team"
         )
 
         self.assertEqual(

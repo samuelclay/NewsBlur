@@ -311,17 +311,24 @@ class Test_TeamSchedules(CoverageMixin, TestCase):
         )
         self.assertEqual(remaining_users, [self.owner.pk])
 
-        # Disabling members_edit_folders blocks rosa from deleting the schedule.
-        Team.objects.filter(pk=self.team.pk).update(members_edit_folders=False)
-        refused = self.post(
-            self.rosa, "schedules/delete", team_id=self.team.pk, folder_id=self.port_folder.pk
+        # Outsiders and lapsed teams are refused; flat-team members delete schedules even if legacy
+        # members_edit_folders is False.
+        outsider = self.reader("outsider")
+        outsider_refused = self.post(
+            outsider, "schedules/delete", team_id=self.team.pk, folder_id=self.port_folder.pk
         )
-        self.assertEqual(refused["code"], -1)
-        self.assertEqual(refused["reason"], "not_allowed")
+        self.assertEqual(outsider_refused["code"], -1)
+        self.assertEqual(outsider_refused["reason"], "not_found")
 
-        # Owner deletes schedule cleanly.
+        Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_INACTIVE)
+        lapsed = self.post(self.rosa, "schedules/delete", team_id=self.team.pk, folder_id=self.port_folder.pk)
+        self.assertEqual(lapsed["code"], -1)
+        self.assertEqual(lapsed["reason"], "team_inactive")
+        Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_ACTIVE, members_edit_folders=False)
+
+        # Active teammate deletes schedule cleanly under the flat-team principle.
         deleted = self.post(
-            self.owner, "schedules/delete", team_id=self.team.pk, folder_id=self.port_folder.pk
+            self.rosa, "schedules/delete", team_id=self.team.pk, folder_id=self.port_folder.pk
         )
         self.assertEqual(deleted["code"], 1)
         self.assertFalse(TeamSchedule.objects.filter(team_folder=self.port_folder).exists())
