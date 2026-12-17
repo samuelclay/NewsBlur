@@ -54,6 +54,39 @@ def close_popover(ctx):
     ctx.wait(500)
 
 
+def check_story_metadata(ctx, theme):
+    # story_detail_view.js may put the date in a banner or calendar and the first tag above the title.
+    failures = ctx.evaluate(
+        """(() => {
+            const story = NEWSBLUR.reader.active_story;
+            const original = story.pick("story_authors", "story_tags");
+            story.set({story_authors: "Ada", story_tags: ["Design"]}, {silent: true});
+            story.story_view.render_header();
+            const pieces = {
+                sd_date: ".NB-feed-story-date, .NB-feed-story-site-ago, .NB-feed-story-leaf, .NB-feed-story-feed-date",
+                sd_author: ".NB-feed-story-author",
+                sd_showtags: ".NB-feed-story-tag, .NB-feed-story-kicker"
+            };
+            const failures = [];
+            for (const preset of NEWSBLUR.Appearance.areas().detail.presets) {
+                NEWSBLUR.Appearance.choose_preset("detail", preset.name);
+                for (const [setting, selector] of Object.entries(pieces)) {
+                    for (const state of ["off", "on"]) {
+                        NEWSBLUR.Appearance.change("detail", setting, state);
+                        if (story.story_view.$(selector).is(":visible") !== (state === "on")) {
+                            failures.push([preset.name, setting, state]);
+                        }
+                    }
+                }
+            }
+            story.set(original, {silent: true});
+            story.story_view.render_header();
+            return failures;
+        })()"""
+    )
+    ctx.check(f"every {theme} story header can hide and restore dates, authors and tags", not failures, failures)
+
+
 def shoot_feed_list(ctx, options):
     # Each Feeds preset over a feed list that shows every kind of row: a site with focus and hidden
     # counts, a muted site, one that fails to fetch, one never fetched, and a collapsed folder.
@@ -165,6 +198,7 @@ def run(ctx):
                 path = ctx.out / f"detail-{preset}{suffix}.png"
                 ctx.page.locator("#story_pane >> visible=true").first.screenshot(path=str(path))
                 print(f"shot {path.name}")
+            check_story_metadata(ctx, theme)
         ctx.evaluate("NEWSBLUR.Appearance.choose_preset('detail', 'standard')")
         ctx.check_no_page_errors()
         return

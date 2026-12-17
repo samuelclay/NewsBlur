@@ -174,6 +174,12 @@ body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-
     display: block;
 }
 
+/* headers.css: Dateline's preface is the calendar and Section's is the first tag. */
+body.NB-sd-header-dateline.NB-sd-date-off .NB-feed-story .NB-feed-story-preface,
+body.NB-sd-header-section.NB-sd-showtags-off .NB-feed-story .NB-feed-story-preface {
+    display: none;
+}
+
 /* The site above the title. */
 body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
     .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine,
@@ -1102,6 +1108,11 @@ body.NB-sd-header-dateline .NB-feed-story {
         justify-content: flex-start;
         margin-top: 9px !important;
     }
+}
+
+/* headers.css: reclaim the calendar column when the reader turns off the date. */
+body.NB-sd-header-dateline.NB-sd-date-off .NB-feed-story .NB-feed-story-header-info {
+    display: block;
 }
 
 body.NB-sd-header-dateline.NB-narrow-content .NB-feed-story .NB-feed-story-header,

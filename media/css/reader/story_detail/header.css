@@ -345,8 +345,10 @@ body.NB-sd-related-arrow .NB-feed-story .NB-pill-view-classifier {
 
 body.NB-sd-date-off .NB-feed-story {
     & .NB-feed-story-date,
+    & .NB-feed-story-feed-date,
+    & .NB-feed-story-site-ago,
     & .NB-feed-story-author-wrapper .NB-middot {
-        display: none;
+        display: none !important;
     }
 }
 
