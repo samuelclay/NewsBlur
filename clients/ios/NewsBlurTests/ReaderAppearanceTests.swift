@@ -323,6 +323,157 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         }
     }
 
+    // StoryHeaderLayout.swift: Band's river feed bar lives inside WKWebView above its scrollView and moves
+    // on every scroll frame. Using Auto Layout constraints inside it dirties StoryDetailObjCViewController's
+    // viewWillLayoutSubviews -> drawFeedGradient in an infinite loop, destroying the bar every frame and
+    // clamping WKWebView rubber-banding at top and bottom.
+    @MainActor
+    func test_bandFeedBarDoesNotTriggerLayoutLoopWhenScrolling() throws {
+        let app = NewsBlurAppDelegate()
+        app.storiesCollection = StoriesCollection()
+        app.storiesCollection.isRiverView = true
+        app.dictFeeds = [
+            "42": [
+                "id": "42",
+                "feed_title": "Daring Fireball",
+                "favicon_color": "4a525a",
+                "favicon_fade": "6a727a",
+                "favicon_border": "2a323a",
+                "favicon_text_color": "white",
+            ]
+        ]
+
+        let page = StoryDetailViewController()
+        page.appDelegate = app
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        window.rootViewController = page
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        let webView = BandStickyHeaderWebView(frame: page.view.bounds)
+        webView.scrollView.contentInset = UIEdgeInsets(top: 106, left: 0, bottom: 0, right: 0)
+        webView.scrollView.contentOffset = CGPoint(x: 0, y: -106)
+        page.webView = webView
+        page.view.addSubview(webView)
+        page.activeStory = NSMutableDictionary(dictionary: [
+            "story_hash": "42:abc",
+            "story_feed_id": 42,
+            "story_title": "A story",
+            "story_timestamp": 1_800_000_000,
+            "story_permalink": "https://example.com/story",
+            "story_content": "<p>Words</p>",
+        ])
+
+        ReaderAppearance.applyPreset(named: "band", area: .detail)
+        page.drawFeedGradient()
+        window.layoutIfNeeded()
+
+        // Pump main queue so any viewWillLayoutSubviews -> dispatch_async(drawFeedGradient) runs once after initial layout.
+        let initialSettled = expectation(description: "Initial layout settled")
+        DispatchQueue.main.async {
+            window.layoutIfNeeded()
+            DispatchQueue.main.async { initialSettled.fulfill() }
+        }
+        wait(for: [initialSettled], timeout: SimulatorTestTiming.realWorkTimeout)
+
+        let stableBar = try XCTUnwrap(page.feedTitleGradient)
+        XCTAssertEqual(stableBar.accessibilityIdentifier, "story-band-feed-bar")
+        XCTAssertTrue(stableBar.constraints.isEmpty,
+                      "StoryBandFeedBarView must use frame layout so moving it during scroll never triggers Auto Layout on WKWebView")
+
+        // Simulate top rubber-banding (pulling down past -contentInset.top) across multiple frames.
+        for offsetY in stride(from: CGFloat(-110), through: CGFloat(-180), by: -14) {
+            webView.scrollView.contentOffset = CGPoint(x: 0, y: offsetY)
+            page.updateFeedTitleGradientPosition()
+            window.layoutIfNeeded()
+            let frameSettled = expectation(description: "Scroll frame \(offsetY) settled")
+            DispatchQueue.main.async { frameSettled.fulfill() }
+            wait(for: [frameSettled], timeout: SimulatorTestTiming.realWorkTimeout)
+        }
+
+        XCTAssertTrue(page.feedTitleGradient === stableBar,
+                      "Scrolling/rubber-banding on Band must not trigger viewWillLayoutSubviews -> drawFeedGradient recreation loop")
+
+        // Verify manual layout positions title and date cleanly within bounds without overlap.
+        let titleLabel = try XCTUnwrap(findLabel(in: stableBar, id: "story-band-feed-title"))
+        let dateLabel = try XCTUnwrap(findLabel(in: stableBar, id: "story-band-feed-date"))
+        XCTAssertGreaterThan(titleLabel.frame.width, 0)
+        XCTAssertGreaterThan(dateLabel.frame.width, 0)
+        XCTAssertFalse(titleLabel.frame.intersects(dateLabel.frame),
+                       "Title and date labels in StoryBandFeedBarView must not overlap")
+        XCTAssertLessThanOrEqual(dateLabel.frame.maxX, stableBar.bounds.width)
+    }
+
+    // storyDetailView.css: body.NB-sd-showtags-off must beat body[class*="NB-sd-tags-"] and inline tag
+    // rules so turning Tags off hides tags in Band and every other preset.
+    @MainActor
+    func test_bandPresetHidesTagsWhenShowTagsIsOff() async throws {
+        let cssURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "css"))
+        let css = try String(contentsOf: cssURL, encoding: .utf8)
+
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let navDelegate = BandTagCSSNavigationDelegate()
+        webView.navigationDelegate = navDelegate
+
+        ReaderAppearance.applyPreset(named: "band", area: .detail)
+        ReaderAppearance.set("off", for: "sd_showtags")
+
+        let html = """
+        <!DOCTYPE html>
+        <html>
+        <head><style>\(css)</style></head>
+        <body id="story_pane" class="NB-iphone NB-river \(ReaderAppearance.storyBodyClasses)">
+          <div class="NB-header">
+            <div class="NB-feed-story-header-feed"></div>
+            <div class="NB-header-inner">
+              <div class="NB-story-title">Headline</div>
+              <div class="NB-feed-story-date-line">
+                <div class="NB-feed-story-author-wrapper"><span class="NB-story-author">Author</span></div>
+                <div class="NB-story-tags">
+                  <div class="NB-story-tag">Swift</div>
+                  <div class="NB-story-tag">iOS</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </body>
+        </html>
+        """
+
+        let loaded = expectation(description: "Story CSS loaded in WKWebView")
+        navDelegate.onFinish = { loaded.fulfill() }
+        webView.loadHTMLString(html, baseURL: nil)
+        await fulfillment(of: [loaded], timeout: SimulatorTestTiming.realWorkTimeout)
+
+        let bandLineDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-story-tags')).display"
+        ) as? String
+        XCTAssertEqual(bandLineDisplay, "none",
+                       "Band with sd_showtags=off must hide .NB-story-tags instead of letting NB-sd-tags-* restore display:flex")
+
+        // Inline tag placement (NB-sd-tagsat-inline) also sets display:contents with higher specificity.
+        ReaderAppearance.set("inline", for: "sd_tagsat")
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let bandInlineDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-story-tags')).display"
+        ) as? String
+        XCTAssertEqual(bandInlineDisplay, "none",
+                       "Band with sd_showtags=off and sd_tagsat=inline must still hide .NB-story-tags")
+
+        // Turning Tags back on restores visibility.
+        ReaderAppearance.set("on", for: "sd_showtags")
+        ReaderAppearance.set("line", for: "sd_tagsat")
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let restoredDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-story-tags')).display"
+        ) as? String
+        XCTAssertEqual(restoredDisplay, "flex",
+                       "Turning sd_showtags back on must show .NB-story-tags again")
+    }
+
     private func findLabel(in view: UIView, id: String) -> UILabel? {
         if let label = view as? UILabel, label.accessibilityIdentifier == id { return label }
         for subview in view.subviews {
@@ -1015,6 +1166,16 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertFalse(sheet.prefersScrollingExpandsWhenScrolledToEdge)
         XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 500), 150)
         XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 800), 200)
+    }
+}
+
+@MainActor private final class BandTagCSSNavigationDelegate: NSObject, WKNavigationDelegate {
+    var onFinish: (() -> Void)?
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        let callback = onFinish
+        onFinish = nil
+        callback?()
     }
 }
 

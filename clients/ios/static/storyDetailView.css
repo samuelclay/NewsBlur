@@ -2616,15 +2616,17 @@ body.NB-sd-meta-caps .NB-story-author {
     text-shadow: none;
 }
 
-/* ---- Pieces a reader can turn off ---- */
+/* ---- Pieces a reader can turn off ----
+ * storyDetailView.css: !important keeps explicit off toggles above later tag-style, inline-tag, and
+ * wide Margin header display rules. */
 body.NB-sd-date-off .NB-story-date,
 body.NB-sd-date-off .NB-feed-story-date-line .NB-middot,
 body.NB-sd-date-off .NB-feed-story-feed-date,
 body.NB-sd-author-off .NB-feed-story-author-wrapper {
-    display: none;
+    display: none !important;
 }
 body.NB-sd-showtags-off .NB-story-tags {
-    display: none;
+    display: none !important;
 }
 
 /* ---- Tags ---- */
