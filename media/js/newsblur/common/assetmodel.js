@@ -4422,6 +4422,221 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { retry: false, timeout: 30000 });
     },
 
+    // assetmodel.js: Step 23 (Admin and security, Section 17) endpoints — invite preselections, Team Groups &
+    // Enterprise IdP sync, Client Workspaces, Usage Dashboard, Premium Team Google/Microsoft OIDC, built-in
+    // TOTP 2FA enrollment/policy, and Enterprise Compliance Suite (SIEM, sign-in history, IP allowlist, retention).
+    invite_team: function (team_id, emails, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        options = options || {};
+        var params = {
+            team_id: team_id,
+            emails: emails,
+            role: options.role || 'member'
+        };
+        if (_.isArray(options.folder_ids) && options.folder_ids.length) {
+            params['folder_ids[]'] = options.folder_ids;
+        }
+        if (_.isArray(options.group_ids) && options.group_ids.length) {
+            params['group_ids[]'] = options.group_ids;
+        }
+        this.make_request('/team/invite', params, callback, error_callback, { retry: false });
+    },
+
+    load_team_groups: function (team_id, callback, error_callback) {
+        this.make_request('/team/groups', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_group: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            name: data.name || '',
+            description: data.description || '',
+            members_present: 1,
+            folders_present: 1
+        };
+        if (data.group_id) params.group_id = data.group_id;
+        if (_.isArray(data.member_ids) && data.member_ids.length) {
+            params['member_ids[]'] = data.member_ids;
+        }
+        if (_.isArray(data.folder_ids) && data.folder_ids.length) {
+            params['folder_ids[]'] = data.folder_ids;
+        }
+        this.make_request('/team/groups/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_group: function (team_id, group_id, callback, error_callback) {
+        this.make_request('/team/groups/delete', {
+            team_id: team_id,
+            group_id: group_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    sync_team_idp_groups: function (team_id, groups_json, callback, error_callback) {
+        var raw = _.isString(groups_json) ? groups_json : JSON.stringify(groups_json || []);
+        this.make_request('/team/groups/idp_sync', {
+            team_id: team_id,
+            groups_json: raw
+        }, callback, error_callback, { retry: false, timeout: 30000 });
+    },
+
+    load_team_workspaces: function (team_id, callback, error_callback) {
+        this.make_request('/team/workspaces', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_workspace: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            name: data.name || '',
+            client_name: data.client_name || '',
+            description: data.description || '',
+            color: data.color || ''
+        };
+        if (data.workspace_id) params.workspace_id = data.workspace_id;
+        if (_.isArray(data.folder_ids) && data.folder_ids.length) {
+            params['folder_ids[]'] = data.folder_ids;
+        }
+        if (_.isArray(data.channel_ids) && data.channel_ids.length) {
+            params['channel_ids[]'] = data.channel_ids;
+        }
+        if (_.isArray(data.member_ids) && data.member_ids.length) {
+            params['member_ids[]'] = data.member_ids;
+        }
+        if (_.isArray(data.group_ids) && data.group_ids.length) {
+            params['group_ids[]'] = data.group_ids;
+        }
+        this.make_request('/team/workspaces/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_workspace: function (team_id, workspace_id, callback, error_callback) {
+        this.make_request('/team/workspaces/delete', {
+            team_id: team_id,
+            workspace_id: workspace_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    load_team_usage_dashboard: function (team_id, days, callback, error_callback) {
+        if (_.isFunction(days)) {
+            error_callback = callback;
+            callback = days;
+            days = 30;
+        }
+        this.make_request('/team/usage_dashboard', {
+            team_id: team_id,
+            days: days || 30
+        }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    load_team_auth_security: function (team_id, callback, error_callback) {
+        this.make_request('/team/security/auth', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_social_oidc: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        this.make_request('/team/security/social_oidc', {
+            team_id: team_id,
+            provider: data.provider || '',
+            domain: data.domain || '',
+            tenant_id: data.tenant_id || ''
+        }, callback, error_callback, { retry: false });
+    },
+
+    save_team_require_two_factor: function (team_id, required, callback, error_callback) {
+        this.make_request('/team/security/two_factor/require', {
+            team_id: team_id,
+            required: required ? '1' : '0'
+        }, callback, error_callback, { retry: false });
+    },
+
+    start_two_factor_enrollment: function (callback, error_callback) {
+        this.make_request('/team/security/two_factor/start', {}, callback, error_callback, { retry: false });
+    },
+
+    confirm_two_factor_enrollment: function (code, callback, error_callback) {
+        this.make_request('/team/security/two_factor/confirm', { code: code }, callback, error_callback, { retry: false });
+    },
+
+    disable_two_factor: function (code, callback, error_callback) {
+        this.make_request('/team/security/two_factor/disable', { code: code }, callback, error_callback, { retry: false });
+    },
+
+    load_team_compliance: function (team_id, callback, error_callback) {
+        this.make_request('/team/compliance', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_siem_stream: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            endpoint_url: data.endpoint_url || '',
+            format: data.format || 'json',
+            enabled: data.enabled === false ? '0' : '1'
+        };
+        if (data.auth_token !== undefined && data.auth_token !== null && String(data.auth_token).trim() !== '') {
+            params.auth_token = String(data.auth_token).trim();
+        }
+        this.make_request('/team/compliance/siem/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_siem_stream: function (team_id, callback, error_callback) {
+        this.make_request('/team/compliance/siem/delete', { team_id: team_id }, callback, error_callback, { retry: false });
+    },
+
+    test_team_siem_stream: function (team_id, callback, error_callback) {
+        this.make_request('/team/compliance/siem/test', { team_id: team_id }, callback, error_callback, {
+            retry: false, timeout: 30000
+        });
+    },
+
+    load_team_sign_in_history: function (team_id, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        options = options || {};
+        var params = {
+            team_id: team_id,
+            limit: options.limit || 100
+        };
+        if (options.user_id !== undefined && options.user_id !== null && options.user_id !== '') {
+            params.user_id = options.user_id;
+        }
+        this.make_request('/team/compliance/sign_ins', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_ip_allowlist: function (team_id, cidrs, callback, error_callback) {
+        var raw = _.isArray(cidrs) ? cidrs.join('\n') : String(cidrs === undefined || cidrs === null ? '' : cidrs);
+        this.make_request('/team/compliance/ip_allowlist', {
+            team_id: team_id,
+            cidrs: raw
+        }, callback, error_callback, { retry: false });
+    },
+
+    save_team_retention: function (team_id, retention_days, callback, error_callback) {
+        this.make_request('/team/compliance/retention', {
+            team_id: team_id,
+            retention_days: retention_days === null || retention_days === undefined || retention_days === '' ? 'forever' : String(retention_days)
+        }, callback, error_callback, { retry: false });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the

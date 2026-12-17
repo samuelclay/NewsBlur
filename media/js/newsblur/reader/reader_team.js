@@ -263,6 +263,55 @@ NEWSBLUR.ReaderTeam = function (options) {
         key_editor: null,
         key_notice: null
     };
+    // reader_team.js: Step 23 (Admin and security, Section 17) state — Team Groups & Enterprise IdP sync,
+    // Client Workspaces, Invite preselections, Usage Dashboard, Premium Team Google/Microsoft OIDC & built-in
+    // TOTP 2FA, and Enterprise Compliance Suite (audit CSV, SIEM, sign-in history, IP allowlist, retention, ZIP export).
+    this.team_admin = {
+        groups: null,
+        groups_can_edit: true,
+        idp_sync_eligible: false,
+        groups_loading: false,
+        workspaces: null,
+        workspaces_can_edit: true,
+        workspaces_loading: false,
+        usage: null,
+        usage_days: 30,
+        usage_loading: false,
+        auth: null,
+        auth_loading: false,
+        compliance: null,
+        compliance_loading: false,
+        sign_ins: null,
+        sign_ins_loading: false
+    };
+    this.admin_view = {
+        invite_preselect_open: false,
+        invite_folder_ids: [],
+        invite_group_ids: [],
+        group_editor: null,
+        group_notice: null,
+        idp_sync_open: false,
+        idp_sync_json: '',
+        idp_sync_result: null,
+        workspace_editor: null,
+        workspace_notice: null,
+        oidc_draft: null,
+        oidc_notice: null,
+        two_factor_setup: null,
+        two_factor_recovery: null,
+        two_factor_disable_open: false,
+        two_factor_disable_code: '',
+        two_factor_notice: null,
+        audit_csv_days: 90,
+        siem_draft: null,
+        siem_notice: null,
+        siem_test_result: null,
+        sign_in_filter_user_id: '',
+        ip_allowlist_text: null,
+        ip_allowlist_notice: null,
+        retention_value: null,
+        retention_notice: null
+    };
     this.runner();
 };
 
@@ -1965,10 +2014,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     tabs: function () {
         return [
             { name: 'members', title: gettext('Members'), make: this.make_members_tab },
+            { name: 'groups', title: gettext('Groups & Workspaces'), make: this.make_groups_workspaces_tab },
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
             { name: 'sources', title: gettext('Sources'), make: this.make_sources_tab },
             { name: 'search_ai', title: gettext('Search & AI'), make: this.make_search_ai_tab },
             { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
+            { name: 'usage', title: gettext('Usage'), make: this.make_usage_dashboard_tab },
             { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
             { name: 'digests', title: gettext('Digests & reports'), make: this.make_digests_tab },
             { name: 'security', title: gettext('Security'), make: this.make_security_tab },
@@ -2007,11 +2058,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.render();
             this.animate_sections($('.NB-tab.NB-active', this.$modal));
             this.focus_name_prompt();
+            if (this.team && this.active_tab == 'groups') this.load_team_groups_workspaces_tab();
             if (this.team && this.active_tab == 'folders') this.load_folders();
             if (this.team && this.active_tab == 'folders') this.load_notifications();
             if (this.team && this.active_tab == 'sources') this.load_team_sources_tab();
             if (this.team && this.active_tab == 'search_ai') this.load_team_search_ai_tab();
             if (this.team && this.active_tab == 'coverage') this.load_coverage();
+            if (this.team && this.active_tab == 'usage') this.load_team_usage_dashboard_tab();
             if (this.team && this.active_tab == 'notifications') this.load_notifications();
             if (this.team && this.active_tab == 'digests') this.load_team_digests_tab();
             // reader_team.js: opened on the Security tab, as its emails' links open it (team_tab=security). render
@@ -2971,6 +3024,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 $.make('div', { className: 'NB-team-field-label' }, gettext('They join as')),
                 this.make_invite_role_cards()
             ]),
+            NEWSBLUR.team_admin_security && this.make_invite_preselection_widget(),
             full && $.make('div', { className: 'NB-team-text NB-team-muted' }, team.can_change_seat_limit ?
                 gettext('The team is at its maximum size, so nobody can join until a place opens or you raise it.') :
                 gettext('The team is at its maximum size, so nobody can join until a place opens or the owner raises it.')),
@@ -3012,11 +3066,17 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var meta = invite.role == 'manager' ?
             gettext('Manager, invited by %(username)s, until %(date)s') :
             gettext('Member, invited by %(username)s, until %(date)s');
+        var preselect_note = NEWSBLUR.team_admin_security
+            ? NEWSBLUR.team_admin_security.invite_preselection_summary(invite.folder_ids || [], invite.group_ids || [])
+            : '';
         return $.make('div', { className: 'NB-team-invite-item' }, _.compact([
-            $.make('div', { className: 'NB-team-invite-text' }, [
+            $.make('div', { className: 'NB-team-invite-text' }, _.compact([
                 this.make_text('NB-team-invite-email', invite.email).attr('title', invite.email),
-                $.make('div', { className: 'NB-team-invite-meta' }).text(interpolate(meta, values, true))
-            ]),
+                $.make('div', { className: 'NB-team-invite-meta' }).text(interpolate(meta, values, true)),
+                preselect_note && $.make('div', { className: 'NB-team-invite-meta NB-team-admin-invite-preselect-meta' }).text(
+                    interpolate(gettext('Preselected: %(summary)s'), { summary: preselect_note }, true)
+                )
+            ])),
             this.make_link_button('NB-team-revoke-invite', this.busy[key] ? gettext('Cancelling...') : gettext('Cancel invite')).attr({ 'data-invite-id': invite.id, disabled: !!this.busy[key] }),
             this.make_error(key)
         ]));
@@ -18040,6 +18100,2342 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
+    // =========================================
+    // = Admin & security (Step 23, Section 17) =
+    // =========================================
+
+    // reader_team.js: write-only hygiene — clears any one-time TOTP enrollment secret, recovery codes,
+    // disable code, or unsaved SIEM auth token when leaving the Security tab or closing the dialog.
+    forget_admin_secrets: function () {
+        if (!this.admin_view) return;
+        this.admin_view.two_factor_setup = null;
+        this.admin_view.two_factor_recovery = null;
+        this.admin_view.two_factor_disable_code = '';
+        this.admin_view.two_factor_disable_open = false;
+        if (this.admin_view.siem_draft) {
+            this.admin_view.siem_draft.auth_token = '';
+        }
+    },
+
+    copy_admin_text: function (value, status_label) {
+        var text = String(value || '');
+        if (!text) return;
+        var copied = _.bind(function () {
+            this.set_status('saved', status_label || gettext('Copied'));
+        }, this);
+        var fallback = _.bind(function () {
+            this.set_status('error', gettext('Select the text and copy it'));
+        }, this);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(copied, fallback);
+        } else {
+            fallback();
+        }
+    },
+
+    make_enterprise_badge: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        return $.make('span', { className: 'NB-team-admin-enterprise-badge' }, [
+            this.make_glyph('shield'),
+            $.make('span', lib ? lib.enterprise_badge_label() : gettext('Premium Team Enterprise'))
+        ]);
+    },
+
+    // ---------------------------------------------------------
+    // 1. Invite Preselection Widget (used inside Members tab)
+    // ---------------------------------------------------------
+
+    make_invite_preselection_widget: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team) return null;
+        this.admin_view = this.admin_view || {};
+        this.team_admin = this.team_admin || {};
+        var open = !!this.admin_view.invite_preselect_open;
+        var selected_folders = lib.normalize_id_list(this.admin_view.invite_folder_ids || []);
+        var selected_groups = lib.normalize_id_list(this.admin_view.invite_group_ids || []);
+        var summary = lib.invite_preselection_summary(selected_folders, selected_groups);
+        var opts = lib.invite_preselection_options(this.folders && this.folders.listing, this.team_admin.groups);
+        var busy = !!this.busy.invite;
+
+        var body = null;
+        if (open) {
+            var folders_loading = !!(this.folders && this.folders.loading && !opts.folders.length);
+            var groups_loading = !!(this.team_admin.groups_loading && !opts.groups.length);
+            body = $.make('div', { className: 'NB-team-admin-invite-preselect-body' }, [
+                $.make('div', { className: 'NB-team-admin-invite-preselect-col' }, [
+                    $.make('div', { className: 'NB-team-field-label' }, gettext('Preselect folders')),
+                    folders_loading ? $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Loading folders...')) :
+                        (opts.folders.length ? $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(opts.folders, function (f) {
+                            var checked = _.contains(selected_folders, f.id);
+                            return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                                $.make('input', {
+                                    type: 'checkbox',
+                                    className: 'NB-team-admin-invite-folder-check',
+                                    'data-folder-id': f.id,
+                                    checked: checked,
+                                    disabled: busy
+                                }),
+                                this.make_text('NB-team-admin-check-label', f.title)
+                            ]);
+                        }, this)) : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('No team folders yet.')))
+                ]),
+                $.make('div', { className: 'NB-team-admin-invite-preselect-col' }, [
+                    $.make('div', { className: 'NB-team-field-label' }, gettext('Preselect groups')),
+                    groups_loading ? $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Loading groups...')) :
+                        (opts.groups.length ? $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(opts.groups, function (g) {
+                            var checked = _.contains(selected_groups, g.id);
+                            return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                                $.make('input', {
+                                    type: 'checkbox',
+                                    className: 'NB-team-admin-invite-group-check',
+                                    'data-group-id': g.id,
+                                    checked: checked,
+                                    disabled: busy
+                                }),
+                                this.make_text('NB-team-admin-check-label', g.name)
+                            ]);
+                        }, this)) : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('No groups yet. Create one in Groups & Workspaces.')))
+                ])
+            ]);
+        }
+
+        return $.make('div', { className: 'NB-team-admin-invite-preselect' + (open ? ' NB-open' : '') }, _.compact([
+            $.make('button', {
+                type: 'button',
+                className: 'NB-team-admin-invite-preselect-toggle',
+                'aria-expanded': open ? 'true' : 'false'
+            }, _.compact([
+                this.make_glyph('caret').addClass(open ? 'NB-team-admin-caret-open' : ''),
+                $.make('span', gettext('Preselect folders & groups (optional)')),
+                summary && $.make('span', { className: 'NB-team-ai-count-pill NB-team-admin-preselect-count' }, summary)
+            ])),
+            body
+        ]));
+    },
+
+    // ---------------------------------------------------------
+    // 2. Groups & Workspaces Tab (Team Groups + IdP Sync + Workspaces)
+    // ---------------------------------------------------------
+
+    load_team_groups: function () {
+        if (!this.team || this.closed || !this.model.load_team_groups) return;
+        this.team_admin = this.team_admin || {};
+        this.team_admin.groups_loading = true;
+        this.model.load_team_groups(this.team.id, _.bind(function (res) {
+            this.team_admin.groups_loading = false;
+            if (res && res.code == 1) {
+                if (_.isArray(res.groups)) this.team_admin.groups = res.groups;
+                if (res.idp_sync_eligible !== undefined) this.team_admin.idp_sync_eligible = !!res.idp_sync_eligible;
+                if (res.can_edit !== undefined) this.team_admin.groups_can_edit = !!res.can_edit;
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_admin.groups_loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    load_team_workspaces: function () {
+        if (!this.team || this.closed || !this.model.load_team_workspaces) return;
+        this.team_admin = this.team_admin || {};
+        this.team_admin.workspaces_loading = true;
+        this.model.load_team_workspaces(this.team.id, _.bind(function (res) {
+            this.team_admin.workspaces_loading = false;
+            if (res && res.code == 1) {
+                if (_.isArray(res.workspaces)) this.team_admin.workspaces = res.workspaces;
+                if (res.can_edit !== undefined) this.team_admin.workspaces_can_edit = !!res.can_edit;
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_admin.workspaces_loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    load_team_groups_workspaces_tab: function () {
+        if (!this.team || this.closed || !NEWSBLUR.team_admin_security) return;
+        this.want_team_folders();
+        if (this.load_channels && (!this.team_channels || !this.team_channels.listing)) {
+            this.load_channels();
+        }
+        this.load_team_groups();
+        this.load_team_workspaces();
+    },
+
+    make_groups_workspaces_tab: function () {
+        if (!NEWSBLUR.team_admin_security || !this.team) return [];
+        var can_edit = this.team.status === 'active';
+        return _.compact([
+            !can_edit && this.make_notice('warning', [$.make('div', { className: 'NB-team-notice-text' },
+                gettext('This team\'s plan has ended. Creating, editing, syncing, or deleting groups and workspaces is paused until the team is active again.'))]),
+            this.make_groups_section(can_edit),
+            this.make_workspaces_section(can_edit)
+        ]);
+    },
+
+    make_groups_section: function (can_edit) {
+        var state = this.team_admin || {};
+        var view = this.admin_view || {};
+        var groups = state.groups || [];
+        var effective_edit = can_edit && state.groups_can_edit !== false;
+        var loading = state.groups === null && state.groups_loading;
+
+        var rows = [];
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Bundle teammates into groups to share folders at once or preselect them when inviting new teammates.')));
+
+        if (view.group_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.group_notice)
+            ]));
+        }
+        rows.push(this.make_error('group_delete'));
+
+        if (view.group_editor) {
+            rows.push(this.make_group_editor(effective_edit));
+        }
+
+        if (loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else if (groups.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list' }, _.map(groups, function (group) {
+                var del_key = 'group_del:' + group.id;
+                var confirming = this.confirming === del_key;
+                var del_busy = !!this.busy[del_key];
+                var members = group.members || [];
+                var folders = group.folders || [];
+                return $.make('div', { className: 'NB-team-source-row NB-team-admin-group-row', 'data-group-id': group.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                            $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                                this.make_glyph('groups'),
+                                this.make_text('NB-team-admin-item-name', group.name),
+                                group.synced_from_idp && $.make('span', { className: 'NB-team-ai-byok-badge NB-team-admin-idp-badge' }, gettext('IdP synced')),
+                                group.external_id && $.make('code', { className: 'NB-team-ai-saved-query' }).text(group.external_id)
+                            ])),
+                            group.description && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }).text(group.description),
+                            $.make('div', { className: 'NB-team-admin-chips-meta' }, _.compact([
+                                members.length ? $.make('span', { className: 'NB-team-admin-meta-chip' },
+                                    interpolate(ngettext('%(count)s teammate', '%(count)s teammates', members.length), { count: members.length }, true) +
+                                    ': ' + _.pluck(members, 'username').join(', ')) :
+                                    $.make('span', { className: 'NB-team-admin-meta-chip NB-muted' }, gettext('No teammates yet')),
+                                folders.length ? $.make('span', { className: 'NB-team-admin-meta-chip' },
+                                    interpolate(ngettext('%(count)s folder', '%(count)s folders', folders.length), { count: folders.length }, true) +
+                                    ': ' + _.pluck(folders, 'title').join(', ')) :
+                                    $.make('span', { className: 'NB-team-admin-meta-chip NB-muted' }, gettext('No shared folders'))
+                            ]))
+                        ])),
+                        $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                            this.make_link_button('NB-team-admin-group-edit', gettext('Edit'))
+                                .attr('data-group-id', group.id)
+                                .prop('disabled', !effective_edit),
+                            !confirming && this.make_link_button('NB-team-admin-group-delete NB-team-notify-remove-link', gettext('Delete'))
+                                .attr('data-group-id', group.id)
+                                .prop('disabled', !effective_edit || del_busy)
+                        ]))
+                    ]),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Delete the group %(name)s? Existing teammates stay on the team.'), { name: group.name }, ['name']),
+                        'NB-team-admin-group-delete-yes',
+                        gettext('Delete group'),
+                        del_key,
+                        { 'data-group-id': group.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No groups yet. Create a group to organize teammates and share folders in one click.')));
+        }
+
+        rows.push(this.make_idp_sync_panel(effective_edit));
+
+        return $.make('div', { className: 'NB-preference-group NB-team-admin-groups-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    gettext('Team groups'),
+                    groups.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(groups.length))
+                ])),
+                this.make_button('NB-team-admin-group-add', [
+                    this.make_glyph('plus'),
+                    gettext('New group')
+                ], { color: 'green', disabled: !effective_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    make_group_editor: function (can_edit) {
+        var lib = NEWSBLUR.team_admin_security;
+        var ed = this.admin_view && this.admin_view.group_editor;
+        if (!ed || !lib) return null;
+        var busy = !!this.busy.group_save;
+        var disabled = !can_edit || busy;
+        var members = (this.team && this.team.members) || [];
+        var folder_opts = lib.invite_preselection_options(this.folders && this.folders.listing, []).folders;
+        var chosen_members = lib.normalize_id_list(ed.member_ids || []);
+        var chosen_folders = lib.normalize_id_list(ed.folder_ids || []);
+
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-admin-group-editor' }, _.compact([
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-group-name' }, gettext('Group name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-admin-group-name',
+                        className: 'NB-team-input NB-team-admin-group-name',
+                        maxlength: lib.MAX_GROUP_NAME,
+                        value: ed.name || '',
+                        placeholder: gettext('e.g., Security Desk'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-group-desc' }, gettext('Description (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-admin-group-desc',
+                        className: 'NB-team-input NB-team-admin-group-desc',
+                        maxlength: lib.MAX_GROUP_DESCRIPTION,
+                        value: ed.description || '',
+                        placeholder: gettext('Who belongs to this group'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Teammates in this group')),
+                $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(members, function (m) {
+                    var checked = _.contains(chosen_members, m.user_id);
+                    return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                        $.make('input', {
+                            type: 'checkbox',
+                            className: 'NB-team-admin-group-member-check',
+                            'data-user-id': m.user_id,
+                            checked: checked,
+                            disabled: disabled
+                        }),
+                        this.make_text('NB-team-admin-check-label', m.username)
+                    ]);
+                }, this))
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Folders shared with this group')),
+                folder_opts.length ? $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(folder_opts, function (f) {
+                    var checked = _.contains(chosen_folders, f.id);
+                    return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                        $.make('input', {
+                            type: 'checkbox',
+                            className: 'NB-team-admin-group-folder-check',
+                            'data-folder-id': f.id,
+                            checked: checked,
+                            disabled: disabled
+                        }),
+                        this.make_text('NB-team-admin-check-label', f.title)
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('No team folders yet.'))
+            ]),
+            this.make_error('group_save'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-admin-group-save', busy ? gettext('Saving...') : (ed.id ? gettext('Save group') : gettext('Create group')), {
+                    color: 'green', disabled: disabled
+                }),
+                this.make_button('NB-team-admin-group-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    make_idp_sync_panel: function (can_edit) {
+        var state = this.team_admin || {};
+        var view = this.admin_view || {};
+        var eligible = !!state.idp_sync_eligible && can_edit;
+        var open = !!view.idp_sync_open;
+        var busy = !!this.busy.idp_sync;
+        var res = view.idp_sync_result;
+
+        return $.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-idp-panel' }, _.compact([
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                    $.make('b', gettext('Identity provider (IdP / SCIM) group sync')),
+                    !eligible && this.make_enterprise_badge()
+                ]),
+                eligible && this.make_link_button('NB-team-admin-idp-toggle', open ? gettext('Hide sync panel') : gettext('Sync from IdP JSON'))
+            ]),
+            !eligible ? $.make('div', { className: 'NB-team-admin-enterprise-upsell' }, [
+                $.make('div', { className: 'NB-team-ai-helper-copy' },
+                    gettext('Sync directory groups automatically from Okta, Microsoft Entra ID, Google Workspace, or SCIM by external ID on Premium Team Enterprise.')),
+                this.make_button('NB-team-open-upgrade', gettext('Switch to Premium Team Enterprise'), { color: 'green' })
+            ]) : (open ? $.make('div', { className: 'NB-team-admin-idp-form' }, _.compact([
+                $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                    gettext('Paste a JSON array of directory groups ({external_id, name, members}). Active teammates are matched by email or username, and previously IdP-synced groups omitted from the array are removed.')),
+                $.make('textarea', {
+                    className: 'NB-team-input NB-team-admin-idp-json',
+                    rows: 5,
+                    dir: 'ltr',
+                    spellcheck: 'false',
+                    placeholder: '[{"external_id":"grp_1","name":"Research","members":["maya@acme.com"]}]',
+                    disabled: busy
+                }).text(view.idp_sync_json || ''),
+                this.make_error('idp_sync'),
+                res && $.make('div', { className: 'NB-team-source-notice' }, [
+                    this.make_glyph('check'),
+                    $.make('span', interpolate(
+                        gettext('Synced %(synced)s groups (%(removed)s removed).'),
+                        { synced: res.synced_count || 0, removed: res.removed_count || 0 },
+                        true
+                    ))
+                ]),
+                $.make('div', { className: 'NB-team-buttons' }, [
+                    this.make_button('NB-team-admin-idp-run', busy ? gettext('Syncing...') : gettext('Sync groups'), { color: 'green', disabled: busy }),
+                    this.make_link_button('NB-team-admin-idp-sample', gettext('Insert example JSON'))
+                ])
+            ])) : $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                gettext('Reconcile groups by external_id from your identity provider directory.')))
+        ]));
+    },
+
+    open_group_editor: function (group) {
+        this.admin_view = this.admin_view || {};
+        this.admin_view.group_editor = group ? {
+            id: group.id,
+            name: group.name || '',
+            description: group.description || '',
+            member_ids: (group.member_ids || []).slice(),
+            folder_ids: (group.folder_ids || []).slice()
+        } : {
+            id: null,
+            name: '',
+            description: '',
+            member_ids: [],
+            folder_ids: []
+        };
+        delete this.errors.group_save;
+        this.want_team_folders();
+        this.render();
+    },
+
+    close_group_editor: function () {
+        if (this.admin_view) this.admin_view.group_editor = null;
+        delete this.errors.group_save;
+        this.render();
+    },
+
+    save_team_group: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.save_team_group || this.busy.group_save) return;
+        var draft = this.admin_view && this.admin_view.group_editor;
+        var check = lib.validate_group(draft);
+        if (!check.valid) {
+            this.errors.group_save = check.error;
+            this.render();
+            return;
+        }
+        var payload = lib.build_group_save_payload(check.normalized);
+        this.busy.group_save = true;
+        delete this.errors.group_save;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.group_save;
+            this.errors.group_save = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_group(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.group_save;
+            this.team_admin = this.team_admin || {};
+            if (_.isArray(res.groups)) this.team_admin.groups = res.groups;
+            this.admin_view.group_editor = null;
+            this.admin_view.group_notice = interpolate(gettext('Saved group "%(name)s".'), { name: check.normalized.name }, true);
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_team_group: function (group_id) {
+        if (!this.team || !this.model.delete_team_group) return;
+        var key = 'group_del:' + group_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors.group_delete;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors.group_delete = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_group(this.team.id, group_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            this.team_admin = this.team_admin || {};
+            if (_.isArray(res.groups)) this.team_admin.groups = res.groups;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Removed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    sync_idp_groups: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.sync_team_idp_groups || this.busy.idp_sync) return;
+        var view = this.admin_view || {};
+        var check = lib.validate_idp_sync_json(view.idp_sync_json || '');
+        if (!check.valid) {
+            this.errors.idp_sync = check.error;
+            this.render();
+            return;
+        }
+        this.busy.idp_sync = true;
+        delete this.errors.idp_sync;
+        view.idp_sync_result = null;
+        this.set_status('saving', gettext('Syncing...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.idp_sync;
+            this.errors.idp_sync = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.sync_team_idp_groups(this.team.id, check.groups_json, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.idp_sync;
+            this.team_admin = this.team_admin || {};
+            if (_.isArray(res.groups)) this.team_admin.groups = res.groups;
+            this.admin_view.idp_sync_result = {
+                synced_count: res.synced_count || 0,
+                removed_count: res.removed_count || 0
+            };
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Synced'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    make_workspaces_section: function (can_edit) {
+        var lib = NEWSBLUR.team_admin_security;
+        var state = this.team_admin || {};
+        var view = this.admin_view || {};
+        var workspaces = state.workspaces || [];
+        var effective_edit = can_edit && state.workspaces_can_edit !== false;
+        var loading = state.workspaces === null && state.workspaces_loading;
+
+        var rows = [];
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Group client-specific folders, channels, teammates, and groups into color-coded workspaces inside one team.')));
+
+        if (view.workspace_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.workspace_notice)
+            ]));
+        }
+        rows.push(this.make_error('workspace_delete'));
+
+        if (view.workspace_editor) {
+            rows.push(this.make_workspace_editor(effective_edit));
+        }
+
+        if (loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else if (workspaces.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list' }, _.map(workspaces, function (ws) {
+                var del_key = 'ws_del:' + ws.id;
+                var confirming = this.confirming === del_key;
+                var del_busy = !!this.busy[del_key];
+                var color = lib.normalize_workspace_color(ws.color);
+                var folders = ws.folders || [];
+                var channels = ws.channels || [];
+                var members = ws.members || [];
+                var groups = ws.groups || [];
+                return $.make('div', {
+                    className: 'NB-team-source-row NB-team-admin-workspace-row',
+                    'data-workspace-id': ws.id,
+                    style: '--nb-workspace-color: ' + color
+                }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                            $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                                $.make('span', { className: 'NB-team-admin-ws-swatch', style: 'background-color: ' + color, 'aria-hidden': 'true' }),
+                                this.make_text('NB-team-admin-item-name', ws.name),
+                                ws.client_name && $.make('span', { className: 'NB-team-ai-meta-badge NB-team-admin-ws-client' }).text(ws.client_name)
+                            ])),
+                            ws.description && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }).text(ws.description),
+                            $.make('div', { className: 'NB-team-admin-chips-meta' }, _.compact([
+                                folders.length > 0 && $.make('span', { className: 'NB-team-admin-meta-chip' },
+                                    interpolate(ngettext('%(count)s folder', '%(count)s folders', folders.length), { count: folders.length }, true) +
+                                    ': ' + _.pluck(folders, 'title').join(', ')),
+                                channels.length > 0 && $.make('span', { className: 'NB-team-admin-meta-chip' },
+                                    interpolate(ngettext('%(count)s channel', '%(count)s channels', channels.length), { count: channels.length }, true) +
+                                    ': ' + _.pluck(channels, 'name').join(', ')),
+                                members.length > 0 && $.make('span', { className: 'NB-team-admin-meta-chip' },
+                                    interpolate(ngettext('%(count)s teammate', '%(count)s teammates', members.length), { count: members.length }, true) +
+                                    ': ' + _.pluck(members, 'username').join(', ')),
+                                groups.length > 0 && $.make('span', { className: 'NB-team-admin-meta-chip' },
+                                    interpolate(ngettext('%(count)s group', '%(count)s groups', groups.length), { count: groups.length }, true) +
+                                    ': ' + _.pluck(groups, 'name').join(', '))
+                            ]))
+                        ])),
+                        $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                            this.make_link_button('NB-team-admin-ws-edit', gettext('Edit'))
+                                .attr('data-workspace-id', ws.id)
+                                .prop('disabled', !effective_edit),
+                            !confirming && this.make_link_button('NB-team-admin-ws-delete NB-team-notify-remove-link', gettext('Delete'))
+                                .attr('data-workspace-id', ws.id)
+                                .prop('disabled', !effective_edit || del_busy)
+                        ]))
+                    ]),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Delete client workspace %(name)s? Folders, channels, and teammates are kept.'), { name: ws.name }, ['name']),
+                        'NB-team-admin-ws-delete-yes',
+                        gettext('Delete workspace'),
+                        del_key,
+                        { 'data-workspace-id': ws.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No client workspaces yet. Create one to bundle folders, channels, teammates, and groups per client or project.')));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-admin-workspaces-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    gettext('Client workspaces'),
+                    workspaces.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(workspaces.length))
+                ])),
+                this.make_button('NB-team-admin-ws-add', [
+                    this.make_glyph('plus'),
+                    gettext('New workspace')
+                ], { color: 'green', disabled: !effective_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    make_workspace_editor: function (can_edit) {
+        var lib = NEWSBLUR.team_admin_security;
+        var ed = this.admin_view && this.admin_view.workspace_editor;
+        if (!ed || !lib) return null;
+        var busy = !!this.busy.workspace_save;
+        var disabled = !can_edit || busy;
+        var color = lib.normalize_workspace_color(ed.color);
+        var folder_opts = lib.invite_preselection_options(this.folders && this.folders.listing, []).folders;
+        var channels = (this.team_channels && this.team_channels.listing && this.team_channels.listing.channels) || [];
+        var members = (this.team && this.team.members) || [];
+        var groups = (this.team_admin && this.team_admin.groups) || [];
+        var chosen_folders = lib.normalize_id_list(ed.folder_ids || []);
+        var chosen_channels = lib.normalize_id_list(ed.channel_ids || []);
+        var chosen_members = lib.normalize_id_list(ed.member_ids || []);
+        var chosen_groups = lib.normalize_id_list(ed.group_ids || []);
+
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-admin-ws-editor' }, _.compact([
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-ws-name' }, gettext('Workspace name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-admin-ws-name',
+                        className: 'NB-team-input NB-team-admin-ws-name',
+                        maxlength: lib.MAX_WORKSPACE_NAME,
+                        value: ed.name || '',
+                        placeholder: gettext('e.g., Acme Launch Monitoring'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-ws-client' }, gettext('Client name (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-admin-ws-client',
+                        className: 'NB-team-input NB-team-admin-ws-client',
+                        maxlength: lib.MAX_CLIENT_NAME,
+                        value: ed.client_name || '',
+                        placeholder: gettext('e.g., Acme Corp'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-ws-desc' }, gettext('Description (optional)')),
+                $.make('input', {
+                    type: 'text',
+                    id: 'NB-team-admin-ws-desc',
+                    className: 'NB-team-input NB-team-admin-ws-desc',
+                    maxlength: lib.MAX_WORKSPACE_DESCRIPTION,
+                    value: ed.description || '',
+                    placeholder: gettext('Scope, deliverables, or client notes'),
+                    disabled: disabled
+                })
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Accent color')),
+                $.make('div', { className: 'NB-team-admin-color-picker' }, _.map(lib.WORKSPACE_COLOR_SWATCHES, function (hex) {
+                    var active = color === hex.toUpperCase();
+                    return $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-admin-color-btn' + (active ? ' NB-active' : ''),
+                        'data-color': hex,
+                        'aria-label': hex,
+                        style: 'background-color: ' + hex,
+                        disabled: disabled
+                    });
+                }).concat([
+                    $.make('input', {
+                        type: 'text',
+                        className: 'NB-team-input NB-team-admin-ws-color',
+                        maxlength: 7,
+                        dir: 'ltr',
+                        value: ed.color || lib.DEFAULT_WORKSPACE_COLOR,
+                        placeholder: '#3B6B46',
+                        'aria-label': gettext('Custom hex color'),
+                        disabled: disabled
+                    })
+                ]))
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Folders')),
+                folder_opts.length ? $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(folder_opts, function (f) {
+                    var checked = _.contains(chosen_folders, f.id);
+                    return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                        $.make('input', { type: 'checkbox', className: 'NB-team-admin-ws-folder-check', 'data-folder-id': f.id, checked: checked, disabled: disabled }),
+                        this.make_text('NB-team-admin-check-label', f.title)
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('No team folders yet.'))
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Channels')),
+                channels.length ? $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(channels, function (ch) {
+                    var cid = ch.channel_id || ch.id;
+                    var checked = _.contains(chosen_channels, cid);
+                    return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                        $.make('input', { type: 'checkbox', className: 'NB-team-admin-ws-channel-check', 'data-channel-id': cid, checked: checked, disabled: disabled }),
+                        this.make_text('NB-team-admin-check-label', ch.name)
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('No connected channels yet.'))
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Teammates')),
+                $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(members, function (m) {
+                    var checked = _.contains(chosen_members, m.user_id);
+                    return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                        $.make('input', { type: 'checkbox', className: 'NB-team-admin-ws-member-check', 'data-user-id': m.user_id, checked: checked, disabled: disabled }),
+                        this.make_text('NB-team-admin-check-label', m.username)
+                    ]);
+                }, this))
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Groups')),
+                groups.length ? $.make('div', { className: 'NB-team-admin-check-grid' }, _.map(groups, function (g) {
+                    var checked = _.contains(chosen_groups, g.id);
+                    return $.make('label', { className: 'NB-team-admin-check-chip' + (checked ? ' NB-active' : '') }, [
+                        $.make('input', { type: 'checkbox', className: 'NB-team-admin-ws-group-check', 'data-group-id': g.id, checked: checked, disabled: disabled }),
+                        this.make_text('NB-team-admin-check-label', g.name)
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('No groups yet.'))
+            ]),
+            this.make_error('workspace_save'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-admin-ws-save', busy ? gettext('Saving...') : (ed.id ? gettext('Save workspace') : gettext('Create workspace')), {
+                    color: 'green', disabled: disabled
+                }),
+                this.make_button('NB-team-admin-ws-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    open_workspace_editor: function (ws) {
+        var lib = NEWSBLUR.team_admin_security;
+        this.admin_view = this.admin_view || {};
+        this.admin_view.workspace_editor = ws ? {
+            id: ws.id,
+            name: ws.name || '',
+            client_name: ws.client_name || '',
+            description: ws.description || '',
+            color: ws.color || (lib ? lib.DEFAULT_WORKSPACE_COLOR : '#3B6B46'),
+            folder_ids: (ws.folder_ids || []).slice(),
+            channel_ids: (ws.channel_ids || []).slice(),
+            member_ids: (ws.member_ids || []).slice(),
+            group_ids: (ws.group_ids || []).slice()
+        } : {
+            id: null,
+            name: '',
+            client_name: '',
+            description: '',
+            color: lib ? lib.DEFAULT_WORKSPACE_COLOR : '#3B6B46',
+            folder_ids: [],
+            channel_ids: [],
+            member_ids: [],
+            group_ids: []
+        };
+        delete this.errors.workspace_save;
+        this.want_team_folders();
+        if (this.load_channels && (!this.team_channels || !this.team_channels.listing)) this.load_channels();
+        this.render();
+    },
+
+    close_workspace_editor: function () {
+        if (this.admin_view) this.admin_view.workspace_editor = null;
+        delete this.errors.workspace_save;
+        this.render();
+    },
+
+    save_team_workspace: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.save_team_workspace || this.busy.workspace_save) return;
+        var draft = this.admin_view && this.admin_view.workspace_editor;
+        var check = lib.validate_workspace(draft);
+        if (!check.valid) {
+            this.errors.workspace_save = check.error;
+            this.render();
+            return;
+        }
+        var payload = lib.build_workspace_save_payload(check.normalized);
+        this.busy.workspace_save = true;
+        delete this.errors.workspace_save;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.workspace_save;
+            this.errors.workspace_save = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_workspace(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.workspace_save;
+            this.team_admin = this.team_admin || {};
+            if (_.isArray(res.workspaces)) this.team_admin.workspaces = res.workspaces;
+            this.admin_view.workspace_editor = null;
+            this.admin_view.workspace_notice = interpolate(gettext('Saved workspace "%(name)s".'), { name: check.normalized.name }, true);
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_team_workspace: function (workspace_id) {
+        if (!this.team || !this.model.delete_team_workspace) return;
+        var key = 'ws_del:' + workspace_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors.workspace_delete;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors.workspace_delete = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_workspace(this.team.id, workspace_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            this.team_admin = this.team_admin || {};
+            if (_.isArray(res.workspaces)) this.team_admin.workspaces = res.workspaces;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Removed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // ---------------------------------------------------------
+    // 3. Usage Dashboard Tab (ALL active team plans)
+    // ---------------------------------------------------------
+
+    load_team_usage_dashboard_tab: function (days) {
+        if (!this.team || this.closed || !NEWSBLUR.team_admin_security || !this.model.load_team_usage_dashboard) return;
+        this.team_admin = this.team_admin || {};
+        var chosen = days || this.team_admin.usage_days || 30;
+        this.team_admin.usage_days = chosen;
+        this.team_admin.usage_loading = true;
+        delete this.errors.usage_dashboard;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            this.team_admin.usage_loading = false;
+            this.errors.usage_dashboard = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.load_team_usage_dashboard(this.team.id, chosen, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            this.team_admin.usage_loading = false;
+            if (res.dashboard) {
+                this.team_admin.usage = res.dashboard;
+                this.team_admin.usage_days = res.dashboard.days || chosen;
+            }
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    make_usage_dashboard_tab: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team) return [];
+        var state = this.team_admin || {};
+        var dash = state.usage;
+        var days = Number((dash && dash.days) || state.usage_days || 30);
+        var loading = !!state.usage_loading;
+        var summary = (dash && dash.summary) || {
+            total_teammates: 0, active_teammates: 0, active_pct: 0,
+            total_sites: 0, most_read_count: 0, unread_sites_count: 0
+        };
+        var teammates = (dash && dash.teammates) || [];
+        var most_read = (dash && dash.most_read_sites) || [];
+        var unread_sites = (dash && dash.unread_sites) || [];
+
+        var header_controls = $.make('div', { className: 'NB-team-segmented NB-team-admin-usage-days', role: 'group', 'aria-label': gettext('Usage window') },
+            _.map(lib.usage_days_choices(), function (c) {
+                var on = days === c.value;
+                return $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-segmented-btn NB-team-admin-usage-days-btn' + (on ? ' NB-active' : ''),
+                    'data-days': c.value,
+                    'aria-pressed': on ? 'true' : 'false',
+                    disabled: loading
+                }, c.label);
+            }));
+
+        var overview_rows = _.compact([
+            this.make_error('usage_dashboard'),
+            loading && !dash && $.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]),
+            dash && $.make('div', { className: 'NB-team-admin-kpi-grid' }, [
+                $.make('div', { className: 'NB-team-ai-kpi-card NB-team-admin-kpi-card' }, [
+                    $.make('div', { className: 'NB-team-ai-kpi-label NB-team-notify-quiet' }, gettext('Active teammates')),
+                    $.make('div', { className: 'NB-team-ai-kpi-value' },
+                        summary.active_teammates + ' / ' + summary.total_teammates + ' (' + lib.format_pct(summary.active_pct) + ')')
+                ]),
+                $.make('div', { className: 'NB-team-ai-kpi-card NB-team-admin-kpi-card' }, [
+                    $.make('div', { className: 'NB-team-ai-kpi-label NB-team-notify-quiet' }, gettext('Team sites')),
+                    $.make('div', { className: 'NB-team-ai-kpi-value' }, String(summary.total_sites))
+                ]),
+                $.make('div', { className: 'NB-team-ai-kpi-card NB-team-admin-kpi-card' }, [
+                    $.make('div', { className: 'NB-team-ai-kpi-label NB-team-notify-quiet' }, gettext('Most-read sites')),
+                    $.make('div', { className: 'NB-team-ai-kpi-value' }, String(summary.most_read_count))
+                ]),
+                $.make('div', { className: 'NB-team-ai-kpi-card NB-team-admin-kpi-card' }, [
+                    $.make('div', { className: 'NB-team-ai-kpi-label NB-team-notify-quiet' }, gettext('Sites nobody reads')),
+                    $.make('div', { className: 'NB-team-ai-kpi-value' }, String(summary.unread_sites_count))
+                ])
+            ])
+        ]);
+
+        var teammates_group = dash && $.make('div', { className: 'NB-preference-group NB-team-admin-usage-teammates' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, [
+                    gettext('Active teammates'),
+                    $.make('span', { className: 'NB-team-ai-count-pill' }, String(teammates.length))
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, [
+                teammates.length ? $.make('div', { className: 'NB-team-admin-table' }, _.map(teammates, function (m) {
+                    var last_str = m.last_active_at ? lib.format_epoch_date(m.last_active_at) : gettext('No recent activity');
+                    return $.make('div', { className: 'NB-team-admin-table-row NB-team-admin-teammate-usage-row', 'data-user-id': m.user_id }, [
+                        $.make('div', { className: 'NB-team-admin-table-main' }, [
+                            this.make_text('NB-team-admin-item-name', m.username),
+                            $.make('span', {
+                                className: 'NB-team-admin-status-pill ' + (m.active ? 'NB-status-good' : 'NB-status-quiet')
+                            }, m.active ? gettext('Active') : gettext('Inactive'))
+                        ]),
+                        $.make('div', { className: 'NB-team-admin-table-meta NB-team-notify-quiet' }, [
+                            $.make('span', interpolate(ngettext('%(count)s action', '%(count)s actions', m.actions || 0), { count: m.actions || 0 }, true)),
+                            $.make('span', ' · '),
+                            $.make('span', last_str)
+                        ])
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' }, gettext('No teammates yet.'))
+            ])
+        ]);
+
+        var most_read_group = dash && $.make('div', { className: 'NB-preference-group NB-team-admin-usage-most-read' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, [
+                    gettext('Most-read sites'),
+                    $.make('span', { className: 'NB-team-ai-count-pill' }, String(most_read.length))
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, [
+                most_read.length ? $.make('div', { className: 'NB-team-admin-table' }, _.map(most_read, function (site) {
+                    var last_story = site.last_story_at ? lib.format_epoch_date(site.last_story_at) : '';
+                    return $.make('div', { className: 'NB-team-admin-table-row NB-team-admin-most-read-row', 'data-feed-id': site.feed_id }, [
+                        $.make('div', { className: 'NB-team-admin-table-main' }, _.compact([
+                            this.make_text('NB-team-admin-item-name', site.title),
+                            site.folder_title && $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                                this.make_glyph('folder'),
+                                $.make('span').text(site.folder_title)
+                            ])
+                        ])),
+                        $.make('div', { className: 'NB-team-admin-table-meta NB-team-notify-quiet' }, _.compact([
+                            $.make('span', { className: 'NB-team-ai-match-count-badge' },
+                                interpolate(ngettext('%(count)s read', '%(count)s reads', site.reads || 0), { count: site.reads || 0 }, true)),
+                            $.make('span', interpolate(ngettext('%(count)s story', '%(count)s stories', site.stories_received || 0), { count: site.stories_received || 0 }, true)),
+                            last_story && $.make('span', last_story)
+                        ]))
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                    gettext('No read activity recorded for team sites in this window yet.'))
+            ])
+        ]);
+
+        var unread_group = dash && $.make('div', { className: 'NB-preference-group NB-team-admin-usage-unread' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, [
+                    gettext('Sites nobody reads'),
+                    $.make('span', { className: 'NB-team-ai-count-pill' }, String(unread_sites.length))
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, [
+                unread_sites.length ? $.make('div', { className: 'NB-team-admin-table' }, _.map(unread_sites, function (site) {
+                    var last_story = site.last_story_at ? lib.format_epoch_date(site.last_story_at) : '';
+                    return $.make('div', { className: 'NB-team-admin-table-row NB-team-admin-unread-site-row', 'data-feed-id': site.feed_id }, [
+                        $.make('div', { className: 'NB-team-admin-table-main' }, _.compact([
+                            this.make_text('NB-team-admin-item-name', site.title),
+                            site.folder_title && $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                                this.make_glyph('folder'),
+                                $.make('span').text(site.folder_title)
+                            ])
+                        ])),
+                        $.make('div', { className: 'NB-team-admin-table-meta NB-team-notify-quiet' }, _.compact([
+                            $.make('span', { className: 'NB-team-admin-status-pill NB-status-warn' },
+                                interpolate(ngettext('%(count)s unread story', '%(count)s unread stories', site.stories_received || 0), { count: site.stories_received || 0 }, true)),
+                            last_story && $.make('span', last_story)
+                        ]))
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                    gettext('Every team site has been read during this window.'))
+            ])
+        ]);
+
+        return _.compact([
+            $.make('div', { className: 'NB-preference-group NB-team-admin-usage-overview' }, [
+                $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                    $.make('div', { className: 'NB-preference-group-title' }, gettext('Usage dashboard')),
+                    header_controls
+                ]),
+                $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, overview_rows)
+            ]),
+            teammates_group,
+            most_read_group,
+            unread_group
+        ]);
+    },
+
+    // ---------------------------------------------------------
+    // 4. Security & Compliance (Social OIDC, TOTP 2FA, Enterprise Compliance)
+    // ---------------------------------------------------------
+
+    load_team_admin_security: function () {
+        if (!this.team || this.closed || !NEWSBLUR.team_admin_security) return;
+        this.load_team_auth_security();
+        this.load_team_compliance();
+    },
+
+    load_team_auth_security: function () {
+        if (!this.team || this.closed || !this.model.load_team_auth_security) return;
+        this.team_admin = this.team_admin || {};
+        this.team_admin.auth_loading = true;
+        this.model.load_team_auth_security(this.team.id, _.bind(function (res) {
+            this.team_admin.auth_loading = false;
+            if (res && res.code == 1 && res.auth) {
+                this.team_admin.auth = res.auth;
+                this.admin_view = this.admin_view || {};
+                if (!this.admin_view.oidc_draft && res.auth.social_oidc) {
+                    this.admin_view.oidc_draft = {
+                        provider: res.auth.social_oidc.provider || '',
+                        domain: res.auth.social_oidc.domain || '',
+                        tenant_id: res.auth.social_oidc.tenant_id || ''
+                    };
+                }
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_admin.auth_loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    load_team_compliance: function () {
+        if (!this.team || this.closed || !this.model.load_team_compliance) return;
+        this.team_admin = this.team_admin || {};
+        this.team_admin.compliance_loading = true;
+        this.model.load_team_compliance(this.team.id, _.bind(function (res) {
+            this.team_admin.compliance_loading = false;
+            if (res && res.code == 1) {
+                this.team_admin.compliance = {
+                    enterprise_eligible: !!res.enterprise_eligible,
+                    siem: res.siem || null,
+                    ip_allowlist: res.ip_allowlist || null,
+                    retention: res.retention || null
+                };
+                if (_.isArray(res.sign_in_history)) {
+                    this.team_admin.sign_ins = res.sign_in_history;
+                }
+                this.admin_view = this.admin_view || {};
+                if (!this.admin_view.siem_draft && res.siem) {
+                    this.admin_view.siem_draft = {
+                        endpoint_url: res.siem.endpoint_url || '',
+                        auth_token: '',
+                        format: res.siem.format || 'json',
+                        enabled: res.siem.configured ? !!res.siem.enabled : true
+                    };
+                }
+                if (this.admin_view.ip_allowlist_text === null || this.admin_view.ip_allowlist_text === undefined) {
+                    this.admin_view.ip_allowlist_text = ((res.ip_allowlist && res.ip_allowlist.cidrs) || []).join('\n');
+                }
+                if (this.admin_view.retention_value === null || this.admin_view.retention_value === undefined) {
+                    var rdays = res.retention && res.retention.retention_days;
+                    this.admin_view.retention_value = rdays ? String(rdays) : 'forever';
+                }
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_admin.compliance_loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    load_team_sign_ins: function (user_id) {
+        if (!this.team || this.closed || !this.model.load_team_sign_in_history) return;
+        this.team_admin = this.team_admin || {};
+        this.admin_view = this.admin_view || {};
+        if (user_id !== undefined) {
+            this.admin_view.sign_in_filter_user_id = String(user_id || '');
+        }
+        this.team_admin.sign_ins_loading = true;
+        delete this.errors.sign_ins;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            this.team_admin.sign_ins_loading = false;
+            this.errors.sign_ins = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.load_team_sign_in_history(this.team.id, {
+            user_id: this.admin_view.sign_in_filter_user_id || '',
+            limit: 100
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            this.team_admin.sign_ins_loading = false;
+            if (_.isArray(res.events)) this.team_admin.sign_ins = res.events;
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    make_security_social_oidc_group: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team) return null;
+        var state = this.team_admin || {};
+        var view = this.admin_view || {};
+        var auth = state.auth;
+        var can_edit = this.team.status === 'active' && (!auth || auth.can_edit !== false);
+        var saved = (auth && auth.social_oidc) || { provider: '', domain: '', tenant_id: '', discovery_url: '' };
+        var draft = view.oidc_draft || {
+            provider: saved.provider || '',
+            domain: saved.domain || '',
+            tenant_id: saved.tenant_id || ''
+        };
+        var discovery = lib.social_oidc_discovery_url(draft.provider, draft.tenant_id) || saved.discovery_url || '';
+        var busy = !!this.busy.social_oidc;
+        var disabled = !can_edit || busy;
+
+        var rows = [
+            $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                gettext('Let teammates sign in with Google Workspace or Microsoft Entra ID on any active Premium Team plan.'))
+        ];
+
+        if (view.oidc_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.oidc_notice)
+            ]));
+        }
+
+        if (!auth && state.auth_loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-segmented NB-team-admin-oidc-providers', role: 'group', 'aria-label': gettext('Sign-in provider') },
+                _.map(lib.social_oidc_provider_choices(), function (choice) {
+                    var active = (draft.provider || '') === choice.value;
+                    return $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-segmented-btn NB-team-admin-oidc-provider-btn' + (active ? ' NB-active' : ''),
+                        'data-provider': choice.value,
+                        'aria-pressed': active ? 'true' : 'false',
+                        disabled: disabled
+                    }, choice.label);
+                })));
+
+            if (draft.provider) {
+                rows.push($.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, _.compact([
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-oidc-domain' }, gettext('Work email domain (optional)')),
+                        $.make('input', {
+                            type: 'text',
+                            id: 'NB-team-admin-oidc-domain',
+                            className: 'NB-team-input NB-team-admin-oidc-domain',
+                            dir: 'ltr',
+                            spellcheck: 'false',
+                            value: draft.domain || '',
+                            placeholder: 'acme.com',
+                            disabled: disabled
+                        })
+                    ]),
+                    draft.provider === 'microsoft' && $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-oidc-tenant' }, gettext('Microsoft Entra tenant ID (optional)')),
+                        $.make('input', {
+                            type: 'text',
+                            id: 'NB-team-admin-oidc-tenant',
+                            className: 'NB-team-input NB-team-admin-oidc-tenant',
+                            dir: 'ltr',
+                            spellcheck: 'false',
+                            value: draft.tenant_id || '',
+                            placeholder: 'common',
+                            disabled: disabled
+                        })
+                    ])
+                ])));
+
+                if (discovery) {
+                    rows.push($.make('div', { className: 'NB-team-admin-copy-box' }, [
+                        $.make('div', { className: 'NB-team-field-label' }, gettext('OIDC discovery URL')),
+                        $.make('div', { className: 'NB-team-sso-copy-line' }, [
+                            $.make('code', { className: 'NB-team-sso-copy-value NB-team-admin-oidc-discovery', dir: 'ltr' }).text(discovery),
+                            $.make('button', {
+                                type: 'button',
+                                className: 'NB-team-sso-copy NB-team-admin-copy-btn',
+                                'data-copy-text': discovery
+                            }, [this.make_glyph('copy'), $.make('span', gettext('Copy'))])
+                        ])
+                    ]));
+                }
+            }
+
+            rows.push(this.make_error('social_oidc'));
+            rows.push($.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-admin-oidc-save', busy ? gettext('Saving...') : gettext('Save sign-in settings'), {
+                    color: 'green', disabled: disabled
+                })
+            ]));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-admin-oidc-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Sign in with Google Workspace or Microsoft Entra ID'))
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    save_social_oidc: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.save_team_social_oidc || this.busy.social_oidc) return;
+        var saved = (this.team_admin && this.team_admin.auth && this.team_admin.auth.social_oidc) || {};
+        var draft = (this.admin_view && this.admin_view.oidc_draft) || {
+            provider: saved.provider || '',
+            domain: saved.domain || '',
+            tenant_id: saved.tenant_id || ''
+        };
+        var check = lib.validate_social_oidc(draft);
+        if (!check.valid) {
+            this.errors.social_oidc = check.error;
+            this.render();
+            return;
+        }
+        this.busy.social_oidc = true;
+        delete this.errors.social_oidc;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.social_oidc;
+            this.errors.social_oidc = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_social_oidc(this.team.id, check.normalized, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.social_oidc;
+            this.team_admin = this.team_admin || {};
+            if (res.auth) {
+                this.team_admin.auth = res.auth;
+                this.admin_view.oidc_draft = {
+                    provider: (res.auth.social_oidc && res.auth.social_oidc.provider) || '',
+                    domain: (res.auth.social_oidc && res.auth.social_oidc.domain) || '',
+                    tenant_id: (res.auth.social_oidc && res.auth.social_oidc.tenant_id) || ''
+                };
+            }
+            this.admin_view.oidc_notice = check.normalized.provider
+                ? gettext('Saved team OIDC sign-in settings.')
+                : gettext('Turned off Google Workspace / Microsoft Entra team sign-in.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    make_security_two_factor_group: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team) return null;
+        var state = this.team_admin || {};
+        var view = this.admin_view || {};
+        var auth = state.auth;
+        var can_edit = this.team.status === 'active' && (!auth || auth.can_edit !== false);
+        var available = !auth || auth.two_factor_available !== false;
+        var enabled = !!(auth && auth.viewer_two_factor_enabled);
+        var remaining = (auth && auth.viewer_recovery_codes_remaining) || 0;
+        var require_2fa = !!(auth && auth.require_two_factor);
+        var teammates = (auth && auth.teammates) || [];
+        var compliance = lib.totp_compliance_summary(auth || {});
+
+        var rows = [
+            $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                gettext('Protect your account with any TOTP authenticator app (1Password, Google Authenticator, Authy) and track two-factor enrollment across the team.'))
+        ];
+
+        if (view.two_factor_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.two_factor_notice)
+            ]));
+        }
+
+        if (!auth && state.auth_loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else {
+            // Personal 2FA card
+            var personal_parts = [
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Your authenticator app (2FA)')),
+                        $.make('span', {
+                            className: 'NB-team-admin-status-pill ' + (enabled ? 'NB-status-good' : 'NB-status-quiet')
+                        }, enabled ? gettext('Enabled') : gettext('Not set up'))
+                    ])
+                ])
+            ];
+
+            if (!available) {
+                personal_parts.push($.make('div', { className: 'NB-team-notify-quiet' },
+                    gettext('Two-factor authentication is unavailable on this server right now.')));
+            } else if (view.two_factor_recovery && _.isArray(view.two_factor_recovery.recovery_codes)) {
+                var codes = view.two_factor_recovery.recovery_codes;
+                personal_parts.push($.make('div', { className: 'NB-team-channel-sheet NB-team-admin-recovery-sheet' }, [
+                    $.make('div', { className: 'NB-team-notice-title' }, gettext('Save your one-time recovery codes')),
+                    $.make('div', { className: 'NB-team-ai-helper-copy' },
+                        gettext('Each code works once if you lose access to your authenticator app. They are shown only once and will not be displayed again.')),
+                    $.make('div', { className: 'NB-team-admin-recovery-grid' }, _.map(codes, function (code) {
+                        return $.make('code', { className: 'NB-team-admin-recovery-code', dir: 'ltr' }).text(code);
+                    })),
+                    $.make('div', { className: 'NB-team-buttons' }, [
+                        this.make_button('NB-team-admin-copy-btn', [
+                            this.make_glyph('copy'),
+                            gettext('Copy all codes')
+                        ]).attr('data-copy-text', codes.join('\n')),
+                        this.make_button('NB-team-admin-2fa-recovery-done', gettext('I\'ve saved my codes'), { color: 'green' })
+                    ])
+                ]));
+            } else if (view.two_factor_setup) {
+                var setup = view.two_factor_setup;
+                var confirm_busy = !!this.busy.two_factor_confirm;
+                personal_parts.push($.make('div', { className: 'NB-team-channel-sheet NB-team-admin-2fa-wizard' }, _.compact([
+                    $.make('div', { className: 'NB-team-ai-helper-copy' },
+                        gettext('Add this secret or otpauth URI to your authenticator app, then enter the 6-digit code to activate 2FA.')),
+                    $.make('div', { className: 'NB-team-admin-copy-box' }, [
+                        $.make('div', { className: 'NB-team-field-label' }, gettext('Base32 secret key')),
+                        $.make('div', { className: 'NB-team-sso-copy-line' }, [
+                            $.make('code', { className: 'NB-team-sso-copy-value NB-team-admin-2fa-secret', dir: 'ltr' }).text(lib.format_totp_secret(setup.secret)),
+                            $.make('button', {
+                                type: 'button',
+                                className: 'NB-team-sso-copy NB-team-admin-copy-btn',
+                                'data-copy-text': setup.secret
+                            }, [this.make_glyph('copy'), $.make('span', gettext('Copy'))])
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-admin-copy-box' }, [
+                        $.make('div', { className: 'NB-team-field-label' }, gettext('Authenticator URI (otpauth://)')),
+                        $.make('div', { className: 'NB-team-sso-copy-line' }, [
+                            $.make('code', { className: 'NB-team-sso-copy-value NB-team-admin-2fa-uri', dir: 'ltr' }).text(setup.otpauth_uri || ''),
+                            $.make('button', {
+                                type: 'button',
+                                className: 'NB-team-sso-copy NB-team-admin-copy-btn',
+                                'data-copy-text': setup.otpauth_uri || ''
+                            }, [this.make_glyph('copy'), $.make('span', gettext('Copy'))])
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-inline NB-team-kw-section' }, [
+                        $.make('input', {
+                            type: 'text',
+                            className: 'NB-team-input NB-team-admin-2fa-confirm-code',
+                            dir: 'ltr',
+                            inputmode: 'numeric',
+                            autocomplete: 'one-time-code',
+                            maxlength: 10,
+                            value: setup.code || '',
+                            placeholder: gettext('6-digit code'),
+                            'aria-label': gettext('6-digit authenticator code'),
+                            disabled: confirm_busy
+                        }),
+                        this.make_button('NB-team-admin-2fa-confirm', confirm_busy ? gettext('Verifying...') : gettext('Verify & enable 2FA'), {
+                            color: 'green', disabled: confirm_busy
+                        }),
+                        this.make_button('NB-team-admin-2fa-cancel', gettext('Cancel'), { disabled: confirm_busy })
+                    ]),
+                    this.make_error('two_factor_confirm')
+                ])));
+            } else if (enabled) {
+                var dis_busy = !!this.busy.two_factor_disable;
+                personal_parts.push($.make('div', { className: 'NB-team-admin-2fa-active-row' }, [
+                    $.make('div', { className: 'NB-team-ai-helper-copy' },
+                        interpolate(
+                            ngettext('%(count)s one-time recovery code remaining.', '%(count)s one-time recovery codes remaining.', remaining),
+                            { count: remaining },
+                            true
+                        )),
+                    !view.two_factor_disable_open && this.make_link_button('NB-team-admin-2fa-disable-open NB-team-notify-remove-link', gettext('Disable 2FA'))
+                ]));
+                if (view.two_factor_disable_open) {
+                    personal_parts.push($.make('div', { className: 'NB-team-confirm NB-team-admin-2fa-disable-box' }, _.compact([
+                        $.make('div', { className: 'NB-team-confirm-question' },
+                            gettext('Enter a current 6-digit authenticator code or recovery code to disable 2FA.')),
+                        $.make('div', { className: 'NB-team-inline' }, [
+                            $.make('input', {
+                                type: 'text',
+                                className: 'NB-team-input NB-team-admin-2fa-disable-code',
+                                dir: 'ltr',
+                                autocomplete: 'one-time-code',
+                                maxlength: 16,
+                                value: view.two_factor_disable_code || '',
+                                placeholder: gettext('6-digit or recovery code'),
+                                'aria-label': gettext('Verification code'),
+                                disabled: dis_busy
+                            }),
+                            this.make_button('NB-team-admin-2fa-disable-submit', dis_busy ? gettext('Disabling...') : gettext('Disable 2FA'), {
+                                color: 'red', disabled: dis_busy
+                            }),
+                            this.make_button('NB-team-admin-2fa-disable-cancel', gettext('Cancel'), { disabled: dis_busy })
+                        ]),
+                        this.make_error('two_factor_disable')
+                    ])));
+                }
+            } else {
+                var start_busy = !!this.busy.two_factor_start;
+                personal_parts.push($.make('div', { className: 'NB-team-buttons' }, [
+                    this.make_button('NB-team-admin-2fa-start', [
+                        this.make_glyph('lock-key'),
+                        start_busy ? gettext('Starting...') : gettext('Set up authenticator app')
+                    ], { color: 'green', disabled: start_busy })
+                ]));
+                personal_parts.push(this.make_error('two_factor_start'));
+            }
+
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-2fa-personal' }, _.compact(personal_parts)));
+
+            // Team-wide policy & teammate compliance
+            var req_busy = !!this.busy.two_factor_require;
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-2fa-team' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Team 2FA policy & compliance')),
+                        $.make('span', { className: 'NB-team-ai-count-pill' }, compliance.label)
+                    ])
+                ]),
+                $.make('label', { className: 'NB-team-digest-check NB-team-admin-2fa-require-row' }, [
+                    $.make('input', {
+                        type: 'checkbox',
+                        className: 'NB-team-admin-2fa-require',
+                        checked: require_2fa,
+                        disabled: !can_edit || req_busy
+                    }),
+                    $.make('span', gettext('Require two-factor authentication for all teammates'))
+                ]),
+                this.make_error('two_factor_require'),
+                $.make('div', { className: 'NB-team-ai-listen-bar' }, [
+                    $.make('div', {
+                        className: 'NB-team-ai-listen-bar-fill' + (compliance.all_enrolled ? '' : ' NB-warn'),
+                        style: 'width: ' + Math.min(100, Math.max(0, compliance.pct)) + '%'
+                    })
+                ]),
+                teammates.length > 0 && $.make('div', { className: 'NB-team-admin-table' }, _.map(teammates, function (m) {
+                    return $.make('div', { className: 'NB-team-admin-table-row NB-team-admin-2fa-member-row', 'data-user-id': m.user_id }, [
+                        this.make_text('NB-team-admin-item-name', m.username),
+                        $.make('span', {
+                            className: 'NB-team-admin-status-pill ' + (m.two_factor_enabled ? 'NB-status-good' : 'NB-status-warn')
+                        }, m.two_factor_enabled ? gettext('Enrolled') : gettext('Not enrolled'))
+                    ]);
+                }, this))
+            ])));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-admin-2fa-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Two-factor authentication (TOTP 2FA)'))
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    start_two_factor_setup: function () {
+        if (!this.model.start_two_factor_enrollment || this.busy.two_factor_start) return;
+        this.busy.two_factor_start = true;
+        delete this.errors.two_factor_start;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.two_factor_start;
+            this.errors.two_factor_start = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.start_two_factor_enrollment(_.bind(function (res) {
+            if (!res || res.code < 0 || !res.two_factor) return done_fail(res);
+            delete this.busy.two_factor_start;
+            this.admin_view = this.admin_view || {};
+            this.admin_view.two_factor_setup = {
+                secret: res.two_factor.secret || '',
+                otpauth_uri: res.two_factor.otpauth_uri || '',
+                code: ''
+            };
+            this.admin_view.two_factor_recovery = null;
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    confirm_two_factor_setup: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.model.confirm_two_factor_enrollment || this.busy.two_factor_confirm) return;
+        var setup = this.admin_view && this.admin_view.two_factor_setup;
+        var check = lib.validate_totp_code(setup && setup.code, false);
+        if (!check.valid) {
+            this.errors.two_factor_confirm = check.error;
+            this.render();
+            return;
+        }
+        this.busy.two_factor_confirm = true;
+        delete this.errors.two_factor_confirm;
+        this.set_status('saving', gettext('Verifying...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.two_factor_confirm;
+            this.errors.two_factor_confirm = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.confirm_two_factor_enrollment(check.normalized, _.bind(function (res) {
+            if (!res || res.code < 0 || !res.two_factor) return done_fail(res);
+            delete this.busy.two_factor_confirm;
+            this.admin_view.two_factor_setup = null;
+            this.admin_view.two_factor_recovery = {
+                recovery_codes: res.two_factor.recovery_codes || []
+            };
+            this.admin_view.two_factor_notice = gettext('Two-factor authentication is now enabled for your account.');
+            this.set_status('saved', gettext('Enabled'));
+            if (this.team_admin && this.team_admin.auth) {
+                this.team_admin.auth.viewer_two_factor_enabled = true;
+                this.team_admin.auth.viewer_recovery_codes_remaining = res.two_factor.recovery_codes_remaining || (res.two_factor.recovery_codes || []).length;
+            }
+            this.load_team_auth_security();
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    disable_two_factor_auth: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.model.disable_two_factor || this.busy.two_factor_disable) return;
+        var raw_code = this.admin_view && this.admin_view.two_factor_disable_code;
+        var check = lib.validate_totp_code(raw_code, true);
+        if (!check.valid) {
+            this.errors.two_factor_disable = check.error;
+            this.render();
+            return;
+        }
+        this.busy.two_factor_disable = true;
+        delete this.errors.two_factor_disable;
+        this.set_status('saving', gettext('Disabling...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.two_factor_disable;
+            this.errors.two_factor_disable = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.disable_two_factor(check.normalized, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.two_factor_disable;
+            this.admin_view.two_factor_disable_open = false;
+            this.admin_view.two_factor_disable_code = '';
+            this.admin_view.two_factor_recovery = null;
+            this.admin_view.two_factor_notice = gettext('Two-factor authentication has been disabled for your account.');
+            if (this.team_admin && this.team_admin.auth) {
+                this.team_admin.auth.viewer_two_factor_enabled = false;
+                this.team_admin.auth.viewer_recovery_codes_remaining = 0;
+            }
+            this.set_status('saved', gettext('Disabled'));
+            this.load_team_auth_security();
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    toggle_require_two_factor: function (required) {
+        if (!this.team || !this.model.save_team_require_two_factor || this.busy.two_factor_require) return;
+        this.busy.two_factor_require = true;
+        delete this.errors.two_factor_require;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.two_factor_require;
+            this.errors.two_factor_require = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_require_two_factor(this.team.id, !!required, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.two_factor_require;
+            this.team_admin = this.team_admin || {};
+            if (res.auth) this.team_admin.auth = res.auth;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    make_security_compliance_group: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team) return null;
+        var state = this.team_admin || {};
+        var view = this.admin_view || {};
+        var comp = state.compliance;
+        var eligible = !!(comp && comp.enterprise_eligible);
+        var siem = (comp && comp.siem) || { configured: false, eligible: false, endpoint_url: '', token_hint: '', format: 'json', enabled: false, events_sent: 0 };
+        var ip_allow = (comp && comp.ip_allowlist) || { eligible: false, cidrs: [], enforced: false };
+        var retention = (comp && comp.retention) || { eligible: false, retention_days: null, min_days: 30, max_days: 3650 };
+        var sign_ins = state.sign_ins || [];
+
+        var siem_draft = view.siem_draft || {
+            endpoint_url: siem.endpoint_url || '',
+            auth_token: '',
+            format: siem.format || 'json',
+            enabled: siem.configured ? !!siem.enabled : true
+        };
+        var ip_text = (view.ip_allowlist_text !== null && view.ip_allowlist_text !== undefined)
+            ? view.ip_allowlist_text
+            : (ip_allow.cidrs || []).join('\n');
+        var retention_val = (view.retention_value !== null && view.retention_value !== undefined)
+            ? view.retention_value
+            : (retention.retention_days ? String(retention.retention_days) : 'forever');
+        var audit_days = Number(view.audit_csv_days || 90);
+        var csv_url = lib.audit_csv_export_url(this.team.id, audit_days);
+        var zip_url = lib.full_export_zip_url(this.team.id);
+
+        var rows = [];
+
+        if (!comp && state.compliance_loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else {
+            if (!eligible) {
+                rows.push($.make('div', { className: 'NB-team-admin-enterprise-upsell NB-team-admin-compliance-upsell' }, [
+                    $.make('div', { className: 'NB-team-notice-title' }, gettext('Compliance & audit suite is part of Premium Team Enterprise')),
+                    $.make('div', { className: 'NB-team-ai-helper-copy' },
+                        gettext('Export audit logs as CSV, stream events to your SIEM in JSON or CEF, inspect per-teammate sign-in history, enforce CIDR IP allowlists, configure data retention, and download full team ZIP exports.')),
+                    this.make_button('NB-team-open-upgrade', gettext('Switch to Premium Team Enterprise'), { color: 'green' })
+                ]));
+            }
+
+            // 1. Audit Log CSV Export
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-audit-csv' }, [
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Audit log CSV export'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-inline' }, [
+                    $.make('select', {
+                        className: 'NB-team-admin-audit-days',
+                        'aria-label': gettext('Audit log time window'),
+                        disabled: !eligible
+                    }, _.map(lib.audit_csv_days_choices(), function (c) {
+                        return $.make('option', { value: String(c.value), selected: audit_days === c.value }, c.label);
+                    })),
+                    eligible ? $.make('a', {
+                        className: 'NB-modal-submit-button NB-modal-submit-green NB-team-admin-download-link NB-team-admin-audit-csv-btn',
+                        href: csv_url,
+                        download: ''
+                    }, [this.make_glyph('download'), gettext('Download audit CSV')]) :
+                        this.make_button('NB-team-admin-audit-csv-btn', [this.make_glyph('download'), gettext('Download audit CSV')], { disabled: true })
+                ])
+            ]));
+
+            // 2. SIEM Webhook Stream
+            var siem_busy = !!this.busy.siem_save;
+            var siem_test_busy = !!this.busy.siem_test;
+            var siem_del_busy = !!this.busy.siem_delete;
+            var siem_confirm_del = this.confirming === 'siem_delete';
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-siem-panel' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, _.compact([
+                        $.make('b', gettext('SIEM audit log streaming')),
+                        siem.configured && $.make('span', {
+                            className: 'NB-team-admin-status-pill ' + (siem.enabled ? 'NB-status-good' : 'NB-status-quiet')
+                        }, siem.enabled ? gettext('Streaming') : gettext('Paused')),
+                        siem.events_sent > 0 && $.make('span', { className: 'NB-team-ai-count-pill' },
+                            interpolate(ngettext('%(count)s event sent', '%(count)s events sent', siem.events_sent), { count: siem.events_sent }, true))
+                    ]))
+                ]),
+                $.make('div', { className: 'NB-team-source-privacy NB-team-admin-siem-privacy' }, [
+                    this.make_glyph('lock'),
+                    $.make('span', lib.siem_privacy_notice())
+                ]),
+                view.siem_notice && $.make('div', { className: 'NB-team-source-notice' }, [
+                    this.make_glyph('check'),
+                    $.make('span', view.siem_notice)
+                ]),
+                $.make('div', { className: 'NB-team-kw-grid' }, [
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-siem-url' }, gettext('HTTPS endpoint URL')),
+                        $.make('input', {
+                            type: 'url',
+                            id: 'NB-team-admin-siem-url',
+                            className: 'NB-team-input NB-team-admin-siem-url',
+                            dir: 'ltr',
+                            spellcheck: 'false',
+                            value: siem_draft.endpoint_url || '',
+                            placeholder: 'https://siem.example.com/ingest',
+                            disabled: !eligible || siem_busy
+                        })
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-siem-format' }, gettext('Payload format')),
+                        $.make('select', {
+                            id: 'NB-team-admin-siem-format',
+                            className: 'NB-team-admin-siem-format',
+                            disabled: !eligible || siem_busy
+                        }, _.map(lib.siem_format_choices(), function (c) {
+                            return $.make('option', { value: c.value, selected: (siem_draft.format || 'json') === c.value }, c.label);
+                        }))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-admin-siem-token' }, _.compact([
+                            gettext('Bearer auth token (optional)'),
+                            siem.token_hint && $.make('span', { className: 'NB-team-ai-key-hint NB-team-admin-siem-hint' }).text(siem.token_hint)
+                        ])),
+                        $.make('input', {
+                            type: 'password',
+                            id: 'NB-team-admin-siem-token',
+                            className: 'NB-team-input NB-team-admin-siem-token',
+                            dir: 'ltr',
+                            autocomplete: 'new-password',
+                            value: siem_draft.auth_token || '',
+                            placeholder: siem.token_hint ? gettext('Leave blank to keep saved token') : gettext('Paste bearer token'),
+                            disabled: !eligible || siem_busy
+                        })
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-field NB-team-ai-key-checks' }, [
+                        $.make('label', { className: 'NB-team-digest-check' }, [
+                            $.make('input', {
+                                type: 'checkbox',
+                                className: 'NB-team-admin-siem-enabled',
+                                checked: siem_draft.enabled !== false,
+                                disabled: !eligible || siem_busy
+                            }),
+                            $.make('span', gettext('Stream audit events automatically'))
+                        ])
+                    ])
+                ]),
+                (siem.last_status_code || siem.last_error) && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' },
+                    siem.last_error
+                        ? interpolate(gettext('Last delivery error: %(error)s'), { error: siem.last_error }, true)
+                        : interpolate(gettext('Last delivery succeeded (HTTP %(code)s).'), { code: siem.last_status_code }, true)),
+                view.siem_test_result && $.make('div', {
+                    className: 'NB-team-source-notice' + (view.siem_test_result.ok ? '' : ' NB-team-admin-notice-bad')
+                }, [
+                    this.make_glyph(view.siem_test_result.ok ? 'check' : 'warning'),
+                    $.make('span', view.siem_test_result.ok
+                        ? interpolate(gettext('Test event delivered (HTTP %(code)s).'), { code: view.siem_test_result.status_code || 200 }, true)
+                        : interpolate(gettext('Test delivery failed: %(error)s'), { error: view.siem_test_result.error || gettext('Request failed') }, true))
+                ]),
+                this.make_error('siem'),
+                $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, _.compact([
+                    this.make_button('NB-team-admin-siem-save', siem_busy ? gettext('Saving...') : gettext('Save SIEM stream'), {
+                        color: 'green', disabled: !eligible || siem_busy
+                    }),
+                    siem.configured && this.make_button('NB-team-admin-siem-test', siem_test_busy ? gettext('Testing...') : gettext('Send test event'), {
+                        disabled: !eligible || siem_test_busy
+                    }),
+                    siem.configured && !siem_confirm_del && this.make_link_button('NB-team-admin-siem-delete NB-team-notify-remove-link', gettext('Remove stream'))
+                        .prop('disabled', !eligible || siem_del_busy)
+                ])),
+                siem_confirm_del && this.make_confirm(
+                    gettext('Remove the SIEM webhook stream and its saved token?'),
+                    'NB-team-admin-siem-delete-yes',
+                    gettext('Remove stream'),
+                    'siem_delete'
+                )
+            ])));
+
+            // 3. Sign-in History per Teammate
+            var filter_uid = String(view.sign_in_filter_user_id || '');
+            var members = (this.team && this.team.members) || [];
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-signins-panel' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Sign-in history')),
+                        $.make('span', { className: 'NB-team-ai-count-pill' }, String(sign_ins.length))
+                    ]),
+                    $.make('div', { className: 'NB-team-inline' }, [
+                        $.make('select', {
+                            className: 'NB-team-admin-signin-filter',
+                            'aria-label': gettext('Filter sign-in history by teammate'),
+                            disabled: !eligible || !!state.sign_ins_loading
+                        }, [$.make('option', { value: '', selected: filter_uid === '' }, gettext('All teammates'))].concat(
+                            _.map(members, function (m) {
+                                return $.make('option', { value: String(m.user_id), selected: filter_uid === String(m.user_id) }, m.username);
+                            })
+                        )),
+                        this.make_button('NB-team-admin-signin-refresh', state.sign_ins_loading ? gettext('Loading...') : gettext('Refresh'), {
+                            disabled: !eligible || !!state.sign_ins_loading
+                        })
+                    ])
+                ]),
+                this.make_error('sign_ins'),
+                sign_ins.length ? $.make('div', { className: 'NB-team-admin-table' }, _.map(sign_ins, function (ev) {
+                    var when = ev.created_at ? lib.format_epoch_date(ev.created_at) : '';
+                    var blocked = !ev.success && ev.blocked_reason ? lib.blocked_reason_label(ev.blocked_reason) : '';
+                    return $.make('div', { className: 'NB-team-admin-table-row NB-team-admin-signin-row', 'data-signin-id': ev.id }, [
+                        $.make('div', { className: 'NB-team-admin-table-main' }, _.compact([
+                            this.make_text('NB-team-admin-item-name', ev.username || gettext('Unknown')),
+                            $.make('span', { className: 'NB-team-ai-meta-badge' }, lib.sign_in_method_label(ev.method)),
+                            ev.ip_address && $.make('code', { className: 'NB-team-ai-saved-query', dir: 'ltr' }).text(ev.ip_address),
+                            $.make('span', {
+                                className: 'NB-team-admin-status-pill ' + (ev.success ? 'NB-status-good' : 'NB-status-bad')
+                            }, ev.success ? gettext('Signed in') : (blocked || gettext('Blocked')))
+                        ])),
+                        $.make('div', { className: 'NB-team-admin-table-meta NB-team-notify-quiet' }, _.compact([
+                            ev.user_agent && this.make_text('NB-team-admin-ua', String(ev.user_agent).slice(0, 70)),
+                            when && $.make('span', when)
+                        ]))
+                    ]);
+                }, this)) : $.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                    eligible ? gettext('No sign-in events recorded yet.') : gettext('Sign-in history is recorded on Premium Team Enterprise.'))
+            ])));
+
+            // 4. IP Allowlist (CIDR)
+            var ip_busy = !!this.busy.ip_allowlist;
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-ip-panel' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('IP allowlist (CIDR)')),
+                        $.make('span', {
+                            className: 'NB-team-admin-status-pill ' + (ip_allow.enforced ? 'NB-status-good' : 'NB-status-quiet')
+                        }, ip_allow.enforced
+                            ? interpolate(ngettext('Enforced (%(count)s range)', 'Enforced (%(count)s ranges)', (ip_allow.cidrs || []).length), { count: (ip_allow.cidrs || []).length }, true)
+                            : gettext('Open to all IPs'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                    gettext('Restrict team access to specific IPv4 or IPv6 addresses and CIDR ranges (one per line or comma-separated). Leave blank to allow all IPs.')),
+                view.ip_allowlist_notice && $.make('div', { className: 'NB-team-source-notice' }, [
+                    this.make_glyph('check'),
+                    $.make('span', view.ip_allowlist_notice)
+                ]),
+                $.make('textarea', {
+                    className: 'NB-team-input NB-team-admin-ip-textarea',
+                    rows: 3,
+                    dir: 'ltr',
+                    spellcheck: 'false',
+                    placeholder: '203.0.113.0/24\n2001:db8::/32',
+                    'aria-label': gettext('Allowed IP addresses and CIDR ranges'),
+                    disabled: !eligible || ip_busy
+                }).text(ip_text),
+                this.make_error('ip_allowlist'),
+                $.make('div', { className: 'NB-team-buttons' }, _.compact([
+                    this.make_button('NB-team-admin-ip-save', ip_busy ? gettext('Saving...') : gettext('Save IP allowlist'), {
+                        color: 'green', disabled: !eligible || ip_busy
+                    }),
+                    (ip_allow.cidrs && ip_allow.cidrs.length > 0) && this.make_link_button('NB-team-admin-ip-clear', gettext('Clear allowlist'))
+                        .prop('disabled', !eligible || ip_busy)
+                ]))
+            ])));
+
+            // 5. Data Retention Policy
+            var ret_busy = !!this.busy.retention;
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-retention-panel' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Data retention policy')),
+                        $.make('span', { className: 'NB-team-ai-count-pill' }, lib.retention_label(retention.retention_days))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                    gettext('Automatically prune activity logs, Ask AI history, digest sends, sign-in history, and transcripts older than the retention period.')),
+                view.retention_notice && $.make('div', { className: 'NB-team-source-notice' }, [
+                    this.make_glyph('check'),
+                    $.make('span', view.retention_notice)
+                ]),
+                $.make('div', { className: 'NB-team-inline' }, [
+                    $.make('select', {
+                        className: 'NB-team-admin-retention-select',
+                        'aria-label': gettext('Data retention window'),
+                        disabled: !eligible || ret_busy
+                    }, _.map(lib.retention_choices(), function (c) {
+                        return $.make('option', { value: c.value, selected: String(retention_val) === c.value }, c.label);
+                    })),
+                    this.make_button('NB-team-admin-retention-save', ret_busy ? gettext('Saving...') : gettext('Save retention'), {
+                        color: 'green', disabled: !eligible || ret_busy
+                    })
+                ]),
+                this.make_error('retention')
+            ])));
+
+            // 6. Full Team Export (.zip)
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-admin-full-export' }, [
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Full team export (.zip)'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+                    gettext('Download a complete ZIP archive with team metadata, folders OPML, audit log CSV, digests, saved searches, entity trackers, and sign-in history. Secrets, API keys, and personal feeds are never included.')),
+                $.make('div', { className: 'NB-team-buttons' }, [
+                    eligible ? $.make('a', {
+                        className: 'NB-modal-submit-button NB-modal-submit-green NB-team-admin-download-link NB-team-admin-full-export-btn',
+                        href: zip_url,
+                        download: ''
+                    }, [this.make_glyph('archive'), gettext('Download full team export (.zip)')]) :
+                        this.make_button('NB-team-admin-full-export-btn', [this.make_glyph('archive'), gettext('Download full team export (.zip)')], { disabled: true })
+                ])
+            ]));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-admin-compliance-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, [
+                    gettext('Enterprise compliance & data governance'),
+                    this.make_enterprise_badge()
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    save_siem_stream: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.save_team_siem_stream || this.busy.siem_save) return;
+        var draft = (this.admin_view && this.admin_view.siem_draft) || {};
+        var check = lib.validate_siem_stream(draft);
+        if (!check.valid) {
+            this.errors.siem = check.error;
+            this.render();
+            return;
+        }
+        this.busy.siem_save = true;
+        delete this.errors.siem;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.siem_save;
+            this.errors.siem = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_siem_stream(this.team.id, check.normalized, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.siem_save;
+            this.team_admin = this.team_admin || {};
+            this.team_admin.compliance = this.team_admin.compliance || {};
+            if (res.siem) {
+                this.team_admin.compliance.siem = res.siem;
+                this.admin_view.siem_draft = {
+                    endpoint_url: res.siem.endpoint_url || '',
+                    auth_token: '',
+                    format: res.siem.format || 'json',
+                    enabled: !!res.siem.enabled
+                };
+            }
+            this.admin_view.siem_notice = gettext('Saved SIEM audit log stream.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    test_siem_stream: function () {
+        if (!this.team || !this.model.test_team_siem_stream || this.busy.siem_test) return;
+        this.busy.siem_test = true;
+        delete this.errors.siem;
+        this.admin_view.siem_test_result = null;
+        this.set_status('saving', gettext('Testing...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.siem_test;
+            this.errors.siem = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.test_team_siem_stream(this.team.id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.siem_test;
+            this.team_admin = this.team_admin || {};
+            this.team_admin.compliance = this.team_admin.compliance || {};
+            if (res.stream) this.team_admin.compliance.siem = res.stream;
+            this.admin_view.siem_test_result = {
+                ok: !!res.ok,
+                status_code: res.status_code || null,
+                error: res.error || ''
+            };
+            this.set_status(res.ok ? 'saved' : 'error', res.ok ? gettext('Delivered') : gettext('Failed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_siem_stream: function () {
+        if (!this.team || !this.model.delete_team_siem_stream || this.busy.siem_delete) return;
+        this.busy.siem_delete = true;
+        delete this.errors.siem;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.siem_delete;
+            this.errors.siem = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_siem_stream(this.team.id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.siem_delete;
+            this.confirming = null;
+            this.team_admin = this.team_admin || {};
+            this.team_admin.compliance = this.team_admin.compliance || {};
+            if (res.siem) this.team_admin.compliance.siem = res.siem;
+            this.admin_view.siem_draft = { endpoint_url: '', auth_token: '', format: 'json', enabled: true };
+            this.admin_view.siem_test_result = null;
+            this.admin_view.siem_notice = gettext('Removed SIEM audit log stream.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Removed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    save_ip_allowlist: function (clear_all) {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.save_team_ip_allowlist || this.busy.ip_allowlist) return;
+        var raw = clear_all ? '' : ((this.admin_view && this.admin_view.ip_allowlist_text) || '');
+        var check = lib.parse_ip_allowlist(raw);
+        if (!check.valid) {
+            this.errors.ip_allowlist = check.error;
+            this.render();
+            return;
+        }
+        this.busy.ip_allowlist = true;
+        delete this.errors.ip_allowlist;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.ip_allowlist;
+            this.errors.ip_allowlist = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_ip_allowlist(this.team.id, check.text, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.ip_allowlist;
+            this.team_admin = this.team_admin || {};
+            this.team_admin.compliance = this.team_admin.compliance || {};
+            if (res.ip_allowlist) {
+                this.team_admin.compliance.ip_allowlist = res.ip_allowlist;
+                this.admin_view.ip_allowlist_text = (res.ip_allowlist.cidrs || []).join('\n');
+            }
+            this.admin_view.ip_allowlist_notice = check.cidrs.length
+                ? gettext('Updated team IP allowlist.')
+                : gettext('Cleared team IP allowlist. All IPs are now permitted.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    save_retention_policy: function () {
+        var lib = NEWSBLUR.team_admin_security;
+        if (!lib || !this.team || !this.model.save_team_retention || this.busy.retention) return;
+        var raw = this.admin_view ? this.admin_view.retention_value : 'forever';
+        var check = lib.validate_retention_days(raw);
+        if (!check.valid) {
+            this.errors.retention = check.error;
+            this.render();
+            return;
+        }
+        this.busy.retention = true;
+        delete this.errors.retention;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.retention;
+            this.errors.retention = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_retention(this.team.id, check.normalized, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.retention;
+            this.team_admin = this.team_admin || {};
+            this.team_admin.compliance = this.team_admin.compliance || {};
+            if (res.retention) {
+                this.team_admin.compliance.retention = res.retention;
+                this.admin_view.retention_value = res.retention.retention_days ? String(res.retention.retention_days) : 'forever';
+            }
+            this.admin_view.retention_notice = check.days
+                ? interpolate(gettext('Data retention set to %(days)s days.'), { days: check.days }, true)
+                : gettext('Data retention set to keep forever.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // reader_team.js: event bindings for Step 23 Admin & Security controls.
+    bind_admin_security_events: function (on) {
+        var self = this;
+        var int_attr = function ($el, attr) { return parseInt($el.attr(attr), 10); };
+
+        // Generic copy button for OIDC discovery URL, TOTP secret/URI, and recovery codes.
+        on('.NB-team-admin-copy-btn', function ($btn) {
+            this.copy_admin_text($btn.attr('data-copy-text'));
+        });
+
+        // 1. Invite preselections
+        on('.NB-team-admin-invite-preselect-toggle', function () {
+            this.admin_view = this.admin_view || {};
+            this.admin_view.invite_preselect_open = !this.admin_view.invite_preselect_open;
+            if (this.admin_view.invite_preselect_open) {
+                this.want_team_folders();
+                if (!this.team_admin || this.team_admin.groups === null) this.load_team_groups();
+            }
+            this.render();
+        });
+        this.$modal.on('change', '.NB-team-admin-invite-folder-check', function () {
+            var lib = NEWSBLUR.team_admin_security;
+            if (!lib) return;
+            self.admin_view = self.admin_view || {};
+            self.admin_view.invite_folder_ids = lib.toggle_id(self.admin_view.invite_folder_ids || [], int_attr($(this), 'data-folder-id'));
+            self.render();
+        });
+        this.$modal.on('change', '.NB-team-admin-invite-group-check', function () {
+            var lib = NEWSBLUR.team_admin_security;
+            if (!lib) return;
+            self.admin_view = self.admin_view || {};
+            self.admin_view.invite_group_ids = lib.toggle_id(self.admin_view.invite_group_ids || [], int_attr($(this), 'data-group-id'));
+            self.render();
+        });
+
+        // 2. Team Groups & IdP Sync
+        on('.NB-team-admin-group-add', function () { this.open_group_editor(null); });
+        on('.NB-team-admin-group-edit', function ($btn) {
+            var gid = int_attr($btn, 'data-group-id');
+            var grp = _.find((this.team_admin && this.team_admin.groups) || [], function (g) { return g.id === gid; });
+            if (grp) this.open_group_editor(grp);
+        });
+        on('.NB-team-admin-group-cancel', function () { this.close_group_editor(); });
+        this.$modal.on('input', '.NB-team-admin-group-name, .NB-team-admin-group-desc', function () {
+            if (!self.admin_view || !self.admin_view.group_editor) return;
+            if ($(this).hasClass('NB-team-admin-group-name')) self.admin_view.group_editor.name = $(this).val();
+            else self.admin_view.group_editor.description = $(this).val();
+        });
+        this.$modal.on('change', '.NB-team-admin-group-member-check, .NB-team-admin-group-folder-check', function () {
+            var lib = NEWSBLUR.team_admin_security;
+            if (!lib || !self.admin_view || !self.admin_view.group_editor) return;
+            var ed = self.admin_view.group_editor;
+            if ($(this).hasClass('NB-team-admin-group-member-check')) {
+                ed.member_ids = lib.toggle_id(ed.member_ids || [], int_attr($(this), 'data-user-id'));
+            } else {
+                ed.folder_ids = lib.toggle_id(ed.folder_ids || [], int_attr($(this), 'data-folder-id'));
+            }
+            self.render();
+        });
+        on('.NB-team-admin-group-save', function () { this.save_team_group(); });
+        on('.NB-team-admin-group-delete', function ($btn) {
+            this.confirming = 'group_del:' + int_attr($btn, 'data-group-id');
+            this.render();
+        });
+        on('.NB-team-admin-group-delete-yes', function ($btn) {
+            this.delete_team_group(int_attr($btn, 'data-group-id'));
+        });
+        on('.NB-team-admin-idp-toggle', function () {
+            this.admin_view = this.admin_view || {};
+            this.admin_view.idp_sync_open = !this.admin_view.idp_sync_open;
+            this.render();
+        });
+        this.$modal.on('input', '.NB-team-admin-idp-json', function () {
+            self.admin_view = self.admin_view || {};
+            self.admin_view.idp_sync_json = $(this).val();
+        });
+        on('.NB-team-admin-idp-sample', function () {
+            var lib = NEWSBLUR.team_admin_security;
+            if (!lib) return;
+            this.admin_view = this.admin_view || {};
+            this.admin_view.idp_sync_json = lib.idp_sync_sample_json();
+            delete this.errors.idp_sync;
+            this.render();
+        });
+        on('.NB-team-admin-idp-run', function () { this.sync_idp_groups(); });
+
+        // 3. Client Workspaces
+        on('.NB-team-admin-ws-add', function () { this.open_workspace_editor(null); });
+        on('.NB-team-admin-ws-edit', function ($btn) {
+            var wid = int_attr($btn, 'data-workspace-id');
+            var ws = _.find((this.team_admin && this.team_admin.workspaces) || [], function (w) { return w.id === wid; });
+            if (ws) this.open_workspace_editor(ws);
+        });
+        on('.NB-team-admin-ws-cancel', function () { this.close_workspace_editor(); });
+        this.$modal.on('input', '.NB-team-admin-ws-name, .NB-team-admin-ws-client, .NB-team-admin-ws-desc, .NB-team-admin-ws-color', function () {
+            if (!self.admin_view || !self.admin_view.workspace_editor) return;
+            var ed = self.admin_view.workspace_editor;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-admin-ws-name')) ed.name = $el.val();
+            else if ($el.hasClass('NB-team-admin-ws-client')) ed.client_name = $el.val();
+            else if ($el.hasClass('NB-team-admin-ws-desc')) ed.description = $el.val();
+            else if ($el.hasClass('NB-team-admin-ws-color')) ed.color = $el.val();
+        });
+        on('.NB-team-admin-color-btn', function ($btn) {
+            if (!this.admin_view || !this.admin_view.workspace_editor) return;
+            this.admin_view.workspace_editor.color = $btn.attr('data-color');
+            this.render();
+        });
+        this.$modal.on('change', '.NB-team-admin-ws-folder-check, .NB-team-admin-ws-channel-check, .NB-team-admin-ws-member-check, .NB-team-admin-ws-group-check', function () {
+            var lib = NEWSBLUR.team_admin_security;
+            if (!lib || !self.admin_view || !self.admin_view.workspace_editor) return;
+            var ed = self.admin_view.workspace_editor;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-admin-ws-folder-check')) ed.folder_ids = lib.toggle_id(ed.folder_ids || [], int_attr($el, 'data-folder-id'));
+            else if ($el.hasClass('NB-team-admin-ws-channel-check')) ed.channel_ids = lib.toggle_id(ed.channel_ids || [], int_attr($el, 'data-channel-id'));
+            else if ($el.hasClass('NB-team-admin-ws-member-check')) ed.member_ids = lib.toggle_id(ed.member_ids || [], int_attr($el, 'data-user-id'));
+            else if ($el.hasClass('NB-team-admin-ws-group-check')) ed.group_ids = lib.toggle_id(ed.group_ids || [], int_attr($el, 'data-group-id'));
+            self.render();
+        });
+        on('.NB-team-admin-ws-save', function () { this.save_team_workspace(); });
+        on('.NB-team-admin-ws-delete', function ($btn) {
+            this.confirming = 'ws_del:' + int_attr($btn, 'data-workspace-id');
+            this.render();
+        });
+        on('.NB-team-admin-ws-delete-yes', function ($btn) {
+            this.delete_team_workspace(int_attr($btn, 'data-workspace-id'));
+        });
+
+        // 4. Usage Dashboard
+        on('.NB-team-admin-usage-days-btn', function ($btn) {
+            this.load_team_usage_dashboard_tab(int_attr($btn, 'data-days'));
+        });
+
+        // 5. Social OIDC & TOTP 2FA
+        on('.NB-team-admin-oidc-provider-btn', function ($btn) {
+            var saved = (this.team_admin && this.team_admin.auth && this.team_admin.auth.social_oidc) || {};
+            this.admin_view = this.admin_view || {};
+            this.admin_view.oidc_draft = this.admin_view.oidc_draft || {
+                provider: saved.provider || '', domain: saved.domain || '', tenant_id: saved.tenant_id || ''
+            };
+            this.admin_view.oidc_draft.provider = $btn.attr('data-provider') || '';
+            delete this.errors.social_oidc;
+            this.render();
+        });
+        this.$modal.on('input', '.NB-team-admin-oidc-domain, .NB-team-admin-oidc-tenant', function () {
+            var saved = (self.team_admin && self.team_admin.auth && self.team_admin.auth.social_oidc) || {};
+            self.admin_view = self.admin_view || {};
+            self.admin_view.oidc_draft = self.admin_view.oidc_draft || {
+                provider: saved.provider || '', domain: saved.domain || '', tenant_id: saved.tenant_id || ''
+            };
+            if ($(this).hasClass('NB-team-admin-oidc-domain')) self.admin_view.oidc_draft.domain = $(this).val();
+            else self.admin_view.oidc_draft.tenant_id = $(this).val();
+        });
+        on('.NB-team-admin-oidc-save', function () { this.save_social_oidc(); });
+        on('.NB-team-admin-2fa-start', function () { this.start_two_factor_setup(); });
+        this.$modal.on('input', '.NB-team-admin-2fa-confirm-code', function () {
+            if (self.admin_view && self.admin_view.two_factor_setup) {
+                self.admin_view.two_factor_setup.code = $(this).val();
+            }
+        });
+        on('.NB-team-admin-2fa-confirm', function () { this.confirm_two_factor_setup(); });
+        on('.NB-team-admin-2fa-cancel', function () {
+            if (this.admin_view) this.admin_view.two_factor_setup = null;
+            delete this.errors.two_factor_confirm;
+            this.render();
+        });
+        on('.NB-team-admin-2fa-recovery-done', function () {
+            if (this.admin_view) this.admin_view.two_factor_recovery = null;
+            this.render();
+        });
+        on('.NB-team-admin-2fa-disable-open', function () {
+            this.admin_view = this.admin_view || {};
+            this.admin_view.two_factor_disable_open = true;
+            this.admin_view.two_factor_disable_code = '';
+            delete this.errors.two_factor_disable;
+            this.render();
+        });
+        on('.NB-team-admin-2fa-disable-cancel', function () {
+            if (this.admin_view) {
+                this.admin_view.two_factor_disable_open = false;
+                this.admin_view.two_factor_disable_code = '';
+            }
+            delete this.errors.two_factor_disable;
+            this.render();
+        });
+        this.$modal.on('input', '.NB-team-admin-2fa-disable-code', function () {
+            self.admin_view = self.admin_view || {};
+            self.admin_view.two_factor_disable_code = $(this).val();
+        });
+        on('.NB-team-admin-2fa-disable-submit', function () { this.disable_two_factor_auth(); });
+        this.$modal.on('change', '.NB-team-admin-2fa-require', function () {
+            self.toggle_require_two_factor($(this).is(':checked'));
+        });
+
+        // 6. Enterprise Compliance
+        this.$modal.on('change', '.NB-team-admin-audit-days', function () {
+            self.admin_view = self.admin_view || {};
+            self.admin_view.audit_csv_days = parseInt($(this).val(), 10) || 90;
+            self.render();
+        });
+        this.$modal.on('input change', '.NB-team-admin-siem-url, .NB-team-admin-siem-format, .NB-team-admin-siem-token, .NB-team-admin-siem-enabled', function () {
+            var siem = (self.team_admin && self.team_admin.compliance && self.team_admin.compliance.siem) || {};
+            self.admin_view = self.admin_view || {};
+            self.admin_view.siem_draft = self.admin_view.siem_draft || {
+                endpoint_url: siem.endpoint_url || '', auth_token: '', format: siem.format || 'json', enabled: siem.configured ? !!siem.enabled : true
+            };
+            var d = self.admin_view.siem_draft;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-admin-siem-url')) d.endpoint_url = $el.val();
+            else if ($el.hasClass('NB-team-admin-siem-format')) d.format = $el.val();
+            else if ($el.hasClass('NB-team-admin-siem-token')) d.auth_token = $el.val();
+            else if ($el.hasClass('NB-team-admin-siem-enabled')) d.enabled = $el.is(':checked');
+        });
+        on('.NB-team-admin-siem-save', function () { this.save_siem_stream(); });
+        on('.NB-team-admin-siem-test', function () { this.test_siem_stream(); });
+        on('.NB-team-admin-siem-delete', function () {
+            this.confirming = 'siem_delete';
+            this.render();
+        });
+        on('.NB-team-admin-siem-delete-yes', function () { this.delete_siem_stream(); });
+        this.$modal.on('change', '.NB-team-admin-signin-filter', function () {
+            self.load_team_sign_ins($(this).val());
+        });
+        on('.NB-team-admin-signin-refresh', function () { this.load_team_sign_ins(); });
+        this.$modal.on('input', '.NB-team-admin-ip-textarea', function () {
+            self.admin_view = self.admin_view || {};
+            self.admin_view.ip_allowlist_text = $(this).val();
+        });
+        on('.NB-team-admin-ip-save', function () { this.save_ip_allowlist(false); });
+        on('.NB-team-admin-ip-clear', function () { this.save_ip_allowlist(true); });
+        this.$modal.on('change', '.NB-team-admin-retention-select', function () {
+            self.admin_view = self.admin_view || {};
+            self.admin_view.retention_value = $(this).val();
+        });
+        on('.NB-team-admin-retention-save', function () { this.save_retention_policy(); });
+    },
+
     // =================
     // = Security tab  =
     // =================
@@ -18053,36 +20449,47 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_security_tab: function () {
         var security = this.security;
         var read = security.read;
+        var sso_blocks;
         if (!read) {
-            if (security.error) return [this.make_security_error(security.error)];
-            return _.compact([
-                this.make_sso_loading_group('NB-team-sso-domains', gettext('Domains')),
-                this.make_sso_loading_group('NB-team-sso-provider', gettext('Identity provider')),
-                this.make_sso_loading_group('NB-team-sso-test', gettext('Test sign in')),
-                this.make_sso_loading_group('NB-team-sso-joining', gettext('Joining')),
-                this.make_sso_loading_group('NB-team-sso-require', gettext('Require single sign-on')),
-                this.make_sso_loading_group('NB-team-sso-sessions', gettext('Sessions')),
-                this.make_sso_loading_group('NB-team-sso-scim', gettext('Provisioning (SCIM)'))
+            if (security.error) {
+                sso_blocks = [this.make_security_error(security.error)];
+            } else {
+                sso_blocks = _.compact([
+                    this.make_sso_loading_group('NB-team-sso-domains', gettext('Domains')),
+                    this.make_sso_loading_group('NB-team-sso-provider', gettext('Identity provider')),
+                    this.make_sso_loading_group('NB-team-sso-test', gettext('Test sign in')),
+                    this.make_sso_loading_group('NB-team-sso-joining', gettext('Joining')),
+                    this.make_sso_loading_group('NB-team-sso-require', gettext('Require single sign-on')),
+                    this.make_sso_loading_group('NB-team-sso-sessions', gettext('Sessions')),
+                    this.make_sso_loading_group('NB-team-sso-scim', gettext('Provisioning (SCIM)'))
+                ]);
+            }
+        } else {
+            var mode = NEWSBLUR.team_security.tab_mode(read, this.team.role);
+            sso_blocks = _.compact([
+                security.error && this.make_security_error(security.error),
+                mode.card && this.make_sso_enterprise_card(mode),
+                mode.kind == 'ended' && this.make_notice('warning', [
+                    $.make('div', { className: 'NB-team-notice-text' }).text(mode.notice)
+                ]),
+                mode.read_only_line && this.make_notice('quiet', [
+                    $.make('div', { className: 'NB-team-notice-text' }, gettext('Only the team\'s owner can change these settings.'))
+                ]),
+                this.make_sso_domains_group(read, mode),
+                this.make_sso_provider_group(read, mode),
+                this.make_sso_test_group(read, mode),
+                this.make_sso_joining_group(read, mode),
+                this.make_sso_require_group(read, mode),
+                this.make_sso_sessions_group(read, mode),
+                this.make_sso_scim_group(read, mode)
             ]);
         }
-        var mode = NEWSBLUR.team_security.tab_mode(read, this.team.role);
+        if (!NEWSBLUR.team_admin_security) return sso_blocks;
         return _.compact([
-            security.error && this.make_security_error(security.error),
-            mode.card && this.make_sso_enterprise_card(mode),
-            mode.kind == 'ended' && this.make_notice('warning', [
-                $.make('div', { className: 'NB-team-notice-text' }).text(mode.notice)
-            ]),
-            mode.read_only_line && this.make_notice('quiet', [
-                $.make('div', { className: 'NB-team-notice-text' }, gettext('Only the team\'s owner can change these settings.'))
-            ]),
-            this.make_sso_domains_group(read, mode),
-            this.make_sso_provider_group(read, mode),
-            this.make_sso_test_group(read, mode),
-            this.make_sso_joining_group(read, mode),
-            this.make_sso_require_group(read, mode),
-            this.make_sso_sessions_group(read, mode),
-            this.make_sso_scim_group(read, mode)
-        ]);
+            this.make_security_social_oidc_group(),
+            this.make_security_two_factor_group(),
+            this.make_security_compliance_group()
+        ]).concat(sso_blocks);
     },
 
     make_security_error: function (message) {
@@ -19299,6 +21706,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // change starts. A failed read keeps what the tab showed, under a notice with Try again.
     load_security: function () {
         if (this.closed || !this.security_visible()) return;
+        if (NEWSBLUR.team_admin_security) this.load_team_admin_security();
         var security = this.security;
         if (security.loading) {
             security.again = true;
@@ -20185,10 +22593,23 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         }
         var count = _.compact(emails.split(/[\s,;]+/)).length;
         var role = NEWSBLUR.ReaderTeam.team_sections(this.team).invite_managers ? this.invite_role : 'member';
-        this.act('invite', 'invite', { emails: emails, role: role }, {
+        var params = { emails: emails, role: role };
+        if (NEWSBLUR.team_admin_security && this.admin_view) {
+            params = NEWSBLUR.team_admin_security.build_invite_payload(emails, role, {
+                folder_ids: this.admin_view.invite_folder_ids || [],
+                group_ids: this.admin_view.invite_group_ids || []
+            });
+        }
+        this.act('invite', 'invite', params, {
             saving_message: gettext('Sending...'),
             saved_message: ngettext('Invite sent', 'Invites sent', count),
-            success: function () { this.forget_draft('invite_emails', emails); }
+            success: function () {
+                this.forget_draft('invite_emails', emails);
+                if (this.admin_view) {
+                    this.admin_view.invite_folder_ids = [];
+                    this.admin_view.invite_group_ids = [];
+                }
+            }
         });
     },
 
@@ -20299,12 +22720,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.switch_tab(name);
         this.show_active_tab();
         if (name == 'activity' && this.activity.stale) this.load_activity(1);
+        if (name == 'groups') this.load_team_groups_workspaces_tab();
         if (name == 'folders' && this.folders.stale) this.load_folders();
         // reader_team.js: the Folders list says what each folder's team notifications send, from their rules.
         if (name == 'folders' && !this.notify.listing) this.load_notifications();
         // reader_team.js: Coverage is read again whenever it is shown, so what teammates read since it was last
         // drawn is in it.
         if (name == 'coverage') this.load_coverage();
+        // reader_team.js: Usage dashboard refreshes active teammates, most-read sites, and sites nobody reads.
+        if (name == 'usage') this.load_team_usage_dashboard_tab();
         // reader_team.js: Notifications too, so the checkup shows each teammate's phones and browsers as they are now.
         if (name == 'notifications') this.load_notifications();
         // reader_team.js: Digests & reports refreshes branding, digests, briefings, weekly report, and folder publishing.
@@ -20327,7 +22751,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.sso_test_timer = null;
         }
         // reader_team.js: a SCIM token is shown once, so leaving the tab lets it go (show_sso_token).
-        if (name != 'security') this.forget_sso_token();
+        if (name != 'security') {
+            this.forget_sso_token();
+            if (this.forget_admin_secrets) this.forget_admin_secrets();
+        }
         this.resize_modal();
     },
 
@@ -20483,6 +22910,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.bind_digest_events(on);
         this.bind_source_events(on);
         this.bind_search_ai_events(on);
+        this.bind_admin_security_events(on);
 
         this.$modal.on('change', '.NB-team-hand-over-to', function () {
             self.hand_over_to = parseInt($(this).val(), 10);
@@ -20976,6 +23404,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.sso_retry_timer = null;
         this.forget_sso_secret();
         this.forget_sso_token();
+        if (this.forget_admin_secrets) this.forget_admin_secrets();
         if (this.search_ai_view) this.search_ai_view.key_editor = null;
         if (this.reload_on_close) {
             _.delay(function () { window.location.reload(); }, 250);

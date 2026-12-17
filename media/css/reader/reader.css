@@ -66963,3 +66963,431 @@ body.NB-dark {
         align-items: flex-start;
     }
 }
+
+/* =========================================================
+   Step 23: Admin & security (reader_team.js & team_admin_security.js)
+   ========================================================= */
+
+.NB-team-icon-shield { --nb-team-glyph: url('/media/img/icons/phosphor-fill/shield-check-fill.svg'); }
+.NB-team-icon-groups { --nb-team-glyph: url('/media/img/icons/phosphor-fill/users-four-fill.svg'); }
+.NB-team-icon-lock-key { --nb-team-glyph: url('/media/img/icons/phosphor-fill/lock-key-fill.svg'); }
+.NB-team-icon-archive { --nb-team-glyph: url('/media/img/icons/phosphor-fill/file-archive-fill.svg'); }
+
+.NB-team-admin-enterprise-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    background-color: rgba(124, 58, 237, 0.13);
+    color: #5b21b6;
+    vertical-align: middle;
+}
+
+.NB-team-admin-enterprise-upsell {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(124, 58, 237, 0.25);
+    background-color: rgba(124, 58, 237, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.NB-team-admin-list,
+.NB-team-admin-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.NB-team-admin-item-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Invite Preselection Widget */
+.NB-team-admin-invite-preselect {
+    margin-top: 8px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 8px;
+    background-color: var(--nb-team-surface);
+    overflow: hidden;
+}
+
+.NB-team-admin-invite-preselect-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    background: none;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.NB-team-admin-caret-open {
+    transform: rotate(90deg);
+}
+
+.NB-team-admin-invite-preselect-body {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--nb-team-line);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.NB-team-admin-invite-preselect-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.NB-team-admin-invite-preselect-meta {
+    color: var(--nb-team-accent-text);
+}
+
+/* Reusable Check Chips (Folders, Groups, Members, Channels) */
+.NB-team-admin-check-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.NB-team-admin-check-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.NB-team-admin-check-chip.NB-active {
+    border-color: var(--nb-team-accent);
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-admin-check-chip input[type="checkbox"] {
+    margin: 0;
+}
+
+.NB-team-admin-chips-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.NB-team-admin-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    background-color: rgba(128, 128, 128, 0.11);
+}
+
+.NB-team-admin-meta-chip.NB-muted {
+    color: var(--nb-notify-quiet);
+    background-color: rgba(128, 128, 128, 0.07);
+}
+
+/* Client Workspaces Swatch & Accent Bar */
+.NB-team-admin-workspace-row {
+    border-left: 4px solid var(--nb-workspace-color, #3B6B46);
+}
+
+.NB-team-admin-ws-swatch {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex: none;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.NB-team-admin-color-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-admin-color-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.NB-team-admin-color-btn.NB-active {
+    border-color: var(--nb-team-accent, #2563EB);
+    transform: scale(1.1);
+}
+
+.NB-team-admin-ws-color {
+    width: 96px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Usage Dashboard & Security Tables */
+.NB-team-admin-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.NB-team-admin-table-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-admin-table-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 220px;
+}
+
+.NB-team-admin-table-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-admin-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-team-admin-status-pill.NB-status-good {
+    background-color: rgba(46, 139, 87, 0.15);
+    color: #216e42;
+}
+
+.NB-team-admin-status-pill.NB-status-warn {
+    background-color: rgba(217, 119, 6, 0.15);
+    color: #9a5404;
+}
+
+.NB-team-admin-status-pill.NB-status-bad {
+    background-color: rgba(196, 52, 52, 0.15);
+    color: #a92828;
+}
+
+.NB-team-admin-status-pill.NB-status-quiet {
+    background-color: rgba(128, 128, 128, 0.14);
+    color: var(--nb-notify-quiet);
+}
+
+/* Subpanels inside Groups & Security */
+.NB-team-admin-subpanel {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.NB-team-admin-copy-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.NB-team-admin-2fa-active-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.NB-team-admin-recovery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 0;
+}
+
+.NB-team-admin-recovery-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-align: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--nb-team-line);
+    background-color: rgba(128, 128, 128, 0.08);
+}
+
+.NB-team-admin-download-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+}
+
+.NB-team-admin-notice-bad {
+    border-color: rgba(196, 52, 52, 0.35);
+    background-color: rgba(196, 52, 52, 0.1);
+    color: #a92828;
+}
+
+.NB-team-admin-idp-json,
+.NB-team-admin-ip-textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-admin-ua {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-admin-siem-hint {
+    margin-left: 6px;
+}
+
+/* Sepia theme overrides */
+.NB-sepia .NB-team-admin-invite-preselect,
+.NB-sepia .NB-team-admin-check-chip,
+.NB-sepia .NB-team-admin-table-row,
+.NB-sepia .NB-team-admin-subpanel {
+    background-color: #faf4e6;
+    border-color: #d8ccb4;
+}
+
+.NB-sepia .NB-team-admin-check-chip.NB-active {
+    background-color: #efe5cf;
+    border-color: var(--nb-team-accent);
+}
+
+.NB-sepia .NB-team-admin-enterprise-upsell {
+    background-color: rgba(124, 58, 237, 0.07);
+    border-color: rgba(124, 58, 237, 0.28);
+}
+
+.NB-sepia .NB-team-admin-recovery-code {
+    background-color: #f2e8d2;
+    border-color: #d8ccb4;
+}
+
+/* Dark theme overrides */
+.NB-dark .NB-team-admin-invite-preselect,
+.NB-dark .NB-team-admin-check-chip,
+.NB-dark .NB-team-admin-table-row,
+.NB-dark .NB-team-admin-subpanel {
+    background-color: var(--nb-dark-surface, #24272b);
+    border-color: var(--nb-dark-border, #3a3d42);
+}
+
+/* Black theme overrides */
+.NB-black .NB-team-admin-invite-preselect,
+.NB-black .NB-team-admin-check-chip,
+.NB-black .NB-team-admin-table-row,
+.NB-black .NB-team-admin-subpanel {
+    background-color: #111214;
+    border-color: #2b2d31;
+}
+
+.NB-dark .NB-team-admin-check-chip.NB-active,
+.NB-black .NB-team-admin-check-chip.NB-active {
+    background-color: var(--nb-team-tint);
+    border-color: var(--nb-team-accent);
+}
+
+.NB-dark .NB-team-admin-enterprise-badge,
+.NB-black .NB-team-admin-enterprise-badge {
+    background-color: rgba(167, 139, 250, 0.22);
+    color: #d8b4fe;
+}
+
+.NB-dark .NB-team-admin-enterprise-upsell,
+.NB-black .NB-team-admin-enterprise-upsell {
+    background-color: rgba(167, 139, 250, 0.1);
+    border-color: rgba(167, 139, 250, 0.3);
+}
+
+.NB-dark .NB-team-admin-status-pill.NB-status-good,
+.NB-black .NB-team-admin-status-pill.NB-status-good {
+    background-color: rgba(74, 222, 128, 0.18);
+    color: #86efac;
+}
+
+.NB-dark .NB-team-admin-status-pill.NB-status-warn,
+.NB-black .NB-team-admin-status-pill.NB-status-warn {
+    background-color: rgba(251, 191, 36, 0.18);
+    color: #fcd34d;
+}
+
+.NB-dark .NB-team-admin-status-pill.NB-status-bad,
+.NB-black .NB-team-admin-status-pill.NB-status-bad,
+.NB-dark .NB-team-admin-notice-bad,
+.NB-black .NB-team-admin-notice-bad {
+    background-color: rgba(248, 113, 113, 0.2);
+    color: #fca5a5;
+}
+
+.NB-dark .NB-team-admin-recovery-code {
+    background-color: #1c1f23;
+    border-color: #3a3d42;
+}
+
+.NB-black .NB-team-admin-recovery-code {
+    background-color: #090a0c;
+    border-color: #2b2d31;
+}
+
+@media (max-width: 720px) {
+    .NB-team-admin-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .NB-team-admin-invite-preselect-body,
+    .NB-team-admin-recovery-grid {
+        grid-template-columns: 1fr;
+    }
+}

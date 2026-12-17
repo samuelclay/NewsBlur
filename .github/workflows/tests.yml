@@ -118,6 +118,9 @@ jobs:
       - name: Test Step 22 team search and AI, prompt filters, folder Ask AI, translations, trackers, usage, and BYOK keys
         run: node --test node/tests/team_search_ai.test.js
 
+      - name: Test Step 23 team admin and security (groups, workspaces, invite preselections, usage, OIDC, 2FA, compliance)
+        run: node --test node/tests/team_admin_security.test.js
+
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 
