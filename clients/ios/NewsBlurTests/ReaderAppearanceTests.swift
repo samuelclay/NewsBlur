@@ -167,6 +167,24 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         }
     }
 
+    @MainActor
+    func test_titleColorChangesTheLinkOnBothPaperAndPhotoHeaders() async throws {
+        let webView = try await loadHeader()
+        for header in ["standard", "cover"] {
+            ReaderAppearance.applyPreset(named: header, area: .detail)
+            var colors = Set<String>()
+            for tone in ["lighter", "black"] {
+                ReaderAppearance.set(tone, for: "sd_tcolor")
+                _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+                let color = try await webView.evaluateJavaScript(
+                    "getComputedStyle(document.querySelector('.NB-story-permalink')).color"
+                ) as? String
+                colors.insert(try XCTUnwrap(color))
+            }
+            XCTAssertEqual(colors.count, 2, "\(header) title link ignored the color setting")
+        }
+    }
+
     // The Style screen draws the Story presets family by family, so a preset left out of every family, or a
     // layout without a preset, could never be chosen there.
     func test_everyStoryPresetIsListedInOneFamilyAndEveryLayoutHasOne() {

@@ -2516,8 +2516,9 @@ body {
 
 /* ---- Title, byline and tags each have a size, a color and a weight (ReaderAppearance.swift), as on the web
  * (media/css/reader/story_detail/header.css). The five colors run lightest to darkest, mixed from the
- * story's own: Light is the byline's color and Black the title's. A default color has no rule. ---- */
-body {
+ * story's own: Light is the byline's color and Black the title's. Resolve them on the header so the
+ * palette can change when the text sits over a photo. ---- */
+.NB-header {
     --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 70%, transparent);
     --sd-tone-light: var(--sd-meta);
     --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
@@ -2536,6 +2537,10 @@ body.NB-sd-tcolor-lighter .NB-story-title:where(:not(.NB-story-title-positive):n
 body.NB-sd-tcolor-light .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-light); }
 body.NB-sd-tcolor-gray .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-gray); }
 body.NB-sd-tcolor-dark .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-dark); }
+body.NB-sd-tcolor-black .NB-story-title:where(:not(.NB-story-title-positive):not(.NB-story-title-negative)) { color: var(--sd-tone-black); }
+/* StoryDetailObjCViewController.m puts the visible headline inside a link. Keep its nested training
+ * highlights, but don't let a theme's default link color hide the reader's choice. */
+.NB-story-title .NB-story-permalink { color: inherit; }
 body.NB-sd-tweight-regular .NB-story-title { font-weight: 400; }
 body.NB-sd-tweight-medium .NB-story-title { font-weight: 500; }
 body.NB-sd-tweight-semibold .NB-story-title { font-weight: 600; }
@@ -2543,20 +2548,27 @@ body.NB-sd-tweight-bold .NB-story-title { font-weight: 700; }
 
 /* ---- Byline: the date, author, site and reading time sit in .NB-feed-story-date-line
  * (StoryDetailObjCViewController.m getHeader), with the tags after them. Its size scales those pieces
- * together. Its color is theirs too, except an author a reader has liked or disliked, and its weight is the
- * date's: the author is already bold. These come before the byline orders below, which keep their own
- * author color. ---- */
+ * together. Its color is theirs too, except an author a reader has liked or disliked. ---- */
 body.NB-sd-msize-xs .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 0.82; }
 body.NB-sd-msize-s .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 0.91; }
 body.NB-sd-msize-l .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 1.1; }
 body.NB-sd-msize-xl .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 1.22; }
-body.NB-sd-mcolor-lighter :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) { color: var(--sd-tone-lighter); }
-body.NB-sd-mcolor-gray :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) { color: var(--sd-tone-gray); }
-body.NB-sd-mcolor-dark :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) { color: var(--sd-tone-dark); }
-body.NB-sd-mcolor-black :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) { color: var(--sd-tone-black); }
-body.NB-sd-mweight-medium :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime) { font-weight: 500; }
-body.NB-sd-mweight-semibold :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime) { font-weight: 600; }
-body.NB-sd-mweight-bold :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime) { font-weight: 700; }
+body.NB-sd-mcolor-lighter .NB-header { --sd-byline: var(--sd-tone-lighter); }
+body.NB-sd-mcolor-light .NB-header { --sd-byline: var(--sd-tone-light); }
+body.NB-sd-mcolor-gray .NB-header { --sd-byline: var(--sd-tone-gray); }
+body.NB-sd-mcolor-dark .NB-header { --sd-byline: var(--sd-tone-dark); }
+body.NB-sd-mcolor-black .NB-header { --sd-byline: var(--sd-tone-black); }
+body.NB-sd-mweight-medium .NB-header { --sd-byline-weight: 500; }
+body.NB-sd-mweight-semibold .NB-header { --sd-byline-weight: 600; }
+body.NB-sd-mweight-bold .NB-header { --sd-byline-weight: 700; }
+body .NB-header .NB-feed-story-date-line :is(.NB-story-date, .NB-feed-story-readtime, .NB-feed-story-site-inline, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) {
+    color: var(--sd-byline, var(--sd-meta));
+    font-weight: var(--sd-byline-weight, 400);
+}
+body .NB-header .NB-feed-story-date-line .NB-story-author:not(.NB-story-author-positive):not(.NB-story-author-negative) {
+    color: color-mix(in srgb, var(--sd-ink) 40%, var(--sd-byline));
+    font-weight: calc(var(--sd-byline-weight, 400) + 200);
+}
 
 /* ---- Byline ----
  * The Standard header with its date first keeps the byline as running text. An order that leads with the
@@ -2711,9 +2723,17 @@ body.NB-sd-gcolor-lighter .NB-story-tag:not(.NB-story-tag-positive):not(.NB-stor
 body.NB-sd-gcolor-light .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-light); }
 body.NB-sd-gcolor-dark .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-dark); }
 body.NB-sd-gcolor-black .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-black); }
+body.NB-sd-gweight-regular .NB-story-tag { font-weight: 400; }
 body.NB-sd-gweight-medium .NB-story-tag { font-weight: 500; }
 body.NB-sd-gweight-semibold .NB-story-tag { font-weight: 600; }
 body.NB-sd-gweight-bold .NB-story-tag { font-weight: 700; }
+/* StoryDetailObjCViewController.m embeds one book face per family. WebKit maps 400/500 and 600/700
+ * to the same two faces, so add a small amount of ink to the heavier member of each pair. */
+body:is(.NB-sd-tweight-medium, .NB-sd-tweight-bold) .NB-story-title,
+body:is(.NB-sd-mweight-medium, .NB-sd-mweight-bold) .NB-feed-story-date-line :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime, .NB-story-author),
+body:is(.NB-sd-gweight-medium, .NB-sd-gweight-bold) .NB-story-tag {
+    -webkit-text-stroke-width: 0.015em;
+}
 /* After the byline the tags flow on in the same lines. */
 body.NB-sd-tagsat-inline .NB-story-tags {
     display: inline;
@@ -2759,12 +2779,13 @@ body.NB-sd-actionsize-regular .NB-button.NB-share-button div {
 body.NB-sd-actionsize-regular .NB-button.NB-share-button .NB-sideoption-text {
     font-size: 13px;
 }
-body.NB-sd-actionrest-ghost:not(.NB-sd-actions-ios) .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
+body.NB-sd-actionrest-ghost .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
 }
 body.NB-sd-actionrest-faded .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
-    opacity: 0.6;
+    opacity: 0.8;
 }
 body:not(.NB-sd-actions-ios) .NB-button.NB-share-button:active div,
 body:not(.NB-sd-actions-ios) .NB-button.NB-share-button.NB-button-active div {
@@ -3048,16 +3069,16 @@ body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-hea
 
 /* White text, for a header on an image or a dark or site colored ground. */
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header {
+    --sd-ink: #fff;
+    --sd-meta: rgba(255, 255, 255, 0.76);
+    --sd-tone-lighter: rgba(255, 255, 255, 0.62);
     --sd-tag-ink: rgba(255, 255, 255, 0.88);
+    --sd-tag-link: var(--sd-tag-ink);
     --sd-tag-fill: rgba(255, 255, 255, 0.18);
     --sd-tag-line: rgba(255, 255, 255, 0.32);
 }
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header .NB-story-title,
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header .NB-story-permalink {
-    color: #fff !important;
-}
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header :is(.NB-story-date, .NB-story-author, .NB-middot, .NB-feed-story-readtime, .NB-feed-story-site-inline, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
-    color: rgba(255, 255, 255, 0.8) !important;
+body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
+    color: var(--sd-meta);
     text-shadow: none;
 }
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story-site {
@@ -3396,11 +3417,6 @@ body.NB-sd-header-section .NB-feed-story-date-line {
     padding: 10px 0;
     border-top: 1px solid var(--sd-rule);
     border-bottom: 2px solid var(--sd-ink);
-}
-body.NB-sd-header-section .NB-feed-story-date-line > .NB-story-tags {
-    flex-basis: auto;
-    margin-inline-start: auto;
-    padding: 0;
 }
 body.NB-sd-header-section .NB-story-tags .NB-story-tag:first-of-type {
     display: none;
