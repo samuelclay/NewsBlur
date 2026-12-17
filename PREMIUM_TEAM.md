@@ -716,8 +716,8 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 18. More billing
 
-- [ ] Pay by invoice or purchase order
-- [ ] Tax IDs on invoices
+- [x] Pay by invoice or purchase order
+- [x] Tax IDs on invoices
 - [x] A team of any size without asking anyone: every team is billed by use, and its owner raises the maximum team size themselves
 
 **Screenshots**
@@ -1425,7 +1425,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: Groups & Workspaces tab, Usage tab, upgraded Security & Compliance tab, and Invite preselection widget (`team_admin_security.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black, `node/tests/team_admin_security.test.js`)
   - [x] I1 to I3. iOS and macOS: `TeamAdminSecurity.swift`, `TeamAdminSecurityView.swift`, `TeamDialog.swift`, `TeamDialogView.swift`, `TeamActivityLog.swift`, `TeamAdminSecurityTests.swift`
   - [x] A1 to A3. Android: `TeamAdminSecurity.kt`, `TeamAdminSecurityViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamDialogRequests.kt`, `TeamDialogActivity.kt`, `TeamActivityText.kt`, `Test_TeamAdminSecurity.kt`
-- [ ] 24. More billing (section 18)
+- [x] 24. More billing (section 18)
+  - [x] S1 to S7. Server: Team billing profile (`billing_company_name`, `billing_email`, `billing_address`, `billing_po_number`, `billing_method` card vs invoice, `billing_net_days` 15/30/45/60, `billing_notes`), structured `TeamTaxID` (15 global VAT/GST/EIN/ABN/etc. types with Stripe Customer Tax ID sync & Checkout `tax_id_collection`), `TeamPurchaseOrder` (frozen billing & Tax ID snapshot, server-rate estimation, optional Stripe `send_invoice` creation, staff email notification, void guard on paid POs), flat-team printable invoice access on `/profile/invoice/<id>` and `/team/billing/po/<id>/invoice` (`apps/team/billing_invoices.py`, `0062_team_billing_invoices.py`, `templates/profile/invoice.xhtml`)
+  - [x] W1 to W3. Web: Billing tab Invoices/PO profile, Tax IDs, Purchase Orders & Receipts cards (`team_billing_invoices.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black, `node/tests/team_billing_invoices.test.js`)
+  - [x] I1 to I3. iOS and macOS: `TeamBillingInvoices.swift`, `TeamBillingInvoicesView.swift`, `TeamDialogView.swift`, `TeamActivityLog.swift`, `TeamBillingInvoicesTests.swift`
+  - [x] A1 to A3. Android: `TeamBillingInvoices.kt`, `TeamBillingInvoicesViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamDialogActivity.kt`, `TeamActivityText.kt`, `Test_TeamBillingInvoices.kt`
 - [ ] 25. Integrations (section 19)
 - [ ] 26. Self hosted (section 21)
 

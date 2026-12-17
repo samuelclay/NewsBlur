@@ -221,6 +221,9 @@ class TeamDialogActivity : NbActivity() {
     // TeamDialogActivity.kt: Step 23 Admin and security (groups, workspaces, usage dashboard, Google/Microsoft OIDC, built-in TOTP 2FA, Enterprise compliance).
     internal val adminSecurityViews by lazy { TeamAdminSecurityViews(this) }
 
+    // TeamDialogActivity.kt: Step 24 More billing (pay by invoice / purchase orders, Tax IDs, printable receipts).
+    internal val billingInvoicesViews by lazy { TeamBillingInvoicesViews(this) }
+
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
     private var channelsMade: TeamChannelsSource? = null
@@ -588,6 +591,7 @@ class TeamDialogActivity : NbActivity() {
             sourcesViews.clearTeamState()
             searchAIViews.clearTeamState()
             adminSecurityViews.clearTeamState()
+            billingInvoicesViews.clearTeamState()
             inviteFolderIds.clear()
             inviteGroupIds.clear()
         }
@@ -627,6 +631,9 @@ class TeamDialogActivity : NbActivity() {
             loadFoldersIfNeeded()
             if (notify.channels == null) notify.load()
             adminSecurityViews.load()
+        }
+        if (shown == Tab.BILLING) {
+            billingInvoicesViews.load()
         }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
@@ -851,7 +858,10 @@ class TeamDialogActivity : NbActivity() {
             Tab.DIGESTS -> digestsViews.render(content)
             Tab.ADMIN_SECURITY -> adminSecurityViews.render(content)
             Tab.SECURITY -> TeamSecurityViews(this, security, secretView, tokenView).render(content)
-            Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
+            Tab.BILLING -> {
+                bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
+                billingInvoicesViews.render(content)
+            }
         }
     }
 

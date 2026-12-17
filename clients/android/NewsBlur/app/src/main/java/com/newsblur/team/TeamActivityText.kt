@@ -527,6 +527,7 @@ object TeamActivityText {
             in SOURCES -> sources(entry, details, actor) ?: unknown(entry, actor)
             in SEARCH_AND_AI -> searchAndAi(entry, details, actor) ?: unknown(entry, actor)
             in ADMIN_AND_SECURITY -> adminAndSecurity(entry, details, actor) ?: unknown(entry, actor)
+            in BILLING_INVOICES -> billingInvoices(entry, details, actor) ?: unknown(entry, actor)
             else -> unknown(entry, actor)
         }
     }
@@ -1066,6 +1067,52 @@ object TeamActivityText {
                 }
             }
             "full_team_exported" -> text(R.string.team_activity_full_team_exported, actor)
+            else -> null
+        }
+    }
+
+    // TeamActivityText.kt: Step 24 More billing activity entries (apps/team/billing_invoices.py).
+    private val BILLING_INVOICES =
+        setOf(
+            "billing_profile_changed",
+            "tax_id_added",
+            "tax_id_removed",
+            "purchase_order_created",
+            "purchase_order_voided",
+        )
+
+    private fun billingInvoices(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        return when (entry.action) {
+            "billing_profile_changed" ->
+                text(
+                    if (details.string("method") == "invoice") {
+                        R.string.team_activity_billing_profile_invoice
+                    } else {
+                        R.string.team_activity_billing_profile_changed
+                    },
+                    actor,
+                )
+            "tax_id_added" ->
+                details.string("label")?.let { text(R.string.team_activity_tax_id_added_label, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_tax_id_added, actor)
+            "tax_id_removed" ->
+                details.string("label")?.let { text(R.string.team_activity_tax_id_removed_label, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_tax_id_removed, actor)
+            "purchase_order_created" ->
+                details.string("invoice_number")?.let { text(R.string.team_activity_po_created_number, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_po_created, actor)
+            "purchase_order_voided" ->
+                details.string("invoice_number")?.let { text(R.string.team_activity_po_voided_number, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_po_voided, actor)
             else -> null
         }
     }
