@@ -1446,7 +1446,7 @@ Launch:
 - [ ] 28. Translations for every new string
 - [x] 29. Screenshots for every section (`media/img/features/team/`: 16 verified 2x retina Light-theme screenshots covering team reader folder + triage/comments, all 13 Team dialog tabs, white-labeled public folder page, and printable Purchase Order invoice with EU VAT & US EIN Tax IDs; demo team `Harbor Dispatch`, zero personal data)
 - [x] 30. The feature page and the welcome page section (`/features/team`, `templates/static/feature_team.xhtml`, `templates/reader/welcome.xhtml` `#teams` band, `templates/static/features.xhtml`, `templates/static/pricing.xhtml`, `templates/static/_feature_crosslinks.xhtml`, `templates/base.html` nav dropdowns, `apps/static/views.py` live rates, `apps/static/acquisition.py`, `apps/static/sitemaps.py`, `apps/static/test_seo_pages.py` 8/8 passing, Light/Dark/mobile visually verified)
-- [ ] 31. Blog post
+- [x] 31. Blog post (`blog/_posts/2026-12-17-newsblur-premium-team.md`, 11 verified screenshots in `blog/assets/team-*.png`, production `blog/_site/` built with `make blog-build`, preview verified at `http://127.0.0.1:4000/2026/12/17/newsblur-premium-team/`)
 
 ## Tests: ways this can fail
 
@@ -1716,7 +1716,7 @@ The research ranks the most winnable search territory as delivery ("rss to slack
 - [ ] A comparison page against Inoreader for teams
 - [ ] A comparison page against Feeder for teams
 - [ ] A comparison page against Google Alerts
-- [ ] A blog post announcing it, through the existing blog workflow
+- [x] A blog post announcing it, through the existing blog workflow
 
 Facts for those pages. Each needs checking against the live source before it is published:
 
