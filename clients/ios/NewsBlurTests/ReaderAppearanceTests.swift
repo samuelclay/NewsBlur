@@ -126,6 +126,47 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         super.tearDown()
     }
 
+    func test_movingTheDateOutOfTheBylineSuspendsTheSavedOrder() {
+        func offersOrder(river: Bool = false) -> Bool {
+            ReaderAppearance.groups(for: .detail, river: river).flatMap(\.settings).contains { $0.key == "sd_meta" }
+        }
+
+        ReaderAppearance.set("author", for: "sd_meta")
+        ReaderAppearance.set("front", for: "sd_header")
+        XCTAssertFalse(offersOrder())
+        ReaderAppearance.set("band", for: "sd_header")
+        XCTAssertFalse(offersOrder(river: true))
+        XCTAssertTrue(offersOrder())
+        ReaderAppearance.set("standard", for: "sd_header")
+        XCTAssertTrue(offersOrder())
+        XCTAssertEqual(ReaderAppearance.value("sd_meta"), "author")
+        ReaderAppearance.set("off", for: "sd_date")
+        XCTAssertFalse(offersOrder())
+        ReaderAppearance.set("on", for: "sd_date")
+        ReaderAppearance.set("off", for: "sd_author")
+        XCTAssertFalse(offersOrder())
+    }
+
+    @MainActor
+    func test_headerTogglesAlsoHideDatesAndTagsOutsideTheByline() async throws {
+        let webView = try await loadHeader()
+        for (header, key, selector) in [
+            ("front", "sd_date", ".NB-feed-story-site-ago"),
+            ("dateline", "sd_date", ".NB-feed-story-leaf"),
+            ("section", "sd_showtags", ".NB-feed-story-kicker"),
+        ] {
+            ReaderAppearance.applyPreset(named: header, area: .detail)
+            for choice in ["on", "off", "on"] {
+                ReaderAppearance.set(choice, for: key)
+                _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+                let visible = try await webView.evaluateJavaScript(
+                    "document.querySelector('\(selector)').getClientRects().length > 0"
+                ) as? Bool
+                XCTAssertEqual(visible, choice == "on", "\(header) with \(key) \(choice)")
+            }
+        }
+    }
+
     // The Style screen draws the Story presets family by family, so a preset left out of every family, or a
     // layout without a preset, could never be chosen there.
     func test_everyStoryPresetIsListedInOneFamilyAndEveryLayoutHasOne() {
@@ -407,46 +448,48 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertLessThanOrEqual(dateLabel.frame.maxX, stableBar.bounds.width)
     }
 
-    // storyDetailView.css: body.NB-sd-showtags-off must beat body[class*="NB-sd-tags-"] and inline tag
-    // rules so turning Tags off hides tags in Band and every other preset.
     @MainActor
-    func test_bandPresetHidesTagsWhenShowTagsIsOff() async throws {
+    private func loadHeader() async throws -> WKWebView {
+        let app = NewsBlurAppDelegate()
+        app.storiesCollection = StoriesCollection()
+        app.storiesCollection.isRiverView = true
+        app.dictFeeds = ["42": ["id": "42", "feed_title": "Example"]]
+        let page = StoryDetailViewController()
+        page.appDelegate = app
+        page.activeStory = [
+            "story_hash": "42:abc", "story_feed_id": 42, "story_title": "A story", "story_timestamp": 1_800_000_000,
+            "story_permalink": "https://example.com/story", "story_tags": ["Swift", "iOS"], "story_authors": "Jo",
+        ]
+        let header = try XCTUnwrap(page.getHeader())
         let cssURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "css"))
         let css = try String(contentsOf: cssURL, encoding: .utf8)
 
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
-        let navDelegate = BandTagCSSNavigationDelegate()
+        let navDelegate = HeaderCSSNavigationDelegate()
         webView.navigationDelegate = navDelegate
-
-        ReaderAppearance.applyPreset(named: "band", area: .detail)
-        ReaderAppearance.set("off", for: "sd_showtags")
-
         let html = """
         <!DOCTYPE html>
         <html>
         <head><style>\(css)</style></head>
         <body id="story_pane" class="NB-iphone NB-river \(ReaderAppearance.storyBodyClasses)">
-          <div class="NB-header">
-            <div class="NB-feed-story-header-feed"></div>
-            <div class="NB-header-inner">
-              <div class="NB-story-title">Headline</div>
-              <div class="NB-feed-story-date-line">
-                <div class="NB-feed-story-author-wrapper"><span class="NB-story-author">Author</span></div>
-                <div class="NB-story-tags">
-                  <div class="NB-story-tag">Swift</div>
-                  <div class="NB-story-tag">iOS</div>
-                </div>
-              </div>
-            </div>
-          </div>
+          \(header)
         </body>
         </html>
         """
-
         let loaded = expectation(description: "Story CSS loaded in WKWebView")
         navDelegate.onFinish = { loaded.fulfill() }
         webView.loadHTMLString(html, baseURL: nil)
         await fulfillment(of: [loaded], timeout: SimulatorTestTiming.realWorkTimeout)
+        return webView
+    }
+
+    // storyDetailView.css: body.NB-sd-showtags-off must beat body[class*="NB-sd-tags-"] and inline tag
+    // rules so turning Tags off hides tags in Band and every other preset.
+    @MainActor
+    func test_bandPresetHidesTagsWhenShowTagsIsOff() async throws {
+        ReaderAppearance.applyPreset(named: "band", area: .detail)
+        ReaderAppearance.set("off", for: "sd_showtags")
+        let webView = try await loadHeader()
 
         let bandLineDisplay = try await webView.evaluateJavaScript(
             "getComputedStyle(document.querySelector('.NB-story-tags')).display"
@@ -1169,7 +1212,7 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
     }
 }
 
-@MainActor private final class BandTagCSSNavigationDelegate: NSObject, WKNavigationDelegate {
+@MainActor private final class HeaderCSSNavigationDelegate: NSObject, WKNavigationDelegate {
     var onFinish: (() -> Void)?
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

@@ -516,7 +516,9 @@ struct ReaderAppearanceView: View {
 
     private func content(screenWidth: CGFloat) -> some View {
         let compactPhone = ReaderTitlesViewMode.isCompactPhone
-        let grouped = ReaderAppearance.groups(for: model.area, compactPhone: compactPhone)
+        let collection = NewsBlurAppDelegate.shared?.storiesCollection
+        let river = collection?.isRiverOrSocial == true || collection?.isTrending == true
+        let grouped = ReaderAppearance.groups(for: model.area, compactPhone: compactPhone, river: river)
             .map { (group: $0, rows: AppearanceRow.rows(for: $0)) }
         let titles = grouped.flatMap { $0.rows.compactMap(\.columnTitle) } + [NBLocalization.text("Preset")]
             + ReaderAppearance.presetFamilies(for: model.area).map(\.title)

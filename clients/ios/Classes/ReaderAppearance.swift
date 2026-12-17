@@ -1253,7 +1253,28 @@ class ReaderAppearance: NSObject {
         [option("compact", NBLocalization.text("Compact")), option("comfortable", NBLocalization.text("Comfortable"))]
     }
 
-    static func groups(for area: ReaderAppearanceArea, compactPhone: Bool = false) -> [ReaderAppearanceGroup] {
+    /// ReaderAppearanceView.swift leaves choices that a layout overrides out of the menu. Their saved values
+    /// remain available when the reader switches back.
+    static func groups(for area: ReaderAppearanceArea, compactPhone: Bool = false, river: Bool = false) -> [ReaderAppearanceGroup] {
+        allGroups(for: area, compactPhone: compactPhone).compactMap { group in
+            let settings = group.settings.filter { setting in
+                switch setting.key {
+                case "sd_meta":
+                    // StoryHeaderLayout.swift moves the date into the site line for Front Page and a named
+                    // Band. Byline always leads with the author.
+                    return isOn("sd_date") && isOn("sd_author") && !["front", "byline"].contains(value("sd_header"))
+                        && !(river && storyHeaderUsesBandBar)
+                case "sd_tags", "sd_tagsat", "sd_gsize", "sd_gcolor", "sd_gweight":
+                    return isOn("sd_showtags")
+                default:
+                    return true
+                }
+            }
+            return settings.isEmpty ? nil : ReaderAppearanceGroup(title: group.title, settings: settings)
+        }
+    }
+
+    private static func allGroups(for area: ReaderAppearanceArea, compactPhone: Bool) -> [ReaderAppearanceGroup] {
         switch area {
         case .feeds:
             return [

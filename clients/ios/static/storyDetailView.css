@@ -2622,9 +2622,12 @@ body.NB-sd-meta-caps .NB-story-author {
 body.NB-sd-date-off .NB-story-date,
 body.NB-sd-date-off .NB-feed-story-date-line .NB-middot,
 body.NB-sd-date-off .NB-feed-story-feed-date,
+body.NB-sd-date-off .NB-feed-story-site-ago,
+body.NB-sd-date-off.NB-sd-header-dateline .NB-feed-story-preface,
 body.NB-sd-author-off .NB-feed-story-author-wrapper {
     display: none !important;
 }
+body.NB-sd-showtags-off.NB-sd-header-section .NB-feed-story-preface,
 body.NB-sd-showtags-off .NB-story-tags {
     display: none !important;
 }
@@ -2937,6 +2940,10 @@ body.NB-iphone {
     content: "\00b7";
     padding: 0 7px;
     opacity: 0.6;
+}
+body.NB-sd-date-off.NB-sd-author-off:not(.NB-sd-header-ledger) .NB-feed-story-readtime::before,
+body.NB-sd-date-off:not(.NB-sd-header-ledger) .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+    display: none;
 }
 .NB-feed-story-lead {
     background: var(--sd-fill) var(--sd-lead) center / cover no-repeat;
@@ -3525,6 +3532,7 @@ body.NB-sd-header-byline .NB-story-author {
     font-weight: 600;
 }
 /* With no author the site's name takes the first line. */
+body.NB-sd-header-byline.NB-sd-author-off .NB-feed-story-site-inline,
 body.NB-sd-header-byline .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) > .NB-feed-story-site-inline {
     order: -1;
     flex: 0 0 100%;
@@ -3544,10 +3552,12 @@ body.NB-sd-header-byline .NB-feed-story-readtime::before {
 /* ---- Dateline: the day as a small calendar leaf beside the title. ---- */
 
 body.NB-sd-header-dateline .NB-header-inner {
+    border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-dateline.NB-sd-date-on .NB-header-inner {
     display: grid;
     grid-template-columns: var(--sd-leaf-width) minmax(0, 1fr);
     column-gap: var(--sd-leaf-gap);
-    border-bottom: 1px solid var(--sd-rule);
 }
 body.NB-sd-header-dateline .NB-header-inner > * {
     grid-column: 2;
@@ -3625,6 +3635,7 @@ body.NB-sd-header-band .NB-story-author {
 /* The sticky native Band bar carries the date in multi-site views, so the byline leaves it out there. */
 body.NB-sd-header-band:not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-story-date,
 body.NB-sd-header-band:not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-author-wrapper .NB-middot,
+body.NB-sd-header-band.NB-sd-author-off .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-readtime::before,
 body.NB-sd-header-band:not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
     display: none;
 }
