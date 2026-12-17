@@ -9866,7 +9866,7 @@ msgid "Unsubscribed"
 msgstr "Uitgeschreven"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Niet-ondersteunde preset voor sneltoetsen"
 
 msgid "Unsupported language"
 msgstr "Niet-ondersteunde taal"
@@ -11243,7 +11243,7 @@ msgstr ""
 "met advertenties omhullen."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Je hebt een Premium-account nodig om sneltoetsen aan te passen."
 
 msgid "You need to provide your email address."
 msgstr "Je moet je e-mailadres invullen."

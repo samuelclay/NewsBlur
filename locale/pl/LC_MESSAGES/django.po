@@ -10010,7 +10010,7 @@ msgid "Unsubscribed"
 msgstr "Wypisano"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Nieobsługiwany zestaw skrótów klawiszowych"
 
 msgid "Unsupported language"
 msgstr "Nieobsługiwany język"
@@ -11403,7 +11403,7 @@ msgstr ""
 "reklamami."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Aby dostosować skróty klawiszowe, musisz mieć konto Premium."
 
 msgid "You need to provide your email address."
 msgstr "Musisz podać swój adres e-mail."

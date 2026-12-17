@@ -9918,7 +9918,7 @@ msgid "Unsubscribed"
 msgstr "Te has dado de baja"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Ajuste preestablecido de atajos de teclado no compatible"
 
 msgid "Unsupported language"
 msgstr "Idioma no compatible"
@@ -11299,7 +11299,7 @@ msgstr ""
 "NewsBlur. En resumen, puedes cobrar por tu aplicación o servicio, pero no envolver NewsBlur en anuncios."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Necesitas una cuenta premium para personalizar los atajos de teclado."
 
 msgid "You need to provide your email address."
 msgstr "Tienes que proporcionar tu dirección de correo electrónico."

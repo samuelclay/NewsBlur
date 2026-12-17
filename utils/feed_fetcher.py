@@ -711,7 +711,15 @@ class FetchFeed:
                 # A requests.Response is falsy for any 4xx or 5xx, so these branches test
                 # for None: with plain truthiness a real 429 fell through to the timeout
                 # branch below and got the fake-header retry it is meant to be spared.
-                if raw_feed is None or raw_feed.status_code >= 400:
+                if (
+                    raw_feed is None
+                    or raw_feed.status_code >= 400
+                    or (
+                        raw_feed.status_code == 202
+                        and not raw_feed.content
+                        and not self.options.get("archive_page")
+                    )
+                ):
                     # Handle 429 rate limiting specially - don't retry immediately
                     if raw_feed is not None and raw_feed.status_code == 429:
                         logging.debug(
@@ -933,6 +941,17 @@ class FetchFeed:
             except FEEDPARSER_FETCH_ERRORS as e:
                 logging.debug("   ***> [%-30s] ~FRFetch failed: %s." % (self.feed.log_title[:30], e))
 
+        # The Seattle Times can return HTTP 202 with zero bytes. feedparser's URL fetch
+        # still returns a truthy result with headers and status, but only sets version
+        # once it has a body to parse. A real RSS feed with no stories is still valid.
+        # Without this check ProcessFeed records 200 OK. See utils/feed_fetcher.py.
+        empty_accepted = self.fpf and self.fpf.get("status") == 202 and "version" not in self.fpf
+        if empty_accepted:
+            # Both the header retry and the proxy fetch the feed URL, not the archive page.
+            if self.options.get("archive_page"):
+                return FEED_ERRHTTP, None
+            self.fpf = None
+
         # ScrapingBee fallback: all normal fetch methods exhausted
         if not self.fpf and not self.should_skip_paid_proxy():
             logging.debug(
@@ -969,6 +988,8 @@ class FetchFeed:
                     self.fpf = None
 
         if not self.fpf:
+            if empty_accepted:
+                self.feed.save_feed_history(202, "Empty feed response")
             return FEED_ERRHTTP, None
 
         logging.debug(

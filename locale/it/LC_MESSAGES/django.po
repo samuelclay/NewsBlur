@@ -9908,7 +9908,7 @@ msgid "Unsubscribed"
 msgstr "Iscrizione annullata"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Preimpostazione delle scorciatoie da tastiera non supportata"
 
 msgid "Unsupported language"
 msgstr "Lingua non supportata"
@@ -11286,7 +11286,7 @@ msgstr ""
 "pubblicità a NewsBlur."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Per personalizzare le scorciatoie da tastiera devi avere un account Premium."
 
 msgid "You need to provide your email address."
 msgstr "Devi fornire il tuo indirizzo email."

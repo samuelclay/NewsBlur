@@ -9985,7 +9985,7 @@ msgid "Unsubscribed"
 msgstr "Отписка оформлена"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Неподдерживаемый набор сочетаний клавиш"
 
 msgid "Unsupported language"
 msgstr "Язык не поддерживается"
@@ -11370,7 +11370,7 @@ msgstr ""
 "рекламой."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Для настройки сочетаний клавиш нужна премиум-подписка."
 
 msgid "You need to provide your email address."
 msgstr "Укажите свой адрес электронной почты."

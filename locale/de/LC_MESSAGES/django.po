@@ -9953,7 +9953,7 @@ msgid "Unsubscribed"
 msgstr "Abgemeldet"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Nicht unterstützte Tastenkürzel-Voreinstellung"
 
 msgid "Unsupported language"
 msgstr "Nicht unterstützte Sprache"
@@ -11344,7 +11344,7 @@ msgstr ""
 "verlangen, aber NewsBlur nicht mit Werbung versehen."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Du brauchst ein Premium-Konto, um Tastenkürzel anzupassen."
 
 msgid "You need to provide your email address."
 msgstr "Du musst deine E-Mail-Adresse angeben."

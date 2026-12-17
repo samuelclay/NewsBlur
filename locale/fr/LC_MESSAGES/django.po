@@ -10071,7 +10071,7 @@ msgid "Unsubscribed"
 msgstr "Désabonné"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Préréglage de raccourcis clavier non pris en charge"
 
 msgid "Unsupported language"
 msgstr "Langue non prise en charge"
@@ -11470,7 +11470,7 @@ msgstr ""
 "entourer NewsBlur de publicités."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Vous devez avoir un compte Premium pour personnaliser les raccourcis clavier."
 
 msgid "You need to provide your email address."
 msgstr "Vous devez fournir votre adresse e-mail."

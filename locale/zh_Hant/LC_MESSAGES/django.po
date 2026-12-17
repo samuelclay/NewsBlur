@@ -8834,7 +8834,7 @@ msgid "Unsubscribed"
 msgstr "已取消訂閱"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "不支援的快速鍵預設"
 
 msgid "Unsupported language"
 msgstr "不支援的語言"
@@ -10031,7 +10031,7 @@ msgstr ""
 " NewsBlur 外包裝廣告。"
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "你必須擁有付費帳戶，才能自訂鍵盤快速鍵。"
 
 msgid "You need to provide your email address."
 msgstr "你需要提供電子郵件地址。"

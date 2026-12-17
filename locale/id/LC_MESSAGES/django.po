@@ -9878,7 +9878,7 @@ msgid "Unsubscribed"
 msgstr "Berhenti berlangganan"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Preset pintasan keyboard tidak didukung"
 
 msgid "Unsupported language"
 msgstr "Bahasa tidak didukung"
@@ -11248,7 +11248,7 @@ msgstr ""
 " layanan Anda, tetapi jangan menyisipkan iklan di NewsBlur."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Anda harus memiliki akun premium untuk menyesuaikan pintasan keyboard."
 
 msgid "You need to provide your email address."
 msgstr "Anda perlu memberikan alamat email."

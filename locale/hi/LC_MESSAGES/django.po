@@ -9753,7 +9753,7 @@ msgid "Unsubscribed"
 msgstr "ईमेल बंद कर दिए गए"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "असमर्थित कीबोर्ड शॉर्टकट प्रीसेट"
 
 msgid "Unsupported language"
 msgstr "असमर्थित भाषा"
@@ -11102,7 +11102,7 @@ msgstr ""
 "लपेटकर पेश नहीं कर सकते।"
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "कीबोर्ड शॉर्टकट को कस्टमाइज़ करने के लिए आपके पास Premium खाता होना चाहिए।"
 
 msgid "You need to provide your email address."
 msgstr "आपको अपना ईमेल पता देना होगा।"

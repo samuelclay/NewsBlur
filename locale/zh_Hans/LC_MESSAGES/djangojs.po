@@ -122,7 +122,7 @@ msgid " — Whole word \"%(word)s\" only"
 msgstr " — 仅匹配完整单词“%(word)s”"
 
 msgid "\"overrides\" must be an object mapping action names to key arrays."
-msgstr ""
+msgstr "“overrides”必须是一个将操作名称映射到按键数组的对象。"
 
 #, python-format
 msgctxt "position in the Up Next queue"
@@ -235,7 +235,7 @@ msgstr[0] "%(count)s 篇精选文章"
 #, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
-msgstr[0] ""
+msgstr[0] "%(count)s 个已自定义"
 
 #, python-format
 msgid "%(count)s day"
@@ -766,19 +766,19 @@ msgstr[0] "已为 %(count)s 个网站中的 %(indexed)s 个建立索引。为剩
 
 #, python-format
 msgid "%(key)s conflicts with %(others)s. A key cannot be both a single shortcut and a 2-key sequence prefix."
-msgstr ""
+msgstr "%(key)s 与 %(others)s 冲突。一个按键不能同时作为单键快捷键和双键序列的前缀。"
 
 #, python-format
 msgid "%(key)s is already assigned to %(other)s."
-msgstr ""
+msgstr "%(key)s 已分配给 %(other)s。"
 
 #, python-format
 msgid "%(key)s is already assigned to this action."
-msgstr ""
+msgstr "%(key)s 已分配给此操作。"
 
 #, python-format
 msgid "%(key)s is usually reserved by your browser and may not reach NewsBlur."
-msgstr ""
+msgstr "%(key)s 通常由浏览器保留，可能无法传递给 NewsBlur。"
 
 #, python-format
 msgid "%(message)s Upgrade to see related stories from your entire archive."
@@ -790,11 +790,11 @@ msgstr "%(name)s 正在分享一篇文章：%(title)s"
 
 #, python-format
 msgid "%(percent)s of screen"
-msgstr ""
+msgstr "屏幕的 %(percent)s"
 
 #, python-format
 msgid "%(preset)s (%(count)s customized)"
-msgstr ""
+msgstr "%(preset)s（已自定义 %(count)s）"
 
 #, python-format
 msgid "%(price)s · Menu bar news ticker for Mac"
@@ -1220,7 +1220,7 @@ msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ 另外 %(value_1)s 个网站"
 
 msgid "+ Assign key"
-msgstr ""
+msgstr "+ 分配快捷键"
 
 #, python-format
 msgid "+%(count)s"
@@ -1257,7 +1257,7 @@ msgid "12-hour"
 msgstr "12 小时"
 
 msgid "2-key sequence"
-msgstr ""
+msgstr "双键序列"
 
 msgid "24-hour"
 msgstr "24 小时"
@@ -1419,7 +1419,7 @@ msgid "Active"
 msgstr "活跃"
 
 msgid "Active preset"
-msgstr ""
+msgstr "当前预设"
 
 msgid "Active readers · 7 days"
 msgstr "活跃读者 · 7 天"
@@ -1480,7 +1480,7 @@ msgid "Add it to Claude Code with: claude mcp add --transport http newsblur http
 msgstr "使用以下命令将其添加到 Claude Code：claude mcp add --transport http newsblur https://newsblur.com/mcp/"
 
 msgid "Add keyboard shortcut"
-msgstr ""
+msgstr "添加键盘快捷键"
 
 msgid "Add keyword filters that create their own briefing section. All keywords must match."
 msgstr "添加关键词过滤器，为其创建独立的简报版块。所有关键词都必须匹配。"
@@ -1492,7 +1492,7 @@ msgid "Add site"
 msgstr "添加网站"
 
 msgid "Add site / folder"
-msgstr ""
+msgstr "添加网站 / 文件夹"
 
 msgid "Add some text besides *"
 msgstr "除 * 之外，请添加一些文本"
@@ -1615,7 +1615,7 @@ msgid "All feeds fetched every 5-15 minutes"
 msgstr "每 5–15 分钟抓取所有订阅源"
 
 msgid "All keyboard settings live in the Keyboard Shortcuts dialog"
-msgstr ""
+msgstr "所有键盘设置都在“键盘快捷键”对话框中"
 
 msgid "All moves"
 msgstr "所有移动操作"
@@ -1765,7 +1765,7 @@ msgid "Application website"
 msgstr "应用网站"
 
 msgid "Applied"
-msgstr ""
+msgstr "已应用"
 
 #, python-format
 msgid "Applied %(count)s merge (%(stories)s)"
@@ -1801,7 +1801,7 @@ msgid "Apply All Merges"
 msgstr "应用所有合并"
 
 msgid "Apply JSON"
-msgstr ""
+msgstr "应用 JSON"
 
 msgid "Apply Split"
 msgstr "应用拆分"
@@ -1861,13 +1861,13 @@ msgid "Arrow"
 msgstr "箭头"
 
 msgid "Arrow & spacebar scrolling"
-msgstr ""
+msgstr "方向键和空格键滚动"
 
 msgid "Arrow keys"
 msgstr "方向键"
 
 msgid "Arrow scroll distance in pixels"
-msgstr ""
+msgstr "方向键滚动距离（像素）"
 
 msgid "Arrows"
 msgstr "箭头"
@@ -1926,14 +1926,14 @@ msgid "Ask questions, get summaries, or request key points"
 msgstr "提问、获取摘要或请求要点"
 
 msgid "Assign anyway"
-msgstr ""
+msgstr "仍然分配"
 
 msgid "Assign the Escape key itself"
-msgstr ""
+msgstr "将 Escape 键本身设为快捷键"
 
 #, python-format
 msgid "Assigned %(key)s to %(action)s"
-msgstr ""
+msgstr "已将 %(key)s 分配给 %(action)s"
 
 msgid "At rest"
 msgstr "静止时"
@@ -2103,7 +2103,7 @@ msgid "Billed at %(cents)s¢ each: %(cost)s."
 msgstr "每项收费 %(cents)s¢：%(cost)s。"
 
 msgid "Bind Esc"
-msgstr ""
+msgstr "绑定 Esc 键"
 
 msgid "Bio"
 msgstr "简介"
@@ -2473,7 +2473,7 @@ msgid "Choose sites"
 msgstr "选择网站"
 
 msgid "Choose what left and right arrow keys switch between"
-msgstr ""
+msgstr "选择左右方向键切换的内容"
 
 msgid "Choose when stories are marked as read"
 msgstr "选择将文章标记为已读的时机"
@@ -2508,7 +2508,7 @@ msgstr "为每个文件夹选择网站"
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
-msgstr ""
+msgstr "经典 NewsBlur 按键，以及视图（1–4）、文件夹（[ / ]）、文本视图（w）、主题（d）和偏好设置（,）的默认快捷键。"
 
 msgid "Classifier filter scope"
 msgstr "分类器筛选范围"
@@ -2542,7 +2542,7 @@ msgid "Clear classifier filter"
 msgstr "清除分类器筛选条件"
 
 msgid "Clear conflicting & assign"
-msgstr ""
+msgstr "清除冲突并分配"
 
 msgid "Clear custom range"
 msgstr "清除自定义范围"
@@ -2568,7 +2568,7 @@ msgid_plural "Cleared %(count)s overrides."
 msgstr[0] "已清除 %(count)s 个覆盖设置。"
 
 msgid "Click any key to rebind · Press / to search"
-msgstr ""
+msgstr "按任意键重新绑定 · 按 / 搜索"
 
 msgid "Click any source card on a clustered story to read that version instead."
 msgstr "点击聚类文章中的任意来源卡片，即可阅读该来源的版本。"
@@ -2580,7 +2580,7 @@ msgid "Click to block"
 msgstr "点击以屏蔽"
 
 msgid "Click to rebind shortcut"
-msgstr ""
+msgstr "点击重新绑定快捷键"
 
 msgid "Clicks"
 msgstr "点击次数"
@@ -2601,7 +2601,7 @@ msgid "Close Training and Start Reading"
 msgstr "关闭训练并开始阅读"
 
 msgid "Close keyboard shortcuts"
-msgstr ""
+msgstr "关闭键盘快捷键"
 
 msgid "Close player"
 msgstr "关闭播放器"
@@ -2622,7 +2622,7 @@ msgid "Clustered stories in the titles view"
 msgstr "标题视图中的聚类文章"
 
 msgid "Collapse / toggle story"
-msgstr ""
+msgstr "折叠 / 切换文章"
 
 msgid "Collapse All Folders"
 msgstr "折叠所有文件夹"
@@ -2667,7 +2667,7 @@ msgid "Comment"
 msgstr "评论"
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
-msgstr ""
+msgstr "提交评论的快捷键必须包含 Ctrl、Option/Alt 或 Cmd，以免影响正常输入。"
 
 msgid "Comments"
 msgstr "评论"
@@ -2688,14 +2688,14 @@ msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "用简洁的要点概括每篇文章的核心内容"
 
 msgid "Configure email, push, or web alerts for the active feed"
-msgstr ""
+msgstr "为当前订阅源配置电子邮件、推送或网页提醒"
 
 msgid "Confirming mark as read"
 msgstr "正在确认标记为已读"
 
 #, python-format
 msgid "Conflicting binding \"%(key)s\" between %(first)s and %(second)s."
-msgstr ""
+msgstr "%(first)s 和 %(second)s 之间存在按键绑定冲突：“%(key)s”。"
 
 msgid "Congratulations! You're done."
 msgstr "恭喜！已完成。"
@@ -2749,7 +2749,7 @@ msgid "Control clustering per feed from the feed options popover, or globally in
 msgstr "可在订阅源选项弹出菜单中单独控制每个订阅源的聚类，也可在“偏好设置”>“文章”中全局设置。"
 
 msgid "Control when paging down advances to the next unread story"
-msgstr ""
+msgstr "控制向下翻页时何时跳到下一篇未读文章"
 
 msgid "Control which websites are archived. Blocked sites will not be saved by the browser extension."
 msgstr "控制要归档的网站。被屏蔽的网站不会由浏览器扩展保存。"
@@ -2761,10 +2761,10 @@ msgid "Copied URL"
 msgstr "已复制网址"
 
 msgid "Copied story link"
-msgstr ""
+msgstr "已复制文章链接"
 
 msgid "Copied story text"
-msgstr ""
+msgstr "已复制文章文本"
 
 msgid "Copied text"
 msgstr "已复制文本"
@@ -2776,7 +2776,7 @@ msgid "Copy"
 msgstr "复制"
 
 msgid "Copy JSON"
-msgstr ""
+msgstr "复制 JSON"
 
 msgid "Copy Text"
 msgstr "复制文本"
@@ -2793,16 +2793,16 @@ msgid "Copy offered to %(folder)s"
 msgstr "已提议复制到 %(folder)s"
 
 msgid "Copy story link"
-msgstr ""
+msgstr "复制文章链接"
 
 msgid "Copy story text"
-msgstr ""
+msgstr "复制文章文本"
 
 msgid "Copy the active story URL to your clipboard"
-msgstr ""
+msgstr "将当前文章的 URL 复制到剪贴板"
 
 msgid "Copy title, link, and plain text to your clipboard"
-msgstr ""
+msgstr "将标题、链接和纯文本复制到剪贴板"
 
 msgid "Copy undecided"
 msgstr "复制未定"
@@ -2814,7 +2814,7 @@ msgid "Could not add this classifier. Try again."
 msgstr "无法添加此分类器。请重试。"
 
 msgid "Could not assign that key."
-msgstr ""
+msgstr "无法分配该按键。"
 
 msgid "Could not create the application. Please try again."
 msgstr "无法创建应用。请重试。"
@@ -2832,7 +2832,7 @@ msgid "Could not load your applications. Try refreshing."
 msgstr "无法加载你的应用。请尝试刷新。"
 
 msgid "Could not save"
-msgstr ""
+msgstr "无法保存"
 
 msgid "Couldn't load Reorganize with AI."
 msgstr "无法加载 AI 重新整理功能。"
@@ -2953,19 +2953,19 @@ msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自定义"
 
 msgid "Customized"
-msgstr ""
+msgstr "已自定义"
 
 msgid "Customizing keyboard shortcuts, presets, and arrow scrolling requires a premium account."
-msgstr ""
+msgstr "自定义键盘快捷键、预设和方向键滚动需要高级版账户。"
 
 msgid "Cycle color theme"
-msgstr ""
+msgstr "循环切换颜色主题"
 
 msgid "Cycle story layout"
-msgstr ""
+msgstr "切换文章布局"
 
 msgid "Cycle through Split, Full, List, Grid, and Magazine layouts"
-msgstr ""
+msgstr "循环切换分栏、全屏、列表、网格和杂志布局"
 
 msgid "DIY"
 msgstr "自己动手"
@@ -3037,7 +3037,7 @@ msgid "Decline all copies"
 msgstr "拒绝所有副本"
 
 msgid "Decrease focus level"
-msgstr ""
+msgstr "降低聚焦级别"
 
 msgid "Deep reads the community gave real time to"
 msgstr "社区读者真正花时间读完的深度长文"
@@ -3268,7 +3268,7 @@ msgid "Download"
 msgstr "下载"
 
 msgid "Download .json"
-msgstr ""
+msgstr "下载 .json"
 
 msgid "Download NewsBlur from the App Store or Google Play"
 msgstr "从 App Store 或 Google Play 下载 NewsBlur"
@@ -3486,7 +3486,7 @@ msgid "Error: %(message)s"
 msgstr "错误：%(message)s"
 
 msgid "Esc to cancel"
-msgstr ""
+msgstr "按 Esc 取消"
 
 msgid "Even geekier"
 msgstr "更极客风"
@@ -3584,7 +3584,7 @@ msgid "Expand Folder"
 msgstr "展开文件夹"
 
 msgid "Expand a truncated story in place"
-msgstr ""
+msgstr "在原处展开被截断的文章"
 
 msgid "Expand all"
 msgstr "全部展开"
@@ -3596,13 +3596,13 @@ msgid "Expanded"
 msgstr "展开"
 
 msgid "Expected a JSON object."
-msgstr ""
+msgstr "需要一个 JSON 对象。"
 
 msgid "Expire 1 YR"
 msgstr "1 年后过期"
 
 msgid "Export or import keymap JSON"
-msgstr ""
+msgstr "导出或导入键位映射 JSON"
 
 msgid "Export trained stories from folders"
 msgstr "从文件夹导出已训练的文章"
@@ -3758,6 +3758,9 @@ msgstr "订阅源图标"
 msgid "Feed Push"
 msgstr "订阅源推送"
 
+msgid "Feed bar"
+msgstr ""
+
 msgid "Feed list"
 msgstr "订阅源列表"
 
@@ -3765,24 +3768,24 @@ msgid "Feed opens:"
 msgstr "订阅源打开次数："
 
 msgid "Feed view"
-msgstr ""
+msgstr "订阅源视图"
 
 msgid "Feed: "
 msgstr "订阅源："
 
 msgid "Feedly"
-msgstr ""
+msgstr "Feedly"
 
 msgid ""
 "Feedly-style shortcuts: g g jump to site, g l Read Later, g a All, w full text, v visit website, 1–5 "
 "layouts."
-msgstr ""
+msgstr "Feedly 风格快捷键：g g 跳转到网站，g l 稍后阅读，g a 全部，w 全文，v 访问网站，1–5 切换布局。"
 
 msgid "Feeds"
 msgstr "订阅源"
 
 msgid "Feeds & Folders"
-msgstr ""
+msgstr "订阅源和文件夹"
 
 msgid "Feeds back-filled for complete archive"
 msgstr "回填订阅源的历史内容，形成完整归档"
@@ -3800,7 +3803,7 @@ msgid "Fetch Feed From Website"
 msgstr "从网站获取订阅源"
 
 msgid "Fetch and toggle extracted full-text view for the story"
-msgstr ""
+msgstr "获取文章并切换到提取出的全文视图"
 
 #, python-format
 msgid "Fetch error: %(error)s"
@@ -3850,7 +3853,7 @@ msgid "Filter"
 msgstr "筛选"
 
 msgid "Filter actions or keys…"
-msgstr ""
+msgstr "筛选操作或按键…"
 
 msgid "Filter by date range"
 msgstr "按日期范围筛选"
@@ -3868,7 +3871,7 @@ msgid "Filter icons..."
 msgstr "筛选图标…"
 
 msgid "Filter keyboard shortcuts"
-msgstr ""
+msgstr "筛选键盘快捷键"
 
 msgid "Filter newsletters..."
 msgstr "筛选新闻简报…"
@@ -3895,7 +3898,7 @@ msgid "Filtering for"
 msgstr "筛选条件："
 
 msgid "Filtering, sorting & management"
-msgstr ""
+msgstr "筛选、排序和管理"
 
 #, python-format
 msgid "Filters found no stories in %(context)s."
@@ -3971,7 +3974,7 @@ msgid "Flat"
 msgstr "平铺"
 
 msgid "Flip story sort order between newest first and oldest first"
-msgstr ""
+msgstr "切换文章排序顺序，在最新优先和最早优先之间选择"
 
 msgid "Flipboard Mosaic"
 msgstr ""
@@ -3989,7 +3992,7 @@ msgid "Focus or hide all stories from this publisher."
 msgstr "聚焦此发布者的所有文章，或将其全部隐藏。"
 
 msgid "Focus the search input for the active site or folder"
-msgstr ""
+msgstr "聚焦当前网站或文件夹的搜索框"
 
 msgid "Folder"
 msgstr "文件夹"
@@ -3999,6 +4002,10 @@ msgstr "文件夹图标"
 
 msgid "Folder RSS Feed Address"
 msgstr "文件夹 RSS 订阅源地址"
+
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr ""
 
 msgid "Folder Settings"
 msgstr "文件夹设置"
@@ -4114,7 +4121,7 @@ msgid "Force all tall stories to have a max height"
 msgstr "强制为所有过长的文章设置最大高度"
 
 msgid "Force fetch site"
-msgstr ""
+msgstr "强制抓取网站"
 
 #, python-format
 msgid "Forward %(seconds)s second"
@@ -4249,7 +4256,7 @@ msgid "Full articles extracted from the original site"
 msgstr "从原始网站提取的完整文章"
 
 msgid "Full layout"
-msgstr ""
+msgstr "完整布局"
 
 msgid "Full paragraph"
 msgstr "完整段落"
@@ -4413,7 +4420,7 @@ msgid "Go Premium — $36/year"
 msgstr "升级到高级版 — 每年 36 美元"
 
 msgid "Go To & Tools"
-msgstr ""
+msgstr "跳转和工具"
 
 #, python-format
 msgid "Go back to %(breadcrumb)s"
@@ -4442,7 +4449,7 @@ msgid "Google News"
 msgstr "Google 新闻"
 
 msgid "Google Reader"
-msgstr ""
+msgstr "Google Reader"
 
 msgid "Gray"
 msgstr "灰色"
@@ -4529,7 +4536,7 @@ msgid "Hide "
 msgstr "隐藏 "
 
 msgid "Hide / show sites sidebar"
-msgstr ""
+msgstr "隐藏／显示网站侧边栏"
 
 msgid "Hide Text"
 msgstr "隐藏文本"
@@ -4538,7 +4545,7 @@ msgid "Hide all sharing, comments, and blurblog features"
 msgstr "隐藏所有分享、评论和 Blurblog 功能"
 
 msgid "Hide both sidebar and story list for distraction-free reading"
-msgstr ""
+msgstr "隐藏侧边栏和文章列表，专心阅读"
 
 msgid "Hide discover sites popover"
 msgstr "隐藏发现网站弹出框"
@@ -4634,7 +4641,7 @@ msgstr "已跳过图标"
 msgid ""
 "Iconic Google Reader bindings: g chords (g a, g s, g h, g u), u sidebar, f full screen, v original tab, 1/2"
 " layouts."
-msgstr ""
+msgstr "经典 Google Reader 按键：g 组合键（g a、g s、g h、g u）、u 侧边栏、f 全屏、v 原始标签页、1/2 布局。"
 
 msgid "Identify key people and relationships"
 msgstr "识别重要人物及其关系"
@@ -4686,10 +4693,10 @@ msgid "Immediately"
 msgstr "立即"
 
 msgid "Immediately re-fetch the active site from its server"
-msgstr ""
+msgstr "立即从服务器重新获取当前网站"
 
 msgid "Import / Export"
-msgstr ""
+msgstr "导入 / 导出"
 
 msgid "Import feeds"
 msgstr "导入订阅源"
@@ -4702,7 +4709,7 @@ msgstr "导入或上传网站"
 
 #, python-format
 msgid "Imported %(preset)s keymap (%(count)s override(s))"
-msgstr ""
+msgstr "已导入 %(preset)s 键位映射（%(count)s 个覆盖项）"
 
 msgid "Importing your sites..."
 msgstr "正在导入你的网站…"
@@ -4738,7 +4745,7 @@ msgid "In rotation"
 msgstr "已加入轮换"
 
 msgid "In text fields"
-msgstr ""
+msgstr "在文本字段中"
 
 msgid ""
 "In the Feed view, click tags and authors right in the story header to train them. Each click rotates "
@@ -4759,7 +4766,7 @@ msgid "Include read"
 msgstr "包含已读内容"
 
 msgid "Increase focus level"
-msgstr ""
+msgstr "提高聚焦级别"
 
 msgid "Independent"
 msgstr "独立"
@@ -4792,12 +4799,12 @@ msgid "Inline list"
 msgstr "内嵌列表"
 
 msgid "Inoreader"
-msgstr ""
+msgstr "Inoreader"
 
 msgid ""
 "Inoreader power layout: w full content, b background tab, f/s star, q sidebar, d theme, z unread/all, 1–5 "
 "layouts."
-msgstr ""
+msgstr "Inoreader 高效布局：w 显示完整内容，b 在后台标签页打开，f/s 保存，q 侧边栏，d 主题，z 未读/全部，1–5 切换布局。"
 
 msgid "Inset"
 msgstr "内嵌"
@@ -4834,7 +4841,7 @@ msgid "Into %(folder)s, then removed"
 msgstr "移入 %(folder)s，然后移除"
 
 msgid "Invalid JSON syntax."
-msgstr ""
+msgstr "JSON 语法无效。"
 
 #, python-format
 msgid "Invalid regex: %(error)s"
@@ -4842,7 +4849,7 @@ msgstr "正则表达式无效：%(error)s"
 
 #, python-format
 msgid "Invalid shortcut entries: %(keys)s"
-msgstr ""
+msgstr "无效的快捷键条目：%(keys)s"
 
 msgid "Invoice"
 msgstr "发票"
@@ -4898,10 +4905,10 @@ msgid "July"
 msgstr "七月"
 
 msgid "Jump between stories or scroll smoothly inside the current story"
-msgstr ""
+msgstr "在文章之间跳转，或在当前文章中平滑滚动"
 
 msgid "Jump directly to comments on the active story"
-msgstr ""
+msgstr "直接跳转到当前文章的评论"
 
 msgid "Jump immediately with no animations"
 msgstr "立即跳转，不播放动画"
@@ -4910,19 +4917,19 @@ msgid "Jump to Folder"
 msgstr "跳转到文件夹"
 
 msgid "Jump to first story"
-msgstr ""
+msgstr "跳转到第一篇文章"
 
 msgid "Jump to last story"
-msgstr ""
+msgstr "跳到最后一篇文章"
 
 msgid "Jump to section"
-msgstr ""
+msgstr "跳转到版块"
 
 msgid "Jump to the next unread story across feeds"
-msgstr ""
+msgstr "跳转到订阅源中的下一篇未读文章"
 
 msgid "Jump to the oldest unread story in this feed"
-msgstr ""
+msgstr "跳转到此订阅源中最早的未读文章"
 
 msgid "June"
 msgstr "六月"
@@ -4988,13 +4995,13 @@ msgid "Kept"
 msgstr "保留"
 
 msgid "Keybinding preset"
-msgstr ""
+msgstr "快捷键预设"
 
 msgid "Keybinding presets"
-msgstr ""
+msgstr "快捷键预设"
 
 msgid "Keybinding presets (Premium)"
-msgstr ""
+msgstr "键位绑定预设（高级版）"
 
 msgid "Keyboard"
 msgstr "键盘"
@@ -5006,10 +5013,10 @@ msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
 msgid "Keyboard shortcuts & scrolling"
-msgstr ""
+msgstr "键盘快捷键与滚动"
 
 msgid "Keymap JSON"
-msgstr ""
+msgstr "按键映射 JSON"
 
 msgid "Keyword Section"
 msgstr "关键词分区"
@@ -5077,19 +5084,19 @@ msgid "Layout"
 msgstr "布局"
 
 msgid "Layout: Full"
-msgstr ""
+msgstr "布局：完整"
 
 msgid "Layout: Grid"
-msgstr ""
+msgstr "布局：网格"
 
 msgid "Layout: List"
-msgstr ""
+msgstr "布局：列表"
 
 msgid "Layout: Magazine"
-msgstr ""
+msgstr "布局：杂志"
 
 msgid "Layout: Split"
-msgstr ""
+msgstr "布局：分栏"
 
 msgid "Lead + Stream"
 msgstr ""
@@ -5109,7 +5116,7 @@ msgid "Left"
 msgstr "左侧"
 
 msgid "Left & right arrows"
-msgstr ""
+msgstr "左箭头和右箭头"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "未纳入。此文件夹中的内容不会更改。"
@@ -5186,7 +5193,7 @@ msgid "List View"
 msgstr "列表视图"
 
 msgid "List layout"
-msgstr ""
+msgstr "列表布局"
 
 msgid "List view"
 msgstr "列表视图"
@@ -5216,7 +5223,7 @@ msgid "Literary Review"
 msgstr ""
 
 msgid "Load file…"
-msgstr ""
+msgstr "加载文件…"
 
 msgid "Loading PayPal..."
 msgstr "正在加载 PayPal…"
@@ -5319,7 +5326,7 @@ msgid "Magazine"
 msgstr "杂志"
 
 msgid "Magazine layout"
-msgstr ""
+msgstr "杂志布局"
 
 msgid "Mail"
 msgstr "邮件"
@@ -5408,13 +5415,13 @@ msgid "Mark duplicates as read"
 msgstr "将重复文章标记为已读"
 
 msgid "Mark every story above the current one as read"
-msgstr ""
+msgstr "将当前文章上方的所有文章标记为已读"
 
 msgid "Mark every story below the current one as read"
-msgstr ""
+msgstr "将当前文章下方的所有文章标记为已读"
 
 msgid "Mark every story in the current site or folder read"
-msgstr ""
+msgstr "将当前网站或文件夹中的所有文章标记为已读"
 
 msgid "Mark everything read / unread"
 msgstr "将所有内容标记为已读 / 未读"
@@ -5437,10 +5444,10 @@ msgid_plural "Mark older than %(count)s days as read?"
 msgstr[0] "将超过 %(count)s 天的文章标为已读？"
 
 msgid "Mark read by date"
-msgstr ""
+msgstr "按日期标记为已读"
 
 msgid "Mark stories above read"
-msgstr ""
+msgstr "将上方的文章标记为已读"
 
 msgid "Mark stories as read when scrolled past"
 msgstr "滚动浏览后将文章标为已读"
@@ -5449,7 +5456,7 @@ msgid "Mark stories as unread"
 msgstr "将文章标记为未读"
 
 msgid "Mark stories below read"
-msgstr ""
+msgstr "将下方的文章标记为已读"
 
 #, python-format
 msgid "Mark stories from the last <b>%(value_1)s day</b> as unread"
@@ -5457,7 +5464,7 @@ msgid_plural "Mark stories from the last <b>%(value_1)s days</b> as unread"
 msgstr[0] "将最近 <b>%(value_1)s 天</b>的文章标记为未读"
 
 msgid "Mark the active story read or unread"
-msgstr ""
+msgstr "将当前文章标记为已读或未读"
 
 msgid "Mark the site as read"
 msgstr "将网站标记为已读"
@@ -5512,7 +5519,7 @@ msgid "Matching stories show in Focus"
 msgstr "匹配的文章会显示在聚焦中"
 
 msgid "Maximum shortcuts reached for this action. Remove one first."
-msgstr ""
+msgstr "此操作的快捷键数量已达上限。请先移除一个快捷键。"
 
 msgid "May"
 msgstr "五月"
@@ -5566,7 +5573,7 @@ msgid "Misc"
 msgstr "其他"
 
 msgid "Modified"
-msgstr ""
+msgstr "已修改"
 
 msgid "Mon"
 msgstr "周一"
@@ -5632,10 +5639,10 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "将 %(site)s 移至 %(folder)s"
 
 msgid "Move intelligence slider left (Saved → Focus → Unread → All)"
-msgstr ""
+msgstr "将智能训练器滑块向左移动（已保存 → 聚焦 → 未读 → 全部）"
 
 msgid "Move intelligence slider right (All → Unread → Focus → Saved)"
-msgstr ""
+msgstr "将智能滑块向右移动（全部 → 未读 → 聚焦 → 已保存）"
 
 #, python-format
 msgid "Move this %(count)s site"
@@ -5770,7 +5777,7 @@ msgid ""
 msgstr "无需触碰鼠标即可浏览所有内容。打开订阅源、滚动文章、标记为已读、保存、分享和训练，全都可以通过键盘完成。"
 
 msgid "Navigating subscriptions"
-msgstr ""
+msgstr "浏览订阅"
 
 msgid "Need at least 2 categories to merge"
 msgstr "至少需要 2 个分类才能合并"
@@ -5859,7 +5866,7 @@ msgid "Newest first"
 msgstr "最新优先"
 
 msgid "NewsBlur"
-msgstr ""
+msgstr "NewsBlur"
 
 msgid "NewsBlur checks for changes and delivers new stories to your feed."
 msgstr "NewsBlur 会检查更新，并将新文章发送到你的订阅源。"
@@ -5910,7 +5917,7 @@ msgid "Next Update"
 msgstr "下次更新"
 
 msgid "Next folder"
-msgstr ""
+msgstr "下一个文件夹"
 
 msgid "Next site"
 msgstr "下一个网站"
@@ -5931,10 +5938,10 @@ msgid "Next unread halfway"
 msgstr "下一篇未读文章显示一半"
 
 msgid "Next unread story"
-msgstr ""
+msgstr "下一篇未读文章"
 
 msgid "Next view"
-msgstr ""
+msgstr "下一个视图"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "接下来，创建一个包含所有新闻简报的筛选器，将它们转发到 NewsBlur 上的自定义地址。"
@@ -5953,7 +5960,7 @@ msgstr "尚无已训练的分类器"
 
 #, python-format
 msgid "No actions or keybindings match \"%(query)s\"."
-msgstr ""
+msgstr "没有与“%(query)s”匹配的操作或按键绑定。"
 
 msgid "No archived domains found. Start browsing to build your archive!"
 msgstr "未找到归档域名。开始浏览以建立归档！"
@@ -6043,7 +6050,7 @@ msgid "No matching folders or sites"
 msgstr "没有匹配的文件夹或网站"
 
 msgid "No matching shortcuts"
-msgstr ""
+msgstr "没有匹配的快捷键"
 
 msgid "No merge suggestions"
 msgstr "没有合并建议"
@@ -6104,7 +6111,7 @@ msgid "No saved stories"
 msgstr "没有已保存的文章"
 
 msgid "No shortcuts in this view yet."
-msgstr ""
+msgstr "此视图中还没有快捷键。"
 
 msgid "No similar stories found"
 msgstr "未找到相似的文章"
@@ -6156,7 +6163,7 @@ msgid "No story patterns found on this page."
 msgstr "此页面上未找到文章模式。"
 
 msgid "No thanks"
-msgstr ""
+msgstr "不用了"
 
 msgid "No trending sites available"
 msgstr "没有可用的热门网站"
@@ -6278,7 +6285,7 @@ msgid "Now"
 msgstr "现在"
 
 msgid "Now press 2nd key…"
-msgstr ""
+msgstr "现在按第二个键…"
 
 msgid "Number"
 msgstr "数字"
@@ -6451,7 +6458,7 @@ msgid "Open All Site Stories"
 msgstr "打开所有网站的文章"
 
 msgid "Open All Site Stories across all subscriptions"
-msgstr ""
+msgstr "打开所有订阅源中的所有网站的文章"
 
 msgid "Open Everything"
 msgstr "打开全部"
@@ -6463,10 +6470,10 @@ msgid "Open Usage credits"
 msgstr "打开使用积分"
 
 msgid "Open Widely Read stories across NewsBlur"
-msgstr ""
+msgstr "打开 NewsBlur 中广受阅读的文章"
 
 msgid "Open a clean printable version of the story"
-msgstr ""
+msgstr "打开文章的纯净打印版"
 
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "打开任意文件夹标题，即可一次阅读其中的所有订阅源。“所有网站的文章”汇集了全部内容。"
@@ -6493,7 +6500,7 @@ msgid "Open in new window"
 msgstr "在新窗口中打开"
 
 msgid "Open keyboard shortcuts"
-msgstr ""
+msgstr "打开键盘快捷键"
 
 msgid "Open lead image"
 msgstr "打开主图"
@@ -6511,46 +6518,46 @@ msgid "Open next unread story when story is half-way up"
 msgstr "文章滚动到一半时打开下一篇未读文章"
 
 msgid "Open or close the Keyboard Shortcuts customizer"
-msgstr ""
+msgstr "打开或关闭键盘快捷键自定义工具"
 
 msgid "Open preferences"
 msgstr "打开偏好设置"
 
 msgid "Open site / feed trainer"
-msgstr ""
+msgstr "打开网站／订阅源训练器"
 
 msgid "Open site settings for the active feed"
-msgstr ""
+msgstr "打开当前订阅源的网站设置"
 
 msgid "Open stories from low-volume sites"
-msgstr ""
+msgstr "打开低频网站的文章"
 
 msgid "Open stories shared across NewsBlur"
-msgstr ""
+msgstr "打开在 NewsBlur 中分享的文章"
 
 msgid "Open stories shared by people you follow"
-msgstr ""
+msgstr "打开你关注的人分享的文章"
 
 msgid "Open story trainer"
 msgstr "打开文章训练器"
 
 msgid "Open the Add Site dialog"
-msgstr ""
+msgstr "打开“添加网站”对话框"
 
 msgid "Open the Ask AI prompt menu for the active story"
-msgstr ""
+msgstr "打开当前文章的询问 AI 提示菜单"
 
 msgid "Open the Intelligence Trainer"
 msgstr "打开智能训练器"
 
 msgid "Open the Mark Stories Read by Date dialog"
-msgstr ""
+msgstr "打开“按日期标记文章为已读”对话框"
 
 msgid "Open the NewsBlur Preferences dialog"
-msgstr ""
+msgstr "打开 NewsBlur 偏好设置对话框"
 
 msgid "Open the Organize Sites & Folders dialog"
-msgstr ""
+msgstr "打开“整理网站和文件夹”对话框"
 
 msgid "Open the feed and story title menu"
 msgstr "打开订阅源和文章标题菜单"
@@ -6562,37 +6569,37 @@ msgid "Open the folder chosen below when loading NewsBlur"
 msgstr "加载 NewsBlur 时打开下方选择的文件夹"
 
 msgid "Open the next folder river in the sidebar"
-msgstr ""
+msgstr "在侧边栏中打开下一个文件夹文章流"
 
 msgid "Open the next one"
 msgstr "打开下一篇"
 
 msgid "Open the next site in the sidebar"
-msgstr ""
+msgstr "打开侧边栏中的下一个网站"
 
 msgid "Open the next site/folder"
 msgstr "打开下一个网站/文件夹"
 
 msgid "Open the original article in a foreground tab or window"
-msgstr ""
+msgstr "在前台标签页或窗口中打开原始文章"
 
 msgid "Open the original article link in a new tab"
-msgstr ""
+msgstr "在新标签页中打开原始文章链接"
 
 msgid "Open the previous folder river in the sidebar"
-msgstr ""
+msgstr "打开侧边栏中的上一个文件夹文章流"
 
 msgid "Open the previous site in the sidebar"
-msgstr ""
+msgstr "在侧边栏中打开上一个网站"
 
 msgid "Open the quick site and folder switcher"
-msgstr ""
+msgstr "打开网站和文件夹快速切换器"
 
 msgid "Open the searchable Story Archive"
-msgstr ""
+msgstr "打开可搜索的文章存档"
 
 msgid "Open the share box for your blurblog"
-msgstr ""
+msgstr "打开 Blurblog 分享框"
 
 msgid "Open the site in a new window"
 msgstr "在新窗口中打开网站"
@@ -6607,16 +6614,16 @@ msgid "Open this story in NewsBlur"
 msgstr "在 NewsBlur 中打开此文章"
 
 msgid "Open your AI Daily Briefing"
-msgstr ""
+msgstr "打开你的 AI 每日简报"
 
 msgid "Open your Daily Briefing"
 msgstr "打开每日简报"
 
 msgid "Open your Saved / Starred stories"
-msgstr ""
+msgstr "打开已保存／已加星标的文章"
 
 msgid "Open your recently Read stories"
-msgstr ""
+msgstr "打开你最近阅读的文章"
 
 msgid "Open your saved stories"
 msgstr "打开已保存的文章"
@@ -6652,10 +6659,10 @@ msgid "Order"
 msgstr "顺序"
 
 msgid "Order: Newest first"
-msgstr ""
+msgstr "排序：最新优先"
 
 msgid "Order: Oldest first"
-msgstr ""
+msgstr "排序：最早的在前"
 
 msgid "Organize Sites"
 msgstr "整理网站"
@@ -6667,7 +6674,7 @@ msgid "Original"
 msgstr "原始"
 
 msgid "Original view"
-msgstr ""
+msgstr "原始视图"
 
 msgid "Outline Icons"
 msgstr "线框图标"
@@ -6698,7 +6705,7 @@ msgid "Page down"
 msgstr "向下翻页"
 
 msgid "Page down distance"
-msgstr ""
+msgstr "向下翻页距离"
 
 msgid "Page up"
 msgstr "向上翻页"
@@ -6710,7 +6717,7 @@ msgid "Paired with full-text search, the archive doubles as a personal knowledge
 msgstr "结合全文搜索，归档功能还能变成你的个人知识库。"
 
 msgid "Panes, layouts & theme"
-msgstr ""
+msgstr "窗格、布局和主题"
 
 msgid "Parse this RSS/XML Feed"
 msgstr "解析此 RSS/XML 订阅源"
@@ -6726,7 +6733,7 @@ msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credi
 msgstr "套餐积分用完后，分类器仍会继续运行，每个积分收费 %(cents)s 美分。"
 
 msgid "Paste a keymap JSON above and click Apply to import."
-msgstr ""
+msgstr "在上方粘贴键位映射 JSON，然后点击“应用”以导入。"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "粘贴任意 URL，NewsBlur 就会从页面创建订阅源，即使没有 RSS 也可以。"
@@ -7000,7 +7007,7 @@ msgstr "预设"
 
 #, python-format
 msgid "Preset default: %(keys)s"
-msgstr ""
+msgstr "预设默认值：%(keys)s"
 
 msgid "Presets"
 msgstr "预设"
@@ -7009,16 +7016,16 @@ msgid "Press / anywhere to jump straight to the search field."
 msgstr "在任意位置按 / 键即可直接跳转到搜索框。"
 
 msgid "Press 1st key of sequence…"
-msgstr ""
+msgstr "按下序列中的第一个键…"
 
 msgid "Press ? anytime to see the full shortcut list."
 msgstr "随时按 ? 查看完整快捷键列表。"
 
 msgid "Press Ctrl, Option/Alt, or Cmd + key…"
-msgstr ""
+msgstr "按 Ctrl、Option/Alt 或 Cmd + 按键…"
 
 msgid "Press any key or combo…"
-msgstr ""
+msgstr "按任意键或组合键…"
 
 msgid "Press s to save the story you're reading."
 msgstr "按 s 保存正在阅读的文章。"
@@ -7041,29 +7048,29 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "正在预览 %(seconds)s 秒。高级归档版可解锁完整文章"
 
 msgid "Previous folder"
-msgstr ""
+msgstr "上一个文件夹"
 
 msgid "Previous site"
-msgstr ""
+msgstr "上一个网站"
 
 msgid "Previous story"
 msgstr "上一篇文章"
 
 msgid "Previous view"
-msgstr ""
+msgstr "上一个视图"
 
 #, python-format
 msgid "Previously Recommended on: %(date)s"
 msgstr "曾推荐于：%(date)s"
 
 msgid "Previously viewed story"
-msgstr ""
+msgstr "上次查看的文章"
 
 msgid "Print"
 msgstr "打印"
 
 msgid "Print story"
-msgstr ""
+msgstr "打印文章"
 
 msgid "Priority support"
 msgstr "优先支持"
@@ -7193,10 +7200,6 @@ msgid "RSS Feed"
 msgstr "RSS 源"
 
 #, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "文件夹 RSS 源是 %(link_start)s高级功能%(link_end)s。"
-
-#, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."
 msgstr "已保存文章标签的 RSS 源是%(link_start)s高级功能%(link_end)s。"
 
@@ -7264,7 +7267,7 @@ msgid "Read stories by folder"
 msgstr "按文件夹阅读文章"
 
 msgid "Read the current story aloud or toggle playback"
-msgstr ""
+msgstr "朗读当前文章或切换播放状态"
 
 msgid "Read the whole story"
 msgstr "阅读整篇文章"
@@ -7293,7 +7296,7 @@ msgid_plural "Reading %(count)s sites"
 msgstr[0] "正在读取 %(count)s 个网站"
 
 msgid "Reading & moving"
-msgstr ""
+msgstr "阅读和移动"
 
 msgid "Reading article..."
 msgstr "正在阅读文章…"
@@ -7326,16 +7329,16 @@ msgstr "确定要取消关注吗？"
 
 #, python-format
 msgid "Reassign to %(action)s"
-msgstr ""
+msgstr "重新分配给 %(action)s"
 
 #, python-format
 msgid "Reassigned %(key)s to %(action)s"
-msgstr ""
+msgstr "已将 %(key)s 重新分配给 %(action)s"
 
 msgid ""
 "Rebind any shortcut, switch between presets (NewsBlur, Google Reader, Feedly, Inoreader, Vim), and "
 "configure arrow key and spacebar scrolling in one place."
-msgstr ""
+msgstr "重新绑定任意快捷键，在预设（NewsBlur、Google Reader、Feedly、Inoreader、Vim）之间切换，并在同一处配置方向键和空格键滚动。"
 
 msgid "Recency"
 msgstr "最近更新"
@@ -7396,7 +7399,7 @@ msgid "Refresh"
 msgstr "刷新"
 
 msgid "Refresh stories for the active site or folder"
-msgstr ""
+msgstr "刷新当前网站或文件夹的文章"
 
 msgid "Refund $12"
 msgstr "退款 12 美元"
@@ -7453,7 +7456,7 @@ msgid "Reload NewsBlur"
 msgstr "重新加载 NewsBlur"
 
 msgid "Reload feed / folder"
-msgstr ""
+msgstr "重新加载订阅源／文件夹"
 
 msgid "Remember playback position for each episode"
 msgstr "记住每集的播放位置"
@@ -7463,7 +7466,7 @@ msgstr "移除"
 
 #, python-format
 msgid "Remove %(key)s from %(action)s"
-msgstr ""
+msgstr "从 %(action)s 中移除 %(key)s"
 
 #, python-format
 msgid "Remove %(voice)s from rotation"
@@ -7479,7 +7482,7 @@ msgid "Remove repeated text from story bodies without hiding the story. Use * to
 msgstr "移除文章正文中的重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。"
 
 msgid "Remove shortcut"
-msgstr ""
+msgstr "移除快捷键"
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7496,7 +7499,7 @@ msgstr "已移除"
 
 #, python-format
 msgid "Removed %(key)s from %(action)s"
-msgstr ""
+msgstr "已从 %(action)s 中移除 %(key)s"
 
 msgid "Removed from Up Next"
 msgstr "已从接下来播放中移除"
@@ -7571,28 +7574,28 @@ msgstr "重置"
 
 #, python-format
 msgid "Reset %(action)s to preset"
-msgstr ""
+msgstr "将 %(action)s 重置为预设"
 
 #, python-format
 msgid "Reset %(action)s to preset default"
-msgstr ""
+msgstr "将 %(action)s 重置为预设默认值"
 
 msgid "Reset Listen usage"
 msgstr "重置收听用量"
 
 #, python-format
 msgid "Reset all shortcuts to %(preset)s preset"
-msgstr ""
+msgstr "将所有快捷键重置为 %(preset)s 预设"
 
 msgid "Reset to original favicon"
 msgstr "恢复原始网站图标"
 
 msgid "Reset to preset"
-msgstr ""
+msgstr "重置为预设"
 
 #, python-format
 msgid "Reset to preset: %(keys)s"
-msgstr ""
+msgstr "重置为预设：%(keys)s"
 
 #, python-format
 msgid "Resets %(date)s"
@@ -7631,7 +7634,7 @@ msgid "Retry fetching and parsing"
 msgstr "重新获取并解析"
 
 msgid "Return to the NewsBlur dashboard"
-msgstr ""
+msgstr "返回 NewsBlur 控制面板"
 
 #, python-format
 msgid "Revert to default (%(layout)s)"
@@ -7734,7 +7737,7 @@ msgid "Save & Next %(value_1)s"
 msgstr "保存并继续 %(value_1)s"
 
 msgid "Save / unsave story"
-msgstr ""
+msgstr "保存 / 取消保存文章"
 
 msgid "Save Changes"
 msgstr "保存更改"
@@ -7758,7 +7761,7 @@ msgid "Save any story with one click or the s key"
 msgstr "点击一下或按 s 键即可保存文章"
 
 msgid "Save comments / send email"
-msgstr ""
+msgstr "保存评论／发送电子邮件"
 
 msgid "Save limit"
 msgstr "保存限额"
@@ -7833,7 +7836,7 @@ msgid "Saving..."
 msgstr "正在保存…"
 
 msgid "Saving…"
-msgstr ""
+msgstr "正在保存…"
 
 msgid "Say what the AI should change, then try again."
 msgstr "说明你希望 AI 修改什么，然后重试。"
@@ -7862,28 +7865,28 @@ msgstr "根据你的描述评分为 10 分中的 %(score)s 分"
 
 #, python-format
 msgid "Scroll %(pixels)spx"
-msgstr ""
+msgstr "滚动 %(pixels)spx"
 
 msgid "Scroll behavior saves automatically to your account."
-msgstr ""
+msgstr "滚动行为会自动保存到你的账户。"
 
 msgid "Scroll distance"
-msgstr ""
+msgstr "滚动距离"
 
 msgid "Scroll down a page or advance to the next unread story"
-msgstr ""
+msgstr "向下滚动一页或前往下一篇未读文章"
 
 msgid "Scroll down in story"
-msgstr ""
+msgstr "在文章中向下滚动"
 
 msgid "Scroll only"
 msgstr "仅滚动"
 
 msgid "Scroll smoothly downward without jumping stories"
-msgstr ""
+msgstr "平滑向下滚动，不跳转文章"
 
 msgid "Scroll smoothly upward inside the current story"
-msgstr ""
+msgstr "在当前文章中平滑向上滚动"
 
 msgid "Scroll the story"
 msgstr "滚动文章"
@@ -7895,19 +7898,19 @@ msgid "Scroll to comments"
 msgstr "滚动至评论"
 
 msgid "Scroll up a page inside the current story"
-msgstr ""
+msgstr "在当前文章中向上滚动一页"
 
 msgid "Scroll up in story"
-msgstr ""
+msgstr "在文章中向上滚动"
 
 msgid "Scrolling"
-msgstr ""
+msgstr "滚动"
 
 msgid "Search"
 msgstr "搜索"
 
 msgid "Search & dialogs"
-msgstr ""
+msgstr "搜索和对话框"
 
 msgid "Search All Site Stories"
 msgstr "搜索所有网站的文章"
@@ -8084,16 +8087,16 @@ msgid "Select part of the URL to match patterns like sections or categories."
 msgstr "选择 URL 的一部分，以匹配版块或类别等模式。"
 
 msgid "Select the first visible story in the list"
-msgstr ""
+msgstr "选择列表中第一篇可见文章"
 
 msgid "Select the last loaded story in the list"
-msgstr ""
+msgstr "选择列表中最后加载的文章"
 
 msgid "Select the next story in the list"
-msgstr ""
+msgstr "选择列表中的下一篇文章"
 
 msgid "Select the previous story in the list"
-msgstr ""
+msgstr "选择列表中的上一篇文章"
 
 msgid "Select title phrase"
 msgstr "选择标题短语"
@@ -8126,7 +8129,7 @@ msgid "Send me a copy of this email"
 msgstr "给我发送此邮件的副本"
 
 msgid "Send the active story by email"
-msgstr ""
+msgstr "通过电子邮件发送当前文章"
 
 msgid "Send this story"
 msgstr "发送这篇文章"
@@ -8201,7 +8204,7 @@ msgid ""
 msgstr "在你的公开 Blurblog 上分享文章并附上评论。关注好友，了解他们正在阅读和分享的内容。"
 
 msgid "Share story"
-msgstr ""
+msgstr "分享文章"
 
 msgid "Share the link."
 msgstr "分享链接。"
@@ -8225,7 +8228,7 @@ msgid "Shared"
 msgstr "已分享"
 
 msgid "Shared Stories"
-msgstr ""
+msgstr "分享的文章"
 
 msgid "Shared Stories & Blurblog"
 msgstr "分享的文章和 Blurblog"
@@ -8379,7 +8382,7 @@ msgid "Sign in and your feeds, training, and saved stories sync instantly"
 msgstr "登录后，你的订阅源、训练设置和已保存文章会立即同步"
 
 msgid "Sign in to customize"
-msgstr ""
+msgstr "登录后自定义"
 
 msgid "Sign up"
 msgstr "注册"
@@ -8394,7 +8397,7 @@ msgid "Similarity"
 msgstr "相似度"
 
 msgid "Single key"
-msgstr ""
+msgstr "单键"
 
 msgid "Single line"
 msgstr "单行"
@@ -8430,7 +8433,7 @@ msgid "Site names"
 msgstr "网站名称"
 
 msgid "Site notifications"
-msgstr ""
+msgstr "网站通知"
 
 msgid "Site order"
 msgstr "网站顺序"
@@ -8439,7 +8442,7 @@ msgid "Site settings"
 msgstr "网站设置"
 
 msgid "Site statistics"
-msgstr ""
+msgstr "网站统计"
 
 msgid "Site stats"
 msgstr "网站统计"
@@ -8594,10 +8597,10 @@ msgid "Space bar"
 msgstr "空格键"
 
 msgid "Space bar action"
-msgstr ""
+msgstr "空格键操作"
 
 msgid "Space bar page down distance as percentage of screen"
-msgstr ""
+msgstr "空格键翻页距离占屏幕的百分比"
 
 msgid "Spacing"
 msgstr "间距"
@@ -8689,7 +8692,7 @@ msgid "Standard"
 msgstr "标准"
 
 msgid "Star or unstar the current story"
-msgstr ""
+msgstr "为当前文章加星标或取消星标"
 
 msgid "Stars"
 msgstr "星标"
@@ -8765,12 +8768,15 @@ msgid "Step %(step)s of %(count)s"
 msgstr "第 %(step)s 步，共 %(count)s 步"
 
 msgid "Step back to the last story you read"
-msgstr ""
+msgstr "返回到你上次阅读的文章"
 
 msgid "Step left across Original, Feed, Text, and Story views"
-msgstr ""
+msgstr "向左切换视图：原始视图、订阅源视图、文本视图和文章视图"
 
 msgid "Step right across Original, Feed, Text, and Story views"
+msgstr "依次切换原始视图、订阅源视图、文本视图和文章视图"
+
+msgid "Sticky"
 msgstr ""
 
 msgid "Stop any time you like."
@@ -8894,7 +8900,7 @@ msgid "Story URL"
 msgstr "文章 URL"
 
 msgid "Story actions"
-msgstr ""
+msgstr "文章操作"
 
 msgid "Story buttons"
 msgstr "文章按钮"
@@ -8942,10 +8948,10 @@ msgid "Story titles beside the open story"
 msgstr "文章标题显示在打开的文章旁边"
 
 msgid "Story view"
-msgstr ""
+msgstr "文章视图"
 
 msgid "Story views"
-msgstr ""
+msgstr "文章视图"
 
 msgid "Stream interrupted. No response received for 10 seconds."
 msgstr "数据流中断。10 秒内未收到响应。"
@@ -8973,7 +8979,7 @@ msgid "Submit Payment"
 msgstr "提交付款"
 
 msgid "Submit when focused inside a comment, share, or email box"
-msgstr ""
+msgstr "在评论、分享或电子邮件输入框中聚焦时提交"
 
 msgid "Submitting..."
 msgstr "正在提交…"
@@ -9103,31 +9109,31 @@ msgid "Supplemented by checks every %(value_1)s"
 msgstr "每隔 %(value_1)s 检查一次作为补充"
 
 msgid "Switch & keep my overrides"
-msgstr ""
+msgstr "切换并保留我的自定义设置"
 
 msgid "Switch & reset overrides"
-msgstr ""
+msgstr "切换并重置覆盖项"
 
 msgid "Switch between showing only unread stories or all stories"
-msgstr ""
+msgstr "切换为仅显示未读文章或显示所有文章"
 
 msgid "Switch between views (original, feed, text, story)"
 msgstr "在视图间切换（原始、订阅源、文本、文章）"
 
 msgid "Switch directly to Feed view"
-msgstr ""
+msgstr "直接切换到订阅源视图"
 
 msgid "Switch directly to Original site view"
-msgstr ""
+msgstr "直接切换到原始网站视图"
 
 msgid "Switch directly to Story view"
-msgstr ""
+msgstr "直接切换到文章视图"
 
 msgid "Switch directly to extracted Text view"
-msgstr ""
+msgstr "直接切换到提取的文本视图"
 
 msgid "Switch keybinding preset (NewsBlur, Google Reader, Feedly, Inoreader, Vim)"
-msgstr ""
+msgstr "切换按键绑定预设（NewsBlur、Google Reader、Feedly、Inoreader、Vim）"
 
 msgid "Switch models per question. Each answer is labeled with the model that wrote it."
 msgstr "每个问题都可以切换模型。每个回答都会标明生成它的模型。"
@@ -9136,11 +9142,11 @@ msgid "Switch themes instantly from the bottom of the Manage menu."
 msgstr "在“管理”菜单底部即时切换主题。"
 
 msgid "Switch through Light, Sepia, Gray, and Dark themes"
-msgstr ""
+msgstr "循环切换浅色、棕褐色、灰色和深色主题"
 
 #, python-format
 msgid "Switch to %(preset)s? %(changes)s shortcuts differ, and you have %(custom)s custom override(s)."
-msgstr ""
+msgstr "切换到 %(preset)s？%(changes)s 的快捷键不同，而且你有 %(custom)s 个自定义覆盖项。"
 
 #, python-format
 msgid "Switch to %(value_1)s"
@@ -9153,30 +9159,30 @@ msgid "Switch to Credit Card"
 msgstr "切换为信用卡"
 
 msgid "Switch to Full story layout"
-msgstr ""
+msgstr "切换到完整文章布局"
 
 msgid "Switch to Magazine layout"
-msgstr ""
+msgstr "切换为杂志布局"
 
 msgid "Switch to Split pane layout"
-msgstr ""
+msgstr "切换为分栏布局"
 
 msgid "Switch to card Grid layout"
-msgstr ""
+msgstr "切换为卡片网格布局"
 
 msgid "Switch to compact List layout"
-msgstr ""
+msgstr "切换为紧凑列表布局"
 
 msgid "Switch views"
 msgstr "切换视图"
 
 #, python-format
 msgid "Switched to %(preset)s (%(skipped)s conflicting override(s) skipped)"
-msgstr ""
+msgstr "已切换到 %(preset)s（已跳过 %(skipped)s 个冲突的覆盖项）"
 
 #, python-format
 msgid "Switched to %(preset)s preset (%(count)s shortcuts updated)"
-msgstr ""
+msgstr "已切换到 %(preset)s 预设（已更新 %(count)s 个快捷键）"
 
 msgid "Tag"
 msgstr "标签"
@@ -9275,7 +9281,7 @@ msgid "Text filters found no stories in this view."
 msgstr "文本筛选器在此视图中未找到任何文章。"
 
 msgid "Text view"
-msgstr ""
+msgstr "文本视图"
 
 msgid "Text view extracts the story"
 msgstr "文本视图会提取文章内容"
@@ -9438,16 +9444,16 @@ msgid "Theme"
 msgstr "主题"
 
 msgid "Theme: Dark"
-msgstr ""
+msgstr "主题：深色"
 
 msgid "Theme: Gray"
-msgstr ""
+msgstr "主题：灰色"
 
 msgid "Theme: Light"
-msgstr ""
+msgstr "主题：浅色"
 
 msgid "Theme: Sepia"
-msgstr ""
+msgstr "主题：棕褐色"
 
 msgid "Themes & Customization"
 msgstr "主题与自定义"
@@ -9767,22 +9773,22 @@ msgid "Today, %(date)s %(time)s"
 msgstr "今天，%(date)s %(time)s"
 
 msgid "Toggle newest / oldest"
-msgstr ""
+msgstr "切换最新 / 最早"
 
 msgid "Toggle read / unread"
-msgstr ""
+msgstr "切换已读 / 未读状态"
 
 msgid "Toggle selection or collapse the current story"
-msgstr ""
+msgstr "切换选择状态或折叠当前文章"
 
 msgid "Toggle the left sites and folders pane"
-msgstr ""
+msgstr "切换左侧的网站和文件夹窗格"
 
 msgid "Toggle the live Story web view for the active story"
-msgstr ""
+msgstr "切换当前文章的实时网页视图"
 
 msgid "Toggle unread / all"
-msgstr ""
+msgstr "切换未读／全部"
 
 #, python-format
 msgid "Tomorrow, %(date)s %(time)s"
@@ -9840,10 +9846,10 @@ msgid "Train and notification settings"
 msgstr "训练和通知设置"
 
 msgid "Train intelligence classifiers for the active site"
-msgstr ""
+msgstr "为当前网站训练智能分类器"
 
 msgid "Train intelligence classifiers for this story"
-msgstr ""
+msgstr "训练此文章的智能分类器"
 
 msgid "Train intelligence: like or dislike authors, tags, titles, and feeds"
 msgstr "训练智能分类器：对作者、标签、标题和订阅源标记喜欢或不喜欢"
@@ -9915,7 +9921,7 @@ msgid "Try again"
 msgstr "重试"
 
 msgid "Try another key"
-msgstr ""
+msgstr "试试其他按键"
 
 msgid "Try describing something like"
 msgstr "试着描述一下，比如"
@@ -10006,7 +10012,7 @@ msgid "Un-mute this site"
 msgstr "取消屏蔽此网站"
 
 msgid "Unassigned"
-msgstr ""
+msgstr "未分配"
 
 msgid "Unavailable"
 msgstr "不可用"
@@ -10062,7 +10068,7 @@ msgstr "未知错误"
 
 #, python-format
 msgid "Unknown preset \"%(preset)s\"."
-msgstr ""
+msgstr "未知预设“%(preset)s”。"
 
 msgid "Unknown question"
 msgstr "未知问题"
@@ -10146,7 +10152,7 @@ msgid "Untitled"
 msgstr "无标题"
 
 msgid "Up & down arrows"
-msgstr ""
+msgstr "上下方向键"
 
 msgid "Up Next"
 msgstr "接下来"
@@ -10239,7 +10245,7 @@ msgid "Upgrade to Premium Pro"
 msgstr "升级到高级专业版"
 
 msgid "Upgrade to Premium to customize shortcuts"
-msgstr ""
+msgstr "升级到高级版以自定义快捷键"
 
 msgid "Upgrade to a Premium Archive account"
 msgstr "升级到高级归档版账户"
@@ -10365,7 +10371,7 @@ msgstr "使用默认设置：文章<b>永不</b>自动标记为已读"
 
 #, python-format
 msgid "Valid keymap: %(preset)s preset, %(count)s custom override(s)."
-msgstr ""
+msgstr "键位映射有效：%(preset)s 预设，%(count)s 个自定义覆盖。"
 
 #, python-format
 msgid "Variant %(number)s"
@@ -10377,7 +10383,7 @@ msgstr ""
 msgid ""
 "View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
 "presets, and arrow scrolling."
-msgstr ""
+msgstr "查看所有键盘快捷键并配置空格键滚动。升级到高级版即可自定义快捷键、预设和方向键滚动。"
 
 msgid "View matching stories"
 msgstr "查看匹配的文章"
@@ -10389,22 +10395,22 @@ msgid "View profile"
 msgstr "查看个人资料"
 
 msgid "View publishing cadence and stats for the active feed"
-msgstr ""
+msgstr "查看当前订阅源的发布频率和统计数据"
 
 msgid "View settings"
 msgstr "视图设置"
 
 msgid "Viewing NewsBlur defaults · Press / to search"
-msgstr ""
+msgstr "正在查看 NewsBlur 默认设置 · 按 / 搜索"
 
 msgid "Views & Layout"
-msgstr ""
+msgstr "视图与布局"
 
 msgid "Vim"
-msgstr ""
+msgstr "Vim"
 
 msgid "Vim-inspired motions: hjkl, Ctrl+d/u scroll, gg/G top & bottom, dd mark read, yy yank link, gf jump to site."
-msgstr ""
+msgstr "Vim 风格操作：hjkl，Ctrl+d/u 滚动，gg/G 跳到顶部和底部，dd 标记为已读，yy 复制链接，gf 跳转到网站。"
 
 msgid "Visual"
 msgstr "视觉"
@@ -10592,7 +10598,7 @@ msgid "Wide"
 msgstr ""
 
 msgid "Widely Read / Trending"
-msgstr ""
+msgstr "广受阅读的文章 / 趋势"
 
 msgid "Widely Read Stories"
 msgstr "广受阅读的文章"
@@ -11066,7 +11072,7 @@ msgstr "你已不再关注的网站"
 
 #, python-format
 msgid "and %(more)s more"
-msgstr ""
+msgstr "以及另外 %(more)s 个"
 
 msgid "and auto-follow them"
 msgstr "并自动关注他们"
@@ -11310,7 +11316,7 @@ msgid "supply chain"
 msgstr "供应链"
 
 msgid "then"
-msgstr ""
+msgstr "然后"
 
 msgid "this list"
 msgstr "此列表"

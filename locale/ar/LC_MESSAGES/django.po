@@ -9833,7 +9833,7 @@ msgid "Unsubscribed"
 msgstr "تم إلغاء الاشتراك في الرسائل"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "إعداد اختصارات لوحة المفاتيح المسبق غير مدعوم"
 
 msgid "Unsupported language"
 msgstr "لغة غير مدعومة"
@@ -11193,7 +11193,7 @@ msgstr ""
 "باختصار، يمكنك تقاضي المال مقابل تطبيقك أو خدمتك، لكن لا يجوز لك تغليف NewsBlur بالإعلانات."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "يجب أن يكون لديك حساب Premium لتخصيص اختصارات لوحة المفاتيح."
 
 msgid "You need to provide your email address."
 msgstr "يجب إدخال عنوان بريدك الإلكتروني."

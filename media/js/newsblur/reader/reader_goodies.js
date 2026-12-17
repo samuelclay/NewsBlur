@@ -347,8 +347,16 @@ _.extend(NEWSBLUR.ReaderGoodies.prototype, {
           url: 'https://apps.microsoft.com/detail/9n85pv1rjd6v',
           button: 'Microsoft Store',
           thumbs: ['rsstracker-1.jpg', 'rsstracker-3.jpg']
+        }),
+        this.make_app_row({
+          key: 'winblur',
+          name: 'WinBlur',
+          meta: gettext('Free · Windows 10 &amp; 11'),
+          url: 'https://apps.microsoft.com/detail/9nblggh5wnb6',
+          button: 'Microsoft Store',
+          thumbs: ['winblur-1.jpg', 'winblur-3.jpg']
         })
-      ], { full: true }),
+      ]),
       this.make_section_title('Linux'),
       this.make_app_grid([
         this.make_app_row({

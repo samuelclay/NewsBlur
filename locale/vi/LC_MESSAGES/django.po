@@ -9749,7 +9749,7 @@ msgid "Unsubscribed"
 msgstr "Đã hủy đăng ký"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Cấu hình sẵn phím tắt không được hỗ trợ"
 
 msgid "Unsupported language"
 msgstr "Ngôn ngữ không được hỗ trợ"
@@ -11110,7 +11110,7 @@ msgstr ""
 " vào NewsBlur."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Bạn cần có tài khoản Premium để tùy chỉnh phím tắt."
 
 msgid "You need to provide your email address."
 msgstr "Bạn cần cung cấp địa chỉ email."

@@ -1503,6 +1503,7 @@
 "Steady" = "Steady";
 "Steady [listen delivery]" = "Steady";
 "Step %@ of %@" = "Step %@ of %@";
+"Sticky feed bar" = "Sticky feed bar";
 "Stop autoscroll" = "Stop autoscroll";
 "Stop listening" = "Stop listening";
 "Stop preview" = "Stop preview";

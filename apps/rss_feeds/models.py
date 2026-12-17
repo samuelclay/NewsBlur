@@ -832,9 +832,11 @@ class Feed(models.Model):
                 username = re.search("youtube.com/user/(\w+)", url).group(1)
                 url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
                 without_rss = True
-            if "youtube.com/@" in url:
-                username = url.split("youtube.com/@")[1]
-                url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % username
+            # A channel tab or share parameter must resolve to the same feed as /@handle.
+            path = urllib.parse.urlsplit(url if "://" in url else "//" + url).path
+            handle = re.match(r"/@([^/]+)", path)
+            if handle:
+                url = "http://gdata.youtube.com/feeds/base/users/%s/uploads" % handle.group(1)
                 without_rss = True
             if "youtube.com/channel/" in url:
                 channel_id = re.search("youtube.com/channel/([-_\w]+)", url).group(1)
@@ -3323,6 +3325,25 @@ class Feed(models.Model):
     @classmethod
     def get_permalink(cls, entry):
         link = entry.get("link")
+        # feedparser flattens RBC's nested related links into the alternates.
+        # The article's own URL ends with its news ID in either link order.
+        article_id = entry.get("rbc_news_news_id")
+        if article_id:
+            for alternate in entry.get("links") or []:
+                href = alternate.get("href")
+                if alternate.get("rel") != "alternate" or not isinstance(href, str):
+                    continue
+                try:
+                    parsed = urllib.parse.urlsplit(href)
+                except ValueError:
+                    continue
+                if (
+                    parsed.scheme in ("http", "https")
+                    and parsed.hostname
+                    and parsed.path.rstrip("/").rsplit("/", 1)[-1] == article_id
+                ):
+                    link = href
+                    break
         if not link:
             links = entry.get("links")
             if links:

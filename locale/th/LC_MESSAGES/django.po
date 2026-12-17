@@ -9596,7 +9596,7 @@ msgid "Unsubscribed"
 msgstr "ยกเลิกการรับอีเมลแล้ว"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "ค่าที่กำหนดไว้ล่วงหน้าสำหรับปุ่มลัดที่ไม่รองรับ"
 
 msgid "Unsupported language"
 msgstr "ไม่รองรับภาษา"
@@ -10918,7 +10918,7 @@ msgstr ""
 "คุณสามารถเรียกเก็บเงินสำหรับแอปพลิเคชันหรือบริการของคุณได้ แต่ห้ามนำ NewsBlur ไปแสดงพร้อมโฆษณา"
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "ต้องมีบัญชี Premium เพื่อปรับแต่งปุ่มลัดแป้นพิมพ์"
 
 msgid "You need to provide your email address."
 msgstr "คุณต้องระบุที่อยู่อีเมล"

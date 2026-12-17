@@ -5470,7 +5470,13 @@ body {
 }
 
 .NB-feed-story .NB-feed-story-content figure {
+    box-sizing: border-box;
     margin: 0;
+    max-width: 100%;
+}
+
+.NB-feed-story .NB-feed-story-content code:not(pre code) {
+    overflow-wrap: anywhere;
 }
 
 .NB-feed-story .NB-feed-story-content video {

@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import management
 from django.core.management.base import CommandError
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 from django.utils.encoding import smart_str
@@ -1084,6 +1084,25 @@ class Test_PremiumSetupResyncPassthrough(TestCase):
         mock_sync.assert_called_once_with(self.feed.pk, allow_skip_resync=False)
 
 
+class Test_PageImporterOptOut(SimpleTestCase):
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_opt_out_skips_site_and_story_fetches_only_on_publisher_hosts(self, get):
+        from apps.rss_feeds.page_importer import PageImporter
+
+        feed = MagicMock(feed_link="https://www.teltarif.de/", log_title="Test")
+        story = MagicMock(story_permalink="https://teltarif.de/news/article")
+        importer = PageImporter(feed, story)
+        get.return_value.content = b""
+        get.return_value.encoding = "utf-8"
+        importer.fetch_page()
+        importer.fetch_story()
+        get.assert_not_called()
+
+        story.story_permalink = "https://example.org/review/teltarif.de"
+        get.return_value.content = b"<html><body>Review</body></html>"
+        self.assertIn("Review", importer.fetch_story())
+
+
 class Test_PageImporterEncoding(TestCase):
     """Tests for encoding detection in PageImporter when fetching story pages."""
 
@@ -1684,6 +1703,61 @@ class Test_HttpsUpgradeMergesIntoTwin(TransactionTestCase):
         self.assertEqual(pfeed.feed_id, stale.pk)
         self.assertEqual(Feed.objects.get(pk=stale.pk).feed_address, self.HTTPS_ADDRESS)
         self.assertFalse(Feed.objects.filter(pk=twin.pk).exists())
+
+
+class Test_TextImporterNature(SimpleTestCase):
+    URL = "https://www.nature.com/articles/example"
+    ABSTRACT = '<section data-title="Abstract"><p>Public abstract about the sample.</p></section>'
+    REFERENCES = '<ol class="c-article-references"><li>First citation</li></ol>'
+
+    def _article(self, body):
+        html = f'<div class="c-article-body">{self.ABSTRACT}{body}{self.REFERENCES}</div>'
+        return MagicMock(url=self.URL, status_code=200, encoding="utf-8", content=html.encode())
+
+    def _mercury(self, content):
+        response = MagicMock()
+        response.json.return_value = dict(content=content, title="Paper", url=self.URL, lead_image_url=None)
+        return response
+
+    @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
+    def test_references_only_result_recovers_public_abstract(self, fetch):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        for references in (
+            self.REFERENCES,
+            f'<h2>References</h2>{self.REFERENCES}<a href="/refs">Download references</a>',
+        ):
+            with self.subTest(references=references):
+                fetch.side_effect = [
+                    self._mercury(references),
+                    self._article('<h2 id="access-options">Subscribe</h2>'),
+                ]
+                result = TextImporter(story_url=self.URL).fetch()
+                self.assertIn("Public abstract", result)
+                self.assertNotIn("First citation", result)
+                self.assertNotIn("Subscribe", result)
+
+    @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
+    def test_complete_mercury_article_can_include_references(self, fetch):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        fetch.side_effect = [
+            self._mercury("<p>Full paper results.</p>" + self.REFERENCES),
+            self._article('<h2 id="access-options">Subscribe</h2>'),
+        ]
+        self.assertIn("Full paper results", TextImporter(story_url=self.URL).fetch())
+
+    @patch("apps.rss_feeds.text_importer.TextImporter.fetch_request")
+    def test_open_article_keeps_the_body_after_the_abstract(self, fetch):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        fetch.return_value = self._article(
+            '<div class="main-content"><section data-title="Main"><p>Full paper results.</p></section></div>'
+        )
+        result = TextImporter(story_url=self.URL).fetch(use_mercury=False)
+        self.assertIn("Public abstract", result)
+        self.assertIn("Full paper results", result)
+        self.assertNotIn("First citation", result)
 
 
 class Test_TextImporterGoogleNews(TestCase):
@@ -7235,6 +7309,44 @@ class Test_PreProcessStoryContentSelection(TestCase):
         self.assertIn("Real article body.", out["story_content"])
         self.assertGreater(len(out["story_content"]), 1000)
 
+    def test_related_links_do_not_replace_the_article_permalink(self):
+        from utils.story_functions import pre_process_story
+
+        article = "<link>https://example.org/news/1234</link>"
+        related = """<rbc_news:related_links>
+            <link url="https://example.org/news/91234"><rbc_news:title>Other</rbc_news:title></link>
+            </rbc_news:related_links>"""
+        for links in (article + related, related + article):
+            with self.subTest(links=links):
+                fp, entry = self._parse_first_entry(
+                    f"""<rss version="2.0" xmlns:rbc_news="https://www.rbc.ru"><channel><item>
+                    <title>Match report</title><rbc_news:news_id>1234</rbc_news:news_id>
+                    <guid isPermaLink="false">example:news:1234</guid>{links}
+                    </item></channel></rss>""".encode()
+                )
+                self.assertEqual(
+                    Feed.get_permalink(pre_process_story(entry, fp.encoding)), "https://example.org/news/1234"
+                )
+
+    def test_thumbnail_supplies_an_image_only_when_the_story_has_none(self):
+        from utils.story_functions import pre_process_story
+
+        for summary, expected in (
+            ("Plain summary", "https://images.example.org/cover.jpg"),
+            ('&lt;img src="https://example.org/full.jpg" /&gt;', "https://example.org/full.jpg"),
+        ):
+            with self.subTest(summary=summary):
+                fp, entry = self._parse_first_entry(
+                    f"""<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><item>
+                    <title>Match report</title><link>https://example.org/article</link>
+                    <description>{summary}</description>
+                    <media:thumbnail url="https://images.example.org/cover.jpg" />
+                    </item></channel></rss>""".encode()
+                )
+                content = pre_process_story(entry, fp.encoding)["story_content"]
+                self.assertIn(expected, content)
+                self.assertEqual(content.count("<img "), 1)
+
     def test_adds_media_content_image_without_declared_type(self):
         # apps/rss_feeds/test_rss_feeds.py: mirrors the Le Figaro RSS shape where
         # media:content has a URL plus dimensions, but no type or medium attribute.
@@ -7554,6 +7666,20 @@ class Test_YouTubeFeedDetection(TestCase):
 
         genuine = Feed(feed_address="https://www.youtube.com/feeds/videos.xml?channel_id=UC123")
         self.assertTrue(genuine.is_youtube_feed)
+
+    @patch("apps.rss_feeds.models.feedfinder_pilgrim.feeds", return_value=[])
+    @patch("apps.rss_feeds.models.feedfinder_forman.find_feeds", return_value=[])
+    def test_channel_tabs_and_share_links_reuse_the_youtube_handle_feed(self, _forman, _pilgrim):
+        feed = Feed.objects.create(
+            feed_address="http://gdata.youtube.com/feeds/base/users/Example.TV/uploads"
+        )
+        for url in (
+            "https://www.youtube.com/@Example.TV/videos",
+            "https://m.youtube.com/@Example.TV?si=share-code",
+            "youtube.com/@Example.TV/#featured",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(Feed.get_feed_from_url(url, create=False, fetch=False), feed)
 
     def test_get_feed_from_url_does_not_rewrite_proxied_youtube_url(self):
         """A proxied openrss URL must resolve to the proxy feed, never a rewritten gdata feed."""
@@ -7916,6 +8042,66 @@ class Test_ScrapingBeeProxy(TestCase):
         mock_forbid.assert_called_once()
         self.assertTrue(fetcher.feed.is_forbidden)
         mock_history.assert_called_once_with(304, "Not modified")
+
+    @patch("utils.feed_fetcher.validate_public_url")
+    def test_empty_202_recovers_a_real_feed_on_the_header_retry(self, mock_validate):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        empty = self._proxy_response(status_code=202, content=b"")
+        # A 202 with an actual feed is usable, even before its first post.
+        feed = self._proxy_response(
+            status_code=202,
+            content=b'<rss version="2.0"><channel><title>Local News</title></channel></rss>',
+            headers={"Content-Type": "application/rss+xml"},
+        )
+        feed.url = self.feed.feed_address
+        with patch("utils.feed_fetcher.safe_requests_get", side_effect=[empty, feed]), patch(
+            "urllib.request.OpenerDirector.open", side_effect=AssertionError("unexpected URL fallback")
+        ):
+            result, parsed = FetchFeed(self.feed.pk, {"verbose": False}).fetch()
+
+        self.assertEqual(result, FEED_OK)
+        self.assertEqual(parsed.feed.title, "Local News")
+
+    @patch("utils.feed_fetcher.validate_public_url")
+    def test_empty_202_from_both_clients_uses_the_budgeted_fallback(self, mock_validate):
+        from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FetchFeed
+
+        # Exercise feedparser's actual URL handling. It returns a truthy result with
+        # status and headers even though there are no bytes to parse.
+        empty = self._proxy_response(status_code=202, content=b"")
+        response = MagicMock(status=202, code=202, url=self.feed.feed_address, headers={})
+        response.read.return_value = b""
+        rss = '<rss version="2.0"><channel><item><title>Today</title></item></channel></rss>'
+        with patch("utils.feed_fetcher.safe_requests_get", return_value=empty) as direct, patch(
+            "urllib.request.OpenerDirector.open", return_value=response
+        ), patch.object(Feed, "save_feed_history") as history:
+            fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+            with patch.object(fetcher, "should_skip_paid_proxy", return_value=True), patch.object(
+                fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy over budget")
+            ):
+                self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
+            history.assert_called_once_with(202, ANY)
+
+            history.reset_mock()
+            fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+            with patch.object(fetcher, "should_skip_paid_proxy", return_value=False), patch.object(
+                fetcher, "fetch_scrapingbee", return_value=(200, rss)
+            ), patch.object(Feed, "set_is_forbidden", return_value=self.feed):
+                result, parsed = fetcher.fetch()
+            self.assertEqual(result, FEED_OK)
+            self.assertEqual(parsed.entries[0].title, "Today")
+            history.assert_not_called()
+
+            # Archive retries must not fetch the front page or change its error count.
+            direct.reset_mock()
+            fetcher = FetchFeed(
+                self.feed.pk, {"verbose": False, "archive_page": 2, "archive_page_key": "page"}
+            )
+            with patch.object(fetcher, "should_skip_paid_proxy", return_value=True):
+                self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
+            self.assertTrue(all("page=2" in call.args[0] for call in direct.call_args_list))
+            history.assert_not_called()
 
     @patch("utils.feed_fetcher.random.random", return_value=0.5)
     @patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ConnectionError("blocked"))

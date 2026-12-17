@@ -9813,7 +9813,7 @@ msgid "Unsubscribed"
 msgstr "Abonelikten çıkıldı"
 
 msgid "Unsupported keyboard shortcut preset"
-msgstr ""
+msgstr "Desteklenmeyen klavye kısayolu ön ayarı"
 
 msgid "Unsupported language"
 msgstr "Desteklenmeyen dil"
@@ -11184,7 +11184,7 @@ msgstr ""
 "uygulamanız veya hizmetiniz için ücret alabilirsiniz, ancak NewsBlur'ı reklamlarla çevreleyemezsiniz."
 
 msgid "You must have a premium account to customize keyboard shortcuts."
-msgstr ""
+msgstr "Klavye kısayollarını özelleştirmek için Premium hesabınız olmalıdır."
 
 msgid "You need to provide your email address."
 msgstr "E-posta adresinizi girmeniz gerekiyor."
