@@ -40,6 +40,8 @@ struct TeamDialogInvite: Equatable, Identifiable {
     let role: String
     let invitedBy: String?
     let expireDate: Date?
+    let folderIds: [Int]
+    let groupIds: [Int]
 
     init?(json: Any?) {
         guard let invite = json as? [String: Any], let id = TeamReadStatus.intValue(invite["id"]) else { return nil }
@@ -48,6 +50,8 @@ struct TeamDialogInvite: Equatable, Identifiable {
         self.role = invite["role"] as? String ?? "member"
         self.invitedBy = invite["invited_by"] as? String
         self.expireDate = TeamDialogDates.parse(invite["expire_date"])
+        self.folderIds = (invite["folder_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
+        self.groupIds = (invite["group_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
     }
 }
 
@@ -235,7 +239,7 @@ enum TeamDialogTab: String, CaseIterable, Identifiable {
         case .folders: return NBLocalization.text("Folders")
         case .coverage: return NBLocalization.text("Coverage")
         case .notifications: return NBLocalization.text("Notifications")
-        case .security: return NBLocalization.text("Security")
+        case .security: return NBLocalization.text("Admin & Security")
         case .activity: return NBLocalization.text("Activity")
         case .billing: return NBLocalization.text("Billing")
         }
@@ -245,7 +249,7 @@ enum TeamDialogTab: String, CaseIterable, Identifiable {
 /// One change the dialog sends, each to its own endpoint of apps/team/views.py.
 enum TeamDialogChange: Equatable {
     case rename(name: String)
-    case invite(emails: String, role: String)
+    case invite(emails: String, role: String, folderIds: [Int] = [], groupIds: [Int] = [])
     case revokeInvite(inviteId: Int)
     case makeJoinLink
     case turnOffJoinLink
@@ -347,10 +351,16 @@ enum TeamDialogRules {
         case let .rename(name):
             path = "/team/rename"
             parameters["name"] = name
-        case let .invite(emails, role):
+        case let .invite(emails, role, folderIds, groupIds):
             path = "/team/invite"
             parameters["emails"] = emails
             parameters["role"] = role
+            var lists: [String: [String]] = [:]
+            let cleanFolders = Array(Set(folderIds)).sorted().map(String.init)
+            let cleanGroups = Array(Set(groupIds)).sorted().map(String.init)
+            if !cleanFolders.isEmpty { lists["folder_ids"] = cleanFolders }
+            if !cleanGroups.isEmpty { lists["group_ids"] = cleanGroups }
+            return TeamMenuRequest(path: path, parameters: parameters, lists: lists)
         case let .revokeInvite(inviteId):
             path = "/team/revoke_invite"
             parameters["invite_id"] = String(inviteId)

@@ -984,6 +984,58 @@ enum TeamActivityLog {
                 string("provider_name") ?? string("provider") ?? NBLocalization.text("AI")
             )
             return say("%1$@ removed the custom %2$@ AI key", actor, provider)
+        // TeamActivityLog.swift: Step 23 Admin and security (apps/team/{groups_workspaces,auth_security,compliance}.py).
+        case "group_created":
+            return say("%1$@ created the group %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "group_changed":
+            return say("%1$@ updated the group %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "group_deleted":
+            return say("%1$@ deleted the group %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "idp_groups_synced":
+            let count = number("synced_count") ?? 0
+            return count == 1 ?
+                say("%1$@ synced %2$@ group from the identity provider", actor, .count(count)) :
+                say("%1$@ synced %2$@ groups from the identity provider", actor, .count(count))
+        case "workspace_created":
+            return say("%1$@ created the client workspace %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "workspace_changed":
+            return say("%1$@ updated the client workspace %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "workspace_deleted":
+            return say("%1$@ deleted the client workspace %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "social_signin_changed":
+            if let provider = string("provider") {
+                let display = string("provider_name") ?? provider
+                return say("%1$@ enabled sign in with %2$@", actor, .name(display))
+            }
+            return say("%@ turned off Google and Microsoft team sign-in", actor)
+        case "two_factor_policy_changed":
+            return flag("required") ?
+                say("%@ required two-factor authentication for the team", actor) :
+                say("%@ turned off the team two-factor requirement", actor)
+        case "siem_stream_changed":
+            return (details["enabled"] as? NSNumber)?.boolValue == false ?
+                say("%@ turned off SIEM audit streaming", actor) :
+                say("%@ updated SIEM audit streaming", actor)
+        case "ip_allowlist_changed":
+            if let count = number("count"), count > 0 {
+                return count == 1 ?
+                    say("%1$@ updated the team IP allowlist (%2$@ range)", actor, .count(count)) :
+                    say("%1$@ updated the team IP allowlist (%2$@ ranges)", actor, .count(count))
+            }
+            return say("%@ cleared the team IP allowlist", actor)
+        case "retention_policy_changed":
+            if let days = number("retention_days"), days > 0 {
+                return say("%1$@ set team data retention to %2$@ days", actor, .count(days))
+            }
+            return say("%@ set team data retention to keep forever", actor)
+        case "full_team_exported":
+            return say("%@ downloaded a full team export", actor)
         default:
             return unknown()
         }

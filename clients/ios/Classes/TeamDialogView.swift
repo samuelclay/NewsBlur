@@ -59,6 +59,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     @Published var nameDraft = ""
     @Published var inviteEmails = ""
     @Published var inviteRole = "member"
+    @Published var inviteFolderIds: Set<Int> = []
+    @Published var inviteGroupIds: Set<Int> = []
     @Published var handOverTo: Int?
 
     @Published private(set) var activity: [TeamActivityEntry] = []
@@ -106,6 +108,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let sources: TeamSourcesModel
     /// Shared AI prompt filters, folder Ask AI, story translation, archive search, saved searches, trackers, usage & BYOK (TeamSearchAI.swift).
     let searchAI: TeamSearchAIModel
+    /// Team groups, client workspaces, usage dashboard, Google/Microsoft OIDC, TOTP 2FA & Enterprise compliance (TeamAdminSecurity.swift).
+    let adminSecurity: TeamAdminSecurityModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
@@ -149,6 +153,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.digests = TeamDigestsModel(requests: requests)
         self.sources = TeamSourcesModel(requests: requests)
         self.searchAI = TeamSearchAIModel(requests: requests)
+        self.adminSecurity = TeamAdminSecurityModel(requests: requests)
         self.security = TeamSecurityModel(requests: requests)
         self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
@@ -162,6 +167,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         digests.dialog = self
         sources.dialog = self
         searchAI.dialog = self
+        adminSecurity.dialog = self
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -373,9 +379,11 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         }
         if case let .changeRole(userId, role) = change { pendingRoles[userId] = role }
         if case let .membersEditFolders(allowed) = change { pendingMembersEdit = allowed }
-        if case let .invite(emails, role) = change {
+        if case let .invite(emails, role, folderIds, groupIds) = change {
             send(.invite(emails: emails.trimmingCharacters(in: .whitespacesAndNewlines),
-                         role: TeamDialogRules.inviteRole(team, picked: role)), checked: team)
+                         role: TeamDialogRules.inviteRole(team, picked: role),
+                         folderIds: folderIds,
+                         groupIds: groupIds), checked: team)
             return
         }
         send(change, checked: team)
@@ -399,7 +407,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             reorganizeAskedFor[change.key] = (team.id, team.role)
         }
         let request = TeamDialogRules.request(change, teamId: team.id)
-        requests.post(request.path, request.parameters) { [weak self] response in
+        requests.post(request) { [weak self] response in
             self?.answered(change, response: response, sent: sent)
         }
     }
@@ -407,7 +415,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     private func problem(_ change: TeamDialogChange) -> String? {
         switch change {
         case let .rename(name): return TeamDialogRules.nameProblem(name)
-        case let .invite(emails, _): return TeamDialogRules.inviteProblem(emails)
+        case let .invite(emails, _, _, _): return TeamDialogRules.inviteProblem(emails)
         default: return nil
         }
     }
@@ -455,9 +463,13 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     /// What a change that went through leaves in the fields that sent it.
     private func followSent(_ change: TeamDialogChange, response: Any?) {
         switch change {
-        case let .invite(emails, _):
+        case let .invite(emails, _, _, _):
             // TeamDialogView.swift: what was typed while the invites were out stays.
-            if inviteEmails.trimmingCharacters(in: .whitespacesAndNewlines) == emails { inviteEmails = "" }
+            if inviteEmails.trimmingCharacters(in: .whitespacesAndNewlines) == emails {
+                inviteEmails = ""
+                inviteFolderIds = []
+                inviteGroupIds = []
+            }
         default:
             break
         }
@@ -526,7 +538,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
 
     private func savedMessage(_ change: TeamDialogChange) -> String {
         switch change {
-        case let .invite(emails, _):
+        case let .invite(emails, _, _, _):
             return NBLocalization.plural("Invites sent", count: NSNumber(value: TeamDialogRules.inviteCount(emails)))
         case .handOver: return NBLocalization.text("Request sent")
         case .acceptHandOver: return NBLocalization.text("The team is yours")
@@ -750,7 +762,14 @@ struct TeamDialogView: View {
                 case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
                 case .notifications: TeamNotificationsTab(dialog: model, model: model.notifications, team: team)
-                case .security: TeamSecurityTab(dialog: model, model: model.security, team: team)
+                case .security:
+                    TeamAdminSecurityEmbeddedTab(
+                        dialog: model,
+                        adminSecurity: model.adminSecurity,
+                        security: model.security,
+                        folders: model.folders,
+                        team: team
+                    )
                 case .billing:
                     if let billing = model.billingTab() {
                         TeamBillingTabView(team: team, tab: billing, webPlans: model.webPlans)
@@ -841,6 +860,8 @@ struct TeamMembersTab: View {
         TeamSourcesEntryGroup(dialog: model, team: team)
         // TeamDialogView.swift: Step 22 Search & AI (archive search, Ask AI, trackers, prompt filters, translation, usage, BYOK).
         TeamSearchAIEntryGroup(dialog: model, team: team)
+        // TeamDialogView.swift: Step 23 Admin & Security (groups, workspaces, usage dashboard, OIDC, TOTP 2FA, Enterprise compliance).
+        TeamAdminSecurityEntryGroup(dialog: model, team: team)
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }
@@ -1035,6 +1056,7 @@ struct TeamMembersTab: View {
                             .foregroundColor(TeamSheetLook.detail)
                     }
                 }
+                TeamInvitePreselectionsView(model: model, team: team)
                 if TeamDialogText.isFull(team) {
                     Text(verbatim: TeamDialogText.fullLine(team))
                         .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
@@ -1042,7 +1064,12 @@ struct TeamMembersTab: View {
                 }
                 TeamButton(title: model.busy.contains("invite") ? NBLocalization.text("Sending...") : NBLocalization.text("Send invites"),
                            style: .primary, disabled: model.busy.contains("invite")) {
-                    model.send(.invite(emails: model.inviteEmails, role: model.inviteRole))
+                    model.send(.invite(
+                        emails: model.inviteEmails,
+                        role: model.inviteRole,
+                        folderIds: Array(model.inviteFolderIds).sorted(),
+                        groupIds: Array(model.inviteGroupIds).sorted()
+                    ))
                 }
                 .accessibilityIdentifier("team-send-invites")
                 TeamErrorText(text: model.errors["invite"])
