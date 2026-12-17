@@ -3806,6 +3806,162 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: Step 20 (Digests and reports) endpoints — team branding & Enterprise White Label,
+    // scheduled email digests + preview + send + stats, AI daily team briefing, weekly reports, and
+    // per-folder external publishing (public page, RSS/JSON feed, intranet widget).
+    load_team_branding: function (team_id, callback, error_callback) {
+        this.make_request('/team/branding', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_branding: function (team_id, data, callback, error_callback) {
+        var is_form_data = typeof FormData !== 'undefined' && data instanceof FormData;
+        var has_file = !is_form_data && data && data.logo && typeof data.logo !== 'string';
+        if (is_form_data || has_file) {
+            var form = is_form_data ? data : new FormData();
+            if (!is_form_data) {
+                form.append('team_id', team_id);
+                _.each(data, function (val, key) {
+                    if (val === undefined || val === null) return;
+                    if (key === 'logo') {
+                        form.append('logo', val);
+                    } else if (typeof val === 'boolean') {
+                        form.append(key, val ? '1' : '0');
+                    } else {
+                        form.append(key, String(val));
+                    }
+                });
+            }
+            $.ajax({
+                url: '/team/branding',
+                type: 'POST',
+                data: form,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res && res.code < 0 && error_callback) {
+                        error_callback(res);
+                    } else if (callback) {
+                        callback(res);
+                    }
+                },
+                error: function (xhr) {
+                    if (error_callback) error_callback(xhr);
+                }
+            });
+            return;
+        }
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/branding', params, callback, error_callback, { retry: false });
+    },
+
+    load_team_digests: function (team_id, callback, error_callback) {
+        this.make_request('/team/digests', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_digest: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/digests/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_digest: function (team_id, digest_id, callback, error_callback) {
+        this.make_request('/team/digests/delete', {
+            team_id: team_id,
+            digest_id: digest_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    preview_team_digest: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/digests/preview', params, callback, error_callback, {
+            ajax_group: 'rapid', retry: false, timeout: 30000
+        });
+    },
+
+    send_team_digest: function (team_id, digest_id, callback, error_callback) {
+        this.make_request('/team/digests/send', {
+            team_id: team_id,
+            digest_id: digest_id
+        }, callback, error_callback, { retry: false, timeout: 30000 });
+    },
+
+    load_team_digest_stats: function (team_id, digest_id, callback, error_callback) {
+        this.make_request('/team/digests/stats', {
+            team_id: team_id,
+            digest_id: digest_id
+        }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    load_team_briefing: function (team_id, callback, error_callback) {
+        this.make_request('/team/briefing', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_briefing_settings: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/briefing/settings', params, callback, error_callback, { retry: false });
+    },
+
+    generate_team_briefing: function (team_id, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        var params = _.extend({ team_id: team_id }, options || {});
+        this.make_request('/team/briefing/generate', params, callback, error_callback, {
+            ajax_group: 'rapid', retry: false, timeout: 60000
+        });
+    },
+
+    load_team_weekly_report: function (team_id, days, callback, error_callback) {
+        if (_.isFunction(days)) {
+            error_callback = callback;
+            callback = days;
+            days = 7;
+        }
+        this.make_request('/team/reports/weekly', {
+            team_id: team_id,
+            days: days || 7
+        }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    load_team_folder_publish: function (team_id, folder_id, callback, error_callback) {
+        if (_.isFunction(folder_id)) {
+            error_callback = callback;
+            callback = folder_id;
+            folder_id = null;
+        }
+        var params = { team_id: team_id };
+        if (folder_id !== null && folder_id !== undefined && folder_id !== '') {
+            params.folder_id = folder_id;
+        }
+        this.make_request('/team/folders/publish', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_folder_publish: function (team_id, folder_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id, folder_id: folder_id }, data || {});
+        this.make_request('/team/folders/publish', params, callback, error_callback, { retry: false });
+    },
+
+    rotate_team_folder_publish: function (team_id, folder_id, surface, callback, error_callback) {
+        this.make_request('/team/folders/publish/rotate', {
+            team_id: team_id,
+            folder_id: folder_id,
+            surface: surface
+        }, callback, error_callback, { retry: false });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the
