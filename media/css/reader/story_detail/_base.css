@@ -59,6 +59,7 @@ body .NB-feed-story {
         margin-top: 12px !important;
         color: var(--sd-meta);
         font-size: 13px;
+        font-weight: var(--sd-byline-weight, 400);
         line-height: 1.5;
     }
 
@@ -86,7 +87,8 @@ body .NB-feed-story {
 
     & .NB-feed-story-date,
     & .NB-feed-story-author-wrapper {
-        color: inherit;
+        color: inherit !important;
+        font-weight: inherit !important;
         font-size: inherit !important;
         text-shadow: none;
     }
