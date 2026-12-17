@@ -579,6 +579,7 @@ class FetchFeed:
                     )
                 self.inject_proxy_validators(forbidden_status)
 
+        direct_timeout = False
         if not self.fpf:
             try:
                 headers = self.feed.fetch_headers()
@@ -617,14 +618,16 @@ class FetchFeed:
                 if etag or modified:
                     headers["A-IM"] = "feed"
                 upgraded_to_https = False
+                # A plain http address can still recover through the HTTPS probe below.
+                plain_http_address = address.startswith("http://") and not self.options.get("archive_page")
                 try:
                     raw_feed = safe_requests_get(address, headers=headers, timeout=15)
-                except (UnsafeUrlError, requests.adapters.ConnectionError, TimeoutError):
+                except (UnsafeUrlError, requests.adapters.ConnectionError, TimeoutError) as e:
+                    # ConnectTimeout also inherits ConnectionError.
+                    if isinstance(e, (requests.Timeout, TimeoutError)) and not plain_http_address:
+                        raise
                     raw_feed = None
                 refused_http1 = raw_feed is not None and raw_feed.status_code == 426
-                # A plain http feed address, the kind the https probe below can upgrade. Archive
-                # fetches are left out: their address is a history page, not the feed.
-                plain_http_address = address.startswith("http://") and not self.options.get("archive_page")
                 # The direct retries further down switch to HTTP/2 once the site has answered
                 # over it, or each of them would get the same 426 and hide the real status.
                 direct_get = safe_requests_get
@@ -905,6 +908,8 @@ class FetchFeed:
                 if upgraded_to_https and self.fpf and self.fpf.entries:
                     self.fpf["href"] = address
                     self.fpf["upgraded_to_https"] = True
+            except (requests.Timeout, TimeoutError):
+                direct_timeout = True
             except Exception as e:
                 logging.debug(
                     "   ***> [%-30s] ~FRFeed failed to fetch with request, trying feedparser: %s"
@@ -912,7 +917,11 @@ class FetchFeed:
                 )
                 # raise e
 
-        if (not self.fpf or self.options.get("force_fp", False)) and "openrss.org" not in address:
+        # utils/feed_fetcher.py: feedparser's URL retries have no request timeout. After a
+        # direct timeout they can use up all 45 seconds before the budgeted proxy runs.
+        force_fp = self.options.get("force_fp")
+        allow_url_fetch = "openrss.org" not in address and (force_fp or not direct_timeout)
+        if (not self.fpf or force_fp) and allow_url_fetch:
             try:
                 # Only HTTP(S) addresses can be SSRF vectors. Non-HTTP addresses
                 # (e.g. local file paths in test fixtures) are read directly by
@@ -926,7 +935,7 @@ class FetchFeed:
                 logging.debug("   ***> [%-30s] ~FRFeed fetch error: %s" % (self.feed.log_title[:30], e))
                 pass
 
-        if not self.fpf and "openrss.org" not in address:
+        if not self.fpf and allow_url_fetch:
             try:
                 logging.debug(
                     "   ***> [%-30s] ~FRTurning off headers: %s" % (self.feed.log_title[:30], address)
@@ -946,8 +955,8 @@ class FetchFeed:
         # once it has a body to parse. A real RSS feed with no stories is still valid.
         # Without this check ProcessFeed records 200 OK. See utils/feed_fetcher.py.
         empty_accepted = self.fpf and self.fpf.get("status") == 202 and "version" not in self.fpf
-        if empty_accepted:
-            # Both the header retry and the proxy fetch the feed URL, not the archive page.
+        if empty_accepted or (direct_timeout and not self.fpf):
+            # The proxy would fetch the front page instead of the requested archive page.
             if self.options.get("archive_page"):
                 return FEED_ERRHTTP, None
             self.fpf = None
@@ -990,6 +999,8 @@ class FetchFeed:
         if not self.fpf:
             if empty_accepted:
                 self.feed.save_feed_history(202, "Empty feed response")
+            elif direct_timeout:
+                self.feed.save_feed_history(505, "Timeout")
             return FEED_ERRHTTP, None
 
         logging.debug(

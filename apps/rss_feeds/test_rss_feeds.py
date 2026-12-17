@@ -8043,6 +8043,54 @@ class Test_ScrapingBeeProxy(TestCase):
         self.assertTrue(fetcher.feed.is_forbidden)
         mock_history.assert_called_once_with(304, "Not modified")
 
+    def test_read_timeout_leaves_time_for_the_budgeted_fallback(self):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        # utils/feed_fetcher.py: retrying a stalled origin through urllib can exhaust
+        # the worker's deadline before it gets to the working proxy.
+        rss = '<rss version="2.0"><channel><item><title>Fresh news</title></item></channel></rss>'
+        fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+        with patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ReadTimeout()), patch(
+            "utils.feed_fetcher.validate_public_url"
+        ), patch(
+            "urllib.request.OpenerDirector.open", side_effect=AssertionError("unbounded retry after timeout")
+        ), patch.object(
+            fetcher, "should_skip_paid_proxy", return_value=False
+        ), patch.object(
+            fetcher, "fetch_scrapingbee", return_value=(200, rss)
+        ), patch.object(
+            Feed, "set_is_forbidden", return_value=self.feed
+        ):
+            result, parsed = fetcher.fetch()
+
+        self.assertEqual(result, FEED_OK)
+        self.assertEqual(parsed.entries[0].title, "Fresh news")
+
+    def test_timeout_backs_off_over_budget_feeds_and_leaves_archive_failures_isolated(self):
+        from utils.feed_fetcher import FEED_ERRHTTP, FetchFeed
+
+        with patch("utils.feed_fetcher.safe_requests_get") as direct, patch(
+            "utils.feed_fetcher.validate_public_url"
+        ), patch("utils.feed_fetcher.feedparser.parse", return_value=None), patch.object(
+            FetchFeed, "fetch_scrapingbee", side_effect=AssertionError("unexpected proxy charge")
+        ), patch.object(
+            Feed, "save_feed_history"
+        ) as history:
+            direct.side_effect = requests.ReadTimeout()
+            with patch.object(FetchFeed, "should_skip_paid_proxy", return_value=True):
+                self.assertEqual(FetchFeed(self.feed.pk, {}).fetch(), (FEED_ERRHTTP, None))
+            history.assert_called_once_with(505, ANY)
+
+            history.reset_mock()
+            archive_options = {"archive_page": 2, "archive_page_key": "page"}
+            with patch.object(FetchFeed, "should_skip_paid_proxy", return_value=False):
+                for timeout in (requests.ReadTimeout, requests.ConnectTimeout):
+                    direct.reset_mock()
+                    direct.side_effect = timeout()
+                    self.assertEqual(FetchFeed(self.feed.pk, archive_options).fetch(), (FEED_ERRHTTP, None))
+                    self.assertTrue(all("page=2" in call.args[0] for call in direct.call_args_list))
+            history.assert_not_called()
+
     @patch("utils.feed_fetcher.validate_public_url")
     def test_empty_202_recovers_a_real_feed_on_the_header_retry(self, mock_validate):
         from utils.feed_fetcher import FEED_OK, FetchFeed
