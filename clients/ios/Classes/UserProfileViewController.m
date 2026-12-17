@@ -100,8 +100,15 @@
     self.preferredContentSize = CGSizeMake(320, 454);
 
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Profiling..."];
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Profiling..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
     [self.profileBadge initProfile];
     NSString *urlString = [NSString stringWithFormat:@
                            "%@/social/profile?user_id=%@"
@@ -114,6 +121,7 @@
 
 - (void)requestFinished:(NSDictionary *)results {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
 
     int code = [[results valueForKey:@"code"] intValue];
     if (code == -1) {

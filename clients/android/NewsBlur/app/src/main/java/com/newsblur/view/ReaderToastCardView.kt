@@ -190,6 +190,66 @@ class ReaderToastCardView @JvmOverloads constructor(
         }
 
         /**
+         * ReaderToastCardView.kt shows or updates a floating 6F Top Band-Strip card attached to any
+         * FrameLayout container (such as android.R.id.content or StoryImageViewer).
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun showInContainer(
+            container: FrameLayout,
+            title: String,
+            subtitle: String? = null,
+            style: Style = Style.INFO,
+            @ColorInt accentColor: Int? = null,
+            showsDismissButton: Boolean = (style == Style.ERROR),
+            autoDismissMs: Long = if (style == Style.ERROR) 3200L else 1800L,
+            theme: ThemeValue = ThemeValue.LIGHT,
+            bottomMarginDp: Int = 24,
+        ): ReaderToastCardView {
+            val tagKey = "reader_toast_card_overlay"
+            val existing = (0 until container.childCount)
+                .map { container.getChildAt(it) }
+                .firstOrNull { it is ReaderToastCardView && it.tag == tagKey } as? ReaderToastCardView
+            val marginH = UIUtils.dp2px(container.context, 13)
+            val navBottom = androidx.core.view.ViewCompat.getRootWindowInsets(container)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+                ?.bottom ?: 0
+            val targetBottomMargin = navBottom + UIUtils.dp2px(container.context, bottomMarginDp)
+            val toast = existing?.also { view ->
+                (view.layoutParams as? LayoutParams)?.let { lp ->
+                    if (lp.bottomMargin != targetBottomMargin) {
+                        lp.bottomMargin = targetBottomMargin
+                        view.layoutParams = lp
+                    }
+                }
+            } ?: ReaderToastCardView(container.context).apply {
+                tag = tagKey
+                val params = LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                ).apply {
+                    leftMargin = marginH
+                    rightMargin = marginH
+                    bottomMargin = targetBottomMargin
+                }
+                container.addView(this, params)
+            }
+            toast.bringToFront()
+            toast.show(
+                title = title,
+                subtitle = subtitle,
+                style = style,
+                accentColor = accentColor,
+                onCancel = null,
+                showsDismissButton = showsDismissButton,
+                autoDismissMs = autoDismissMs,
+                theme = theme,
+            )
+            return toast
+        }
+
+        /**
          * ReaderToastCardView.kt builds a compact 6F Top Band-Strip card drawable for feed-list
          * sync indicators (Main.java) and story-list status banners (ItemsList.java).
          */

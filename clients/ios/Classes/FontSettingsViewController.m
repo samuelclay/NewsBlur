@@ -605,8 +605,15 @@
 
 - (void)deleteSite {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting..."];
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Deleting..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_feed",
                            self.appDelegate.url];
@@ -620,9 +627,9 @@
          popToViewController:[self.appDelegate.feedsNavigationController.viewControllers
                               objectAtIndex:0]
          animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         NSLog(@"Error: %@", error);
         [self.appDelegate informError:error];
     }];

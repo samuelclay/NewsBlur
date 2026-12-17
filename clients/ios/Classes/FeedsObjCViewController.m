@@ -2349,16 +2349,25 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self.appDelegate GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
             NSLog(@"Login as %@ successful", username);
             [MBProgressHUD hideHUDForView:self.appDelegate.feedsViewController.view animated:YES];
+            [ReaderToastCardView hideInView:self.appDelegate.feedsViewController.view animated:YES];
             [self.appDelegate reloadFeedsView:YES];
         } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
             NSLog(@"Login as %@ gave error, but probably worked: %@", username, error);
             [MBProgressHUD hideHUDForView:self.appDelegate.feedsViewController.view animated:YES];
+            [ReaderToastCardView hideInView:self.appDelegate.feedsViewController.view animated:YES];
             [self.appDelegate reloadFeedsView:YES];
         }];
         
         [MBProgressHUD hideHUDForView:self.view animated:YES];
-        MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.appDelegate.feedsViewController.view animated:YES];
-        HUD.labelText = [NSString stringWithFormat:[NBLocalization text:@"Login: %@"], username];
+        [ReaderToastCardView showInView:self.appDelegate.feedsViewController.view
+                                  title:[NSString stringWithFormat:[NBLocalization text:@"Login: %@"], username]
+                               subtitle:nil
+                                  style:ReaderToastStyleLoading
+                            accentColor:nil
+                          cancelHandler:nil
+                     showsDismissButton:NO
+                       autoDismissAfter:0
+                           bottomOffset:74.0];
     }]];
     [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Cancel"]
                                                         style:UIAlertActionStyleCancel handler:nil]];
