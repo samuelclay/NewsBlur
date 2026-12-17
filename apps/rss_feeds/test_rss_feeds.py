@@ -8062,6 +8062,43 @@ class Test_ScrapingBeeProxy(TestCase):
             self.assertEqual(result, FEED_OK)
             self.assertEqual(parsed.feed.title, "Local News")
 
+    def test_retry_after_timeout_reports_a_missing_feed_without_buying_a_proxy_fetch(self):
+        from utils.feed_fetcher import FEED_ERRHTTP, FetchFeed
+
+        fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+        missing = self._proxy_response(status_code=404, content=b"Not found")
+        with patch(
+            "utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), missing]
+        ), patch("utils.feed_fetcher.validate_public_url"), patch.object(
+            fetcher, "should_skip_paid_proxy", return_value=False
+        ), patch.object(
+            fetcher, "fetch_scrapingbee", side_effect=AssertionError("proxy used for a missing feed")
+        ), patch.object(
+            Feed, "save_feed_history"
+        ) as history:
+            self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
+        history.assert_called_once_with(404, ANY)
+
+    def test_blocked_https_probe_after_timeout_keeps_its_status_if_the_proxy_fails(self):
+        from utils.feed_fetcher import FEED_ERRHTTP, FetchFeed
+
+        self.feed.feed_address = "http://blocked.example.com/feed.xml"
+        self.feed.save()
+        fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+        blocked = self._proxy_response(403, b'{"error":"blocked"}', {"Content-Type": "application/json"})
+        with patch(
+            "utils.feed_fetcher.safe_requests_get", side_effect=[requests.ReadTimeout(), blocked]
+        ), patch("utils.feed_fetcher.validate_public_url"), patch.object(
+            fetcher, "should_skip_paid_proxy", return_value=False
+        ), patch.object(
+            fetcher, "fetch_scrapingbee", return_value=(502, None)
+        ) as proxy, patch.object(
+            Feed, "save_feed_history"
+        ) as history:
+            self.assertEqual(fetcher.fetch(), (FEED_ERRHTTP, None))
+        proxy.assert_called_once()
+        history.assert_called_once_with(403, ANY)
+
     def test_http_timeout_gives_the_https_probe_one_bounded_attempt_before_the_proxy(self):
         from utils.feed_fetcher import FEED_OK, FetchFeed
 

@@ -580,6 +580,7 @@ class FetchFeed:
                 self.inject_proxy_validators(forbidden_status)
 
         direct_timeout = None
+        blocked_retry_status = None
         if not self.fpf:
             try:
                 headers = self.feed.fetch_headers()
@@ -696,7 +697,7 @@ class FetchFeed:
                         upgraded_to_https = True
                     elif direct_timeout:
                         # The HTTPS probe was the retry. Never adopt an error page as a feed.
-                        if https_feed is None or https_feed.status_code != 429:
+                        if https_feed is None or https_feed.status_code < 400:
                             raise direct_timeout
                         raw_feed = https_feed
                     elif https_feed is not None:
@@ -717,9 +718,14 @@ class FetchFeed:
                             upgraded_to_https = True
                 elif direct_timeout:
                     raw_feed = direct_get(address, headers=self.feed.fetch_headers(fake=True), timeout=10)
-                if direct_timeout and raw_feed.status_code == 429:
-                    self.feed.save_feed_history(429, "Rate Limited (429)")
-                    return FEED_ERRHTTP, None
+                if direct_timeout and raw_feed.status_code >= 400:
+                    status = raw_feed.status_code
+                    if status not in BLOCKED_BY_USER_AGENT_STATUSES:
+                        self.feed.save_feed_history(
+                            status, "Rate Limited (429)" if status == 429 else "HTTP Error"
+                        )
+                        return FEED_ERRHTTP, None
+                    blocked_retry_status = status
                 if raw_feed and raw_feed.status_code == 304:
                     logging.debug("   ---> [%-30s] ~FGFeed not modified (304)" % (self.feed.log_title[:30]))
                     self.feed = self.feed.save()
@@ -830,7 +836,7 @@ class FetchFeed:
                     json_feed in raw_feed.headers.get("Content-Type", "")
                     for json_feed in ["application/feed+json", "application/json"]
                 )
-                if raw_feed.content and json_feed_content_type:
+                if raw_feed.content and json_feed_content_type and not blocked_retry_status:
                     # JSON Feed
                     json_feed = self.fetch_json_feed(address, raw_feed)
                     if not json_feed:
@@ -1015,6 +1021,8 @@ class FetchFeed:
         if not self.fpf:
             if empty_accepted:
                 self.feed.save_feed_history(202, "Empty feed response")
+            elif blocked_retry_status:
+                self.feed.save_feed_history(blocked_retry_status, "HTTP Error")
             elif direct_timeout:
                 self.feed.save_feed_history(505, "Timeout")
             return FEED_ERRHTTP, None
