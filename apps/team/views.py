@@ -313,6 +313,23 @@ FAILURE_MESSAGES = {
     ),
     "invalid_opml": gettext_lazy("That file doesn't look like a valid OPML document."),
     "invalid_transcript": gettext_lazy("Provide a story with audio/video or transcript text to save."),
+    # views.py: Step 22 Search and AI (prompt_filters.py, folder_ask.py, search_trackers.py, usage_breakdown.py, ai_keys.py).
+    "invalid_prompt_filter": gettext_lazy(
+        "Write an AI prompt filter of up to 500 characters and choose Focus or Hide."
+    ),
+    "too_many_prompt_filters": gettext_lazy(
+        "A team folder can have up to 25 AI prompt filters. Remove one first."
+    ),
+    "invalid_question": gettext_lazy("Ask a question of up to 1,000 characters."),
+    "invalid_language": gettext_lazy("Choose one of the supported languages for translation."),
+    "invalid_saved_search": gettext_lazy("Give the saved search both a name and a search query."),
+    "too_many_saved_searches": gettext_lazy("A team can keep up to 100 saved searches. Remove one first."),
+    "invalid_entity_tracker": gettext_lazy("Enter a company, person, or topic name to track."),
+    "too_many_entity_trackers": gettext_lazy(
+        "A team can track up to 100 companies, people, or topics. Remove one first."
+    ),
+    "invalid_ai_key": gettext_lazy("Choose a supported provider and enter a valid API key."),
+    "ai_keys_unavailable": gettext_lazy("Custom AI keys aren't available on this server right now."),
 }
 
 
@@ -3771,3 +3788,436 @@ def search_transcripts_view(request):
         limit=limit,
     )
     return {"code": 1, "query": request.GET.get("q", ""), "results": results}
+
+
+# ---------------------------------------------------------------------------
+# Step 22: Search and AI (shared AI prompt filters, folder Ask AI Q&A,
+# team-cached story translation, unified team archive search, shared saved
+# searches, company/person/topic trackers, pooled AI & Listen usage breakdown,
+# and Bring Your Own AI Key)
+# ---------------------------------------------------------------------------
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def ai_prompt_filters_view(request):
+    """views.py: list shared MClassifierPrompt AI filters on team folders visible to the caller."""
+    from apps.team import prompt_filters
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "filters": prompt_filters.list_folder_prompt_filters(
+            membership, folder_id=request.GET.get("folder_id")
+        ),
+        "can_edit": membership.team.status == Team.STATUS_ACTIVE,
+    }
+
+
+@required_params(team_id=int, folder_id=int, prompt=str)
+@ajax_login_required
+@json.json_view
+def ai_prompt_filter_save_view(request):
+    """views.py: create or update a shared AI prompt filter on a visible team folder."""
+    from apps.team import prompt_filters
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    saved, reason = prompt_filters.save_folder_prompt_filter(
+        membership,
+        int(request.POST["folder_id"]),
+        request.POST["prompt"],
+        classifier_type=request.POST.get("classifier_type", "focus"),
+        include_images=is_true(request.POST.get("include_images", "0")),
+    )
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "filter": saved,
+        "filters": prompt_filters.list_folder_prompt_filters(membership),
+    }
+
+
+@required_params(team_id=int, filter_id=str)
+@ajax_login_required
+@json.json_view
+def ai_prompt_filter_delete_view(request):
+    """views.py: delete a shared AI prompt filter from a visible team folder."""
+    from apps.team import prompt_filters
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = prompt_filters.delete_folder_prompt_filter(membership, request.POST["filter_id"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "filters": prompt_filters.list_folder_prompt_filters(membership)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def folder_ask_history_view(request):
+    """views.py: list shared Ask AI folder Q&A history visible to the caller."""
+    from apps.team import folder_ask
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "history": folder_ask.list_folder_ask_history(membership, folder_id=request.GET.get("folder_id")),
+    }
+
+
+@required_params(team_id=int, question=str)
+@ajax_login_required
+@json.json_view
+def folder_ask_run_view(request):
+    """views.py: ask AI a question across a team folder (or all visible team folders) with citations."""
+    from apps.team import folder_ask
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    ask, reason = folder_ask.ask_team_folder(
+        membership,
+        request.POST["question"],
+        folder_id=request.POST.get("folder_id"),
+        days=request.POST.get("days", "7"),
+    )
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "ask": ask,
+        "history": folder_ask.list_folder_ask_history(membership),
+    }
+
+
+@required_params(team_id=int, ask_id=int)
+@ajax_login_required
+@json.json_view
+def folder_ask_delete_view(request):
+    """views.py: delete one saved team folder Q&A history item."""
+    from apps.team import folder_ask
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = folder_ask.delete_folder_ask_history(membership, int(request.POST["ask_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "history": folder_ask.list_folder_ask_history(membership)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def story_translate_list_view(request):
+    """views.py: list supported translation languages and cached team translations for a story."""
+    from apps.team import folder_ask
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    story_hash = request.GET.get("story_hash", "")
+    return {
+        "code": 1,
+        "languages": [{"code": c, "name": n} for c, n in folder_ask.SUPPORTED_LANGUAGES],
+        "translations": folder_ask.list_story_translations(membership, story_hash) if story_hash else [],
+    }
+
+
+@required_params(team_id=int, story_hash=str, target_language=str)
+@ajax_login_required
+@json.json_view
+def story_translate_run_view(request):
+    """views.py: translate a team story (or serve the team-cached translation)."""
+    from apps.team import folder_ask
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    tr, cached, reason = folder_ask.translate_team_story(
+        membership,
+        request.POST["story_hash"],
+        request.POST["target_language"],
+        feed_id=request.POST.get("feed_id"),
+        force=is_true(request.POST.get("force", "0")),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "translation": tr, "cached": cached}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_archive_search_view(request):
+    """views.py: unified search across everything the team has received (stories + transcripts)."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        limit = int(request.GET.get("limit") or 40)
+    except ValueError:
+        limit = 40
+    data, reason = search_trackers.search_team_archive(
+        membership,
+        query=request.GET.get("q", ""),
+        folder_id=request.GET.get("folder_id"),
+        days=request.GET.get("days"),
+        include_transcripts=is_true(request.GET.get("include_transcripts", "1")),
+        limit=limit,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **data}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def saved_searches_list_view(request):
+    """views.py: list shared saved searches for one team."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "saved_searches": search_trackers.list_saved_searches(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def saved_searches_save_view(request):
+    """views.py: create or update a shared saved search."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    search_id = None
+    if request.POST.get("search_id"):
+        try:
+            search_id = int(request.POST["search_id"])
+        except ValueError:
+            return _failure("not_found")
+    payload = {
+        "name": request.POST.get("name", ""),
+        "query": request.POST.get("query", ""),
+        "folder_id": request.POST.get("folder_id", ""),
+        "include_transcripts": is_true(request.POST.get("include_transcripts", "1")),
+        "pinned": is_true(request.POST.get("pinned", "0")),
+    }
+    saved, reason = search_trackers.save_saved_search(membership, payload, search_id=search_id)
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "saved_search": saved,
+        "saved_searches": search_trackers.list_saved_searches(membership),
+    }
+
+
+@required_params(team_id=int, search_id=int)
+@ajax_login_required
+@json.json_view
+def saved_searches_delete_view(request):
+    """views.py: delete a shared saved search."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = search_trackers.delete_saved_search(membership, int(request.POST["search_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "saved_searches": search_trackers.list_saved_searches(membership)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def entity_trackers_list_view(request):
+    """views.py: list company, person, and topic trackers with recent 7-day match counts."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "trackers": search_trackers.list_entity_trackers(
+            membership,
+            kind=request.GET.get("kind", ""),
+            include_counts=is_true(request.GET.get("include_counts", "1")),
+        ),
+    }
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def entity_trackers_save_view(request):
+    """views.py: create or update a company, person, or topic entity tracker."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    tracker_id = None
+    if request.POST.get("tracker_id"):
+        try:
+            tracker_id = int(request.POST["tracker_id"])
+        except ValueError:
+            return _failure("not_found")
+    aliases_raw = request.POST.getlist("aliases[]") or request.POST.get("aliases", "")
+    payload = {
+        "name": request.POST.get("name", ""),
+        "kind": request.POST.get("kind", "company"),
+        "aliases": aliases_raw,
+        "notes": request.POST.get("notes", ""),
+        "folder_id": request.POST.get("folder_id", ""),
+        "enabled": is_true(request.POST.get("enabled", "1")),
+    }
+    saved, reason = search_trackers.save_entity_tracker(membership, payload, tracker_id=tracker_id)
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "tracker": saved,
+        "trackers": search_trackers.list_entity_trackers(membership),
+    }
+
+
+@required_params(team_id=int, tracker_id=int)
+@ajax_login_required
+@json.json_view
+def entity_trackers_delete_view(request):
+    """views.py: delete an entity tracker."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = search_trackers.delete_entity_tracker(membership, int(request.POST["tracker_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "trackers": search_trackers.list_entity_trackers(membership)}
+
+
+@required_params(team_id=int, tracker_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def entity_trackers_matches_view(request):
+    """views.py: return recent stories matching one tracked company, person, or topic."""
+    from apps.team import search_trackers
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        days = int(request.GET.get("days") or 30)
+    except ValueError:
+        days = 30
+    data, reason = search_trackers.entity_tracker_matches(
+        membership, int(request.GET["tracker_id"]), days=days
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **data}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_usage_breakdown_view(request):
+    """views.py: return pooled AI usage and pooled Listen hours with per-teammate breakdowns."""
+    from apps.team import usage_breakdown
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        days = int(request.GET.get("days") or 30)
+    except ValueError:
+        days = 30
+    return {"code": 1, "usage": usage_breakdown.build_usage_breakdown(membership, days=days)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def ai_keys_list_view(request):
+    """views.py: list configured Bring Your Own AI Keys (masked hints only, never plaintext)."""
+    from apps.team import ai_keys
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "ai_keys": ai_keys.list_ai_keys(membership)}
+
+
+@required_params(team_id=int, provider=str)
+@ajax_login_required
+@json.json_view
+def ai_keys_save_view(request):
+    """views.py: store or update an encrypted BYOK AI key for Anthropic, OpenAI, Google Gemini, or xAI."""
+    from apps.team import ai_keys
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    saved, reason = ai_keys.save_ai_key(
+        membership,
+        request.POST["provider"],
+        api_key=request.POST.get("api_key", ""),
+        label=request.POST.get("label") if "label" in request.POST else None,
+        enabled=is_true(request.POST.get("enabled", "1")),
+        is_default=is_true(request.POST.get("is_default", "0")),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "key": saved, "ai_keys": ai_keys.list_ai_keys(membership)}
+
+
+@required_params(team_id=int, provider=str)
+@ajax_login_required
+@json.json_view
+def ai_keys_delete_view(request):
+    """views.py: remove one BYOK AI key from the team."""
+    from apps.team import ai_keys
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = ai_keys.delete_ai_key(membership, request.POST["provider"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "ai_keys": ai_keys.list_ai_keys(membership)}
+
+
+@required_params(team_id=int, provider=str)
+@ajax_login_required
+@json.json_view
+def ai_keys_test_view(request):
+    """views.py: validate a stored BYOK AI key against its provider API."""
+    from apps.team import ai_keys
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    tested, reason = ai_keys.test_ai_key(membership, request.POST["provider"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "key": tested, "ai_keys": ai_keys.list_ai_keys(membership)}

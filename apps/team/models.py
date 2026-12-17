@@ -2447,6 +2447,151 @@ class TeamStoryTranscript(models.Model):
         return "Transcript %s (%s) for team %s" % (self.story_hash, self.media_kind, self.team_id)
 
 
+class TeamSavedSearch(models.Model):
+    """Step 22: Shared saved searches across visible team folders & transcripts (apps/team/search_trackers.py)."""
+
+    team = models.ForeignKey(Team, related_name="saved_searches", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="saved_searches", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    name = models.CharField(max_length=120)
+    query = models.CharField(max_length=300)
+    include_transcripts = models.BooleanField(default=True)
+    pinned = models.BooleanField(default=False)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "-pinned"], name="team_ssearch_team_pin")]
+
+    def __str__(self):
+        return "Saved search %s (%s) for team %s" % (self.name, self.query, self.team_id)
+
+
+class TeamEntityTracker(models.Model):
+    """Step 22: Track a company, person, or topic (with optional aliases) across all visible team feeds
+    (apps/team/search_trackers.py)."""
+
+    KIND_COMPANY = "company"
+    KIND_PERSON = "person"
+    KIND_TOPIC = "topic"
+    KIND_CHOICES = (
+        (KIND_COMPANY, "Company"),
+        (KIND_PERSON, "Person"),
+        (KIND_TOPIC, "Topic"),
+    )
+
+    team = models.ForeignKey(Team, related_name="entity_trackers", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="entity_trackers", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES, default=KIND_COMPANY)
+    aliases = models.JSONField(default=list)
+    notes = models.TextField(blank=True, default="")
+    enabled = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "kind"], name="team_ent_team_kind")]
+
+    def __str__(self):
+        return "Entity tracker %s (%s) for team %s" % (self.name, self.kind, self.team_id)
+
+
+class TeamFolderAskHistory(models.Model):
+    """Step 22: Shared Q&A history for Ask AI across a team folder or the whole team (apps/team/folder_ask.py)."""
+
+    team = models.ForeignKey(Team, related_name="folder_asks", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="folder_asks", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    question = models.TextField()
+    days = models.SmallIntegerField(default=7)
+    answer_html = models.TextField(blank=True, default="")
+    answer_text = models.TextField(blank=True, default="")
+    citations = models.JSONField(default=list)
+    story_count = models.IntegerField(default=0)
+    model = models.CharField(max_length=64, blank=True, default="")
+    used_byok = models.BooleanField(default=False)
+    asked_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "-created_date"], name="team_ask_team_dt")]
+
+    def __str__(self):
+        return "Team Ask #%s for team %s" % (self.pk, self.team_id)
+
+
+class TeamStoryTranslation(models.Model):
+    """Step 22: Team-cached story translations so teammates share translations without paying twice
+    (apps/team/folder_ask.py)."""
+
+    team = models.ForeignKey(Team, related_name="story_translations", on_delete=models.CASCADE)
+    story_hash = models.CharField(max_length=64, db_index=True)
+    feed_id = models.IntegerField(db_index=True)
+    target_language = models.CharField(max_length=32)
+    source_language = models.CharField(max_length=32, blank=True, default="")
+    translated_title = models.CharField(max_length=500, blank=True, default="")
+    translated_html = models.TextField(blank=True, default="")
+    model = models.CharField(max_length=64, blank=True, default="")
+    used_byok = models.BooleanField(default=False)
+    translated_by = models.ForeignKey(
+        User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("team", "story_hash", "target_language"),)
+        indexes = [models.Index(fields=["team", "story_hash"], name="team_trans_team_sh")]
+
+    def __str__(self):
+        return "Translation %s -> %s for team %s" % (self.story_hash, self.target_language, self.team_id)
+
+
+class TeamAIKey(models.Model):
+    """Step 22: Bring Your Own AI Key (BYOK) encrypted at rest via Fernet (apps/team/ai_keys.py).
+    Write-only: plaintext keys are never returned or logged after save."""
+
+    PROVIDER_ANTHROPIC = "anthropic"
+    PROVIDER_OPENAI = "openai"
+    PROVIDER_GOOGLE = "google"
+    PROVIDER_XAI = "xai"
+    PROVIDER_CHOICES = (
+        (PROVIDER_ANTHROPIC, "Anthropic"),
+        (PROVIDER_OPENAI, "OpenAI"),
+        (PROVIDER_GOOGLE, "Google Gemini"),
+        (PROVIDER_XAI, "xAI"),
+    )
+
+    team = models.ForeignKey(Team, related_name="ai_keys", on_delete=models.CASCADE)
+    provider = models.CharField(max_length=24, choices=PROVIDER_CHOICES)
+    sealed_key = models.TextField()
+    key_hint = models.CharField(max_length=24, blank=True, default="")
+    label = models.CharField(max_length=80, blank=True, default="")
+    enabled = models.BooleanField(default=True)
+    is_default = models.BooleanField(default=False)
+    last_tested_date = models.DateTimeField(null=True, blank=True)
+    last_test_ok = models.BooleanField(null=True, blank=True)
+    last_test_error = models.CharField(max_length=200, blank=True, default="")
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = (("team", "provider"),)
+        indexes = [models.Index(fields=["team", "enabled"], name="team_aikey_team_en")]
+
+    def __str__(self):
+        return "AI key %s for team %s" % (self.provider, self.team_id)
+
+
 class TeamSlackWorkspace(models.Model):
     """A Slack workspace a team connected with "Add to Slack" (apps/team/slack_edits.py), whose bot token its Slack
     channels post with. Anyone holding a seat connects, reconnects or disconnects one; installed_by is whoever

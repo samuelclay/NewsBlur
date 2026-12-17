@@ -1351,6 +1351,61 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s saved a transcript for %(title)s');
                 values = { actor: actor, title: details.story_title || gettext('a story') };
                 break;
+            // reader_team.js: Step 22 Search and AI activity entries.
+            case 'ai_prompt_filter_saved':
+                message = details.classifier_type === 'hidden'
+                    ? gettext('%(actor)s added an AI hide filter on %(folder)s')
+                    : gettext('%(actor)s added an AI focus filter on %(folder)s');
+                values = { actor: actor, folder: details.folder_title || gettext('a team folder') };
+                break;
+            case 'ai_prompt_filter_deleted':
+                message = gettext('%(actor)s removed an AI prompt filter from %(folder)s');
+                values = { actor: actor, folder: details.folder_title || gettext('a team folder') };
+                break;
+            case 'team_folder_asked':
+                message = gettext('%(actor)s asked AI about %(folder)s');
+                values = { actor: actor, folder: details.folder_title || gettext('the team') };
+                break;
+            case 'story_translated':
+                message = gettext('%(actor)s translated %(title)s to %(language)s');
+                values = {
+                    actor: actor,
+                    title: details.story_title || gettext('a story'),
+                    language: details.target_language_name || details.target_language || gettext('another language')
+                };
+                break;
+            case 'saved_search_created':
+                message = gettext('%(actor)s saved the team search %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'saved_search_changed':
+                message = gettext('%(actor)s updated the team search %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'saved_search_deleted':
+                message = gettext('%(actor)s removed the team search %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'entity_tracker_created':
+                message = gettext('%(actor)s started tracking %(name)s');
+                values = { actor: actor, name: details.name || gettext('an entity') };
+                break;
+            case 'entity_tracker_changed':
+                message = gettext('%(actor)s updated tracker %(name)s');
+                values = { actor: actor, name: details.name || gettext('an entity') };
+                break;
+            case 'entity_tracker_deleted':
+                message = gettext('%(actor)s stopped tracking %(name)s');
+                values = { actor: actor, name: details.name || gettext('an entity') };
+                break;
+            case 'ai_key_saved':
+                message = gettext('%(actor)s saved a custom %(provider)s AI key');
+                values = { actor: actor, provider: details.provider_name || details.provider || gettext('AI') };
+                break;
+            case 'ai_key_removed':
+                message = gettext('%(actor)s removed the custom %(provider)s AI key');
+                values = { actor: actor, provider: details.provider_name || details.provider || gettext('AI') };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
