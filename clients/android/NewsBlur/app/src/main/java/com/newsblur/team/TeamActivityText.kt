@@ -528,6 +528,7 @@ object TeamActivityText {
             in SEARCH_AND_AI -> searchAndAi(entry, details, actor) ?: unknown(entry, actor)
             in ADMIN_AND_SECURITY -> adminAndSecurity(entry, details, actor) ?: unknown(entry, actor)
             in BILLING_INVOICES -> billingInvoices(entry, details, actor) ?: unknown(entry, actor)
+            in INTEGRATIONS -> integrations(entry, details, actor) ?: unknown(entry, actor)
             else -> unknown(entry, actor)
         }
     }
@@ -1113,6 +1114,58 @@ object TeamActivityText {
             "purchase_order_voided" ->
                 details.string("invoice_number")?.let { text(R.string.team_activity_po_voided_number, actor, Arg.Text(it)) }
                     ?: text(R.string.team_activity_po_voided, actor)
+            else -> null
+        }
+    }
+
+    // TeamActivityText.kt: Step 25 Integrations activity entries (apps/team/api_keys.py, connectors.py, calendar_feed.py).
+    private val INTEGRATIONS =
+        setOf(
+            "api_key_created",
+            "api_key_revoked",
+            "connector_saved",
+            "connector_deleted",
+            "story_pushed",
+            "automation_hook_created",
+            "automation_hook_deleted",
+            "calendar_token_rotated",
+        )
+
+    private fun integrations(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        val providerText = details.string("provider_label") ?: details.string("provider") ?: ""
+        val platform: Arg =
+            details.string("platform")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_automation_platform_fallback)
+
+        return when (entry.action) {
+            "api_key_created" ->
+                details.string("name")?.let { text(R.string.team_activity_api_key_created_named, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_api_key_created, actor)
+            "api_key_revoked" ->
+                details.string("name")?.let { text(R.string.team_activity_api_key_revoked_named, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_api_key_revoked, actor)
+            "connector_saved" ->
+                details.string("name")?.let {
+                    text(R.string.team_activity_connector_saved_named, actor, Arg.Text(providerText), Arg.Text(it))
+                } ?: text(R.string.team_activity_connector_saved, actor)
+            "connector_deleted" ->
+                details.string("name")?.let {
+                    text(R.string.team_activity_connector_deleted_named, actor, Arg.Text(providerText), Arg.Text(it))
+                } ?: text(R.string.team_activity_connector_deleted, actor)
+            "story_pushed" ->
+                details.string("connector_name")?.let { text(R.string.team_activity_story_pushed_named, actor, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_story_pushed, actor)
+            "automation_hook_created" -> text(R.string.team_activity_automation_hook_created, actor, platform)
+            "automation_hook_deleted" -> text(R.string.team_activity_automation_hook_deleted, actor, platform)
+            "calendar_token_rotated" -> text(R.string.team_activity_calendar_token_rotated, actor)
             else -> null
         }
     }

@@ -76,6 +76,7 @@ class TeamDialogActivity : NbActivity() {
         COVERAGE(R.string.team_tab_coverage),
         NOTIFICATIONS(R.string.team_tab_notifications),
         DIGESTS(R.string.team_tab_digests),
+        INTEGRATIONS(R.string.team_tab_integrations),
         ADMIN_SECURITY(R.string.team_tab_admin_security),
         SECURITY(R.string.team_tab_security),
         ACTIVITY(R.string.team_tab_activity),
@@ -223,6 +224,9 @@ class TeamDialogActivity : NbActivity() {
 
     // TeamDialogActivity.kt: Step 24 More billing (pay by invoice / purchase orders, Tax IDs, printable receipts).
     internal val billingInvoicesViews by lazy { TeamBillingInvoicesViews(this) }
+
+    // TeamDialogActivity.kt: Step 25 Integrations (Team API keys, MCP/CLI, 8-provider story connectors, Zapier/IFTTT/n8n hooks, MS Teams, .ics calendar feed).
+    internal val integrationsViews by lazy { TeamIntegrationsViews(this) }
 
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
@@ -592,6 +596,7 @@ class TeamDialogActivity : NbActivity() {
             searchAIViews.clearTeamState()
             adminSecurityViews.clearTeamState()
             billingInvoicesViews.clearTeamState()
+            integrationsViews.clearTeamState()
             inviteFolderIds.clear()
             inviteGroupIds.clear()
         }
@@ -635,6 +640,10 @@ class TeamDialogActivity : NbActivity() {
         if (shown == Tab.BILLING) {
             billingInvoicesViews.load()
         }
+        if (shown == Tab.INTEGRATIONS) {
+            loadFoldersIfNeeded()
+            integrationsViews.load()
+        }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
         if (shown == Tab.SECURITY && team != null && TeamSecurityRules.visible(team.role)) security.show(team.id, team.role)
@@ -643,6 +652,7 @@ class TeamDialogActivity : NbActivity() {
     /** The Security tab is left: its test reads stop, and its client secret and question go (TeamSecuritySource.tabLeft). */
     private fun leaving(chosen: Tab) {
         if (tab == Tab.SECURITY && chosen != Tab.SECURITY) securityMade?.tabLeft()
+        if (tab == Tab.INTEGRATIONS && chosen != Tab.INTEGRATIONS) integrationsViews.tabLeft()
     }
 
     /**
@@ -856,6 +866,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
             Tab.DIGESTS -> digestsViews.render(content)
+            Tab.INTEGRATIONS -> integrationsViews.render(content)
             Tab.ADMIN_SECURITY -> adminSecurityViews.render(content)
             Tab.SECURITY -> TeamSecurityViews(this, security, secretView, tokenView).render(content)
             Tab.BILLING -> {

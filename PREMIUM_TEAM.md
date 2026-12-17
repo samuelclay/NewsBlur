@@ -726,14 +726,14 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 19. Integrations
 
-- [ ] Team MCP server and CLI, so an AI agent can read and triage the team's folders
-- [ ] Team API keys that are not tied to a person (Sparkfeed)
-- [ ] Zapier, IFTTT and n8n triggers for team folders (Inoreader)
-- [ ] Create a Jira, Linear, Asana or Trello ticket from a story
-- [ ] Send a story to Notion or a Google Sheet
-- [ ] Push a story to Salesforce or HubSpot (Klue, Crayon)
-- [ ] A proper Microsoft Teams app, since Microsoft retired its RSS connector in May 2026
-- [ ] Calendar feed of the on duty schedule
+- [x] Team MCP server and CLI, so an AI agent can read and triage the team's folders
+- [x] Team API keys that are not tied to a person (Sparkfeed)
+- [x] Zapier, IFTTT and n8n triggers for team folders (Inoreader)
+- [x] Create a Jira, Linear, Asana or Trello ticket from a story
+- [x] Send a story to Notion or a Google Sheet
+- [x] Push a story to Salesforce or HubSpot (Klue, Crayon)
+- [x] A proper Microsoft Teams app, since Microsoft retired its RSS connector in May 2026
+- [x] Calendar feed of the on duty schedule
 
 **Screenshots**
 
@@ -1430,7 +1430,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W3. Web: Billing tab Invoices/PO profile, Tax IDs, Purchase Orders & Receipts cards (`team_billing_invoices.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black, `node/tests/team_billing_invoices.test.js`)
   - [x] I1 to I3. iOS and macOS: `TeamBillingInvoices.swift`, `TeamBillingInvoicesView.swift`, `TeamDialogView.swift`, `TeamActivityLog.swift`, `TeamBillingInvoicesTests.swift`
   - [x] A1 to A3. Android: `TeamBillingInvoices.kt`, `TeamBillingInvoicesViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamDialogActivity.kt`, `TeamActivityText.kt`, `Test_TeamBillingInvoices.kt`
-- [ ] 25. Integrations (section 19)
+- [x] 25. Integrations (section 19)
+  - [x] S1 to S8. Server & MCP: Team-owned API keys (`TeamAPIKey`, SHA-256 hashed, `nb_team_...`, scoped `read`/`triage`/`write`, optional folder scope, survives creator removal) + `/team/api/v1/{folders,stories,triage,search,coverage}` + 5 new Team tools in `newsblur_mcp/newsblur_mcp/tools/team.py`; unified outbound `TeamConnector` & `TeamConnectorPush` (Fernet-sealed credentials, SSRF guards, native API payload builders for Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, HubSpot); Zapier/IFTTT/n8n REST Hooks (`TeamAutomationHook`) & polling trigger (`/team/integrations/triggers/stories`); Microsoft Teams Adaptive Card v1.4 channel (`TeamChannel.KIND_MS_TEAMS`) + downloadable App Manifest v1.17 JSON; live subscribing RFC 5545 `.ics`/`webcal://` on-duty schedule calendar feed (`/team/calendar/<token>.ics` with rotatable token) (`0063_team_integrations.py`, `api_keys.py`, `connectors.py`, `calendar_feed.py`, `channel_providers.py`)
+  - [x] W1 to W4. Web: Integrations tab (`team_integrations.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) + inline "Send to…" story push popover in `team_story_view.js` (`node/tests/team_integrations.test.js`)
+  - [x] I1 to I3. iOS and macOS: `TeamIntegrations.swift`, `TeamIntegrationsView.swift` (with `TeamStoryPushSheet`), `TeamDialogView.swift`, `TeamActivityLog.swift`, `TeamIntegrationsTests.swift`
+  - [x] A1 to A3. Android: `TeamIntegrations.kt`, `TeamIntegrationsViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`, `showPushStoryDialog`), `TeamDialogActivity.kt`, `TeamActivityText.kt`, `Test_TeamIntegrations.kt`
 - [ ] 26. Self hosted (section 21)
 
 Launch:
