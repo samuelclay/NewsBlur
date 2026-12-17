@@ -293,6 +293,7 @@ class ReadingStoryHeader(
         if (!story.isSiteBarNamed) return
         b.rowItemFeedHeader.updatePadding(top = dp(9), bottom = dp(9))
         b.readingFeedTitle.textSize = 14f
+        if (!appearance.isOn("sd_date")) return
         b.readingFeedDate.visibility = View.VISIBLE
         b.readingFeedDate.text = story.longDate
         b.readingFeedDate.setTextColor(story.barText)
@@ -356,6 +357,7 @@ class ReadingStoryHeader(
         val b = binding
         val name = b.readingItemSiteName
         if (layout == StoryHeaderLayout.SECTION) {
+            if (!appearance.isOn("sd_showtags")) return
             // The first tag is the section, or the site's name for a story with no tags.
             val label = story.firstTag ?: story.siteTitle ?: return
             b.readingItemPreface.visibility = View.VISIBLE
@@ -401,7 +403,7 @@ class ReadingStoryHeader(
                 tracking = -0.01f
                 below = 16
                 // The wordmark stands over a rule, with the story's age at the other end of it.
-                b.readingItemSiteAgo.visibility = View.VISIBLE
+                b.readingItemSiteAgo.isVisible = appearance.isOn("sd_date")
                 b.readingItemSiteAgo.text = dates(story).ago
                 b.readingItemSiteAgo.setTextColor(meta)
                 b.readingItemPreface.background = ground { bottomWidth = dpf(1f); bottomColor = palette.rule }
@@ -796,7 +798,7 @@ class ReadingStoryHeader(
             StoryHeaderLayout.DATELINE -> {
                 // The day as a small calendar leaf beside the title.
                 val forms = dates(story)
-                b.readingItemSide.visibility = View.VISIBLE
+                b.readingItemSide.isVisible = appearance.isOn("sd_date")
                 b.readingItemSide.updateLayoutParams<LinearLayout.LayoutParams> { marginEnd = dp(10) }
                 b.readingItemLeaf.visibility = View.VISIBLE
                 b.readingItemLeaf.background =
