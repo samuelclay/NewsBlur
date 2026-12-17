@@ -343,7 +343,7 @@ class StoryRowLayoutStyle(
         typography: StoryRowTypography,
         topMargin: Int,
     ): ImageView? {
-        if (!layout.showsEmblem) {
+        if (!layout.showsEmblem || !appearance.isOn("st_site")) {
             views.emblem?.visibility = View.GONE
             return null
         }
@@ -474,16 +474,17 @@ class StoryRowLayoutStyle(
         // Room at the leading edge for what stands there, before the unread mark and the text.
         var start = dp(8f)
         when (layout) {
-            StoryRowLayout.TIMELINE -> start = dp(10f) + m.avatar + dp(2f)
+            StoryRowLayout.TIMELINE -> if (views.emblem?.visibility == View.VISIBLE) start = dp(10f) + m.avatar + dp(2f)
             StoryRowLayout.DATELINE -> {
-                start = dp(8f) + m.clockColumn + m.railGap - dp(8f)
-                canvas.railX = dp(8f) + m.clockColumn + m.railGap / 2f
+                val clockWidth = if (views.clockLead?.visibility == View.VISIBLE) m.clockColumn else 0
+                start = clockWidth + m.railGap
+                canvas.railX = dp(8f) + clockWidth + m.railGap / 2f
                 canvas.railColor = palette.ruleStrong
                 canvas.beadRadius = m.beadRadius
             }
             StoryRowLayout.BLOCK -> {
-                start = m.blockWidth + dp(4f)
-                canvas.blockWidth = m.blockWidth
+                canvas.blockWidth = if (views.emblem?.visibility == View.VISIBLE) m.blockWidth else dp(5f)
+                start = canvas.blockWidth + dp(4f)
             }
             StoryRowLayout.INDEX -> {
                 start = dp(4f) + m.numeralColumn
