@@ -938,6 +938,52 @@ enum TeamActivityLog {
         case "story_transcribed":
             return say("%1$@ saved a transcript for %2$@", actor,
                        .name(string("story_title") ?? NBLocalization.text("a story")))
+        // TeamActivityLog.swift: Step 22 Search and AI (apps/team/{prompt_filters,folder_ask,search_trackers,ai_keys}.py).
+        case "ai_prompt_filter_saved":
+            let folderName = TeamSentence.Argument.name(string("folder_title") ?? NBLocalization.text("a team folder"))
+            return string("classifier_type") == "hidden" ?
+                say("%1$@ added an AI hide filter on %2$@", actor, folderName) :
+                say("%1$@ added an AI focus filter on %2$@", actor, folderName)
+        case "ai_prompt_filter_deleted":
+            return say("%1$@ removed an AI prompt filter from %2$@", actor,
+                       .name(string("folder_title") ?? NBLocalization.text("a team folder")))
+        case "team_folder_asked":
+            return say("%1$@ asked AI about %2$@", actor,
+                       .name(string("folder_title") ?? NBLocalization.text("the team")))
+        case "story_translated":
+            let title = TeamSentence.Argument.name(string("story_title") ?? NBLocalization.text("a story"))
+            let language = TeamSentence.Argument.text(
+                string("target_language_name") ?? string("target_language") ?? NBLocalization.text("another language")
+            )
+            return say("%1$@ translated %2$@ to %3$@", actor, title, language)
+        case "saved_search_created":
+            return say("%1$@ saved the team search %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "saved_search_changed":
+            return say("%1$@ updated the team search %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "saved_search_deleted":
+            return say("%1$@ removed the team search %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "entity_tracker_created":
+            return say("%1$@ started tracking %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("an entity")))
+        case "entity_tracker_changed":
+            return say("%1$@ updated tracker %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("an entity")))
+        case "entity_tracker_deleted":
+            return say("%1$@ stopped tracking %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("an entity")))
+        case "ai_key_saved":
+            let provider = TeamSentence.Argument.name(
+                string("provider_name") ?? string("provider") ?? NBLocalization.text("AI")
+            )
+            return say("%1$@ saved a custom %2$@ AI key", actor, provider)
+        case "ai_key_removed":
+            let provider = TeamSentence.Argument.name(
+                string("provider_name") ?? string("provider") ?? NBLocalization.text("AI")
+            )
+            return say("%1$@ removed the custom %2$@ AI key", actor, provider)
         default:
             return unknown()
         }
