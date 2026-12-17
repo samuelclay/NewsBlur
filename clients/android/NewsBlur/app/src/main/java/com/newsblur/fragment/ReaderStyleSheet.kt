@@ -68,6 +68,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.newsblur.R
 import com.newsblur.activity.ItemsList
+import com.newsblur.activity.Reading
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.WindowLightCloseButton
@@ -169,6 +170,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         val startArea =
             ReaderAppearanceArea.entries.getOrElse(arguments?.getInt(ARG_AREA) ?: 0) { ReaderAppearanceArea.TITLES }
         val hostItemsList = activity as? ItemsList
+        val singleFeed = (hostItemsList?.feedSet ?: (activity as? Reading)?.fs)?.isSingleNormal == true
         val initialTitlesArea =
             when {
                 startArea.isStoryTitlesMode -> startArea
@@ -184,6 +186,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
                         appearance = appearance,
                         startArea = startArea,
                         initialTitlesArea = initialTitlesArea,
+                        singleFeed = singleFeed,
                         colors = colors,
                         onSelectStoryView = { chosenStyle ->
                             // ReaderStyleSheet.kt updates the live feed/folder behind the half-height sheet when hosted by ItemsList.
@@ -261,6 +264,7 @@ private fun ReaderStyleScreen(
     appearance: ReaderAppearance,
     startArea: ReaderAppearanceArea,
     initialTitlesArea: ReaderAppearanceArea,
+    singleFeed: Boolean,
     colors: ReaderSheetPalette.Colors,
     onSelectStoryView: (StoryListStyle) -> Unit,
     isStoryChoiceOn: (String) -> Boolean,
@@ -381,7 +385,7 @@ private fun ReaderStyleScreen(
                         }
                     }
                 }
-                val groups = remember(area, revision) { appearance.groups(area) }
+                val groups = remember(area, revision, singleFeed) { appearance.groups(area, singleFeed) }
                 groups.forEach { group ->
                     Box(
                         Modifier

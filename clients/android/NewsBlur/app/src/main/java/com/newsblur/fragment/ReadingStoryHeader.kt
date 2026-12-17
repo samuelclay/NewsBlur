@@ -491,9 +491,7 @@ class ReadingStoryHeader(
         val isColumn = layout == StoryHeaderLayout.MARGIN && isWide
         val isAuthorLed = layout == StoryHeaderLayout.BYLINE
 
-        // Front Page writes the story's age beside the site, and a named band carries the date itself.
-        val dateElsewhere = layout == StoryHeaderLayout.FRONT || (layout == StoryHeaderLayout.BAND && story.isSiteBarNamed)
-        val showDate = appearance.isOn("sd_date") && !dateElsewhere
+        val showDate = appearance.isOn("sd_date") && layout.dateInByline(story.isSiteBarNamed)
         val showAuthor = appearance.isOn("sd_author") && !story.author.isNullOrEmpty()
         val showSite = layout.site == StoryHeaderSite.BYLINE && hasSite
         val showReadTime = layout.showsReadTime && story.readingMinutes != null

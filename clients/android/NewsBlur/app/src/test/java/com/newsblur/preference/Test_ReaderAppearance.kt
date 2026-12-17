@@ -368,6 +368,27 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_moving_the_date_out_of_the_byline_suspends_the_saved_order() {
+        fun offersOrder(singleFeed: Boolean = false) =
+            appearance.groups(ReaderAppearanceArea.DETAIL, singleFeed).any { group -> group.settings.any { it.key == "sd_meta" } }
+
+        appearance.set("sd_meta", "author")
+        appearance.set("sd_header", "front")
+        assertEquals(false, offersOrder())
+        appearance.set("sd_header", "band")
+        assertEquals(false, offersOrder())
+        assertEquals(true, offersOrder(singleFeed = true))
+        appearance.set("sd_header", "standard")
+        assertEquals(true, offersOrder())
+        assertEquals("author", appearance.value("sd_meta"))
+        appearance.set("sd_date", "off")
+        assertEquals(false, offersOrder())
+        appearance.set("sd_date", "on")
+        appearance.set("sd_author", "off")
+        assertEquals(false, offersOrder())
+    }
+
+    @Test
     fun test_sticky_feed_bar_survives_story_presets_and_only_shows_for_bar_headers() {
         assertEquals("on", appearance.value("sd_sticky"))
         assertEquals(true, appearance.isFeedBarSticky)

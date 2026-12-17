@@ -73,6 +73,9 @@ enum class StoryHeaderLayout(
     /** The stored value of the sd_header setting, which is also the web's name for the layout. */
     val value: String = name.lowercase()
 
+    /** ReadingStoryHeader.kt keeps the date in the byline when a single feed has an unnamed Band. */
+    fun dateInByline(isSiteBarNamed: Boolean): Boolean = this != FRONT && !(this == BAND && isSiteBarNamed)
+
     companion object {
         /** The layout a stored sd_header value names. A value this build does not know draws as Standard. */
         fun of(value: String?): StoryHeaderLayout = entries.firstOrNull { it.value == value } ?: STANDARD

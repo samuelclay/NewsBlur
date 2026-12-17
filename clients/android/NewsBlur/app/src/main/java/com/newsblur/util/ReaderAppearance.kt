@@ -282,15 +282,28 @@ class ReaderAppearance(
     /** Whether Standard and Band pin the feed title bar above the story while scrolling (`sd_sticky`). */
     val isFeedBarSticky: Boolean get() = isOn("sd_sticky")
 
-    /**
-     * Settings groups for [area], hiding the Sticky feed bar toggle whenever the chosen Story header layout
-     * draws the site inside the header instead of in the feed bar (ReadingStoryHeader.kt).
-     */
-    fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
-        Companion.groups(
-            area = area,
-            showStickyFeedBar = StoryHeaderLayout.of(value("sd_header")).site == StoryHeaderSite.BAR,
-        )
+    /** ReaderStyleSheet.kt omits choices a layout fixes without changing the reader's stored preferences. */
+    fun groups(
+        area: ReaderAppearanceArea,
+        singleFeed: Boolean = false,
+    ): List<ReaderAppearanceGroup> {
+        val groups = Companion.groups(area)
+        if (area != ReaderAppearanceArea.DETAIL) return groups
+        val header = StoryHeaderLayout.of(value("sd_header"))
+        val showOrder = header.dateInByline(!singleFeed) && header != StoryHeaderLayout.BYLINE && isOn("sd_date") && isOn("sd_author")
+        return groups.map { group ->
+            group.copy(
+                settings =
+                    group.settings.filter {
+                        when (it.key) {
+                            "sd_sticky" -> header.site == StoryHeaderSite.BAR
+                            "sd_meta" -> showOrder
+                            else -> true
+                        }
+                    },
+            )
+        }
+    }
 
     /** Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m). */
     fun storyBodyClasses(): String =
@@ -1192,10 +1205,7 @@ class ReaderAppearance(
             ReaderAppearanceSetting(color, R.string.reader_style_color, colorOptions),
         )
 
-        fun groups(
-            area: ReaderAppearanceArea,
-            showStickyFeedBar: Boolean = true,
-        ): List<ReaderAppearanceGroup> =
+        fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
             when (area) {
                 ReaderAppearanceArea.FEEDS ->
                     listOf(
@@ -1520,12 +1530,10 @@ class ReaderAppearance(
                     listOf(
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_header,
-                            buildList {
-                                add(ReaderAppearanceSetting("sd_header", R.string.reader_style_layout, headerOptions))
-                                if (showStickyFeedBar) {
-                                    add(toggle("sd_sticky", R.string.reader_style_sticky_feed_bar))
-                                }
-                            },
+                            listOf(
+                                ReaderAppearanceSetting("sd_header", R.string.reader_style_layout, headerOptions),
+                                toggle("sd_sticky", R.string.reader_style_sticky_feed_bar),
+                            ),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_story_text,
