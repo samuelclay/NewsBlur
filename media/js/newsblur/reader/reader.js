@@ -123,6 +123,9 @@
                 REALTIME_STALE_SOCKET_MS: 45 * 1000,
                 // reader.js catch_up_realtime_new_stories: minimum interval after list load or last catch-up check.
                 REALTIME_CATCH_UP_COOLDOWN_MS: 30 * 1000,
+                // reader.js schedule_realtime_catch_up: random jitter window after socket reconnect so
+                // a Node socket server restart doesn't stampede the web servers all at once.
+                REALTIME_CATCH_UP_JITTER_MS: 30 * 1000,
                 // apps/reader/views.py unread_story_hashes caps each feed at 500 story hashes.
                 REALTIME_UNREAD_HASHES_FEED_LIMIT: 500,
                 // reader.js catch_up_realtime_new_stories: above this many feeds, omit feed_id on GET
@@ -7697,7 +7700,7 @@
                     this.apply_tipsy_titles();
 
                     if (should_catch_up) {
-                        this.catch_up_realtime_new_stories();
+                        this.schedule_realtime_catch_up();
                     }
                 }, this));
 
@@ -7829,6 +7832,8 @@
 
                 this.socket.on('disconnect', _.bind(function (reason) {
                     NEWSBLUR.log(["Lost connection to real-time pubsub due to:", reason, "at", new Date().toISOString(), "Falling back to polling."]);
+                    clearTimeout(this.realtime_catch_up_timer);
+                    this.realtime_catch_up_timer = null;
                     this.flags.needs_story_list_catch_up = true;
                     this.flags.feed_refreshing_in_realtime = false;
                     this.setup_feed_refresh();
@@ -8065,6 +8070,8 @@
         clear_realtime_new_stories: function (key) {
             var previous = this.realtime_new_stories || {};
             clearTimeout(previous.fetch_timer);
+            clearTimeout(this.realtime_catch_up_timer);
+            this.realtime_catch_up_timer = null;
             this.realtime_new_stories = {
                 key: key || null,
                 pending: [],
@@ -8278,6 +8285,26 @@
                 list.oldest_first);
         },
 
+        // reader.js: spread reconnect catch-up requests across a random delay so a socket server
+        // restart doesn't hit the web servers with every open tab at once.
+        schedule_realtime_catch_up: function () {
+            clearTimeout(this.realtime_catch_up_timer);
+            this.realtime_catch_up_timer = null;
+            var list = this.realtime_new_story_list();
+            if (!list) return;
+            var expected_key = list.key;
+            var expected_generation = this.realtime_new_stories && this.realtime_new_stories.generation;
+            var delay = _.random(0, this.constants.REALTIME_CATCH_UP_JITTER_MS);
+            this.realtime_catch_up_timer = _.delay(_.bind(function () {
+                this.realtime_catch_up_timer = null;
+                if (!this.socket || !this.socket.connected) return;
+                var current = this.realtime_new_story_list();
+                if (!current || current.key != expected_key) return;
+                if (this.realtime_new_stories && this.realtime_new_stories.generation != expected_generation) return;
+                this.catch_up_realtime_new_stories();
+            }, this), delay);
+        },
+
         // reader.js: after the real-time socket reconnects, reconcile the open story list against the server
         // so stories published while disconnected appear in the pill (and buffered stories read elsewhere are
         // pruned) without reloading the list or disturbing scroll position.
@@ -8322,11 +8349,14 @@
             }
 
             if (!this.flags['river_view'] && !NEWSBLUR.Globals.is_premium) {
+                // reader.js: dashboard=true tells apps/reader/views.py load_single_feed to skip
+                // feed_opens/needs_unread_recalc writes and page_load analytics for background catch-up.
                 this.model.make_request('/reader/feed/' + this.active_feed, {
                     page: 1,
                     order: 'newest',
                     read_filter: 'all',
-                    include_hidden: true
+                    include_hidden: true,
+                    dashboard: true
                 }, _.bind(function (data) {
                     this.reconcile_catch_up_all_stories(data, generation);
                 }, this), on_error, { 'ajax_group': 'rapid', 'request_type': 'GET' });

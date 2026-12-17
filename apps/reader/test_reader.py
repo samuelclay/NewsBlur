@@ -240,6 +240,38 @@ class Test_Reader(TransactionTestCase):
 
         # settings.DEBUG = False
 
+    def test_load_single_feed_dashboard_skips_feed_opens_and_analytics(self):
+        # test_reader.py: reconnect catch-up sends dashboard=true so background refreshes
+        # do not inflate feed_opens, trigger unread recalcs, or log page_load analytics.
+        from unittest.mock import patch
+
+        self.client.login(username="conesus", password="test")
+        user = User.objects.get(username="conesus")
+        usersub, _ = UserSubscription.objects.get_or_create(user=user, feed_id=1)
+        usersub.feed_opens = 3
+        usersub.needs_unread_recalc = False
+        usersub.save(update_fields=["feed_opens", "needs_unread_recalc"])
+
+        url = reverse("load-single-feed", kwargs=dict(feed_id=1))
+        with patch("apps.reader.views.MAnalyticsLoader.add") as mock_loader_add, patch(
+            "apps.reader.views.RStats.add"
+        ) as mock_rstats_add:
+            response = self.client.get(url, {"dashboard": "true"})
+            self.assertEqual(response.status_code, 200)
+            usersub.refresh_from_db()
+            self.assertEqual(usersub.feed_opens, 3)
+            self.assertFalse(usersub.needs_unread_recalc)
+            mock_loader_add.assert_not_called()
+            mock_rstats_add.assert_not_called()
+
+            # A normal user-initiated load still counts as a feed open and logs page_load.
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            usersub.refresh_from_db()
+            self.assertEqual(usersub.feed_opens, 4)
+            self.assertTrue(usersub.needs_unread_recalc)
+            mock_loader_add.assert_called_once()
+
     def test_compact_user_subscription_folders(self):
         user = User.objects.all()[0]
         usf, _ = UserSubscriptionFolders.objects.get_or_create(user=user)
