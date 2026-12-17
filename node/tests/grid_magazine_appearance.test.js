@@ -615,6 +615,26 @@ test('story sd_sticky defaults on, survives Story presets, applies body class, a
     }
 });
 
+test('story byline order follows the location of the date without resetting the saved order', () => {
+    const env = load_appearance_env({ reader: { flags: { river_view: true } } });
+    const menu = env.Appearance.attach({ append() {} }, 'detail');
+    function offers_order(header) {
+        env.Appearance.change('detail', 'sd_header', header);
+        env.Appearance.mark(menu, 'detail');
+        return menu.find('.NB-appearance-control-sd_meta').get(0).visible;
+    }
+
+    assert.equal(offers_order('front'), false);
+    assert.equal(offers_order('band'), false);
+    env.reader.flags.river_view = false;
+    assert.equal(offers_order('band'), true);
+    assert.equal(env.preferences.sd_meta, 'author');
+    env.Appearance.change('detail', 'sd_date', 'off');
+    assert.equal(offers_order('standard'), false);
+    env.Appearance.change('detail', 'sd_date', 'on');
+    assert.equal(offers_order('standard'), true);
+});
+
 test('legacy st_title=larger falls back to bold + xl when st_size is unset and pins xl on weight change', () => {
     const base_html = fs.readFileSync(path.join(root, 'templates/base.html'), 'utf8');
     assert.ok(

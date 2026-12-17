@@ -575,11 +575,12 @@ NEWSBLUR.Appearance = {
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
                             { key: 'showtags', def: 'on', label: gettext('Tags'), icon: 'tags' }
                         ] }
-                    ].concat(text_controls(['msize', 'mcolor', 'mweight'], ['m', 'light', 'regular'])) },
-                    { title: gettext('Tags'), controls: [
-                        { key: 'tags', def: 'pill', label: gettext('Style'), icon: 'tags', options: [['pill', gettext('Filled')], ['outline', gettext('Outlined')], ['hash', gettext('#tags')], ['caps', gettext('Capitals')], ['link', gettext('Links')]] },
-                        { key: 'tagsat', def: 'line', label: gettext('Position'), icon: 'tagsat', options: [['line', gettext('Own line'), 'tagsat-line'], ['inline', gettext('After byline'), 'tagsat-inline']] },
+                    ].concat(text_controls(['msize', 'mcolor', 'mweight'], ['m', 'light', 'regular']), [
                         { key: 'related', def: 'hover', label: gettext('Matching stories'), icon: 'search', options: [['hover', gettext('On hover'), 'search'], ['always', gettext('Always'), 'search'], ['arrow', gettext('Arrow'), 'arrow']] }
+                    ]) },
+                    { title: gettext('Tags'), key: 'tags', controls: [
+                        { key: 'tags', def: 'pill', label: gettext('Style'), icon: 'tags', options: [['pill', gettext('Filled')], ['outline', gettext('Outlined')], ['hash', gettext('#tags')], ['caps', gettext('Capitals')], ['link', gettext('Links')]] },
+                        { key: 'tagsat', def: 'line', label: gettext('Position'), icon: 'tagsat', options: [['line', gettext('Own line'), 'tagsat-line'], ['inline', gettext('After byline'), 'tagsat-inline']] }
                     ].concat(text_controls(['gsize', 'gcolor', 'gweight'], ['m', 'gray', 'regular'])) },
                     { title: gettext('Actions'), controls: [
                         { key: 'actions', def: 'soft', label: gettext('Shape'), icon: 'actions', options: [['soft', gettext('Filled')], ['round', gettext('Round')], ['pill', gettext('Outlined')], ['ios', gettext('Bordered')]] },
@@ -1001,6 +1002,7 @@ NEWSBLUR.Appearance = {
             var $group = $.make('div', { className: 'NB-appearance-group' + (group.layout ? ' NB-appearance-group-layout-' + group.layout : '') }, [
                 $.make('div', { className: 'NB-appearance-group-title' }, group.title)
             ]);
+            if (group.key) $group.addClass('NB-appearance-group-' + group.key);
             _.each(group.controls, function (control) {
                 var $options = $.make('div', { className: 'NB-appearance-options' });
                 if (control.switches) {
@@ -1026,8 +1028,8 @@ NEWSBLUR.Appearance = {
                     });
                 }
                 var $row = row(control.label, control.icon, $options);
-                if (control.pref) {
-                    $row.addClass('NB-appearance-control-' + control.pref);
+                if (control.pref || control.key) {
+                    $row.addClass('NB-appearance-control-' + (control.pref || area.prefix + '_' + control.key));
                 } else if (control.toggles && control.toggles.length == 1) {
                     $row.addClass('NB-appearance-control-' + area.prefix + '_' + control.toggles[0].key);
                 }
@@ -1076,12 +1078,25 @@ NEWSBLUR.Appearance = {
             $(this).toggleClass('NB-active', chosen).attr('aria-pressed', chosen ? 'true' : 'false');
         });
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
-        // The List view style only matters while the List layout is showing.
-        $root.find('.NB-appearance-control-list_style').toggle(NEWSBLUR.reader.story_layout == 'list');
-        // appearance_popover.js: only Standard and Band draw the feed title bar, so hide Sticky feed bar for other headers.
-        $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
-        // Split keeps its own group inside Story options, shown only in Split layout.
-        $root.find('.NB-appearance-group-layout-split').toggle(NEWSBLUR.reader.story_layout == 'split');
+        // appearance_popover.js: keep choices saved while the layout has no use for them.
+        var layout = NEWSBLUR.reader.story_layout;
+        if (area_name == 'detail') {
+            var flags = NEWSBLUR.reader.flags || {};
+            var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view);
+            var can_order = values.sd_date == 'on' && values.sd_author == 'on' &&
+                !named_band && !_.contains(['front', 'byline'], values.sd_header);
+            $root.find('.NB-appearance-control-sd_meta').toggle(can_order);
+            $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
+            $root.find('.NB-appearance-group-tags').toggle(values.sd_showtags == 'on');
+            $root.find('.NB-appearance-control-sd_tagsat').toggle(values.sd_header != 'byline');
+            $root.find('.NB-appearance-group-layout-split').toggle(layout == 'split');
+        } else if (area_name == 'titles') {
+            var single_line = layout == 'list' && values.list_style == 'single';
+            var fixed_position = _.contains(['timeline', 'front', 'dateline', 'block', 'cover', 'banner'], values.st_row);
+            var has_byline = values.st_site == 'on' || values.st_author == 'on' || values.st_time == 'on';
+            $root.find('.NB-appearance-control-list_style').toggle(layout == 'list');
+            $root.find('.NB-appearance-control-st_place').toggle(has_byline && !single_line && !fixed_position);
+        }
     },
 
     // appearance_popover.js: Enter or Space on a focused choice, tab or menu button acts as a click.
