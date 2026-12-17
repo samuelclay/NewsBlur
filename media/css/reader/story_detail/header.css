@@ -189,7 +189,15 @@ body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag { font-weight: 500; 
 body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag { font-weight: 600; }
 body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag { font-weight: 700; }
 
-/* A liked or disliked tag keeps its color in every style. */
+/* header.css: liked or disliked authors and tags keep their colors in every style. */
+body .NB-feed-story .NB-feed-story-author.NB-score-1:not(:hover) {
+    color: var(--sd-tag-like-ink);
+}
+
+body .NB-feed-story .NB-feed-story-author:is(.NB-score--1, .NB-score--2):not(:hover) {
+    color: var(--sd-tag-dislike-ink);
+}
+
 body .NB-feed-story .NB-feed-story-tag.NB-score-1 {
     --sd-tag-ink: var(--sd-tag-like-ink);
     --sd-tag-fill: var(--sd-tag-like-fill);
@@ -380,6 +388,11 @@ body.NB-sd-showtags-off .NB-feed-story .NB-feed-story-tags {
     --sd-tag-plain-ink: #a5a39c;
     --sd-tag-plain-fill: #33322f;
     --sd-tag-plain-line: #4a4945;
+}
+
+/* headers.css: these layouts put the byline on a dark surface in either theme. */
+.NB-dark .NB-feed-story,
+body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
     --sd-tag-like-ink: #7fc777;
     --sd-tag-like-fill: #24391f;
     --sd-tag-like-line: #3d6a36;

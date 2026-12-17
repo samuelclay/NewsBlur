@@ -24,8 +24,16 @@ body .NB-feed-story {
 }
 
 body .NB-feed-story .NB-feed-story-header {
-    --sd-site-ink: color-mix(in srgb, var(--sd-site) 72%, #000);
+    --sd-site-dark: color-mix(in srgb, var(--sd-site) 72%, #000);
+    --sd-site-ink: var(--sd-site-dark);
+    --sd-poster: var(--sd-site-dark);
     --sd-night: #1d1c1a;
+
+    /* headers.css: cap lightness for pale icons without darkening already dark site colors. */
+    @supports (color: oklch(from red l c h)) {
+        --sd-site-ink: oklch(from var(--sd-site-dark) min(l, 0.52) c h);
+        --sd-poster: oklch(from var(--sd-site-dark) min(l, 0.36) c h);
+    }
 }
 
 .NB-dark .NB-feed-story .NB-feed-story-header {
@@ -357,7 +365,7 @@ body.NB-sd-header-cover .NB-feed-story {
         min-height: 300px;
         padding-top: 70px !important;
         background-color: #222 !important;
-        background-image: linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8)),
+        background-image: linear-gradient(transparent, rgba(0, 0, 0, 0.5) 70px, rgba(0, 0, 0, 0.84)),
             var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-site) 70%, #000), color-mix(in srgb, var(--sd-site) 35%, #000)));
         background-position: center;
         background-size: cover;
@@ -416,8 +424,10 @@ body.NB-sd-header-cover .NB-feed-story {
 
 body.NB-sd-header-tinted .NB-feed-story {
     & .NB-feed-story-header {
+        --sd-tone-lighter: color-mix(in srgb, var(--sd-ink) 64%, var(--sd-paper));
+        --sd-meta: color-mix(in srgb, var(--sd-ink) 72%, var(--sd-paper));
         --sd-tag-plain-ink: var(--sd-site-ink);
-        --sd-tag-plain-fill: color-mix(in srgb, var(--sd-site) 16%, transparent);
+        --sd-tag-plain-fill: color-mix(in srgb, var(--sd-site) 10%, transparent);
         --sd-tag-plain-line: color-mix(in srgb, var(--sd-site) 40%, transparent);
     }
 
@@ -443,7 +453,7 @@ body.NB-sd-header-poster .NB-feed-story {
     & .NB-feed-story-header-info {
         padding-top: 24px !important;
         padding-bottom: 24px !important;
-        background-color: color-mix(in srgb, var(--sd-site) 74%, #000) !important;
+        background-color: var(--sd-poster) !important;
     }
 
     & .NB-feed-story-preface {
