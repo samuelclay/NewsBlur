@@ -62,6 +62,8 @@ struct ReaderAppearanceSetting: Identifiable {
     var isAccountToggles = false
     /// Only offered in this story layout (ReaderAppearance.layoutFilter), such as the List style.
     var layout: String?
+    /// The effective choice when the layout maps a saved placement to a different one.
+    var displayedValue: String?
     var id: String { key }
 }
 
@@ -1204,6 +1206,44 @@ class ReaderAppearance: NSObject {
                                 isToggle: true)
     }
 
+    /// StoryRowLayout.swift and FeedDetailMagazineView.swift place some images themselves. Keep the
+    /// reader's saved placement as the enabled choice until they explicitly turn the image off.
+    private static func imageVisibility(_ key: String, fallback: String) -> ReaderAppearanceSetting {
+        let saved = value(key)
+        let enabled = saved.isEmpty || saved == "none" ? fallback : saved
+        return ReaderAppearanceSetting(key: key, title: NBLocalization.text("Show"), options: [
+            option(enabled, NBLocalization.text("On")), option("none", NBLocalization.text("Off")),
+        ])
+    }
+
+    private static var rowImagePlacement: ReaderAppearanceSetting {
+        guard StoryRowLayout.imageMode == "side" else { return imageVisibility(previewImageKey, fallback: "large_right") }
+        let placements = [
+            option("none", NBLocalization.text("None")), option("small_left", NBLocalization.text("Small left")),
+            option("large_left", NBLocalization.text("Large left")), option("large_right", NBLocalization.text("Large right")),
+            option("small_right", NBLocalization.text("Small right")),
+        ]
+        return ReaderAppearanceSetting(key: previewImageKey, title: NBLocalization.text("Placement"),
+                                       options: placements.filter { StoryRowLayout.sideImageStyle($0.value) == $0.value },
+                                       displayedValue: StoryRowLayout.sideImageStyle(value(previewImageKey)))
+    }
+
+    private static func magazineImagePlacement(compact: Bool) -> ReaderAppearanceSetting {
+        let layout = StoryMagazineStyle(rawValue: value("sm_layout")) ?? .standard
+        let supportsSideImages = !compact && [.standard, .alternating, .quiet, .digest, .masthead].contains(layout)
+        guard layout == .lead || supportsSideImages else { return imageVisibility("sm_image", fallback: "top") }
+        // FeedDetailMagazineView.swift always puts the lead image above the headline. Only the smaller
+        // stories below it take a placement, and their images sit to one side.
+        let placements = [
+            option("none", NBLocalization.text("None")), option("top", NBLocalization.text("Top")),
+            option("left", NBLocalization.text("Left")), option("right", NBLocalization.text("Right")),
+            option("alt", NBLocalization.text("Alternating")),
+        ]
+        return ReaderAppearanceSetting(key: "sm_image", title: NBLocalization.text("Placement"),
+                                       options: placements.filter { layout != .lead || $0.value != "top" },
+                                       displayedValue: layout == .lead && value("sm_image") == "top" ? "left" : nil)
+    }
+
     private static var sizeOptions: [ReaderAppearanceOption] {
         // ReaderAppearance.swift keeps the size abbreviations language-neutral, like clothing sizes.
         [option("xs", "XS"), option("small", "S"), option("medium", "M"), option("large", "L"), option("xl", "XL")]
@@ -1277,6 +1317,8 @@ class ReaderAppearance: NSObject {
                     return value("sg_preview") != "title"
                 case "sm_psize", "sm_pcolor":
                     return value("sm_preview") != "title"
+                case "sm_width":
+                    return !compactPhone
                 case "sd_meta":
                     // StoryHeaderLayout.swift moves the date into the site line for Front Page and a named
                     // Band. Byline always leads with the author.
@@ -1352,11 +1394,7 @@ class ReaderAppearance: NSObject {
                     ]),
                 ] + textSettings(size: "st_psize", color: "st_pcolor", weight: "st_pweight")),
                 ReaderAppearanceGroup(title: NBLocalization.text("Image"), settings: [
-                    ReaderAppearanceSetting(key: previewImageKey, title: NBLocalization.text("Placement"), options: [
-                        option("none", NBLocalization.text("None")), option("small_left", NBLocalization.text("Small left")),
-                        option("large_left", NBLocalization.text("Large left")), option("large_right", NBLocalization.text("Large right")),
-                        option("small_right", NBLocalization.text("Small right")),
-                    ]),
+                    rowImagePlacement,
                     ReaderAppearanceSetting(key: "st_image", title: NBLocalization.text("Shape"), options: [
                         option("tall", NBLocalization.text("Story height")), option("square", NBLocalization.text("Square")), option("wide", NBLocalization.text("Landscape")),
                     ]),
@@ -1405,13 +1443,7 @@ class ReaderAppearance: NSObject {
                     ]),
                 ] + textSizeAndColorSettings(size: "sm_psize", color: "sm_pcolor")),
                 ReaderAppearanceGroup(title: NBLocalization.text("Image"), settings: [
-                    ReaderAppearanceSetting(key: "sm_image", title: NBLocalization.text("Placement"), options: [
-                        option("none", NBLocalization.text("None")),
-                        option("top", NBLocalization.text("Top")),
-                        option("left", NBLocalization.text("Left")),
-                        option("right", NBLocalization.text("Right")),
-                        option("alt", NBLocalization.text("Alternating")),
-                    ]),
+                    magazineImagePlacement(compact: compactPhone),
                 ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Row"), settings: [
                     ReaderAppearanceSetting(key: "sm_bar", title: NBLocalization.text("Site color"), options: [

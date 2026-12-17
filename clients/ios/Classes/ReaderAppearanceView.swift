@@ -485,8 +485,9 @@ private struct AppearanceRowView: View {
 
     @ViewBuilder
     private func chip(setting: ReaderAppearanceSetting, option: ReaderAppearanceOption) -> some View {
-        let icon = ReaderAppearanceIcon.name(forSetting: setting.key, option: option.value)
-        let showsTitle = !ReaderAppearanceIcon.hidesTitle(forSetting: setting.key, option: option.value)
+        let fixedImage = setting.key == ReaderAppearance.previewImageKey && StoryRowLayout.imageMode != "side"
+        let icon = fixedImage ? nil : ReaderAppearanceIcon.name(forSetting: setting.key, option: option.value)
+        let showsTitle = fixedImage || !ReaderAppearanceIcon.hidesTitle(forSetting: setting.key, option: option.value)
         if setting.isAccountToggles {
             // ReaderAppearanceView.swift: every chip is its own on and off switch, kept with the account.
             let isOn = ListenPreferences.isActionOn(option.value)
@@ -496,7 +497,7 @@ private struct AppearanceRowView: View {
             }
         } else {
             AppearanceChip(title: option.title, icon: icon, showsTitle: showsTitle,
-                           isSelected: ReaderAppearance.value(setting.key) == option.value) {
+                           isSelected: (setting.displayedValue ?? ReaderAppearance.value(setting.key)) == option.value) {
                 ReaderAppearance.set(option.value, for: setting.key)
             }
         }
