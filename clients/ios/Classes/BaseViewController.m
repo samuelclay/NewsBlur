@@ -203,7 +203,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (void) viewDidLoad {
     [super viewDidLoad];
 
-    BOOL isDark = [NewsBlurAppDelegate sharedAppDelegate].window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    // BaseViewController.m uses ThemeManager.m's system appearance so Mac Catalyst ignores pinned NSWindow.appearance.
+    BOOL isDark = [ThemeManager themeManager].isSystemDark;
 
     [[ThemeManager themeManager] addThemeGestureRecognizerToView:self.view];
     [[ThemeManager themeManager] systemAppearanceDidChange:isDark];
@@ -269,7 +270,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
     [super traitCollectionDidChange:previousTraitCollection];
     
-    BOOL isDark = [NewsBlurAppDelegate sharedAppDelegate].window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    // BaseViewController.m uses ThemeManager.m's system appearance so Mac Catalyst ignores pinned NSWindow.appearance.
+    BOOL isDark = [ThemeManager themeManager].isSystemDark;
     
     [self systemAppearanceDidChange:isDark];
 }

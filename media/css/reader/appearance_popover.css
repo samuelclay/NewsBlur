@@ -5,8 +5,8 @@
 
 .NB-appearance-popover {
     padding: 12px 14px 14px;
-    /* Never taller than 600px, so the stories it restyles stay in view beside it. */
-    max-height: min(78vh, 600px);
+    /* Keep the popover compact so the feed list, story titles, and story stay visible underneath. */
+    max-height: min(50vh, 390px);
     overflow-y: auto;
 }
 
