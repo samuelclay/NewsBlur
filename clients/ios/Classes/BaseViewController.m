@@ -63,6 +63,18 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     [ReaderMotion screen:self];
 }
 
+- (UIView *)readerToastHostView {
+    return self.view;
+}
+
+- (CGFloat)readerToastBottomOffset {
+    return 14.0;
+}
+
+- (UIColor *)readerToastAccentColor {
+    return nil;
+}
+
 - (void)informError:(id)error {
     [self informError:error details:nil statusCode:0];
 }
@@ -87,40 +99,52 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
             return;
         }
     }
-    
+
+    // BaseViewController.m presents reader errors in the unified 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    [HUD setCustomView:[[UIImageView alloc]
-                        initWithImage:[UIImage imageNamed:@"warning.gif"]]];
-    [HUD setMode:MBProgressHUDModeCustomView];
-    if (details) {
-        [HUD setDetailsLabelText:details];
-    }
-    HUD.labelText = errorMessage;
-    [HUD hide:YES afterDelay:(details ? 3 : 1)];
-    
-    //    UIAlertView* alertView = [[UIAlertView alloc]
-    //                              initWithTitle:@"Error"
-    //                              message:localizedDescription delegate:nil
-    //                              cancelButtonTitle:@"OK"
-    //                              otherButtonTitles:nil];
-    //    [alertView show];
-    //    [alertView release];
+    [ReaderToastCardView showInView:host
+                              title:errorMessage ?: @""
+                           subtitle:details
+                              style:ReaderToastStyleError
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:YES
+                   autoDismissAfter:(details ? 3.5 : 2.6)
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)informMessage:(NSString *)message {
+    // BaseViewController.m presents transient status messages in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.mode = MBProgressHUDModeText;
-    HUD.labelText = message;
-    [HUD hide:YES afterDelay:.75];
+    [ReaderToastCardView showInView:host
+                              title:message ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleInfo
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.6
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)informLoadingMessage:(NSString *)message {
+    // BaseViewController.m presents loading status messages in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = message;
-    [HUD hide:YES afterDelay:2];
+    [ReaderToastCardView showInView:host
+                              title:message ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:2.0
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)systemAppearanceDidChange:(BOOL)isDark {

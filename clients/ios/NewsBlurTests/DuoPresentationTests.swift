@@ -3296,7 +3296,9 @@ private final class DuoSidebarResizePan: FeedsSidebarResizePanGestureRecognizer 
 
     private func hasVisibleLoadingIndicator(in view: UIView) -> Bool {
         allViews(in: view).contains {
-            let isLoading = String(describing: type(of: $0)).contains("MBProgressHUD") ||
+            let typeName = String(describing: type(of: $0))
+            let isLoading = typeName.contains("MBProgressHUD") ||
+                (($0 as? ReaderToastCardView)?.style == .loading) ||
                 ($0 as? UIActivityIndicatorView)?.isAnimating == true
             return isLoading && !self.visibleViewport(of: $0).isEmpty
         }
@@ -3574,8 +3576,9 @@ private final class DuoSidebarResizePan: FeedsSidebarResizePanGestureRecognizer 
             feeds.view.layoutIfNeeded()
             let feedViews = self.allViews(in: feeds.view)
             let hasVisibleHUD = feedViews.contains {
-                String(describing: type(of: $0)).contains("MBProgressHUD") &&
-                    !self.visibleViewport(of: $0).isEmpty
+                let isHUD = String(describing: type(of: $0)).contains("MBProgressHUD") ||
+                    (($0 as? ReaderToastCardView)?.style == .loading)
+                return isHUD && !self.visibleViewport(of: $0).isEmpty
             }
             // DuoPresentationTests.swift ignores hidden refresh-control descendants that keep animating offscreen.
             let hasRowAnimations = self.allViews(in: table).contains {

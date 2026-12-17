@@ -27,6 +27,9 @@
 - (void)informError:(id)error statusCode:(NSInteger)statusCode;
 - (void)informMessage:(NSString *)message;
 - (void)informLoadingMessage:(NSString *)message;
+- (UIView *)readerToastHostView;
+- (CGFloat)readerToastBottomOffset;
+- (UIColor *)readerToastAccentColor;
 
 - (void)addKeyCommandWithInput:(NSString *)input modifierFlags:(UIKeyModifierFlags)modifierFlags action:(SEL)action discoverabilityTitle:(NSString *)discoverabilityTitle;
 - (void)addKeyCommandWithInput:(NSString *)input modifierFlags:(UIKeyModifierFlags)modifierFlags action:(SEL)action discoverabilityTitle:(NSString *)discoverabilityTitle wantPriority:(BOOL)wantPriority;

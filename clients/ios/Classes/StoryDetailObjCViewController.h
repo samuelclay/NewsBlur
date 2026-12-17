@@ -39,6 +39,7 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 
 @property (nonatomic, assign) BOOL pullingScrollview;
 @property (nonatomic, assign) BOOL inTextView;
+@property (nonatomic, assign) NSUInteger textFetchGeneration;
 @property (nonatomic, assign) BOOL isRecentlyUnread;
 @property (nonatomic) BOOL hasStory;
 @property (nonatomic, readonly) BOOL readyForPresentation;
@@ -105,6 +106,7 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (void)showTextOrStoryView;
 - (void)showStoryView;
 - (void)fetchTextView;
+- (void)cancelActiveTextFetch;
 - (void)reloadHiddenTextAfterTraining:(BOOL)contentChanged NS_SWIFT_NAME(reloadHiddenText(contentChanged:));
 
 @end

@@ -456,16 +456,6 @@
     self.subscribeButton = subscribeBtn;
 
     [self updateTheme];
-    
-    self.notifier = [[NBNotifier alloc] initWithTitle:[NBLocalization text:@"Fetching text..."]
-                                           withOffset:CGPointMake(0.0, 0.0 /*self.bottomSize.frame.size.height*/)];
-    [self.view addSubview:self.notifier];
-    [self.view addConstraint:[NSLayoutConstraint constraintWithItem:self.notifier attribute:NSLayoutAttributeWidth relatedBy:NSLayoutRelationEqual toItem:self.view attribute:NSLayoutAttributeWidth multiplier:1.0 constant:0]];
-    [self.view addConstraint:[NSLayoutConstraint constraintWithItem:self.notifier attribute:NSLayoutAttributeLeading relatedBy:NSLayoutRelationEqual toItem:self.view attribute:NSLayoutAttributeLeading multiplier:1.0 constant:0]];
-    [self.view addConstraint:[NSLayoutConstraint constraintWithItem:self.notifier attribute:NSLayoutAttributeHeight relatedBy:NSLayoutRelationEqual toItem:nil attribute:NSLayoutAttributeNotAnAttribute multiplier:1.0 constant:NOTIFIER_HEIGHT]];
-    self.notifier.topOffsetConstraint = [NSLayoutConstraint constraintWithItem:self.notifier attribute:NSLayoutAttributeTop relatedBy:NSLayoutRelationEqual toItem:self.view attribute:NSLayoutAttributeBottom multiplier:1.0 constant:0];
-    [self.view addConstraint:self.notifier.topOffsetConstraint];
-    [self.notifier hideNow];
 
     self.traverseBottomConstraint.constant = self.traverseBottomGap;
 
@@ -1830,7 +1820,7 @@
         previousPage.pageIndex = -2;
         [self changePage:pageIndex animated:NO];
         [MBProgressHUD hideHUDForView:self.view animated:YES];
-        [self.notifier hide];
+        [self hideNotifier];
         //    self.scrollView.contentOffset = CGPointMake(self.scrollView.frame.size.width * currentPage.pageIndex, 0);
     } @finally {
         self.isRefreshingPages = NO;
@@ -3709,17 +3699,21 @@
 }
 
 - (IBAction)tapProgressBar:(id)sender {
+    // StoryPagesObjCViewController.m presents the unread count in the unified 6F Top Band-Strip card (ReaderToastCardView.swift).
     [MBProgressHUD hideHUDForView:currentPage.webView animated:NO];
-    MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:currentPage.webView animated:YES];
-	hud.mode = MBProgressHUDModeText;
-	hud.removeFromSuperViewOnHide = YES;
     NSInteger unreadCount = appDelegate.unreadCount;
-    if (unreadCount == 0) {
-        hud.labelText = [NBLocalization text:@"No unread stories"];
-    } else {
-        hud.labelText = [NBLocalization plural:@"%@ stories left" count:@(unreadCount)];
-    }
-	[hud hide:YES afterDelay:0.8];
+    NSString *title = (unreadCount == 0)
+        ? [NBLocalization text:@"No unread stories"]
+        : [NBLocalization plural:@"%@ stories left" count:@(unreadCount)];
+    [ReaderToastCardView showInView:[self readerToastHostView]
+                              title:title
+                           subtitle:nil
+                              style:ReaderToastStyleInfo
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.2
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)subscribeToBlurblog {
@@ -3986,13 +3980,46 @@
 #pragma mark -
 #pragma mark HUDs
 
+- (UIView *)readerToastHostView {
+    return self.view;
+}
+
+- (CGFloat)readerToastBottomOffset {
+    // StoryPagesObjCViewController.m floats 6F toasts cleanly above the traverse bar when visible at the bottom.
+    if (self.usesVerticalReaderToolbar) {
+        return 16.0;
+    }
+    if (!self.traverseView || self.traverseView.hidden || self.traverseView.alpha < 0.1) {
+        return 14.0;
+    }
+    CGFloat traverseHeight = CGRectGetHeight(self.traverseView.bounds);
+    if (traverseHeight < 1.0) {
+        traverseHeight = 44.0;
+    }
+    return self.traverseBottomGap + traverseHeight + 10.0;
+}
+
+- (UIColor *)readerToastAccentColor {
+    NSDictionary *story = self.currentPage.activeStory ?: appDelegate.activeStory;
+    id feedId = story[@"story_feed_id"];
+    if (!feedId) return nil;
+    NSDictionary *feed = [appDelegate getFeed:[NSString stringWithFormat:@"%@", feedId]];
+    return [StoryHeaderLayout siteUIColorForFeed:feed];
+}
+
 - (void)showShareHUD:(NSString *)msg {
     [MBProgressHUD hideHUDForView:self.view animated:NO];
-    self.storyHUD = [MBProgressHUD showHUDAddedTo:currentPage.view animated:YES];
-    self.storyHUD.labelText = msg;
-    self.storyHUD.margin = 20.0f;
-    self.storyHUD.removeFromSuperViewOnHide = YES;
     self.currentPage.noStoryMessage.hidden = YES;
+    // StoryPagesObjCViewController.m renders progress HUDs as a 6F Top Band-Strip loading card (ReaderToastCardView.swift).
+    [ReaderToastCardView showInView:[self readerToastHostView]
+                              title:msg ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)flashCheckmarkHud:(NSString *)messageType {
@@ -4000,14 +4027,36 @@
 }
 
 - (void)showFetchingTextNotifier {
-    self.notifier.style = NBSyncingStyle;
-    self.notifier.title = [NBLocalization text:@"Fetching text..."];
-    [self.notifier setProgress:0];
-    [self.notifier show];
+    NSDictionary *story = self.currentPage.activeStory ?: appDelegate.activeStory;
+    NSString *subtitle = [ReaderToastCardView hostSubtitleForStory:story
+                                                            suffix:[NBLocalization text:@"Text View"]];
+    __weak StoryDetailViewController *weakPage = self.currentPage;
+    [self showFetchingTextNotifierWithTitle:[NBLocalization text:@"Fetching text..."]
+                                   subtitle:subtitle
+                                accentColor:[self readerToastAccentColor]
+                              cancelHandler:^{
+        [weakPage cancelActiveTextFetch];
+    }];
+}
+
+- (void)showFetchingTextNotifierWithTitle:(NSString *)title
+                                 subtitle:(NSString *)subtitle
+                              accentColor:(UIColor *)accentColor
+                            cancelHandler:(void (^)(void))cancelHandler {
+    // StoryPagesObjCViewController.m presents the 6F Top Band-Strip card for Text View and story change fetches.
+    [ReaderToastCardView showInView:[self readerToastHostView]
+                              title:title ?: [NBLocalization text:@"Fetching text..."]
+                           subtitle:subtitle
+                              style:ReaderToastStyleLoading
+                        accentColor:accentColor ?: [self readerToastAccentColor]
+                      cancelHandler:cancelHandler
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)hideNotifier {
-    [self.notifier hide];
+    [ReaderToastCardView hideInView:self.view animated:YES];
 }
 
 #pragma mark -

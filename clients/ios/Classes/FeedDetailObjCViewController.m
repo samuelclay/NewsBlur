@@ -1996,7 +1996,25 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (self.isMovingToParentViewController) {
         [self clearTryFeedSearchState];
         [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     }
+}
+
+- (CGFloat)readerToastBottomOffset {
+    // FeedDetailObjCViewController.m floats 6F toasts above the bottom StoryTitlesHeaderBar when active.
+    if (self.storyTitlesHeaderBar &&
+        self.storyTitlesHeaderBar.usesFloatingBottomBar &&
+        !self.storyTitlesHeaderBar.headerContainer.hidden) {
+        return 64.0;
+    }
+    return 14.0;
+}
+
+- (UIColor *)readerToastAccentColor {
+    if (!storiesCollection.isRiverView && storiesCollection.activeFeed) {
+        return [StoryHeaderLayout siteUIColorForFeed:storiesCollection.activeFeed];
+    }
+    return nil;
 }
 
 - (void)fadeSelectedCell {
@@ -2719,13 +2737,17 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
     NSInteger infrequent = [prefs integerForKey:@"infrequent_stories_per_month"];
     [MBProgressHUD hideHUDForView:self.storyTitlesTable animated:NO];
-    MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    hud.mode = MBProgressHUDModeText;
-    hud.removeFromSuperViewOnHide = YES;
-    
-    hud.labelText = [NSString stringWithFormat:@"< %@", [NBLocalization plural:@"%@ stories/month" count:@(infrequent)]];
-    
-    [hud hide:YES afterDelay:0.5];
+    NSString *title = [NSString stringWithFormat:@"< %@", [NBLocalization plural:@"%@ stories/month" count:@(infrequent)]];
+    // FeedDetailObjCViewController.m shows the infrequent-stories threshold in the unified 6F Top Band-Strip card.
+    [ReaderToastCardView showInView:self.view
+                              title:title
+                           subtitle:nil
+                              style:ReaderToastStyleInfo
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.1
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 #pragma mark -
@@ -4032,6 +4054,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (isNotificationSelection) [self checkScroll];
 
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
     [self clearTryFeedSearchState];
 
     return YES;
@@ -4073,6 +4096,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         NSLog(@"No longer looking for try feed.");
         if (appDelegate.inFindingStoryMode) {
             [MBProgressHUD hideHUDForView:self.view animated:YES];
+            [ReaderToastCardView hideInView:self.view animated:YES];
         }
         [self clearTryFeedSearchState];
         return;
@@ -4103,10 +4127,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     
     NSLog(@"Test for try feed");
     
-    if (![[MBProgressHUD HUDForView:self.view].labelText isEqualToString:[NBLocalization text:@"Finding story..."]]) {
+    NSString *findingTitle = [NBLocalization text:@"Finding story..."];
+    ReaderToastCardView *existingToast = [ReaderToastCardView existingToastInView:self.view];
+    if (![existingToast.titleText isEqualToString:findingTitle]) {
         [MBProgressHUD hideHUDForView:self.view animated:YES];
-        MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-        HUD.labelText = [NBLocalization text:@"Finding story..."];
+        // FeedDetailObjCViewController.m presents try-feed story lookup in the 6F Top Band-Strip card.
+        [ReaderToastCardView showInView:self.view
+                                  title:findingTitle
+                               subtitle:nil
+                                  style:ReaderToastStyleLoading
+                            accentColor:[self readerToastAccentColor]
+                          cancelHandler:nil
+                     showsDismissButton:NO
+                       autoDismissAfter:0
+                           bottomOffset:[self readerToastBottomOffset]];
     }
     
     for (int i = 0; i < [storiesCollection.activeFeedStories count]; i++) {
@@ -5271,6 +5305,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (void)redrawUnreadStory {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
 
     NSInteger rowIndex = [storiesCollection locationOfActiveStory];
     if (self.isLegacyTable) {
@@ -6948,11 +6983,20 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [params setObject:infrequent forKey:@"infrequent"];
     }
     
-    // FeedDetailObjCViewController.m owns one progress view per request, including replies after navigation or account changes.
-    MBProgressHUD *progressHUD = self.viewIfLoaded ? [MBProgressHUD showHUDAddedTo:self.viewIfLoaded animated:YES] : nil;
-    progressHUD.removeFromSuperViewOnHide = YES;
+    // FeedDetailObjCViewController.m owns one progress toast per request, including replies after navigation or account changes.
+    ReaderToastCardView *progressToast = self.viewIfLoaded
+        ? [ReaderToastCardView showInView:self.viewIfLoaded
+                                    title:[NBLocalization text:@"Mark as read…"]
+                                 subtitle:nil
+                                    style:ReaderToastStyleLoading
+                              accentColor:[self readerToastAccentColor]
+                            cancelHandler:nil
+                       showsDismissButton:NO
+                         autoDismissAfter:0
+                             bottomOffset:[self readerToastBottomOffset]]
+        : nil;
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionTask *task, id responseObject) {
-        [progressHUD hide:NO];
+        [progressToast dismissWithAnimated:NO];
         [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:account host:host];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
@@ -6968,7 +7012,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [self.appDelegate.feedsViewController refreshFeedList:feedIds.count == 1 ? feedIds.firstObject : nil];
         if (self.fetchRequestId == generation) [self reloadStories];
     } failure:^(NSURLSessionTask *operation, NSError *error) {
-        [progressHUD hide:NO];
+        [progressToast dismissWithAnimated:NO];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
         if (queueOffline && !infrequent) {
@@ -7608,10 +7652,22 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
 }
 
-- (void)saveSearch {
+- (void)showLoadingToastWithTitle:(NSString *)title {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Saving search..."];
+    // FeedDetailObjCViewController.m renders management operations in the unified 6F Top Band-Strip card.
+    [ReaderToastCardView showInView:self.view
+                              title:title ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:[self readerToastBottomOffset]];
+}
+
+- (void)saveSearch {
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Saving search..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/save_search",
                            self.appDelegate.url];
@@ -7622,16 +7678,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         self.storiesCollection.savedSearchQuery = self.storiesCollection.searchQuery;
         [self.appDelegate reloadFeedsView:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (void)deleteSavedSearch {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting saved search..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Deleting saved search..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_search",
                            self.appDelegate.url];
@@ -7642,7 +7696,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         self.storiesCollection.savedSearchQuery = nil;
         [self.appDelegate reloadFeedsView:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
@@ -7717,9 +7771,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)renameTo:(NSString *)newTitle {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Renaming..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Renaming..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/rename_feed", self.appDelegate.url];
     if (storiesCollection.isRiverView) {
@@ -7746,16 +7798,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [self.view setNeedsDisplay];
         [self.appDelegate updateFeedDetailTitleView];
         [self.navigationController.view setNeedsDisplay];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (void)deleteSite {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Deleting..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_feed",
                            self.appDelegate.url];
@@ -7766,16 +7816,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"deleteSite" animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (void)deleteFolder {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Deleting..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_folder",
                            self.appDelegate.url];
@@ -7789,16 +7837,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"deleteFolder" animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (IBAction)muteSite {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Muting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Muting..."]];
 
     NSString *feedId = [NSString stringWithFormat:@"%@", storiesCollection.activeFeed[@"id"]];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -7809,16 +7855,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"muteSite" animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (IBAction)unmuteSite {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Unmuting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Unmuting..."]];
 
     NSString *feedId = [NSString stringWithFormat:@"%@", storiesCollection.activeFeed[@"id"]];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -7828,7 +7872,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [params setObject:@"false" forKey:@"mute"];
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
@@ -7862,17 +7906,13 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)addNewFolderWithName:(NSString *)folderName {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Adding folder..."]];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    NSString *urlString;
-    
-    HUD.labelText = [NBLocalization text:@"Adding folder..."];
-    urlString = [NSString stringWithFormat:@"%@/reader/add_folder", self.appDelegate.url];
+    NSString *urlString = [NSString stringWithFormat:@"%@/reader/add_folder", self.appDelegate.url];
     [params setObject:folderName forKey:@"folder"];
     
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         
         int code = [[responseObject valueForKey:@"code"] intValue];
         if (code != -1) {
@@ -7884,13 +7924,11 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)performMoveToFolder:(id)toFolder {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     NSString *urlString;
     
     if (self.appDelegate.storiesCollection.isRiverView) {
-        HUD.labelText = [NBLocalization text:@"Moving folder..."];
+        [self showLoadingToastWithTitle:[NBLocalization text:@"Moving folder..."]];
         urlString = [NSString stringWithFormat:@"%@/reader/move_folder_to_folder", self.appDelegate.url];
         NSString *activeFolder = self.appDelegate.storiesCollection.activeFolder;
         NSString *parentFolderName = [self.appDelegate extractParentFolderName:activeFolder];
@@ -7901,7 +7939,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [params setObject:toFolderIdentifier forKey:@"to_folder"];
         [params setObject:folderName forKey:@"folder_name"];
     } else {
-        HUD.labelText = [NBLocalization text:@"Moving site..."];
+        [self showLoadingToastWithTitle:[NBLocalization text:@"Moving site..."]];
         urlString = [NSString stringWithFormat:@"%@/reader/move_feed_to_folder", self.appDelegate.url];
         NSString *fromFolder = [self.appDelegate extractFolderName:self.appDelegate.storiesCollection.activeFolder];
         NSString *toFolderIdentifier = [self.appDelegate extractFolderName:toFolder];
@@ -7912,7 +7950,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
     
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         
         int code = [[responseObject valueForKey:@"code"] intValue];
         if (code != -1) {
@@ -8361,6 +8399,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
 - (void)requestFailed:(NSError *)error {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
     NSLog(@"Error: %@", error);
     [appDelegate informError:error];
 }

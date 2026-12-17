@@ -223,6 +223,13 @@ final class StoryHeaderLayout: NSObject {
         return escaped
     }
 
+    /// StoryHeaderLayout.swift: resolves the active feed's Band site color as a UIColor, falling back to
+    /// storyDetailView.css `--sd-site` when the feed has no valid hex color.
+    @objc(siteUIColorForFeed:)
+    static func siteUIColor(feed: [AnyHashable: Any]?) -> UIColor {
+        StoryBandFeedBarView.color(fromHex: siteColor(feed: feed))
+    }
+
     static func escape(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
@@ -460,7 +467,7 @@ final class StoryBandFeedBarView: UIView {
     }
 
     /// StoryHeaderLayout.swift: parses 3-, 6-, or 8-digit hex site colors, falling back to storyDetailView.css `--sd-site`.
-    private static func color(fromHex hex: String?) -> UIColor {
+    static func color(fromHex hex: String?) -> UIColor {
         guard let raw = hex?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return fallbackSiteColor
         }

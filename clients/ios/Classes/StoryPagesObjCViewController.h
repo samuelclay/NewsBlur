@@ -10,7 +10,6 @@
 #import "NewsBlurAppDelegate.h"
 #import "BaseViewController.h"
 #import "THCircularProgressView.h"
-#import "NBNotifier.h"
 
 @class StoryDetailViewController;
 @class StoryTraverseBar;
@@ -86,7 +85,6 @@
 @property (assign) BOOL isAnimatedIntoPlace;
 @property (assign) BOOL waitingForNextUnreadFromServer;
 @property (nonatomic) MBProgressHUD *storyHUD;
-@property (nonatomic, strong) NBNotifier *notifier;
 @property (nonatomic) NSInteger scrollingToPage;
 @property (nonatomic, readonly) BOOL shouldHideStatusBar;
 @property (nonatomic, readonly) BOOL isNavigationBarHidden;
@@ -168,6 +166,10 @@
 - (void)updateReaderDirection;
 - (void)showShareHUD:(NSString *)msg;
 - (void)showFetchingTextNotifier;
+- (void)showFetchingTextNotifierWithTitle:(NSString *)title
+                                 subtitle:(NSString *)subtitle
+                              accentColor:(UIColor *)accentColor
+                            cancelHandler:(void (^)(void))cancelHandler;
 - (void)hideNotifier;
 
 - (IBAction)showOriginalSubview:(id)sender;

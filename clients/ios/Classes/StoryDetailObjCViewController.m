@@ -1477,11 +1477,15 @@
 }
 
 - (void)clearStory {
+    self.textFetchGeneration += 1;
     self.activeStoryId = nil;
     if (self.activeStory) self.activeStoryId = [self.activeStory objectForKey:@"story_hash"];
     
     [self clearWebView];
     [MBProgressHUD hideHUDForView:self.webView animated:NO];
+    if (self == appDelegate.storyPagesViewController.currentPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
 }
 
 - (void)hideStory {
@@ -3669,6 +3673,9 @@
         ([[self.activeStory objectForKey:@"id"] isEqualToString:appDelegate.tryFeedStoryId] ||
          [[self.activeStory objectForKey:@"story_hash"] isEqualToString:appDelegate.tryFeedStoryId])) {
         [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:YES];
+        if (appDelegate.storyPagesViewController.view) {
+            [ReaderToastCardView hideInView:appDelegate.storyPagesViewController.view animated:YES];
+        }
         
         if ([appDelegate.tryFeedCategory isEqualToString:@"comment_like"] ||
             [appDelegate.tryFeedCategory isEqualToString:@"comment_reply"]) {
@@ -3852,6 +3859,9 @@
     
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
+    if (appDelegate.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:appDelegate.storyPagesViewController.view animated:NO];
+    }
     [self refreshComments:@"like"];
 } 
 
@@ -3861,6 +3871,9 @@
     
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
+    if (appDelegate.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:appDelegate.storyPagesViewController.view animated:NO];
+    }
 
     [self informError:error statusCode:statusCode];
 }
@@ -4083,10 +4096,32 @@
     }];
 }
 
+- (UIView *)readerToastHostView {
+    // StoryDetailObjCViewController.m hosts 6F toasts on StoryPagesObjCViewController.view so Auto Layout never dirties WKWebView.
+    return self.appDelegate.storyPagesViewController.view ?: self.view;
+}
+
+- (CGFloat)readerToastBottomOffset {
+    if (self.appDelegate.storyPagesViewController) {
+        return [self.appDelegate.storyPagesViewController readerToastBottomOffset];
+    }
+    return [super readerToastBottomOffset];
+}
+
+- (UIColor *)readerToastAccentColor {
+    id feedId = self.activeStory[@"story_feed_id"];
+    if (!feedId) return nil;
+    NSDictionary *feed = [appDelegate getFeed:[NSString stringWithFormat:@"%@", feedId]];
+    return [StoryHeaderLayout siteUIColorForFeed:feed];
+}
+
 - (void)hideHUDAnimated:(BOOL)animated {
     [MBProgressHUD hideHUDForView:self.webView animated:animated];
     [MBProgressHUD hideHUDForView:self.appDelegate.storyPagesViewController.view animated:animated];
     [MBProgressHUD hideHUDForView:self.appDelegate.storyPagesViewController.currentPage.view animated:animated];
+    if (self.appDelegate.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:self.appDelegate.storyPagesViewController.view animated:animated];
+    }
 }
 
 - (BOOL)canPerformAction:(SEL)action withSender:(id)sender {
@@ -4119,12 +4154,19 @@
 
 - (void)finishSubscribeToBlurblog:(NSDictionary *)results {
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
-    self.storyHUD = [MBProgressHUD showHUDAddedTo:self.webView animated:YES];
-    self.storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
-    self.storyHUD.mode = MBProgressHUDModeCustomView;
-    self.storyHUD.removeFromSuperViewOnHide = YES;  
-    self.storyHUD.labelText = [NBLocalization text:@"Followed"];
-    [self.storyHUD hide:YES afterDelay:1];
+    // StoryDetailObjCViewController.m presents follow confirmation in the unified 6F Top Band-Strip card.
+    UIView *host = [self readerToastHostView];
+    if (host) {
+        [ReaderToastCardView showInView:host
+                                  title:[NBLocalization text:@"Followed"]
+                               subtitle:nil
+                                  style:ReaderToastStyleSuccess
+                            accentColor:nil
+                          cancelHandler:nil
+                     showsDismissButton:NO
+                       autoDismissAfter:1.4
+                           bottomOffset:[self readerToastBottomOffset]];
+    }
     appDelegate.storyPagesViewController.navigationItem.leftBarButtonItem = nil;
     [appDelegate reloadFeedsView:NO];
 }
@@ -4171,37 +4213,59 @@
 - (void)flashCheckmarkHud:(NSString *)messageType {
     [MBProgressHUD hideHUDForView:self.webView animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
-    self.storyHUD = [MBProgressHUD showHUDAddedTo:self.webView animated:YES];
-    self.storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
-    self.storyHUD.mode = MBProgressHUDModeCustomView;
-    self.storyHUD.removeFromSuperViewOnHide = YES;
-    
+
+    NSString *title = nil;
+    ReaderToastStyle toastStyle = ReaderToastStyleSuccess;
+
     if ([messageType isEqualToString:@"reply"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Replied"];
+        title = [NBLocalization text:@"Replied"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"edit-reply"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Edited Reply"];
+        title = [NBLocalization text:@"Edited Reply"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"edit-share"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Edited Comment"];
+        title = [NBLocalization text:@"Edited Comment"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"share"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Shared"];
+        title = [NBLocalization text:@"Shared"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"like-comment"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Favorited"];
+        title = [NBLocalization text:@"Favorited"];
+        toastStyle = ReaderToastStyleSaved;
     } else if ([messageType isEqualToString:@"unlike-comment"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Unfavorited"];
+        title = [NBLocalization text:@"Unfavorited"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"saved"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Saved"];
+        title = [NBLocalization text:@"Saved"];
+        toastStyle = ReaderToastStyleSaved;
     } else if ([messageType isEqualToString:@"unsaved"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"No longer saved"];
+        title = [NBLocalization text:@"No longer saved"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"unread"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Unread"];
+        title = [NBLocalization text:@"Unread"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"added"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Added"];
+        title = [NBLocalization text:@"Added"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"copied"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Copied"];
-    } else if ([messageType isEqualToString:@"saved"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Saved"];
+        title = [NBLocalization text:@"Copied"];
+        toastStyle = ReaderToastStyleSuccess;
+    } else {
+        title = messageType ?: @"";
     }
-    [self.storyHUD hide:YES afterDelay:1];
+
+    // StoryDetailObjCViewController.m presents action confirmations in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
+    [ReaderToastCardView showInView:host
+                              title:title
+                           subtitle:nil
+                              style:toastStyle
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.35
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 #pragma mark -
@@ -4433,10 +4497,29 @@
 }
 
 - (void)showStoryView {
+    self.textFetchGeneration += 1;
     self.inTextView = NO;
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
+    if (self == appDelegate.storyPagesViewController.currentPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
     [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
     [self drawStory];
+}
+
+- (void)cancelActiveTextFetch {
+    // StoryDetailObjCViewController.m cancels an in-flight Text View or story-changes fetch and reverts to Story View.
+    self.textFetchGeneration += 1;
+    self.inTextView = NO;
+    id feedId = self.activeStory[@"story_feed_id"];
+    if (feedId) {
+        NSString *feedIdStr = [NSString stringWithFormat:@"%@", feedId];
+        if ([appDelegate isFeedInTextView:feedIdStr]) {
+            [appDelegate toggleFeedTextView:feedIdStr];
+        }
+    }
+    [self.appDelegate.storyPagesViewController hideNotifier];
+    [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
 }
 
 - (void)fetchTextView {
@@ -4456,10 +4539,14 @@
 // StoryDetailObjCViewController.m fetches the Text view's article text, with the text the reader's Hide Text
 // patterns removed marked when showHiddenText is on (apps/rss_feeds/views.py original_text).
 - (void)fetchTextViewShowingHiddenText:(BOOL)showHiddenText checkCache:(BOOL)checkCache {
+    NSUInteger generation = ++self.textFetchGeneration;
     NSString *storyId = [self.activeStory objectForKey:@"id"];
     NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
 
     [appDelegate fetchTextForStory:storyHash inFeed:[self.activeStory objectForKey:@"story_feed_id"] checkCache:checkCache showHiddenText:showHiddenText withCallback:^(NSString *text, BOOL hasHiddenText) {
+        if (generation != self.textFetchGeneration) {
+            return;
+        }
         if (text != nil) {
             if ([storyHash isEqualToString:self.activeStory[@"story_hash"]]) {
                 StoryHiddenTextState *hiddenText = [self currentHiddenText];
@@ -4474,18 +4561,30 @@
 }
 
 - (void)failedFetchText {
-    [self.appDelegate.storyPagesViewController hideNotifier];
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
-    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
-        [self informError:@"Could not fetch text"];
-    }
     self.inTextView = NO;
     [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
+    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
+        UIView *host = [self readerToastHostView];
+        if (host) {
+            [ReaderToastCardView showInView:host
+                                      title:@"Could not fetch text"
+                                   subtitle:[ReaderToastCardView hostSubtitleForStory:self.activeStory suffix:nil]
+                                      style:ReaderToastStyleError
+                                accentColor:nil
+                              cancelHandler:nil
+                         showsDismissButton:YES
+                           autoDismissAfter:3.2
+                               bottomOffset:[self readerToastBottomOffset]];
+        }
+    }
 }
 
 - (void)finishFetchText:(NSString *)text storyId:(NSString *)storyId {
     if (![storyId isEqualToString:[self.activeStory objectForKey:@"id"]]) {
-        [self.appDelegate.storyPagesViewController hideNotifier];
+        if (self == appDelegate.storyPagesViewController.currentPage) {
+            [self.appDelegate.storyPagesViewController hideNotifier];
+        }
         [MBProgressHUD hideHUDForView:self.webView animated:YES];
         self.inTextView = NO;
         [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
@@ -4499,7 +4598,9 @@
     }
     self.activeStory = newActiveStory;
     
-    [self.appDelegate.storyPagesViewController hideNotifier];
+    if (self == appDelegate.storyPagesViewController.currentPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
     
     self.inTextView = YES;
@@ -4511,10 +4612,12 @@
 
 - (void)fetchStoryChanges {
     if (!self.activeStoryId || !self.activeStory) return;
+    NSUInteger generation = ++self.textFetchGeneration;
     self.inTextView = YES;
 //    NSLog(@"Fetching Changes: %@", [self.activeStory objectForKey:@"story_title"]);
     if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (generation != self.textFetchGeneration) return;
             [self.appDelegate.storyPagesViewController showFetchingTextNotifier];
         });
     }
@@ -4528,20 +4631,32 @@
     [params setObject:[self currentHiddenText].showsHiddenText ? @"true" : @"false" forKey:@"show_hidden_text"];
     NSString *storyId = [self.activeStory objectForKey:@"id"];
     [appDelegate GET:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        if (generation != self.textFetchGeneration) return;
         [self finishFetchStoryChanges:responseObject storyId:storyId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        if (generation != self.textFetchGeneration) return;
         [self failedFetchStoryChanges:error];
     }];
 }
 
 - (void)failedFetchStoryChanges:(NSError *)error {
-    [self.appDelegate.storyPagesViewController hideNotifier];
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
-    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
-        [self informError:@"Could not fetch changes"];
-    }
     self.inTextView = NO;
     [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
+    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
+        UIView *host = [self readerToastHostView];
+        if (host) {
+            [ReaderToastCardView showInView:host
+                                      title:@"Could not fetch changes"
+                                   subtitle:[ReaderToastCardView hostSubtitleForStory:self.activeStory suffix:nil]
+                                      style:ReaderToastStyleError
+                                accentColor:nil
+                              cancelHandler:nil
+                         showsDismissButton:YES
+                           autoDismissAfter:3.2
+                               bottomOffset:[self readerToastBottomOffset]];
+        }
+    }
 }
 
 - (void)finishFetchStoryChanges:(NSDictionary *)results storyId:(NSString *)storyId {
@@ -4551,7 +4666,9 @@
     }
     
     if (![storyId isEqualToString:self.activeStory[@"id"]]) {
-        [self.appDelegate.storyPagesViewController hideNotifier];
+        if (self == appDelegate.storyPagesViewController.currentPage) {
+            [self.appDelegate.storyPagesViewController hideNotifier];
+        }
         [MBProgressHUD hideHUDForView:self.webView animated:YES];
         self.inTextView = NO;
         [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
@@ -4566,7 +4683,9 @@
     }
     self.activeStory = newActiveStory;
     
-    [self.appDelegate.storyPagesViewController hideNotifier];
+    if (self == appDelegate.storyPagesViewController.currentPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
     
     self.inTextView = YES;

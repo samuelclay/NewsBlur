@@ -496,7 +496,7 @@ import UIKit
         XCTAssertEqual(fourth.feed?.name, "Target site")
         XCTAssertEqual(fourth.timestamp, newestTimestamp - 3 * (days == nil ? 1 : 86_400))
         fourth.isRead = false
-        var progress: MBProgressHUD?
+        var progress: ReaderToastCardView?
         if let days {
             // RowActionMenuTests.swift invokes the real phone footer handler, including its asynchronous completion.
             controller.loadViewIfNeeded()
@@ -518,7 +518,7 @@ import UIKit
                 XCTAssertGreaterThanOrEqual(cutoff, before - days * 86_400)
                 XCTAssertLessThanOrEqual(cutoff, after - days * 86_400)
             }
-            progress = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? MBProgressHUD }.first)
+            progress = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? ReaderToastCardView }.first)
             XCTAssertTrue(progress?.superview === controller.view, "The footer shows progress until the request completes")
             XCTAssertEqual(app.unreadCount(forFeed: "42"), 69, "Pending requests must not change cached read state")
             XCTAssertEqual(controller.reloads, 0, "The list refresh waits for the server to finish marking stories read")

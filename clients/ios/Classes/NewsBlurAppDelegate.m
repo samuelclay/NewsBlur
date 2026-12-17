@@ -1470,12 +1470,28 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         }
         [MBProgressHUD hideHUDForView:vc.view animated:NO];
         if (completed) {
-            MBProgressHUD *storyHUD = [MBProgressHUD showHUDAddedTo:vc.view animated:YES];
-            storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
-            storyHUD.mode = MBProgressHUDModeCustomView;
-            storyHUD.removeFromSuperViewOnHide = YES;
-            storyHUD.labelText = _completedString;
-            [storyHUD hide:YES afterDelay:1];
+            UIView *host = vc.view;
+            CGFloat bottomOffset = 14.0;
+            UIColor *accent = nil;
+            if ([vc isKindOfClass:[BaseViewController class]]) {
+                BaseViewController *baseVC = (BaseViewController *)vc;
+                host = [baseVC readerToastHostView] ?: vc.view;
+                bottomOffset = [baseVC readerToastBottomOffset];
+                accent = [baseVC readerToastAccentColor];
+            }
+            ReaderToastStyle style = [_completedString isEqualToString:@"Saved"]
+                ? ReaderToastStyleSaved
+                : ReaderToastStyleSuccess;
+            // NewsBlurAppDelegate.m presents share-sheet completion in the unified 6F Top Band-Strip card.
+            [ReaderToastCardView showInView:host
+                                      title:_completedString ?: @""
+                                   subtitle:nil
+                                      style:style
+                                accentColor:accent
+                              cancelHandler:nil
+                         showsDismissButton:NO
+                           autoDismissAfter:1.35
+                               bottomOffset:bottomOffset];
         }
     }];
     
@@ -2842,8 +2858,15 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         if (!self.isPhone) {
             [self.storyPagesViewController showShareHUD:[NBLocalization text:@"Finding story..."]];
         } else {
-            MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.feedDetailViewController.view animated:YES];
-            HUD.labelText = [NBLocalization text:@"Finding story..."];
+            [ReaderToastCardView showInView:self.feedDetailViewController.view
+                                      title:[NBLocalization text:@"Finding story..."]
+                                   subtitle:nil
+                                      style:ReaderToastStyleLoading
+                                accentColor:[self.feedDetailViewController readerToastAccentColor]
+                              cancelHandler:nil
+                         showsDismissButton:NO
+                           autoDismissAfter:0
+                               bottomOffset:[self.feedDetailViewController readerToastBottomOffset]];
         }
     }
 }
@@ -3005,14 +3028,23 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                            self.url];
     [self GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         [self showLogin];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     }];
     
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Logging out..."];
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Logging out..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
 }
 
 - (void)showConnectToService:(NSString *)serviceName {
@@ -3358,6 +3390,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     }
 
     [MBProgressHUD hideHUDForView:self.storyPagesViewController.view animated:YES];
+    if (self.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:self.storyPagesViewController.view animated:YES];
+    }
 }
 
 - (void)deferredChangePage:(NSDictionary *)params {
