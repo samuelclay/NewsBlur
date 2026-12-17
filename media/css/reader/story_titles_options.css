@@ -275,7 +275,7 @@ body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(
 /* ---- Pieces a reader can turn off (Split and List only) ---- */
 
 body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
-    & .NB-story-feed {
+    & :is(.NB-story-feed, .NB-storytitles-emblem, .NB-storytitles-kicker-site) {
         display: none !important;
     }
 
@@ -292,7 +292,7 @@ body.NB-st-site-off.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-st
     content: none;
 }
 
-body.NB-st-time-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .story_date {
+body.NB-st-time-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) :is(.story_date, .NB-storytitles-clock) {
     display: none !important;
 }
 

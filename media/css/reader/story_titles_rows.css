@@ -148,7 +148,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     body.NB-st-row-timeline &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-avatar: 2.4em;
-        --st-cols: var(--st-dot-w) calc(var(--st-avatar) + 0.8em) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+        --st-avatar-track: calc(var(--st-avatar) + 0.8em);
+        --st-cols: var(--st-dot-w) var(--st-avatar-track) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
         --st-rows: none;
         --st-areas:
             "dot emblem feed    author  date    flags"
@@ -160,6 +161,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-image-h: auto;
         --st-image-radius: 12px;
         --st-image-gap: 0px;
+
+        body.NB-st-site-off & {
+            --st-avatar-track: 0px;
+        }
 
         & .NB-storytitles-emblem {
             grid-area: emblem;
@@ -361,6 +366,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-kicker-h: 1.4em;
         --st-image-radius: 4px;
 
+        body.NB-st-site-off &:has(.NB-storytitles-kicker-site) {
+            --st-kicker-h: 0px;
+        }
+
         & .NB-storytitles-kicker {
             grid-area: title;
             align-self: start;
@@ -435,6 +444,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-row-meta-top: 6px;
         border-top-color: transparent;
         border-bottom-color: transparent;
+
+        body.NB-st-time-off & {
+            --st-clock-w: 0px;
+        }
 
         & .NB-storytitles-clock {
             grid-area: clock;
@@ -596,6 +609,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             "emblem dot preview preview preview preview image"
             "emblem dot feed    author  date    flags   image";
         --st-row-meta-top: 6px;
+
+        body.NB-st-site-off & {
+            --st-block-w: 6px;
+        }
 
         & .NB-storytitles-feed-border-outer {
             display: block;

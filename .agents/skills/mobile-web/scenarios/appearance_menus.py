@@ -87,6 +87,39 @@ def check_story_metadata(ctx, theme):
     ctx.check(f"every {theme} story header can hide and restore dates, authors and tags", not failures, failures)
 
 
+def check_title_metadata(ctx, layout, preset, theme):
+    # story_title_view.js can render the date as a clock and the site as a section label or emblem.
+    result = ctx.evaluate(
+        """(() => {
+            const appearance = NEWSBLUR.Appearance;
+            const area = appearance.active_titles_area();
+            const prefix = appearance.areas()[area].prefix;
+            const rows = $("#story_titles .NB-story-title:visible").not(".NB-story-title-cluster");
+            if (!rows.length) return "no rows";
+            const pieces = {
+                time: ".story_date, .NB-storytitles-clock",
+                site: ".NB-story-feed, .NB-storytitles-kicker-site, .NB-storytitles-emblem",
+                author: ".NB-storytitles-author",
+                tag: ".NB-storytitles-tag, .NB-sg-fallback-tag, .NB-sm-seam-pill"
+            };
+            const failures = [];
+            for (const setting of appearance.settings(area)) {
+                const selector = pieces[setting.key];
+                if (!selector || !setting.pref.startsWith(prefix + "_")) continue;
+                const original = appearance.value(setting);
+                const visible = () => rows.find(selector).filter(":visible").length;
+                const before = visible();
+                appearance.change(area, setting.pref, "off");
+                if (visible()) failures.push(setting.pref + " stayed visible");
+                appearance.change(area, setting.pref, original);
+                if (visible() !== before) failures.push(setting.pref + " failed to restore");
+            }
+            return failures;
+        })()"""
+    )
+    ctx.check(f"{theme} {layout} {preset} can hide and restore row metadata", not result, result)
+
+
 def shoot_feed_list(ctx, options):
     # Each Feeds preset over a feed list that shows every kind of row: a site with focus and hidden
     # counts, a muted site, one that fails to fetch, one never fetched, and a collapsed folder.
@@ -172,12 +205,14 @@ def run(ctx):
                     # No story open, so a full width layout shows its rows instead of one story.
                     ctx.evaluate("NEWSBLUR.assets.stories.each(function (s) { s.set('selected', false); })")
                     ctx.wait(800)
+                area = ctx.evaluate("NEWSBLUR.Appearance.active_titles_area()")
                 for preset in options["presets"]:
-                    ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('titles', '{preset}')")
+                    ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('{area}', '{preset}')")
                     ctx.wait(1500)
                     ctx.evaluate("(() => { $('#story_titles').scrollTop(0); $('.NB-feed-story-view, .NB-feed-stories-container, #story_pane .right-pane').scrollTop(0); })()")
                     shot(ctx, f"preset-{layout}-{preset}{suffix}")
-        ctx.evaluate("NEWSBLUR.Appearance.choose_preset('titles', 'standard')")
+                    check_title_metadata(ctx, layout, preset, theme)
+                ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('{area}', 'standard')")
         ctx.check_no_page_errors()
         return
 
