@@ -49,6 +49,7 @@ data class ReaderAppearanceOption(
     val value: String,
     @StringRes val title: Int = 0,
     val label: String? = null,
+    val showIcon: Boolean = true,
 )
 
 /**
@@ -289,48 +290,179 @@ class ReaderAppearance(
     fun groups(
         area: ReaderAppearanceArea,
         singleFeed: Boolean? = null,
-    ): List<ReaderAppearanceGroup> {
-        val hidden =
-            buildSet {
-                when (area) {
-                    ReaderAppearanceArea.FEEDS ->
-                        if (value("fl_counts") == "hidden") addAll(listOf("fl_csize", "fl_ccolor", "fl_cweight"))
-                    ReaderAppearanceArea.TITLES -> {
-                        val row = StoryRowLayout.of(value("st_row"))
-                        val site = singleFeed != true && isOn("st_site") && row.site != StoryRowSite.WORDMARK
-                        val time = isOn("st_time") && row != StoryRowLayout.DATELINE
-                        if (singleFeed == true) add("st_site")
-                        if (row.place != null) add("st_place")
-                        if (!site && !time && !isOn("st_author")) addAll(listOf("st_place", "st_meta", "st_msize", "st_mcolor", "st_mweight"))
-                        if (row == StoryRowLayout.TERMINAL) add("st_mweight")
-                        if (row == StoryRowLayout.BLOCK || row == StoryRowLayout.DATELINE) add("st_bar")
-                        if (row == StoryRowLayout.COVER) addAll(listOf(PREVIEW_TEXT, "st_color", "st_mcolor"))
-                        if (row == StoryRowLayout.COVER || value(PREVIEW_TEXT) == "title") addAll(listOf("st_psize", "st_pcolor", "st_pweight"))
-                        if (row.image != StoryRowImage.SIDE || value(PREVIEW_IMAGE) == "none") add("st_image")
-                    }
-                    ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE -> {
-                        val prefix = area.prefix
-                        if (singleFeed == true) add(prefix + "site")
-                        if (value(prefix + "preview") == "title") addAll(listOf(prefix + "psize", prefix + "pcolor"))
-                    }
-                    ReaderAppearanceArea.DETAIL -> {
-                        val header = StoryHeaderLayout.of(value("sd_header"))
-                        if (header.site != StoryHeaderSite.BAR) add("sd_sticky")
-                        if (!header.dateInByline(isSiteBarNamed = singleFeed == false) ||
-                            header == StoryHeaderLayout.BYLINE || !isOn("sd_date") || !isOn("sd_author")
-                        ) {
-                            add("sd_meta")
-                        }
-                        if (header.isOnDark) addAll(listOf("sd_tcolor", "sd_mcolor"))
-                        if (header == StoryHeaderLayout.TERMINAL) add("sd_mweight")
-                        if (!isOn("sd_showtags")) addAll(listOf("sd_tags", "sd_gsize", "sd_gcolor", "sd_gweight"))
-                        if (header.isOnDark || header == StoryHeaderLayout.TINTED || value("sd_tags") == "link") add("sd_gcolor")
+        widthDp: Int? = null,
+    ): List<ReaderAppearanceGroup> =
+        Companion.groups(area).mapNotNull { group ->
+            val visible =
+                group.settings.mapNotNull { setting ->
+                    when (area) {
+                        ReaderAppearanceArea.FEEDS -> feedSetting(setting)
+                        ReaderAppearanceArea.TITLES -> rowSetting(setting, singleFeed == true)
+                        ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE -> cardSetting(setting, area, singleFeed == true, widthDp)
+                        ReaderAppearanceArea.DETAIL -> headerSetting(setting, isSiteBarNamed = singleFeed == false)
                     }
                 }
-            }
-        return Companion.groups(area).mapNotNull { group ->
-            val visible = group.settings.filterNot { it.key in hidden }
             if (visible.isEmpty()) null else group.copy(settings = visible)
+        }
+
+    private fun feedSetting(setting: ReaderAppearanceSetting): ReaderAppearanceSetting? {
+        val counts = value("fl_counts")
+        val layout = FeedListLayout.of(value("fl_list"))
+        return when (setting.key) {
+            "fl_counts" ->
+                setting.copy(
+                    options =
+                        setting.options.map {
+                            when {
+                                layout == FeedListLayout.DOTS && it.value == "square" -> it.copy(title = R.string.reader_style_list_dots, showIcon = false)
+                                layout == FeedListLayout.LARGE && it.value == "hidden" -> it.copy(title = R.string.reader_style_under_title, showIcon = false)
+                                else -> it
+                            }
+                        },
+                )
+            "fl_cweight" -> setting.takeUnless { counts == "hidden" || (layout == FeedListLayout.DOTS && counts == "square") }
+            "fl_csize", "fl_ccolor" -> setting.takeUnless { counts == "hidden" }
+            else -> setting
+        }
+    }
+
+    private fun rowSetting(
+        setting: ReaderAppearanceSetting,
+        singleFeed: Boolean,
+    ): ReaderAppearanceSetting? {
+        val row = StoryRowLayout.of(value("st_row"))
+        val site = !singleFeed && isOn("st_site") && row.site != StoryRowSite.WORDMARK
+        val time = isOn("st_time") && row != StoryRowLayout.DATELINE
+        val author = isOn("st_author")
+        val hasByline = site || time || author
+        val fixedEdge = row == StoryRowLayout.BLOCK || row == StoryRowLayout.DATELINE
+        val preview = row != StoryRowLayout.COVER && value(PREVIEW_TEXT) != "title"
+        return when (setting.key) {
+            "st_site" -> setting.takeUnless { singleFeed }
+            "st_place" ->
+                when {
+                    !hasByline || row.place != null -> null
+                    preview -> setting
+                    else -> setting.copy(options = setting.options.filterNot { it.value == "below" })
+                }
+            "st_meta" -> {
+                if (!hasByline) return null
+                val choices =
+                    setting.options.filter {
+                        when (it.value) {
+                            "site" -> site && row.site == StoryRowSite.BYLINE
+                            "time" -> time && (site || author)
+                            else -> true
+                        }
+                    }
+                setting.copy(options = choices)
+            }
+            "st_mweight" -> setting.takeIf { hasByline && row != StoryRowLayout.TERMINAL }
+            "st_color" -> setting.takeUnless { row == StoryRowLayout.COVER }
+            "st_msize", "st_mcolor" ->
+                setting.takeIf {
+                    (hasByline || (row == StoryRowLayout.DATELINE && isOn("st_time"))) &&
+                        (setting.key != "st_mcolor" || row != StoryRowLayout.COVER)
+                }
+            "st_bar" -> setting.takeUnless { fixedEdge }
+            PREVIEW_TEXT -> setting.takeUnless { row == StoryRowLayout.COVER }
+            "st_psize", "st_pcolor", "st_pweight" -> setting.takeIf { preview }
+            "st_image" -> setting.takeIf { row.image == StoryRowImage.SIDE && value(PREVIEW_IMAGE) != "none" }
+            PREVIEW_IMAGE ->
+                when {
+                    row.image != StoryRowImage.SIDE -> fixedImage(setting, "large_right")
+                    fixedEdge -> {
+                        val side = if (value(PREVIEW_IMAGE).endsWith("_left")) "left" else "right"
+                        setting.copy(
+                            options =
+                                listOf(
+                                    option("none", R.string.reader_style_none),
+                                    ReaderAppearanceOption("small_$side", R.string.reader_style_small, showIcon = false),
+                                    ReaderAppearanceOption("large_$side", R.string.reader_style_large, showIcon = false),
+                                ),
+                        )
+                    }
+                    else -> setting
+                }
+            else -> setting
+        }
+    }
+
+    private fun cardSetting(
+        setting: ReaderAppearanceSetting,
+        area: ReaderAppearanceArea,
+        singleFeed: Boolean,
+        widthDp: Int?,
+    ): ReaderAppearanceSetting? =
+        when (setting.key) {
+            "sg_site", "sm_site" -> setting.takeUnless { singleFeed }
+            "sg_psize", "sg_pcolor", "sm_psize", "sm_pcolor" -> setting.takeUnless { value(area.prefix + "preview") == "title" }
+            "sg_cols" ->
+                if (widthDp != null && !StoryGridCardLayout.showsWideColumnChoices(widthDp)) {
+                    setting.copy(options = setting.options.filter { it.value in setOf("auto", "1", "2") })
+                } else {
+                    setting
+                }
+            "sg_aspect" ->
+                when (StoryGridCardLayout.of(value("sg_card"))) {
+                    StoryGridCardLayout.COVER, StoryGridCardLayout.GLASS -> fixedImage(setting, "16x10")
+                    else -> setting
+                }
+            "sm_width" -> setting.takeUnless { widthDp != null && widthDp <= StoryMagazineLayout.maxColumnWidthDp("narrow") }
+            "sm_image" -> magazineImage(setting, wide = widthDp == null || widthDp >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP)
+            else -> setting
+        }
+
+    /** StoryMagazineCardBinder.kt places some images itself. Keep the saved placement when switching layouts. */
+    private fun magazineImage(
+        setting: ReaderAppearanceSetting,
+        wide: Boolean,
+    ): ReaderAppearanceSetting {
+        val layout = StoryMagazineLayout.of(value("sm_layout"))
+        val side = value(setting.key).takeUnless { it == "none" || it == "top" } ?: "right"
+        val none = option("none", R.string.reader_style_none)
+        return when (layout) {
+            StoryMagazineLayout.STANDARD, StoryMagazineLayout.LEAD -> setting
+            StoryMagazineLayout.QUIET ->
+                if (wide) setting else setting.copy(
+                    options = listOf(none, option("top", R.string.reader_style_top), ReaderAppearanceOption(side, R.string.settings_story_toolbar_bottom, showIcon = false)),
+                )
+            StoryMagazineLayout.INDEX ->
+                if (!wide) fixedImage(setting, "top") else setting.copy(
+                    options = listOf(none, ReaderAppearanceOption("top", R.string.settings_story_toolbar_bottom, showIcon = false), ReaderAppearanceOption(side, R.string.reader_style_right, showIcon = false)),
+                )
+            StoryMagazineLayout.ALTERNATING, StoryMagazineLayout.SUNDAY, StoryMagazineLayout.DIGEST, StoryMagazineLayout.MASTHEAD ->
+                if (wide) setting else fixedImage(setting, "top")
+            else -> fixedImage(setting, "top")
+        }
+    }
+
+    private fun fixedImage(
+        setting: ReaderAppearanceSetting,
+        default: String,
+    ): ReaderAppearanceSetting {
+        val enabled = value(setting.key).takeUnless { it == "none" } ?: default
+        return setting.copy(
+            options = listOf(option("none", R.string.reader_style_none), ReaderAppearanceOption(enabled, R.string.reader_style_group_image, showIcon = false)),
+        )
+    }
+
+    private fun headerSetting(
+        setting: ReaderAppearanceSetting,
+        isSiteBarNamed: Boolean,
+    ): ReaderAppearanceSetting? {
+        val header = StoryHeaderLayout.of(value("sd_header"))
+        return when (setting.key) {
+            "sd_sticky" -> setting.takeIf { header.site == StoryHeaderSite.BAR }
+            "sd_meta" ->
+                setting.takeIf {
+                    header.dateInByline(isSiteBarNamed) && header != StoryHeaderLayout.BYLINE && isOn("sd_date") && isOn("sd_author")
+                }
+            "sd_tcolor", "sd_mcolor" -> setting.takeUnless { header.isOnDark }
+            "sd_mweight" -> setting.takeUnless { header == StoryHeaderLayout.TERMINAL }
+            "sd_tags", "sd_gsize", "sd_gweight" -> setting.takeIf { isOn("sd_showtags") }
+            "sd_gcolor" -> setting.takeIf { isOn("sd_showtags") && !header.isOnDark && header != StoryHeaderLayout.TINTED && value("sd_tags") != "link" }
+            else -> setting
         }
     }
 

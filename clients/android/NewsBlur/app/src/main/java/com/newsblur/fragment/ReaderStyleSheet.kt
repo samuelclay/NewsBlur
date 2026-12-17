@@ -82,7 +82,6 @@ import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderAppearancePreset
 import com.newsblur.util.ReaderAppearanceSetting
-import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.util.StoryListStyle
 import com.newsblur.widget.WidgetStoryRow
 import com.newsblur.widget.WidgetUtils
@@ -273,7 +272,7 @@ private fun ReaderStyleScreen(
 ) {
     var area by remember { mutableStateOf(startArea) }
     var lastTitlesArea by remember { mutableStateOf(initialTitlesArea) }
-    val showWideGridCols = StoryGridCardLayout.showsWideColumnChoices(LocalConfiguration.current.screenWidthDp)
+    val widthDp = LocalConfiguration.current.screenWidthDp
     // Reading the revision redraws every pill after a choice or preset changes.
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
@@ -385,7 +384,7 @@ private fun ReaderStyleScreen(
                         }
                     }
                 }
-                val groups = remember(area, revision, singleFeed) { appearance.groups(area, singleFeed) }
+                val groups = remember(area, revision, singleFeed, widthDp) { appearance.groups(area, singleFeed, widthDp) }
                 groups.forEach { group ->
                     Box(
                         Modifier
@@ -402,15 +401,7 @@ private fun ReaderStyleScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
                         styleRows(group.settings).forEach { row ->
                             when (row) {
-                                is StyleRow.Choices -> {
-                                    val filteredSetting =
-                                        if (row.setting.key == "sg_cols" && !showWideGridCols) {
-                                            row.setting.copy(options = row.setting.options.filter { it.value in NARROW_GRID_COL_VALUES })
-                                        } else {
-                                            row.setting
-                                        }
-                                    ChoicesRow(appearance, filteredSetting, revision, labelWidth, colors)
-                                }
+                                is StyleRow.Choices -> ChoicesRow(appearance, row.setting, revision, labelWidth, colors)
                                 is StyleRow.Toggles -> TogglesRow(appearance, row.settings, revision, labelWidth, colors)
                                 is StyleRow.Switches ->
                                     SwitchesRow(row.setting, revision, labelWidth, colors, isStoryChoiceOn, onStoryChoice)
@@ -598,8 +589,6 @@ private fun StoryViewModeBar(
     }
 }
 
-private val NARROW_GRID_COL_VALUES = setOf("auto", "1", "2")
-
 /**
  * One row of the screen: the label column at a fixed width, then the pills beside it on the same line. Pills
  * that do not fit flow onto further lines under the first, still to the right of the label column, so nothing
@@ -662,7 +651,14 @@ private fun ChoicesRow(
     labelWidth: Dp,
     colors: ReaderSheetPalette.Colors,
 ) {
-    val value = remember(setting.key, revision) { appearance.value(setting.key) }
+    val value = remember(setting, revision) {
+        val stored = appearance.value(setting.key)
+        when {
+            setting.options.any { it.value == stored } -> stored
+            setting.key == "sg_cols" -> "2"
+            else -> setting.options.first().value
+        }
+    }
     StyleRowLayout(labelWidth, label = { RowLabel(ReaderStyleIcons.setting(setting.key), stringResource(setting.title), colors) }) {
         setting.options.forEach { option ->
             Pill(
@@ -670,8 +666,8 @@ private fun ChoicesRow(
                 isSelected = option.value == value,
                 colors = colors,
                 tag = "appearance-${setting.key}-${option.value}",
-                icon = ReaderStyleIcons.option(setting.key, option.value),
-                isGlyphOnly = ReaderStyleIcons.isGlyphOnly(setting.key, option.value),
+                icon = if (option.showIcon) ReaderStyleIcons.option(setting.key, option.value) else 0,
+                isGlyphOnly = option.showIcon && ReaderStyleIcons.isGlyphOnly(setting.key, option.value),
             ) {
                 appearance.set(setting.key, option.value)
             }

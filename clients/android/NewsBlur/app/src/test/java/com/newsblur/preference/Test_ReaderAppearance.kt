@@ -414,6 +414,40 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_image_choices_follow_the_available_positions_without_overwriting_the_saved_side() {
+        fun images() =
+            appearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.single { it.key == ReaderAppearance.PREVIEW_IMAGE }.options
+
+        appearance.set(ReaderAppearance.PREVIEW_IMAGE, "large_left")
+        appearance.set("st_row", "timeline")
+        assertEquals(2, images().size)
+        assertEquals(true, images().any { it.value == "none" })
+        appearance.set("st_row", "block")
+        assertEquals(3, images().size)
+        appearance.set("st_row", "standard")
+        assertEquals("large_left", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+        assertEquals(true, images().any { it.value == "large_left" })
+    }
+
+    @Test
+    fun test_time_on_the_right_requires_a_time_and_other_byline_text() {
+        fun offersTimeOnRight() =
+            appearance.groups(ReaderAppearanceArea.TITLES)
+                .flatMap { it.settings }.any { setting -> setting.key == "st_meta" && setting.options.any { it.value == "time" } }
+
+        appearance.set("st_meta", "time")
+        appearance.set("st_row", "dateline")
+        assertEquals(false, offersTimeOnRight())
+        appearance.set("st_row", "standard")
+        appearance.set("st_site", "off")
+        appearance.set("st_author", "off")
+        assertEquals(false, offersTimeOnRight())
+        appearance.set("st_author", "on")
+        assertEquals(true, offersTimeOnRight())
+        assertEquals("time", appearance.value("st_meta"))
+    }
+
+    @Test
     fun test_turning_tags_back_on_restores_their_style_without_an_empty_menu_group() {
         fun groups() = appearance.groups(ReaderAppearanceArea.DETAIL)
 
