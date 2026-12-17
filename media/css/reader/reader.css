@@ -66245,3 +66245,721 @@ body.NB-dark {
         justify-content: flex-start;
     }
 }
+
+/* =========================================================
+   Step 22: Search & AI (reader_team.js & team_story_view.js)
+   ========================================================= */
+
+.NB-team-icon-translate { --nb-team-glyph: url('/media/img/icons/phosphor-fill/translate-fill.svg'); }
+.NB-team-icon-key { --nb-team-glyph: url('/media/img/icons/phosphor-fill/key-fill.svg'); }
+.NB-team-icon-building { --nb-team-glyph: url('/media/img/icons/phosphor-fill/building-office-fill.svg'); }
+.NB-team-icon-pin { --nb-team-glyph: url('/media/img/icons/phosphor-fill/push-pin-fill.svg'); }
+.NB-team-icon-funnel { --nb-team-glyph: url('/media/img/icons/phosphor-fill/funnel-fill.svg'); }
+.NB-team-icon-chart { --nb-team-glyph: url('/media/img/icons/phosphor-fill/chart-bar-fill.svg'); }
+
+.NB-team-ai-helper-copy {
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-ai-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background-color: rgba(128, 128, 128, 0.14);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-ai-meta-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background-color: rgba(128, 128, 128, 0.13);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-ai-byok-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+/* 1. Team Archive Search & Shared Saved Searches */
+.NB-team-ai-search-bar,
+.NB-team-ai-ask-controls,
+.NB-team-ai-ask-composer,
+.NB-team-ai-translate-bar,
+.NB-team-ai-prompt-filter-bar,
+.NB-team-ai-translate-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-ai-archive-query,
+.NB-team-ai-ask-input,
+.NB-team-ai-translate-hash,
+.NB-team-ai-translate-quick-select {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.NB-team-ai-transcripts-toggle {
+    align-self: flex-start;
+}
+
+.NB-team-ai-ss-checks,
+.NB-team-ai-key-checks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.NB-team-ai-saved-list,
+.NB-team-ai-results-list,
+.NB-team-ai-history-list,
+.NB-team-ai-tracker-list,
+.NB-team-ai-matches-list,
+.NB-team-ai-prompt-list,
+.NB-team-ai-byok-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.NB-team-ai-saved-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-ai-saved-pill.NB-pinned {
+    border-color: var(--nb-team-accent);
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-ai-saved-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.NB-team-ai-saved-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.NB-team-ai-saved-query {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: rgba(128, 128, 128, 0.14);
+}
+
+.NB-team-ai-saved-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+}
+
+.NB-team-ai-story-link {
+    font-weight: 600;
+    color: var(--nb-team-accent-text);
+    text-decoration: none;
+}
+
+.NB-team-ai-story-link:hover {
+    text-decoration: underline;
+}
+
+.NB-team-ai-story-title {
+    font-weight: 600;
+}
+
+.NB-team-ai-snippet {
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.NB-team-ai-mark {
+    background-color: rgba(245, 196, 56, 0.38);
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+.NB-dark .NB-team-ai-mark,
+.NB-black .NB-team-ai-mark {
+    background-color: rgba(245, 196, 56, 0.28);
+    color: #fde68a;
+}
+
+/* 2. Ask AI Across a Team Folder & Team Story Translation cards */
+.NB-team-ai-answer-card,
+.NB-team-ai-translation-card {
+    padding: 13px 15px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.NB-team-ai-answer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.NB-team-ai-answer-question,
+.NB-team-ai-translation-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 19px;
+    flex: 1 1 220px;
+}
+
+.NB-team-ai-answer-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-ai-answer-body,
+.NB-team-ai-translation-body {
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.NB-team-ai-answer-body p,
+.NB-team-ai-translation-body p {
+    margin: 0 0 8px;
+}
+
+.NB-team-ai-answer-body p:last-child,
+.NB-team-ai-translation-body p:last-child {
+    margin-bottom: 0;
+}
+
+.NB-team-ai-answer-body ul,
+.NB-team-ai-translation-body ul {
+    margin: 4px 0 8px 18px;
+    padding: 0;
+}
+
+.NB-team-ai-answer-body li,
+.NB-team-ai-translation-body li {
+    margin-bottom: 4px;
+}
+
+.NB-team-ai-citations {
+    padding-top: 8px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-ai-citations-list {
+    margin: 6px 0 0 18px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+}
+
+.NB-team-ai-citation-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.NB-team-ai-citation-main {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.NB-team-ai-history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-ai-history-row.NB-active {
+    border-color: var(--nb-team-accent);
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-ai-history-select {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.NB-team-ai-history-q {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.NB-team-ai-history-meta {
+    font-size: 11px;
+}
+
+/* 3. Company, Person & Topic Trackers */
+.NB-team-ai-tracker-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.NB-team-ai-entity-company {
+    background-color: rgba(37, 99, 235, 0.13);
+    color: #1d4ed8;
+}
+
+.NB-team-ai-entity-person {
+    background-color: rgba(124, 58, 237, 0.13);
+    color: #6528c4;
+}
+
+.NB-team-ai-entity-topic {
+    background-color: rgba(13, 148, 136, 0.14);
+    color: #0f766e;
+}
+
+.NB-dark .NB-team-ai-entity-company,
+.NB-black .NB-team-ai-entity-company {
+    background-color: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+}
+
+.NB-dark .NB-team-ai-entity-person,
+.NB-black .NB-team-ai-entity-person {
+    background-color: rgba(167, 139, 250, 0.2);
+    color: #c4b5fd;
+}
+
+.NB-dark .NB-team-ai-entity-topic,
+.NB-black .NB-team-ai-entity-topic {
+    background-color: rgba(45, 212, 191, 0.18);
+    color: #5eead4;
+}
+
+.NB-team-ai-match-count-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-ai-alias-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+}
+
+.NB-team-ai-alias-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    background-color: rgba(128, 128, 128, 0.13);
+}
+
+.NB-team-ai-match-item {
+    padding: 9px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--nb-team-line);
+    background-color: rgba(128, 128, 128, 0.04);
+}
+
+.NB-team-ai-matched-term {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: rgba(245, 196, 56, 0.34);
+    color: #7c5206;
+}
+
+.NB-dark .NB-team-ai-matched-term,
+.NB-black .NB-team-ai-matched-term {
+    background-color: rgba(245, 196, 56, 0.24);
+    color: #fde68a;
+}
+
+/* 4. Shared AI Prompt Filters */
+.NB-team-ai-prompt-form-top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.NB-team-ai-prompt-form-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.NB-team-ai-char-count {
+    margin-top: 4px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.NB-team-ai-prompt-focus {
+    background-color: rgba(46, 139, 87, 0.15);
+    color: #216e42;
+}
+
+.NB-team-ai-prompt-hidden {
+    background-color: rgba(196, 52, 52, 0.14);
+    color: #a92828;
+}
+
+.NB-dark .NB-team-ai-prompt-focus,
+.NB-black .NB-team-ai-prompt-focus {
+    background-color: rgba(74, 222, 128, 0.18);
+    color: #86efac;
+}
+
+.NB-dark .NB-team-ai-prompt-hidden,
+.NB-black .NB-team-ai-prompt-hidden {
+    background-color: rgba(248, 113, 113, 0.2);
+    color: #fca5a5;
+}
+
+.NB-team-ai-prompt-body {
+    font-size: 13px;
+    line-height: 19px;
+}
+
+/* 5. Team Story Translation badges */
+.NB-team-ai-cached-langs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-ai-cached-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.NB-team-ai-cache-hit {
+    background-color: rgba(46, 139, 87, 0.15);
+    color: #216e42;
+}
+
+.NB-team-ai-cache-fresh {
+    background-color: rgba(37, 99, 235, 0.13);
+    color: #1d4ed8;
+}
+
+.NB-dark .NB-team-ai-cache-hit,
+.NB-black .NB-team-ai-cache-hit {
+    background-color: rgba(74, 222, 128, 0.18);
+    color: #86efac;
+}
+
+.NB-dark .NB-team-ai-cache-fresh,
+.NB-black .NB-team-ai-cache-fresh {
+    background-color: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+}
+
+/* 6. Pooled AI & Listen Usage Breakdown */
+.NB-team-ai-usage-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.NB-team-ai-usage-subhead-first {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.NB-team-ai-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.NB-team-ai-kpi-card {
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.NB-team-ai-kpi-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.NB-team-ai-kpi-value {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.NB-team-ai-feature-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.NB-team-ai-feature-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    background-color: rgba(128, 128, 128, 0.12);
+}
+
+.NB-team-ai-listen-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.NB-team-ai-listen-bar {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background-color: rgba(128, 128, 128, 0.18);
+    overflow: hidden;
+}
+
+.NB-team-ai-listen-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--nb-team-accent, #3B6B46);
+    transition: width 180ms ease;
+}
+
+.NB-team-ai-listen-bar-fill.NB-warn {
+    background-color: #d97706;
+}
+
+.NB-team-ai-listen-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+}
+
+/* 7. Bring Your Own AI Key (BYOK) */
+.NB-team-ai-key-hint {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: rgba(128, 128, 128, 0.14);
+}
+
+.NB-team-ai-key-failed {
+    background-color: rgba(196, 52, 52, 0.15);
+    color: #a92828;
+}
+
+.NB-dark .NB-team-ai-key-failed,
+.NB-black .NB-team-ai-key-failed {
+    background-color: rgba(248, 113, 113, 0.2);
+    color: #fca5a5;
+}
+
+/* TeamStoryView inline translation popover & banner */
+.NB-team-pop-translate {
+    width: 240px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.NB-team-translate-menu {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.NB-team-translate-lang-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.NB-team-translate-cached-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-story-translation {
+    margin: 8px 0 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-story-translation-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.NB-team-story-translation-title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.NB-team-story-translation-body {
+    font-size: 13px;
+    line-height: 19px;
+}
+
+/* Sepia theme overrides */
+.NB-sepia .NB-team-ai-saved-pill,
+.NB-sepia .NB-team-ai-answer-card,
+.NB-sepia .NB-team-ai-translation-card,
+.NB-sepia .NB-team-ai-history-row,
+.NB-sepia .NB-team-ai-kpi-card,
+.NB-sepia .NB-team-ai-match-item,
+.NB-sepia .NB-team-story-translation {
+    background-color: #faf4e6;
+    border-color: #d8ccb4;
+}
+
+.NB-sepia .NB-team-ai-saved-pill.NB-pinned,
+.NB-sepia .NB-team-ai-history-row.NB-active {
+    background-color: #efe5cf;
+    border-color: var(--nb-team-accent);
+}
+
+/* Dark theme overrides */
+.NB-dark .NB-team-ai-saved-pill,
+.NB-dark .NB-team-ai-answer-card,
+.NB-dark .NB-team-ai-translation-card,
+.NB-dark .NB-team-ai-history-row,
+.NB-dark .NB-team-ai-kpi-card,
+.NB-dark .NB-team-ai-match-item,
+.NB-dark .NB-team-story-translation {
+    background-color: var(--nb-dark-surface, #24272b);
+    border-color: var(--nb-dark-border, #3a3d42);
+}
+
+/* Black theme overrides */
+.NB-black .NB-team-ai-saved-pill,
+.NB-black .NB-team-ai-answer-card,
+.NB-black .NB-team-ai-translation-card,
+.NB-black .NB-team-ai-history-row,
+.NB-black .NB-team-ai-kpi-card,
+.NB-black .NB-team-ai-match-item,
+.NB-black .NB-team-story-translation {
+    background-color: #111214;
+    border-color: #2b2d31;
+}
+
+.NB-dark .NB-team-ai-saved-pill.NB-pinned,
+.NB-dark .NB-team-ai-history-row.NB-active,
+.NB-black .NB-team-ai-saved-pill.NB-pinned,
+.NB-black .NB-team-ai-history-row.NB-active {
+    background-color: var(--nb-team-tint);
+    border-color: var(--nb-team-accent);
+}
+
+@media (max-width: 720px) {
+    .NB-team-ai-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .NB-team-ai-prompt-form-top {
+        grid-template-columns: 1fr;
+    }
+
+    .NB-team-ai-saved-pill {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

@@ -4223,6 +4223,205 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    // assetmodel.js: Step 22 (Search and AI, Section 16) endpoints — shared AI prompt filters, folder Ask AI,
+    // team-cached story translation, unified team archive search, shared saved searches, entity trackers,
+    // pooled AI & Listen usage breakdown, and Bring Your Own AI Key (BYOK).
+    load_team_ai_prompts: function (team_id, folder_id, callback, error_callback) {
+        if (_.isFunction(folder_id)) {
+            error_callback = callback;
+            callback = folder_id;
+            folder_id = null;
+        }
+        var params = { team_id: team_id };
+        if (folder_id !== undefined && folder_id !== null && folder_id !== '') {
+            params.folder_id = folder_id;
+        }
+        this.make_request('/team/ai/prompts', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_ai_prompt: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/ai/prompts/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_ai_prompt: function (team_id, filter_id, callback, error_callback) {
+        this.make_request('/team/ai/prompts/delete', {
+            team_id: team_id,
+            filter_id: filter_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    load_team_folder_asks: function (team_id, folder_id, callback, error_callback) {
+        if (_.isFunction(folder_id)) {
+            error_callback = callback;
+            callback = folder_id;
+            folder_id = null;
+        }
+        var params = { team_id: team_id };
+        if (folder_id !== undefined && folder_id !== null && folder_id !== '') {
+            params.folder_id = folder_id;
+        }
+        this.make_request('/team/ai/ask', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    run_team_folder_ask: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/ai/ask/run', params, callback, error_callback, {
+            retry: false, timeout: 60000
+        });
+    },
+
+    delete_team_folder_ask: function (team_id, ask_id, callback, error_callback) {
+        this.make_request('/team/ai/ask/delete', {
+            team_id: team_id,
+            ask_id: ask_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    load_team_story_translations: function (team_id, story_hash, callback, error_callback) {
+        if (_.isFunction(story_hash)) {
+            error_callback = callback;
+            callback = story_hash;
+            story_hash = '';
+        }
+        var params = { team_id: team_id };
+        if (story_hash) params.story_hash = story_hash;
+        this.make_request('/team/ai/translate', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    translate_team_story: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/ai/translate/run', params, callback, error_callback, {
+            retry: false, timeout: 60000
+        });
+    },
+
+    search_team_archive: function (team_id, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        var params = { team_id: team_id };
+        if (options && options.q !== undefined) params.q = options.q;
+        if (options && options.folder_id !== undefined && options.folder_id !== null && options.folder_id !== '') {
+            params.folder_id = options.folder_id;
+        }
+        if (options && options.days !== undefined && options.days !== null && options.days !== '') {
+            params.days = options.days;
+        }
+        if (options && options.include_transcripts !== undefined) {
+            params.include_transcripts = options.include_transcripts ? 1 : 0;
+        }
+        if (options && options.limit) params.limit = options.limit;
+        this.make_request('/team/search', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    load_team_saved_searches: function (team_id, callback, error_callback) {
+        this.make_request('/team/saved_searches', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_saved_search: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/saved_searches/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_saved_search: function (team_id, search_id, callback, error_callback) {
+        this.make_request('/team/saved_searches/delete', {
+            team_id: team_id,
+            search_id: search_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    load_team_entity_trackers: function (team_id, kind, callback, error_callback) {
+        if (_.isFunction(kind)) {
+            error_callback = callback;
+            callback = kind;
+            kind = '';
+        }
+        var params = { team_id: team_id };
+        if (kind) params.kind = kind;
+        this.make_request('/team/trackers', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_entity_tracker: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/trackers/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_entity_tracker: function (team_id, tracker_id, callback, error_callback) {
+        this.make_request('/team/trackers/delete', {
+            team_id: team_id,
+            tracker_id: tracker_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    load_team_entity_matches: function (team_id, tracker_id, days, callback, error_callback) {
+        if (_.isFunction(days)) {
+            error_callback = callback;
+            callback = days;
+            days = 30;
+        }
+        this.make_request('/team/trackers/matches', {
+            team_id: team_id,
+            tracker_id: tracker_id,
+            days: days || 30
+        }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    load_team_usage_breakdown: function (team_id, days, callback, error_callback) {
+        if (_.isFunction(days)) {
+            error_callback = callback;
+            callback = days;
+            days = 30;
+        }
+        this.make_request('/team/usage', {
+            team_id: team_id,
+            days: days || 30
+        }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    load_team_ai_keys: function (team_id, callback, error_callback) {
+        this.make_request('/team/ai/keys', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_ai_key: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/ai/keys/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_ai_key: function (team_id, provider, callback, error_callback) {
+        this.make_request('/team/ai/keys/delete', {
+            team_id: team_id,
+            provider: provider
+        }, callback, error_callback, { retry: false });
+    },
+
+    test_team_ai_key: function (team_id, provider, callback, error_callback) {
+        this.make_request('/team/ai/keys/test', {
+            team_id: team_id,
+            provider: provider
+        }, callback, error_callback, { retry: false, timeout: 30000 });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the

@@ -47,6 +47,8 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         'click [data-action="clear-highlight"]': 'clear_highlight_draft',
         'click [data-action="post-comment"]': 'post_comment',
         'click [data-action="pick-mention"]': 'pick_mention',
+        'click [data-action="translate-pick"]': 'press_translate_pick',
+        'click [data-action="translate-close"]': 'close_translation_box',
         'input .NB-team-composer-new .NB-team-composer-input': 'on_composer_input',
         'keydown .NB-team-composer-new .NB-team-composer-input': 'on_composer_keydown',
         'keydown .NB-team-editing .NB-team-composer-input': 'on_edit_keydown'
@@ -71,6 +73,11 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         this.pop_error = null;
         this.loading_earlier = false;
         this.busy = false;
+        this.translate_loading = false;
+        this.translate_languages = null;
+        this.translate_cached = [];
+        this.active_translation = null;
+        this.active_translation_cached = false;
         this._outside_handler = _.bind(this.on_document_click, this);
         this._esc_handler = _.bind(this.on_document_keydown, this);
 
@@ -222,6 +229,8 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         }
         var $lines = this.render_bar_lines();
         if ($lines.length) this.$el.append($lines);
+        var $translation = this.render_translation_box();
+        if ($translation) this.$el.append($translation);
         var $note = this.render_team_note();
         if ($note) this.$el.append($note);
         // team_story_view.js: per Sam's 2026-12-16 prototype override, the team comment thread sits right under the
@@ -321,6 +330,27 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 'NB-team-bar-must' + (mr ? ' NB-active' : ''),
                 { 'data-tip': mr ? gettext('Clear must read') : gettext('Flag it for everyone who gets this folder') }
             )));
+        }
+
+        // 4b. Translate for team (Step 22: team-cached translation)
+        var team_obj = this.team();
+        if (NEWSBLUR.team_search_ai && NEWSBLUR.assets.translate_team_story && team_obj && team_obj.team_id) {
+            var tr_label = this.active_translation
+                ? (this.active_translation.target_language_name || this.active_translation.target_language)
+                : gettext('Translate');
+            var $tr_btn = $.make('button', {
+                type: 'button',
+                className: 'NB-team-bar-button NB-team-bar-translate' +
+                    (this.active_translation ? ' NB-active' : '') +
+                    (this.open_pop === 'translate' ? ' NB-pressed' : ''),
+                'data-action': 'open-pop',
+                'data-pop': 'translate',
+                'data-tip': gettext('Translate for the team (cached for teammates)')
+            }, [
+                this.icon_el('translate'),
+                $.make('span', [document.createTextNode(tr_label), this.icon_el('caret-down', 'NB-team-bar-caret')])
+            ]);
+            items.push(this.make_bar_item('translate', $tr_btn, this.open_pop === 'translate' ? this.render_translate_pop() : null));
         }
 
         // 5. Reactions (any single Unicode emoji, Q3)
@@ -736,6 +766,73 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         ]));
     },
 
+    // team_story_view.js: Step 22 compact language popover for team-cached story translation.
+    render_translate_pop: function () {
+        var lib = NEWSBLUR.team_search_ai;
+        var languages = lib ? lib.supported_languages(this.translate_languages) : [];
+        var cached_map = {};
+        _.each(this.translate_cached || [], function (tr) {
+            if (tr && tr.target_language) cached_map[tr.target_language] = tr;
+        });
+        var rows = _.map(languages, _.bind(function (lang) {
+            var is_cached = !!cached_map[lang.code];
+            var is_active = this.active_translation && this.active_translation.target_language === lang.code;
+            return $.make('button', {
+                type: 'button',
+                role: 'menuitem',
+                className: 'NB-team-menu-item NB-team-translate-lang-item' + (is_active ? ' NB-active' : ''),
+                'data-action': 'translate-pick',
+                'data-lang': lang.code,
+                disabled: !!this.translate_loading
+            }, _.compact([
+                $.make('span', { className: 'NB-team-translate-lang-name' }).text(lang.name),
+                is_cached && $.make('span', { className: 'NB-team-translate-cached-pill' }, gettext('Cached')),
+                is_active && this.icon_el('check', 'NB-team-menu-check')
+            ]));
+        }, this));
+
+        return $.make('div', {
+            className: 'NB-team-pop NB-team-pop-translate NB-team-appear',
+            role: 'dialog',
+            'aria-label': gettext('Translate for team')
+        }, _.compact([
+            $.make('div', { className: 'NB-team-pop-title' }, gettext('Translate for team')),
+            $.make('div', { className: 'NB-team-pop-quiet' }, gettext('Cached once per language for your whole team.')),
+            this.translate_loading && $.make('div', { className: 'NB-team-pop-quiet' }, gettext('Translating story...')),
+            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error),
+            $.make('div', { className: 'NB-team-menu NB-team-translate-menu', role: 'menu' }, rows)
+        ]));
+    },
+
+    render_translation_box: function () {
+        if (!this.active_translation || !NEWSBLUR.team_search_ai) return null;
+        var tr = this.active_translation;
+        var safe_html = NEWSBLUR.team_search_ai.sanitize_ai_html(tr.translated_html || '');
+        var $body = $.make('div', { className: 'NB-team-story-translation-body', dir: 'auto' });
+        if ($body.html) $body.html(safe_html);
+        else $body.text(safe_html);
+
+        return $.make('div', { className: 'NB-team-story-translation NB-team-appear' }, _.compact([
+            $.make('div', { className: 'NB-team-story-translation-head' }, [
+                $.make('span', { className: 'NB-team-story-translation-title-wrap' }, _.compact([
+                    this.icon_el('translate'),
+                    $.make('b', { dir: 'auto' }).text(tr.translated_title || ''),
+                    $.make('span', { className: 'NB-team-translate-cached-pill' }).text(
+                        this.active_translation_cached
+                            ? interpolate(gettext('%(lang)s · Team cache'), { lang: tr.target_language_name || tr.target_language }, true)
+                            : (tr.target_language_name || tr.target_language)
+                    )
+                ])),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-link',
+                    'data-action': 'translate-close'
+                }, gettext('Hide translation'))
+            ]),
+            $body
+        ]));
+    },
+
     render_team_note: function () {
         if (this.is_private_story()) return null;
         var note = this.model.get('user_notes');
@@ -1114,8 +1211,62 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 this.pick_note = ts.note || '';
                 this.pick_due_choice = ts.due ? 'pick' : '';
                 this.pick_due_date = ts.due || '';
+            } else if (pop === 'translate') {
+                this.load_story_translations();
             }
         }
+        this.render();
+    },
+
+    load_story_translations: function () {
+        var team = this.team();
+        var sh = this.model.get('story_hash');
+        if (!team || !team.team_id || !sh || !NEWSBLUR.assets.load_team_story_translations) return;
+        NEWSBLUR.assets.load_team_story_translations(team.team_id, sh, _.bind(function (res) {
+            if (!res || res.code < 0) return;
+            if (_.isArray(res.languages) && res.languages.length) this.translate_languages = res.languages;
+            if (_.isArray(res.translations)) this.translate_cached = res.translations;
+            if (this.open_pop === 'translate') this.render();
+        }, this));
+    },
+
+    press_translate_pick: function (e) {
+        e.preventDefault();
+        var team = this.team();
+        var lang = $(e.currentTarget).attr('data-lang');
+        var sh = this.model.get('story_hash');
+        if (!team || !team.team_id || !lang || !sh || this.translate_loading || !NEWSBLUR.assets.translate_team_story) return;
+        this.translate_loading = true;
+        this.pop_error = null;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            this.translate_loading = false;
+            this.pop_error = (res && res.message) || gettext('Couldn\'t translate this story right now.');
+            this.render();
+        }, this);
+        NEWSBLUR.assets.translate_team_story(team.team_id, {
+            story_hash: sh,
+            target_language: lang,
+            feed_id: this.model.get('story_feed_id') || ''
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            this.translate_loading = false;
+            this.open_pop = null;
+            this.active_translation = res.translation || null;
+            this.active_translation_cached = !!res.cached;
+            if (res.translation) {
+                this.translate_cached = _.reject(this.translate_cached || [], function (t) {
+                    return t.target_language === res.translation.target_language;
+                }).concat([res.translation]);
+            }
+            this.render();
+        }, this), done_fail);
+    },
+
+    close_translation_box: function (e) {
+        if (e) e.preventDefault();
+        this.active_translation = null;
+        this.active_translation_cached = false;
         this.render();
     },
 

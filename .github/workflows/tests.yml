@@ -115,6 +115,9 @@ jobs:
       - name: Test Step 21 team sources, library, suggestions, newsletters, watchers, imports, starters, and transcripts
         run: node --test node/tests/team_sources.test.js
 
+      - name: Test Step 22 team search and AI, prompt filters, folder Ask AI, translations, trackers, usage, and BYOK keys
+        run: node --test node/tests/team_search_ai.test.js
+
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 
