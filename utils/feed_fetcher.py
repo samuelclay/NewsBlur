@@ -696,8 +696,10 @@ class FetchFeed:
                         address = https_address
                         upgraded_to_https = True
                     elif direct_timeout:
-                        # The HTTPS probe was the retry. Never adopt an error page as a feed.
-                        if https_feed is None or https_feed.status_code < 400:
+                        # utils/feed_fetcher.py: a missing HTTPS copy says nothing about the HTTP
+                        # feed. Only a rate limit or a block should affect how we retry the original.
+                        status = https_feed.status_code if https_feed is not None else None
+                        if status != 429 and status not in BLOCKED_BY_USER_AGENT_STATUSES:
                             raise direct_timeout
                         raw_feed = https_feed
                     elif https_feed is not None:
