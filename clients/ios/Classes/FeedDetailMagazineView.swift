@@ -453,6 +453,10 @@ private struct MagazineStoryRenderer: View {
     }
     private var tagText: String { config.showTag ? story.firstTag : "" }
     private var authorText: String { config.showAuthor ? story.author.trimmingCharacters(in: .whitespacesAndNewlines) : "" }
+    private var siteAndTag: String {
+        [isRiver && config.showSite ? (story.feed?.name ?? "") : "", tagText]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
     private var previewImage: UIImage? {
         guard config.showsImages,
               let image = cache.appDelegate.cachedImage(forStoryHash: story.hash),
@@ -704,12 +708,7 @@ private struct MagazineStoryRenderer: View {
                     .lineLimit(pLines)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if !authorText.isEmpty {
-                Text(authorText)
-                    .font(StoryCardFonts.sans(weight: "regular", size: mSize(isWide ? 11 : 10)))
-                    .foregroundColor(metaColor)
-                    .lineLimit(1)
-            }
+            authorAndTagLine(pillTag: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .opacity(fadeOpacity)
@@ -858,7 +857,7 @@ private struct MagazineStoryRenderer: View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: isWide ? 4 : 3)
         let metaParts = [
-            isRiver && config.showSite ? (story.feed?.name ?? "") : "",
+            siteAndTag,
             authorText,
             config.showTime ? story.dateString : "",
         ].filter { !$0.isEmpty }
@@ -1035,13 +1034,7 @@ private struct MagazineStoryRenderer: View {
         let ratio: CGFloat = isLead ? 16.0 / 9.2 : (isRail ? 16.0 / 8.0 : 16.0 / 9.5)
         let defaultLines = isLead ? 3 : (isRail ? 2 : (img == nil ? 6 : 3))
         let pLines = config.previewLineLimit(defaultLines: defaultLines)
-        let kickerLeft: String = {
-            if isLower {
-                return (isRiver && config.showSite) ? (story.feed?.name ?? "") : tagText
-            }
-            return [isRiver && config.showSite ? (story.feed?.name ?? "") : "", tagText]
-                .filter { !$0.isEmpty }.joined(separator: " · ")
-        }()
+        let kickerLeft = siteAndTag
         return VStack(alignment: .leading, spacing: isLead ? 9 : 6) {
             HStack(spacing: 6) {
                 if !kickerLeft.isEmpty {
@@ -1085,7 +1078,7 @@ private struct MagazineStoryRenderer: View {
             }
             if isLower { Spacer(minLength: 0) }
             let byline = StoryCardFonts.byAuthor(authorText)
-            if !isRail && (!byline.isEmpty || (isLead && config.showDot) || story.isSaved || story.isShared) {
+            if !byline.isEmpty || (isLead && config.showDot) || story.isSaved || story.isShared {
                 HStack(spacing: 6) {
                     if !byline.isEmpty {
                         Text(byline)
@@ -1113,8 +1106,7 @@ private struct MagazineStoryRenderer: View {
     private var m8Review: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 3)
-        let kicker = [isRiver && config.showSite ? (story.feed?.name ?? "") : "", tagText]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+        let kicker = siteAndTag
         let byParts = [StoryCardFonts.byAuthor(authorText), config.showTime ? story.dateString : ""]
             .filter { !$0.isEmpty }
         return VStack(spacing: 0) {
@@ -1206,12 +1198,7 @@ private struct MagazineStoryRenderer: View {
                         .lineLimit(pLines)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                let byline = StoryCardFonts.byAuthor(authorText)
-                if !byline.isEmpty {
-                    Text(byline)
-                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
-                        .foregroundColor(metaColor)
-                }
+                authorAndTagLine(prefixBy: true, pillTag: false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(fadeOpacity)
@@ -1274,6 +1261,8 @@ private struct MagazineStoryRenderer: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(fadeOpacity)
                 }
+                authorAndTagLine(prefixBy: true, pillTag: false)
+                    .opacity(fadeOpacity)
                 Spacer(minLength: 0)
                 if !isWide && !isLast {
                     palette.ruleStrong.frame(height: 1).padding(.top, 8)
@@ -1376,7 +1365,7 @@ private struct MagazineStoryRenderer: View {
     private var m11Masthead: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: isWide ? 3 : 2)
-        let wordmark = (isRiver && config.showSite) ? (story.feed?.name ?? "") : story.firstTag
+        let wordmark = (isRiver && config.showSite) ? (story.feed?.name ?? "") : tagText
         let copy = VStack(alignment: .leading, spacing: (8 * compactFactor).rounded()) {
             Text(story.title)
                 .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 21 : 16.5)))
@@ -1560,6 +1549,7 @@ private struct MagazineStoryRenderer: View {
                         .lineLimit(pLines)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                authorAndTagLine(pillTag: false)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 6)
@@ -1579,8 +1569,9 @@ private struct MagazineStoryRenderer: View {
     private var m13PullCard: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 3)
-        let badge = (isRiver && config.showSite) ? (story.feed?.name ?? "") : story.firstTag
-        let quote = StoryCardFonts.pullQuote(from: previewText.isEmpty ? story.title : previewText)
+        let badge = siteAndTag
+        let quote = StoryCardFonts.pullQuote(from: previewText)
+        let showQuote = img == nil && config.showsImages && pLines > 0 && !quote.isEmpty
         let leftPanel = HStack(alignment: .top, spacing: isWide ? 14 : 10) {
             if config.bar != "none" { spineBar }
             VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
@@ -1644,10 +1635,10 @@ private struct MagazineStoryRenderer: View {
                 .foregroundColor(Color.white.opacity(0.42))
                 .frame(height: isWide ? 22 : 18, alignment: .top)
             Text(quote)
-                .font(StoryCardFonts.serif(weight: "regular", italic: true, size: isWide ? 14.5 : 13))
+                .font(StoryCardFonts.serif(weight: "regular", italic: true, size: pSize(isWide ? 14.5 : 13)))
                 .foregroundColor(.white)
                 .lineSpacing(3)
-                .lineLimit(4)
+                .lineLimit(pLines)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, isWide ? 22 : 16)
@@ -1667,7 +1658,7 @@ private struct MagazineStoryRenderer: View {
                             .frame(width: rightW)
                             .frame(minHeight: 184, maxHeight: .infinity)
                             .clipped()
-                    } else {
+                    } else if showQuote {
                         quotePanel.frame(width: rightW)
                     }
                 }
@@ -1679,7 +1670,7 @@ private struct MagazineStoryRenderer: View {
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                     }
                     leftPanel
-                    if img == nil {
+                    if showQuote {
                         quotePanel
                     }
                 }
@@ -1868,7 +1859,7 @@ private struct MagazineStoryRenderer: View {
             .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 14)
 
         case .mosaicPair:
-            let pLines = isWide ? config.previewLineLimit(defaultLines: 2) : 0
+            let pLines = config.previewLineLimit(defaultLines: 2)
             VStack(alignment: .leading, spacing: 0) {
                 if let img {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 0,
@@ -1895,6 +1886,7 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(pLines)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    authorAndTagLine(pillTag: false)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, isWide ? 15 : 9)
@@ -1934,6 +1926,7 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(pLines)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    authorAndTagLine(pillTag: false)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 13)
@@ -1972,8 +1965,9 @@ private struct MagazineStoryRenderer: View {
                         Text(previewText)
                             .font(StoryCardFonts.sans(weight: "regular", size: pSize(11.2)))
                             .foregroundColor(previewColor)
-                            .lineLimit(img == nil ? 2 : 1)
+                            .lineLimit(pLines)
                     }
+                    authorAndTagLine(pillTag: false)
                 }
                 .padding(.horizontal, 11)
                 .padding(.vertical, 9)
@@ -2026,12 +2020,16 @@ private struct MagazineStoryRenderer: View {
                     .lineLimit(pLines)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            let byline = StoryCardFonts.byAuthor(authorText)
-            if !byline.isEmpty {
-                Text(byline)
-                    .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
-                    .foregroundColor(metaColor)
-                    .lineLimit(1)
+            if img == nil {
+                authorAndTagLine(prefixBy: true, pillTag: false)
+            } else {
+                let byline = StoryCardFonts.byAuthor(authorText)
+                if !byline.isEmpty {
+                    Text(byline)
+                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
+                        .foregroundColor(metaColor)
+                        .lineLimit(1)
+                }
             }
         }
         .padding(.horizontal, isWide ? 20 : 14)
