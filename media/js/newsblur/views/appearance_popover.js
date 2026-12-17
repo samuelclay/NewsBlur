@@ -177,13 +177,13 @@ NEWSBLUR.Appearance = {
         var header_text = {
             reader: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash' },
             emblem: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline' },
-            front: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps' },
+            front: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold' },
             cover: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author' },
             tinted: { sd_tsize: 'l', sd_tags: 'outline' },
             poster: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author' },
-            gazette: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps' },
+            gazette: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold' },
             ledger: { sd_tsize: 's', sd_msize: 's', sd_tags: 'hash', sd_tagsat: 'inline' },
-            margin: { sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps' },
+            margin: { sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps', sd_gweight: 'bold' },
             section: { sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'link' },
             card: {},
             terminal: { sd_tweight: 'medium', sd_msize: 's', sd_tags: 'hash' },
@@ -192,7 +192,7 @@ NEWSBLUR.Appearance = {
             dateline: { sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'hash' },
             quiet: { sd_tsize: 'xl', sd_tweight: 'regular', sd_tcolor: 'dark', sd_msize: 's', sd_mcolor: 'lighter', sd_showtags: 'off' },
             band: { sd_tsize: 'l', sd_meta: 'author' },
-            longform: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps' },
+            longform: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps', sd_gweight: 'bold' },
             night: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline' }
         };
         // The Story presets come in families, each a labelled row of the menu: the reader's own look,
@@ -549,7 +549,7 @@ NEWSBLUR.Appearance = {
                     { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: {} }
                 ].concat(header_presets, [
                     { name: 'bold', label: gettext('Bold'), group: 'newsblur', set: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_actionsize: 'regular', sd_actionrest: 'full' } },
-                    { name: 'magazine', label: gettext('Magazine'), group: 'newsblur', set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
+                    { name: 'magazine', label: gettext('Magazine'), group: 'newsblur', set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
                     { name: 'minimal', label: gettext('Minimal'), group: 'newsblur', set: { sd_tsize: 'l', sd_tweight: 'medium', sd_showtags: 'off', sd_actions: 'pill', sd_labels: 'off' } }
                 ]),
                 preset_groups: story_preset_groups,
