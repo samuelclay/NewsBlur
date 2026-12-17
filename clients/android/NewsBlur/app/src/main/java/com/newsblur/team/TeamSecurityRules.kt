@@ -294,8 +294,8 @@ object TeamSecurityRules {
 
     private fun value(text: String) = Arg.Text(text, bold = false)
 
-    /** Only the owner and managers get the tab, so a member's dialog and an account on no team never ask GET /team/sso. */
-    fun visible(role: String?): Boolean = role == TeamDialogRules.ROLE_OWNER || role == TeamDialogRules.ROLE_MANAGER
+    /** Flat-team principle: every active teammate gets the Security tab and full Enterprise SSO management. */
+    fun visible(role: String?): Boolean = role != null
 
     fun mode(
         read: Read?,
@@ -303,9 +303,9 @@ object TeamSecurityRules {
     ): Mode {
         if (read != null && read.refused && read.plan == "team_enterprise") return Mode(Kind.ENDED, notice = read.refusalMessage)
         if (read != null && read.refused) {
-            return Mode(Kind.PREVIEW, controls = true, disabled = true, card = true, switchPlan = role == TeamDialogRules.ROLE_OWNER)
+            return Mode(Kind.PREVIEW, controls = true, disabled = true, card = true, switchPlan = true)
         }
-        if (read != null && read.canChange && role == TeamDialogRules.ROLE_OWNER) return Mode(Kind.OWNER, changes = true, controls = true)
+        if (read != null && read.canChange) return Mode(Kind.OWNER, changes = true, controls = true)
         return Mode(Kind.MANAGER, readOnlyLine = true)
     }
 

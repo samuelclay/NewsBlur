@@ -569,6 +569,12 @@ object TeamActivityText {
             "time_off_started",
             "time_off_ended",
             "folder_unread_alerted",
+            "quiet_hours_changed",
+            "alert_settings_changed",
+            "broken_feed_alerted",
+            "keyword_alert_created",
+            "keyword_alert_changed",
+            "keyword_alert_deleted",
         )
 
     /**
@@ -714,6 +720,45 @@ object TeamActivityText {
                 }
             "folder_unread_alerted" ->
                 text(R.string.team_activity_folder_unread_alerted, folderArg(details.strings("folder_path")))
+            "quiet_hours_changed" ->
+                if (details.bool("enabled") == true) {
+                    text(R.string.team_activity_quiet_hours_updated, actor)
+                } else {
+                    text(R.string.team_activity_quiet_hours_off, actor)
+                }
+            "alert_settings_changed" ->
+                text(R.string.team_activity_alert_settings_changed, actor)
+            "broken_feed_alerted" -> {
+                val feedTitle = details.string("feed_title")
+                val feedArg = if (feedTitle != null) Arg.Text(feedTitle) else Arg.Res(R.string.team_activity_a_site)
+                if (details.string("reason") == "silent") {
+                    text(R.string.team_activity_broken_feed_silent, feedArg)
+                } else {
+                    text(R.string.team_activity_broken_feed_failing, feedArg)
+                }
+            }
+            "keyword_alert_created" -> {
+                val name = details.string("name") ?: ""
+                val res =
+                    if (details.bool("is_spike") == true) {
+                        R.string.team_activity_spike_alert_created
+                    } else {
+                        R.string.team_activity_keyword_alert_created
+                    }
+                text(res, actor, Arg.Text(name))
+            }
+            "keyword_alert_changed" -> {
+                val name = details.string("name") ?: ""
+                val res =
+                    if (details.bool("is_spike") == true) {
+                        R.string.team_activity_spike_alert_changed
+                    } else {
+                        R.string.team_activity_keyword_alert_changed
+                    }
+                text(res, actor, Arg.Text(name))
+            }
+            "keyword_alert_deleted" ->
+                text(R.string.team_activity_keyword_alert_deleted, actor, Arg.Text(details.string("name") ?: ""))
             else -> null
         }
     }

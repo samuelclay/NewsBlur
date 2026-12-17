@@ -729,7 +729,7 @@ class Test_TeamActivityText {
     }
 
     @Test
-    fun test_undo_of_the_teams_reorganization_is_offered_only_on_the_entry_the_server_says_can_be_undone_only_to_owners_and_managers() {
+    fun test_undo_of_the_teams_reorganization_is_offered_only_on_the_entry_the_server_says_can_be_undone_for_any_teammate() {
         val reorganized = TeamActivityText.REORGANIZED
         val undoable =
             entry(reorganized, """{"reorganization_id": 1143, "moved": 3}""", undoable = true, undoUntil = "2026-12-12 20:57:35.129915")
@@ -741,12 +741,11 @@ class Test_TeamActivityText {
                 entry(reorganized, "{}", undoable = true),
                 entry(TeamActivityText.REORGANIZATION_UNDONE, """{"reorganization_id": 1143}""", undoable = true),
             )
-        // Test_TeamActivityText.kt: the owner and managers are offered it on that entry alone; a member never, whatever
-        // an entry says.
+        // Test_TeamActivityText.kt: flat-team principle — every active teammate is offered Undo on that entry alone.
         for (role in listOf("owner", "manager", "member")) {
             assertEquals(
                 role,
-                listOf(role != "member", false, false, false, false),
+                listOf(true, false, false, false, false),
                 entries.map { TeamActivityText.offersReorganizeUndo(it, team(role)) },
             )
         }

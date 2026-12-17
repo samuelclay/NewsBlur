@@ -1052,8 +1052,8 @@ class TeamDialogActivity : NbActivity() {
             // (reader_team.js sso_member_line); the owner and managers have the Security tab.
             TeamDialogRules.ssoMemberLine(team)?.let { row.addView(views.secondary(getString(it))) }
         }
-        // TeamDialogActivity.kt: billing is the owner's alone, so a manager or member reads here who pays for the plan.
-        if (team.role != TeamDialogRules.ROLE_OWNER) {
+        // TeamDialogActivity.kt: flat-team principle — every active teammate has the Billing tab when billing is sent.
+        if (team.billing == null && team.role != TeamDialogRules.ROLE_OWNER) {
             val owner = team.owner?.username ?: getString(R.string.team_owner_fallback)
             val plan = views.row(group, getString(R.string.team_billing_plan))
             plan.addView(views.text(getString(TeamDialogRules.planName(team.plan)), 15f))
@@ -1078,9 +1078,7 @@ class TeamDialogActivity : NbActivity() {
     ) {
         val group = views.group(content, getString(R.string.team_group_teammates))
         val viewerId = prefsRepo.getUserId()?.toLongOrNull()
-        val canEditFolders =
-            pane.listing?.canEdit
-                ?: (team.role == TeamDialogRules.ROLE_OWNER || team.role == TeamDialogRules.ROLE_MANAGER || team.membersEditFolders == true)
+        val canEditFolders = pane.listing?.canEdit ?: team.isActive
         val teamTimeOff = team.timeOff.orEmpty()
         for (member in team.members) {
             val controls = TeamDialogRules.seatControls(team.role, viewerId, member)

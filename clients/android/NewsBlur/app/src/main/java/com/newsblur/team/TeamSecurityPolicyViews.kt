@@ -91,7 +91,7 @@ class TeamSecurityPolicyViews(
         vararg args: Any,
     ): String = activity.getString(id, *args)
 
-    private val owner get() = source.role == TeamDialogRules.ROLE_OWNER
+    private val owner get() = source.mode.controls
 
     fun render(
         groups: LinearLayout,

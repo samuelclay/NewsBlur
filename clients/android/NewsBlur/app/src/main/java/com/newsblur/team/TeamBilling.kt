@@ -213,7 +213,8 @@ object TeamBillingRules {
      * Whether the viewer gets the Billing tab: the owner, whose answers alone carry billing (reader_team.js tabs). It
      * reads the role and the payload and formats nothing, so the tab row can ask on every redraw.
      */
-    fun isShown(team: TeamPayload?): Boolean = team != null && team.role == TeamDialogRules.ROLE_OWNER && team.billing != null
+    /** Flat-team principle: every active teammate gets the Billing tab whenever the server sends billing. */
+    fun isShown(team: TeamPayload?): Boolean = team != null && team.billing != null
 
     /**
      * The Billing tab, the owner's alone: null for anyone else, whose answers carry no billing (reader_team.js tabs,
@@ -524,11 +525,8 @@ object TeamPlanRules {
                 }
             return Card(plan, kind)
         }
-        if (!viewer.owner) {
-            if (viewer.isPendingOwner && plan == teamPlan) {
-                return Card(plan, if (viewer.takeOverIsFree) Kind.TAKE_OVER_COMPED else Kind.TAKE_OVER)
-            }
-            return Card(plan, if (plan == teamPlan) Kind.TEAMMATE else Kind.TEAMMATE_OTHER)
+        if (!viewer.owner && viewer.isPendingOwner && plan == teamPlan) {
+            return Card(plan, if (viewer.takeOverIsFree) Kind.TAKE_OVER_COMPED else Kind.TAKE_OVER)
         }
         val provider = viewer.billingProvider
         if (plan == teamPlan) {
@@ -545,8 +543,8 @@ object TeamPlanRules {
      */
     fun offersWeb(viewer: TeamPlanViewer): Boolean {
         if (!viewer.onTeam) return true
-        if (viewer.owner) return viewer.billingProvider in TeamPlans.WEB_PROVIDERS
-        return viewer.isPendingOwner && !viewer.takeOverIsFree
+        if (viewer.isPendingOwner && !viewer.takeOverIsFree) return true
+        return viewer.billingProvider in TeamPlans.WEB_PROVIDERS
     }
 
     /**

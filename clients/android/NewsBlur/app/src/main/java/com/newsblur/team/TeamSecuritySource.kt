@@ -579,7 +579,7 @@ class TeamSecuritySource(
 
     // ===== Require single sign-on =====
 
-    private val owner: Boolean get() = role == TeamDialogRules.ROLE_OWNER
+    private val owner: Boolean get() = mode.changes
 
     /** A press on Require's On or Off asks its question, in the server's words: On only while the server says it can turn on. */
     fun switchRequire(on: Boolean) {

@@ -400,11 +400,11 @@ object TeamSecurityPolicy {
 
     // ===== SCIM =====
 
-    /** SCIM is the owner's alone: a manager's read has none, and a manager's tab has no such group. */
+    /** Flat-team principle: every active teammate sees SCIM whenever the server sends it. */
     fun scimShown(
         read: Read?,
         role: String?,
-    ): Boolean = read?.scim != null && role == TeamDialogRules.ROLE_OWNER
+    ): Boolean = read?.scim != null
 
     /** How long ago, as the dialog says it ("just now", "3 minutes ago"). */
     private fun ago(seconds: Long): Arg =

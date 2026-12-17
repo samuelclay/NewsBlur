@@ -153,13 +153,12 @@ class Test_TeamFolders {
             TeamFolderRules.controls(reading, reading.folder("City Hall"), "active"),
         )
         assertFalse(TeamFolderRules.controls(editing, editing.folder("City Hall"), "inactive").editable)
-        // Test_TeamFolders.kt: who edits is chosen by those the team payload says may change it; a member reads it;
-        // a save still out shows the choice being sent; an older server without the setting shows none of it.
+        // Test_TeamFolders.kt: flat-team principle — the members-can-edit-folders toggle is gone for every role.
         val owner = TeamPayload(id = 1, role = "owner", membersEditFolders = true, canChangeMembersEditFolders = true)
-        assertEquals(TeamFolderRules.MembersEdit(allowed = true, canChange = true), TeamFolderRules.membersEdit(owner, null))
-        assertEquals(TeamFolderRules.MembersEdit(allowed = false, canChange = true), TeamFolderRules.membersEdit(owner, false))
+        assertNull(TeamFolderRules.membersEdit(owner, null))
+        assertNull(TeamFolderRules.membersEdit(owner, false))
         val member = TeamPayload(id = 1, role = "member", membersEditFolders = false)
-        assertEquals(TeamFolderRules.MembersEdit(allowed = false, canChange = false), TeamFolderRules.membersEdit(member, null))
+        assertNull(TeamFolderRules.membersEdit(member, null))
         assertNull(TeamFolderRules.membersEdit(TeamPayload(id = 1, role = "owner"), null))
     }
 
@@ -177,15 +176,12 @@ class Test_TeamFolders {
         // Test_TeamFolders.kt: Budget's own audience can't reach further than City Hall's.
         val narrowed = TeamFolderRules.effectiveAudience(listing, 9, TeamFolderRules.AudienceChange(2, listOf(maya, priya)))
         assertEquals(listOf(maya, priya), narrowed)
-        // Test_TeamFolders.kt: a member clearing themselves loses the folder at once, and is asked first; the owner,
-        // who sees every folder, isn't.
+        // Test_TeamFolders.kt: flat-team principle — every teammate can see and manage every folder in the team dialog,
+        // so clearing themselves from an audience never locks them out.
         val labor = listing.folder("Labor")
-        assertTrue(TeamFolderRules.leavesViewerOut(listing, labor.id, listOf(maya, noor), priya, "member"))
+        assertFalse(TeamFolderRules.leavesViewerOut(listing, labor.id, listOf(maya, noor), priya, "member"))
         assertFalse(TeamFolderRules.leavesViewerOut(listing, labor.id, listOf(priya, noor), maya, "owner"))
-        assertEquals(
-            "You won't get Labor any more, and only the owner or a manager can give it back to you.",
-            TeamFolderRules.audienceQuestion(listing, labor, listOf(maya, noor), priya, "member").joinToString(" ") { said(it) },
-        )
+        assertTrue(TeamFolderRules.audienceQuestion(listing, labor, listOf(maya, noor), priya, "member").isEmpty())
         // Test_TeamFolders.kt: a change that ends nothing asks nothing, and goes at once.
         assertTrue(TeamFolderRules.audienceQuestion(listing, labor, listOf(maya, priya, noor, devon), maya, "owner").isEmpty())
         // Test_TeamFolders.kt: picking chosen teammates starts from everyone who can get the folder now.

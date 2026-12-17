@@ -208,11 +208,11 @@ class Test_TeamSecurity {
     // ===== Who sees the tab, and in which mode =====
 
     @Test
-    fun test_only_the_owner_and_managers_get_the_tab_and_only_a_shown_tab_asks() =
+    fun test_every_teammate_gets_the_tab_and_only_a_shown_tab_asks() =
         runTest {
             assertTrue(TeamDialogRules.tabShown("SECURITY", TeamPayload(role = "owner")))
             assertTrue(TeamDialogRules.tabShown("SECURITY", TeamPayload(role = "manager")))
-            assertFalse("A member has no Security tab", TeamDialogRules.tabShown("SECURITY", TeamPayload(role = "member")))
+            assertTrue("Every teammate has the Security tab", TeamDialogRules.tabShown("SECURITY", TeamPayload(role = "member")))
             assertFalse(TeamSecurityRules.visible(null))
             val h = Harness(this)
             h.source.load()
@@ -251,7 +251,7 @@ class Test_TeamSecurity {
         }
 
     @Test
-    fun test_premium_team_shows_the_card_with_the_switch_for_the_owner_alone_and_nothing_works() =
+    fun test_premium_team_shows_the_card_with_the_switch_for_every_teammate_and_nothing_works() =
         runTest {
             val text =
                 read(
@@ -264,9 +264,9 @@ class Test_TeamSecurity {
             val owner = TeamSecurityRules.mode(parsed(text), "owner")
             assertTrue(owner.card && owner.switchPlan && owner.disabled && owner.controls)
             assertFalse("The preview changes nothing", owner.changes)
-            val manager = TeamSecurityRules.mode(parsed(text), "manager")
-            assertTrue(manager.card)
-            assertFalse("Only the owner gets the switch", manager.switchPlan)
+            val member = TeamSecurityRules.mode(parsed(text), "member")
+            assertTrue(member.card)
+            assertTrue("Every teammate gets the plan switch", member.switchPlan)
             val h = Harness(this)
             with(h) { open("owner", text) }
             h.source.domainDraft = "new.example"
@@ -776,7 +776,8 @@ class Test_TeamSecurity {
             assertFalse(TeamSecurityPolicy.daysOpen(requireNotNull(read.sessions), manager, busy = false))
             assertEquals("Teammates are signed out after 30 days.", say(TeamSecurityPolicy.sessionLine(read.sessions?.days)))
             val withScim = parsed(text.replace("\"scim\": null", "\"scim\": ${scimJson(true)}"))
-            assertFalse("A manager has no Provisioning group", TeamSecurityPolicy.scimShown(withScim, "manager"))
+            assertTrue("Flat-team principle: SCIM shows whenever the server sends scim", TeamSecurityPolicy.scimShown(withScim, "member"))
+            assertFalse("No SCIM payload means no Provisioning group", TeamSecurityPolicy.scimShown(read, "member"))
             val h = Harness(this)
             with(h) { open("manager", text) }
             h.source.switchJoining(false)

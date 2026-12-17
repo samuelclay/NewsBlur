@@ -35,15 +35,14 @@ object TeamDialogRules {
 
     fun sections(team: TeamPayload): Sections {
         val owner = team.role == ROLE_OWNER
-        val manager = owner || team.role == ROLE_MANAGER
         return Sections(
-            rename = owner,
-            // TeamDialogRules.kt: an inactive team takes no invites (apps/team/models.py Team.invite_by_email).
-            invite = manager && team.isActive,
-            inviteManagers = owner,
+            rename = true,
+            // TeamDialogRules.kt: flat-team principle — every active teammate invites, renames, manages folders/security/billing.
+            invite = team.isActive,
+            inviteManagers = false,
             handOver = owner,
             leave = !owner,
-            fullActivity = manager,
+            fullActivity = true,
         )
     }
 
@@ -74,11 +73,10 @@ object TeamDialogRules {
         member: TeamPayloadMember,
     ): SeatControls {
         val self = member.userId == viewerId
-        val removable =
-            !self && member.role != ROLE_OWNER && (viewerRole == ROLE_OWNER || (viewerRole == ROLE_MANAGER && member.role == ROLE_MEMBER))
+        // TeamDialogRules.kt: flat-team principle — any active teammate can remove any other non-owner member; no manager role.
         return SeatControls(
-            changeRole = viewerRole == ROLE_OWNER && member.role != ROLE_OWNER,
-            remove = removable,
+            changeRole = false,
+            remove = !self && member.role != ROLE_OWNER,
             leave = self && member.role != ROLE_OWNER,
         )
     }

@@ -56,10 +56,10 @@ class Test_TeamDialog {
     fun test_the_owner_manages_everything_but_their_own_seat_and_never_leaves() {
         val team = team("owner")
         val sections = TeamDialogRules.sections(team)
-        assertTrue(sections.rename && sections.invite && sections.inviteManagers && sections.handOver && sections.fullActivity)
-        assertFalse(sections.leave)
+        assertTrue(sections.rename && sections.invite && sections.handOver && sections.fullActivity)
+        assertFalse(sections.inviteManagers || sections.leave)
         assertEquals(
-            TeamDialogRules.SeatControls(changeRole = true, remove = true, leave = false),
+            TeamDialogRules.SeatControls(changeRole = false, remove = true, leave = false),
             TeamDialogRules.seatControls("owner", maya, team.member("devon")),
         )
         assertEquals(
@@ -70,29 +70,27 @@ class Test_TeamDialog {
     }
 
     @Test
-    fun test_a_manager_invites_members_and_removes_only_members() {
-        val team = team("manager")
+    fun test_a_teammate_renames_invites_and_removes_other_non_owner_teammates() {
+        val team = team("member")
         val sections = TeamDialogRules.sections(team)
-        assertTrue(sections.invite && sections.fullActivity && sections.leave)
-        assertFalse(sections.rename || sections.inviteManagers || sections.handOver)
-        assertTrue(TeamDialogRules.seatControls("manager", devon, team.member("priya")).remove)
-        assertFalse(TeamDialogRules.seatControls("manager", devon, team.member("maya")).remove)
-        // Test_TeamDialog.kt: nor another manager (apps/team/models.py TeamMembership.can_remove).
-        assertFalse(TeamDialogRules.seatControls("manager", devon, TeamPayloadMember(27, "noor", "manager")).remove)
-        assertFalse(TeamDialogRules.seatControls("manager", devon, team.member("priya")).changeRole)
-        assertTrue(TeamDialogRules.seatControls("manager", devon, team.member("devon")).leave)
+        assertTrue(sections.rename && sections.invite && sections.fullActivity && sections.leave)
+        assertFalse(sections.inviteManagers || sections.handOver)
+        assertTrue(TeamDialogRules.seatControls("member", devon, team.member("priya")).remove)
+        assertFalse(TeamDialogRules.seatControls("member", devon, team.member("maya")).remove)
+        assertTrue(TeamDialogRules.seatControls("member", devon, TeamPayloadMember(27, "noor", "member")).remove)
+        assertFalse(TeamDialogRules.seatControls("member", devon, team.member("priya")).changeRole)
+        assertTrue(TeamDialogRules.seatControls("member", devon, team.member("devon")).leave)
         // Test_TeamDialog.kt: an ended team takes no invites (apps/team/models.py Team.invite_by_email).
-        assertFalse(TeamDialogRules.sections(team("manager", status = "inactive")).invite)
+        assertFalse(TeamDialogRules.sections(team("member", status = "inactive")).invite)
     }
 
     @Test
-    fun test_a_member_reads_the_team_and_its_bulk_marks_and_can_leave() {
+    fun test_a_member_has_full_team_sections_and_cannot_remove_self_or_owner() {
         val team = team("member")
         val sections = TeamDialogRules.sections(team)
-        assertEquals(TeamDialogRules.Sections(false, false, false, false, true, false), sections)
-        for (other in team.members.filter { it.userId != priya }) {
-            assertEquals(TeamDialogRules.SeatControls(false, false, false), TeamDialogRules.seatControls("member", priya, other))
-        }
+        assertEquals(TeamDialogRules.Sections(true, true, false, false, true, true), sections)
+        assertEquals(TeamDialogRules.SeatControls(false, false, false), TeamDialogRules.seatControls("member", priya, team.member("maya")))
+        assertEquals(TeamDialogRules.SeatControls(false, true, false), TeamDialogRules.seatControls("member", priya, team.member("devon")))
         assertTrue(TeamDialogRules.seatControls("member", priya, team.member("priya")).leave)
     }
 
@@ -144,11 +142,11 @@ class Test_TeamDialog {
     @Test
     fun test_the_hand_over_note_says_who_pays_for_what_by_who_bills_the_team() {
         assertEquals(
-            "The team stays comped, so they have nothing to pay, and you stay on as a manager.",
+            "The team stays comped, so they have nothing to pay, and you stay on as a member.",
             TeamStringsXml.string(TeamDialogRules.handOverNote(team("owner"))),
         )
         assertEquals(
-            "They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month's base " +
+            "They pay for the team from the day they take it over, and you stay on as a member. The unused part of this month's base " +
                 "is refunded to you, and the teammates who read a story before then are charged to you.",
             TeamStringsXml.string(TeamDialogRules.handOverNote(team("owner", billing = """{"provider": "stripe", "comped": false}"""))),
         )
@@ -170,12 +168,12 @@ class Test_TeamDialog {
                 listOf(
                     "team_id" to "1",
                     "emails" to "a@example.invalid, b@example.invalid",
-                    "role" to "manager",
+                    "role" to "member",
                 ),
             ),
             TeamDialogRequests.invite(owner, " a@example.invalid, b@example.invalid ", "manager"),
         )
-        // Test_TeamDialog.kt: only the owner invites managers; a manager's invite is a member's whatever was chosen.
+        // Test_TeamDialog.kt: flat-team principle — every invite always sends member.
         assertEquals("member", TeamDialogRequests.invite(manager, "a@example.invalid", "manager").params.toMap()["role"])
         assertEquals(emptyList<String>(), TeamDialogRequests.emails(" ,\n ; "))
         assertEquals(

@@ -72,8 +72,8 @@ object TeamFolderRules {
         team: TeamPayload?,
         pending: Boolean?,
     ): MembersEdit? {
-        val saved = team?.membersEditFolders ?: return null
-        return MembersEdit(allowed = pending ?: saved, canChange = team.canChangeMembersEditFolders)
+        // TeamFolderRules.kt: flat-team principle — every active teammate can always edit folders; toggle removed.
+        return null
     }
 
     /** What a folder change's answer means: the folders as they are after it, or a refusal. */
@@ -201,11 +201,7 @@ object TeamFolderRules {
         audience: List<Long>?,
         viewerId: Long?,
         viewerRole: String?,
-    ): Boolean {
-        if (viewerRole != TeamDialogRules.ROLE_MEMBER) return false
-        val change = AudienceChange(folderId, audience)
-        return sees(effectiveAudience(listing, folderId), viewerId) && !sees(effectiveAudience(listing, folderId, change), viewerId)
-    }
+    ): Boolean = false
 
     /** Who a "chosen teammates" audience starts from: everyone who can get the folder now, so nobody loses it yet. */
     fun chosenStart(

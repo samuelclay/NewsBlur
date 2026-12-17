@@ -74,7 +74,8 @@ class TeamState(
     private val stored: JsonObject,
 ) {
     val root: TeamFolder? get() = folders[rootTitle]
-    val isManagerOrOwner: Boolean get() = role == "owner" || role == "manager"
+    // TeamState.kt: flat-team principle — every active teammate has full collaborative permissions.
+    val isManagerOrOwner: Boolean get() = teamId != null || role != null
 
     fun siteViewers(
         feedId: String?,

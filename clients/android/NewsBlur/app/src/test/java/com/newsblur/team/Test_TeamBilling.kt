@@ -5,6 +5,7 @@ import com.google.gson.JsonParser
 import com.newsblur.team.TeamPlanRules.Kind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -190,14 +191,14 @@ class Test_TeamBilling {
     }
 
     @Test
-    fun test_only_the_owner_gets_the_billing_tab() {
+    fun test_every_teammate_gets_the_billing_tab_when_the_server_sends_billing() {
         assertTrue(TeamBillingRules.isShown(team("owner", comp)))
         for (role in listOf("manager", "member")) {
             assertFalse(role, TeamBillingRules.isShown(team(role)))
             assertNull(role, TeamBillingRules.bill(team(role), words))
-            // Test_TeamBilling.kt: only the owner's own role draws the tab, whatever a payload carries.
-            assertFalse(role, TeamBillingRules.isShown(team(role, paid())))
-            assertNull(role, TeamBillingRules.bill(team(role, paid()), words))
+            // Test_TeamBilling.kt: flat-team principle — any active teammate sees Billing when billing is present.
+            assertTrue(role, TeamBillingRules.isShown(team(role, paid())))
+            assertNotNull(role, TeamBillingRules.bill(team(role, paid()), words))
         }
     }
 
@@ -299,14 +300,17 @@ class Test_TeamBilling {
         assertEquals(listOf(Kind.CURRENT, Kind.OTHER_ON_WEB), kinds(viewer("team", "owner", "stripe")))
         // Test_TeamBilling.kt: maya, the demo team's owner, whose team is comped.
         assertEquals(listOf(Kind.CURRENT, Kind.COMPED), kinds(viewer("team", "owner", "comp")))
-        assertEquals(listOf(Kind.TEAMMATE, Kind.TEAMMATE_OTHER), kinds(viewer("team", "member")))
+        // Test_TeamBilling.kt: flat-team principle — any teammate can manage billing on the web when Stripe bills it.
+        assertEquals(listOf(Kind.CURRENT, Kind.OTHER_ON_WEB), kinds(viewer("team", "member", "stripe")))
+        assertEquals(listOf(Kind.CURRENT, Kind.COMPED), kinds(viewer("team", "member", "comp")))
 
-        // Test_TeamBilling.kt: whoever has something to buy or change goes to the web; a teammate and a comp's owner don't.
+        // Test_TeamBilling.kt: whoever has something to buy or change goes to the web; a comp doesn't.
         assertTrue(TeamPlanRules.offersWeb(none))
         assertTrue(TeamPlanRules.offersWeb(viewer(ownedInactive = "team")))
         assertTrue(TeamPlanRules.offersWeb(viewer("team", "owner", "stripe")))
+        assertTrue(TeamPlanRules.offersWeb(viewer("team", "member", "stripe")))
         assertFalse(TeamPlanRules.offersWeb(viewer("team", "owner", "comp")))
-        assertFalse(TeamPlanRules.offersWeb(viewer("team", "manager")))
+        assertFalse(TeamPlanRules.offersWeb(viewer("team", "member", "comp")))
     }
 
     @Test
@@ -332,17 +336,17 @@ class Test_TeamBilling {
                 pendingOwner = true,
                 transfer = """"team_transfer_base_cents": 5500, "team_transfer_teammate_cents": 700""",
             )
-        assertEquals(listOf(Kind.TAKE_OVER, Kind.TEAMMATE_OTHER), kinds(paid))
+        assertEquals(listOf(Kind.TAKE_OVER, Kind.COMPED), kinds(paid))
         assertEquals("$55" to "$7", TeamPlanRules.takeOverPrices(paid, Locale.US))
         assertTrue(TeamPlanRules.offersWeb(paid))
         val comp =
             viewer(
                 "team",
-                "manager",
+                "member",
                 pendingOwner = true,
                 transfer = """"team_transfer_base_cents": 0, "team_transfer_teammate_cents": 0""",
             )
-        assertEquals(listOf(Kind.TAKE_OVER_COMPED, Kind.TEAMMATE_OTHER), kinds(comp))
+        assertEquals(listOf(Kind.TAKE_OVER_COMPED, Kind.COMPED), kinds(comp))
         assertFalse(TeamPlanRules.offersWeb(comp))
         // Test_TeamBilling.kt: a profile that doesn't say what the take over costs is not a comp: it goes to the web.
         val unpriced = viewer("team", "member", pendingOwner = true)
