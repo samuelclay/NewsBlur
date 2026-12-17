@@ -170,7 +170,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         val startArea =
             ReaderAppearanceArea.entries.getOrElse(arguments?.getInt(ARG_AREA) ?: 0) { ReaderAppearanceArea.TITLES }
         val hostItemsList = activity as? ItemsList
-        val singleFeed = (hostItemsList?.feedSet ?: (activity as? Reading)?.fs)?.isSingleNormal == true
+        val singleFeed = (hostItemsList?.feedSet ?: (activity as? Reading)?.fs)?.isSingleNormal
         val initialTitlesArea =
             when {
                 startArea.isStoryTitlesMode -> startArea
@@ -264,7 +264,7 @@ private fun ReaderStyleScreen(
     appearance: ReaderAppearance,
     startArea: ReaderAppearanceArea,
     initialTitlesArea: ReaderAppearanceArea,
-    singleFeed: Boolean,
+    singleFeed: Boolean?,
     colors: ReaderSheetPalette.Colors,
     onSelectStoryView: (StoryListStyle) -> Unit,
     isStoryChoiceOn: (String) -> Boolean,

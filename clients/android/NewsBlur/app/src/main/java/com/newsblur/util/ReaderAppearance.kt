@@ -282,26 +282,55 @@ class ReaderAppearance(
     /** Whether Standard and Band pin the feed title bar above the story while scrolling (`sd_sticky`). */
     val isFeedBarSticky: Boolean get() = isOn("sd_sticky")
 
-    /** ReaderStyleSheet.kt omits choices a layout fixes without changing the reader's stored preferences. */
+    /**
+     * ReaderStyleSheet.kt omits choices a layout fixes without changing the reader's stored preferences.
+     * Main.java has no feed context, so it offers choices that apply in either a single feed or a river.
+     */
     fun groups(
         area: ReaderAppearanceArea,
-        singleFeed: Boolean = false,
+        singleFeed: Boolean? = null,
     ): List<ReaderAppearanceGroup> {
-        val groups = Companion.groups(area)
-        if (area != ReaderAppearanceArea.DETAIL) return groups
-        val header = StoryHeaderLayout.of(value("sd_header"))
-        val showOrder = header.dateInByline(!singleFeed) && header != StoryHeaderLayout.BYLINE && isOn("sd_date") && isOn("sd_author")
-        return groups.map { group ->
-            group.copy(
-                settings =
-                    group.settings.filter {
-                        when (it.key) {
-                            "sd_sticky" -> header.site == StoryHeaderSite.BAR
-                            "sd_meta" -> showOrder
-                            else -> true
+        val hidden =
+            buildSet {
+                when (area) {
+                    ReaderAppearanceArea.FEEDS ->
+                        if (value("fl_counts") == "hidden") addAll(listOf("fl_csize", "fl_ccolor", "fl_cweight"))
+                    ReaderAppearanceArea.TITLES -> {
+                        val row = StoryRowLayout.of(value("st_row"))
+                        val site = singleFeed != true && isOn("st_site") && row.site != StoryRowSite.WORDMARK
+                        val time = isOn("st_time") && row != StoryRowLayout.DATELINE
+                        if (singleFeed == true) add("st_site")
+                        if (row.place != null) add("st_place")
+                        if (!site && !time && !isOn("st_author")) addAll(listOf("st_place", "st_meta", "st_msize", "st_mcolor", "st_mweight"))
+                        if (row == StoryRowLayout.TERMINAL) add("st_mweight")
+                        if (row == StoryRowLayout.BLOCK || row == StoryRowLayout.DATELINE) add("st_bar")
+                        if (row == StoryRowLayout.COVER) addAll(listOf(PREVIEW_TEXT, "st_color", "st_mcolor"))
+                        if (row == StoryRowLayout.COVER || value(PREVIEW_TEXT) == "title") addAll(listOf("st_psize", "st_pcolor", "st_pweight"))
+                        if (row.image != StoryRowImage.SIDE || value(PREVIEW_IMAGE) == "none") add("st_image")
+                    }
+                    ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE -> {
+                        val prefix = area.prefix
+                        if (singleFeed == true) add(prefix + "site")
+                        if (value(prefix + "preview") == "title") addAll(listOf(prefix + "psize", prefix + "pcolor"))
+                    }
+                    ReaderAppearanceArea.DETAIL -> {
+                        val header = StoryHeaderLayout.of(value("sd_header"))
+                        if (header.site != StoryHeaderSite.BAR) add("sd_sticky")
+                        if (!header.dateInByline(isSiteBarNamed = singleFeed == false) ||
+                            header == StoryHeaderLayout.BYLINE || !isOn("sd_date") || !isOn("sd_author")
+                        ) {
+                            add("sd_meta")
                         }
-                    },
-            )
+                        if (header.isOnDark) addAll(listOf("sd_tcolor", "sd_mcolor"))
+                        if (header == StoryHeaderLayout.TERMINAL) add("sd_mweight")
+                        if (!isOn("sd_showtags")) addAll(listOf("sd_tags", "sd_gsize", "sd_gcolor", "sd_gweight"))
+                        if (header.isOnDark || header == StoryHeaderLayout.TINTED || value("sd_tags") == "link") add("sd_gcolor")
+                    }
+                }
+            }
+        return Companion.groups(area).mapNotNull { group ->
+            val visible = group.settings.filterNot { it.key in hidden }
+            if (visible.isEmpty()) null else group.copy(settings = visible)
         }
     }
 

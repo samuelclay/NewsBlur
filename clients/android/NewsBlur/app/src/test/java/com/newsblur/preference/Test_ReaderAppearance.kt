@@ -389,6 +389,43 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_band_order_remains_configurable_before_a_feed_is_selected() {
+        appearance.set("sd_header", "band")
+        val settings = appearance.groups(ReaderAppearanceArea.DETAIL).flatMap { it.settings }
+        assertEquals(true, settings.any { it.key == "sd_meta" })
+    }
+
+    @Test
+    fun test_fixed_story_rows_keep_the_readers_byline_and_thumbnail_choices_for_other_rows() {
+        fun settings() = appearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.map { it.key }
+
+        appearance.set("st_place", "between")
+        appearance.set("st_image", "wide")
+        appearance.set("st_row", "timeline")
+        assertEquals(false, "st_place" in settings())
+        assertEquals(false, "st_image" in settings())
+        appearance.set("st_row", "standard")
+        assertEquals(true, "st_place" in settings())
+        assertEquals(true, "st_image" in settings())
+        assertEquals("between", appearance.value("st_place"))
+        assertEquals("wide", appearance.value("st_image"))
+        appearance.set(ReaderAppearance.PREVIEW_IMAGE, "none")
+        assertEquals(false, "st_image" in settings())
+    }
+
+    @Test
+    fun test_turning_tags_back_on_restores_their_style_without_an_empty_menu_group() {
+        fun groups() = appearance.groups(ReaderAppearanceArea.DETAIL)
+
+        appearance.set("sd_tags", "hash")
+        appearance.set("sd_showtags", "off")
+        assertEquals(false, groups().any { group -> group.settings.isEmpty() || group.settings.any { it.key == "sd_tags" } })
+        appearance.set("sd_showtags", "on")
+        assertEquals(true, groups().any { group -> group.settings.any { it.key == "sd_tags" } })
+        assertEquals("hash", appearance.value("sd_tags"))
+    }
+
+    @Test
     fun test_sticky_feed_bar_survives_story_presets_and_only_shows_for_bar_headers() {
         assertEquals("on", appearance.value("sd_sticky"))
         assertEquals(true, appearance.isFeedBarSticky)
