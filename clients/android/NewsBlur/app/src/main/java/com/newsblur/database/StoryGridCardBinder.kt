@@ -15,6 +15,7 @@ import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.view.AspectFrameLayout
 import com.newsblur.view.StoryCardImageView
@@ -91,9 +92,18 @@ class StoryGridCardBinder(
         val showTime = sgTime && data.shortTime.isNotBlank()
         val showClock = sgTime && data.clockTime.isNotBlank()
         val showTag = sgTag && data.tag.isNotBlank()
-        val titleTone = p.textTone(sgColor)
-        val metaTone = p.textTone(sgMcolor)
-        val previewTone = p.textTone(sgPcolor)
+
+        fun textTone(choice: String): Int =
+            when {
+                layout == StoryGridCardLayout.COVER -> ReaderTextStyle.overlayTone(choice)
+                layout == StoryGridCardLayout.GLASS -> ReaderTextStyle.headerTone(choice, p.glassSub, p.glassText)
+                layout == StoryGridCardLayout.POSTER && !hasImage -> ReaderTextStyle.overlayTone(choice, StoryCardPalette.foregroundOn(s1))
+                else -> p.textTone(choice)
+            }
+
+        val titleTone = textTone(sgColor)
+        val metaTone = textTone(sgMcolor)
+        val previewTone = textTone(sgPcolor)
         val isSerif = layout == StoryGridCardLayout.GAZETTE
         val isMono = layout == StoryGridCardLayout.TERMINAL || layout == StoryGridCardLayout.FOLIO
         val aspect = StoryGridCardLayout.imageAspectRatio(sgAspect, layout)
@@ -301,14 +311,7 @@ class StoryGridCardBinder(
                     StoryGridCardLayout.TOP_RAIL, StoryGridCardLayout.POSTER -> if (!hasImage) 4 else 3
                     else -> 3
                 }
-            val effectiveTitleColor =
-                when {
-                    layout == StoryGridCardLayout.COVER -> Color.WHITE
-                    layout == StoryGridCardLayout.GLASS -> p.glassText
-                    layout == StoryGridCardLayout.POSTER && !hasImage -> StoryCardPalette.foregroundOn(s1)
-                    else -> titleTone
-                }
-            tv.setTextColor(effectiveTitleColor)
+            tv.setTextColor(titleTone)
             if (layout == StoryGridCardLayout.COVER) {
                 tv.setShadowLayer(dpF(5f), 0f, dpF(1f), 0x60000000)
             } else {
@@ -354,15 +357,7 @@ class StoryGridCardBinder(
                 tv.textSize = StoryCardChrome.scaledSp(basePrevSp, sgPsize, data.textScale)
                 tv.typeface = if (isSerif) typefaces.serifRegular else typefaces.sansRegular
                 tv.setLineSpacing(0f, if (isSerif) 1.32f else if (!hasImage) 1.30f else 1.24f)
-                val color =
-                    when {
-                        layout == StoryGridCardLayout.COVER -> StoryCardPalette.COVER_PREVIEW_TEXT
-                        layout == StoryGridCardLayout.GLASS -> p.glassSub
-                        layout == StoryGridCardLayout.POSTER && !hasImage ->
-                            ColorUtils.setAlphaComponent(StoryCardPalette.foregroundOn(s1), 210)
-                        else -> previewTone
-                    }
-                tv.setTextColor(color)
+                tv.setTextColor(previewTone)
             }
         }
 
@@ -375,7 +370,7 @@ class StoryGridCardBinder(
                     text = StoryCardChrome.pullQuote(data.preview)
                     typeface = typefaces.serifItalic
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 10f else 13f, sgPsize, data.textScale)
-                    setTextColor(0xE3FFFFFF.toInt())
+                    setTextColor(ReaderTextStyle.overlayTone(sgPcolor))
                     maxLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
                 }
             }
@@ -705,10 +700,7 @@ class StoryGridCardBinder(
                 tv.setTextColor(
                     when (layout) {
                         StoryGridCardLayout.TINTED, StoryGridCardLayout.SPINE -> p.siteInk(s1)
-                        StoryGridCardLayout.COVER -> Color.WHITE
-                        StoryGridCardLayout.GLASS -> p.glassSub
-                        StoryGridCardLayout.COMPACT -> metaTone
-                        else -> if (metaTone == p.textMuted) p.textSec else metaTone
+                        else -> metaTone
                     },
                 )
             } else {
@@ -746,7 +738,7 @@ class StoryGridCardBinder(
                 tv.text = timeText
                 tv.textSize = StoryCardChrome.scaledSp(if (isPhone) 9.2f else 10.5f, sgMsize, data.textScale)
                 tv.typeface = if (layout == StoryGridCardLayout.TERMINAL) typefaces.monoRegular else typefaces.sansRegular
-                tv.setTextColor(if (layout == StoryGridCardLayout.GLASS) p.glassSub else metaTone)
+                tv.setTextColor(metaTone)
             } else {
                 tv.visibility = View.GONE
             }
@@ -830,7 +822,8 @@ class StoryGridCardBinder(
             StoryGridCardLayout.POSTER -> {
                 val bar = cardView.mastheadBar ?: return
                 val bg = if (!hasImage) 0x38000000 else p.posterMasthead(s1)
-                val fg = if (!hasImage) StoryCardPalette.foregroundOn(s1) else StoryCardPalette.foregroundOn(bg)
+                val ink = StoryCardPalette.foregroundOn(if (hasImage) bg else s1)
+                val fg = ReaderTextStyle.overlayTone(appearance.value("sg_mcolor"), ink)
                 bar.setBackgroundColor(bg)
                 val leftText = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showAuthor) data.author else null)
                 cardView.footerLeftView?.apply {
@@ -844,7 +837,7 @@ class StoryGridCardBinder(
                     text = if (showTime) data.shortTime else ""
                     visibility = if (showTime) View.VISIBLE else View.GONE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 9.2f else 10.2f, sgMsize, data.textScale)
-                    setTextColor(ColorUtils.setAlphaComponent(fg, 220))
+                    setTextColor(fg)
                 }
             }
             StoryGridCardLayout.COVER -> {
@@ -858,7 +851,7 @@ class StoryGridCardBinder(
                     text = line
                     visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
-                    setTextColor(StoryCardPalette.COVER_META_TEXT)
+                    setTextColor(metaTone)
                 }
             }
             StoryGridCardLayout.GAZETTE -> {
@@ -951,7 +944,7 @@ class StoryGridCardBinder(
                         text = left
                         visibility = if (left.isNotBlank()) View.VISIBLE else View.GONE
                         textSize = metaSp
-                        setTextColor(if (layout == StoryGridCardLayout.GLASS) p.glassSub else metaTone)
+                        setTextColor(metaTone)
                     }
                     cardView.footerTagView?.let { tv ->
                         if (showTag) {

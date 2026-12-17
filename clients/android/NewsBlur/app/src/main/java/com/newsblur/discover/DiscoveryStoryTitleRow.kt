@@ -646,18 +646,8 @@ private fun bindDiscoveryStoryRow(
     val unreadFeed = StoryRowPalette.feedTitleArgb(theme, false)
     val unreadColors = StoryRowStyle.RowColors(unreadFeed, unreadMetadata, unreadHeading)
     val isCover = layout == StoryRowLayout.COVER
-    val bylineColor =
-        if (isCover) {
-            StoryRowLayoutPalette.COVER_META
-        } else {
-            rowStyle.textColor("st_mcolor", unreadColors, unreadColors, isRead = false)
-        }
-    val titleColor =
-        if (isCover) {
-            StoryRowLayoutPalette.COVER_TITLE
-        } else {
-            rowStyle.textColor("st_color", unreadColors, unreadColors, isRead = false)
-        }
+    val bylineColor = rowStyle.textColor("st_mcolor", unreadColors, unreadColors, isRead = false, isCover = isCover)
+    val titleColor = rowStyle.textColor("st_color", unreadColors, unreadColors, isRead = false, isCover = isCover)
     val previewColor = rowStyle.textColor("st_pcolor", unreadColors, unreadColors, isRead = false)
     views.byline.setTextColor(bylineColor)
     views.bylineTime.setTextColor(bylineColor)

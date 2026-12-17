@@ -62,8 +62,6 @@ object StoryRowLayoutPalette {
     const val BLOCK_TILE: Int = Color.WHITE
 
     /** Text on a Cover row, whose ground is dark in every theme, and how strongly a read Cover shows. */
-    const val COVER_TITLE: Int = Color.WHITE
-    const val COVER_META: Int = 0xD6FFFFFF.toInt()
     const val COVER_READ_ALPHA: Float = 0.62f
 
     /** The fade over a Cover's image, top to bottom: clear, then dark enough behind the title to read it. */

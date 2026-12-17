@@ -416,7 +416,12 @@ class Test_ReaderAppearance {
     @Test
     fun test_image_choices_follow_the_available_positions_without_overwriting_the_saved_side() {
         fun images() =
-            appearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.single { it.key == ReaderAppearance.PREVIEW_IMAGE }.options
+            appearance
+                .groups(
+                    ReaderAppearanceArea.TITLES,
+                ).flatMap { it.settings }
+                .single { it.key == ReaderAppearance.PREVIEW_IMAGE }
+                .options
 
         appearance.set(ReaderAppearance.PREVIEW_IMAGE, "large_left")
         appearance.set("st_row", "timeline")
@@ -432,8 +437,10 @@ class Test_ReaderAppearance {
     @Test
     fun test_time_on_the_right_requires_a_time_and_other_byline_text() {
         fun offersTimeOnRight() =
-            appearance.groups(ReaderAppearanceArea.TITLES)
-                .flatMap { it.settings }.any { setting -> setting.key == "st_meta" && setting.options.any { it.value == "time" } }
+            appearance
+                .groups(ReaderAppearanceArea.TITLES)
+                .flatMap { it.settings }
+                .any { setting -> setting.key == "st_meta" && setting.options.any { it.value == "time" } }
 
         appearance.set("st_meta", "time")
         appearance.set("st_row", "dateline")

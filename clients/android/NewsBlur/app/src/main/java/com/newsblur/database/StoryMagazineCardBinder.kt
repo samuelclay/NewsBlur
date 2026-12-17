@@ -15,6 +15,7 @@ import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryMagazineLayout
 import com.newsblur.util.StoryMagazineSlotRole
 import com.newsblur.view.AspectFrameLayout
@@ -93,9 +94,13 @@ class StoryMagazineCardBinder(
         val showTime = smTime && data.shortTime.isNotBlank()
         val showClock = smTime && data.clockTime.isNotBlank()
         val showTag = smTag && data.tag.isNotBlank()
-        val titleTone = p.textTone(smColor)
-        val metaTone = p.textTone(smMcolor)
-        val previewTone = p.textTone(smPcolor)
+
+        fun textTone(choice: String): Int =
+            if (layout == StoryMagazineLayout.COVER) ReaderTextStyle.overlayTone(choice) else p.textTone(choice)
+
+        val titleTone = textTone(smColor)
+        val metaTone = textTone(smMcolor)
+        val previewTone = textTone(smPcolor)
         val isSerif = isSerifLayout(layout)
         val isItalicTitle = layout == StoryMagazineLayout.REVIEW
 
@@ -291,13 +296,7 @@ class StoryMagazineCardBinder(
                     layout == StoryMagazineLayout.BROADSHEET && role == StoryMagazineSlotRole.BROADSHEET_LEAD -> 4
                     else -> 3
                 }
-            tv.setTextColor(
-                when {
-                    layout == StoryMagazineLayout.COVER -> Color.WHITE
-                    layout == StoryMagazineLayout.QUIET && data.isRead -> p.textMuted
-                    else -> titleTone
-                },
-            )
+            tv.setTextColor(if (layout == StoryMagazineLayout.QUIET && data.isRead) p.textMuted else titleTone)
             if (layout == StoryMagazineLayout.COVER) {
                 tv.setShadowLayer(dpF(6f), 0f, dpF(1.5f), 0x66000000)
             } else {
@@ -341,9 +340,7 @@ class StoryMagazineCardBinder(
                 tv.textSize = StoryCardChrome.scaledSp(basePreviewSp(layout, role, isWide), smPsize, data.textScale)
                 tv.typeface = if (isSerif && role != StoryMagazineSlotRole.SUNDAY_PAIR) typefaces.serifRegular else typefaces.sansRegular
                 tv.setLineSpacing(0f, if (layout == StoryMagazineLayout.QUIET || layout == StoryMagazineLayout.REVIEW) 1.38f else 1.30f)
-                tv.setTextColor(
-                    if (layout == StoryMagazineLayout.COVER) StoryCardPalette.COVER_PREVIEW_TEXT else previewTone,
-                )
+                tv.setTextColor(previewTone)
             }
         }
 
@@ -871,9 +868,7 @@ class StoryMagazineCardBinder(
                 tv.setTextColor(
                     when (layout) {
                         StoryMagazineLayout.MASTHEAD, StoryMagazineLayout.TINTED -> p.siteInk(s1)
-                        StoryMagazineLayout.COVER -> Color.WHITE
-                        StoryMagazineLayout.SHOWCASE -> metaTone
-                        else -> if (metaTone == p.textMuted) p.textSec else metaTone
+                        else -> metaTone
                     },
                 )
             } else {
@@ -1059,7 +1054,7 @@ class StoryMagazineCardBinder(
                     text = line
                     visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
-                    setTextColor(StoryCardPalette.COVER_META_TEXT)
+                    setTextColor(metaTone)
                 }
                 row.visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
             }
@@ -1125,8 +1120,10 @@ class StoryMagazineCardBinder(
             }
             else -> {
                 val useByPrefix =
-                    role == StoryMagazineSlotRole.LEAD_HERO || role == StoryMagazineSlotRole.MOSAIC_HERO ||
-                        layout == StoryMagazineLayout.ALTERNATING || layout == StoryMagazineLayout.SUNDAY
+                    role == StoryMagazineSlotRole.LEAD_HERO ||
+                        role == StoryMagazineSlotRole.MOSAIC_HERO ||
+                        layout == StoryMagazineLayout.ALTERNATING ||
+                        layout == StoryMagazineLayout.SUNDAY
                 val leftText =
                     when {
                         useByPrefix && byAuthor.isNotBlank() -> byAuthor
@@ -1134,7 +1131,9 @@ class StoryMagazineCardBinder(
                         else -> ""
                     }
                 val tagAsPill =
-                    layout == StoryMagazineLayout.STANDARD || role == StoryMagazineSlotRole.LEAD_HERO || role == StoryMagazineSlotRole.MOSAIC_HERO
+                    layout == StoryMagazineLayout.STANDARD ||
+                        role == StoryMagazineSlotRole.LEAD_HERO ||
+                        role == StoryMagazineSlotRole.MOSAIC_HERO
                 val combined =
                     if (!tagAsPill && showTag) {
                         StoryCardChrome.joinMeta(leftText.ifBlank { null }, data.tag)

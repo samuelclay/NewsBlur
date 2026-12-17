@@ -188,8 +188,10 @@ class StoryRowStyle(
         unread: RowColors,
         read: RowColors,
         isRead: Boolean,
+        isCover: Boolean = false,
     ): Int {
         val choice = appearance.value(key)
+        if (isCover) return ReaderTextStyle.overlayTone(choice)
         return readColor(
             ReaderTextStyle.rowTone(choice, unread.byline, unread.preview, unread.title),
             ReaderTextStyle.rowTone(choice, read.byline, read.preview, read.title),

@@ -314,8 +314,16 @@ class ReaderAppearance(
                     options =
                         setting.options.map {
                             when {
-                                layout == FeedListLayout.DOTS && it.value == "square" -> it.copy(title = R.string.reader_style_list_dots, showIcon = false)
-                                layout == FeedListLayout.LARGE && it.value == "hidden" -> it.copy(title = R.string.reader_style_under_title, showIcon = false)
+                                layout == FeedListLayout.DOTS && it.value == "square" ->
+                                    it.copy(
+                                        title = R.string.reader_style_list_dots,
+                                        showIcon = false,
+                                    )
+                                layout == FeedListLayout.LARGE && it.value == "hidden" ->
+                                    it.copy(
+                                        title = R.string.reader_style_under_title,
+                                        showIcon = false,
+                                    )
                                 else -> it
                             }
                         },
@@ -358,12 +366,7 @@ class ReaderAppearance(
                 setting.copy(options = choices)
             }
             "st_mweight" -> setting.takeIf { hasByline && row != StoryRowLayout.TERMINAL }
-            "st_color" -> setting.takeUnless { row == StoryRowLayout.COVER }
-            "st_msize", "st_mcolor" ->
-                setting.takeIf {
-                    (hasByline || (row == StoryRowLayout.DATELINE && isOn("st_time"))) &&
-                        (setting.key != "st_mcolor" || row != StoryRowLayout.COVER)
-                }
+            "st_msize", "st_mcolor" -> setting.takeIf { hasByline || (row == StoryRowLayout.DATELINE && isOn("st_time")) }
             "st_bar" -> setting.takeUnless { fixedEdge }
             PREVIEW_TEXT -> setting.takeUnless { row == StoryRowLayout.COVER }
             "st_psize", "st_pcolor", "st_pweight" -> setting.takeIf { preview }
@@ -424,13 +427,31 @@ class ReaderAppearance(
         return when (layout) {
             StoryMagazineLayout.STANDARD, StoryMagazineLayout.LEAD -> setting
             StoryMagazineLayout.QUIET ->
-                if (wide) setting else setting.copy(
-                    options = listOf(none, option("top", R.string.reader_style_top), ReaderAppearanceOption(side, R.string.settings_story_toolbar_bottom, showIcon = false)),
-                )
+                if (wide) {
+                    setting
+                } else {
+                    setting.copy(
+                        options =
+                            listOf(
+                                none,
+                                option("top", R.string.reader_style_top),
+                                ReaderAppearanceOption(side, R.string.settings_story_toolbar_bottom, showIcon = false),
+                            ),
+                    )
+                }
             StoryMagazineLayout.INDEX ->
-                if (!wide) fixedImage(setting, "top") else setting.copy(
-                    options = listOf(none, ReaderAppearanceOption("top", R.string.settings_story_toolbar_bottom, showIcon = false), ReaderAppearanceOption(side, R.string.reader_style_right, showIcon = false)),
-                )
+                if (!wide) {
+                    fixedImage(setting, "top")
+                } else {
+                    setting.copy(
+                        options =
+                            listOf(
+                                none,
+                                ReaderAppearanceOption("top", R.string.settings_story_toolbar_bottom, showIcon = false),
+                                ReaderAppearanceOption(side, R.string.reader_style_right, showIcon = false),
+                            ),
+                    )
+                }
             StoryMagazineLayout.ALTERNATING, StoryMagazineLayout.SUNDAY, StoryMagazineLayout.DIGEST, StoryMagazineLayout.MASTHEAD ->
                 if (wide) setting else fixedImage(setting, "top")
             else -> fixedImage(setting, "top")
@@ -443,7 +464,11 @@ class ReaderAppearance(
     ): ReaderAppearanceSetting {
         val enabled = value(setting.key).takeUnless { it == "none" } ?: default
         return setting.copy(
-            options = listOf(option("none", R.string.reader_style_none), ReaderAppearanceOption(enabled, R.string.reader_style_group_image, showIcon = false)),
+            options =
+                listOf(
+                    option("none", R.string.reader_style_none),
+                    ReaderAppearanceOption(enabled, R.string.reader_style_group_image, showIcon = false),
+                ),
         )
     }
 
@@ -458,10 +483,14 @@ class ReaderAppearance(
                 setting.takeIf {
                     header.dateInByline(isSiteBarNamed) && header != StoryHeaderLayout.BYLINE && isOn("sd_date") && isOn("sd_author")
                 }
-            "sd_tcolor", "sd_mcolor" -> setting.takeUnless { header.isOnDark }
             "sd_mweight" -> setting.takeUnless { header == StoryHeaderLayout.TERMINAL }
             "sd_tags", "sd_gsize", "sd_gweight" -> setting.takeIf { isOn("sd_showtags") }
-            "sd_gcolor" -> setting.takeIf { isOn("sd_showtags") && !header.isOnDark && header != StoryHeaderLayout.TINTED && value("sd_tags") != "link" }
+            "sd_gcolor" ->
+                setting.takeIf {
+                    isOn("sd_showtags") &&
+                        header != StoryHeaderLayout.TINTED &&
+                        (value("sd_tags") != "link" || header.isOnDark)
+                }
             else -> setting
         }
     }

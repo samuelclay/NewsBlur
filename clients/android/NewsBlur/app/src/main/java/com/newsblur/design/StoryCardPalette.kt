@@ -158,7 +158,6 @@ object StoryCardPalette {
     const val COVER_PILL_BORDER: Int = 0x2EFFFFFF
     const val COVER_OUTLINE: Int = 0x24FFFFFF
     const val COVER_META_TEXT: Int = 0xBDFFFFFF.toInt()
-    const val COVER_PREVIEW_TEXT: Int = 0xD1FFFFFF.toInt()
     const val COVER_SAVED_TINT: Int = 0xFF8CE7F5.toInt()
 
     private val light =

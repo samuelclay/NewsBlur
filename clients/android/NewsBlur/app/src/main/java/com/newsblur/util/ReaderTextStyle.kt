@@ -64,6 +64,19 @@ object ReaderTextStyle {
             else -> black
         }
 
+    /** Preserve the contrast of light text on a shaded image or dark text on a bright site color. */
+    fun overlayTone(
+        color: String,
+        ink: Int = Color.WHITE,
+    ): Int =
+        when (color) {
+            "lighter" -> fade(ink, 0.72f)
+            "light" -> fade(ink, 0.80f)
+            "gray" -> fade(ink, 0.88f)
+            "dark" -> fade(ink, 0.95f)
+            else -> ink
+        }
+
     /**
      * One of the five colors of a story's header, mixed from its byline color [meta] and its title color [ink]
      * the way the web's story_detail/header.css mixes them.

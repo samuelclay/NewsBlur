@@ -41,7 +41,6 @@ object StoryHeaderPalette {
     const val ON_DARK_TITLE: Int = Color.WHITE
     const val ON_DARK_META: Int = 0xCCFFFFFF.toInt()
     const val ON_DARK_SITE: Int = 0xEBFFFFFF.toInt()
-    const val ON_DARK_TAG_INK: Int = 0xE0FFFFFF.toInt()
     const val ON_DARK_TAG_FILL: Int = 0x2EFFFFFF
     const val ON_DARK_TAG_LINE: Int = 0x52FFFFFF
 

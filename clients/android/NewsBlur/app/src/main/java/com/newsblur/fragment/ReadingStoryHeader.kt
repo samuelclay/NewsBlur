@@ -133,7 +133,11 @@ class ReadingStoryHeader(
         val site = siteColor ?: StoryHeaderPalette.SITE_FALLBACK
         return when {
             layout.isOnDark ->
-                ReadingStoryStyle.TagTint(StoryHeaderPalette.ON_DARK_TAG_INK, StoryHeaderPalette.ON_DARK_TAG_FILL, StoryHeaderPalette.ON_DARK_TAG_LINE)
+                ReadingStoryStyle.TagTint(
+                    ReaderTextStyle.overlayTone(appearance.value("sd_gcolor")),
+                    StoryHeaderPalette.ON_DARK_TAG_FILL,
+                    StoryHeaderPalette.ON_DARK_TAG_LINE,
+                )
             layout == StoryHeaderLayout.TINTED ->
                 ReadingStoryStyle.TagTint(palette.siteInk(site), ReaderTextStyle.fade(site, 0.16f), ReaderTextStyle.fade(site, 0.40f))
             else -> null
@@ -546,7 +550,7 @@ class ReadingStoryHeader(
         val base = (if (isCaps) 11f else if (isAuthorLed) 12.5f else 12f) * scale
         val tone =
             if (layout.isOnDark) {
-                StoryHeaderPalette.ON_DARK_META
+                ReaderTextStyle.overlayTone(appearance.value("sd_mcolor"))
             } else {
                 ReaderTextStyle.headerTone(appearance.value("sd_mcolor"), meta, ink)
             }
@@ -658,7 +662,7 @@ class ReadingStoryHeader(
         b.readingItemTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 0 }
 
         if (layout.isOnDark) {
-            b.readingItemTitle.setTextColor(StoryHeaderPalette.ON_DARK_TITLE)
+            b.readingItemTitle.setTextColor(ReaderTextStyle.overlayTone(appearance.value("sd_tcolor")))
             // The lines under the tags are on the dark ground too.
             listOf(b.readingStoryChanges, b.readingHiddenText, b.readingItemSavedTimestamp).forEach { it.setTextColor(StoryHeaderPalette.ON_DARK_META) }
         }
