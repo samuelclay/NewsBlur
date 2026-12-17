@@ -391,6 +391,13 @@ people together to talk about the world.</string>
     <string name="title_widget_setup">Tap to setup in NewsBlur</string>
     <string name="title_no_subscriptions">No active subscriptions detected</string>
     <string name="title_widget_loading">Loading…</string>
+    <!-- TeamWidgetHelper.kt, WidgetConfig.kt, WidgetProvider.kt: home screen widget for a team folder. -->
+    <string name="team_widget_section_title">Team Folder Widget</string>
+    <string name="team_widget_section_subtitle">Pick a team folder to show its stories and open straight into it.</string>
+    <string name="team_widget_use_custom">Custom feeds</string>
+    <string name="team_widget_header_subtitle">%1$s · %2$s</string>
+    <string name="team_widget_badge_description">Team folder</string>
+    <string name="team_widget_empty_folder">No active stories in this team folder</string>
     <string name="menu_newsletters">Newsletters…</string>
     <string name="menu_shortcuts">Shortcuts…</string>
     <string name="main_menu_preferences">Preferences</string>

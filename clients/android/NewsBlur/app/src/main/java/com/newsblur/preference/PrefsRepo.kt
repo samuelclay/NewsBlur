@@ -22,6 +22,7 @@ import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.domain.UserDetails
 import com.newsblur.listen.ListenManager
 import com.newsblur.network.APIConstants
+import com.newsblur.network.FolderPath
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.CreditsEnvelope
 import com.newsblur.push.NotificationDevice
@@ -29,6 +30,7 @@ import com.newsblur.push.PushMessaging
 import com.newsblur.relevance.RelevanceRules
 import com.newsblur.service.SubscriptionSyncService
 import com.newsblur.team.TeamPlanViewer
+import com.newsblur.team.TeamState
 import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.service.SyncService
 import com.newsblur.service.SyncServiceState
@@ -60,6 +62,7 @@ import com.newsblur.util.ThemeMode
 import com.newsblur.util.ThumbnailStyle
 import com.newsblur.util.VolumeKeyNavigation
 import com.newsblur.util.WidgetBackground
+import com.newsblur.widget.TeamWidgetSelection
 import com.newsblur.widget.WidgetUtils.disableWidgetUpdate
 import com.newsblur.widget.WidgetUtils.hasActiveAppWidgets
 import java.io.File
@@ -1067,6 +1070,46 @@ class PrefsRepo(
 
     fun getWidgetFeedIds(): Set<String>? = prefs.getStringSet(PrefConstants.WIDGET_FEED_SET, null)
 
+    // PrefsRepo.kt: team folder pinned to the home screen widget (widget/TeamWidgetHelper.kt).
+    fun getWidgetTeamSelection(): TeamWidgetSelection? {
+        val folderPath = prefs.getString(PrefConstants.WIDGET_TEAM_FOLDER_PATH, null)?.takeIf { it.isNotBlank() } ?: return null
+        val displayTitle =
+            prefs.getString(PrefConstants.WIDGET_TEAM_FOLDER_TITLE, null)?.takeIf { it.isNotBlank() }
+                ?: FolderPath.leaf(folderPath).ifBlank { folderPath }
+        val teamName = prefs.getString(PrefConstants.WIDGET_TEAM_NAME, null).orEmpty()
+        val readMode =
+            prefs.getString(PrefConstants.WIDGET_TEAM_READ_MODE, null)?.takeIf { it.isNotBlank() }
+                ?: TeamState.MODE_SHARED
+        return TeamWidgetSelection(
+            folderPath = folderPath,
+            displayTitle = displayTitle,
+            teamName = teamName,
+            readMode = readMode,
+        )
+    }
+
+    fun setWidgetTeamSelection(selection: TeamWidgetSelection?) {
+        if (selection == null || selection.folderPath.isBlank()) {
+            clearWidgetTeamSelection()
+            return
+        }
+        prefs.edit {
+            putString(PrefConstants.WIDGET_TEAM_FOLDER_PATH, selection.folderPath)
+            putString(PrefConstants.WIDGET_TEAM_FOLDER_TITLE, selection.displayTitle)
+            putString(PrefConstants.WIDGET_TEAM_NAME, selection.teamName)
+            putString(PrefConstants.WIDGET_TEAM_READ_MODE, selection.readMode)
+        }
+    }
+
+    fun clearWidgetTeamSelection() {
+        prefs.edit {
+            remove(PrefConstants.WIDGET_TEAM_FOLDER_PATH)
+            remove(PrefConstants.WIDGET_TEAM_FOLDER_TITLE)
+            remove(PrefConstants.WIDGET_TEAM_NAME)
+            remove(PrefConstants.WIDGET_TEAM_READ_MODE)
+        }
+    }
+
     fun removeWidgetData() {
         prefs.edit {
             if (prefs.contains(PrefConstants.WIDGET_FEED_SET)) {
@@ -1075,6 +1118,10 @@ class PrefsRepo(
             if (prefs.contains(PrefConstants.WIDGET_BACKGROUND)) {
                 remove(PrefConstants.WIDGET_BACKGROUND)
             }
+            remove(PrefConstants.WIDGET_TEAM_FOLDER_PATH)
+            remove(PrefConstants.WIDGET_TEAM_FOLDER_TITLE)
+            remove(PrefConstants.WIDGET_TEAM_NAME)
+            remove(PrefConstants.WIDGET_TEAM_READ_MODE)
         }
     }
 

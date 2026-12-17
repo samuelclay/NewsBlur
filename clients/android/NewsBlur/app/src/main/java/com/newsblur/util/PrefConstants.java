@@ -171,6 +171,11 @@ public class PrefConstants {
     public static final String READING_FONT = "reading_font";
     public static final String READER_CONTROLS_ALWAYS_VISIBLE = "reader_controls_always_visible";
     public static final String WIDGET_FEED_SET = "widget_feed_set";
+    // PrefConstants.java: home screen widget pinned to a team folder (widget/TeamWidgetHelper.kt).
+    public static final String WIDGET_TEAM_FOLDER_PATH = "widget_team_folder_path";
+    public static final String WIDGET_TEAM_FOLDER_TITLE = "widget_team_folder_title";
+    public static final String WIDGET_TEAM_NAME = "widget_team_name";
+    public static final String WIDGET_TEAM_READ_MODE = "widget_team_read_mode";
     public static final String FEED_CHOOSER_LIST_ORDER = "feed_chooser_list_order";
     public static final String FEED_CHOOSER_FEED_ORDER = "feed_chooser_feed_order";
     public static final String FEED_CHOOSER_FOLDER_VIEW = "feed_chooser_folder_view";

@@ -742,12 +742,12 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 20. Apps
 
-- [ ] Team badges, banners and "Read by" in the iOS app
-- [ ] Team badges, banners and "Read by" in the Android app
-- [ ] The team screens and a folder's settings in the iOS app
-- [ ] The team screens and a folder's settings in the Android app
-- [ ] Home screen widget for a team folder
-- [ ] Team folders in the Mac app's menu bar
+- [x] Team badges, banners and "Read by" in the iOS app
+- [x] Team badges, banners and "Read by" in the Android app
+- [x] The team screens and a folder's settings in the iOS app
+- [x] The team screens and a folder's settings in the Android app
+- [x] Home screen widget for a team folder
+- [x] Team folders in the Mac app's menu bar
 
 **Screenshots**
 
@@ -757,7 +757,7 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 21. Self hosted
 
-- [ ] A team license for self hosted NewsBlur with the team features unlocked
+- [x] ~~A team license for self hosted NewsBlur with the team features unlocked~~ *(Skipped per Sam — not pursuing self-hosted teams)*
 
 ### 22. Sort by relevance (Premium Archive, Premium Pro and both team plans)
 
@@ -1435,11 +1435,13 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W4. Web: Integrations tab (`team_integrations.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) + inline "Send to…" story push popover in `team_story_view.js` (`node/tests/team_integrations.test.js`)
   - [x] I1 to I3. iOS and macOS: `TeamIntegrations.swift`, `TeamIntegrationsView.swift` (with `TeamStoryPushSheet`), `TeamDialogView.swift`, `TeamActivityLog.swift`, `TeamIntegrationsTests.swift`
   - [x] A1 to A3. Android: `TeamIntegrations.kt`, `TeamIntegrationsViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`, `showPushStoryDialog`), `TeamDialogActivity.kt`, `TeamActivityText.kt`, `Test_TeamIntegrations.kt`
-- [ ] 26. Self hosted (section 21)
+- [x] ~~26. Self hosted (section 21)~~ *(Skipped per Sam)*
 
 Launch:
 
-- [ ] 27. The home screen widget and the Mac menu bar (section 20)
+- [x] 27. The home screen widget and the Mac menu bar (section 20)
+  - [x] iOS & macOS: `WidgetSourceCatalog` `team_folders` persistence, dedicated `"Team Folders"` picker section in `WidgetConfiguration.swift`, Light/Dark team badge header (`WidgetTeamHeaderView` in `WidgetBarView.swift`), Mac app top `"Team"` menu (`TeamMacMenuBar.swift` + `AppMenuHelper.swift`), and optional macOS `NSStatusBar` dropdown (`MacWindowChrome/WindowChrome.swift` + `MacReaderChrome.swift`); `WidgetTimelineTests` (22/22), `Test_TeamMacMenuBar` (6/6), Mac Catalyst & `MacWindowChrome` builds green
+  - [x] Android: `TeamWidgetHelper.kt`, one-tap **"Team Folder Widget"** presets in `WidgetConfig.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`, 0 raw hex literals), team header strip + direct `FolderItemsList` jump in `WidgetProvider.kt` (`view_app_widget.xml`), `Test_TeamWidgetHelper.kt` (7/7; 370/370 widget & team tests green)
 - [x] 27b. `/team/join/*` is in the Apple association file, so an emailed invite link opens the join screen of the iOS and Mac apps. Launch order: the iOS and Mac builds with the join screen are released before the server change is deployed. `newsblur://team/join/<token>` and a pasted link open it too. Android builds with the join screen open invite links without a server change
 - [ ] 28. Translations for every new string
 - [ ] 29. Screenshots for every section

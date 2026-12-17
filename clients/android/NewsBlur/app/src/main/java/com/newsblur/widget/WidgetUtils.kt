@@ -17,10 +17,12 @@ object WidgetUtils {
     const val ACTION_UPDATE_WIDGET = "ACTION_UPDATE_WIDGET"
     const val ACTION_OPEN_STORY = "ACTION_OPEN_STORY"
     const val ACTION_OPEN_CONFIG = "ACTION_OPEN_CONFIG"
+    const val ACTION_OPEN_TEAM_FOLDER = "ACTION_OPEN_TEAM_FOLDER"
     const val EXTRA_ITEM_ID = "EXTRA_ITEM_ID"
 
     const val RC_WIDGET_STORY = 2
     const val RC_WIDGET_CONFIG = 3
+    const val RC_WIDGET_TEAM_FOLDER = 4
     const val STORIES_LIMIT = 5
 
     fun enableWidgetUpdate(context: Context) {
