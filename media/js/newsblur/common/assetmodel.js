@@ -4705,6 +4705,140 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: Step 25 (Integrations, Section 19) endpoints — Team API keys, MCP/CLI config,
+    // outbound story connectors (Jira/Linear/Asana/Trello/Notion/Google Sheets/Salesforce/HubSpot),
+    // Zapier/IFTTT/n8n REST hooks, Microsoft Teams Workflows channels, and On-Duty .ics calendar feed.
+    load_team_integrations: function (team_id, callback, error_callback) {
+        this.make_request('/team/integrations', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    create_team_api_key: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            name: data.name || ''
+        };
+        if (_.isArray(data.scopes) && data.scopes.length) {
+            params['scopes[]'] = data.scopes;
+        } else {
+            params['scopes[]'] = ['read'];
+        }
+        if (_.isArray(data.folder_ids) && data.folder_ids.length) {
+            params['folder_ids[]'] = data.folder_ids;
+        }
+        this.make_request('/team/integrations/api_keys/create', params, callback, error_callback, { retry: false });
+    },
+
+    revoke_team_api_key: function (team_id, key_id, callback, error_callback) {
+        this.make_request('/team/integrations/api_keys/revoke', {
+            team_id: team_id,
+            key_id: key_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    save_team_connector: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            provider: data.provider || '',
+            name: data.name || '',
+            enabled: data.enabled === false ? '0' : '1',
+            config_json: typeof data.config_json === 'string' ? data.config_json : JSON.stringify(data.config || {}),
+            credentials_json: typeof data.credentials_json === 'string' ? data.credentials_json : JSON.stringify(data.credentials || {})
+        };
+        if (data.connector_id) {
+            params.connector_id = data.connector_id;
+        }
+        this.make_request('/team/integrations/connectors/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_connector: function (team_id, connector_id, callback, error_callback) {
+        this.make_request('/team/integrations/connectors/delete', {
+            team_id: team_id,
+            connector_id: connector_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    test_team_connector: function (team_id, connector_id, callback, error_callback) {
+        this.make_request('/team/integrations/connectors/test', {
+            team_id: team_id,
+            connector_id: connector_id
+        }, callback, error_callback, { retry: false, timeout: 30000 });
+    },
+
+    push_team_story_to_connector: function (team_id, connector_id, story_hash, note, callback, error_callback) {
+        if (_.isFunction(note)) {
+            error_callback = callback;
+            callback = note;
+            note = '';
+        }
+        this.make_request('/team/integrations/connectors/push', {
+            team_id: team_id,
+            connector_id: connector_id,
+            story_hash: story_hash || '',
+            note: note || ''
+        }, callback, error_callback, { retry: false, timeout: 30000 });
+    },
+
+    load_team_connector_pushes: function (team_id, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        options = options || {};
+        var params = { team_id: team_id };
+        if (options.story_hash) params.story_hash = options.story_hash;
+        if (options.connector_id) params.connector_id = options.connector_id;
+        this.make_request('/team/integrations/connectors/pushes', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    subscribe_team_automation_hook: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            platform: data.platform || 'zapier',
+            event: data.event || 'new_story',
+            target_url: data.target_url || '',
+            name: data.name || ''
+        };
+        if (data.folder_id !== undefined && data.folder_id !== null && data.folder_id !== '') {
+            params.folder_id = data.folder_id;
+        }
+        this.make_request('/team/integrations/hooks/subscribe', params, callback, error_callback, { retry: false });
+    },
+
+    unsubscribe_team_automation_hook: function (team_id, hook_id, callback, error_callback) {
+        this.make_request('/team/integrations/hooks/unsubscribe', {
+            team_id: team_id,
+            hook_id: hook_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    connect_team_ms_teams_channel: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            kind: 'ms_teams',
+            name: data.name || '',
+            address: data.address || ''
+        };
+        if (data.channel_label !== undefined && data.channel_label !== null && String(data.channel_label).trim() !== '') {
+            params.channel_label = String(data.channel_label).trim();
+        }
+        this.make_request('/team/channels/provider', params, callback, error_callback, { retry: false });
+    },
+
+    rotate_team_calendar_feed: function (team_id, callback, error_callback) {
+        this.make_request('/team/integrations/calendar/rotate', {
+            team_id: team_id
+        }, callback, error_callback, { retry: false });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the

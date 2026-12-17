@@ -49,6 +49,10 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         'click [data-action="pick-mention"]': 'pick_mention',
         'click [data-action="translate-pick"]': 'press_translate_pick',
         'click [data-action="translate-close"]': 'close_translation_box',
+        'click [data-action="push-select"]': 'press_push_select',
+        'input .NB-team-push-note': 'change_push_note',
+        'click [data-action="push-send"]': 'press_push_send',
+        'click [data-action="push-open-integrations"]': 'press_open_integrations',
         'input .NB-team-composer-new .NB-team-composer-input': 'on_composer_input',
         'keydown .NB-team-composer-new .NB-team-composer-input': 'on_composer_keydown',
         'keydown .NB-team-editing .NB-team-composer-input': 'on_edit_keydown'
@@ -78,6 +82,14 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         this.translate_cached = [];
         this.active_translation = null;
         this.active_translation_cached = false;
+        this.push_loading = false;
+        this.push_sending = false;
+        this.push_connectors = null;
+        this.push_connectors_loaded = false;
+        this.push_selected_id = null;
+        this.push_note = '';
+        this.push_history = [];
+        this.push_notice = null;
         this._outside_handler = _.bind(this.on_document_click, this);
         this._esc_handler = _.bind(this.on_document_keydown, this);
 
@@ -353,6 +365,27 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
             items.push(this.make_bar_item('translate', $tr_btn, this.open_pop === 'translate' ? this.render_translate_pop() : null));
         }
 
+        // 4c. Send to integration (Step 25: push story to Jira, Linear, Asana, Trello, Notion, Sheets, Salesforce, HubSpot)
+        if (NEWSBLUR.team_integrations && NEWSBLUR.assets.push_team_story_to_connector && team_obj && team_obj.team_id) {
+            var ok_pushes = _.filter(this.push_history || [], function (p) { return p && p.status === 'ok'; });
+            var push_label = ok_pushes.length > 0
+                ? interpolate(gettext('Sent (%(count)s)'), { count: ok_pushes.length }, true)
+                : gettext('Send to…');
+            var $push_btn = $.make('button', {
+                type: 'button',
+                className: 'NB-team-bar-button NB-team-bar-push' +
+                    (ok_pushes.length > 0 ? ' NB-active' : '') +
+                    (this.open_pop === 'push' ? ' NB-pressed' : ''),
+                'data-action': 'open-pop',
+                'data-pop': 'push',
+                'data-tip': gettext('Send this story to Jira, Linear, Asana, Trello, Notion, Sheets, Salesforce, or HubSpot')
+            }, [
+                this.icon_el('integrations'),
+                $.make('span', [document.createTextNode(push_label), this.icon_el('caret-down', 'NB-team-bar-caret')])
+            ]);
+            items.push(this.make_bar_item('push', $push_btn, this.open_pop === 'push' ? this.render_push_pop() : null));
+        }
+
         // 5. Reactions (any single Unicode emoji, Q3)
         var reaction_els = _.map(rules.reaction_list(ts), _.bind(function (r) {
             var mine = _.contains(r.user_ids, me);
@@ -532,6 +565,33 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 $.make('span', { className: 'NB-team-bar-line-text' }, text_nodes),
                 $assign_action
             ])));
+        }
+
+        // Step 25: compact line listing external items created from this story via team connectors
+        var ok_pushes = _.filter(this.push_history || [], function (p) { return p && p.status === 'ok'; });
+        if (ok_pushes.length && NEWSBLUR.team_integrations) {
+            var int_lib = NEWSBLUR.team_integrations;
+            var link_nodes = _.map(ok_pushes, function (p) {
+                var safe_url = int_lib.safe_external_url(p.external_url);
+                var label = p.external_id
+                    ? interpolate(gettext('%(connector)s: %(id)s'), { connector: p.connector_name || p.provider, id: p.external_id }, true)
+                    : (p.connector_name || p.provider);
+                if (safe_url) {
+                    return $.make('a', {
+                        className: 'NB-team-push-item-link',
+                        href: safe_url,
+                        target: '_blank',
+                        rel: 'noopener'
+                    }, [this.icon_el('external'), document.createTextNode(label)]);
+                }
+                return $.make('span', { className: 'NB-team-push-item-pill' }).text(label);
+            }, this);
+            lines.push($.make('div', { className: 'NB-team-bar-line NB-team-line-pushes NB-team-appear' }, [
+                this.icon_el('integrations'),
+                $.make('span', { className: 'NB-team-bar-line-text NB-team-push-line-items' }, [
+                    $.make('b', gettext('Sent to:'))
+                ].concat(link_nodes))
+            ]));
         }
 
         return lines;
@@ -802,6 +862,114 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
             this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error),
             $.make('div', { className: 'NB-team-menu NB-team-translate-menu', role: 'menu' }, rows)
         ]));
+    },
+
+    // team_story_view.js: Step 25 compact popover for pushing a visible team story to configured connectors.
+    render_push_pop: function () {
+        var lib = NEWSBLUR.team_integrations;
+        var connectors = lib ? lib.enabled_connectors(this.push_connectors || []) : [];
+        var selected_id = this.push_selected_id;
+        var has_selected = _.any(connectors, function (c) { return c.id == selected_id; });
+        var pushes = Array.isArray(this.push_history) ? this.push_history : [];
+        var body_nodes = [
+            $.make('div', { className: 'NB-team-pop-title' }, gettext('Send story to integration'))
+        ];
+
+        if (this.push_loading && !this.push_connectors_loaded) {
+            body_nodes.push($.make('div', { className: 'NB-team-pop-quiet' }, gettext('Loading connectors...')));
+        } else if (!connectors.length) {
+            body_nodes.push($.make('div', { className: 'NB-team-pop-quiet NB-team-push-empty' },
+                gettext('No enabled connectors yet. Configure Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot in Team Integrations.')));
+            body_nodes.push($.make('div', { className: 'NB-team-pop-foot' }, [
+                $.make('span', { className: 'NB-team-pop-hint' }, ''),
+                $.make('span', { className: 'NB-team-pop-buttons' }, [
+                    $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey', 'data-action': 'close-pop' }, gettext('Close')),
+                    $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-green NB-team-push-open-int', 'data-action': 'push-open-integrations' }, gettext('Open Integrations'))
+                ])
+            ]));
+        } else {
+            var connector_rows = _.map(connectors, _.bind(function (conn) {
+                var active = conn.id == selected_id;
+                return $.make('button', {
+                    type: 'button',
+                    role: 'option',
+                    'aria-selected': active ? 'true' : 'false',
+                    className: 'NB-team-picker-person NB-team-push-connector-item' + (active ? ' NB-active' : ''),
+                    'data-action': 'push-select',
+                    'data-connector-id': String(conn.id),
+                    disabled: !!this.push_sending
+                }, _.compact([
+                    this.icon_el('plug'),
+                    $.make('span', { className: 'NB-team-picker-name', dir: 'auto' }).text(conn.name),
+                    $.make('span', { className: 'NB-team-translate-cached-pill NB-team-push-provider-pill' }).text(conn.provider_label || conn.provider),
+                    active && this.icon_el('check', 'NB-team-picker-check')
+                ]));
+            }, this));
+
+            body_nodes.push($.make('div', {
+                className: 'NB-team-picker-people NB-team-push-connectors',
+                role: 'listbox',
+                'aria-label': gettext('Connectors')
+            }, connector_rows));
+
+            body_nodes.push($.make('div', { className: 'NB-team-picker-field' }, [
+                $.make('div', { className: 'NB-team-picker-label' }, gettext('Note (optional)')),
+                $.make('textarea', {
+                    className: 'NB-team-picker-note NB-team-push-note',
+                    rows: 2,
+                    maxlength: lib ? lib.MAX_PUSH_NOTE_LENGTH : 1000,
+                    placeholder: gettext('Optional context included in the created issue, card, or note…'),
+                    disabled: !!this.push_sending
+                }, this.push_note || '')
+            ]));
+
+            if (this.push_notice) {
+                body_nodes.push($.make('div', { className: 'NB-team-push-notice', role: 'status' }).text(this.push_notice));
+            }
+            if (this.pop_error) {
+                body_nodes.push($.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error));
+            }
+
+            body_nodes.push($.make('div', { className: 'NB-team-pop-foot' }, [
+                $.make('span', { className: 'NB-team-pop-hint' }, gettext('Creates a linked item in the chosen tool.')),
+                $.make('span', { className: 'NB-team-pop-buttons' }, [
+                    $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey', 'data-action': 'close-pop' }, gettext('Cancel')),
+                    $.make('button', _.extend({
+                        type: 'button',
+                        className: 'NB-modal-submit-button NB-modal-submit-green NB-team-push-submit' + (has_selected && !this.push_sending ? '' : ' NB-disabled'),
+                        'data-action': 'push-send'
+                    }, has_selected && !this.push_sending ? {} : { disabled: 'disabled' }), this.push_sending ? gettext('Sending…') : gettext('Send'))
+                ])
+            ]));
+        }
+
+        if (pushes.length) {
+            var history_rows = _.map(pushes.slice(0, 5), _.bind(function (p) {
+                var badge = lib ? lib.push_status_badge(p) : { tone: p.status === 'ok' ? 'good' : 'bad', label: p.status };
+                var ext_url = lib ? lib.safe_external_url(p.external_url) : '';
+                return $.make('div', { className: 'NB-team-push-history-row' }, _.compact([
+                    $.make('span', { className: 'NB-team-push-history-name', dir: 'auto' }).text(p.connector_name || p.provider),
+                    $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + badge.tone }, badge.label),
+                    ext_url ? $.make('a', {
+                        className: 'NB-team-push-external-link',
+                        href: ext_url,
+                        target: '_blank',
+                        rel: 'noopener'
+                    }, p.external_id || gettext('Open item'))
+                        : (p.external_id ? $.make('code', { className: 'NB-team-push-external-id', dir: 'ltr' }).text(p.external_id) : null),
+                    p.status !== 'ok' && p.error && $.make('span', { className: 'NB-team-push-history-err' }).text(p.error)
+                ]));
+            }, this));
+            body_nodes.push($.make('div', { className: 'NB-team-push-history' }, [
+                $.make('div', { className: 'NB-team-picker-label' }, gettext('Sent items for this story'))
+            ].concat(history_rows)));
+        }
+
+        return $.make('div', {
+            className: 'NB-team-pop NB-team-pop-push NB-team-pop-wide NB-team-appear',
+            role: 'dialog',
+            'aria-label': gettext('Send story to integration')
+        }, _.compact(body_nodes));
     },
 
     render_translation_box: function () {
@@ -1213,6 +1381,9 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 this.pick_due_date = ts.due || '';
             } else if (pop === 'translate') {
                 this.load_story_translations();
+            } else if (pop === 'push') {
+                this.push_notice = null;
+                this.load_story_push_context();
             }
         }
         this.render();
@@ -1268,6 +1439,125 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         this.active_translation = null;
         this.active_translation_cached = false;
         this.render();
+    },
+
+    // team_story_view.js: Step 25 connector loading and story push handlers.
+    load_story_push_context: function () {
+        var team = this.team();
+        var sh = this.model.get('story_hash');
+        var lib = NEWSBLUR.team_integrations;
+        if (!team || !team.team_id || !sh || !lib) return;
+
+        var apply_connectors = _.bind(function (list) {
+            var enabled = lib.enabled_connectors(list || []);
+            this.push_connectors = enabled;
+            this.push_connectors_loaded = true;
+            if (!_.any(enabled, function (c) { return c.id == this.push_selected_id; }, this)) {
+                this.push_selected_id = enabled.length ? enabled[0].id : null;
+            }
+        }, this);
+
+        var cache = NEWSBLUR.assets.team_connectors_cache;
+        if (cache && cache.team_id == team.team_id && _.isArray(cache.connectors)) {
+            apply_connectors(cache.connectors);
+        }
+
+        if (NEWSBLUR.assets.load_team_integrations) {
+            this.push_loading = !this.push_connectors_loaded;
+            NEWSBLUR.assets.load_team_integrations(team.team_id, _.bind(function (res) {
+                this.push_loading = false;
+                if (res && res.code > 0 && _.isArray(res.connectors)) {
+                    NEWSBLUR.assets.team_connectors_cache = { team_id: team.team_id, connectors: res.connectors };
+                    apply_connectors(res.connectors);
+                }
+                if (this.open_pop === 'push') this.render();
+            }, this), _.bind(function () {
+                this.push_loading = false;
+                if (this.open_pop === 'push') this.render();
+            }, this));
+        }
+
+        if (NEWSBLUR.assets.load_team_connector_pushes) {
+            NEWSBLUR.assets.load_team_connector_pushes(team.team_id, { story_hash: sh }, _.bind(function (res) {
+                if (res && res.code > 0 && _.isArray(res.pushes)) {
+                    this.push_history = res.pushes;
+                    this.render();
+                }
+            }, this));
+        }
+    },
+
+    press_push_select: function (e) {
+        e.preventDefault();
+        var cid = parseInt($(e.currentTarget).attr('data-connector-id'), 10);
+        if (!isNaN(cid) && cid > 0) {
+            this.push_selected_id = cid;
+            this.pop_error = null;
+            this.push_notice = null;
+            this.render();
+        }
+    },
+
+    change_push_note: function (e) {
+        this.push_note = $(e.currentTarget).val();
+    },
+
+    press_push_send: function (e) {
+        e.preventDefault();
+        var team = this.team();
+        var sh = this.model.get('story_hash');
+        var lib = NEWSBLUR.team_integrations;
+        if (!team || !team.team_id || !sh || !lib || this.push_sending || !NEWSBLUR.assets.push_team_story_to_connector) return;
+        var check = lib.validate_story_push(this.push_selected_id, sh, this.push_note);
+        if (!check.valid) {
+            this.pop_error = check.error;
+            this.render();
+            return;
+        }
+        this.push_sending = true;
+        this.pop_error = null;
+        this.push_notice = null;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            this.push_sending = false;
+            if (res && res.push) {
+                this.push_history = [res.push].concat(_.reject(this.push_history || [], function (p) { return p.id === res.push.id; }));
+            }
+            this.pop_error = (res && res.message) || (res && res.push && res.push.error) || gettext('Couldn\'t send this story right now.');
+            this.render();
+        }, this);
+        NEWSBLUR.assets.push_team_story_to_connector(
+            team.team_id,
+            check.normalized.connector_id,
+            check.normalized.story_hash,
+            check.normalized.note,
+            _.bind(function (res) {
+                if (!res || res.code < 0) return done_fail(res);
+                this.push_sending = false;
+                this.push_note = '';
+                if (_.isArray(res.pushes)) {
+                    this.push_history = res.pushes;
+                } else if (res.push) {
+                    this.push_history = [res.push].concat(this.push_history || []);
+                }
+                var created_id = res.push && res.push.external_id;
+                var conn_name = (res.push && res.push.connector_name) || gettext('connector');
+                this.push_notice = created_id
+                    ? interpolate(gettext('Sent to %(connector)s (%(id)s).'), { connector: conn_name, id: created_id }, true)
+                    : interpolate(gettext('Sent to %(connector)s.'), { connector: conn_name }, true);
+                this.render();
+            }, this),
+            done_fail
+        );
+    },
+
+    press_open_integrations: function (e) {
+        e.preventDefault();
+        this.open_pop = null;
+        this.render();
+        if (NEWSBLUR.reader && NEWSBLUR.reader.open_team_modal) {
+            NEWSBLUR.reader.open_team_modal({ tab: 'integrations' });
+        }
     },
 
     close_pop: function (e) {

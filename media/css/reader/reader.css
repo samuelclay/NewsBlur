@@ -67575,3 +67575,378 @@ body.NB-dark {
         justify-content: flex-start;
     }
 }
+
+/* =========================================================
+   Step 25: Integrations — API Keys, Connectors, Hooks, MS Teams & .ics
+   (reader_team.js, team_integrations.js & team_story_view.js)
+   ========================================================= */
+
+.NB-team-icon-integrations { --nb-team-glyph: url('/media/img/icons/phosphor-fill/plugs-connected-fill.svg'); }
+.NB-team-icon-terminal { --nb-team-glyph: url('/media/img/icons/phosphor-fill/terminal-window-fill.svg'); }
+.NB-team-icon-plug { --nb-team-glyph: url('/media/img/icons/phosphor-fill/plug-fill.svg'); }
+.NB-team-icon-lightning { --nb-team-glyph: url('/media/img/icons/phosphor-fill/lightning-fill.svg'); }
+.NB-team-icon-msteams { --nb-team-glyph: url('/media/img/icons/phosphor-fill/microsoft-teams-logo-fill.svg'); }
+.NB-team-icon-calendar { --nb-team-glyph: url('/media/img/icons/phosphor-fill/calendar-dots-fill.svg'); }
+.NB-team-icon-external { --nb-team-glyph: url('/media/img/icons/phosphor-fill/arrow-square-out-fill.svg'); }
+
+.NB-team-int-raw-key-banner {
+    margin: 8px 0 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(217, 119, 6, 0.45);
+    background-color: rgba(254, 243, 199, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.NB-team-int-raw-key-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.NB-team-int-raw-key-warning {
+    font-size: 12px;
+    line-height: 17px;
+    color: #92400e;
+}
+
+.NB-team-int-raw-key-value {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 6px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--nb-team-line);
+    background-color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    word-break: break-all;
+    user-select: all;
+}
+
+.NB-team-int-copy-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-int-copy-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.NB-team-int-copy-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.NB-team-int-code-inline {
+    flex: 1 1 240px;
+    min-width: 0;
+    padding: 6px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+    user-select: all;
+}
+
+.NB-team-int-code-block {
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 17px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: all;
+}
+
+.NB-team-int-mcp-panel,
+.NB-team-int-cal-folders {
+    margin-top: 12px;
+}
+
+.NB-team-int-trigger-url-box {
+    margin: 8px 0 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-int-scope-hint,
+.NB-team-int-privacy-note {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-int-row-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-int-row-actions,
+.NB-team-int-cal-folder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-int-inline-error {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #b91c1c;
+    word-break: break-word;
+}
+
+.NB-team-int-conn-test-result {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-int-conn-test-result.NB-status-good {
+    background-color: rgba(34, 197, 94, 0.12);
+    color: #166534;
+}
+
+.NB-team-int-conn-test-result.NB-status-bad {
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #991b1b;
+}
+
+.NB-team-int-manifest-bar {
+    margin: 8px 0 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.NB-team-int-manifest-copy {
+    flex: 1 1 240px;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+.NB-team-int-msteams-manifest {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+}
+
+/* TeamStoryView inline Send to... popover & sent items line */
+.NB-team-pop-push {
+    width: 310px;
+    max-width: 90vw;
+}
+
+.NB-team-push-connectors {
+    max-height: 170px;
+    overflow-y: auto;
+}
+
+.NB-team-push-connector-item {
+    gap: 6px;
+}
+
+.NB-team-push-provider-pill {
+    margin-left: auto;
+}
+
+.NB-team-push-notice {
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    background-color: rgba(34, 197, 94, 0.12);
+    color: #166534;
+}
+
+.NB-team-push-history {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--nb-team-line);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.NB-team-push-history-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.NB-team-push-history-name {
+    font-weight: 600;
+}
+
+.NB-team-push-external-link,
+.NB-team-push-item-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--nb-team-accent-text);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.NB-team-push-external-link:hover,
+.NB-team-push-item-link:hover {
+    text-decoration: underline;
+}
+
+.NB-team-push-history-err {
+    color: #b91c1c;
+    font-size: 11px;
+    width: 100%;
+}
+
+.NB-team-push-line-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-push-item-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+/* Sepia theme overrides */
+.NB-sepia .NB-team-int-raw-key-banner {
+    background-color: #f7ebd0;
+    border-color: #c8a256;
+}
+
+.NB-sepia .NB-team-int-raw-key-value,
+.NB-sepia .NB-team-int-code-inline,
+.NB-sepia .NB-team-int-code-block,
+.NB-sepia .NB-team-int-trigger-url-box,
+.NB-sepia .NB-team-int-manifest-bar {
+    background-color: #faf4e6;
+    border-color: #d8ccb4;
+}
+
+.NB-sepia .NB-team-int-raw-key-warning {
+    color: #7c3f0e;
+}
+
+/* Dark theme overrides */
+.NB-dark .NB-team-int-raw-key-banner {
+    background-color: rgba(217, 119, 6, 0.16);
+    border-color: rgba(251, 191, 36, 0.35);
+}
+
+.NB-dark .NB-team-int-raw-key-warning {
+    color: #fcd34d;
+}
+
+.NB-dark .NB-team-int-raw-key-value,
+.NB-dark .NB-team-int-code-inline,
+.NB-dark .NB-team-int-code-block,
+.NB-dark .NB-team-int-trigger-url-box,
+.NB-dark .NB-team-int-manifest-bar {
+    background-color: var(--nb-dark-surface, #24272b);
+    border-color: var(--nb-dark-border, #3a3d42);
+    color: #e5e7eb;
+}
+
+/* Black theme overrides */
+.NB-black .NB-team-int-raw-key-banner {
+    background-color: rgba(217, 119, 6, 0.14);
+    border-color: rgba(251, 191, 36, 0.3);
+}
+
+.NB-black .NB-team-int-raw-key-warning {
+    color: #fcd34d;
+}
+
+.NB-black .NB-team-int-raw-key-value,
+.NB-black .NB-team-int-code-inline,
+.NB-black .NB-team-int-code-block,
+.NB-black .NB-team-int-trigger-url-box,
+.NB-black .NB-team-int-manifest-bar {
+    background-color: #111214;
+    border-color: #2b2d31;
+    color: #e5e7eb;
+}
+
+.NB-dark .NB-team-int-inline-error,
+.NB-black .NB-team-int-inline-error,
+.NB-dark .NB-team-push-history-err,
+.NB-black .NB-team-push-history-err {
+    color: #fca5a5;
+}
+
+.NB-dark .NB-team-int-conn-test-result.NB-status-good,
+.NB-black .NB-team-int-conn-test-result.NB-status-good,
+.NB-dark .NB-team-push-notice,
+.NB-black .NB-team-push-notice {
+    background-color: rgba(74, 222, 128, 0.15);
+    color: #86efac;
+}
+
+.NB-dark .NB-team-int-conn-test-result.NB-status-bad,
+.NB-black .NB-team-int-conn-test-result.NB-status-bad {
+    background-color: rgba(248, 113, 113, 0.18);
+    color: #fca5a5;
+}
+
+@media (max-width: 720px) {
+    .NB-team-int-copy-row,
+    .NB-team-int-manifest-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .NB-team-int-row-actions,
+    .NB-team-int-cal-folder-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .NB-team-pop-push {
+        width: 280px;
+    }
+}

@@ -335,6 +335,42 @@ NEWSBLUR.ReaderTeam = function (options) {
         po_draft: null,
         po_notice: null
     };
+    // reader_team.js: Step 25 (Integrations, Section 19) state — Team API keys, MCP & CLI, outbound story
+    // connectors (Jira/Linear/Asana/Trello/Notion/Google Sheets/Salesforce/HubSpot), Zapier/IFTTT/n8n REST hooks,
+    // Microsoft Teams Workflows & App Manifest v1.17, and On-Duty Schedule iCalendar (.ics / webcal://) feed.
+    this.team_integrations = {
+        loaded: false,
+        loading: false,
+        error: null,
+        can_edit: true,
+        api_keys: [],
+        mcp_config: null,
+        connectors: [],
+        connector_providers: [],
+        automation_hooks: [],
+        hook_platforms: [],
+        hook_events: [],
+        calendar_feed: null,
+        ms_teams: { channels: [], manifest_url: '' }
+    };
+    this.integrations_view = {
+        // One-time raw Team API key shown once at creation and cleared on dismiss, tab leave, or modal close.
+        created_raw_key: null,
+        created_key_name: null,
+        key_form_open: false,
+        key_draft: null,
+        key_notice: null,
+        connector_editor: null,
+        connector_notice: null,
+        connector_test_results: {},
+        hook_form_open: false,
+        hook_draft: null,
+        hook_notice: null,
+        ms_teams_form_open: false,
+        ms_teams_draft: null,
+        ms_teams_notice: null,
+        calendar_notice: null
+    };
     this.runner();
 };
 
@@ -2117,6 +2153,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             { name: 'usage', title: gettext('Usage'), make: this.make_usage_dashboard_tab },
             { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
             { name: 'digests', title: gettext('Digests & reports'), make: this.make_digests_tab },
+            { name: 'integrations', title: gettext('Integrations'), make: this.make_integrations_tab },
             { name: 'security', title: gettext('Security'), make: this.make_security_tab },
             { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
             { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab }
@@ -2162,6 +2199,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             if (this.team && this.active_tab == 'usage') this.load_team_usage_dashboard_tab();
             if (this.team && this.active_tab == 'notifications') this.load_notifications();
             if (this.team && this.active_tab == 'digests') this.load_team_digests_tab();
+            // reader_team.js: Step 25 Integrations tab loads API keys, MCP/CLI, connectors, hooks, MS Teams, and .ics feed.
+            if (this.team && this.active_tab == 'integrations') this.load_team_integrations();
             // reader_team.js: opened on the Security tab, as its emails' links open it (team_tab=security). render
             // has put a member, who doesn't get the tab, on Members by now.
             if (this.team && this.active_tab == 'security') this.load_security();
@@ -23461,6 +23500,1645 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
+    // =========================================================================
+    // = Step 25: Integrations — API Keys, Connectors, Hooks, MS Teams & .ics  =
+    // =========================================================================
+
+    // reader_team.js: secret hygiene — clears any one-time raw Team API key, unsaved connector tokens,
+    // unsaved webhook target URLs, or unsaved MS Teams webhook URL when leaving the tab or closing the dialog.
+    forget_integration_secrets: function () {
+        if (!this.integrations_view) return;
+        this.integrations_view.created_raw_key = null;
+        this.integrations_view.created_key_name = null;
+        if (this.integrations_view.connector_editor) {
+            this.integrations_view.connector_editor.credentials = {};
+        }
+        if (this.integrations_view.hook_draft) {
+            this.integrations_view.hook_draft.target_url = '';
+        }
+        if (this.integrations_view.ms_teams_draft) {
+            this.integrations_view.ms_teams_draft.address = '';
+        }
+    },
+
+    copy_integration_text: function (value, status_label) {
+        var text = String(value || '');
+        if (!text) return;
+        var copied = _.bind(function () {
+            this.set_status('saved', status_label || gettext('Copied'));
+        }, this);
+        var fallback = _.bind(function () {
+            this.set_status('error', gettext('Select the text and copy it'));
+        }, this);
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(copied, fallback);
+        } else {
+            fallback();
+        }
+    },
+
+    load_team_integrations: function () {
+        if (!this.team || this.closed || !NEWSBLUR.team_integrations || !this.model.load_team_integrations) return;
+        this.want_team_folders();
+        this.team_integrations = this.team_integrations || {};
+        this.team_integrations.loading = true;
+        this.team_integrations.error = null;
+        this.model.load_team_integrations(this.team.id, _.bind(function (res) {
+            this.team_integrations.loading = false;
+            if (!res || res.code < 0) {
+                this.team_integrations.error = this.failure_message(res);
+                if (!this.closed) this.render();
+                return;
+            }
+            this.team_integrations.loaded = true;
+            this.team_integrations.error = null;
+            this.team_integrations.can_edit = res.can_edit !== false;
+            this.team_integrations.api_keys = _.isArray(res.api_keys) ? res.api_keys : [];
+            this.team_integrations.mcp_config = res.mcp_config || null;
+            this.team_integrations.connectors = _.isArray(res.connectors) ? res.connectors : [];
+            this.team_integrations.connector_providers = _.isArray(res.connector_providers) ? res.connector_providers : [];
+            this.team_integrations.automation_hooks = _.isArray(res.automation_hooks) ? res.automation_hooks : [];
+            this.team_integrations.hook_platforms = _.isArray(res.hook_platforms) ? res.hook_platforms : [];
+            this.team_integrations.hook_events = _.isArray(res.hook_events) ? res.hook_events : [];
+            this.team_integrations.calendar_feed = res.calendar_feed || null;
+            this.team_integrations.ms_teams = res.ms_teams || { channels: [], manifest_url: '' };
+            if (this.model) {
+                this.model.team_connectors_cache = {
+                    team_id: this.team.id,
+                    connectors: this.team_integrations.connectors
+                };
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function (res) {
+            this.team_integrations.loading = false;
+            this.team_integrations.error = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    make_integrations_tab: function () {
+        var lib = NEWSBLUR.team_integrations;
+        if (!lib || !this.team) return [];
+        var state = this.team_integrations || {};
+        var loading = !state.loaded && state.loading;
+        if (loading) {
+            return [$.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ])];
+        }
+        if (state.error && !state.loaded) {
+            return [this.make_notice('error', [
+                $.make('div', { className: 'NB-team-notice-text' }).text(state.error),
+                $.make('div', { className: 'NB-team-notice-buttons' }, [
+                    this.make_button('NB-team-int-retry', gettext('Try again'))
+                ])
+            ])];
+        }
+        var can_edit = this.team.status === 'active' && state.can_edit !== false;
+        return _.compact([
+            !can_edit && this.make_notice('warning', [$.make('div', { className: 'NB-team-notice-text' },
+                gettext('This team\'s plan has ended. Creating API keys, changing connectors or hooks, and rotating calendar links are paused until the team is active again.'))]),
+            this.make_integrations_api_keys_group(can_edit),
+            this.make_integrations_connectors_group(can_edit),
+            this.make_integrations_hooks_group(can_edit),
+            this.make_integrations_ms_teams_group(can_edit),
+            this.make_integrations_calendar_group(can_edit)
+        ]);
+    },
+
+    // ---------------------------------------------------------
+    // 1. Team API Keys, MCP & CLI
+    // ---------------------------------------------------------
+
+    integration_key_draft: function () {
+        this.integrations_view = this.integrations_view || {};
+        if (!this.integrations_view.key_draft) {
+            this.integrations_view.key_draft = {
+                name: '',
+                scope: 'read',
+                folder_ids: []
+            };
+        }
+        return this.integrations_view.key_draft;
+    },
+
+    open_integration_key_form: function () {
+        this.integrations_view = this.integrations_view || {};
+        this.integrations_view.key_form_open = true;
+        this.integrations_view.key_draft = { name: '', scope: 'read', folder_ids: [] };
+        this.integrations_view.key_notice = null;
+        delete this.errors.api_key_create;
+        this.want_team_folders();
+        this.render();
+    },
+
+    close_integration_key_form: function () {
+        if (this.integrations_view) {
+            this.integrations_view.key_form_open = false;
+            this.integrations_view.key_draft = null;
+        }
+        delete this.errors.api_key_create;
+        this.render();
+    },
+
+    make_integrations_api_keys_group: function (can_edit) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var view = this.integrations_view || {};
+        var keys = state.api_keys || [];
+        var mcp = state.mcp_config || {};
+        var create_busy = !!this.busy.api_key_create;
+        var lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Team API keys belong to the team — not any individual account — so automations, CLI scripts, and AI MCP agents keep running even if teammates join or leave.')));
+
+        if (view.created_raw_key) {
+            rows.push($.make('div', { className: 'NB-team-int-raw-key-banner', role: 'status' }, [
+                $.make('div', { className: 'NB-team-int-raw-key-head' }, [
+                    this.make_glyph('key'),
+                    $.make('strong', view.created_key_name
+                        ? interpolate(gettext('New Team API key: %(name)s'), { name: view.created_key_name }, true)
+                        : gettext('New Team API key'))
+                ]),
+                $.make('div', { className: 'NB-team-int-raw-key-warning' }, lib.api_key_once_notice()),
+                $.make('div', { className: 'NB-team-int-copy-row' }, [
+                    $.make('code', { className: 'NB-team-int-raw-key-value', dir: 'ltr' }).text(view.created_raw_key),
+                    this.make_button('NB-team-int-copy-btn NB-team-int-raw-key-copy', gettext('Copy key'), { color: 'green' })
+                        .attr('data-copy-text', view.created_raw_key),
+                    this.make_button('NB-team-int-raw-key-dismiss', gettext('Hide key'))
+                ])
+            ]));
+        }
+
+        if (view.key_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-int-key-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.key_notice)
+            ]));
+        }
+        rows.push(this.make_error('api_key_revoke'));
+
+        if (view.key_form_open) {
+            var draft = this.integration_key_draft();
+            var scopes = lib.api_key_scope_choices();
+            var folders = lib.folder_options_from_listing(this.folders && this.folders.listing);
+            var selected_scope = _.find(scopes, function (s) { return s.value === (draft.scope || 'read'); }) || scopes[0];
+            rows.push($.make('div', { className: 'NB-team-channel-sheet NB-team-int-key-form' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Create Team API key'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-key-name' }, gettext('Key name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-int-key-name',
+                        className: 'NB-team-input NB-team-int-key-name',
+                        maxlength: lib.MAX_NAME_LENGTH,
+                        value: draft.name || '',
+                        placeholder: gettext('Claude MCP agent or Zapier bot'),
+                        disabled: !can_edit || create_busy
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field NB-team-kw-section' }, [
+                    $.make('label', { className: 'NB-team-field-label' }, gettext('Permissions')),
+                    $.make('div', {
+                        className: 'NB-team-segmented NB-team-int-key-scopes',
+                        role: 'group',
+                        'aria-label': gettext('API key permissions')
+                    }, _.map(scopes, function (sc) {
+                        var active = (draft.scope || 'read') === sc.value;
+                        return $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-segmented-btn NB-team-int-key-scope-btn' + (active ? ' NB-active' : ''),
+                            'data-scope': sc.value,
+                            'aria-pressed': active ? 'true' : 'false',
+                            disabled: !can_edit || create_busy
+                        }, sc.label);
+                    })),
+                    selected_scope && $.make('div', { className: 'NB-team-notify-quiet NB-team-int-scope-hint' }, selected_scope.hint)
+                ]),
+                folders.length > 0 && $.make('div', { className: 'NB-team-kw-field NB-team-kw-section' }, [
+                    $.make('label', { className: 'NB-team-field-label' }, gettext('Restrict to folders (leave unchecked for all team folders)')),
+                    $.make('div', { className: 'NB-team-admin-check-grid NB-team-int-key-folders' }, _.map(folders, function (f) {
+                        var checked = _.contains(draft.folder_ids || [], f.id);
+                        return $.make('label', { className: 'NB-team-admin-check-item' }, [
+                            $.make('input', {
+                                type: 'checkbox',
+                                className: 'NB-team-int-key-folder-check',
+                                'data-folder-id': f.id,
+                                checked: checked,
+                                disabled: !can_edit || create_busy
+                            }),
+                            $.make('span', { dir: 'auto' }).text(f.title)
+                        ]);
+                    }))
+                ]),
+                this.make_error('api_key_create'),
+                $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                    this.make_button('NB-team-int-key-submit', create_busy ? gettext('Creating...') : gettext('Create API key'), {
+                        color: 'green',
+                        disabled: !can_edit || create_busy
+                    }),
+                    this.make_button('NB-team-int-key-cancel', gettext('Cancel'), { disabled: create_busy })
+                ])
+            ])));
+        }
+
+        if (keys.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list NB-team-int-key-list' }, _.map(keys, function (key) {
+                var rev_key = 'api_key_revoke:' + key.id;
+                var confirming = this.confirming === rev_key;
+                var rev_busy = !!this.busy[rev_key];
+                var folder_names = _.map(key.folders || [], function (f) { return f.title; });
+                var scope_text = lib.scope_label(key.scopes);
+                var req_count = Number(key.request_count || 0);
+                var meta_parts = [
+                    interpolate(ngettext('%(count)s request', '%(count)s requests', req_count), { count: req_count }, true),
+                    folder_names.length
+                        ? interpolate(gettext('Folders: %(folders)s'), { folders: folder_names.join(', ') }, true)
+                        : gettext('All team folders')
+                ];
+                if (key.last_used_at) {
+                    var used_day = lib.format_epoch_day(key.last_used_at, lang);
+                    if (used_day) meta_parts.push(interpolate(gettext('Last used %(date)s'), { date: used_day }, true));
+                }
+                if (key.created_by) {
+                    meta_parts.push(interpolate(gettext('Created by %(user)s'), { user: key.created_by }, true));
+                }
+                return $.make('div', { className: 'NB-team-source-row NB-team-int-key-row', 'data-key-id': key.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, [
+                            $.make('div', { className: 'NB-team-source-row-title NB-team-int-row-title' }, [
+                                this.make_glyph('key'),
+                                this.make_text('NB-team-admin-item-name NB-team-int-key-title', key.name),
+                                $.make('code', { className: 'NB-team-ai-saved-query NB-team-int-key-prefix', dir: 'ltr' }).text((key.key_prefix || '') + '…'),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-info NB-team-int-scope-pill' }, scope_text)
+                            ]),
+                            $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, meta_parts.join(' · '))
+                        ]),
+                        $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                            !confirming && this.make_link_button('NB-team-int-key-revoke NB-team-notify-remove-link', gettext('Revoke'))
+                                .attr('data-key-id', key.id)
+                                .prop('disabled', !can_edit || rev_busy)
+                        ]))
+                    ]),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Revoke Team API key %(name)s? Any agent or script using it will stop working immediately.'), { name: key.name }, ['name']),
+                        'NB-team-int-key-revoke-yes',
+                        gettext('Revoke key'),
+                        rev_key,
+                        { 'data-key-id': key.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No active Team API keys yet. Create one to connect Claude, Cursor, custom CLI tools, or automation workflows.')));
+        }
+
+        // Copy-ready MCP & CLI setup panel
+        if (mcp.mcp_json || mcp.cli_example || mcp.mcp_url) {
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-int-mcp-panel' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        this.make_glyph('terminal'),
+                        $.make('b', gettext('MCP server & CLI quickstart'))
+                    ])
+                ]),
+                mcp.mcp_url && $.make('div', { className: 'NB-team-int-copy-field' }, [
+                    $.make('div', { className: 'NB-team-field-label' }, gettext('MCP server URL')),
+                    $.make('div', { className: 'NB-team-int-copy-row' }, [
+                        $.make('code', { className: 'NB-team-int-code-inline NB-team-int-mcp-url', dir: 'ltr' }).text(mcp.mcp_url),
+                        this.make_button('NB-team-int-copy-btn', gettext('Copy URL')).attr('data-copy-text', mcp.mcp_url)
+                    ])
+                ]),
+                mcp.mcp_json && $.make('div', { className: 'NB-team-int-copy-field NB-team-kw-section' }, [
+                    $.make('div', { className: 'NB-team-int-copy-head' }, [
+                        $.make('span', { className: 'NB-team-field-label' }, gettext('MCP client JSON config (Claude Desktop, Cursor, Windsurf)')),
+                        this.make_button('NB-team-int-copy-btn NB-team-int-copy-mcp', gettext('Copy MCP JSON'))
+                            .attr('data-copy-text', mcp.mcp_json)
+                    ]),
+                    $.make('pre', { className: 'NB-team-int-code-block NB-team-int-mcp-json', dir: 'ltr' }).text(mcp.mcp_json)
+                ]),
+                mcp.cli_example && $.make('div', { className: 'NB-team-int-copy-field NB-team-kw-section' }, [
+                    $.make('div', { className: 'NB-team-int-copy-head' }, [
+                        $.make('span', { className: 'NB-team-field-label' }, gettext('REST API / CLI example')),
+                        this.make_button('NB-team-int-copy-btn NB-team-int-copy-cli', gettext('Copy CLI command'))
+                            .attr('data-copy-text', mcp.cli_example)
+                    ]),
+                    $.make('pre', { className: 'NB-team-int-code-block NB-team-int-cli-cmd', dir: 'ltr' }).text(mcp.cli_example)
+                ])
+            ])));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-int-api-keys-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('key'),
+                    gettext('Team API keys, MCP & CLI'),
+                    keys.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(keys.length))
+                ])),
+                this.make_button('NB-team-int-key-toggle', view.key_form_open ? gettext('Close form') : [
+                    this.make_glyph('plus'),
+                    gettext('Create API key')
+                ], { color: view.key_form_open ? 'grey' : 'green', disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    create_integration_api_key: function () {
+        var lib = NEWSBLUR.team_integrations;
+        if (!lib || !this.team || this.busy.api_key_create || !this.model.create_team_api_key) return;
+        var state = this.team_integrations || {};
+        var draft = this.integration_key_draft();
+        var check = lib.validate_api_key(draft, state.api_keys || []);
+        if (!check.valid) {
+            this.errors.api_key_create = check.error;
+            this.render();
+            return;
+        }
+        delete this.errors.api_key_create;
+        this.busy.api_key_create = true;
+        this.integrations_view.key_notice = null;
+        this.render();
+        var payload = lib.build_api_key_payload(check.normalized);
+        var done_fail = _.bind(function (res) {
+            delete this.busy.api_key_create;
+            this.errors.api_key_create = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.create_team_api_key(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.api_key_create;
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.api_keys)) this.team_integrations.api_keys = res.api_keys;
+            this.integrations_view = this.integrations_view || {};
+            this.integrations_view.created_raw_key = res.raw_key || null;
+            this.integrations_view.created_key_name = (res.api_key && res.api_key.name) || check.normalized.name;
+            this.integrations_view.key_form_open = false;
+            this.integrations_view.key_draft = null;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('API key created'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    revoke_integration_api_key: function (key_id) {
+        if (!this.team || !key_id || !this.model.revoke_team_api_key) return;
+        var key = 'api_key_revoke:' + key_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors.api_key_revoke;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors.api_key_revoke = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.revoke_team_api_key(this.team.id, key_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.api_keys)) this.team_integrations.api_keys = res.api_keys;
+            this.integrations_view = this.integrations_view || {};
+            this.integrations_view.key_notice = gettext('Revoked Team API key.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Revoked'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // ---------------------------------------------------------
+    // 2. Ticketing, Docs & CRM Connectors
+    // ---------------------------------------------------------
+
+    open_integration_connector_editor: function (connector) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var providers = lib.resolved_connector_providers(state.connector_providers);
+        var default_provider = (providers[0] && providers[0].provider) || 'jira';
+        this.integrations_view = this.integrations_view || {};
+        if (connector) {
+            this.integrations_view.connector_editor = {
+                connector_id: connector.id,
+                provider: connector.provider,
+                name: connector.name || '',
+                enabled: connector.enabled !== false,
+                config: _.extend({}, connector.config || {}),
+                credentials: {},
+                credential_hint: connector.credential_hint || ''
+            };
+        } else {
+            this.integrations_view.connector_editor = {
+                connector_id: null,
+                provider: default_provider,
+                name: '',
+                enabled: true,
+                config: {},
+                credentials: {},
+                credential_hint: ''
+            };
+        }
+        this.integrations_view.connector_notice = null;
+        delete this.errors.connector_save;
+        this.render();
+    },
+
+    close_integration_connector_editor: function () {
+        if (this.integrations_view) {
+            this.integrations_view.connector_editor = null;
+        }
+        delete this.errors.connector_save;
+        this.render();
+    },
+
+    make_integration_connector_form: function (can_edit) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var ed = this.integrations_view && this.integrations_view.connector_editor;
+        if (!ed) return null;
+        var providers = lib.resolved_connector_providers(state.connector_providers);
+        var spec = lib.connector_provider_meta(ed.provider, providers) || providers[0];
+        var is_edit = !!ed.connector_id;
+        var busy = !!this.busy.connector_save;
+        var disabled = !can_edit || busy;
+
+        var config_nodes = _.map((spec && spec.config_fields) || [], function (field) {
+            var val = (ed.config && ed.config[field.key]) || '';
+            var input_id = 'NB-team-int-conn-cfg-' + field.key;
+            var control;
+            if (spec.provider === 'salesforce' && field.key === 'object_type') {
+                control = $.make('select', {
+                    id: input_id,
+                    className: 'NB-team-select NB-team-int-conn-config-field',
+                    'data-field-key': field.key,
+                    disabled: disabled
+                }, _.map(lib.SALESFORCE_OBJECT_TYPES, function (obj_type) {
+                    return $.make('option', { value: obj_type, selected: (val || 'Task') === obj_type }, obj_type);
+                }));
+            } else {
+                control = $.make('input', {
+                    type: 'text',
+                    id: input_id,
+                    className: 'NB-team-input NB-team-int-conn-config-field',
+                    'data-field-key': field.key,
+                    dir: 'ltr',
+                    maxlength: lib.MAX_CONFIG_VALUE_LENGTH,
+                    value: val,
+                    placeholder: field.placeholder || '',
+                    disabled: disabled
+                });
+            }
+            return $.make('div', { className: 'NB-team-kw-field' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': input_id }, field.label + (field.required ? ' *' : '')),
+                control
+            ]);
+        });
+
+        var secret_nodes = _.map((spec && spec.secret_fields) || [], function (field) {
+            var val = (ed.credentials && ed.credentials[field.key]) || '';
+            var input_id = 'NB-team-int-conn-sec-' + field.key;
+            var placeholder = is_edit
+                ? gettext('Leave blank to keep saved credential')
+                : (field.placeholder || '');
+            return $.make('div', { className: 'NB-team-kw-field' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': input_id }, field.label + (!is_edit && field.required ? ' *' : '')),
+                $.make('input', {
+                    type: 'password',
+                    id: input_id,
+                    className: 'NB-team-input NB-team-int-conn-secret-field',
+                    'data-field-key': field.key,
+                    dir: 'ltr',
+                    autocomplete: 'new-password',
+                    value: val,
+                    placeholder: placeholder,
+                    disabled: disabled
+                })
+            ]);
+        });
+
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-int-conn-form' }, _.compact([
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                    $.make('b', is_edit ? gettext('Edit connector') : gettext('Add story connector'))
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-conn-provider' }, gettext('Provider')),
+                    $.make('select', {
+                        id: 'NB-team-int-conn-provider',
+                        className: 'NB-team-select NB-team-int-conn-provider',
+                        disabled: disabled || is_edit
+                    }, _.map(providers, function (p) {
+                        var cat = lib.connector_category_label(p.category);
+                        return $.make('option', { value: p.provider, selected: p.provider === (spec && spec.provider) },
+                            p.label + ' (' + cat + ')');
+                    }))
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-conn-name' }, gettext('Display name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-int-conn-name',
+                        className: 'NB-team-input NB-team-int-conn-name',
+                        maxlength: lib.MAX_NAME_LENGTH,
+                        value: ed.name || '',
+                        placeholder: spec ? interpolate(gettext('%(provider)s — Intel Board'), { provider: spec.label }, true) : gettext('Intel Board'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            config_nodes.length > 0 && $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section NB-team-int-conn-config-grid' }, config_nodes),
+            secret_nodes.length > 0 && $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section NB-team-int-conn-secret-grid' }, secret_nodes),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-int-privacy-note' },
+                ed.credential_hint
+                    ? interpolate(gettext('Saved credential: %(hint)s. %(notice)s'), {
+                        hint: ed.credential_hint,
+                        notice: lib.connector_privacy_notice()
+                    }, true)
+                    : lib.connector_privacy_notice()),
+            $.make('label', { className: 'NB-team-admin-check-item NB-team-kw-section' }, [
+                $.make('input', {
+                    type: 'checkbox',
+                    className: 'NB-team-int-conn-enabled',
+                    checked: ed.enabled !== false,
+                    disabled: disabled
+                }),
+                $.make('span', gettext('Enabled (teammates can push stories to this connector)'))
+            ]),
+            this.make_error('connector_save'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-int-conn-save', busy ? gettext('Saving...') : (is_edit ? gettext('Save connector') : gettext('Add connector')), {
+                    color: 'green',
+                    disabled: disabled
+                }),
+                this.make_button('NB-team-int-conn-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    make_integrations_connectors_group: function (can_edit) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var view = this.integrations_view || {};
+        var connectors = state.connectors || [];
+        var test_results = view.connector_test_results || {};
+        var lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Connect Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot so any teammate can send a team story in one click from the story bar.')));
+
+        if (view.connector_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-int-conn-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.connector_notice)
+            ]));
+        }
+        rows.push(this.make_error('connector_delete'));
+
+        if (view.connector_editor) {
+            rows.push(this.make_integration_connector_form(can_edit));
+        }
+
+        if (connectors.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list NB-team-int-conn-list' }, _.map(connectors, function (conn) {
+                var del_key = 'conn_del:' + conn.id;
+                var test_key = 'conn_test:' + conn.id;
+                var confirming = this.confirming === del_key;
+                var del_busy = !!this.busy[del_key];
+                var test_busy = !!this.busy[test_key];
+                var badge = lib.connector_status_badge(conn);
+                var push_count = Number(conn.push_count || 0);
+                var meta_parts = [
+                    lib.connector_category_label(conn.category),
+                    interpolate(ngettext('%(count)s story pushed', '%(count)s stories pushed', push_count), { count: push_count }, true)
+                ];
+                if (conn.credential_hint) {
+                    meta_parts.push(interpolate(gettext('Token %(hint)s'), { hint: conn.credential_hint }, true));
+                }
+                if (conn.last_pushed_at) {
+                    var pushed_day = lib.format_epoch_day(conn.last_pushed_at, lang);
+                    if (pushed_day) meta_parts.push(interpolate(gettext('Last pushed %(date)s'), { date: pushed_day }, true));
+                }
+                var test_res = test_results[conn.id];
+                var test_ext_url = test_res && lib.safe_external_url(test_res.external_url);
+
+                return $.make('div', { className: 'NB-team-source-row NB-team-int-conn-row', 'data-connector-id': conn.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                            $.make('div', { className: 'NB-team-source-row-title NB-team-int-row-title' }, [
+                                this.make_glyph('plug'),
+                                this.make_text('NB-team-admin-item-name NB-team-int-conn-title', conn.name),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-info NB-team-int-provider-pill' }, conn.provider_label || conn.provider),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + badge.tone + ' NB-team-int-conn-status' }, badge.label)
+                            ]),
+                            $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, meta_parts.join(' · ')),
+                            conn.last_error && $.make('div', { className: 'NB-team-int-inline-error' }).text(conn.last_error)
+                        ])),
+                        $.make('div', { className: 'NB-team-source-row-actions NB-team-int-row-actions' }, _.compact([
+                            this.make_link_button('NB-team-int-conn-test', test_busy ? gettext('Testing...') : gettext('Test connection'))
+                                .attr('data-connector-id', conn.id)
+                                .prop('disabled', !can_edit || test_busy),
+                            this.make_link_button('NB-team-int-conn-edit', gettext('Edit'))
+                                .attr('data-connector-id', conn.id)
+                                .prop('disabled', !can_edit),
+                            !confirming && this.make_link_button('NB-team-int-conn-delete NB-team-notify-remove-link', gettext('Delete'))
+                                .attr('data-connector-id', conn.id)
+                                .prop('disabled', !can_edit || del_busy)
+                        ]))
+                    ]),
+                    test_res && $.make('div', {
+                        className: 'NB-team-int-conn-test-result ' + (test_res.ok ? 'NB-status-good' : 'NB-status-bad')
+                    }, _.compact([
+                        $.make('span', test_res.ok
+                            ? (test_res.external_id
+                                ? interpolate(gettext('Test succeeded — created %(id)s.'), { id: test_res.external_id }, true)
+                                : gettext('Test connection succeeded.'))
+                            : (test_res.error
+                                ? interpolate(gettext('Test failed: %(error)s'), { error: test_res.error }, true)
+                                : gettext('Test connection failed.'))),
+                        test_ext_url && $.make('a', {
+                            className: 'NB-team-link-button NB-team-int-test-link',
+                            href: test_ext_url,
+                            target: '_blank',
+                            rel: 'noopener'
+                        }, gettext('Open test item'))
+                    ])),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Delete connector %(name)s? Teammates will no longer be able to push stories to it.'), { name: conn.name }, ['name']),
+                        'NB-team-int-conn-delete-yes',
+                        gettext('Delete connector'),
+                        del_key,
+                        { 'data-connector-id': conn.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No connectors configured yet. Add Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot to send stories directly from the reader.')));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-int-connectors-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('plug'),
+                    gettext('Ticketing, Docs & CRM connectors'),
+                    connectors.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(connectors.length))
+                ])),
+                this.make_button('NB-team-int-conn-add', view.connector_editor ? gettext('Close form') : [
+                    this.make_glyph('plus'),
+                    gettext('Add connector')
+                ], { color: view.connector_editor ? 'grey' : 'green', disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    save_integration_connector: function () {
+        var lib = NEWSBLUR.team_integrations;
+        if (!lib || !this.team || this.busy.connector_save || !this.model.save_team_connector) return;
+        var state = this.team_integrations || {};
+        var ed = this.integrations_view && this.integrations_view.connector_editor;
+        if (!ed) return;
+        var check = lib.validate_connector(ed, state.connector_providers, state.connectors || []);
+        if (!check.valid) {
+            this.errors.connector_save = check.error;
+            this.render();
+            return;
+        }
+        delete this.errors.connector_save;
+        this.busy.connector_save = true;
+        this.integrations_view.connector_notice = null;
+        this.render();
+        var payload = lib.build_connector_payload(check.normalized);
+        var done_fail = _.bind(function (res) {
+            delete this.busy.connector_save;
+            this.errors.connector_save = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_connector(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.connector_save;
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.connectors)) {
+                this.team_integrations.connectors = res.connectors;
+                if (this.model) {
+                    this.model.team_connectors_cache = { team_id: this.team.id, connectors: res.connectors };
+                }
+            }
+            this.integrations_view.connector_editor = null;
+            this.integrations_view.connector_notice = interpolate(
+                gettext('Saved %(name)s connector.'),
+                { name: (res.connector && res.connector.name) || check.normalized.name },
+                true
+            );
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_integration_connector: function (connector_id) {
+        if (!this.team || !connector_id || !this.model.delete_team_connector) return;
+        var key = 'conn_del:' + connector_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors.connector_delete;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors.connector_delete = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_connector(this.team.id, connector_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.connectors)) {
+                this.team_integrations.connectors = res.connectors;
+                if (this.model) {
+                    this.model.team_connectors_cache = { team_id: this.team.id, connectors: res.connectors };
+                }
+            }
+            if (this.integrations_view && this.integrations_view.connector_test_results) {
+                delete this.integrations_view.connector_test_results[connector_id];
+            }
+            this.integrations_view = this.integrations_view || {};
+            this.integrations_view.connector_notice = gettext('Deleted connector.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Deleted'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    test_integration_connector: function (connector_id) {
+        if (!this.team || !connector_id || !this.model.test_team_connector) return;
+        var key = 'conn_test:' + connector_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.integrations_view = this.integrations_view || {};
+            this.integrations_view.connector_test_results = this.integrations_view.connector_test_results || {};
+            this.integrations_view.connector_test_results[connector_id] = {
+                ok: false,
+                error: this.failure_message(res)
+            };
+            if (!this.closed) this.render();
+        }, this);
+        this.model.test_team_connector(this.team.id, connector_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.connectors)) {
+                this.team_integrations.connectors = res.connectors;
+            }
+            this.integrations_view = this.integrations_view || {};
+            this.integrations_view.connector_test_results = this.integrations_view.connector_test_results || {};
+            this.integrations_view.connector_test_results[connector_id] = {
+                ok: !!res.ok,
+                status_code: res.status_code,
+                external_id: res.external_id || '',
+                external_url: res.external_url || '',
+                error: res.error || ''
+            };
+            this.set_status(res.ok ? 'saved' : 'error', res.ok ? gettext('Test passed') : gettext('Test failed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // ---------------------------------------------------------
+    // 3. Zapier, IFTTT & n8n Automation Triggers
+    // ---------------------------------------------------------
+
+    integration_hook_draft: function () {
+        this.integrations_view = this.integrations_view || {};
+        if (!this.integrations_view.hook_draft) {
+            this.integrations_view.hook_draft = {
+                platform: 'zapier',
+                event: 'new_story',
+                folder_id: '',
+                name: '',
+                target_url: ''
+            };
+        }
+        return this.integrations_view.hook_draft;
+    },
+
+    open_integration_hook_form: function () {
+        this.integrations_view = this.integrations_view || {};
+        this.integrations_view.hook_form_open = true;
+        this.integrations_view.hook_draft = {
+            platform: 'zapier',
+            event: 'new_story',
+            folder_id: '',
+            name: '',
+            target_url: ''
+        };
+        this.integrations_view.hook_notice = null;
+        delete this.errors.hook_subscribe;
+        this.want_team_folders();
+        this.render();
+    },
+
+    close_integration_hook_form: function () {
+        if (this.integrations_view) {
+            this.integrations_view.hook_form_open = false;
+            this.integrations_view.hook_draft = null;
+        }
+        delete this.errors.hook_subscribe;
+        this.render();
+    },
+
+    make_integrations_hooks_group: function (can_edit) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var view = this.integrations_view || {};
+        var hooks = state.automation_hooks || [];
+        var platforms = lib.resolved_hook_platforms(state.hook_platforms);
+        var events = lib.resolved_hook_events(state.hook_events);
+        var trigger_url = (state.mcp_config && state.mcp_config.trigger_stories_url) || '';
+        var sub_busy = !!this.busy.hook_subscribe;
+        var lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Trigger Zapier, IFTTT, or n8n workflows when team stories arrive, match Focus rules, or get triaged.')));
+
+        if (trigger_url) {
+            rows.push($.make('div', { className: 'NB-team-int-trigger-url-box' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Polling trigger URL (authenticate with a Team API key)')),
+                $.make('div', { className: 'NB-team-int-copy-row' }, [
+                    $.make('code', { className: 'NB-team-int-code-inline NB-team-int-trigger-url', dir: 'ltr' }).text(trigger_url),
+                    this.make_button('NB-team-int-copy-btn NB-team-int-copy-trigger', gettext('Copy URL'))
+                        .attr('data-copy-text', trigger_url)
+                ])
+            ]));
+        }
+
+        if (view.hook_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-int-hook-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.hook_notice)
+            ]));
+        }
+        rows.push(this.make_error('hook_unsubscribe'));
+
+        if (view.hook_form_open) {
+            var draft = this.integration_hook_draft();
+            var folders = lib.folder_options_from_listing(this.folders && this.folders.listing);
+            rows.push($.make('div', { className: 'NB-team-channel-sheet NB-team-int-hook-form' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Subscribe REST hook'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-grid' }, [
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-hook-platform' }, gettext('Platform')),
+                        $.make('select', {
+                            id: 'NB-team-int-hook-platform',
+                            className: 'NB-team-select NB-team-int-hook-platform',
+                            disabled: !can_edit || sub_busy
+                        }, _.map(platforms, function (p) {
+                            return $.make('option', { value: p.value, selected: (draft.platform || 'zapier') === p.value }, p.label);
+                        }))
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-hook-event' }, gettext('Trigger event')),
+                        $.make('select', {
+                            id: 'NB-team-int-hook-event',
+                            className: 'NB-team-select NB-team-int-hook-event',
+                            disabled: !can_edit || sub_busy
+                        }, _.map(events, function (ev) {
+                            return $.make('option', { value: ev.value, selected: (draft.event || 'new_story') === ev.value }, ev.label);
+                        }))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-hook-folder' }, gettext('Folder scope')),
+                        $.make('select', {
+                            id: 'NB-team-int-hook-folder',
+                            className: 'NB-team-select NB-team-int-hook-folder',
+                            disabled: !can_edit || sub_busy
+                        }, [
+                            $.make('option', { value: '', selected: !draft.folder_id }, gettext('All team folders'))
+                        ].concat(_.map(folders, function (f) {
+                            return $.make('option', { value: String(f.id), selected: String(draft.folder_id || '') === String(f.id) }, f.title);
+                        })))
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-hook-name' }, gettext('Name (optional)')),
+                        $.make('input', {
+                            type: 'text',
+                            id: 'NB-team-int-hook-name',
+                            className: 'NB-team-input NB-team-int-hook-name',
+                            maxlength: lib.MAX_NAME_LENGTH,
+                            value: draft.name || '',
+                            placeholder: gettext('Competitor press alerts'),
+                            disabled: !can_edit || sub_busy
+                        })
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-field NB-team-kw-section' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-hook-url' }, gettext('Target webhook HTTPS URL')),
+                    $.make('input', {
+                        type: 'url',
+                        id: 'NB-team-int-hook-url',
+                        className: 'NB-team-input NB-team-int-hook-url',
+                        dir: 'ltr',
+                        maxlength: lib.MAX_HOOK_URL_LENGTH,
+                        value: draft.target_url || '',
+                        placeholder: 'https://hooks.zapier.com/hooks/catch/...',
+                        disabled: !can_edit || sub_busy
+                    })
+                ]),
+                this.make_error('hook_subscribe'),
+                $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                    this.make_button('NB-team-int-hook-submit', sub_busy ? gettext('Subscribing...') : gettext('Subscribe hook'), {
+                        color: 'green',
+                        disabled: !can_edit || sub_busy
+                    }),
+                    this.make_button('NB-team-int-hook-cancel', gettext('Cancel'), { disabled: sub_busy })
+                ])
+            ])));
+        }
+
+        if (hooks.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list NB-team-int-hook-list' }, _.map(hooks, function (hook) {
+                var del_key = 'hook_del:' + hook.id;
+                var confirming = this.confirming === del_key;
+                var del_busy = !!this.busy[del_key];
+                var trig_count = Number(hook.trigger_count || 0);
+                var meta_parts = [
+                    hook.folder_title || gettext('All team folders'),
+                    interpolate(ngettext('%(count)s delivery', '%(count)s deliveries', trig_count), { count: trig_count }, true)
+                ];
+                if (hook.target_hint) meta_parts.push(hook.target_hint);
+                if (hook.last_triggered_at) {
+                    var trig_day = lib.format_epoch_day(hook.last_triggered_at, lang);
+                    if (trig_day) meta_parts.push(interpolate(gettext('Last triggered %(date)s'), { date: trig_day }, true));
+                }
+                return $.make('div', { className: 'NB-team-source-row NB-team-int-hook-row', 'data-hook-id': hook.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                            $.make('div', { className: 'NB-team-source-row-title NB-team-int-row-title' }, [
+                                this.make_glyph('lightning'),
+                                this.make_text('NB-team-admin-item-name NB-team-int-hook-title', hook.name || lib.hook_platform_label(hook.platform, platforms)),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-info' }, lib.hook_platform_label(hook.platform, platforms)),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-quiet' }, lib.hook_event_label(hook.event, events))
+                            ]),
+                            $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, meta_parts.join(' · ')),
+                            hook.last_error && $.make('div', { className: 'NB-team-int-inline-error' }).text(hook.last_error)
+                        ])),
+                        $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                            !confirming && this.make_link_button('NB-team-int-hook-remove NB-team-notify-remove-link', gettext('Remove'))
+                                .attr('data-hook-id', hook.id)
+                                .prop('disabled', !can_edit || del_busy)
+                        ]))
+                    ]),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Remove automation hook %(name)s?'), { name: hook.name || lib.hook_platform_label(hook.platform, platforms) }, ['name']),
+                        'NB-team-int-hook-remove-yes',
+                        gettext('Remove hook'),
+                        del_key,
+                        { 'data-hook-id': hook.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No REST hooks subscribed yet. Add a Zapier, IFTTT, or n8n webhook URL above, or poll the trigger URL with a Team API key.')));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-int-hooks-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('lightning'),
+                    gettext('Zapier, IFTTT & n8n automation triggers'),
+                    hooks.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(hooks.length))
+                ])),
+                this.make_button('NB-team-int-hook-toggle', view.hook_form_open ? gettext('Close form') : [
+                    this.make_glyph('plus'),
+                    gettext('Add hook')
+                ], { color: view.hook_form_open ? 'grey' : 'green', disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    subscribe_integration_hook: function () {
+        var lib = NEWSBLUR.team_integrations;
+        if (!lib || !this.team || this.busy.hook_subscribe || !this.model.subscribe_team_automation_hook) return;
+        var state = this.team_integrations || {};
+        var draft = this.integration_hook_draft();
+        var check = lib.validate_automation_hook(draft, state.hook_platforms, state.hook_events, state.automation_hooks || []);
+        if (!check.valid) {
+            this.errors.hook_subscribe = check.error;
+            this.render();
+            return;
+        }
+        delete this.errors.hook_subscribe;
+        this.busy.hook_subscribe = true;
+        this.integrations_view.hook_notice = null;
+        this.render();
+        var payload = lib.build_automation_hook_payload(check.normalized);
+        var done_fail = _.bind(function (res) {
+            delete this.busy.hook_subscribe;
+            this.errors.hook_subscribe = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.subscribe_team_automation_hook(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.hook_subscribe;
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.hooks)) this.team_integrations.automation_hooks = res.hooks;
+            this.integrations_view.hook_form_open = false;
+            this.integrations_view.hook_draft = null;
+            this.integrations_view.hook_notice = gettext('Subscribed automation hook.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Subscribed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    unsubscribe_integration_hook: function (hook_id) {
+        if (!this.team || !hook_id || !this.model.unsubscribe_team_automation_hook) return;
+        var key = 'hook_del:' + hook_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors.hook_unsubscribe;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors.hook_unsubscribe = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.unsubscribe_team_automation_hook(this.team.id, hook_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            this.team_integrations = this.team_integrations || {};
+            if (_.isArray(res.hooks)) this.team_integrations.automation_hooks = res.hooks;
+            this.integrations_view = this.integrations_view || {};
+            this.integrations_view.hook_notice = gettext('Removed automation hook.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Removed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // ---------------------------------------------------------
+    // 4. Microsoft Teams App
+    // ---------------------------------------------------------
+
+    integration_ms_teams_draft: function () {
+        this.integrations_view = this.integrations_view || {};
+        if (!this.integrations_view.ms_teams_draft) {
+            this.integrations_view.ms_teams_draft = {
+                name: '',
+                address: '',
+                channel_label: ''
+            };
+        }
+        return this.integrations_view.ms_teams_draft;
+    },
+
+    open_integration_ms_teams_form: function () {
+        this.integrations_view = this.integrations_view || {};
+        this.integrations_view.ms_teams_form_open = true;
+        this.integrations_view.ms_teams_draft = { name: '', address: '', channel_label: '' };
+        this.integrations_view.ms_teams_notice = null;
+        delete this.errors.ms_teams_connect;
+        this.render();
+    },
+
+    close_integration_ms_teams_form: function () {
+        if (this.integrations_view) {
+            this.integrations_view.ms_teams_form_open = false;
+            this.integrations_view.ms_teams_draft = null;
+        }
+        delete this.errors.ms_teams_connect;
+        this.render();
+    },
+
+    make_integrations_ms_teams_group: function (can_edit) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var view = this.integrations_view || {};
+        var ms = state.ms_teams || {};
+        var channels = _.isArray(ms.channels) ? ms.channels : [];
+        var manifest_url = lib.ms_teams_manifest_url(this.team && this.team.id, ms.manifest_url);
+        var busy = !!this.busy.ms_teams_connect;
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Post Adaptive Card v1.4 story alerts to Microsoft Teams via Power Automate Workflows (replacing the retired Office 365 RSS connector), or sideload the Teams App Manifest v1.17.')));
+
+        if (manifest_url) {
+            rows.push($.make('div', { className: 'NB-team-int-manifest-bar' }, [
+                $.make('div', { className: 'NB-team-int-manifest-copy' }, [
+                    $.make('strong', gettext('Microsoft Teams App Manifest v1.17')),
+                    $.make('div', { className: 'NB-team-notify-quiet' },
+                        gettext('Upload in Teams Admin Center or sideload to pin your NewsBlur team reader as a Microsoft Teams tab.'))
+                ]),
+                $.make('a', {
+                    className: 'NB-modal-submit-button NB-modal-submit-grey NB-team-int-msteams-manifest',
+                    href: manifest_url,
+                    target: '_blank',
+                    rel: 'noopener',
+                    download: ''
+                }, [
+                    this.make_glyph('download'),
+                    gettext('Download manifest JSON')
+                ])
+            ]));
+        }
+
+        if (view.ms_teams_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-int-msteams-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.ms_teams_notice)
+            ]));
+        }
+
+        if (view.ms_teams_form_open) {
+            var draft = this.integration_ms_teams_draft();
+            rows.push($.make('div', { className: 'NB-team-channel-sheet NB-team-int-msteams-form' }, _.compact([
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        $.make('b', gettext('Connect Microsoft Teams Workflows channel'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-grid' }, [
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-msteams-name' }, gettext('Channel name')),
+                        $.make('input', {
+                            type: 'text',
+                            id: 'NB-team-int-msteams-name',
+                            className: 'NB-team-input NB-team-int-msteams-name',
+                            maxlength: lib.MAX_NAME_LENGTH,
+                            value: draft.name || '',
+                            placeholder: gettext('Breaking News Teams'),
+                            disabled: !can_edit || busy
+                        })
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-msteams-label' }, gettext('Teams channel label (optional)')),
+                        $.make('input', {
+                            type: 'text',
+                            id: 'NB-team-int-msteams-label',
+                            className: 'NB-team-input NB-team-int-msteams-label',
+                            maxlength: lib.MAX_NAME_LENGTH,
+                            value: draft.channel_label || '',
+                            placeholder: gettext('Editorial / General'),
+                            disabled: !can_edit || busy
+                        })
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-kw-field NB-team-kw-section' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-int-msteams-address' }, gettext('Power Automate Workflows webhook URL')),
+                    $.make('input', {
+                        type: 'url',
+                        id: 'NB-team-int-msteams-address',
+                        className: 'NB-team-input NB-team-int-msteams-address',
+                        dir: 'ltr',
+                        maxlength: lib.MAX_HOOK_URL_LENGTH,
+                        value: draft.address || '',
+                        placeholder: 'https://prod-00.westus.logic.azure.com:443/workflows/...',
+                        disabled: !can_edit || busy
+                    })
+                ]),
+                this.make_error('ms_teams_connect'),
+                $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                    this.make_button('NB-team-int-msteams-submit', busy ? gettext('Connecting...') : gettext('Connect channel'), {
+                        color: 'green',
+                        disabled: !can_edit || busy
+                    }),
+                    this.make_button('NB-team-int-msteams-cancel', gettext('Cancel'), { disabled: busy })
+                ])
+            ])));
+        }
+
+        if (channels.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list NB-team-int-msteams-list' }, _.map(channels, function (ch) {
+                var badge = lib.channel_status_badge(ch.status);
+                var meta_parts = [];
+                if (ch.channel_label) meta_parts.push(ch.channel_label);
+                if (ch.address_hint) meta_parts.push(ch.address_hint);
+                return $.make('div', { className: 'NB-team-source-row NB-team-int-msteams-row', 'data-channel-id': ch.id }, [
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                            $.make('div', { className: 'NB-team-source-row-title NB-team-int-row-title' }, [
+                                this.make_glyph('msteams'),
+                                this.make_text('NB-team-admin-item-name NB-team-int-msteams-title', ch.name),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + badge.tone }, badge.label)
+                            ]),
+                            meta_parts.length > 0 && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, meta_parts.join(' · '))
+                        ])),
+                        $.make('div', { className: 'NB-team-source-row-actions' }, [
+                            this.make_link_button('NB-team-int-msteams-manage', gettext('Manage in Notifications'))
+                        ])
+                    ])
+                ]);
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No Microsoft Teams channels connected yet. Connect a Power Automate Workflows webhook to deliver Adaptive Cards for team folder rules.')));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-int-ms-teams-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('msteams'),
+                    gettext('Microsoft Teams app'),
+                    channels.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(channels.length))
+                ])),
+                this.make_button('NB-team-int-msteams-toggle', view.ms_teams_form_open ? gettext('Close form') : [
+                    this.make_glyph('plus'),
+                    gettext('Connect Teams channel')
+                ], { color: view.ms_teams_form_open ? 'grey' : 'green', disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    connect_integration_ms_teams: function () {
+        var lib = NEWSBLUR.team_integrations;
+        if (!lib || !this.team || this.busy.ms_teams_connect || !this.model.connect_team_ms_teams_channel) return;
+        var draft = this.integration_ms_teams_draft();
+        var check = lib.validate_ms_teams_channel(draft);
+        if (!check.valid) {
+            this.errors.ms_teams_connect = check.error;
+            this.render();
+            return;
+        }
+        delete this.errors.ms_teams_connect;
+        this.busy.ms_teams_connect = true;
+        this.integrations_view.ms_teams_notice = null;
+        this.render();
+        var payload = lib.build_ms_teams_payload(check.normalized);
+        var done_fail = _.bind(function (res) {
+            delete this.busy.ms_teams_connect;
+            this.errors.ms_teams_connect = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.connect_team_ms_teams_channel(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.ms_teams_connect;
+            this.team_integrations = this.team_integrations || {};
+            this.team_integrations.ms_teams = this.team_integrations.ms_teams || { channels: [], manifest_url: '' };
+            var existing_labels = {};
+            _.each(this.team_integrations.ms_teams.channels || [], function (ch) {
+                if (ch && ch.id && ch.channel_label) existing_labels[ch.id] = ch.channel_label;
+            });
+            if (_.isArray(res.channels)) {
+                this.team_integrations.ms_teams.channels = _.map(
+                    _.filter(res.channels, function (ch) { return ch && ch.kind === 'ms_teams'; }),
+                    function (ch) {
+                        var cid = ch.channel_id || ch.id;
+                        var label = (cid === res.channel_id && check.normalized.channel_label)
+                            ? check.normalized.channel_label
+                            : (ch.channel_label || existing_labels[cid] || '');
+                        return {
+                            id: cid,
+                            name: ch.name,
+                            address_hint: ch.address_hint || '',
+                            status: ch.status || 'active',
+                            channel_label: label
+                        };
+                    }
+                );
+            } else {
+                this.team_integrations.ms_teams.channels = (this.team_integrations.ms_teams.channels || []).concat([{
+                    id: res.channel_id || Date.now(),
+                    name: check.normalized.name,
+                    address_hint: '',
+                    status: 'active',
+                    channel_label: check.normalized.channel_label || ''
+                }]);
+            }
+            this.integrations_view.ms_teams_form_open = false;
+            this.integrations_view.ms_teams_draft = null;
+            this.integrations_view.ms_teams_notice = interpolate(
+                gettext('Connected Microsoft Teams channel %(name)s.'),
+                { name: check.normalized.name },
+                true
+            );
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Connected'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // ---------------------------------------------------------
+    // 5. On-Duty Schedule Calendar Feed
+    // ---------------------------------------------------------
+
+    make_integrations_calendar_group: function (can_edit) {
+        var lib = NEWSBLUR.team_integrations;
+        var state = this.team_integrations || {};
+        var view = this.integrations_view || {};
+        var cal = state.calendar_feed || {};
+        var webcal_url = lib.safe_calendar_url(cal.webcal_url);
+        var https_url = lib.safe_calendar_url(cal.https_url);
+        var folder_feeds = _.isArray(cal.folder_feeds) ? cal.folder_feeds : [];
+        var sched_count = Number(cal.schedule_count || 0);
+        var confirming = this.confirming === 'calendar_rotate';
+        var rotate_busy = !!this.busy.calendar_rotate;
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Subscribe in Google Calendar, Apple Calendar, or Microsoft Outlook to see the next 90 days of on-duty shifts, rotations, and time-off cover.')));
+
+        if (view.calendar_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-int-cal-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.calendar_notice)
+            ]));
+        }
+        rows.push(this.make_error('calendar_rotate'));
+
+        if (confirming) {
+            rows.push(this.make_confirm(
+                gettext('Rotate the calendar feed link? Anyone subscribed with the previous link will need to re-subscribe with the new URL.'),
+                'NB-team-int-cal-rotate-yes',
+                gettext('Rotate link'),
+                'calendar_rotate'
+            ));
+        }
+
+        if (webcal_url) {
+            rows.push($.make('div', { className: 'NB-team-int-copy-field' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Apple Calendar / Outlook subscription (webcal://)')),
+                $.make('div', { className: 'NB-team-int-copy-row' }, [
+                    $.make('code', { className: 'NB-team-int-code-inline NB-team-int-cal-webcal', dir: 'ltr' }).text(webcal_url),
+                    $.make('a', {
+                        className: 'NB-team-link-button NB-team-int-cal-subscribe',
+                        href: webcal_url
+                    }, gettext('Subscribe')),
+                    this.make_button('NB-team-int-copy-btn NB-team-int-copy-webcal', gettext('Copy webcal://'))
+                        .attr('data-copy-text', webcal_url)
+                ])
+            ]));
+        }
+
+        if (https_url) {
+            rows.push($.make('div', { className: 'NB-team-int-copy-field NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-field-label' }, gettext('Google Calendar / raw .ics URL (https://)')),
+                $.make('div', { className: 'NB-team-int-copy-row' }, [
+                    $.make('code', { className: 'NB-team-int-code-inline NB-team-int-cal-https', dir: 'ltr' }).text(https_url),
+                    this.make_button('NB-team-int-copy-btn NB-team-int-copy-https', gettext('Copy https://'))
+                        .attr('data-copy-text', https_url)
+                ])
+            ]));
+        }
+
+        if (folder_feeds.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-int-cal-folders' }, [
+                $.make('div', { className: 'NB-team-source-subhead' }, [
+                    $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                        this.make_glyph('folder'),
+                        $.make('b', gettext('Per-folder schedule feeds'))
+                    ])
+                ]),
+                $.make('div', { className: 'NB-team-admin-table' }, _.map(folder_feeds, function (ff) {
+                    var f_webcal = lib.safe_calendar_url(ff.webcal_url);
+                    var f_https = lib.safe_calendar_url(ff.https_url);
+                    return $.make('div', { className: 'NB-team-admin-table-row NB-team-int-cal-folder-row', 'data-folder-id': ff.folder_id }, [
+                        $.make('div', { className: 'NB-team-admin-table-main' }, [
+                            this.make_text('NB-team-admin-item-name', ff.title)
+                        ]),
+                        $.make('div', { className: 'NB-team-admin-table-meta NB-team-int-cal-folder-actions' }, _.compact([
+                            f_webcal && $.make('a', { className: 'NB-team-link-button', href: f_webcal }, gettext('Subscribe')),
+                            f_webcal && this.make_link_button('NB-team-int-copy-btn NB-team-int-cal-folder-copy-webcal', gettext('Copy webcal://'))
+                                .attr('data-copy-text', f_webcal),
+                            f_https && this.make_link_button('NB-team-int-copy-btn NB-team-int-cal-folder-copy-https', gettext('Copy https://'))
+                                .attr('data-copy-text', f_https)
+                        ]))
+                    ]);
+                }, this))
+            ]));
+        } else if (sched_count === 0) {
+            rows.push($.make('div', { className: 'NB-team-notify-quiet NB-team-kw-section' },
+                gettext('No folder schedules configured yet. Add on-duty timetables or rotations in Folders or Coverage and they will appear automatically in this feed.')));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-int-calendar-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('calendar'),
+                    gettext('On-duty schedule calendar feed'),
+                    sched_count > 0 && $.make('span', { className: 'NB-team-ai-count-pill' },
+                        interpolate(ngettext('%(count)s schedule', '%(count)s schedules', sched_count), { count: sched_count }, true))
+                ])),
+                !confirming && this.make_button('NB-team-int-cal-rotate', rotate_busy ? gettext('Rotating...') : gettext('Rotate link'), {
+                    color: 'grey',
+                    disabled: !can_edit || rotate_busy
+                })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    rotate_integration_calendar: function () {
+        if (!this.team || this.busy.calendar_rotate || !this.model.rotate_team_calendar_feed) return;
+        this.busy.calendar_rotate = true;
+        delete this.errors.calendar_rotate;
+        this.integrations_view = this.integrations_view || {};
+        this.integrations_view.calendar_notice = null;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.calendar_rotate;
+            this.errors.calendar_rotate = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.rotate_team_calendar_feed(this.team.id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.calendar_rotate;
+            this.confirming = null;
+            this.team_integrations = this.team_integrations || {};
+            if (res.calendar_feed) this.team_integrations.calendar_feed = res.calendar_feed;
+            this.integrations_view.calendar_notice = gettext('Rotated on-duty calendar feed link. Previous URLs are now invalid.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Link rotated'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // reader_team.js: event bindings for Step 25 Integrations controls.
+    bind_integrations_events: function (on) {
+        var self = this;
+        var int_attr = function ($el, attr) { return parseInt($el.attr(attr), 10); };
+
+        on('.NB-team-int-retry', function () { this.load_team_integrations(); });
+        on('.NB-team-int-copy-btn', function ($btn) {
+            this.copy_integration_text($btn.attr('data-copy-text'));
+        });
+
+        // 1. Team API keys, MCP & CLI
+        on('.NB-team-int-raw-key-dismiss', function () {
+            if (this.integrations_view) {
+                this.integrations_view.created_raw_key = null;
+                this.integrations_view.created_key_name = null;
+            }
+            this.render();
+        });
+        on('.NB-team-int-key-toggle', function () {
+            if (this.integrations_view && this.integrations_view.key_form_open) {
+                this.close_integration_key_form();
+            } else {
+                this.open_integration_key_form();
+            }
+        });
+        on('.NB-team-int-key-cancel', function () { this.close_integration_key_form(); });
+        this.$modal.on('input', '.NB-team-int-key-name', function () {
+            self.integration_key_draft().name = $(this).val();
+        });
+        on('.NB-team-int-key-scope-btn', function ($btn) {
+            this.integration_key_draft().scope = $btn.attr('data-scope') || 'read';
+            this.render();
+        });
+        this.$modal.on('change', '.NB-team-int-key-folder-check', function () {
+            var lib = NEWSBLUR.team_integrations;
+            if (!lib) return;
+            var draft = self.integration_key_draft();
+            draft.folder_ids = lib.toggle_id(draft.folder_ids || [], int_attr($(this), 'data-folder-id'));
+            self.render();
+        });
+        on('.NB-team-int-key-submit', function () { this.create_integration_api_key(); });
+        on('.NB-team-int-key-revoke', function ($btn) {
+            this.confirming = 'api_key_revoke:' + int_attr($btn, 'data-key-id');
+            this.render();
+        });
+        on('.NB-team-int-key-revoke-yes', function ($btn) {
+            this.revoke_integration_api_key(int_attr($btn, 'data-key-id'));
+        });
+
+        // 2. Ticketing, Docs & CRM Connectors
+        on('.NB-team-int-conn-add', function () {
+            if (this.integrations_view && this.integrations_view.connector_editor) {
+                this.close_integration_connector_editor();
+            } else {
+                this.open_integration_connector_editor(null);
+            }
+        });
+        on('.NB-team-int-conn-edit', function ($btn) {
+            var cid = int_attr($btn, 'data-connector-id');
+            var conn = _.find((this.team_integrations && this.team_integrations.connectors) || [], function (c) { return c.id === cid; });
+            if (conn) this.open_integration_connector_editor(conn);
+        });
+        on('.NB-team-int-conn-cancel', function () { this.close_integration_connector_editor(); });
+        this.$modal.on('change', '.NB-team-int-conn-provider', function () {
+            if (!self.integrations_view || !self.integrations_view.connector_editor) return;
+            var ed = self.integrations_view.connector_editor;
+            ed.provider = $(this).val();
+            ed.config = {};
+            ed.credentials = {};
+            delete self.errors.connector_save;
+            self.render();
+        });
+        this.$modal.on('input', '.NB-team-int-conn-name', function () {
+            if (self.integrations_view && self.integrations_view.connector_editor) {
+                self.integrations_view.connector_editor.name = $(this).val();
+            }
+        });
+        this.$modal.on('change', '.NB-team-int-conn-enabled', function () {
+            if (self.integrations_view && self.integrations_view.connector_editor) {
+                self.integrations_view.connector_editor.enabled = $(this).is(':checked');
+            }
+        });
+        this.$modal.on('input change', '.NB-team-int-conn-config-field', function () {
+            if (!self.integrations_view || !self.integrations_view.connector_editor) return;
+            var key = $(this).attr('data-field-key');
+            if (!key) return;
+            self.integrations_view.connector_editor.config = self.integrations_view.connector_editor.config || {};
+            self.integrations_view.connector_editor.config[key] = $(this).val();
+        });
+        this.$modal.on('input', '.NB-team-int-conn-secret-field', function () {
+            if (!self.integrations_view || !self.integrations_view.connector_editor) return;
+            var key = $(this).attr('data-field-key');
+            if (!key) return;
+            self.integrations_view.connector_editor.credentials = self.integrations_view.connector_editor.credentials || {};
+            self.integrations_view.connector_editor.credentials[key] = $(this).val();
+        });
+        on('.NB-team-int-conn-save', function () { this.save_integration_connector(); });
+        on('.NB-team-int-conn-test', function ($btn) {
+            this.test_integration_connector(int_attr($btn, 'data-connector-id'));
+        });
+        on('.NB-team-int-conn-delete', function ($btn) {
+            this.confirming = 'conn_del:' + int_attr($btn, 'data-connector-id');
+            this.render();
+        });
+        on('.NB-team-int-conn-delete-yes', function ($btn) {
+            this.delete_integration_connector(int_attr($btn, 'data-connector-id'));
+        });
+
+        // 3. Zapier, IFTTT & n8n Automation Triggers
+        on('.NB-team-int-hook-toggle', function () {
+            if (this.integrations_view && this.integrations_view.hook_form_open) {
+                this.close_integration_hook_form();
+            } else {
+                this.open_integration_hook_form();
+            }
+        });
+        on('.NB-team-int-hook-cancel', function () { this.close_integration_hook_form(); });
+        this.$modal.on('input change', '.NB-team-int-hook-platform, .NB-team-int-hook-event, .NB-team-int-hook-folder, .NB-team-int-hook-name, .NB-team-int-hook-url', function () {
+            var draft = self.integration_hook_draft();
+            var $el = $(this);
+            if ($el.hasClass('NB-team-int-hook-platform')) draft.platform = $el.val();
+            else if ($el.hasClass('NB-team-int-hook-event')) draft.event = $el.val();
+            else if ($el.hasClass('NB-team-int-hook-folder')) draft.folder_id = $el.val();
+            else if ($el.hasClass('NB-team-int-hook-name')) draft.name = $el.val();
+            else if ($el.hasClass('NB-team-int-hook-url')) draft.target_url = $el.val();
+        });
+        on('.NB-team-int-hook-submit', function () { this.subscribe_integration_hook(); });
+        on('.NB-team-int-hook-remove', function ($btn) {
+            this.confirming = 'hook_del:' + int_attr($btn, 'data-hook-id');
+            this.render();
+        });
+        on('.NB-team-int-hook-remove-yes', function ($btn) {
+            this.unsubscribe_integration_hook(int_attr($btn, 'data-hook-id'));
+        });
+
+        // 4. Microsoft Teams App
+        on('.NB-team-int-msteams-toggle', function () {
+            if (this.integrations_view && this.integrations_view.ms_teams_form_open) {
+                this.close_integration_ms_teams_form();
+            } else {
+                this.open_integration_ms_teams_form();
+            }
+        });
+        on('.NB-team-int-msteams-cancel', function () { this.close_integration_ms_teams_form(); });
+        this.$modal.on('input', '.NB-team-int-msteams-name, .NB-team-int-msteams-label, .NB-team-int-msteams-address', function () {
+            var draft = self.integration_ms_teams_draft();
+            var $el = $(this);
+            if ($el.hasClass('NB-team-int-msteams-name')) draft.name = $el.val();
+            else if ($el.hasClass('NB-team-int-msteams-label')) draft.channel_label = $el.val();
+            else if ($el.hasClass('NB-team-int-msteams-address')) draft.address = $el.val();
+        });
+        on('.NB-team-int-msteams-submit', function () { this.connect_integration_ms_teams(); });
+        on('.NB-team-int-msteams-manage', function () { this.switch_to_tab('notifications'); });
+
+        // 5. On-Duty Schedule Calendar Feed
+        on('.NB-team-int-cal-rotate', function () {
+            this.confirming = 'calendar_rotate';
+            this.render();
+        });
+        on('.NB-team-int-cal-rotate-yes', function () { this.rotate_integration_calendar(); });
+    },
+
     // ===============
     // = No team yet =
     // ===============
@@ -23817,6 +25495,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         }
         // reader_team.js: Billing tab refreshes Step 24 invoice profile, Tax IDs, Purchase Orders, and receipts.
         if (name == 'billing') this.load_team_billing_invoices();
+        // reader_team.js: Step 25 Integrations tab loads API keys, MCP/CLI, connectors, hooks, MS Teams, and .ics feed;
+        // leaving the tab clears any one-time raw API key or unsaved secrets.
+        if (name == 'integrations') {
+            this.load_team_integrations();
+        } else if (this.forget_integration_secrets) {
+            this.forget_integration_secrets();
+        }
         this.resize_modal();
     },
 
@@ -23974,6 +25659,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.bind_search_ai_events(on);
         this.bind_admin_security_events(on);
         this.bind_billing_invoices_events(on);
+        this.bind_integrations_events(on);
 
         this.$modal.on('change', '.NB-team-hand-over-to', function () {
             self.hand_over_to = parseInt($(this).val(), 10);
@@ -24468,6 +26154,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.forget_sso_secret();
         this.forget_sso_token();
         if (this.forget_admin_secrets) this.forget_admin_secrets();
+        if (this.forget_integration_secrets) this.forget_integration_secrets();
         if (this.search_ai_view) this.search_ai_view.key_editor = null;
         if (this.reload_on_close) {
             _.delay(function () { window.location.reload(); }, 250);

@@ -124,6 +124,9 @@ jobs:
       - name: Test Step 24 team more billing (invoice/PO profile, Tax IDs, purchase orders, receipts)
         run: node --test node/tests/team_billing_invoices.test.js
 
+      - name: Test Step 25 team integrations (API keys, MCP/CLI, connectors, Zapier/n8n hooks, MS Teams, .ics feed, inline story push)
+        run: node --test node/tests/team_integrations.test.js
+
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 
