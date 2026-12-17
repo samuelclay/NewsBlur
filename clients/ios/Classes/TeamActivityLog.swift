@@ -1061,6 +1061,40 @@ enum TeamActivityLog {
                 return say("%1$@ voided purchase order invoice %2$@", actor, .name(invoice))
             }
             return say("%@ voided a purchase order invoice", actor)
+        // TeamActivityLog.swift: Step 25 Integrations (apps/team/{api_keys,connectors,calendar_feed}.py).
+        case "api_key_created":
+            if let name = string("name") {
+                return say("%1$@ created Team API key %2$@", actor, .name(name))
+            }
+            return say("%@ created a Team API key", actor)
+        case "api_key_revoked":
+            if let name = string("name") {
+                return say("%1$@ revoked Team API key %2$@", actor, .name(name))
+            }
+            return say("%@ revoked a Team API key", actor)
+        case "connector_saved":
+            if let name = string("name") {
+                let provider = string("provider_label") ?? string("provider") ?? ""
+                return say("%1$@ saved %2$@ integration %3$@", actor, .text(provider), .name(name))
+            }
+            return say("%@ updated a team integration", actor)
+        case "connector_deleted":
+            if let name = string("name") {
+                let provider = string("provider_label") ?? string("provider") ?? ""
+                return say("%1$@ removed %2$@ integration %3$@", actor, .text(provider), .name(name))
+            }
+            return say("%@ removed a team integration", actor)
+        case "story_pushed":
+            if let connector = string("connector_name") {
+                return say("%1$@ sent a story to %2$@", actor, .name(connector))
+            }
+            return say("%@ sent a story to an integration", actor)
+        case "automation_hook_created":
+            return say("%1$@ added a %2$@ automation hook", actor, .text(string("platform") ?? "automation"))
+        case "automation_hook_deleted":
+            return say("%1$@ removed a %2$@ automation hook", actor, .text(string("platform") ?? "automation"))
+        case "calendar_token_rotated":
+            return say("%@ rotated the on-duty schedule calendar link", actor)
         default:
             return unknown()
         }

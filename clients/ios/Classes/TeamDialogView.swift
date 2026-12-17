@@ -112,6 +112,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let adminSecurity: TeamAdminSecurityModel
     /// Invoice & PO billing profile, Tax IDs, purchase orders, and printable receipts (TeamBillingInvoices.swift).
     let billingInvoices: TeamBillingInvoicesModel
+    /// Team API keys, MCP/CLI config, 8-provider story connectors, Zapier/IFTTT/n8n hooks, MS Teams & calendar feed (TeamIntegrations.swift).
+    let integrations: TeamIntegrationsModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
@@ -157,6 +159,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.searchAI = TeamSearchAIModel(requests: requests)
         self.adminSecurity = TeamAdminSecurityModel(requests: requests)
         self.billingInvoices = TeamBillingInvoicesModel(requests: requests)
+        self.integrations = TeamIntegrationsModel(requests: requests)
         self.security = TeamSecurityModel(requests: requests)
         self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
@@ -172,6 +175,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         searchAI.dialog = self
         adminSecurity.dialog = self
         billingInvoices.dialog = self
+        integrations.dialog = self
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -867,6 +871,8 @@ struct TeamMembersTab: View {
         TeamSearchAIEntryGroup(dialog: model, team: team)
         // TeamDialogView.swift: Step 23 Admin & Security (groups, workspaces, usage dashboard, OIDC, TOTP 2FA, Enterprise compliance).
         TeamAdminSecurityEntryGroup(dialog: model, team: team)
+        // TeamDialogView.swift: Step 25 Integrations (API keys, MCP/CLI, 8-provider story connectors, hooks, MS Teams, .ics calendar).
+        TeamIntegrationsEntryGroup(dialog: model, team: team)
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }
