@@ -366,4 +366,30 @@ class Test_ReaderAppearance {
         assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_M))
         assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_F))
     }
+
+    @Test
+    fun test_sticky_feed_bar_survives_story_presets_and_only_shows_for_bar_headers() {
+        assertEquals("on", appearance.value("sd_sticky"))
+        assertEquals(true, appearance.isFeedBarSticky)
+
+        appearance.applyPreset("band", ReaderAppearanceArea.DETAIL)
+        appearance.set("sd_sticky", "off")
+        assertEquals("band", appearance.currentPreset(ReaderAppearanceArea.DETAIL)?.name)
+        assertEquals(false, appearance.isFeedBarSticky)
+        assertEquals(true, "NB-sd-sticky-off" in appearance.storyBodyClasses().split(" "))
+
+        ReaderAppearance.presets(ReaderAppearanceArea.DETAIL).forEach { preset ->
+            appearance.applyPreset(preset.name, ReaderAppearanceArea.DETAIL)
+            assertEquals("sd_sticky must survive ${preset.name}", "off", appearance.value("sd_sticky"))
+            assertEquals(preset.name, appearance.currentPreset(ReaderAppearanceArea.DETAIL)?.name)
+        }
+
+        StoryHeaderLayout.entries.forEach { layout ->
+            appearance.set("sd_header", layout.value)
+            val headerSettings = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings
+            val hasSticky = headerSettings.any { it.key == "sd_sticky" }
+            val expected = layout == StoryHeaderLayout.STANDARD || layout == StoryHeaderLayout.BAND
+            assertEquals("sd_sticky visibility mismatch for ${layout.value}", expected, hasSticky)
+        }
+    }
 }

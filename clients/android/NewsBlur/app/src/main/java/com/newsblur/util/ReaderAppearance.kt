@@ -279,9 +279,25 @@ class ReaderAppearance(
         notifyChanged(null)
     }
 
+    /** Whether Standard and Band pin the feed title bar above the story while scrolling (`sd_sticky`). */
+    val isFeedBarSticky: Boolean get() = isOn("sd_sticky")
+
+    /**
+     * Settings groups for [area], hiding the Sticky feed bar toggle whenever the chosen Story header layout
+     * draws the site inside the header instead of in the feed bar (ReadingStoryHeader.kt).
+     */
+    fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
+        Companion.groups(
+            area = area,
+            showStickyFeedBar = StoryHeaderLayout.of(value("sd_header")).site == StoryHeaderSite.BAR,
+        )
+
     /** Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m). */
     fun storyBodyClasses(): String =
-        presetKeys(ReaderAppearanceArea.DETAIL).joinToString(" ") { "NB-" + it.replace('_', '-') + "-" + value(it) }
+        DEFAULTS.keys
+            .filter { it.startsWith(ReaderAppearanceArea.DETAIL.prefix) }
+            .sorted()
+            .joinToString(" ") { "NB-" + it.replace('_', '-') + "-" + value(it) }
 
     fun interface Listener {
         /** [key] is the changed setting, or null when a preset changed several at once. */
@@ -327,7 +343,7 @@ class ReaderAppearance(
                 "st_row" to "standard", "st_title" to "semibold", "st_size" to "m", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
-                "sd_header" to "standard", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
+                "sd_header" to "standard", "sd_sticky" to "on", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
                 "sd_showtags" to "on", "sd_tags" to "pill", "sd_tagsat" to "line", "sd_actions" to "soft",
                 "sd_actionsize" to "small", "sd_actionrest" to "faded", "sd_labels" to "on", "sd_lede" to "off",
                 // Every piece of text has a size, a color and a weight. Each default is the one that draws the
@@ -546,6 +562,8 @@ class ReaderAppearance(
                 ReaderAppearanceArea.TITLES -> keys + listOf(PREVIEW_TEXT, PREVIEW_IMAGE, TITLE_SPACING)
                 // ReaderAppearance.kt preserves sg_cols and sg_height when switching Grid presets.
                 ReaderAppearanceArea.GRID -> keys.filterNot { it == "sg_cols" || it == "sg_height" }
+                // ReaderAppearance.kt preserves sd_sticky when switching Story presets.
+                ReaderAppearanceArea.DETAIL -> keys.filterNot { it == "sd_sticky" }
                 else -> keys
             }
         }
@@ -1174,7 +1192,10 @@ class ReaderAppearance(
             ReaderAppearanceSetting(color, R.string.reader_style_color, colorOptions),
         )
 
-        fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
+        fun groups(
+            area: ReaderAppearanceArea,
+            showStickyFeedBar: Boolean = true,
+        ): List<ReaderAppearanceGroup> =
             when (area) {
                 ReaderAppearanceArea.FEEDS ->
                     listOf(
@@ -1499,7 +1520,12 @@ class ReaderAppearance(
                     listOf(
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_header,
-                            listOf(ReaderAppearanceSetting("sd_header", R.string.reader_style_layout, headerOptions)),
+                            buildList {
+                                add(ReaderAppearanceSetting("sd_header", R.string.reader_style_layout, headerOptions))
+                                if (showStickyFeedBar) {
+                                    add(toggle("sd_sticky", R.string.reader_style_sticky_feed_bar))
+                                }
+                            },
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_story_text,

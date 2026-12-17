@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
@@ -271,7 +272,8 @@ class ReadingStoryHeader(
 
     /**
      * The bar above the story. Only Standard and Band keep it, since every other layout names the site inside
-     * the header. Band grows it into a flat band of the site's color that also carries the date.
+     * the header. Band grows it into a flat band of the site's color that also carries the date. When
+     * `sd_sticky` is off, the bar moves inside [binding.readingScrollContent] so it scrolls away with the story.
      */
     private fun styleSiteBar(
         layout: StoryHeaderLayout,
@@ -279,7 +281,9 @@ class ReadingStoryHeader(
         site: Int,
     ) {
         val b = binding
-        if (layout.site != StoryHeaderSite.BAR) {
+        val usesBar = layout.site == StoryHeaderSite.BAR
+        placeSiteBar(isSticky = !usesBar || appearance.isFeedBarSticky)
+        if (!usesBar) {
             b.rowItemFeedHeader.visibility = View.GONE
             return
         }
@@ -295,6 +299,46 @@ class ReadingStoryHeader(
         // The site's name stops short of the date instead of running under it.
         val dateWidth = b.readingFeedDate.paint.measureText(story.longDate).toInt()
         b.readingFeedTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = dateWidth + dp(28) }
+    }
+
+    /**
+     * Keeps the feed title bar pinned above [binding.readingScrollview] when [isSticky] is true, or places it
+     * above [binding.readingItemHeaderFrame] inside [binding.readingScrollContent] so it scrolls away cleanly
+     * with the story across all themes.
+     */
+    private fun placeSiteBar(isSticky: Boolean) {
+        val b = binding
+        val bar = b.rowItemFeedHeader
+        val targetParent: ViewGroup = if (isSticky) b.readingContainer else b.readingScrollContent
+        if (bar.parent !== targetParent) {
+            (bar.parent as? ViewGroup)?.removeView(bar)
+            val layoutParams =
+                if (isSticky) {
+                    RelativeLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+                } else {
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+                }
+            val insertIndex =
+                if (isSticky) {
+                    b.readingContainer.indexOfChild(b.readingScrollview).coerceAtLeast(0)
+                } else {
+                    b.readingScrollContent.indexOfChild(b.readingItemHeaderFrame).coerceAtLeast(0)
+                }
+            targetParent.addView(bar, insertIndex, layoutParams)
+        }
+        b.readingScrollview.updateLayoutParams<RelativeLayout.LayoutParams> {
+            if (isSticky) {
+                addRule(RelativeLayout.BELOW, R.id.row_item_feed_header)
+            } else {
+                removeRule(RelativeLayout.BELOW)
+            }
+        }
     }
 
     // ---- Above the title ----

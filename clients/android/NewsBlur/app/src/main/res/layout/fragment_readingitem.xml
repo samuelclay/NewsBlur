@@ -64,6 +64,7 @@
             android:scrollbars="vertical">
 
             <LinearLayout
+                android:id="@+id/reading_scroll_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="true"

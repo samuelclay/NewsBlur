@@ -233,6 +233,7 @@ object ReaderStyleIcons {
             "sm_time" to R.drawable.ic_reader_style_clock,
             "sm_dot" to R.drawable.ic_reader_style_dot,
             "sm_tag" to R.drawable.ic_reader_style_tags,
+            "sd_sticky" to R.drawable.ic_reader_style_sticky,
             "sd_lede" to R.drawable.ic_reader_style_lede,
             "sd_date" to R.drawable.ic_reader_style_clock,
             "sd_author" to R.drawable.ic_reader_style_author,

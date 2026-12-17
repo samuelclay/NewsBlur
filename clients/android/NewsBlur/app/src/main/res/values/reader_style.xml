@@ -114,6 +114,7 @@
     <string name="reader_style_family_picture">Picture</string>
     <string name="reader_style_group_header">Header</string>
     <string name="reader_style_layout">Layout</string>
+    <string name="reader_style_sticky_feed_bar">Sticky feed bar</string>
     <string name="reader_style_header_reader">Reader</string>
     <string name="reader_style_header_emblem">Emblem</string>
     <string name="reader_style_header_front">Front Page</string>

@@ -381,7 +381,8 @@ private fun ReaderStyleScreen(
                         }
                     }
                 }
-                ReaderAppearance.groups(area).forEach { group ->
+                val groups = remember(area, revision) { appearance.groups(area) }
+                groups.forEach { group ->
                     Box(
                         Modifier
                             .padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 10.dp)
