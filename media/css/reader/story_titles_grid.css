@@ -392,6 +392,37 @@ body.NB-sg-height-tall #story_titles.NB-layout-grid .NB-story-title.NB-story-tit
     height: 416px !important;
 }
 
+/* When a card has a set height, text gets the room it needs first. Shrink the photo to
+ * the remaining space, and let an unusually long byline or preview grow the card. */
+body:is(.NB-sg-height-short, .NB-sg-height-medium, .NB-sg-height-tall) #story_titles.NB-layout-grid .NB-story-title-grid {
+    body:is(.NB-sg-card-cover, .NB-sg-card-glass) & {
+        aspect-ratio: auto;
+    }
+
+    body:not(.NB-sg-card-cover, .NB-sg-card-glass) & {
+        min-height: min-content;
+
+        & > a.story_title {
+            min-height: min-content;
+        }
+    }
+
+    body:not(.NB-sg-card-bento, .NB-sg-card-glass, .NB-sg-card-cover, .NB-sg-aspect-none) &.NB-has-image {
+        --sg-photo-row: minmax(58px, 1fr);
+        --sg-preview-row: auto;
+
+        & .NB-sg-media {
+            aspect-ratio: auto;
+            align-self: stretch;
+        }
+    }
+
+    body:is(.NB-sg-card-borderless, .NB-sg-card-gallery) &.NB-no-image .NB-sg-fallback {
+        aspect-ratio: auto;
+        align-self: stretch;
+    }
+}
+
 /* Remove legacy 8px edge bars completely. */
 body #story_titles.NB-layout-grid .NB-story-title-grid > .NB-storytitles-feed-border-inner,
 body #story_titles.NB-layout-grid .NB-story-title-grid > .NB-storytitles-feed-border-outer {
@@ -414,7 +445,7 @@ body #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     text-decoration: none !important;
     text-shadow: none !important;
     grid-template-columns: var(--sg-px) auto minmax(0, 1fr) auto var(--sg-px);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto var(--sg-photo-row, auto) auto auto var(--sg-preview-row, minmax(0, 1fr)) auto;
     grid-template-areas:
         "rail    rail    rail    rail    rail"
         "media   media   media   media   media"
@@ -1293,7 +1324,7 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid.read:h
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 10px 0 12px !important;
     grid-template-columns: minmax(0, 1fr) fit-content(35%) auto;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto var(--sg-photo-row, auto) var(--sg-preview-row, minmax(0, 1fr)) auto;
     grid-template-areas:
         "top     tag     date"
         "title   title   title"
@@ -1405,7 +1436,7 @@ body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid {
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 14px 16px !important;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto var(--sg-photo-row, auto) auto var(--sg-preview-row, minmax(0, 1fr)) auto auto;
     grid-template-areas:
         "top     top"
         "media   media"
@@ -1506,7 +1537,7 @@ body.NB-sg-card-ledger #story_titles.NB-layout-grid .NB-story-title-grid {
 
 body.NB-sg-card-ledger #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 0 !important;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto var(--sg-preview-row, minmax(0, 1fr)) auto var(--sg-photo-row, auto);
     grid-template-areas:
         "rail    rail    rail    rail    rail"
         "top     top     top     date    date"
@@ -1576,7 +1607,7 @@ body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid:hover
 body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 11px 12px !important;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto var(--sg-photo-row, auto) var(--sg-preview-row, minmax(0, 1fr)) auto;
     grid-template-areas:
         "top     tag     date"
         "title   title   title"
@@ -1763,7 +1794,7 @@ body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid {
 body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 0 !important;
     grid-template-columns: var(--sg-px) minmax(0, 1fr) auto var(--sg-px);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto var(--sg-photo-row, auto) auto auto var(--sg-preview-row, minmax(0, 1fr)) auto auto;
     grid-template-areas:
         "rail    rail    rail    rail"
         "media   media   media   media"
@@ -2177,7 +2208,7 @@ body.NB-sg-card-gallery #story_titles.NB-layout-grid .NB-story-title-grid {
 
 body.NB-sg-card-gallery #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 7px 7px 11px !important;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: var(--sg-photo-row, auto) auto var(--sg-preview-row, minmax(0, 1fr)) auto auto;
     grid-template-areas:
         "media media   media   media   media"
         ".     title   title   title   ."
@@ -2390,7 +2421,7 @@ body.NB-mobile.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-gri
 body.NB-mobile.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 0 !important;
     grid-template-columns: 13px minmax(0, 1fr) auto 13px;
-    grid-template-rows: minmax(0, 1fr) auto auto auto 12px;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto 12px;
 }
 
 body.NB-mobile.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-glass-bg {
