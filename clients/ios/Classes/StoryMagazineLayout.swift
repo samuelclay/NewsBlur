@@ -94,8 +94,9 @@ struct StoryMagazineConfig: Equatable {
     func previewLineLimit(defaultLines: Int) -> Int {
         switch preview {
         case "title": return 0
-        case "small": return max(1, min(defaultLines, 1))
-        case "medium": return max(2, min(defaultLines, 2))
+        case "small": return 1
+        case "medium": return 2
+        case "large": return max(3, defaultLines)
         default: return defaultLines
         }
     }

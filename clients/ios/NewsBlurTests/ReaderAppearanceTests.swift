@@ -602,7 +602,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
 /// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
 @MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
-    private let keys = ["st_row", "st_time", "st_dot", "st_bar", "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
+    private let keys = ["st_row", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
+                        "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
     private var saved: [String: Any] = [:]
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
     private var savedWidgetStyle: Any?
@@ -625,6 +626,28 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         }
         if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
         super.tearDown()
+    }
+
+    func test_fixedAndEmptyBylinesSuspendTheReadersPositionChoice() {
+        func canMoveByline() -> Bool {
+            ReaderAppearance.groups(for: .titles, river: true).flatMap(\.settings).contains { $0.key == "st_place" }
+        }
+
+        ReaderAppearance.set("between", for: "st_place")
+        ReaderAppearance.set("timeline", for: "st_row")
+        XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "above")
+        XCTAssertFalse(canMoveByline())
+
+        ReaderAppearance.set("standard", for: "st_row")
+        XCTAssertTrue(canMoveByline())
+        XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
+
+        for key in ["st_site", "st_time", "st_author"] { ReaderAppearance.set("off", for: key) }
+        XCTAssertFalse(canMoveByline())
+        XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "")
+        ReaderAppearance.set("on", for: "st_author")
+        XCTAssertTrue(canMoveByline())
+        XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
     }
 
     func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
@@ -908,6 +931,13 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         let regularGroup = ReaderAppearance.groups(for: .grid, compactPhone: false).first
         let regularCols = regularGroup?.settings.first(where: { $0.key == "sg_cols" })?.options.map(\.value)
         XCTAssertEqual(regularCols, ["auto", "1", "2", "3", "4"])
+    }
+
+    func test_longMagazinePreviewsAllowMoreTextThanMediumOnNarrowRows() {
+        ReaderAppearance.set("medium", for: "sm_preview")
+        let medium = StoryMagazineConfig.current().previewLineLimit(defaultLines: 2)
+        ReaderAppearance.set("large", for: "sm_preview")
+        XCTAssertGreaterThan(StoryMagazineConfig.current().previewLineLimit(defaultLines: 2), medium)
     }
 
     func test_magazineSpreadChunkingAndClusterOrdinalPreservation() {

@@ -1259,6 +1259,24 @@ class ReaderAppearance: NSObject {
         allGroups(for: area, compactPhone: compactPhone).compactMap { group in
             let settings = group.settings.filter { setting in
                 switch setting.key {
+                case "fl_csize", "fl_ccolor", "fl_cweight":
+                    return countsStyle != "hidden"
+                case "st_place":
+                    return StoryRowLayout.forcedMetaPlace == nil && storyMetaVisible(river: river)
+                case "st_meta", "st_msize", "st_mcolor", "st_mweight":
+                    return storyMetaVisible(river: river)
+                case previewTextKey:
+                    return !StoryRowLayout.hidesPreview
+                case "st_psize", "st_pcolor", "st_pweight":
+                    return !StoryRowLayout.hidesPreview && value(previewTextKey) != "title"
+                case "st_image":
+                    return StoryRowLayout.imageMode == "side" && value(previewImageKey) != "none"
+                case "st_bar":
+                    return !StoryRowLayout.drawsOwnColorBar
+                case "sg_psize", "sg_pcolor":
+                    return value("sg_preview") != "title"
+                case "sm_psize", "sm_pcolor":
+                    return value("sm_preview") != "title"
                 case "sd_meta":
                     // StoryHeaderLayout.swift moves the date into the site line for Front Page and a named
                     // Band. Byline always leads with the author.
