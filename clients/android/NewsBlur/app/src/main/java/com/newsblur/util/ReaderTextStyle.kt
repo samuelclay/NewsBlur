@@ -57,7 +57,8 @@ object ReaderTextStyle {
     ): Int =
         when (color) {
             "lighter" -> fade(light, 0.7f)
-            "light" -> light
+            // StoryRowPalette.kt uses identical feed and title colors on unread dark rows.
+            "light" -> if (light == black) fade(gray, 0.89f) else light
             "gray" -> gray
             "dark" -> ColorUtils.blendARGB(gray, black, 0.55f)
             else -> black
