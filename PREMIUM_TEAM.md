@@ -635,15 +635,15 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 14. Digests and reports
 
-- [ ] Scheduled email digest of a team folder to people who do not have a seat (Feedly, Inoreader, Muck Rack)
-- [ ] Digest builder with the team's logo and a chosen layout (Inoreader)
-- [ ] Open and click stats per digest recipient (Feedly)
-- [ ] AI written daily team briefing across team folders
-- [ ] Weekly report as PDF or spreadsheet (Brand24, Awario)
-- [ ] White label branding, on Premium Team Enterprise only: reports, digests, public pages and widgets carry the team's name and logo and none of NewsBlur's (Awario)
-- [ ] RSS and JSON output feed for every team folder (Inoreader)
-- [ ] Public read only page for a team folder
-- [ ] Embeddable widget of a team folder for an intranet
+- [x] Scheduled email digest of a team folder to people who do not have a seat (Feedly, Inoreader, Muck Rack)
+- [x] Digest builder with the team's logo and a chosen layout (Inoreader)
+- [x] Open and click stats per digest recipient (Feedly)
+- [x] AI written daily team briefing across team folders
+- [x] Weekly report as PDF or spreadsheet (Brand24, Awario)
+- [x] White label branding, on Premium Team Enterprise only: reports, digests, public pages and widgets carry the team's name and logo and none of NewsBlur's (Awario)
+- [x] RSS and JSON output feed for every team folder (Inoreader)
+- [x] Public read only page for a team folder
+- [x] Embeddable widget of a team folder for an intranet
 
 **Screenshots**
 
@@ -1405,11 +1405,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: 15-minute frequency & rule active-hours editor, quiet hours (team & personal), keyword & spike alerts, broken feed alerts & dedup toggles, new channel providers & delivery log + Replay
   - [x] I1 to I3. iOS and macOS: the same
   - [x] A1 to A3. Android: the same
-- [ ] 20. Digests and reports (section 14)
+- [x] 20. Digests and reports (section 14)
   - [x] S1 to S9. Server: team branding (Pillow-sanitized logo upload/URL, `#RRGGBB` accent color, custom sender name) & Premium Team Enterprise-only White Label (strips NewsBlur branding & links from digests, reports, public pages, RSS feeds, and intranet widgets); scheduled external/internal email digests (`TeamDigest`, `TeamDigestRecipient`, `TeamDigestSend`, `TeamDigestEvent`) with 3 layouts (`magazine`, `compact`, `executive` with AI summary), live preview, direct recipient add + RFC 8058 one-click unsubscribe, signed open pixel & click redirect stats; shared AI-written daily team briefing (`TeamBriefing`, optional email to teammates, LLM usage recorded under owner, graceful fallback when AI credits paused); weekly report JSON + native PDF 1.4 / Excel `.xlsx` / CSV downloads; per-folder independent publishing toggles (`TeamFolderPublish`) for Public read-only page, RSS 2.0 & JSON Feed 1.1, and iframe/JS intranet widget (`auto`/`light`/`dark`, rotatable unguessable tokens, strict privacy boundary excluding comments/claims/member names)
-  - [ ] W1 to W5. Web: Digests & Reports section (branding & Enterprise White Label, digest builder + preview + stats, daily team briefing reader/settings, weekly report PDF/Excel/CSV downloads) + per-folder Publish & Share controls
-  - [ ] I1 to I3. iOS and macOS: the same
-  - [ ] A1 to A3. Android: the same
+  - [x] W1 to W5. Web: Digests & Reports tab (`team_digests.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) with Team branding & Enterprise White Label, Digest builder + sandboxed preview + open/click stats, Daily AI team briefing reader & settings, Weekly report PDF/Excel/CSV downloads, and per-folder Publish & Share controls + Folders tab quick-link
+  - [x] I1 to I3. iOS and macOS: `TeamDigests.swift`, `TeamDigestsView.swift`, `TeamActivityLog.swift`, `TeamDigestsTests.swift` wired into `TeamDialogView.swift`
+  - [x] A1 to A3. Android: `TeamDigests.kt`, `TeamDigestsViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamDigests.kt` wired into `TeamDialogActivity.kt`
 - [ ] 21. Sources (section 15)
 - [ ] 22. Search and AI (section 16)
 - [ ] 23. Admin and security (section 17)

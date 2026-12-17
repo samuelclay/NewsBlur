@@ -73,6 +73,7 @@ class TeamDialogActivity : NbActivity() {
         FOLDERS(R.string.team_tab_folders),
         COVERAGE(R.string.team_tab_coverage),
         NOTIFICATIONS(R.string.team_tab_notifications),
+        DIGESTS(R.string.team_tab_digests),
         SECURITY(R.string.team_tab_security),
         ACTIVITY(R.string.team_tab_activity),
         BILLING(R.string.team_tab_billing),
@@ -202,6 +203,9 @@ class TeamDialogActivity : NbActivity() {
 
     // TeamDialogActivity.kt: Step 19 Alerts and delivery (keyword/spike alerts, quiet hours, alert settings, providers, delivery log).
     internal val alertsViews by lazy { TeamAlertsViews(this) }
+
+    // TeamDialogActivity.kt: Step 20 Digests and reports (branding/white label, email digests, daily AI briefing, weekly reports, folder publishing).
+    internal val digestsViews by lazy { TeamDigestsViews(this) }
 
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
@@ -559,6 +563,7 @@ class TeamDialogActivity : NbActivity() {
             ruleEditor.teamChanged()
             channelsMade?.teamChanged()
             alertsViews.clearTeamState()
+            digestsViews.clearTeamState()
         }
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
@@ -575,6 +580,10 @@ class TeamDialogActivity : NbActivity() {
             notify.load()
             channelsMade?.tabShown()
             alertsViews.load()
+        }
+        if (shown == Tab.DIGESTS) {
+            loadFoldersIfNeeded()
+            digestsViews.load()
         }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
@@ -790,6 +799,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
+            Tab.DIGESTS -> digestsViews.render(content)
             Tab.SECURITY -> TeamSecurityViews(this, security, secretView, tokenView).render(content)
             Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
         }

@@ -523,6 +523,7 @@ object TeamActivityText {
                 }
             }
             in SINGLE_SIGN_ON -> singleSignOn(entry, details, actor, named) ?: unknown(entry, actor)
+            in DIGESTS_AND_REPORTS -> digestsAndReports(entry, details, actor) ?: unknown(entry, actor)
             else -> unknown(entry, actor)
         }
     }
@@ -759,6 +760,54 @@ object TeamActivityText {
             }
             "keyword_alert_deleted" ->
                 text(R.string.team_activity_keyword_alert_deleted, actor, Arg.Text(details.string("name") ?: ""))
+            else -> null
+        }
+    }
+
+    // TeamActivityText.kt: Step 20 Digests and reports activity entries
+    // (apps/team/branding.py, digests.py, team_briefing.py, publishing.py, views.py).
+    private val DIGESTS_AND_REPORTS =
+        setOf(
+            "branding_changed",
+            "digest_created",
+            "digest_changed",
+            "digest_deleted",
+            "digest_sent",
+            "briefing_settings_changed",
+            "folder_publish_changed",
+        )
+
+    private fun digestsAndReports(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        val digestName: Arg = details.string("name")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_untitled)
+        val publishFolder: Arg =
+            details.string("folder_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_folder)
+        return when (entry.action) {
+            "branding_changed" ->
+                if (details.bool("white_label")) {
+                    text(R.string.team_activity_branding_changed_white_label, actor)
+                } else {
+                    text(R.string.team_activity_branding_changed, actor)
+                }
+            "digest_created" -> text(R.string.team_activity_digest_created, actor, digestName)
+            "digest_changed" -> text(R.string.team_activity_digest_changed, actor, digestName)
+            "digest_deleted" -> text(R.string.team_activity_digest_deleted, actor, digestName)
+            "digest_sent" -> text(R.string.team_activity_digest_sent, actor, digestName)
+            "briefing_settings_changed" ->
+                if (details.bool("enabled")) {
+                    text(R.string.team_activity_briefing_settings_updated, actor)
+                } else {
+                    text(R.string.team_activity_briefing_settings_off, actor)
+                }
+            "folder_publish_changed" -> text(R.string.team_activity_folder_publish_changed, actor, publishFolder)
             else -> null
         }
     }
