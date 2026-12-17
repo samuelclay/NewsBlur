@@ -2500,7 +2500,6 @@
             var explicit_layout = story_layout;
             var feed_layout = NEWSBLUR.assets.view_setting(this.active_feed, 'layout');
             var active_layout = this.story_layout;
-            var original_layout = this.story_layout;
             story_layout = story_layout || feed_layout || active_layout;
 
             // console.log(['switch_story_layout', active_layout, feed_layout, story_layout, this.active_feed, story_layout == active_layout]);
@@ -2571,9 +2570,9 @@
             this.switch_to_correct_view();
             this.make_feed_title_in_stories();
             this.add_body_classes();
-            // reader.js: keep the Story titles Style trigger label (and any open popover) synced
-            // to the active feed's List / Magazine / Grid preset (views/appearance_popover.js).
-            if (NEWSBLUR.Appearance) {
+            // reader.js: a style change can redraw the same layout. Rebuilding its menu would
+            // detach the clicked option before jquery.newsblur.js checks for an outside click.
+            if (NEWSBLUR.Appearance && story_layout != active_layout) {
                 NEWSBLUR.Appearance.on_layout_change(story_layout);
             }
             if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active()) {
