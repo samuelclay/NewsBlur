@@ -1947,15 +1947,20 @@ abstract class Reading :
                 ?.getInsets(WindowInsetsCompat.Type.navigationBars())
                 ?.bottom ?: 0
         val overlayVisible = binding.contentBottomOverlay.visibility == View.VISIBLE && binding.contentBottomOverlay.alpha > 0.1f
-        val overlayHeight =
+        val extraClearance = UIUtils.dp2px(this, 10)
+        val baseBottom =
             if (overlayVisible) {
-                val measured = binding.contentBottomOverlay.height
-                (if (measured > 0) measured else UIUtils.dp2px(this, 44)) + UIUtils.dp2px(this, 12)
+                val rootHeight = binding.root.height
+                val overlayTop = binding.contentBottomOverlay.top
+                if (rootHeight > 0 && overlayTop > 0 && overlayTop < rootHeight) {
+                    (rootHeight - overlayTop) + extraClearance
+                } else {
+                    val measured = binding.contentBottomOverlay.height
+                    navBarBottom + (if (measured > 0) measured else UIUtils.dp2px(this, 44)) + UIUtils.dp2px(this, 12) + extraClearance
+                }
             } else {
-                0
+                navBarBottom + UIUtils.dp2px(this, 14)
             }
-        val extraClearance = UIUtils.dp2px(this, 12)
-        val baseBottom = navBarBottom + overlayHeight + extraClearance
         params.bottomMargin = maxOf(baseBottom, listenMiniPlayerInsetPx + extraClearance)
         binding.readingToastCard.layoutParams = params
     }

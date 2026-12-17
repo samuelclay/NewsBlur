@@ -96,41 +96,41 @@ class ReaderToastCardView @JvmOverloads constructor(
             }
             return when (resolved) {
                 ThemeValue.BLACK -> Palette(
-                    surfaceColor = 0xF21C1D21.toInt(),
-                    borderColor = 0x28FFFFFF,
+                    surfaceColor = 0xFF1C1D21.toInt(),
+                    borderColor = 0x2EFFFFFF,
                     titleColor = 0xFFF5F3EE.toInt(),
                     subtitleColor = 0x91F5F3EE.toInt(),
-                    buttonBorderColor = 0x2EFFFFFF,
+                    buttonBorderColor = 0x33FFFFFF,
                     buttonTextColor = 0xEBF5F3EE.toInt(),
                     dismissBackgroundColor = 0x1AFFFFFF,
                     isDark = true,
                 )
                 ThemeValue.DARK -> Palette(
-                    surfaceColor = 0xEE2E3035.toInt(),
-                    borderColor = 0x22FFFFFF,
+                    surfaceColor = 0xFF2E3035.toInt(),
+                    borderColor = 0x26FFFFFF,
                     titleColor = 0xFFF3F0EB.toInt(),
                     subtitleColor = 0x94F3F0EB.toInt(),
-                    buttonBorderColor = 0x2AFFFFFF,
+                    buttonBorderColor = 0x2EFFFFFF,
                     buttonTextColor = 0xEBF3F0EB.toInt(),
                     dismissBackgroundColor = 0x1AFFFFFF,
                     isDark = true,
                 )
                 ThemeValue.SEPIA -> Palette(
-                    surfaceColor = 0xF5FCF4E6.toInt(),
-                    borderColor = 0x2E5F4820,
+                    surfaceColor = 0xFFFCF4E6.toInt(),
+                    borderColor = 0x335F4820,
                     titleColor = 0xFF2C2316.toInt(),
                     subtitleColor = 0x942C2316.toInt(),
-                    buttonBorderColor = 0x2E4A3718,
+                    buttonBorderColor = 0x334A3718,
                     buttonTextColor = 0xEB2C2316.toInt(),
                     dismissBackgroundColor = 0x144A3718,
                     isDark = false,
                 )
                 ThemeValue.LIGHT, ThemeValue.AUTO -> Palette(
-                    surfaceColor = 0xF2FFFFFF.toInt(),
-                    borderColor = 0x1A000000,
+                    surfaceColor = 0xFFFFFFFF.toInt(),
+                    borderColor = 0x1F000000,
                     titleColor = 0xFF1D1B18.toInt(),
                     subtitleColor = 0x8F1D1B18.toInt(),
-                    buttonBorderColor = 0x1C000000,
+                    buttonBorderColor = 0x22000000,
                     buttonTextColor = 0xEB1D1B18.toInt(),
                     dismissBackgroundColor = 0x10000000,
                     isDark = false,
