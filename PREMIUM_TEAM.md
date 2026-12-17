@@ -1406,6 +1406,10 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] I1 to I3. iOS and macOS: the same
   - [x] A1 to A3. Android: the same
 - [ ] 20. Digests and reports (section 14)
+  - [x] S1 to S9. Server: team branding (Pillow-sanitized logo upload/URL, `#RRGGBB` accent color, custom sender name) & Premium Team Enterprise-only White Label (strips NewsBlur branding & links from digests, reports, public pages, RSS feeds, and intranet widgets); scheduled external/internal email digests (`TeamDigest`, `TeamDigestRecipient`, `TeamDigestSend`, `TeamDigestEvent`) with 3 layouts (`magazine`, `compact`, `executive` with AI summary), live preview, direct recipient add + RFC 8058 one-click unsubscribe, signed open pixel & click redirect stats; shared AI-written daily team briefing (`TeamBriefing`, optional email to teammates, LLM usage recorded under owner, graceful fallback when AI credits paused); weekly report JSON + native PDF 1.4 / Excel `.xlsx` / CSV downloads; per-folder independent publishing toggles (`TeamFolderPublish`) for Public read-only page, RSS 2.0 & JSON Feed 1.1, and iframe/JS intranet widget (`auto`/`light`/`dark`, rotatable unguessable tokens, strict privacy boundary excluding comments/claims/member names)
+  - [ ] W1 to W5. Web: Digests & Reports section (branding & Enterprise White Label, digest builder + preview + stats, daily team briefing reader/settings, weekly report PDF/Excel/CSV downloads) + per-folder Publish & Share controls
+  - [ ] I1 to I3. iOS and macOS: the same
+  - [ ] A1 to A3. Android: the same
 - [ ] 21. Sources (section 15)
 - [ ] 22. Search and AI (section 16)
 - [ ] 23. Admin and security (section 17)

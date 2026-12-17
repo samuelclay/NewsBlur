@@ -811,3 +811,21 @@ def PruneTeamChannelDeliveries():
     from apps.team.channel_providers import prune_old_deliveries
 
     return prune_old_deliveries()
+
+
+# tasks.py: every 15 minutes. Sends scheduled email digests for active teams when due in their timezone
+# (apps/team/digests.py).
+@app.task(name="team-send-digests")
+def SendDueTeamDigests():
+    from apps.team.digests import due_digests_sweep
+
+    return due_digests_sweep()
+
+
+# tasks.py: every 30 minutes. Generates daily AI team briefings for active teams at their configured hour
+# (apps/team/team_briefing.py).
+@app.task(name="team-daily-briefings")
+def GenerateDueTeamBriefings():
+    from apps.team.team_briefing import generate_due_team_briefings
+
+    return generate_due_team_briefings()

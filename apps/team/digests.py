@@ -1,0 +1,782 @@
+"""Scheduled email digests of team folders to external recipients (and teammates) with logo/layouts,
+open/click tracking stats, and RFC 8058 one-click unsubscribe (Step 20: Digests and reports).
+
+Decisions locked in with Sam:
+- Direct add of external recipients with instant RFC 8058 one-click unsubscribe footer (no double opt-in friction).
+- Open & click tracking ON by default with a per-digest toggle (`track_opens_clicks`).
+- 3 layouts: `magazine` (cards with thumbnails), `compact` (headlines list), `executive` (AI summary intro + cards).
+- Honors team branding (logo + accent color) and Enterprise-only White Label (strips NewsBlur branding & sets custom
+  From display name)."""
+
+import base64
+import datetime
+import html as html_mod
+import re
+import urllib.parse
+
+import pytz
+from bs4 import BeautifulSoup
+from django.conf import settings
+from django.contrib.sites.models import Site
+from django.core import signing
+from django.core.exceptions import ValidationError
+from django.core.mail import EmailMultiAlternatives
+from django.core.validators import validate_email
+from django.db import transaction
+from django.urls import reverse
+
+from apps.rss_feeds.models import Feed, MStory
+from apps.team import branding, quiet_hours
+from apps.team.folders import TeamFolderTree
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamDigest,
+    TeamDigestEvent,
+    TeamDigestRecipient,
+    TeamDigestSend,
+    TeamFeed,
+    one_line,
+)
+
+MAX_DIGESTS_PER_TEAM = 25
+MAX_RECIPIENTS_PER_DIGEST = 200
+MAX_NAME_LENGTH = 120
+MAX_STORIES_MIN = 1
+MAX_STORIES_MAX = 50
+UNSUB_SALT = "team-digest-unsub"
+OPEN_SALT = "team-digest-open"
+CLICK_SALT = "team-digest-click"
+TRACK_MAX_AGE = 90 * 24 * 60 * 60
+
+# 1x1 transparent GIF for email open tracking pixel.
+TRANSPARENT_GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+
+
+def _domain():
+    try:
+        return Site.objects.get_current().domain
+    except Exception:
+        return "newsblur.com"
+
+
+def _base_url():
+    return "https://%s" % _domain()
+
+
+def unsub_token(recipient_id):
+    return signing.dumps({"rid": int(recipient_id)}, salt=UNSUB_SALT)
+
+
+def open_token(send_id, recipient_id):
+    return signing.dumps({"sid": int(send_id), "rid": int(recipient_id)}, salt=OPEN_SALT)
+
+
+def click_token(send_id, recipient_id, story_hash, url):
+    return signing.dumps(
+        {"sid": int(send_id), "rid": int(recipient_id), "sh": str(story_hash or "")[:64], "u": url},
+        salt=CLICK_SALT,
+    )
+
+
+def _safe_http_url(url):
+    text = (url or "").strip()
+    if not text:
+        return ""
+    parts = urllib.parse.urlsplit(text)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return ""
+    return text
+
+
+def _folder_feed_ids(team, folder_id=None):
+    tree = TeamFolderTree(team)
+    if folder_id:
+        if folder_id not in tree.folders:
+            return []
+        subtree = {folder_id}
+        stack = [folder_id]
+        while stack:
+            cur = stack.pop()
+            for child in tree.children.get(cur, ()):
+                if child not in subtree:
+                    subtree.add(child)
+                    stack.append(child)
+        return list(
+            TeamFeed.objects.filter(team_id=team.pk, team_folder_id__in=subtree)
+            .values_list("feed_id", flat=True)
+            .distinct()
+        )
+    return list(TeamFeed.objects.filter(team_id=team.pk).values_list("feed_id", flat=True).distinct())
+
+
+def _plain_excerpt(raw_html, max_chars=240):
+    if not raw_html:
+        return ""
+    text = BeautifulSoup(raw_html, "lxml").get_text(" ", strip=True) if "<" in raw_html else raw_html
+    text = " ".join(text.split())
+    if len(text) > max_chars:
+        text = text[: max_chars - 1].rstrip() + "…"
+    return text
+
+
+def _story_thumbnail(story):
+    urls = getattr(story, "image_urls", None) or []
+    for u in urls:
+        safe = _safe_http_url(u)
+        if safe:
+            return safe
+    return ""
+
+
+def collect_digest_stories(digest, since=None, limit=None):
+    """Collect recent stories from digest's folder (or all team folders) sorted newest first."""
+    feed_ids = _folder_feed_ids(digest.team, digest.team_folder_id)
+    if not feed_ids:
+        return []
+    max_n = max(MAX_STORIES_MIN, min(MAX_STORIES_MAX, int(limit or digest.max_stories or 20)))
+    if since is None:
+        days = 7 if digest.cadence == TeamDigest.CADENCE_WEEKLY else 1
+        since = datetime.datetime.now() - datetime.timedelta(days=days)
+    feeds = {f.pk: f for f in Feed.objects.filter(pk__in=feed_ids)}
+    qs = MStory.objects(story_feed_id__in=feed_ids, story_date__gte=since).order_by("-story_date")[:max_n]
+    stories = []
+    for story in qs:
+        feed = feeds.get(story.story_feed_id)
+        title = html_mod.unescape(story.story_title or "").strip() or "Untitled story"
+        stories.append(
+            {
+                "story_hash": story.story_hash,
+                "feed_id": story.story_feed_id,
+                "feed_title": (feed.feed_title if feed else "") or "Feed",
+                "title": title,
+                "permalink": _safe_http_url(story.story_permalink),
+                "authors": (getattr(story, "story_author_name", "") or "").strip(),
+                "excerpt": _plain_excerpt(getattr(story, "story_content", "") or ""),
+                "thumbnail": _story_thumbnail(story),
+                "published_at": int(story.story_date.timestamp()) if story.story_date else None,
+                "published_label": story.story_date.strftime("%b %d, %Y") if story.story_date else "",
+            }
+        )
+    return stories
+
+
+def _generate_executive_summary(digest, stories):
+    """Generate a concise executive overview for `executive` layout or `include_ai_summary=True` digests.
+    Falls back cleanly to a deterministic summary when no LLM API key is configured."""
+    if not stories:
+        return ""
+    if digest.layout != TeamDigest.LAYOUT_EXECUTIVE and not digest.include_ai_summary:
+        return ""
+    try:
+        from apps.ask_ai.providers import get_provider
+
+        # Only call LLM if an Anthropic or OpenAI key is configured in settings.
+        if getattr(settings, "ANTHROPIC_API_KEY", None):
+            provider = get_provider("anthropic")
+            model_id = "claude-haiku-4-5"
+        elif getattr(settings, "OPENAI_API_KEY", None):
+            provider = get_provider("openai")
+            model_id = "gpt-4o-mini"
+        else:
+            provider = None
+            model_id = None
+        if provider:
+            bullets = "\n".join(
+                "- [%s] %s: %s" % (s["feed_title"], s["title"], s["excerpt"][:160]) for s in stories[:15]
+            )
+            messages = [
+                {
+                    "role": "system",
+                    "content": "You write crisp 2-3 sentence executive newsletter intros summarizing the key themes from a list of news stories. Plain text only, no markdown headings.",
+                },
+                {"role": "user", "content": "Digest: %s\n\nStories:\n%s" % (digest.name, bullets)},
+            ]
+            result = provider.generate(messages, model_id, max_tokens=220)
+            text = (result.get("text") if isinstance(result, dict) else str(result or "")).strip()
+            if text:
+                return text
+    except Exception:
+        pass
+    # Deterministic fallback summary using top feeds and story count.
+    sources = list(dict.fromkeys(s["feed_title"] for s in stories if s["feed_title"]))[:4]
+    source_str = ", ".join(sources) if sources else "your team's feeds"
+    return "%d top stories curated from %s, leading with %s." % (
+        len(stories),
+        source_str,
+        stories[0]["title"],
+    )
+
+
+def render_digest_email(
+    digest,
+    stories,
+    ai_summary="",
+    recipient=None,
+    send=None,
+):
+    """Render responsive light/dark HTML + plain text for a TeamDigest in `magazine`, `compact`, or `executive`
+    layout, honoring team branding and Enterprise White Label."""
+    brand = branding.effective_branding(digest.team)
+    accent = brand["accent_color"]
+    team_name = html_mod.escape(brand["team_name"])
+    digest_name = html_mod.escape(digest.name)
+    logo_html = ""
+    if brand["logo_url"]:
+        logo_html = (
+            '<div style="margin-bottom:12px;">'
+            '<img src="%s" alt="%s" style="max-height:44px;max-width:220px;display:block;" />'
+            "</div>" % (html_mod.escape(brand["logo_url"]), team_name)
+        )
+
+    def link_for(story):
+        raw = story["permalink"] or "#"
+        if digest.track_opens_clicks and send is not None and recipient is not None and story["permalink"]:
+            tok = click_token(send.pk, recipient.pk, story["story_hash"], story["permalink"])
+            return "%s%s" % (_base_url(), reverse("team-digests-click", kwargs={"token": tok}))
+        return raw
+
+    intro_blocks = []
+    if digest.intro_note:
+        intro_blocks.append(
+            '<p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#333;">%s</p>'
+            % html_mod.escape(digest.intro_note)
+        )
+    if ai_summary:
+        intro_blocks.append(
+            '<div style="margin:0 0 20px;padding:14px 16px;border-left:4px solid %s;'
+            'background:#f6f7f5;border-radius:6px;font-size:14px;line-height:1.55;color:#222;">'
+            '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;'
+            'color:%s;margin-bottom:6px;">Executive Summary</div>%s</div>'
+            % (accent, accent, html_mod.escape(ai_summary))
+        )
+
+    story_blocks = []
+    plain_lines = [digest.name, "=" * len(digest.name), ""]
+    if digest.intro_note:
+        plain_lines.extend([digest.intro_note, ""])
+    if ai_summary:
+        plain_lines.extend(["Executive Summary:", ai_summary, ""])
+
+    for story in stories:
+        href = html_mod.escape(link_for(story))
+        title_esc = html_mod.escape(story["title"])
+        meta_parts = [p for p in (story["feed_title"], story["authors"], story["published_label"]) if p]
+        meta_esc = html_mod.escape(" · ".join(meta_parts))
+        plain_lines.append("- %s (%s)" % (story["title"], story["feed_title"]))
+        if story["permalink"]:
+            plain_lines.append("  %s" % story["permalink"])
+
+        if digest.layout == TeamDigest.LAYOUT_COMPACT:
+            story_blocks.append(
+                '<div style="padding:10px 0;border-bottom:1px solid #e6e7e4;">'
+                '<a href="%s" style="font-size:15px;font-weight:600;color:#1b1d1c;text-decoration:none;">%s</a>'
+                '<div style="font-size:12px;color:#6c706b;margin-top:3px;">%s</div>'
+                "</div>" % (href, title_esc, meta_esc)
+            )
+        else:
+            # Magazine & Executive card layout with optional thumbnail and excerpt.
+            thumb_html = ""
+            if digest.layout == TeamDigest.LAYOUT_MAGAZINE and story["thumbnail"]:
+                thumb_html = (
+                    '<img src="%s" alt="" style="width:100%%;max-height:200px;object-fit:cover;'
+                    'border-radius:6px;margin-bottom:10px;display:block;" />'
+                    % html_mod.escape(story["thumbnail"])
+                )
+            excerpt_html = (
+                '<p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#444;">%s</p>'
+                % html_mod.escape(story["excerpt"])
+                if story["excerpt"]
+                else ""
+            )
+            story_blocks.append(
+                '<div style="margin:0 0 18px;padding:14px 16px;border:1px solid #e6e7e4;border-radius:8px;'
+                'background:#ffffff;">'
+                "%s"
+                '<div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;'
+                'color:%s;margin-bottom:4px;">%s</div>'
+                '<a href="%s" style="font-size:16px;font-weight:700;color:#1b1d1c;text-decoration:none;'
+                'line-height:1.35;">%s</a>'
+                "%s"
+                "</div>" % (thumb_html, accent, meta_esc, href, title_esc, excerpt_html)
+            )
+
+    if not stories:
+        story_blocks.append(
+            '<p style="color:#6c706b;font-size:14px;">No new stories matched this digest window.</p>'
+        )
+
+    unsub_url = ""
+    if recipient is not None:
+        unsub_url = "%s%s" % (
+            _base_url(),
+            reverse("team-digests-unsubscribe", kwargs={"token": unsub_token(recipient.pk)}),
+        )
+    pixel_html = ""
+    if digest.track_opens_clicks and send is not None and recipient is not None:
+        pixel_url = "%s%s" % (
+            _base_url(),
+            reverse("team-digests-open", kwargs={"token": open_token(send.pk, recipient.pk)}),
+        )
+        pixel_html = (
+            '<img src="%s" width="1" height="1" alt="" style="display:none;border:0;" />'
+            % html_mod.escape(pixel_url)
+        )
+
+    footer_parts = ["Sent for %s" % team_name]
+    if brand["show_newsblur_branding"]:
+        footer_parts.append(
+            'Powered by <a href="%s" style="color:%s;">NewsBlur</a>' % (html_mod.escape(_base_url()), accent)
+        )
+    if unsub_url:
+        footer_parts.append(
+            '<a href="%s" style="color:#6c706b;">Unsubscribe</a>' % html_mod.escape(unsub_url)
+        )
+        plain_lines.extend(["", "Unsubscribe: %s" % unsub_url])
+    if brand["show_newsblur_branding"]:
+        plain_lines.append("Powered by NewsBlur (%s)" % _base_url())
+
+    html_body = (
+        "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+        "<meta name='color-scheme' content='light dark'>"
+        "<style>"
+        "@media (prefers-color-scheme: dark) {"
+        "  body { background:#181a19 !important; color:#e6e8e6 !important; }"
+        "  .nb-card { background:#232624 !important; border-color:#353a37 !important; }"
+        "}"
+        "</style></head>"
+        "<body style='margin:0;padding:24px 12px;background:#f4f5f3;font-family:-apple-system,BlinkMacSystemFont,"
+        "Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1b1d1c;'>"
+        "<div class='nb-card' style='max-width:620px;margin:0 auto;background:#ffffff;border-radius:10px;"
+        "overflow:hidden;border:1px solid #e2e4e0;'>"
+        "<div style='height:5px;background:%s;'></div>"
+        "<div style='padding:24px 24px 16px;'>"
+        "%s"
+        "<div style='font-size:12px;font-weight:600;color:%s;text-transform:uppercase;letter-spacing:0.05em;'>%s</div>"
+        "<h1 style='margin:4px 0 16px;font-size:22px;line-height:1.25;color:#1b1d1c;'>%s</h1>"
+        "%s"
+        "%s"
+        "<div style='margin-top:24px;padding-top:14px;border-top:1px solid #e6e7e4;font-size:12px;color:#6c706b;'>"
+        "%s"
+        "</div></div></div>%s</body></html>"
+        % (
+            accent,
+            logo_html,
+            accent,
+            team_name,
+            digest_name,
+            "".join(intro_blocks),
+            "".join(story_blocks),
+            " · ".join(footer_parts),
+            pixel_html,
+        )
+    )
+    return html_body, "\n".join(plain_lines), unsub_url
+
+
+def send_digest_now(digest, now=None, stories=None):
+    """Render and deliver one issue of `digest` to all subscribed recipients. Returns TeamDigestSend."""
+    now = now or datetime.datetime.utcnow()
+    if stories is None:
+        stories = collect_digest_stories(digest)
+    recipients = list(digest.recipients.filter(unsubscribed=False).order_by("pk"))
+    ai_summary = _generate_executive_summary(digest, stories)
+    brand = branding.effective_branding(digest.team)
+    subject = one_line("%s — %s" % (digest.name, now.strftime("%b %d, %Y")))
+
+    send = TeamDigestSend.objects.create(
+        digest=digest,
+        team=digest.team,
+        subject=subject,
+        story_count=len(stories),
+        recipient_count=len(recipients),
+        sent_date=now,
+        ai_summary=ai_summary,
+        story_hashes=[s["story_hash"] for s in stories],
+    )
+    for recipient in recipients:
+        html_body, plain_body, unsub_url = render_digest_email(
+            digest, stories, ai_summary=ai_summary, recipient=recipient, send=send
+        )
+        headers = {}
+        if unsub_url:
+            headers["List-Unsubscribe"] = "<%s>" % unsub_url
+            headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+        msg = EmailMultiAlternatives(
+            subject=subject,
+            body=plain_body,
+            from_email=brand["from_email"],
+            to=[recipient.email],
+            headers=headers,
+        )
+        msg.attach_alternative(html_body, "text/html")
+        msg.send(fail_silently=False)
+
+    TeamDigest.objects.filter(pk=digest.pk).update(last_sent_date=now)
+    digest.last_sent_date = now
+    return send
+
+
+def is_digest_due(digest, now_utc=None):
+    """Whether `digest` is due to send in its configured timezone/cadence/hour and hasn't sent today."""
+    if not digest.enabled:
+        return False
+    tz = quiet_hours.parse_timezone(digest.timezone) or pytz.UTC
+    now_utc = now_utc or datetime.datetime.utcnow().replace(tzinfo=pytz.UTC)
+    if now_utc.tzinfo is None:
+        now_utc = pytz.UTC.localize(now_utc)
+    local_now = now_utc.astimezone(tz)
+    if local_now.hour != int(digest.send_hour):
+        return False
+    weekday = local_now.weekday()
+    if digest.cadence == TeamDigest.CADENCE_WEEKDAYS and weekday >= 5:
+        return False
+    if digest.cadence == TeamDigest.CADENCE_WEEKLY and weekday != int(digest.send_day):
+        return False
+    if digest.last_sent_date:
+        last_utc = digest.last_sent_date
+        if last_utc.tzinfo is None:
+            last_utc = pytz.UTC.localize(last_utc)
+        if last_utc.astimezone(tz).date() == local_now.date():
+            return False
+    return True
+
+
+def due_digests_sweep(now_utc=None):
+    """Celery beat sweep: deliver all due TeamDigests on active teams."""
+    sent = 0
+    qs = TeamDigest.objects.select_related("team", "team_folder").filter(
+        enabled=True, team__status=Team.STATUS_ACTIVE, team__owner__isnull=False
+    )
+    for digest in qs.iterator():
+        if not is_digest_due(digest, now_utc=now_utc):
+            continue
+        if not digest.recipients.filter(unsubscribed=False).exists():
+            continue
+        send_digest_now(digest)
+        sent += 1
+    return sent
+
+
+def record_open_by_token(token):
+    """Record a digest open event from a signed pixel token. Always silent on invalid tokens."""
+    try:
+        data = signing.loads(token, salt=OPEN_SALT, max_age=TRACK_MAX_AGE)
+    except signing.BadSignature:
+        return False
+    sid = data.get("sid")
+    rid = data.get("rid")
+    if not sid or not rid:
+        return False
+    send = TeamDigestSend.objects.filter(pk=sid).first()
+    recipient = TeamDigestRecipient.objects.filter(pk=rid, digest_id=send.digest_id).first() if send else None
+    if not send or not recipient:
+        return False
+    TeamDigestEvent.objects.create(send=send, recipient=recipient, kind=TeamDigestEvent.KIND_OPEN)
+    return True
+
+
+def record_click_by_token(token):
+    """Record a digest click event from a signed token and return the validated redirect URL or None."""
+    try:
+        data = signing.loads(token, salt=CLICK_SALT, max_age=TRACK_MAX_AGE)
+    except signing.BadSignature:
+        return None
+    target = _safe_http_url(data.get("u"))
+    if not target:
+        return None
+    sid = data.get("sid")
+    rid = data.get("rid")
+    send = TeamDigestSend.objects.filter(pk=sid).first()
+    recipient = TeamDigestRecipient.objects.filter(pk=rid, digest_id=send.digest_id).first() if send else None
+    if send and recipient:
+        TeamDigestEvent.objects.create(
+            send=send,
+            recipient=recipient,
+            kind=TeamDigestEvent.KIND_CLICK,
+            story_hash=str(data.get("sh") or "")[:64],
+            target_url=target,
+        )
+    return target
+
+
+def unsubscribe_by_token(token):
+    """RFC 8058 one-click unsubscribe for one digest recipient. Returns (digest_name, ok)."""
+    try:
+        data = signing.loads(token, salt=UNSUB_SALT, max_age=TRACK_MAX_AGE)
+    except signing.BadSignature:
+        return "", False
+    rid = data.get("rid")
+    recipient = TeamDigestRecipient.objects.select_related("digest").filter(pk=rid).first()
+    if not recipient:
+        return "", False
+    if not recipient.unsubscribed:
+        recipient.unsubscribed = True
+        recipient.unsubscribed_date = datetime.datetime.now()
+        recipient.save(update_fields=["unsubscribed", "unsubscribed_date"])
+    return recipient.digest.name, True
+
+
+def serialize_digest(digest, tree=None):
+    folder_title = None
+    if digest.team_folder_id and tree and digest.team_folder_id in tree.folders:
+        path = tree.path(digest.team_folder_id)
+        folder_title = path[-1] if path else None
+    recipients = [
+        {
+            "id": r.pk,
+            "email": r.email,
+            "name": r.name,
+            "unsubscribed": bool(r.unsubscribed),
+        }
+        for r in digest.recipients.all().order_by("pk")
+    ]
+    active_count = sum(1 for r in recipients if not r["unsubscribed"])
+    last_send = digest.sends.order_by("-sent_date").first()
+    return {
+        "id": digest.pk,
+        "name": digest.name,
+        "folder_id": digest.team_folder_id,
+        "folder_title": folder_title,
+        "layout": digest.layout,
+        "cadence": digest.cadence,
+        "send_day": int(digest.send_day),
+        "send_hour": int(digest.send_hour),
+        "timezone": digest.timezone,
+        "max_stories": int(digest.max_stories),
+        "intro_note": digest.intro_note,
+        "include_ai_summary": bool(digest.include_ai_summary),
+        "track_opens_clicks": bool(digest.track_opens_clicks),
+        "enabled": bool(digest.enabled),
+        "recipients": recipients,
+        "active_recipient_count": active_count,
+        "last_sent_at": int(digest.last_sent_date.timestamp()) if digest.last_sent_date else None,
+        "last_send_id": last_send.pk if last_send else None,
+        "send_count": digest.sends.count(),
+    }
+
+
+def list_digests(member):
+    tree = TeamFolderTree(member.team)
+    qs = TeamDigest.objects.filter(team_id=member.team_id).prefetch_related("recipients").order_by("pk")
+    return [serialize_digest(d, tree=tree) for d in qs]
+
+
+def _parse_recipients(raw_recipients):
+    """Parse recipients from a list of dicts/emails or comma/newline-separated string."""
+    parsed = []
+    seen = set()
+    items = raw_recipients
+    if isinstance(raw_recipients, str):
+        items = [part.strip() for part in re.split(r"[,;\n]+", raw_recipients) if part.strip()]
+    for item in items or ():
+        if isinstance(item, dict):
+            email = (item.get("email") or "").strip().lower()
+            name = " ".join((item.get("name") or "").split())[:MAX_NAME_LENGTH]
+        else:
+            raw = str(item or "").strip()
+            # Support "Name <email@example.com>" or plain email
+            match = re.match(r"^(.*)<([^>]+)>$", raw)
+            if match:
+                name = " ".join(match.group(1).split()).strip('"')[:MAX_NAME_LENGTH]
+                email = match.group(2).strip().lower()
+            else:
+                name = ""
+                email = raw.lower()
+        if not email:
+            continue
+        try:
+            validate_email(email)
+        except ValidationError:
+            return None, "invalid_email"
+        if email not in seen:
+            seen.add(email)
+            parsed.append((email, name))
+    if len(parsed) > MAX_RECIPIENTS_PER_DIGEST:
+        return None, "too_many_recipients"
+    return parsed, None
+
+
+def save_digest(member, payload, digest_id=None):
+    """Create or update a TeamDigest and its recipients (flat-team: any active teammate)."""
+    if member.team.status != Team.STATUS_ACTIVE:
+        return None, "team_inactive"
+    name = " ".join((payload.get("name") or "").split())
+    if not name or len(name) > MAX_NAME_LENGTH:
+        return None, "invalid_digest"
+    layout = (payload.get("layout") or TeamDigest.LAYOUT_MAGAZINE).strip().lower()
+    if layout not in dict(TeamDigest.LAYOUT_CHOICES):
+        return None, "invalid_digest"
+    cadence = (payload.get("cadence") or TeamDigest.CADENCE_WEEKLY).strip().lower()
+    if cadence not in dict(TeamDigest.CADENCE_CHOICES):
+        return None, "invalid_digest"
+    try:
+        send_day = int(payload.get("send_day", 0) or 0)
+        send_hour = int(payload.get("send_hour", 8) or 0)
+        max_stories = int(payload.get("max_stories", 20) or 20)
+    except (TypeError, ValueError):
+        return None, "invalid_digest"
+    if not (
+        0 <= send_day <= 6 and 0 <= send_hour <= 23 and MAX_STORIES_MIN <= max_stories <= MAX_STORIES_MAX
+    ):
+        return None, "invalid_digest"
+    tz_name = (payload.get("timezone") or "UTC").strip()
+    if quiet_hours.parse_timezone(tz_name) is None:
+        return None, "invalid_timezone"
+
+    recipients_list = None
+    if "recipients" in payload and payload["recipients"] is not None:
+        recipients_list, err = _parse_recipients(payload["recipients"])
+        if err:
+            return None, err
+
+    with transaction.atomic():
+        team = Team.objects.select_for_update().get(pk=member.team_id)
+        if team.status != Team.STATUS_ACTIVE:
+            return None, "team_inactive"
+        tree = TeamFolderTree(team)
+        folder_id = payload.get("folder_id")
+        if folder_id in ("", None):
+            folder_id = None
+        else:
+            try:
+                folder_id = int(folder_id)
+            except (TypeError, ValueError):
+                return None, "not_found"
+            if folder_id not in tree.folders:
+                return None, "not_found"
+
+        if digest_id:
+            digest = TeamDigest.objects.filter(team_id=team.pk, pk=digest_id).first()
+            if not digest:
+                return None, "not_found"
+            action = "digest_changed"
+        else:
+            if TeamDigest.objects.filter(team_id=team.pk).count() >= MAX_DIGESTS_PER_TEAM:
+                return None, "too_many_digests"
+            digest = TeamDigest(team=team, created_by=member.user)
+            action = "digest_created"
+
+        digest.name = name
+        digest.team_folder_id = folder_id
+        digest.layout = layout
+        digest.cadence = cadence
+        digest.send_day = send_day
+        digest.send_hour = send_hour
+        digest.timezone = tz_name
+        digest.max_stories = max_stories
+        digest.intro_note = (payload.get("intro_note") or "").strip()[:2000]
+        digest.include_ai_summary = bool(payload.get("include_ai_summary")) or (
+            layout == TeamDigest.LAYOUT_EXECUTIVE
+        )
+        digest.track_opens_clicks = bool(payload.get("track_opens_clicks", True))
+        digest.enabled = bool(payload.get("enabled", True))
+        digest.updated_by = member.user
+        digest.save()
+
+        if recipients_list is not None:
+            existing = {r.email: r for r in digest.recipients.all()}
+            keep_emails = set()
+            for email, r_name in recipients_list:
+                keep_emails.add(email)
+                if email in existing:
+                    if existing[email].name != r_name:
+                        existing[email].name = r_name
+                        existing[email].save(update_fields=["name"])
+                else:
+                    TeamDigestRecipient.objects.create(digest=digest, email=email, name=r_name)
+            removed = [r.pk for em, r in existing.items() if em not in keep_emails]
+            if removed:
+                TeamDigestRecipient.objects.filter(pk__in=removed).delete()
+
+        TeamActivity.log(team, member.user, action, digest_id=digest.pk, name=digest.name)
+
+    return serialize_digest(digest, tree=tree), None
+
+
+def delete_digest(member, digest_id):
+    if member.team.status != Team.STATUS_ACTIVE:
+        return "team_inactive"
+    with transaction.atomic():
+        team = Team.objects.select_for_update().get(pk=member.team_id)
+        digest = TeamDigest.objects.filter(team_id=team.pk, pk=digest_id).first()
+        if not digest:
+            return "not_found"
+        name = digest.name
+        digest.delete()
+        TeamActivity.log(team, member.user, "digest_deleted", digest_id=digest_id, name=name)
+    return None
+
+
+def digest_stats(member, digest_id):
+    """Return send history and per-recipient open/click stats for one TeamDigest."""
+    digest = TeamDigest.objects.filter(team_id=member.team_id, pk=digest_id).first()
+    if not digest:
+        return None, "not_found"
+    sends = list(digest.sends.order_by("-sent_date")[:20])
+    send_ids = [s.pk for s in sends]
+    recipients = list(digest.recipients.order_by("pk"))
+
+    events = list(
+        TeamDigestEvent.objects.filter(send_id__in=send_ids).values("send_id", "recipient_id", "kind")
+    )
+    by_send = {}
+    by_recipient = {}
+    for ev in events:
+        sid = ev["send_id"]
+        rid = ev["recipient_id"]
+        kind = ev["kind"]
+        s_bucket = by_send.setdefault(sid, {"opens": 0, "clicks": 0, "open_rids": set(), "click_rids": set()})
+        r_bucket = by_recipient.setdefault(rid, {"opens": 0, "clicks": 0})
+        if kind == TeamDigestEvent.KIND_OPEN:
+            s_bucket["opens"] += 1
+            s_bucket["open_rids"].add(rid)
+            r_bucket["opens"] += 1
+        elif kind == TeamDigestEvent.KIND_CLICK:
+            s_bucket["clicks"] += 1
+            s_bucket["click_rids"].add(rid)
+            r_bucket["clicks"] += 1
+
+    send_rows = []
+    for s in sends:
+        b = by_send.get(s.pk, {})
+        unique_opens = len(b.get("open_rids", ()))
+        unique_clicks = len(b.get("click_rids", ()))
+        denom = max(1, s.recipient_count)
+        send_rows.append(
+            {
+                "id": s.pk,
+                "subject": s.subject,
+                "sent_at": int(s.sent_date.timestamp()) if s.sent_date else None,
+                "story_count": s.story_count,
+                "recipient_count": s.recipient_count,
+                "opens": b.get("opens", 0),
+                "unique_opens": unique_opens,
+                "open_rate": round(100.0 * unique_opens / denom, 1) if s.recipient_count else 0.0,
+                "clicks": b.get("clicks", 0),
+                "unique_clicks": unique_clicks,
+                "click_rate": round(100.0 * unique_clicks / denom, 1) if s.recipient_count else 0.0,
+            }
+        )
+
+    recipient_rows = []
+    for r in recipients:
+        b = by_recipient.get(r.pk, {})
+        recipient_rows.append(
+            {
+                "id": r.pk,
+                "email": r.email,
+                "name": r.name,
+                "unsubscribed": bool(r.unsubscribed),
+                "opens": b.get("opens", 0),
+                "clicks": b.get("clicks", 0),
+            }
+        )
+
+    return {
+        "digest_id": digest.pk,
+        "name": digest.name,
+        "track_opens_clicks": bool(digest.track_opens_clicks),
+        "sends": send_rows,
+        "recipients": recipient_rows,
+    }, None

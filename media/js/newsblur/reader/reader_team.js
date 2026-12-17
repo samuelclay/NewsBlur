@@ -1123,38 +1123,38 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('Unread alert sent for %(folder)s (%(days)s days)');
                 values = { folder: folder_name(details.folder_path), days: details.days || 7 };
                 break;
-            // reader_team.js: Step 19 Alerts and delivery activity entries.
-            case 'quiet_hours_changed':
+            // reader_team.js: Step 20 Digests and reports activity entries.
+            case 'branding_changed':
+                message = details.white_label
+                    ? gettext('%(actor)s updated the team branding with White Label')
+                    : gettext('%(actor)s updated the team branding');
+                values = { actor: actor };
+                break;
+            case 'digest_created':
+                message = gettext('%(actor)s created the digest %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'digest_changed':
+                message = gettext('%(actor)s updated the digest %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'digest_deleted':
+                message = gettext('%(actor)s removed the digest %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'digest_sent':
+                message = gettext('%(actor)s sent the digest %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'briefing_settings_changed':
                 message = details.enabled
-                    ? gettext('%(actor)s updated the team quiet hours')
-                    : gettext('%(actor)s turned off team quiet hours');
+                    ? gettext('%(actor)s updated the daily team briefing settings')
+                    : gettext('%(actor)s turned off the daily team briefing');
                 values = { actor: actor };
                 break;
-            case 'alert_settings_changed':
-                message = gettext('%(actor)s updated the team alert settings');
-                values = { actor: actor };
-                break;
-            case 'broken_feed_alerted':
-                message = details.reason === 'silent'
-                    ? gettext('Broken feed alert sent: %(feed)s has gone quiet')
-                    : gettext('Broken feed alert sent: %(feed)s is failing to fetch');
-                values = { feed: details.feed_title || gettext('a team site') };
-                break;
-            case 'keyword_alert_created':
-                message = details.is_spike
-                    ? gettext('%(actor)s created the spike alert %(name)s')
-                    : gettext('%(actor)s created the keyword alert %(name)s');
-                values = { actor: actor, name: details.name || gettext('Untitled') };
-                break;
-            case 'keyword_alert_changed':
-                message = details.is_spike
-                    ? gettext('%(actor)s updated the spike alert %(name)s')
-                    : gettext('%(actor)s updated the keyword alert %(name)s');
-                values = { actor: actor, name: details.name || gettext('Untitled') };
-                break;
-            case 'keyword_alert_deleted':
-                message = gettext('%(actor)s removed the keyword alert %(name)s');
-                values = { actor: actor, name: details.name || gettext('Untitled') };
+            case 'folder_publish_changed':
+                message = gettext('%(actor)s updated publishing settings for %(folder)s');
+                values = { actor: actor, folder: details.folder_title || gettext('a folder') };
                 break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');

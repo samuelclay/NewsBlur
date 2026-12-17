@@ -171,6 +171,17 @@ class Team(models.Model):
     broken_feed_alerts = models.BooleanField(null=True, blank=True)
     broken_feed_channel_ids = models.JSONField(null=True, blank=True)
     alerts_since = models.DateTimeField(null=True, blank=True)
+    # models.py: Step 20 (Digests and reports): team branding, Enterprise-only white label, and shared AI daily
+    # team briefing settings. All nullable for backward-compatible migration.
+    brand_logo_url = models.TextField(null=True, blank=True)
+    brand_accent_color = models.CharField(max_length=16, null=True, blank=True)
+    brand_sender_name = models.CharField(max_length=120, null=True, blank=True)
+    white_label = models.BooleanField(null=True, blank=True)
+    briefing_enabled = models.BooleanField(null=True, blank=True)
+    briefing_folder_ids = models.JSONField(null=True, blank=True)
+    briefing_hour = models.SmallIntegerField(null=True, blank=True)
+    briefing_timezone = models.CharField(max_length=64, null=True, blank=True)
+    briefing_email_teammates = models.BooleanField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -853,10 +864,7 @@ class Team(models.Model):
 
     def canonical(self, membership):
         # models.py: apps/team/sso_sessions.py and apps/team/sso_accounts.py import this module.
-        from apps.team.sso_accounts import (
-            leaving_closes_account,
-            removal_closes_account,
-        )
+        from apps.team.sso_accounts import leaving_closes_account, removal_closes_account
         from apps.team.sso_recovery import personal_email_payload
         from apps.team.sso_sessions import removal_sign_out_message
 
@@ -2102,6 +2110,175 @@ class TeamBrokenFeedAlert(models.Model):
 
     def __str__(self):
         return "Broken feed %s (%s) of team %s" % (self.feed_id, self.reason, self.team_id)
+
+
+class TeamDigest(models.Model):
+    """Step 20: Scheduled email digest of a team folder (or all team folders) sent to external recipients or teammates
+    (apps/team/digests.py)."""
+
+    LAYOUT_MAGAZINE = "magazine"
+    LAYOUT_COMPACT = "compact"
+    LAYOUT_EXECUTIVE = "executive"
+    LAYOUT_CHOICES = (
+        (LAYOUT_MAGAZINE, "Magazine"),
+        (LAYOUT_COMPACT, "Compact"),
+        (LAYOUT_EXECUTIVE, "Executive"),
+    )
+
+    CADENCE_DAILY = "daily"
+    CADENCE_WEEKDAYS = "weekdays"
+    CADENCE_WEEKLY = "weekly"
+    CADENCE_CHOICES = (
+        (CADENCE_DAILY, "Daily"),
+        (CADENCE_WEEKDAYS, "Weekdays"),
+        (CADENCE_WEEKLY, "Weekly"),
+    )
+
+    team = models.ForeignKey(Team, related_name="digests", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="digests", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    name = models.CharField(max_length=120)
+    layout = models.CharField(max_length=24, choices=LAYOUT_CHOICES, default=LAYOUT_MAGAZINE)
+    cadence = models.CharField(max_length=24, choices=CADENCE_CHOICES, default=CADENCE_WEEKLY)
+    # models.py: 0=Mon..6=Sun (used when cadence == weekly).
+    send_day = models.SmallIntegerField(default=0)
+    send_hour = models.SmallIntegerField(default=8)
+    timezone = models.CharField(max_length=64, default="UTC")
+    max_stories = models.SmallIntegerField(default=20)
+    intro_note = models.TextField(blank=True, default="")
+    include_ai_summary = models.BooleanField(default=False)
+    track_opens_clicks = models.BooleanField(default=True)
+    enabled = models.BooleanField(default=True)
+    last_sent_date = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "enabled"], name="team_digest_team_en")]
+
+    def __str__(self):
+        return "Digest %s of team %s (%s)" % (self.name, self.team_id, self.cadence)
+
+
+class TeamDigestRecipient(models.Model):
+    """Step 20: External or internal recipient of a TeamDigest (apps/team/digests.py)."""
+
+    digest = models.ForeignKey(TeamDigest, related_name="recipients", on_delete=models.CASCADE)
+    email = models.EmailField(max_length=254)
+    name = models.CharField(max_length=120, blank=True, default="")
+    unsubscribed = models.BooleanField(default=False)
+    unsubscribed_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("digest", "email"),)
+        indexes = [models.Index(fields=["digest", "unsubscribed"], name="team_digest_rcpt_unsub")]
+
+    def __str__(self):
+        return "Digest %s recipient %s" % (self.digest_id, self.email)
+
+
+class TeamDigestSend(models.Model):
+    """Step 20: One sent issue of a TeamDigest for stats & history (apps/team/digests.py)."""
+
+    digest = models.ForeignKey(TeamDigest, related_name="sends", on_delete=models.CASCADE)
+    team = models.ForeignKey(Team, related_name="digest_sends", on_delete=models.CASCADE)
+    subject = models.CharField(max_length=200)
+    story_count = models.IntegerField(default=0)
+    recipient_count = models.IntegerField(default=0)
+    sent_date = models.DateTimeField(default=datetime.datetime.now)
+    ai_summary = models.TextField(blank=True, default="")
+    story_hashes = models.JSONField(default=list)
+
+    class Meta:
+        indexes = [models.Index(fields=["digest", "-sent_date"], name="team_digest_send_dt")]
+
+    def __str__(self):
+        return "Digest send %s (%s stories to %s)" % (self.digest_id, self.story_count, self.recipient_count)
+
+
+class TeamDigestEvent(models.Model):
+    """Step 20: Per-recipient open and click events for a TeamDigestSend (apps/team/digests.py)."""
+
+    KIND_OPEN = "open"
+    KIND_CLICK = "click"
+    KIND_CHOICES = ((KIND_OPEN, "Open"), (KIND_CLICK, "Click"))
+
+    send = models.ForeignKey(TeamDigestSend, related_name="events", on_delete=models.CASCADE)
+    recipient = models.ForeignKey(TeamDigestRecipient, related_name="events", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    story_hash = models.CharField(max_length=64, blank=True, default="")
+    target_url = models.TextField(blank=True, default="")
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["send", "kind"], name="team_digest_evt_send"),
+            models.Index(fields=["recipient", "kind"], name="team_digest_evt_rcpt"),
+        ]
+
+    def __str__(self):
+        return "Digest event %s for send %s recipient %s" % (self.kind, self.send_id, self.recipient_id)
+
+
+class TeamBriefing(models.Model):
+    """Step 20: Shared AI-written daily team briefing across chosen (or all) team folders
+    (apps/team/team_briefing.py)."""
+
+    team = models.ForeignKey(Team, related_name="briefings", on_delete=models.CASCADE)
+    briefing_date = models.DateField(db_index=True)
+    title = models.CharField(max_length=200)
+    summary_html = models.TextField(blank=True, default="")
+    sections = models.JSONField(default=list)
+    story_count = models.IntegerField(default=0)
+    folder_ids = models.JSONField(default=list)
+    model = models.CharField(max_length=64, blank=True, default="")
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("team", "briefing_date"),)
+        indexes = [models.Index(fields=["team", "-briefing_date"], name="team_briefing_team_dt")]
+
+    def __str__(self):
+        return "Team briefing %s for team %s" % (self.briefing_date, self.team_id)
+
+
+class TeamFolderPublish(models.Model):
+    """Step 20: Independent publishing controls for one team folder: Public read-only page, RSS/JSON output feeds,
+    and Embeddable intranet widget (apps/team/publishing.py). Public surfaces expose only story metadata, never team
+    comments, notes, read status, or teammate names."""
+
+    THEME_AUTO = "auto"
+    THEME_LIGHT = "light"
+    THEME_DARK = "dark"
+    THEME_CHOICES = (
+        (THEME_AUTO, "Auto"),
+        (THEME_LIGHT, "Light"),
+        (THEME_DARK, "Dark"),
+    )
+
+    team = models.ForeignKey(Team, related_name="published_folders", on_delete=models.CASCADE)
+    team_folder = models.OneToOneField(TeamFolder, related_name="publish", on_delete=models.CASCADE)
+    public_page_enabled = models.BooleanField(default=False)
+    public_page_token = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    public_page_slug = models.CharField(max_length=80, blank=True, default="")
+    public_page_title = models.CharField(max_length=120, blank=True, default="")
+    public_page_description = models.TextField(blank=True, default="")
+    feed_enabled = models.BooleanField(default=False)
+    feed_token = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    widget_enabled = models.BooleanField(default=False)
+    widget_token = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    widget_theme = models.CharField(max_length=16, choices=THEME_CHOICES, default=THEME_AUTO)
+    widget_max_stories = models.SmallIntegerField(default=10)
+    widget_show_summaries = models.BooleanField(default=True)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "Publish settings for folder %s of team %s" % (self.team_folder_id, self.team_id)
 
 
 class TeamSlackWorkspace(models.Model):
@@ -3486,11 +3663,7 @@ def team_plan_fields(profile):
     on an active team carries the Pro flags, so other accounts skip the lookup, and the rest take one query.
     """
     # models.py: apps/team/client_billing.py imports this module.
-    from apps.team.client_billing import (
-        offered_rates_canonical,
-        team_plans_url,
-        transfer_terms,
-    )
+    from apps.team.client_billing import offered_rates_canonical, team_plans_url, transfer_terms
 
     fields = dict(
         team_plan=None,

@@ -847,6 +847,18 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },
+    # Sends scheduled external/internal team email digests when due in their timezone (apps/team/digests.py).
+    "team-send-digests": {
+        "task": "team-send-digests",
+        "schedule": datetime.timedelta(minutes=15),
+        "options": {"queue": "cron_queue"},
+    },
+    # Generates shared daily AI team briefings at each team's configured hour (apps/team/team_briefing.py).
+    "team-daily-briefings": {
+        "task": "team-daily-briefings",
+        "schedule": datetime.timedelta(minutes=30),
+        "options": {"queue": "cron_queue"},
+    },
     # Looks again for the DNS record of every verified single sign-on domain of a Premium Team Enterprise team, emails
     # the owner when one goes missing and unverifies a domain missing it for 7 days (apps/team/sso_domains.py).
     "team-recheck-domains": {

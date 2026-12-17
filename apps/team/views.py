@@ -11,15 +11,11 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Exists, OuterRef, Q
-from django.http import (
-    HttpResponse,
-    HttpResponseForbidden,
-    HttpResponseNotFound,
-    HttpResponseRedirect,
-)
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext, gettext_lazy, ngettext
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 
 from apps.api.social_auth import APP_SCHEMES, AppRedirect
@@ -28,20 +24,8 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import (
-    channel_secrets,
-    slack_api,
-    sso_accounts,
-    sso_recovery,
-    sso_require,
-)
-from apps.team.billing import (
-    accept_comped_transfer,
-    comp_refusal,
-    comp_team,
-    end_comp,
-    start_comp_team,
-)
+from apps.team import channel_secrets, slack_api, sso_accounts, sso_recovery, sso_require
+from apps.team.billing import accept_comped_transfer, comp_refusal, comp_team, end_comp, start_comp_team
 from apps.team.channel_edits import (
     channels_listing,
     check_webhook_address,
@@ -68,12 +52,7 @@ from apps.team.folder_edits import (
     set_folder_icon,
     set_folder_read_mode,
 )
-from apps.team.folders import (
-    forget_seat,
-    places_seen_by,
-    team_folder_listing,
-    visible_team_site_ids,
-)
+from apps.team.folders import forget_seat, places_seen_by, team_folder_listing, visible_team_site_ids
 from apps.team.grants import own_plan_on_join
 from apps.team.handoffs import add_handoff, delete_handoff, list_handoffs
 from apps.team.models import (
@@ -104,11 +83,7 @@ from apps.team.notify_edits import (
 )
 from apps.team.notify_estimate import rule_estimate
 from apps.team.notify_feedlist import feed_notifications
-from apps.team.notify_test_send import (
-    parse_recipients,
-    send_team_test,
-    team_test_results,
-)
+from apps.team.notify_test_send import parse_recipients, send_team_test, team_test_results
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -127,12 +102,7 @@ from apps.team.schedules import (
     hand_on_rotation,
     save_schedule,
 )
-from apps.team.sites import (
-    add_team_site,
-    move_team_site,
-    personal_site_reason,
-    remove_team_site,
-)
+from apps.team.sites import add_team_site, move_team_site, personal_site_reason, remove_team_site
 from apps.team.slack_edits import (
     APP_CHALLENGE,
     disconnect_workspace,
@@ -312,6 +282,19 @@ FAILURE_MESSAGES = {
     "invalid_channel_kind": gettext_lazy("That channel type isn't supported."),
     "invalid_credentials": gettext_lazy("Check the credentials and try again."),
     "replay_unsupported": gettext_lazy("Replay isn't available for this channel type."),
+    # views.py: Step 20 Digests and reports (branding.py, digests.py, team_briefing.py, reports.py, publishing.py).
+    "invalid_logo": gettext_lazy(
+        "Upload a PNG, JPEG, WebP, or GIF image under 512 KB, or enter an https image URL."
+    ),
+    "invalid_branding": gettext_lazy("Choose a valid hex color such as #3B6B46."),
+    "enterprise_only": gettext_lazy("White label branding is available on Premium Team Enterprise."),
+    "invalid_digest": gettext_lazy("Check the digest name, layout, and schedule settings and try again."),
+    "too_many_digests": gettext_lazy("A team can have up to 25 digests. Remove one to add another."),
+    "too_many_recipients": gettext_lazy("A digest can have up to 200 recipients."),
+    "invalid_briefing_settings": gettext_lazy(
+        "Choose a valid hour (0-23) and time zone for the team briefing."
+    ),
+    "invalid_publish": gettext_lazy("Check the folder publishing settings and try again."),
 }
 
 
@@ -2613,4 +2596,592 @@ def channel_email_unsubscribe(request, token):
         content_type="text/html; charset=utf-8",
     )
     add_never_cache_headers(response)
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Step 20: Digests and reports (branding, email digests, team briefing,
+# weekly reports PDF/Excel/CSV, public folder pages, RSS/JSON, intranet widget)
+# ---------------------------------------------------------------------------
+
+
+@ajax_login_required
+@json.json_view
+def branding_view(request):
+    """views.py: GET or POST team branding (logo upload/URL, accent color, sender name, Enterprise white label)."""
+    from apps.team import branding
+
+    data = request.POST if request.method == "POST" else request.GET
+    try:
+        team_id = int(data.get("team_id", ""))
+    except (TypeError, ValueError):
+        return _failure("not_found")
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return _failure("not_found")
+    if request.method != "POST":
+        return {"code": 1, "branding": branding.serialize_branding(membership)}
+
+    payload = {}
+    if "clear_logo" in request.POST:
+        payload["clear_logo"] = is_true(request.POST.get("clear_logo"))
+    if "logo_url" in request.POST:
+        payload["logo_url"] = request.POST.get("logo_url", "")
+    if "accent_color" in request.POST:
+        payload["accent_color"] = request.POST.get("accent_color", "")
+    if "sender_name" in request.POST:
+        payload["sender_name"] = request.POST.get("sender_name", "")
+    if "white_label" in request.POST:
+        payload["white_label"] = is_true(request.POST.get("white_label"))
+
+    result, reason = branding.save_branding(membership, payload, logo_file=request.FILES.get("logo"))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "branding": result}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def digests_list(request):
+    """views.py: list scheduled email digests and team branding for one team."""
+    from apps.team import branding, digests
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "digests": digests.list_digests(membership),
+        "branding": branding.serialize_branding(membership),
+    }
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def digests_save(request):
+    """views.py: create or update a TeamDigest and its recipients."""
+    from apps.team import digests
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    digest_id = None
+    if request.POST.get("digest_id"):
+        try:
+            digest_id = int(request.POST["digest_id"])
+        except ValueError:
+            return _failure("not_found")
+
+    recipients_raw = None
+    if "recipients_json" in request.POST:
+        try:
+            recipients_raw = stdlib_json.loads(request.POST.get("recipients_json") or "[]")
+        except (TypeError, ValueError):
+            return _failure("invalid_email")
+    elif "recipients[]" in request.POST:
+        recipients_raw = request.POST.getlist("recipients[]")
+    elif "recipients" in request.POST:
+        vals = request.POST.getlist("recipients")
+        recipients_raw = vals if len(vals) > 1 else vals[0]
+
+    payload = {
+        "name": request.POST.get("name", ""),
+        "folder_id": request.POST.get("folder_id", ""),
+        "layout": request.POST.get("layout", "magazine"),
+        "cadence": request.POST.get("cadence", "weekly"),
+        "send_day": request.POST.get("send_day", "0"),
+        "send_hour": request.POST.get("send_hour", "8"),
+        "timezone": request.POST.get("timezone", "UTC"),
+        "max_stories": request.POST.get("max_stories", "20"),
+        "intro_note": request.POST.get("intro_note", ""),
+        "include_ai_summary": is_true(request.POST.get("include_ai_summary", "0")),
+        "track_opens_clicks": is_true(request.POST.get("track_opens_clicks", "1")),
+        "enabled": is_true(request.POST.get("enabled", "1")),
+    }
+    if recipients_raw is not None:
+        payload["recipients"] = recipients_raw
+
+    saved, reason = digests.save_digest(membership, payload, digest_id=digest_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "digest": saved, "digests": digests.list_digests(membership)}
+
+
+@required_params(team_id=int, digest_id=int)
+@ajax_login_required
+@json.json_view
+def digests_delete(request):
+    """views.py: delete a TeamDigest."""
+    from apps.team import digests
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = digests.delete_digest(membership, int(request.POST["digest_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "digests": digests.list_digests(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def digests_preview(request):
+    """views.py: render an HTML + plain-text preview for an existing or unsaved TeamDigest."""
+    from apps.team import digests
+    from apps.team.folders import TeamFolderTree
+    from apps.team.models import TeamDigest
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    digest_id = request.POST.get("digest_id")
+    if digest_id:
+        try:
+            digest = (
+                TeamDigest.objects.select_related("team", "team_folder")
+                .filter(team_id=membership.team_id, pk=int(digest_id))
+                .first()
+            )
+        except ValueError:
+            digest = None
+        if not digest:
+            return _failure("not_found")
+    else:
+        tree = TeamFolderTree(membership.team)
+        raw_fid = request.POST.get("folder_id")
+        folder_id = None
+        if raw_fid not in ("", None):
+            try:
+                folder_id = int(raw_fid)
+            except ValueError:
+                return _failure("not_found")
+            if folder_id not in tree.folders:
+                return _failure("not_found")
+        layout = (request.POST.get("layout") or TeamDigest.LAYOUT_MAGAZINE).strip().lower()
+        if layout not in dict(TeamDigest.LAYOUT_CHOICES):
+            layout = TeamDigest.LAYOUT_MAGAZINE
+        try:
+            max_stories = max(1, min(50, int(request.POST.get("max_stories") or 20)))
+        except ValueError:
+            max_stories = 20
+        digest = TeamDigest(
+            team=membership.team,
+            team_folder_id=folder_id,
+            name=(request.POST.get("name") or "%s Digest" % membership.team.name).strip()[:120],
+            layout=layout,
+            cadence=(request.POST.get("cadence") or TeamDigest.CADENCE_WEEKLY).strip().lower(),
+            max_stories=max_stories,
+            intro_note=(request.POST.get("intro_note") or "").strip()[:2000],
+            include_ai_summary=is_true(request.POST.get("include_ai_summary", "0"))
+            or layout == TeamDigest.LAYOUT_EXECUTIVE,
+            track_opens_clicks=False,
+        )
+
+    stories = digests.collect_digest_stories(digest)
+    ai_summary = digests._generate_executive_summary(digest, stories)
+    html_body, plain_body, _ = digests.render_digest_email(digest, stories, ai_summary=ai_summary)
+    return {
+        "code": 1,
+        "html": html_body,
+        "plain": plain_body,
+        "story_count": len(stories),
+        "ai_summary": ai_summary,
+    }
+
+
+@required_params(team_id=int, digest_id=int)
+@ajax_login_required
+@json.json_view
+def digests_send(request):
+    """views.py: send one issue of a TeamDigest immediately to its active recipients."""
+    from apps.team import digests
+    from apps.team.models import TeamDigest
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    if membership.team.status != Team.STATUS_ACTIVE:
+        return _failure("team_inactive")
+    digest = (
+        TeamDigest.objects.select_related("team", "team_folder")
+        .filter(team_id=membership.team_id, pk=int(request.POST["digest_id"]))
+        .first()
+    )
+    if not digest:
+        return _failure("not_found")
+    send = digests.send_digest_now(digest)
+    TeamActivity.log(
+        membership.team,
+        membership.user,
+        "digest_sent",
+        digest_id=digest.pk,
+        name=digest.name,
+        recipient_count=send.recipient_count,
+        story_count=send.story_count,
+    )
+    return {
+        "code": 1,
+        "send": {
+            "id": send.pk,
+            "subject": send.subject,
+            "story_count": send.story_count,
+            "recipient_count": send.recipient_count,
+            "sent_at": int(send.sent_date.timestamp()),
+        },
+        "digests": digests.list_digests(membership),
+    }
+
+
+@required_params(team_id=int, digest_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def digests_stats(request):
+    """views.py: return send history and per-recipient open/click stats for one TeamDigest."""
+    from apps.team import digests
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    stats, reason = digests.digest_stats(membership, int(request.GET["digest_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "stats": stats}
+
+
+def digests_track_open(request, token):
+    """views.py: public 1x1 tracking pixel for digest open stats (no login required)."""
+    from apps.team import digests
+
+    digests.record_open_by_token(token)
+    response = HttpResponse(digests.TRANSPARENT_GIF, content_type="image/gif")
+    add_never_cache_headers(response)
+    return response
+
+
+def digests_track_click(request, token):
+    """views.py: public signed click redirect for digest click stats (no login required)."""
+    from apps.team import digests
+
+    target = digests.record_click_by_token(token)
+    if not target:
+        return HttpResponseNotFound(gettext("That link isn't valid or has expired."))
+    response = HttpResponseRedirect(target)
+    add_never_cache_headers(response)
+    return response
+
+
+@csrf_exempt
+def digests_unsubscribe(request, token):
+    """views.py: RFC 8058 one-click unsubscribe for a TeamDigestRecipient (no login required)."""
+    from django.utils.html import escape
+
+    from apps.team import digests
+
+    digest_name, ok = digests.unsubscribe_by_token(token)
+    if not ok:
+        return HttpResponseNotFound(gettext("That unsubscribe link isn't valid or has expired."))
+    message = gettext("You have been unsubscribed from %(digest)s.") % {"digest": escape(digest_name)}
+    response = HttpResponse(
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>%s</title></head>"
+        "<body style='font-family:-apple-system,Helvetica,Arial,sans-serif;padding:40px;color:#222;'>"
+        "<p>%s</p></body></html>" % (escape(digest_name), message),
+        content_type="text/html; charset=utf-8",
+    )
+    add_never_cache_headers(response)
+    return response
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_briefing_view(request):
+    """views.py: list recent shared AI daily team briefings plus settings."""
+    from apps.team import team_briefing
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    briefings = team_briefing.list_team_briefings(membership)
+    return {
+        "code": 1,
+        "settings": team_briefing.get_briefing_settings(membership),
+        "briefings": briefings,
+        "latest": briefings[0] if briefings else None,
+    }
+
+
+@ajax_login_required
+@json.json_view
+def team_briefing_settings_view(request):
+    """views.py: GET or POST settings for the shared AI daily team briefing."""
+    from apps.team import team_briefing
+
+    data = request.POST if request.method == "POST" else request.GET
+    try:
+        team_id = int(data.get("team_id", ""))
+    except (TypeError, ValueError):
+        return _failure("not_found")
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return _failure("not_found")
+    if request.method != "POST":
+        return {"code": 1, "settings": team_briefing.get_briefing_settings(membership)}
+
+    folder_ids = [v for v in request.POST.getlist("folder_ids") + request.POST.getlist("folder_ids[]") if v]
+    payload = {
+        "enabled": is_true(request.POST.get("enabled", "1")),
+        "folder_ids": folder_ids,
+        "hour": request.POST.get("hour", str(team_briefing.DEFAULT_BRIEFING_HOUR)),
+        "timezone": request.POST.get("timezone", "UTC"),
+        "email_teammates": is_true(request.POST.get("email_teammates", "0")),
+    }
+    saved, reason = team_briefing.save_briefing_settings(membership, payload)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "settings": saved}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_briefing_generate_view(request):
+    """views.py: generate (or refresh) today's shared AI daily team briefing now."""
+    from apps.team import team_briefing
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    send_email = None
+    if "send_email" in request.POST:
+        send_email = is_true(request.POST.get("send_email"))
+    briefing, reason = team_briefing.generate_team_briefing(
+        membership.team, actor_id=membership.user_id, send_email=send_email
+    )
+    if reason:
+        return _failure(reason)
+    briefings = team_briefing.list_team_briefings(membership)
+    return {
+        "code": 1,
+        "briefing": team_briefing.serialize_briefing(briefing),
+        "briefings": briefings,
+    }
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def weekly_report_view(request):
+    """views.py: JSON weekly team report summary (folders, top feeds, teammates, broken feeds, digests)."""
+    from apps.team import reports
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        days = max(1, min(90, int(request.GET.get("days") or 7)))
+    except ValueError:
+        days = 7
+    report = reports.build_weekly_report(membership.team, days=days)
+    return {"code": 1, "report": report}
+
+
+def weekly_report_export_view(request):
+    """views.py: download the weekly team report as PDF, Excel (.xlsx), or CSV."""
+    from apps.team import reports
+
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(gettext("Sign in to download this report."))
+    user = get_user(request)
+    try:
+        team_id = int(request.GET.get("team_id", ""))
+    except (TypeError, ValueError):
+        return HttpResponseNotFound(gettext("Team not found."))
+    membership = _membership(user, team_id)
+    if not membership:
+        return HttpResponseNotFound(gettext("Team not found."))
+    try:
+        days = max(1, min(90, int(request.GET.get("days") or 7)))
+    except ValueError:
+        days = 7
+    fmt = (request.GET.get("format") or "pdf").strip().lower()
+    report = reports.build_weekly_report(membership.team, days=days)
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", membership.team.name).strip("-").lower() or "team"
+    date_tag = report["period_end"]
+
+    if fmt == "pdf":
+        body = reports.render_weekly_report_pdf(report)
+        content_type = "application/pdf"
+        ext = "pdf"
+    elif fmt in ("xlsx", "excel"):
+        body = reports.render_weekly_report_xlsx(report)
+        content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ext = "xlsx"
+    elif fmt == "csv":
+        body = reports.render_weekly_report_csv(report)
+        content_type = "text/csv; charset=utf-8"
+        ext = "csv"
+    else:
+        return HttpResponseNotFound(gettext("Unsupported export format."))
+
+    response = HttpResponse(body, content_type=content_type)
+    response["Content-Disposition"] = 'attachment; filename="%s-report-%s.%s"' % (slug, date_tag, ext)
+    add_never_cache_headers(response)
+    return response
+
+
+@ajax_login_required
+@json.json_view
+def folder_publish_view(request):
+    """views.py: GET or POST per-folder publishing settings (public page, RSS/JSON feeds, intranet widget)."""
+    from apps.team import publishing
+
+    data = request.POST if request.method == "POST" else request.GET
+    try:
+        team_id = int(data.get("team_id", ""))
+    except (TypeError, ValueError):
+        return _failure("not_found")
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return _failure("not_found")
+
+    if request.method != "POST":
+        if request.GET.get("folder_id"):
+            try:
+                folder_id = int(request.GET["folder_id"])
+            except ValueError:
+                return _failure("not_found")
+            pub, reason = publishing.get_folder_publish(membership, folder_id)
+            if reason:
+                return _failure(reason)
+            return {"code": 1, "publish": pub}
+        return {"code": 1, "publishes": publishing.list_folder_publishes(membership)}
+
+    try:
+        folder_id = int(request.POST.get("folder_id", ""))
+    except (TypeError, ValueError):
+        return _failure("not_found")
+
+    payload = {}
+    if "public_page_enabled" in request.POST:
+        payload["public_page_enabled"] = is_true(request.POST.get("public_page_enabled"))
+    if "public_page_slug" in request.POST:
+        payload["public_page_slug"] = request.POST.get("public_page_slug", "")
+    if "public_page_title" in request.POST:
+        payload["public_page_title"] = request.POST.get("public_page_title", "")
+    if "public_page_description" in request.POST:
+        payload["public_page_description"] = request.POST.get("public_page_description", "")
+    if "feed_enabled" in request.POST:
+        payload["feed_enabled"] = is_true(request.POST.get("feed_enabled"))
+    if "widget_enabled" in request.POST:
+        payload["widget_enabled"] = is_true(request.POST.get("widget_enabled"))
+    if "widget_theme" in request.POST:
+        payload["widget_theme"] = request.POST.get("widget_theme", "auto")
+    if "widget_max_stories" in request.POST:
+        payload["widget_max_stories"] = request.POST.get("widget_max_stories", "10")
+    if "widget_show_summaries" in request.POST:
+        payload["widget_show_summaries"] = is_true(request.POST.get("widget_show_summaries"))
+
+    pub, reason = publishing.save_folder_publish(membership, folder_id, payload)
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "publish": pub,
+        "publishes": publishing.list_folder_publishes(membership),
+    }
+
+
+@required_params(team_id=int, folder_id=int, surface=str)
+@ajax_login_required
+@json.json_view
+def folder_publish_rotate_view(request):
+    """views.py: rotate the unguessable token for a folder's public_page, feed, or widget surface."""
+    from apps.team import publishing
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    pub, reason = publishing.rotate_publish_token(
+        membership,
+        int(request.POST["folder_id"]),
+        request.POST["surface"].strip().lower(),
+    )
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "publish": pub,
+        "publishes": publishing.list_folder_publishes(membership),
+    }
+
+
+def public_folder_page(request, token):
+    """views.py: public read-only HTML page for one published team folder (no login required)."""
+    from apps.team import publishing
+
+    pub = publishing.lookup_public_page(token)
+    if not pub:
+        return HttpResponseNotFound(gettext("This published folder page isn't available."))
+    response = HttpResponse(publishing.render_public_page_html(pub), content_type="text/html; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=60"
+    return response
+
+
+def public_folder_rss(request, token):
+    """views.py: public RSS 2.0 feed for one published team folder (no login required)."""
+    from apps.team import publishing
+
+    pub = publishing.lookup_feed(token)
+    if not pub:
+        return HttpResponseNotFound(gettext("This published folder feed isn't available."))
+    response = HttpResponse(publishing.render_rss_xml(pub), content_type="application/rss+xml; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=60"
+    return response
+
+
+def public_folder_json(request, token):
+    """views.py: public JSON Feed 1.1 for one published team folder (no login required)."""
+    from apps.team import publishing
+
+    pub = publishing.lookup_feed(token)
+    if not pub:
+        return HttpResponseNotFound(gettext("This published folder feed isn't available."))
+    body = stdlib_json.dumps(publishing.render_json_feed(pub), indent=2)
+    response = HttpResponse(body, content_type="application/feed+json; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=60"
+    return response
+
+
+@xframe_options_exempt
+def public_folder_widget(request, token):
+    """views.py: iframe-embeddable intranet widget for one published team folder (no login required)."""
+    from apps.team import publishing
+
+    pub = publishing.lookup_widget(token)
+    if not pub:
+        return HttpResponseNotFound(gettext("This widget isn't available."))
+    html_body = publishing.render_widget_html(
+        pub,
+        theme_override=request.GET.get("theme"),
+        limit_override=request.GET.get("limit"),
+    )
+    response = HttpResponse(html_body, content_type="text/html; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=60"
+    return response
+
+
+def public_folder_widget_js(request, token):
+    """views.py: embeddable JS snippet mounting the intranet widget iframe (no login required)."""
+    from apps.team import publishing
+
+    pub = publishing.lookup_widget(token)
+    if not pub:
+        return HttpResponseNotFound(gettext("This widget isn't available."))
+    response = HttpResponse(
+        publishing.render_widget_js(pub), content_type="application/javascript; charset=utf-8"
+    )
+    response["Cache-Control"] = "public, max-age=60"
     return response
