@@ -154,18 +154,20 @@ class StoryMagazineCardBinder(
             }
         }
 
-        // Color Pull-Card (M13) saturated pull-quote panel when no image.
+        // StoryMagazineCardBinder.kt uses a quote instead of a second copy of the preview when a photo is missing.
+        val showQuote = cardView.quotePanel != null && allowImage && !hasImage && smPreview != "title" && data.preview.isNotBlank()
         cardView.quotePanel?.let { panel ->
-            if (!hasImage) {
+            cardView.surface?.minimumHeight = if (isWide && (hasImage || showQuote)) dp(184f) else 0
+            if (showQuote) {
                 panel.visibility = View.VISIBLE
                 panel.background = StoryCardChrome.gradientBox(p.posterGradient(s1, s2), GradientDrawable.Orientation.TL_BR)
                 val fg = StoryCardPalette.foregroundOn(s1)
                 cardView.quoteMarkView?.setTextColor(ColorUtils.setAlphaComponent(fg, 108))
                 cardView.quoteTextView?.apply {
-                    text = data.preview.ifBlank { data.title.toString() }
+                    text = data.preview
                     setTextColor(fg)
                     textSize = StoryCardChrome.scaledSp(if (isWide) 15f else 13f, smPsize, data.textScale)
-                    maxLines = if (isWide) 5 else 3
+                    maxLines = StoryCardChrome.previewMaxLines(smPreview, if (isWide) 4 else 3, 0, true)
                 }
             } else {
                 panel.visibility = View.GONE
@@ -296,9 +298,8 @@ class StoryMagazineCardBinder(
 
         // Bind Preview excerpt.
         cardView.previewView?.let { tv ->
-            val phoneMosaicPairHidden = role == StoryMagazineSlotRole.MOSAIC_PAIR && !isWide
             val lines =
-                if (phoneMosaicPairHidden || data.preview.isBlank()) {
+                if (showQuote || data.preview.isBlank()) {
                     0
                 } else {
                     val baseImg =
@@ -836,9 +837,7 @@ class StoryMagazineCardBinder(
 
         cardView.siteNameView?.let { tv ->
             val mastheadLabel =
-                if (layout == StoryMagazineLayout.MASTHEAD) {
-                    if (showSite) data.siteTitle else if (showTag) data.tag else ""
-                } else if (layout == StoryMagazineLayout.DIGEST) {
+                if (layout == StoryMagazineLayout.DIGEST) {
                     StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showAuthor) data.author else null)
                 } else {
                     if (showSite) data.siteTitle else ""
@@ -895,7 +894,7 @@ class StoryMagazineCardBinder(
 
         // Color Pull-Card (M13) solid site/tag domain pill.
         cardView.domainPill?.let { pill ->
-            val label = if (showSite) data.siteTitle else if (showTag) data.tag else ""
+            val label = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
             if (label.isNotBlank()) {
                 StoryCardChrome.styleTagPill(
                     pill,
@@ -966,12 +965,7 @@ class StoryMagazineCardBinder(
         cardView.kickerView?.let { tv ->
             when (layout) {
                 StoryMagazineLayout.BROADSHEET -> {
-                    val label =
-                        if (role == StoryMagazineSlotRole.BROADSHEET_LOWER) {
-                            if (showSite) data.siteTitle else if (showTag) data.tag else ""
-                        } else {
-                            StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
-                        }
+                    val label = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
                     tv.text = label
                     tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale)
@@ -1004,7 +998,9 @@ class StoryMagazineCardBinder(
                             if (showSite) data.siteTitle else null,
                             if (showAuthor) data.author else null,
                             if (showTime) data.shortTime else null,
+                            if (showTag) data.tag else null,
                         )
+                    tv.maxLines = if (showTag) 2 else 1
                     tv.text = label
                     tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(11.2f, smMsize, data.textScale)
@@ -1050,7 +1046,7 @@ class StoryMagazineCardBinder(
                     textSize = StoryCardChrome.scaledSp(10.2f, smMsize, data.textScale)
                     setTextColor(metaTone)
                 }
-                row.visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
+                row.visibility = if (line.isNotBlank() || cardView.dotView?.visibility == View.VISIBLE) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.COVER -> {
                 val line = StoryCardChrome.joinMeta(if (showAuthor) data.author else null, if (showTime) data.shortTime else null)
@@ -1084,22 +1080,17 @@ class StoryMagazineCardBinder(
                 row.visibility = if (showTag) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.BROADSHEET -> {
-                val showBy = role != StoryMagazineSlotRole.BROADSHEET_PAIR && byAuthor.isNotBlank()
+                val showBy = byAuthor.isNotBlank()
                 cardView.footerLeftView?.apply {
                     text = if (showBy) byAuthor else ""
                     visibility = if (showBy) View.VISIBLE else View.GONE
                     textSize = metaSp
                     setTextColor(metaTone)
                 }
-                row.visibility = if (showBy || (role == StoryMagazineSlotRole.BROADSHEET_LEAD && appearance.isOn("sm_dot") && !data.isRead)) View.VISIBLE else View.GONE
+                row.visibility = if (showBy || cardView.dotView?.visibility == View.VISIBLE) View.VISIBLE else View.GONE
             }
-            StoryMagazineLayout.MASTHEAD, StoryMagazineLayout.OVERLAP, StoryMagazineLayout.SUNDAY -> {
-                val showBy =
-                    if (layout == StoryMagazineLayout.SUNDAY && role == StoryMagazineSlotRole.SUNDAY_PAIR) {
-                        false
-                    } else {
-                        byAuthor.isNotBlank()
-                    }
+            StoryMagazineLayout.MASTHEAD, StoryMagazineLayout.OVERLAP -> {
+                val showBy = byAuthor.isNotBlank()
                 cardView.footerLeftView?.apply {
                     text = if (showBy) byAuthor else ""
                     visibility = if (showBy) View.VISIBLE else View.GONE
@@ -1118,13 +1109,7 @@ class StoryMagazineCardBinder(
                 row.visibility = if (showAuthor || data.isSaved || data.isShared) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.TINTED -> {
-                val showMeta = role == StoryMagazineSlotRole.TINTED_HERO
-                val line =
-                    if (showMeta) {
-                        StoryCardChrome.joinMeta(if (showAuthor) data.author else null, if (showTag) data.tag else null)
-                    } else {
-                        ""
-                    }
+                val line = StoryCardChrome.joinMeta(if (showAuthor) data.author else null, if (showTag) data.tag else null)
                 cardView.footerLeftView?.apply {
                     text = line
                     visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
@@ -1133,25 +1118,10 @@ class StoryMagazineCardBinder(
                 }
                 row.visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
             }
-            StoryMagazineLayout.MOSAIC -> {
-                val isHero = role == StoryMagazineSlotRole.MOSAIC_HERO
-                val showLeft = isHero && byAuthor.isNotBlank()
-                val showPill = isHero && showTag
-                cardView.footerLeftView?.apply {
-                    text = if (showLeft) byAuthor else ""
-                    visibility = if (showLeft) View.VISIBLE else View.GONE
-                    textSize = metaSp
-                    setTextColor(metaTone)
-                }
-                cardView.footerTagView?.let { tv ->
-                    if (showPill) StoryCardChrome.styleTagPill(tv, data.tag, p.pillBg, p.textSec, textSizeSp = 9.2f)
-                    else tv.visibility = View.GONE
-                }
-                row.visibility = if (showLeft || showPill) View.VISIBLE else View.GONE
-            }
             else -> {
-                // STANDARD, LEAD, ALTERNATING, SHOWCASE
-                val useByPrefix = role == StoryMagazineSlotRole.LEAD_HERO || layout == StoryMagazineLayout.ALTERNATING
+                val useByPrefix =
+                    role == StoryMagazineSlotRole.LEAD_HERO || role == StoryMagazineSlotRole.MOSAIC_HERO ||
+                        layout == StoryMagazineLayout.ALTERNATING || layout == StoryMagazineLayout.SUNDAY
                 val leftText =
                     when {
                         useByPrefix && byAuthor.isNotBlank() -> byAuthor
@@ -1159,15 +1129,16 @@ class StoryMagazineCardBinder(
                         else -> ""
                     }
                 val tagAsPill =
-                    layout == StoryMagazineLayout.STANDARD || role == StoryMagazineSlotRole.LEAD_HERO
+                    layout == StoryMagazineLayout.STANDARD || role == StoryMagazineSlotRole.LEAD_HERO || role == StoryMagazineSlotRole.MOSAIC_HERO
                 val combined =
-                    if (!tagAsPill && showTag && role != StoryMagazineSlotRole.LEAD_STREAM) {
+                    if (!tagAsPill && showTag) {
                         StoryCardChrome.joinMeta(leftText.ifBlank { null }, data.tag)
                     } else {
                         leftText
                     }
                 cardView.footerLeftView?.apply {
                     text = combined
+                    maxLines = if (showAuthor && showTag && !tagAsPill) 2 else 1
                     visibility = if (combined.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
                     setTextColor(metaTone)
@@ -1942,6 +1913,9 @@ class StoryMagazineCardBinder(
             letterSpacing = 0.08f
             gravity = Gravity.CENTER
         }
+        val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
+        foot.addView(dot)
+        cardView.dotView = dot
         foot.addView(by)
         surface.addView(foot)
         cardView.footerRow = foot
