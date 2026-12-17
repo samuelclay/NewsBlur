@@ -102,6 +102,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let alerts: TeamAlertsModel
     /// Branding, scheduled email digests, daily AI briefing, weekly reports, and folder publishing (TeamDigests.swift).
     let digests: TeamDigestsModel
+    /// Team library, suggestions, newsletter addresses, page watchers, starters, imports, and transcripts (TeamSources.swift).
+    let sources: TeamSourcesModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
@@ -143,6 +145,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.channels = TeamChannelsModel(notify: notifications, requests: requests)
         self.alerts = TeamAlertsModel(requests: requests)
         self.digests = TeamDigestsModel(requests: requests)
+        self.sources = TeamSourcesModel(requests: requests)
         self.security = TeamSecurityModel(requests: requests)
         self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
@@ -154,6 +157,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         channels.folders = folders
         alerts.dialog = self
         digests.dialog = self
+        sources.dialog = self
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -829,6 +833,8 @@ struct TeamMembersTab: View {
         TeamReadingSettingsGroup()
         // TeamDialogView.swift: Step 20 Digests, daily AI team briefing, weekly reports, branding, and folder publishing.
         TeamDigestsEntryGroup(dialog: model, team: team)
+        // TeamDialogView.swift: Step 21 Sources (library, suggestions, newsletters, watchers, starters, imports, media).
+        TeamSourcesEntryGroup(dialog: model, team: team)
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }

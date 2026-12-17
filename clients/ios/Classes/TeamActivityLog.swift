@@ -888,6 +888,56 @@ enum TeamActivityLog {
         case "folder_publish_changed":
             return say("%1$@ updated publishing settings for %2$@", actor,
                        .name(string("folder_title") ?? NBLocalization.text("a folder")))
+        // TeamActivityLog.swift: Step 21 Sources (apps/team/{library,newsletters,page_watchers,imports,starter_folders,media_sources}.py).
+        case "library_site_added":
+            return say("%1$@ added %2$@ to the team library", actor,
+                       .name(string("title") ?? NBLocalization.text("a site")))
+        case "library_site_removed":
+            return say("%1$@ removed %2$@ from the team library", actor,
+                       .name(string("title") ?? NBLocalization.text("a site")))
+        case "site_suggested":
+            return say("%1$@ suggested %2$@ for the team", actor,
+                       .name(string("title") ?? NBLocalization.text("a site")))
+        case "site_suggestion_approved":
+            return say("%1$@ approved and added %2$@", actor,
+                       .name(string("title") ?? NBLocalization.text("a suggested site")))
+        case "site_suggestion_dismissed":
+            return say("%1$@ dismissed the suggestion for %2$@", actor,
+                       .name(string("title") ?? NBLocalization.text("a site")))
+        case "newsletter_address_changed":
+            return (details["enabled"] as? NSNumber)?.boolValue == false ?
+                say("%@ turned off a team newsletter address", actor) :
+                say("%@ updated a team newsletter address", actor)
+        case "newsletter_address_rotated":
+            return say("%@ rotated a team newsletter address", actor)
+        case "page_watcher_created":
+            return say("%1$@ started watching %2$@ for changes", actor,
+                       .name(string("name") ?? NBLocalization.text("a page")))
+        case "page_watcher_changed":
+            return say("%1$@ updated page watcher %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("a page")))
+        case "page_watcher_deleted":
+            return say("%1$@ removed page watcher %2$@", actor,
+                       .name(string("name") ?? NBLocalization.text("a page")))
+        case "google_alerts_imported":
+            let count = number("added_count") ?? 0
+            return count == 1 ?
+                say("%1$@ imported %2$@ Google Alert into the team", actor, .count(count)) :
+                say("%1$@ imported %2$@ Google Alerts into the team", actor, .count(count))
+        case "team_opml_imported":
+            let count = number("feeds_added") ?? 0
+            return count == 1 ?
+                say("%1$@ imported %2$@ site from OPML", actor, .count(count)) :
+                say("%1$@ imported %2$@ sites from OPML", actor, .count(count))
+        case "starter_folder_installed":
+            return say("%1$@ installed the %2$@ starter folder", actor,
+                       .name(string("folder_title") ?? NBLocalization.text("Starter")))
+        case "media_source_added":
+            return say("%1$@ added %2$@ to the team", actor,
+                       .name(string("feed_title") ?? NBLocalization.text("a media source")))
+        case "story_transcribed":
+            return say("%1$@ saved a transcript for %2$@", actor,
+                       .name(string("story_title") ?? NBLocalization.text("a story")))
         default:
             return unknown()
         }
