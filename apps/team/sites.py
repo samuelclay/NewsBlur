@@ -23,12 +23,7 @@ from apps.reader.folders import tree_feed_ids
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
-from apps.team.folders import (
-    FolderReach,
-    folder_viewers,
-    publish_reload,
-    reload_on_commit,
-)
+from apps.team.folders import FolderReach, folder_viewers, publish_reload, reload_on_commit
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -47,11 +42,7 @@ from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from utils import json_functions as json
 from utils.languages import localized_number
-from utils.twitter_fetcher import (
-    is_x_user_address,
-    mark_x_feed_enabled,
-    x_access_denial_reason,
-)
+from utils.twitter_fetcher import is_x_user_address, mark_x_feed_enabled, x_access_denial_reason
 
 # sites.py: how many sites one recount task takes (sites_left), so each task ends well inside
 # CELERY_TASK_TIME_LIMIT however many sites a change ends.
@@ -182,9 +173,11 @@ def owned_team_site(user_id):
 
 
 def personal_site_reason(feed):
-    """Why a site has to stay in its follower's own folders, or None. A newsletter and a briefing are written for one
-    account, and a private branch can carry its reader's own address (apps/rss_feeds/models.py)."""
-    if feed.is_newsletter:
+    """Why a site has to stay in its follower's own folders, or None. A personal newsletter and a briefing are
+    written for one account, and a private branch can carry its reader's own address (apps/rss_feeds/models.py).
+    Team newsletter feeds (`newsletter:team:<team_id>:...`, apps/team/newsletters.py) belong in team folders.
+    """
+    if feed.is_newsletter and not (feed.feed_address or "").startswith("newsletter:team:"):
         return "newsletter"
     if feed.is_daily_briefing:
         return "daily_briefing"

@@ -859,6 +859,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(minutes=30),
         "options": {"queue": "cron_queue"},
     },
+    # Checks due page change watchers on active teams and publishes visible-text diffs (apps/team/page_watchers.py).
+    "team-page-watchers": {
+        "task": "team-page-watchers",
+        "schedule": datetime.timedelta(minutes=30),
+        "options": {"queue": "cron_queue"},
+    },
     # Looks again for the DNS record of every verified single sign-on domain of a Premium Team Enterprise team, emails
     # the owner when one goes missing and unverifies a domain missing it for 7 days (apps/team/sso_domains.py).
     "team-recheck-domains": {

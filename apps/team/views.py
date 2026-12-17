@@ -295,6 +295,24 @@ FAILURE_MESSAGES = {
         "Choose a valid hour (0-23) and time zone for the team briefing."
     ),
     "invalid_publish": gettext_lazy("Check the folder publishing settings and try again."),
+    # views.py: Step 21 Sources (library.py, newsletters.py, page_watchers.py, imports.py, starter_folders.py, media_sources.py).
+    "invalid_source_url": gettext_lazy(
+        "Enter a valid public website, RSS feed, Reddit, YouTube, or podcast URL."
+    ),
+    "unsafe_source_url": gettext_lazy("NewsBlur can't connect to private or internal addresses."),
+    "library_full": gettext_lazy(
+        "A team library can hold up to 500 submitted sites. Remove one to add another."
+    ),
+    "too_many_suggestions": gettext_lazy("There are too many pending site suggestions. Resolve a few first."),
+    "invalid_suggestion_action": gettext_lazy("Choose approve or dismiss for this suggestion."),
+    "invalid_watcher": gettext_lazy("Check the page watcher name, URL, and check interval and try again."),
+    "invalid_selector": gettext_lazy("That CSS selector isn't valid."),
+    "too_many_watchers": gettext_lazy("A team can have up to 50 page watchers. Remove one to add another."),
+    "invalid_google_alerts": gettext_lazy(
+        "Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export."
+    ),
+    "invalid_opml": gettext_lazy("That file doesn't look like a valid OPML document."),
+    "invalid_transcript": gettext_lazy("Provide a story with audio/video or transcript text to save."),
 }
 
 
@@ -3185,3 +3203,571 @@ def public_folder_widget_js(request, token):
     )
     response["Cache-Control"] = "public, max-age=60"
     return response
+
+
+# ---------------------------------------------------------------------------
+# Step 21: Sources (team library, flat-team site suggestions, team newsletter
+# addresses, page change watchers & shared web feeds, Google Alerts & OPML
+# import/export, starter folders & folder suggestions, Reddit/YouTube/podcast
+# sources & searchable transcripts)
+# ---------------------------------------------------------------------------
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def library_view(request):
+    """views.py: list the team's shared library (team folder feeds + submitted sites; never private feeds)
+    plus flat-team site suggestions."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "library": library.list_team_library(
+            membership,
+            query=request.GET.get("q", ""),
+            category=request.GET.get("category", ""),
+        ),
+        "suggestions": library.list_suggestions(membership, status=request.GET.get("status", "all")),
+    }
+
+
+@required_params(team_id=int, url=str)
+@ajax_login_required
+@json.json_view
+def library_submit_view(request):
+    """views.py: submit a site to the team's shared library."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    entry, reason = library.submit_to_library(
+        membership,
+        request.POST["url"],
+        title=request.POST.get("title", ""),
+        description=request.POST.get("description", ""),
+        category=request.POST.get("category", ""),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "entry": entry, "library": library.list_team_library(membership)}
+
+
+@required_params(team_id=int, entry_id=int)
+@ajax_login_required
+@json.json_view
+def library_remove_view(request):
+    """views.py: remove an explicitly submitted site from the team library."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = library.remove_from_library(membership, int(request.POST["entry_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "library": library.list_team_library(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def library_add_to_folder_view(request):
+    """views.py: one-click add a team library site into a team folder."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    feed_id = None
+    if request.POST.get("feed_id"):
+        try:
+            feed_id = int(request.POST["feed_id"])
+        except ValueError:
+            return _failure("not_found")
+    entry_id = None
+    if request.POST.get("entry_id"):
+        try:
+            entry_id = int(request.POST["entry_id"])
+        except ValueError:
+            return _failure("not_found")
+    added, reason = library.add_library_site_to_folder(
+        membership,
+        request.POST.get("folder_id"),
+        feed_id=feed_id,
+        feed_address=request.POST.get("feed_address", ""),
+        entry_id=entry_id,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "added": added, "library": library.list_team_library(membership)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def suggestions_list_view(request):
+    """views.py: list site suggestions for one team."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "suggestions": library.list_suggestions(membership, status=request.GET.get("status", "all")),
+    }
+
+
+@required_params(team_id=int, url=str)
+@ajax_login_required
+@json.json_view
+def suggestions_create_view(request):
+    """views.py: drop a site in the flat-team Suggestions queue with optional target folder and note."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    sugg, reason = library.suggest_site(
+        membership,
+        request.POST["url"],
+        folder_id=request.POST.get("folder_id"),
+        title=request.POST.get("title", ""),
+        note=request.POST.get("note", ""),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "suggestion": sugg, "suggestions": library.list_suggestions(membership)}
+
+
+@required_params(team_id=int, suggestion_id=int, decision=str)
+@ajax_login_required
+@json.json_view
+def suggestions_resolve_view(request):
+    """views.py: flat-team approve (adds to team folder) or dismiss a pending site suggestion."""
+    from apps.team import library
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    sugg, reason = library.resolve_suggestion(
+        membership,
+        int(request.POST["suggestion_id"]),
+        request.POST["decision"],
+        folder_id=request.POST.get("folder_id"),
+    )
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "suggestion": sugg,
+        "suggestions": library.list_suggestions(membership),
+        "library": library.list_team_library(membership),
+    }
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def newsletters_list_view(request):
+    """views.py: list the team's default and per-folder newsletter addresses."""
+    from apps.team import newsletters
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "addresses": newsletters.list_newsletter_addresses(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def newsletters_save_view(request):
+    """views.py: create or update the team default or per-folder newsletter address."""
+    from apps.team import newsletters
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    addr, reason = newsletters.save_newsletter_address(
+        membership,
+        folder_id=request.POST.get("folder_id"),
+        default_folder_id=request.POST.get("default_folder_id"),
+        label=request.POST.get("label") if "label" in request.POST else None,
+        enabled=is_true(request.POST.get("enabled", "1")),
+    )
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "address": addr,
+        "addresses": newsletters.list_newsletter_addresses(membership),
+    }
+
+
+@required_params(team_id=int, address_id=int)
+@ajax_login_required
+@json.json_view
+def newsletters_rotate_view(request):
+    """views.py: rotate the unguessable token on a team newsletter address."""
+    from apps.team import newsletters
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    addr, reason = newsletters.rotate_newsletter_token(membership, int(request.POST["address_id"]))
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "address": addr,
+        "addresses": newsletters.list_newsletter_addresses(membership),
+    }
+
+
+@required_params(team_id=int, address_id=int)
+@ajax_login_required
+@json.json_view
+def newsletters_delete_view(request):
+    """views.py: remove a per-folder newsletter address (or disable the default address)."""
+    from apps.team import newsletters
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = newsletters.delete_newsletter_address(membership, int(request.POST["address_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "addresses": newsletters.list_newsletter_addresses(membership)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def page_watchers_list_view(request):
+    """views.py: list page change watchers and shared web feeds for one team."""
+    from apps.team import page_watchers
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "watchers": page_watchers.list_page_watchers(membership),
+        "webfeeds": page_watchers.list_team_webfeeds(membership),
+    }
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def page_watchers_save_view(request):
+    """views.py: create or update a TeamPageWatcher."""
+    from apps.team import page_watchers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    watcher_id = None
+    if request.POST.get("watcher_id"):
+        try:
+            watcher_id = int(request.POST["watcher_id"])
+        except ValueError:
+            return _failure("not_found")
+    payload = {
+        "name": request.POST.get("name", ""),
+        "url": request.POST.get("url", ""),
+        "css_selector": request.POST.get("css_selector", ""),
+        "folder_id": request.POST.get("folder_id", ""),
+        "check_interval_minutes": request.POST.get("check_interval_minutes", "360"),
+        "min_change_chars": request.POST.get("min_change_chars", "20"),
+        "enabled": is_true(request.POST.get("enabled", "1")),
+    }
+    saved, reason = page_watchers.save_page_watcher(membership, payload, watcher_id=watcher_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "watcher": saved, "watchers": page_watchers.list_page_watchers(membership)}
+
+
+@required_params(team_id=int, watcher_id=int)
+@ajax_login_required
+@json.json_view
+def page_watchers_delete_view(request):
+    """views.py: delete a TeamPageWatcher."""
+    from apps.team import page_watchers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = page_watchers.delete_page_watcher(membership, int(request.POST["watcher_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "watchers": page_watchers.list_page_watchers(membership)}
+
+
+@required_params(team_id=int, watcher_id=int)
+@ajax_login_required
+@json.json_view
+def page_watchers_check_view(request):
+    """views.py: manually trigger one check of a TeamPageWatcher now."""
+    from apps.team import page_watchers
+    from apps.team.folders import TeamFolderTree
+    from apps.team.models import TeamPageWatcher
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    if membership.team.status != Team.STATUS_ACTIVE:
+        return _failure("team_inactive")
+    watcher = (
+        TeamPageWatcher.objects.select_related("team", "team_folder", "feed")
+        .filter(team_id=membership.team_id, pk=int(request.POST["watcher_id"]))
+        .first()
+    )
+    if not watcher:
+        return _failure("not_found")
+    result = page_watchers.check_page_watcher(watcher, member=membership)
+    return {
+        "code": 1,
+        "result": result,
+        "watcher": page_watchers.serialize_watcher(watcher, tree=TeamFolderTree(membership.team)),
+        "watchers": page_watchers.list_page_watchers(membership),
+    }
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_webfeeds_list_view(request):
+    """views.py: list shared Web Feeds in this team's folders."""
+    from apps.team import page_watchers
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "webfeeds": page_watchers.list_team_webfeeds(membership)}
+
+
+@required_params(team_id=int, feed_id=int)
+@ajax_login_required
+@json.json_view
+def team_webfeeds_share_view(request):
+    """views.py: share an existing Web Feed directly into a team folder."""
+    from apps.team import page_watchers
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    shared, reason = page_watchers.share_webfeed_to_team(
+        membership, int(request.POST["feed_id"]), folder_id=request.POST.get("folder_id")
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "webfeed": shared, "webfeeds": page_watchers.list_team_webfeeds(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def import_google_alerts_view(request):
+    """views.py: bulk-import Google Alerts RSS URLs or Google Alerts OPML into a team folder."""
+    from apps.team import imports
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    raw_input = request.POST.get("urls", "") or request.POST.get("opml_xml", "")
+    if not raw_input and request.FILES.get("file"):
+        raw_input = request.FILES["file"].read(imports.MAX_OPML_BYTES + 1).decode("utf-8", errors="replace")
+    result, reason = imports.import_google_alerts(membership, request.POST.get("folder_id"), raw_input)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "result": result}
+
+
+def export_team_opml_view(request):
+    """views.py: download one team folder (or all visible team folders) as OPML 2.0 XML."""
+    from apps.team import imports
+
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(gettext("Sign in to export team OPML."))
+    try:
+        team_id = int(request.GET.get("team_id", ""))
+    except (TypeError, ValueError):
+        return HttpResponseNotFound(gettext("Team not found."))
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return HttpResponseNotFound(gettext("Team not found."))
+    xml_doc, filename, reason = imports.export_team_opml(membership, folder_id=request.GET.get("folder_id"))
+    if reason:
+        return HttpResponseNotFound(gettext("Folder not found."))
+    response = HttpResponse(xml_doc.encode("utf-8"), content_type="application/xml; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="%s"' % filename
+    add_never_cache_headers(response)
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def import_team_opml_view(request):
+    """views.py: import an uploaded or pasted OPML 2.0 document into a team folder."""
+    from apps.team import imports
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    opml_xml = request.POST.get("opml_xml", "")
+    if not opml_xml and request.FILES.get("opml"):
+        opml_xml = request.FILES["opml"].read(imports.MAX_OPML_BYTES + 1).decode("utf-8", errors="replace")
+    elif not opml_xml and request.FILES.get("file"):
+        opml_xml = request.FILES["file"].read(imports.MAX_OPML_BYTES + 1).decode("utf-8", errors="replace")
+    result, reason = imports.import_team_opml(membership, request.POST.get("folder_id"), opml_xml)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "result": result}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def starter_folders_list_view(request):
+    """views.py: list curated starter folder packs by field."""
+    from apps.team import starter_folders
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "packs": starter_folders.list_starter_packs()}
+
+
+@required_params(team_id=int, pack_slug=str)
+@ajax_login_required
+@json.json_view
+def starter_folders_install_view(request):
+    """views.py: install a curated starter folder pack into the team."""
+    from apps.team import starter_folders
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    feed_urls = [v for v in request.POST.getlist("feed_urls") + request.POST.getlist("feed_urls[]") if v]
+    result, reason = starter_folders.install_starter_pack(
+        membership,
+        request.POST["pack_slug"],
+        parent_folder_id=request.POST.get("parent_folder_id"),
+        folder_title=request.POST.get("folder_title", ""),
+        feed_urls=feed_urls or None,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "installed": result}
+
+
+@required_params(team_id=int, folder_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def folder_suggestions_view(request):
+    """views.py: suggest relevant sites for a team folder based on what is already in it."""
+    from apps.team import starter_folders
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        limit = int(request.GET.get("limit") or 12)
+    except ValueError:
+        limit = 12
+    data, reason = starter_folders.suggest_sites_for_folder(
+        membership, int(request.GET["folder_id"]), limit=limit
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **data}
+
+
+@required_params(team_id=int, url=str)
+@ajax_login_required
+@json.json_view
+def add_media_source_view(request):
+    """views.py: normalize and subscribe a Reddit, YouTube, podcast, or RSS source into a team folder."""
+    from apps.team import media_sources
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    added, reason = media_sources.add_media_source(
+        membership,
+        request.POST.get("folder_id"),
+        request.POST["url"],
+        title=request.POST.get("title", ""),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "source": added}
+
+
+@required_params(team_id=int, story_hash=str)
+@ajax_login_required
+@json.json_view
+def transcribe_story_view(request):
+    """views.py: save or generate a team-searchable podcast/video transcript for a team story."""
+    from apps.team import media_sources
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    segments = None
+    if request.POST.get("segments_json"):
+        try:
+            segments = stdlib_json.loads(request.POST["segments_json"])
+        except (TypeError, ValueError):
+            segments = None
+    try:
+        duration = int(request.POST.get("duration_seconds") or 0)
+    except ValueError:
+        duration = 0
+    tr, reason = media_sources.save_or_transcribe_story(
+        membership,
+        request.POST["story_hash"],
+        feed_id=request.POST.get("feed_id"),
+        story_title=request.POST.get("story_title", ""),
+        story_permalink=request.POST.get("story_permalink", ""),
+        media_kind=request.POST.get("media_kind", ""),
+        media_url=request.POST.get("media_url", ""),
+        transcript_text=request.POST.get("transcript_text", ""),
+        segments=segments,
+        duration_seconds=duration,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "transcript": tr}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def search_transcripts_view(request):
+    """views.py: full-text search across team podcast and video transcripts in folders visible to the caller."""
+    from apps.team import media_sources
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        limit = int(request.GET.get("limit") or 30)
+    except ValueError:
+        limit = 30
+    results = media_sources.search_team_transcripts(
+        membership,
+        query=request.GET.get("q", ""),
+        folder_id=request.GET.get("folder_id"),
+        media_kind=request.GET.get("media_kind", ""),
+        limit=limit,
+    )
+    return {"code": 1, "query": request.GET.get("q", ""), "results": results}

@@ -1217,6 +1217,77 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s updated publishing settings for %(folder)s');
                 values = { actor: actor, folder: details.folder_title || gettext('a folder') };
                 break;
+            // reader_team.js: Step 21 Sources activity entries.
+            case 'library_site_added':
+                message = gettext('%(actor)s added %(title)s to the team library');
+                values = { actor: actor, title: details.title || gettext('a site') };
+                break;
+            case 'library_site_removed':
+                message = gettext('%(actor)s removed %(title)s from the team library');
+                values = { actor: actor, title: details.title || gettext('a site') };
+                break;
+            case 'site_suggested':
+                message = gettext('%(actor)s suggested %(title)s for the team');
+                values = { actor: actor, title: details.title || gettext('a site') };
+                break;
+            case 'site_suggestion_approved':
+                message = gettext('%(actor)s approved and added %(title)s');
+                values = { actor: actor, title: details.title || gettext('a suggested site') };
+                break;
+            case 'site_suggestion_dismissed':
+                message = gettext('%(actor)s dismissed the suggestion for %(title)s');
+                values = { actor: actor, title: details.title || gettext('a site') };
+                break;
+            case 'newsletter_address_changed':
+                message = details.enabled === false
+                    ? gettext('%(actor)s turned off a team newsletter address')
+                    : gettext('%(actor)s updated a team newsletter address');
+                values = { actor: actor };
+                break;
+            case 'newsletter_address_rotated':
+                message = gettext('%(actor)s rotated a team newsletter address');
+                values = { actor: actor };
+                break;
+            case 'page_watcher_created':
+                message = gettext('%(actor)s started watching %(name)s for changes');
+                values = { actor: actor, name: details.name || gettext('a page') };
+                break;
+            case 'page_watcher_changed':
+                message = gettext('%(actor)s updated page watcher %(name)s');
+                values = { actor: actor, name: details.name || gettext('a page') };
+                break;
+            case 'page_watcher_deleted':
+                message = gettext('%(actor)s removed page watcher %(name)s');
+                values = { actor: actor, name: details.name || gettext('a page') };
+                break;
+            case 'google_alerts_imported':
+                message = ngettext(
+                    '%(actor)s imported %(count)s Google Alert into the team',
+                    '%(actor)s imported %(count)s Google Alerts into the team',
+                    details.added_count || 0
+                );
+                values = { actor: actor, count: details.added_count || 0 };
+                break;
+            case 'team_opml_imported':
+                message = ngettext(
+                    '%(actor)s imported %(count)s site from OPML',
+                    '%(actor)s imported %(count)s sites from OPML',
+                    details.feeds_added || 0
+                );
+                values = { actor: actor, count: details.feeds_added || 0 };
+                break;
+            case 'starter_folder_installed':
+                message = gettext('%(actor)s installed the %(folder)s starter folder');
+                values = { actor: actor, folder: details.folder_title || gettext('Starter') };
+                break;
+            case 'media_source_added':
+                message = gettext('%(actor)s added %(title)s to the team');
+                values = { actor: actor, title: details.feed_title || gettext('a media source') };
+                break;
+            case 'story_transcribed':
+                message = gettext('%(actor)s saved a transcript for %(title)s');
+                values = { actor: actor, title: details.story_title || gettext('a story') };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

@@ -152,7 +152,9 @@ def collect_digest_stories(digest, since=None, limit=None):
                 "title": title,
                 "permalink": _safe_http_url(story.story_permalink),
                 "authors": (getattr(story, "story_author_name", "") or "").strip(),
-                "excerpt": _plain_excerpt(getattr(story, "story_content", "") or ""),
+                "excerpt": _plain_excerpt(
+                    getattr(story, "story_content_str", "") or getattr(story, "story_content", "") or ""
+                ),
                 "thumbnail": _story_thumbnail(story),
                 "published_at": int(story.story_date.timestamp()) if story.story_date else None,
                 "published_label": story.story_date.strftime("%b %d, %Y") if story.story_date else "",

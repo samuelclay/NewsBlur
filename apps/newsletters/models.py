@@ -67,6 +67,13 @@ class EmailNewsletter:
 
     def receive_newsletter(self, params):
         logging.debug(f" ---> receive_newsletter called with recipient: {params.get('recipient')}")
+        # apps/newsletters/models.py: Step 21 team newsletter addresses route directly to a team folder.
+        from apps.team.newsletters import deliver_team_newsletter, resolve_team_newsletter_recipient
+
+        team_addr = resolve_team_newsletter_recipient(params.get("recipient"))
+        if team_addr is not None:
+            return deliver_team_newsletter(self, team_addr, params)
+
         user = self._user_from_email(params["recipient"])
         if not user:
             logging.debug(" ***> receive_newsletter: No user found, returning early")

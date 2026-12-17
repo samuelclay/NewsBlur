@@ -1411,6 +1411,10 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] I1 to I3. iOS and macOS: `TeamDigests.swift`, `TeamDigestsView.swift`, `TeamActivityLog.swift`, `TeamDigestsTests.swift` wired into `TeamDialogView.swift`
   - [x] A1 to A3. Android: `TeamDigests.kt`, `TeamDigestsViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamDigests.kt` wired into `TeamDialogActivity.kt`
 - [ ] 21. Sources (section 15)
+  - [x] S1 to S10. Server: Team Library (`TeamLibraryEntry`, team folder feeds + teammate-submitted sites, one-click Add to folder, private feeds strictly excluded) & flat-team Site Suggestions queue (`TeamSiteSuggestion`, any teammate can suggest, approve & add, or dismiss); Team Newsletter Addresses (`TeamNewsletterAddress`, default team address + per-folder rotatable addresses routed directly into team folders via `EmailNewsletter.receive_newsletter`); Page Change Watchers (`TeamPageWatcher`, SSRF-safe scheduled fetch + optional CSS selector + HTML diff stories) & Shared Web Feeds (`apps/webfeed/views.py` direct team-folder subscribe + share-to-team); Google Alerts RSS/OPML bulk import & Team Folder OPML 2.0 import/export (XXE-safe, private feeds excluded); 5 curated Starter Folders (`security_advisories`, `regulators`, `tech_press`, `ai_engineering`, `finance_markets`) & Discover-powered folder-based suggested sites; Reddit/YouTube/podcast source normalization & team-searchable podcast/video transcripts (`TeamStoryTranscript`, folder-visibility scoped with timestamped snippets)
+  - [ ] W1 to W5. Web: Sources tab (`team_sources.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) covering Team Library & Suggestions, Newsletter Addresses, Page Watchers & Shared Web Feeds, Google Alerts & OPML Import/Export, Starter Folders & Folder Suggestions, Reddit/YouTube/Podcast adder & Transcript Search
+  - [ ] I1 to I3. iOS and macOS: the same
+  - [ ] A1 to A3. Android: the same
 - [ ] 22. Search and AI (section 16)
 - [ ] 23. Admin and security (section 17)
 - [ ] 24. More billing (section 18)

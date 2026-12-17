@@ -135,7 +135,7 @@ def _collect_folder_stories(team, folder_ids=None, since=None):
                     continue
                 seen_hashes.add(st.story_hash)
                 feed = feeds.get(st.story_feed_id)
-                raw = getattr(st, "story_content", "") or ""
+                raw = getattr(st, "story_content_str", "") or getattr(st, "story_content", "") or ""
                 excerpt = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
                 items.append(
                     {

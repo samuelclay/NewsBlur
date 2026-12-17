@@ -86,7 +86,7 @@ def _folder_stories(pub, limit=30):
     stories = []
     for st in rows:
         feed = feeds.get(st.story_feed_id)
-        raw = getattr(st, "story_content", "") or ""
+        raw = getattr(st, "story_content_str", "") or getattr(st, "story_content", "") or ""
         summary = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
         summary = " ".join(summary.split())
         if len(summary) > 280:

@@ -829,3 +829,12 @@ def GenerateDueTeamBriefings():
     from apps.team.team_briefing import generate_due_team_briefings
 
     return generate_due_team_briefings()
+
+
+# tasks.py: every 30 minutes. Checks due page change watchers on active teams and publishes diff stories
+# (apps/team/page_watchers.py).
+@app.task(name="team-page-watchers")
+def CheckTeamPageWatchers():
+    from apps.team.page_watchers import check_due_page_watchers
+
+    return check_due_page_watchers()

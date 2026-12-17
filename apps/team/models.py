@@ -2281,6 +2281,172 @@ class TeamFolderPublish(models.Model):
         return "Publish settings for folder %s of team %s" % (self.team_folder_id, self.team_id)
 
 
+class TeamLibraryEntry(models.Model):
+    """Step 21: Explicitly submitted site in a team's shared library (apps/team/library.py).
+    The library combines feeds in team folders plus TeamLibraryEntry rows; private personal feeds never appear.
+    """
+
+    team = models.ForeignKey(Team, related_name="library_entries", on_delete=models.CASCADE)
+    feed = models.ForeignKey(
+        "rss_feeds.Feed", related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    feed_address = models.CharField(max_length=764)
+    title = models.CharField(max_length=200, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    category = models.CharField(max_length=80, blank=True, default="")
+    source_kind = models.CharField(max_length=24, blank=True, default="rss")
+    submitted_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("team", "feed_address"),)
+        indexes = [models.Index(fields=["team", "category"], name="team_lib_team_cat")]
+
+    def __str__(self):
+        return "Library site %s for team %s" % (self.title or self.feed_address, self.team_id)
+
+
+class TeamSiteSuggestion(models.Model):
+    """Step 21: Lightweight site suggestion queue under the flat-team principle (apps/team/library.py).
+    Any active teammate can drop a site in Suggestions or approve/dismiss any pending suggestion."""
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_DISMISSED = "dismissed"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_DISMISSED, "Dismissed"),
+    )
+
+    team = models.ForeignKey(Team, related_name="site_suggestions", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="site_suggestions", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    url = models.CharField(max_length=764)
+    title = models.CharField(max_length=200, blank=True, default="")
+    note = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    suggested_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    resolved_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    resolved_date = models.DateTimeField(null=True, blank=True)
+    feed = models.ForeignKey(
+        "rss_feeds.Feed", related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "status"], name="team_sugg_team_st")]
+
+    def __str__(self):
+        return "Suggestion %s (%s) for team %s" % (self.url, self.status, self.team_id)
+
+
+class TeamNewsletterAddress(models.Model):
+    """Step 21: Team-wide default (team_folder=None) and per-folder newsletter email addresses
+    (apps/team/newsletters.py), with rotatable unguessable tokens."""
+
+    team = models.ForeignKey(Team, related_name="newsletter_addresses", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="newsletter_addresses", null=True, blank=True, on_delete=models.CASCADE
+    )
+    default_folder = models.ForeignKey(
+        TeamFolder, related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    token = models.CharField(max_length=48, unique=True)
+    label = models.CharField(max_length=120, blank=True, default="")
+    enabled = models.BooleanField(default=True)
+    received_count = models.IntegerField(default=0)
+    last_received_date = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("team", "team_folder"),)
+        indexes = [models.Index(fields=["team", "enabled"], name="team_nl_team_en")]
+
+    def __str__(self):
+        return "Newsletter address %s for team %s" % (self.pk, self.team_id)
+
+
+class TeamPageWatcher(models.Model):
+    """Step 21: Scheduled page change tracker for non-feed web pages (pricing, legal, release pages)
+    publishing visible-text diffs as stories into a chosen team folder (apps/team/page_watchers.py)."""
+
+    INTERVAL_HOURLY = 60
+    INTERVAL_SIX_HOURS = 360
+    INTERVAL_DAILY = 1440
+    INTERVAL_WEEKLY = 10080
+    INTERVAL_CHOICES = (
+        (INTERVAL_HOURLY, "Hourly"),
+        (INTERVAL_SIX_HOURS, "Every 6 hours"),
+        (INTERVAL_DAILY, "Daily"),
+        (INTERVAL_WEEKLY, "Weekly"),
+    )
+
+    team = models.ForeignKey(Team, related_name="page_watchers", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(TeamFolder, related_name="page_watchers", on_delete=models.CASCADE)
+    feed = models.ForeignKey(
+        "rss_feeds.Feed", related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    name = models.CharField(max_length=160)
+    url = models.CharField(max_length=764)
+    css_selector = models.CharField(max_length=255, blank=True, default="")
+    check_interval_minutes = models.IntegerField(choices=INTERVAL_CHOICES, default=INTERVAL_SIX_HOURS)
+    min_change_chars = models.IntegerField(default=20)
+    enabled = models.BooleanField(default=True)
+    last_hash = models.CharField(max_length=64, blank=True, default="")
+    last_text = models.TextField(blank=True, default="")
+    last_checked_date = models.DateTimeField(null=True, blank=True)
+    last_changed_date = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True, default="")
+    change_count = models.IntegerField(default=0)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "enabled"], name="team_pw_team_en")]
+
+    def __str__(self):
+        return "Page watcher %s (%s) for team %s" % (self.name, self.url, self.team_id)
+
+
+class TeamStoryTranscript(models.Model):
+    """Step 21: Searchable podcast and video transcripts shared across a team (apps/team/media_sources.py)."""
+
+    KIND_PODCAST = "podcast"
+    KIND_VIDEO = "video"
+    KIND_AUDIO = "audio"
+    KIND_CHOICES = (
+        (KIND_PODCAST, "Podcast"),
+        (KIND_VIDEO, "Video"),
+        (KIND_AUDIO, "Audio"),
+    )
+
+    team = models.ForeignKey(Team, related_name="story_transcripts", on_delete=models.CASCADE)
+    feed_id = models.IntegerField(db_index=True)
+    story_hash = models.CharField(max_length=64, db_index=True)
+    story_title = models.CharField(max_length=300, blank=True, default="")
+    story_permalink = models.CharField(max_length=764, blank=True, default="")
+    media_kind = models.CharField(max_length=16, choices=KIND_CHOICES, default=KIND_PODCAST)
+    media_url = models.CharField(max_length=764, blank=True, default="")
+    transcript_text = models.TextField(blank=True, default="")
+    segments = models.JSONField(default=list)
+    duration_seconds = models.IntegerField(default=0)
+    model = models.CharField(max_length=64, blank=True, default="")
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("team", "story_hash"),)
+        indexes = [models.Index(fields=["team", "feed_id"], name="team_tr_team_feed")]
+
+    def __str__(self):
+        return "Transcript %s (%s) for team %s" % (self.story_hash, self.media_kind, self.team_id)
+
+
 class TeamSlackWorkspace(models.Model):
     """A Slack workspace a team connected with "Add to Slack" (apps/team/slack_edits.py), whose bot token its Slack
     channels post with. Anyone holding a seat connects, reconnects or disconnects one; installed_by is whoever
