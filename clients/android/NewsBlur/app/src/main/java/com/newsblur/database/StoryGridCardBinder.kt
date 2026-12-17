@@ -189,9 +189,12 @@ class StoryGridCardBinder(
             setBackgroundColor(p.border)
         }
 
-        // No-image plates for Borderless (G5) and Gallery Mat (G16).
+        // StoryGridCardBinder.kt uses the preview once, either as a quote in a missing image's place or below the title.
+        val useQuote = !hasImage && allowImage && sgPreview != "title" && data.preview.isNotBlank()
+        val showPlate = useQuote && cardView.noImgPlate != null
+        val showGlassQuote = useQuote && layout == StoryGridCardLayout.GLASS
         cardView.noImgPlate?.let { plate ->
-            if (!hasImage && allowImage) {
+            if (showPlate) {
                 plate.visibility = View.VISIBLE
                 plate.aspectRatio = if (aspect > 0f) aspect else if (layout == StoryGridCardLayout.GALLERY) 4f / 3.2f else 16f / 10f
                 val isGallery = layout == StoryGridCardLayout.GALLERY
@@ -203,11 +206,10 @@ class StoryGridCardBinder(
                     } else {
                         StoryCardChrome.roundedBox(p.surfaceSoft, plateRadius, p.border, hairline())
                     }
-                val plateTagText = data.tag.ifBlank { if (!data.singleFeed) data.siteTitle else "" }
                 cardView.noImgPlateTag?.let { tv ->
                     StoryCardChrome.styleTagPill(
                         tv,
-                        if (sgTag || plateTagText.isNotBlank()) plateTagText else "",
+                        if (showTag) data.tag else "",
                         p.pillBg,
                         if (isGallery) p.siteInk(s1) else p.textSec,
                         radiusDp = 4f,
@@ -215,12 +217,11 @@ class StoryGridCardBinder(
                     )
                 }
                 cardView.noImgPlateQuote?.apply {
-                    val textBody = data.preview.ifBlank { data.title.toString() }
-                    text = if (isGallery) textBody else StoryCardChrome.pullQuote(textBody)
+                    text = if (isGallery) data.preview else StoryCardChrome.pullQuote(data.preview)
                     typeface = if (isGallery) typefaces.serifRegular else typefaces.serifItalic
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 10f else 12.2f, sgPsize, data.textScale)
-                    setTextColor(p.textSec)
-                    maxLines = if (isPhone) 3 else 4
+                    setTextColor(previewTone)
+                    maxLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
                 }
             } else {
                 plate.visibility = View.GONE
@@ -246,12 +247,11 @@ class StoryGridCardBinder(
             bindFavicon = bindFavicon,
         )
 
-        // Bind Poster no-image tag pill above title.
+        // StoryGridCardBinder.kt keeps the Poster tag above the title on both kinds of card.
         cardView.bodyTagView?.let { tv ->
-            val showPosterTag = layout == StoryGridCardLayout.POSTER && !hasImage && data.tag.isNotBlank()
-            if (showPosterTag) {
-                val fg = StoryCardPalette.foregroundOn(s1)
-                val pillBg = ColorUtils.setAlphaComponent(fg, 46)
+            if (showTag) {
+                val fg = if (hasImage) p.textSec else StoryCardPalette.foregroundOn(s1)
+                val pillBg = if (hasImage) p.pillBg else ColorUtils.setAlphaComponent(fg, 46)
                 StoryCardChrome.styleTagPill(tv, data.tag, pillBg, fg, radiusDp = 4f, textSizeSp = if (isPhone) 8.5f else 9.5f)
             } else {
                 tv.visibility = View.GONE
@@ -311,9 +311,6 @@ class StoryGridCardBinder(
 
         // Bind Preview excerpt (expanding smoothly on text-only cards so there are never hollow voids).
         cardView.previewView?.let { tv ->
-            val hiddenByPlate =
-                !hasImage && allowImage &&
-                    (layout == StoryGridCardLayout.BORDERLESS || layout == StoryGridCardLayout.GLASS || layout == StoryGridCardLayout.GALLERY)
             val baseWithImg =
                 when (layout) {
                     StoryGridCardLayout.COMPACT, StoryGridCardLayout.GLASS -> 1
@@ -329,8 +326,7 @@ class StoryGridCardBinder(
                 }
             val computedLines =
                 when {
-                    hiddenByPlate -> 0
-                    layout == StoryGridCardLayout.COVER && !hasImage -> if (sgPreview == "title") 3 else StoryCardChrome.previewMaxLines(sgPreview, 2, 4, false)
+                    showPlate || showGlassQuote -> 0
                     else -> StoryCardChrome.previewMaxLines(sgPreview, baseWithImg, baseNoImg, hasImage)
                 }
             if (computedLines <= 0 || data.preview.isBlank()) {
@@ -365,7 +361,6 @@ class StoryGridCardBinder(
 
         // Bind Split Glass (G15) no-image upper quote.
         if (layout == StoryGridCardLayout.GLASS) {
-            val showGlassQuote = !hasImage && data.preview.isNotBlank()
             cardView.glassSpacer?.visibility = if (showGlassQuote) View.GONE else View.VISIBLE
             cardView.glassQuoteWrap?.visibility = if (showGlassQuote) View.VISIBLE else View.GONE
             if (showGlassQuote) {
@@ -374,7 +369,7 @@ class StoryGridCardBinder(
                     typeface = typefaces.serifItalic
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 10f else 13f, sgPsize, data.textScale)
                     setTextColor(0xE3FFFFFF.toInt())
-                    maxLines = if (isPhone) 3 else 5
+                    maxLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
                 }
             }
             cardView.glassDrawer?.background =
@@ -394,7 +389,7 @@ class StoryGridCardBinder(
             showAuthor = showAuthor,
             showTime = showTime,
             showClock = showClock,
-            showTag = showTag,
+            showTag = showTag && !showPlate,
             sgDot = sgDot,
             sgMsize = sgMsize,
             metaTone = metaTone,
@@ -773,7 +768,7 @@ class StoryGridCardBinder(
                     tv.setTextColor(metaTone)
                 }
                 StoryGridCardLayout.FOLIO -> {
-                    val label = if (showSite) data.siteTitle else if (showTag) data.tag else ""
+                    val label = if (showSite) data.siteTitle else ""
                     tv.text = label
                     tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(if (isPhone) 8.5f else 9.5f, sgMsize, data.textScale)
@@ -830,14 +825,9 @@ class StoryGridCardBinder(
                 val bg = if (!hasImage) 0x38000000 else p.posterMasthead(s1)
                 val fg = if (!hasImage) StoryCardPalette.foregroundOn(s1) else StoryCardPalette.foregroundOn(bg)
                 bar.setBackgroundColor(bg)
-                val leftText =
-                    when {
-                        showSite -> data.siteTitle
-                        showTag -> data.tag
-                        showAuthor -> data.author
-                        else -> ""
-                    }
+                val leftText = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showAuthor) data.author else null)
                 cardView.footerLeftView?.apply {
+                    maxLines = if (showSite && showAuthor) 2 else 1
                     text = leftText
                     visibility = if (leftText.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 9.4f else 10.5f, sgMsize, data.textScale)
@@ -876,8 +866,9 @@ class StoryGridCardBinder(
                 cardView.footerRow?.visibility = if (visible) View.VISIBLE else View.GONE
             }
             StoryGridCardLayout.FOLIO -> {
-                val tagText = if (showTag) data.tag.uppercase() else if (showAuthor) data.author else ""
+                val tagText = StoryCardChrome.joinMeta(if (showTag) data.tag.uppercase() else null, if (showAuthor) data.author else null)
                 cardView.footerLeftView?.apply {
+                    maxLines = if (showTag && showAuthor) 2 else 1
                     text = tagText
                     visibility = if (tagText.isNotBlank()) View.VISIBLE else View.INVISIBLE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.8f, sgMsize, data.textScale)
@@ -948,7 +939,7 @@ class StoryGridCardBinder(
             StoryGridCardLayout.LEDGER, StoryGridCardLayout.GLASS, StoryGridCardLayout.GALLERY -> {
                 // Optional tag/author footer when explicitly toggled on by the reader.
                 cardView.footerRow?.let { row ->
-                    val left = if (showAuthor && layout != StoryGridCardLayout.GALLERY) data.author else ""
+                    val left = if (showAuthor) data.author else ""
                     cardView.footerLeftView?.apply {
                         text = left
                         visibility = if (left.isNotBlank()) View.VISIBLE else View.GONE
@@ -2283,6 +2274,7 @@ class StoryGridCardBinder(
                 }
         }
         caption.addView(siteRow)
+        caption.addView(makeOptionalMetaFooter(cardView))
         surface.addView(caption)
         cardView.bodyFadeContainer = caption
     }
