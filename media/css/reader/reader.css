@@ -67391,3 +67391,187 @@ body.NB-dark {
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================================
+   Step 24: More billing — Invoices, Tax IDs & POs (reader_team.js & team_billing_invoices.js)
+   ========================================================= */
+
+.NB-team-icon-invoice { --nb-team-glyph: url('/media/img/icons/phosphor-fill/invoice-fill.svg'); }
+.NB-team-icon-receipt { --nb-team-glyph: url('/media/img/icons/phosphor-fill/receipt-fill.svg'); }
+.NB-team-icon-tax { --nb-team-glyph: url('/media/img/icons/phosphor-fill/identification-card-fill.svg'); }
+
+.NB-team-admin-status-pill.NB-status-info {
+    background-color: rgba(37, 99, 235, 0.14);
+    color: #1d4ed8;
+}
+
+.NB-team-billing-method-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(140px, 0.7fr);
+    gap: 12px;
+    align-items: end;
+}
+
+.NB-team-billing-method-hint {
+    margin-top: 6px;
+    padding: 8px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-billing-address,
+.NB-team-billing-notes,
+.NB-team-billing-po-field-notes {
+    resize: vertical;
+    min-height: 54px;
+    line-height: 18px;
+}
+
+.NB-team-billing-tax-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-billing-tax-form {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.95fr) minmax(0, 1.35fr) auto;
+    gap: 8px;
+    align-items: end;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-billing-tax-submit-wrap {
+    display: flex;
+    align-items: flex-end;
+}
+
+.NB-team-billing-po-estimate {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(59, 107, 70, 0.28);
+    background-color: rgba(59, 107, 70, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.NB-team-billing-po-estimate-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.NB-team-billing-po-estimate-label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.NB-team-billing-po-estimate-total {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #216e42;
+}
+
+.NB-team-billing-po-estimate-sub {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-billing-po-amount {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-left: 4px;
+}
+
+.NB-team-billing-po-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-billing-receipts-section {
+    margin-top: 12px;
+}
+
+/* Sepia theme overrides */
+.NB-sepia .NB-team-billing-method-hint {
+    background-color: #faf4e6;
+    border-color: #d8ccb4;
+}
+
+.NB-sepia .NB-team-billing-po-estimate {
+    background-color: #efe7d4;
+    border-color: #c8b896;
+}
+
+.NB-sepia .NB-team-billing-po-estimate-total {
+    color: #285c37;
+}
+
+.NB-sepia .NB-team-admin-status-pill.NB-status-info {
+    background-color: rgba(37, 99, 235, 0.13);
+    color: #1e40af;
+}
+
+/* Dark theme overrides */
+.NB-dark .NB-team-billing-method-hint {
+    background-color: var(--nb-dark-surface, #24272b);
+    border-color: var(--nb-dark-border, #3a3d42);
+}
+
+.NB-dark .NB-team-billing-po-estimate {
+    background-color: rgba(74, 222, 128, 0.1);
+    border-color: rgba(74, 222, 128, 0.28);
+}
+
+/* Black theme overrides */
+.NB-black .NB-team-billing-method-hint {
+    background-color: #111214;
+    border-color: #2b2d31;
+}
+
+.NB-black .NB-team-billing-po-estimate {
+    background-color: rgba(74, 222, 128, 0.08);
+    border-color: rgba(74, 222, 128, 0.24);
+}
+
+.NB-dark .NB-team-billing-po-estimate-total,
+.NB-black .NB-team-billing-po-estimate-total {
+    color: #86efac;
+}
+
+.NB-dark .NB-team-admin-status-pill.NB-status-info,
+.NB-black .NB-team-admin-status-pill.NB-status-info {
+    background-color: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+}
+
+@media (max-width: 720px) {
+    .NB-team-billing-method-row,
+    .NB-team-billing-tax-form {
+        grid-template-columns: 1fr;
+    }
+
+    .NB-team-billing-po-estimate-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .NB-team-billing-po-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}

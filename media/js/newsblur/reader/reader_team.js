@@ -312,6 +312,29 @@ NEWSBLUR.ReaderTeam = function (options) {
         retention_value: null,
         retention_notice: null
     };
+    // reader_team.js: Step 24 (More billing, Section 18) state — invoice & PO billing profile,
+    // structured Tax IDs on invoices, Purchase Orders, and printable Team Receipts.
+    this.team_billing_invoices = {
+        loaded: false,
+        loading: false,
+        error: null,
+        profile: null,
+        tax_ids: [],
+        tax_id_types: [],
+        purchase_orders: [],
+        receipts: [],
+        rates: null
+    };
+    this.billing_invoices_view = {
+        profile_draft: null,
+        profile_notice: null,
+        tax_id_type: 'eu_vat',
+        tax_id_value: '',
+        tax_id_notice: null,
+        po_form_open: false,
+        po_draft: null,
+        po_notice: null
+    };
     this.runner();
 };
 
@@ -2103,6 +2126,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             // reader_team.js: opened on the Activity tab, as the notice after a team mark as read opens it
             // (reader.js draw_team_mark_notice).
             if (this.team && this.active_tab == 'activity' && this.activity.stale) this.load_activity(1);
+            // reader_team.js: Step 24 Billing tab loads invoice profile, Tax IDs, Purchase Orders, and receipts.
+            if (this.team && this.active_tab == 'billing') this.load_team_billing_invoices();
         }, this), _.bind(function (data) {
             this.load_error = this.failure_message(data);
             this.render();
@@ -5824,6 +5849,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.render();
                 return;
             }
+        }
+        if (this.active_tab == 'billing' && this.billing_invoices_view && this.billing_invoices_view.po_form_open) {
+            this.close_billing_po_form();
+            return;
         }
         this.close();
     },
@@ -22218,19 +22247,25 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // = Billing tab =
     // ===============
 
-    // reader_team.js: the owner's billing, from team.billing (apps/team/client_billing.py owner_billing): the plan and
-    // its rates this month and how it is paid, the teammates who read a story this month and last, and the control
-    // for the team's maximum size. A comp shows that it is free and none of the money. Managers and members have no
-    // Billing tab (tabs); the server sends them no billing.
+    // reader_team.js: the team's billing tab — plan & monthly usage from team.billing (apps/team/client_billing.py)
+    // plus Step 24 More billing cards (Invoice details & payment method, Tax IDs on invoices, Purchase Orders &
+    // printable team receipts from apps/team/billing_invoices.py), open to every active teammate under the flat-team
+    // principle.
     make_billing_tab: function () {
         var state = NEWSBLUR.ReaderTeam.billing_state(this.team);
-        if (state.kind != 'owner') return [];
         var billing = this.team.billing;
-        return [
-            this.make_billing_plan_group(state, billing),
-            this.make_billing_months_group(state, billing),
-            this.team.can_change_seat_limit && this.make_seat_limit_group(state, billing)
-        ];
+        var groups = [];
+        if (state.kind == 'owner' && billing) {
+            groups.push(
+                this.make_billing_plan_group(state, billing),
+                this.make_billing_months_group(state, billing),
+                this.team.can_change_seat_limit && this.make_seat_limit_group(state, billing)
+            );
+        }
+        if (NEWSBLUR.team_billing_invoices) {
+            groups = groups.concat(this.make_billing_invoices_groups());
+        }
+        return _.compact(groups);
     },
 
     make_billing_plan_group: function (state, billing) {
@@ -22429,6 +22464,959 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var check = NEWSBLUR.team_plans.check_size(typed, this.team.max_seat_limit);
         if (check.too_large) return false;
         return !(check.size && check.size == this.team.seat_limit);
+    },
+
+    // =========================================================================
+    // = Step 24: More billing — Invoices, Tax IDs & Purchase Orders (Sec. 18) =
+    // =========================================================================
+
+    load_team_billing_invoices: function () {
+        if (!this.team || this.closed || !NEWSBLUR.team_billing_invoices || !this.model.load_team_billing_invoices) return;
+        this.team_billing_invoices = this.team_billing_invoices || {};
+        this.team_billing_invoices.loading = true;
+        this.team_billing_invoices.error = null;
+        this.model.load_team_billing_invoices(this.team.id, _.bind(function (res) {
+            this.team_billing_invoices.loading = false;
+            if (!res || res.code < 0) {
+                this.team_billing_invoices.error = this.failure_message(res);
+                if (!this.closed) this.render();
+                return;
+            }
+            this.team_billing_invoices.loaded = true;
+            this.team_billing_invoices.error = null;
+            this.team_billing_invoices.profile = res.profile || null;
+            this.team_billing_invoices.tax_ids = _.isArray(res.tax_ids) ? res.tax_ids : [];
+            this.team_billing_invoices.tax_id_types = _.isArray(res.tax_id_types) ? res.tax_id_types : [];
+            this.team_billing_invoices.purchase_orders = _.isArray(res.purchase_orders) ? res.purchase_orders : [];
+            this.team_billing_invoices.receipts = _.isArray(res.receipts) ? res.receipts : [];
+            this.team_billing_invoices.rates = res.rates || null;
+            this.billing_invoices_view = this.billing_invoices_view || {};
+            var types = this.team_billing_invoices.tax_id_types;
+            if (types.length && !_.find(types, function (t) { return t.type === this.billing_invoices_view.tax_id_type; }, this)) {
+                this.billing_invoices_view.tax_id_type = types[0].type;
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function (res) {
+            this.team_billing_invoices.loading = false;
+            this.team_billing_invoices.error = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    billing_profile_draft: function () {
+        var state = this.team_billing_invoices || {};
+        var view = this.billing_invoices_view || {};
+        if (view.profile_draft) return view.profile_draft;
+        var saved = state.profile || {};
+        return {
+            company_name: saved.company_name || '',
+            billing_email: saved.billing_email || '',
+            billing_address: saved.billing_address || '',
+            po_number: saved.po_number || '',
+            billing_method: saved.billing_method || 'card',
+            net_days: Number(saved.net_days || 30),
+            notes: saved.notes || ''
+        };
+    },
+
+    billing_po_draft: function () {
+        var state = this.team_billing_invoices || {};
+        var view = this.billing_invoices_view || {};
+        if (view.po_draft) return view.po_draft;
+        var profile = this.billing_profile_draft();
+        var rates = state.rates || {};
+        var default_seats = Number(rates.seat_limit || (this.team && this.team.seat_limit) || rates.active_seats || 1);
+        return {
+            po_number: profile.po_number || '',
+            seat_count: String(default_seats),
+            billing_months: 12,
+            net_days: Number(profile.net_days || 30),
+            company_name: profile.company_name || '',
+            billing_email: profile.billing_email || '',
+            billing_address: profile.billing_address || '',
+            notes: profile.notes || ''
+        };
+    },
+
+    make_billing_invoices_groups: function () {
+        var lib = NEWSBLUR.team_billing_invoices;
+        if (!lib || !this.team) return [];
+        var state = this.team_billing_invoices || {};
+        var profile = state.profile;
+        var can_edit = this.team.status === 'active' && (!profile || profile.can_edit !== false);
+        return _.compact([
+            !can_edit && this.make_notice('warning', [$.make('div', { className: 'NB-team-notice-text' },
+                gettext('This team\'s plan has ended. Editing invoice details, Tax IDs, and purchase orders is paused until the team is active again. Past invoices remain downloadable below.'))]),
+            this.make_billing_profile_group(can_edit),
+            this.make_billing_tax_ids_group(can_edit),
+            this.make_billing_purchase_orders_group(can_edit)
+        ]);
+    },
+
+    make_billing_profile_group: function (can_edit) {
+        var lib = NEWSBLUR.team_billing_invoices;
+        var state = this.team_billing_invoices || {};
+        var view = this.billing_invoices_view || {};
+        var profile = state.profile;
+        var loading = !state.loaded && state.loading;
+        var busy = !!this.busy.billing_profile;
+        var disabled = !can_edit || busy;
+        var draft = this.billing_profile_draft();
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Legal company details, standing PO number, and payment terms appear on all team invoices and sync to Stripe.')));
+
+        if (view.profile_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-billing-profile-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.profile_notice)
+            ]));
+        }
+
+        if (loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else if (state.error && !state.loaded) {
+            rows.push(this.make_notice('error', [
+                $.make('div', { className: 'NB-team-notice-text' }).text(state.error),
+                $.make('div', { className: 'NB-team-notice-buttons' }, [
+                    this.make_button('NB-team-billing-inv-retry', gettext('Try again'))
+                ])
+            ]));
+        } else {
+            var method_choices = lib.billing_method_choices();
+            var net_choices = lib.net_days_choices(profile && profile.net_days_choices);
+
+            rows.push($.make('div', { className: 'NB-team-billing-method-row' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label' }, gettext('Payment method')),
+                    $.make('div', {
+                        className: 'NB-team-segmented NB-team-billing-method-toggle',
+                        role: 'group',
+                        'aria-label': gettext('Payment method')
+                    }, _.map(method_choices, function (choice) {
+                        var active = (draft.billing_method || 'card') === choice.value;
+                        return $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-segmented-btn NB-team-billing-method-btn' + (active ? ' NB-active' : ''),
+                            'data-method': choice.value,
+                            'aria-pressed': active ? 'true' : 'false',
+                            disabled: disabled
+                        }, choice.label);
+                    }))
+                ]),
+                $.make('div', { className: 'NB-team-kw-field NB-team-billing-net-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-net-days' }, gettext('Payment terms')),
+                    $.make('select', {
+                        id: 'NB-team-billing-net-days',
+                        className: 'NB-team-select NB-team-billing-net-days',
+                        disabled: disabled
+                    }, _.map(net_choices, function (c) {
+                        return $.make('option', { value: String(c.value), selected: Number(draft.net_days || 30) === c.value }, c.label);
+                    }))
+                ])
+            ]));
+
+            if (draft.billing_method === 'invoice') {
+                rows.push($.make('div', { className: 'NB-team-billing-method-hint NB-team-notify-quiet' },
+                    profile && profile.has_stripe_subscription
+                        ? gettext('Stripe will email payable invoices with your selected Net terms instead of charging a card automatically.')
+                        : gettext('Invoice billing is active. Request a purchase order invoice below whenever your finance team needs one.')));
+            }
+
+            rows.push($.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-company-name' }, gettext('Legal company name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-billing-company-name',
+                        className: 'NB-team-input NB-team-billing-company-name',
+                        maxlength: lib.MAX_COMPANY_NAME,
+                        value: draft.company_name || '',
+                        placeholder: gettext('Harbor Media LLC'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-email' }, gettext('Billing email')),
+                    $.make('input', {
+                        type: 'email',
+                        id: 'NB-team-billing-email',
+                        className: 'NB-team-input NB-team-billing-email',
+                        dir: 'ltr',
+                        maxlength: lib.MAX_BILLING_EMAIL,
+                        value: draft.billing_email || '',
+                        placeholder: gettext('ap@company.com'),
+                        disabled: disabled
+                    })
+                ])
+            ]));
+
+            rows.push($.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-number' }, gettext('Standing PO number (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-billing-po-number',
+                        className: 'NB-team-input NB-team-billing-po-number',
+                        maxlength: lib.MAX_PO_NUMBER,
+                        value: draft.po_number || '',
+                        placeholder: gettext('PO-2026-001'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-address' }, gettext('Billing address')),
+                    $.make('textarea', {
+                        id: 'NB-team-billing-address',
+                        className: 'NB-team-input NB-team-billing-address',
+                        rows: 3,
+                        maxlength: lib.MAX_BILLING_ADDRESS,
+                        placeholder: gettext('Street address, city, postal code, country'),
+                        disabled: disabled
+                    }).text(draft.billing_address || '')
+                ])
+            ]));
+
+            rows.push($.make('div', { className: 'NB-team-kw-field NB-team-kw-section' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-notes' }, gettext('Invoice memo / notes (optional)')),
+                $.make('textarea', {
+                    id: 'NB-team-billing-notes',
+                    className: 'NB-team-input NB-team-billing-notes',
+                    rows: 2,
+                    maxlength: lib.MAX_NOTES,
+                    placeholder: gettext('Cost center, vendor ID, or remittance notes shown on invoices'),
+                    disabled: disabled
+                }).text(draft.notes || '')
+            ]));
+
+            rows.push(this.make_error('billing_profile'));
+
+            rows.push($.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-billing-profile-save', busy ? gettext('Saving...') : gettext('Save invoice details'), {
+                    color: 'green',
+                    disabled: disabled
+                })
+            ]));
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-billing-profile-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, [
+                    this.make_glyph('building'),
+                    gettext('Invoice details & payment method')
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    make_billing_tax_ids_group: function (can_edit) {
+        var lib = NEWSBLUR.team_billing_invoices;
+        var state = this.team_billing_invoices || {};
+        var view = this.billing_invoices_view || {};
+        var tax_ids = state.tax_ids || [];
+        var tax_id_types = lib.resolved_tax_id_types(state.tax_id_types);
+        var selected_type = view.tax_id_type || (tax_id_types[0] && tax_id_types[0].type) || 'eu_vat';
+        var placeholder = lib.tax_id_placeholder(selected_type, tax_id_types);
+        var add_busy = !!this.busy.tax_id_add;
+        var at_limit = tax_ids.length >= lib.MAX_TAX_IDS_PER_TEAM;
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Add VAT, GST, EIN, ABN, or other tax registration numbers to display on every team receipt and purchase order invoice.')));
+
+        if (view.tax_id_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-billing-tax-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.tax_id_notice)
+            ]));
+        }
+        rows.push(this.make_error('tax_id_delete'));
+
+        if (tax_ids.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list NB-team-billing-tax-list' }, _.map(tax_ids, function (row) {
+                var del_key = 'tax_del:' + row.id;
+                var confirming = this.confirming === del_key;
+                var del_busy = !!this.busy[del_key];
+                var ver = lib.tax_verification_badge(row.verification_status, row.stripe_synced);
+                return $.make('div', { className: 'NB-team-source-row NB-team-billing-tax-row', 'data-tax-id': row.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, [
+                            $.make('div', { className: 'NB-team-source-row-title NB-team-billing-tax-title' }, _.compact([
+                                this.make_glyph('tax'),
+                                this.make_text('NB-team-admin-item-name NB-team-billing-tax-label', row.label || row.tax_type),
+                                $.make('code', { className: 'NB-team-ai-saved-query NB-team-billing-tax-value', dir: 'ltr' }).text(row.value),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + ver.tone + ' NB-team-billing-tax-ver' }, ver.label),
+                                row.stripe_synced && $.make('span', { className: 'NB-team-admin-status-pill NB-status-good NB-team-billing-tax-stripe' }, gettext('Stripe synced'))
+                            ]))
+                        ]),
+                        $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                            !confirming && this.make_link_button('NB-team-billing-tax-delete NB-team-notify-remove-link', gettext('Remove'))
+                                .attr('data-tax-id', row.id)
+                                .prop('disabled', !can_edit || del_busy)
+                        ]))
+                    ]),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Remove %(label)s (%(value)s) from future team invoices?'), {
+                            label: row.label || row.tax_type,
+                            value: row.value
+                        }, ['label', 'value']),
+                        'NB-team-billing-tax-delete-yes',
+                        gettext('Remove Tax ID'),
+                        del_key,
+                        { 'data-tax-id': row.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No Tax IDs saved yet. Add a VAT, GST, or EIN below to include it on team invoices.')));
+        }
+
+        rows.push($.make('div', { className: 'NB-team-billing-tax-form' }, [
+            $.make('div', { className: 'NB-team-kw-field NB-team-billing-tax-type-field' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-tax-type' }, gettext('Tax ID type')),
+                $.make('select', {
+                    id: 'NB-team-billing-tax-type',
+                    className: 'NB-team-select NB-team-billing-tax-type',
+                    disabled: !can_edit || add_busy || at_limit
+                }, _.map(tax_id_types, function (item) {
+                    return $.make('option', { value: item.type, selected: item.type === selected_type }, item.label);
+                }))
+            ]),
+            $.make('div', { className: 'NB-team-kw-field NB-team-billing-tax-value-field' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-tax-input' }, gettext('Registration number')),
+                $.make('input', {
+                    type: 'text',
+                    id: 'NB-team-billing-tax-input',
+                    className: 'NB-team-input NB-team-billing-tax-input',
+                    dir: 'ltr',
+                    maxlength: lib.MAX_TAX_VALUE,
+                    value: view.tax_id_value || '',
+                    placeholder: placeholder,
+                    disabled: !can_edit || add_busy || at_limit
+                })
+            ]),
+            $.make('div', { className: 'NB-team-billing-tax-submit-wrap' }, [
+                this.make_button('NB-team-billing-tax-add', add_busy ? gettext('Adding...') : gettext('Add Tax ID'), {
+                    color: 'green',
+                    disabled: !can_edit || add_busy || at_limit
+                })
+            ])
+        ]));
+
+        if (at_limit) {
+            rows.push($.make('div', { className: 'NB-team-notify-quiet' },
+                interpolate(gettext('Reached the maximum of %(max)s Tax IDs. Remove one before adding another.'), { max: lib.MAX_TAX_IDS_PER_TEAM }, true)));
+        }
+        rows.push(this.make_error('tax_id_add'));
+
+        return $.make('div', { className: 'NB-preference-group NB-team-billing-tax-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('tax'),
+                    gettext('Tax IDs on invoices'),
+                    tax_ids.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(tax_ids.length))
+                ]))
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    make_billing_po_estimate_box: function (draft) {
+        var lib = NEWSBLUR.team_billing_invoices;
+        var state = this.team_billing_invoices || {};
+        var lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        var summary = lib.estimate_po_summary(state.rates, draft.seat_count, draft.billing_months, lang);
+        if (!summary) {
+            return $.make('div', { className: 'NB-team-billing-po-estimate', 'aria-live': 'polite' }, [
+                $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Enter a seat count and billing term to see the estimated invoice total.'))
+            ]);
+        }
+        return $.make('div', { className: 'NB-team-billing-po-estimate', 'aria-live': 'polite' }, [
+            $.make('div', { className: 'NB-team-billing-po-estimate-head' }, [
+                $.make('span', { className: 'NB-team-billing-po-estimate-label' }, gettext('Estimated invoice total')),
+                $.make('strong', { className: 'NB-team-billing-po-estimate-total' }, summary.total_formatted)
+            ]),
+            $.make('div', { className: 'NB-team-billing-po-estimate-sub NB-team-notify-quiet' }, summary.breakdown)
+        ]);
+    },
+
+    update_billing_po_estimate: function () {
+        if (!this.$modal || !NEWSBLUR.team_billing_invoices) return;
+        var draft = this.billing_po_draft();
+        var $existing = $('.NB-team-billing-po-estimate', this.$modal);
+        if ($existing.length) {
+            $existing.replaceWith(this.make_billing_po_estimate_box(draft));
+        }
+    },
+
+    make_billing_po_form: function (can_edit) {
+        var lib = NEWSBLUR.team_billing_invoices;
+        var state = this.team_billing_invoices || {};
+        var profile = state.profile || {};
+        var draft = this.billing_po_draft();
+        var busy = !!this.busy.po_create;
+        var disabled = !can_edit || busy;
+        var months_choices = lib.billing_months_choices(profile.billing_months_choices);
+        var net_choices = lib.net_days_choices(profile.net_days_choices);
+
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-billing-po-form' }, _.compact([
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                    $.make('b', gettext('New purchase order invoice'))
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-number' }, gettext('PO number (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-billing-po-field-number',
+                        className: 'NB-team-input NB-team-billing-po-field-number',
+                        maxlength: lib.MAX_PO_NUMBER,
+                        value: draft.po_number || '',
+                        placeholder: gettext('PO-2026-001'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-seats' }, gettext('Seats')),
+                    $.make('input', {
+                        type: 'number',
+                        min: 1,
+                        step: 1,
+                        inputmode: 'numeric',
+                        id: 'NB-team-billing-po-field-seats',
+                        className: 'NB-team-input NB-team-billing-po-field-seats',
+                        value: String(draft.seat_count || 1),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-months' }, gettext('Billing term')),
+                    $.make('select', {
+                        id: 'NB-team-billing-po-field-months',
+                        className: 'NB-team-select NB-team-billing-po-field-months',
+                        disabled: disabled
+                    }, _.map(months_choices, function (c) {
+                        return $.make('option', { value: String(c.value), selected: Number(draft.billing_months || 12) === c.value }, c.label);
+                    }))
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-net' }, gettext('Payment terms')),
+                    $.make('select', {
+                        id: 'NB-team-billing-po-field-net',
+                        className: 'NB-team-select NB-team-billing-po-field-net',
+                        disabled: disabled
+                    }, _.map(net_choices, function (c) {
+                        return $.make('option', { value: String(c.value), selected: Number(draft.net_days || 30) === c.value }, c.label);
+                    }))
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-company' }, gettext('Legal company name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-billing-po-field-company',
+                        className: 'NB-team-input NB-team-billing-po-field-company',
+                        maxlength: lib.MAX_COMPANY_NAME,
+                        value: draft.company_name || '',
+                        placeholder: gettext('Harbor Media LLC'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-email' }, gettext('Billing email')),
+                    $.make('input', {
+                        type: 'email',
+                        id: 'NB-team-billing-po-field-email',
+                        className: 'NB-team-input NB-team-billing-po-field-email',
+                        dir: 'ltr',
+                        maxlength: lib.MAX_BILLING_EMAIL,
+                        value: draft.billing_email || '',
+                        placeholder: gettext('ap@company.com'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-field NB-team-kw-section' }, [
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-billing-po-field-notes' }, gettext('Notes for accounts payable (optional)')),
+                $.make('textarea', {
+                    id: 'NB-team-billing-po-field-notes',
+                    className: 'NB-team-input NB-team-billing-po-field-notes',
+                    rows: 2,
+                    maxlength: lib.MAX_NOTES,
+                    placeholder: gettext('Department, vendor number, or special invoice instructions'),
+                    disabled: disabled
+                }).text(draft.notes || '')
+            ]),
+            this.make_billing_po_estimate_box(draft),
+            this.make_error('po_create'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-billing-po-submit', busy ? gettext('Creating...') : gettext('Create purchase order'), {
+                    color: 'green',
+                    disabled: disabled
+                }),
+                this.make_button('NB-team-billing-po-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    make_billing_purchase_orders_group: function (can_edit) {
+        var lib = NEWSBLUR.team_billing_invoices;
+        var state = this.team_billing_invoices || {};
+        var view = this.billing_invoices_view || {};
+        var pos = state.purchase_orders || [];
+        var receipts = state.receipts || [];
+        var rates = state.rates || {};
+        var currency = rates.currency || 'usd';
+        var lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        var rows = [];
+
+        rows.push($.make('div', { className: 'NB-team-ai-helper-copy NB-team-notify-quiet' },
+            gettext('Request a purchase order invoice on Net terms for procurement, or open printable copies of every team invoice and receipt.')));
+
+        if (view.po_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice NB-team-billing-po-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.po_notice)
+            ]));
+        }
+        rows.push(this.make_error('po_void'));
+
+        if (view.po_form_open) {
+            rows.push(this.make_billing_po_form(can_edit));
+        }
+
+        if (pos.length) {
+            rows.push($.make('div', { className: 'NB-team-admin-list NB-team-billing-po-list' }, _.map(pos, function (po) {
+                var void_key = 'po_void:' + po.id;
+                var confirming = this.confirming === void_key;
+                var void_busy = !!this.busy[void_key];
+                var badge = lib.po_status_badge(po.status);
+                var print_url = lib.safe_external_url(po.printable_url);
+                var stripe_url = po.status !== 'void' ? lib.safe_external_url(po.stripe_hosted_url) : '';
+                var can_void = lib.can_void_po(po);
+                var meta_parts = [];
+                if (po.po_number) {
+                    meta_parts.push(interpolate(gettext('PO #%(po)s'), { po: po.po_number }, true));
+                }
+                meta_parts.push(interpolate(
+                    ngettext('%(seats)s seat', '%(seats)s seats', po.seat_count),
+                    { seats: po.seat_count },
+                    true
+                ));
+                meta_parts.push(interpolate(
+                    ngettext('%(months)s month', '%(months)s months', po.billing_months),
+                    { months: po.billing_months },
+                    true
+                ));
+                meta_parts.push(interpolate(gettext('Net %(days)s'), { days: po.net_days }, true));
+                if (po.due_date) {
+                    var due_fmt = lib.format_iso_date(po.due_date, lang);
+                    if (due_fmt) meta_parts.push(interpolate(gettext('Due %(date)s'), { date: due_fmt }, true));
+                }
+                return $.make('div', { className: 'NB-team-source-row NB-team-billing-po-row', 'data-po-id': po.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                            $.make('div', { className: 'NB-team-source-row-title' }, [
+                                this.make_glyph('invoice'),
+                                $.make('code', { className: 'NB-team-ai-saved-query NB-team-billing-po-inv-num', dir: 'ltr' }).text(po.invoice_number),
+                                $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + badge.tone + ' NB-team-billing-po-status' }, badge.label),
+                                $.make('span', { className: 'NB-team-billing-po-amount' }, lib.format_money(po.amount_cents, po.currency || currency, lang))
+                            ]),
+                            $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet NB-team-billing-po-meta' }, meta_parts.join(' · ')),
+                            po.company_name && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' },
+                                po.created_by
+                                    ? interpolate(gettext('%(company)s · Requested by %(user)s'), { company: po.company_name, user: po.created_by }, true)
+                                    : po.company_name)
+                        ])),
+                        $.make('div', { className: 'NB-team-source-row-actions NB-team-billing-po-actions' }, _.compact([
+                            print_url && $.make('a', {
+                                className: 'NB-team-link-button NB-team-billing-po-print',
+                                href: print_url,
+                                target: '_blank',
+                                rel: 'noopener'
+                            }, gettext('Print invoice')),
+                            stripe_url && $.make('a', {
+                                className: 'NB-team-link-button NB-team-billing-po-stripe',
+                                href: stripe_url,
+                                target: '_blank',
+                                rel: 'noopener'
+                            }, gettext('Pay online')),
+                            can_void && !confirming && this.make_link_button('NB-team-billing-po-void NB-team-notify-remove-link', gettext('Void'))
+                                .attr('data-po-id', po.id)
+                                .prop('disabled', !can_edit || void_busy)
+                        ]))
+                    ]),
+                    confirming && this.make_confirm(
+                        this.make_sentence(gettext('Void purchase order invoice %(invoice)s? This cannot be undone.'), { invoice: po.invoice_number }, ['invoice']),
+                        'NB-team-billing-po-void-yes',
+                        gettext('Void invoice'),
+                        void_key,
+                        { 'data-po-id': po.id }
+                    )
+                ]));
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No purchase orders yet. Request a PO invoice above when your organization pays by invoice.')));
+        }
+
+        // Past team receipts section inside Purchase Orders & Invoices card.
+        var receipt_nodes = [
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, _.compact([
+                    this.make_glyph('receipt'),
+                    $.make('b', gettext('Team receipts')),
+                    receipts.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(receipts.length))
+                ]))
+            ])
+        ];
+        if (receipts.length) {
+            receipt_nodes.push($.make('div', { className: 'NB-team-admin-table NB-team-billing-receipts-list' }, _.map(receipts, function (receipt) {
+                var r_url = lib.safe_external_url(receipt.printable_url);
+                var day = lib.format_epoch_day(receipt.date, lang);
+                return $.make('div', { className: 'NB-team-admin-table-row NB-team-billing-receipt-row', 'data-payment-id': receipt.payment_id }, [
+                    $.make('div', { className: 'NB-team-admin-table-main' }, _.compact([
+                        $.make('code', { className: 'NB-team-ai-saved-query', dir: 'ltr' }).text(receipt.invoice_number),
+                        day && $.make('span', { className: 'NB-team-notify-quiet' }, day),
+                        receipt.refunded && $.make('span', { className: 'NB-team-admin-status-pill NB-status-warn' }, gettext('Refunded'))
+                    ])),
+                    $.make('div', { className: 'NB-team-admin-table-meta' }, _.compact([
+                        $.make('strong', lib.format_money(receipt.charged_cents, currency, lang)),
+                        r_url && $.make('a', {
+                            className: 'NB-team-link-button NB-team-billing-receipt-print',
+                            href: r_url,
+                            target: '_blank',
+                            rel: 'noopener'
+                        }, gettext('Print invoice'))
+                    ]))
+                ]);
+            })));
+        } else {
+            receipt_nodes.push($.make('div', { className: 'NB-team-notify-quiet' }, gettext('No past team receipts yet.')));
+        }
+        rows.push($.make('div', { className: 'NB-team-admin-subpanel NB-team-billing-receipts-section' }, receipt_nodes));
+
+        return $.make('div', { className: 'NB-preference-group NB-team-billing-po-group' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, _.compact([
+                    this.make_glyph('invoice'),
+                    gettext('Purchase orders & invoices'),
+                    pos.length > 0 && $.make('span', { className: 'NB-team-ai-count-pill' }, String(pos.length))
+                ])),
+                this.make_button('NB-team-billing-po-toggle', view.po_form_open ? gettext('Close form') : [
+                    this.make_glyph('plus'),
+                    gettext('Request PO invoice')
+                ], { color: view.po_form_open ? 'grey' : 'green', disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, _.compact(rows))
+        ]);
+    },
+
+    save_billing_profile: function () {
+        var lib = NEWSBLUR.team_billing_invoices;
+        if (!lib || !this.team || this.busy.billing_profile) return;
+        var draft = this.billing_profile_draft();
+        var check = lib.validate_billing_profile(draft);
+        if (!check.valid) {
+            this.errors.billing_profile = check.error;
+            if (this.billing_invoices_view) this.billing_invoices_view.profile_notice = null;
+            this.render();
+            return;
+        }
+        delete this.errors.billing_profile;
+        this.busy.billing_profile = true;
+        this.billing_invoices_view = this.billing_invoices_view || {};
+        this.billing_invoices_view.profile_notice = null;
+        this.render();
+        var payload = lib.build_billing_profile_payload(check.normalized);
+        var done_fail = _.bind(function (res) {
+            delete this.busy.billing_profile;
+            this.errors.billing_profile = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_billing_profile(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.billing_profile;
+            this.team_billing_invoices = this.team_billing_invoices || {};
+            if (res.profile) this.team_billing_invoices.profile = res.profile;
+            this.billing_invoices_view.profile_draft = null;
+            this.billing_invoices_view.profile_notice = res.stripe_synced
+                ? gettext('Saved invoice details and synced to Stripe.')
+                : gettext('Saved invoice details.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    add_team_tax_id: function () {
+        var lib = NEWSBLUR.team_billing_invoices;
+        if (!lib || !this.team || this.busy.tax_id_add) return;
+        var state = this.team_billing_invoices || {};
+        var view = this.billing_invoices_view || {};
+        var tax_types = lib.resolved_tax_id_types(state.tax_id_types);
+        var draft = {
+            tax_type: view.tax_id_type || (tax_types[0] && tax_types[0].type) || 'eu_vat',
+            value: view.tax_id_value || ''
+        };
+        var check = lib.validate_tax_id(draft, tax_types, state.tax_ids || []);
+        if (!check.valid) {
+            this.errors.tax_id_add = check.error;
+            view.tax_id_notice = null;
+            this.render();
+            return;
+        }
+        delete this.errors.tax_id_add;
+        this.busy.tax_id_add = true;
+        view.tax_id_notice = null;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.tax_id_add;
+            this.errors.tax_id_add = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.add_team_tax_id(this.team.id, check.normalized.tax_type, check.normalized.value, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.tax_id_add;
+            this.team_billing_invoices = this.team_billing_invoices || {};
+            if (_.isArray(res.tax_ids)) this.team_billing_invoices.tax_ids = res.tax_ids;
+            this.billing_invoices_view.tax_id_value = '';
+            this.billing_invoices_view.tax_id_notice = (res.tax_id && res.tax_id.stripe_synced)
+                ? gettext('Added Tax ID and synced to Stripe.')
+                : gettext('Added Tax ID to team invoices.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_team_tax_id: function (tax_id) {
+        if (!this.team || !tax_id) return;
+        var del_key = 'tax_del:' + tax_id;
+        if (this.busy[del_key]) return;
+        delete this.errors.tax_id_delete;
+        this.busy[del_key] = true;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[del_key];
+            this.errors.tax_id_delete = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_tax_id(this.team.id, tax_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[del_key];
+            if (this.confirming === del_key) this.confirming = null;
+            this.team_billing_invoices = this.team_billing_invoices || {};
+            if (_.isArray(res.tax_ids)) this.team_billing_invoices.tax_ids = res.tax_ids;
+            this.billing_invoices_view = this.billing_invoices_view || {};
+            this.billing_invoices_view.tax_id_notice = gettext('Removed Tax ID.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    open_billing_po_form: function () {
+        this.billing_invoices_view = this.billing_invoices_view || {};
+        this.billing_invoices_view.po_form_open = true;
+        this.billing_invoices_view.po_draft = null;
+        this.billing_invoices_view.po_draft = this.billing_po_draft();
+        delete this.errors.po_create;
+        this.render();
+    },
+
+    close_billing_po_form: function () {
+        if (this.billing_invoices_view) {
+            this.billing_invoices_view.po_form_open = false;
+            this.billing_invoices_view.po_draft = null;
+        }
+        delete this.errors.po_create;
+        this.render();
+    },
+
+    create_team_purchase_order: function () {
+        var lib = NEWSBLUR.team_billing_invoices;
+        if (!lib || !this.team || this.busy.po_create) return;
+        var state = this.team_billing_invoices || {};
+        var draft = this.billing_po_draft();
+        var check = lib.validate_purchase_order(draft, state.profile || {}, {
+            max_seat_limit: this.team.max_seat_limit
+        });
+        if (!check.valid) {
+            this.errors.po_create = check.error;
+            if (this.billing_invoices_view) this.billing_invoices_view.po_notice = null;
+            this.render();
+            return;
+        }
+        delete this.errors.po_create;
+        this.busy.po_create = true;
+        this.billing_invoices_view = this.billing_invoices_view || {};
+        this.billing_invoices_view.po_notice = null;
+        this.render();
+        var payload = lib.build_purchase_order_payload(check.normalized);
+        var done_fail = _.bind(function (res) {
+            delete this.busy.po_create;
+            this.errors.po_create = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.create_team_purchase_order(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.po_create;
+            this.team_billing_invoices = this.team_billing_invoices || {};
+            if (_.isArray(res.purchase_orders)) this.team_billing_invoices.purchase_orders = res.purchase_orders;
+            if (res.profile) {
+                this.team_billing_invoices.profile = res.profile;
+                this.billing_invoices_view.profile_draft = null;
+            }
+            this.billing_invoices_view.po_form_open = false;
+            this.billing_invoices_view.po_draft = null;
+            var inv_num = res.purchase_order && res.purchase_order.invoice_number;
+            this.billing_invoices_view.po_notice = inv_num
+                ? interpolate(gettext('Created purchase order invoice %(invoice)s.'), { invoice: inv_num }, true)
+                : gettext('Created purchase order invoice.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    void_team_purchase_order: function (po_id) {
+        if (!this.team || !po_id) return;
+        var void_key = 'po_void:' + po_id;
+        if (this.busy[void_key]) return;
+        delete this.errors.po_void;
+        this.busy[void_key] = true;
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[void_key];
+            this.errors.po_void = this.failure_message(res);
+            if (!this.closed) this.render();
+        }, this);
+        this.model.void_team_purchase_order(this.team.id, po_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[void_key];
+            if (this.confirming === void_key) this.confirming = null;
+            this.team_billing_invoices = this.team_billing_invoices || {};
+            if (_.isArray(res.purchase_orders)) this.team_billing_invoices.purchase_orders = res.purchase_orders;
+            this.billing_invoices_view = this.billing_invoices_view || {};
+            this.billing_invoices_view.po_notice = gettext('Voided purchase order invoice.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    bind_billing_invoices_events: function (on) {
+        var self = this;
+        var int_attr = function ($el, attr) { return parseInt($el.attr(attr), 10); };
+        var ensure_profile_draft = function () {
+            self.billing_invoices_view = self.billing_invoices_view || {};
+            if (!self.billing_invoices_view.profile_draft) {
+                self.billing_invoices_view.profile_draft = self.billing_profile_draft();
+            }
+            return self.billing_invoices_view.profile_draft;
+        };
+        var ensure_po_draft = function () {
+            self.billing_invoices_view = self.billing_invoices_view || {};
+            if (!self.billing_invoices_view.po_draft) {
+                self.billing_invoices_view.po_draft = self.billing_po_draft();
+            }
+            return self.billing_invoices_view.po_draft;
+        };
+
+        // Retry loading overview
+        on('.NB-team-billing-inv-retry', function () { this.load_team_billing_invoices(); });
+
+        // 1. Invoice details & payment method
+        on('.NB-team-billing-method-btn', function ($btn) {
+            var draft = ensure_profile_draft();
+            draft.billing_method = $btn.attr('data-method') || 'card';
+            delete this.errors.billing_profile;
+            this.render();
+        });
+        this.$modal.on('change', '.NB-team-billing-net-days', function () {
+            var draft = ensure_profile_draft();
+            draft.net_days = parseInt($(this).val(), 10) || 30;
+        });
+        this.$modal.on('input', '.NB-team-billing-company-name, .NB-team-billing-email, .NB-team-billing-po-number, .NB-team-billing-address, .NB-team-billing-notes', function () {
+            var draft = ensure_profile_draft();
+            var $el = $(this);
+            if ($el.hasClass('NB-team-billing-company-name')) draft.company_name = $el.val();
+            else if ($el.hasClass('NB-team-billing-email')) draft.billing_email = $el.val();
+            else if ($el.hasClass('NB-team-billing-po-number')) draft.po_number = $el.val();
+            else if ($el.hasClass('NB-team-billing-address')) draft.billing_address = $el.val();
+            else if ($el.hasClass('NB-team-billing-notes')) draft.notes = $el.val();
+        });
+        on('.NB-team-billing-profile-save', function () { this.save_billing_profile(); });
+
+        // 2. Tax IDs on invoices
+        this.$modal.on('change', '.NB-team-billing-tax-type', function () {
+            self.billing_invoices_view = self.billing_invoices_view || {};
+            self.billing_invoices_view.tax_id_type = $(this).val();
+            delete self.errors.tax_id_add;
+            self.render();
+        });
+        this.$modal.on('input', '.NB-team-billing-tax-input', function () {
+            self.billing_invoices_view = self.billing_invoices_view || {};
+            self.billing_invoices_view.tax_id_value = $(this).val();
+        });
+        this.$modal.on('keydown', '.NB-team-billing-tax-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.add_team_tax_id();
+            }
+        });
+        on('.NB-team-billing-tax-add', function () { this.add_team_tax_id(); });
+        on('.NB-team-billing-tax-delete', function ($btn) {
+            this.confirming = 'tax_del:' + int_attr($btn, 'data-tax-id');
+            this.render();
+        });
+        on('.NB-team-billing-tax-delete-yes', function ($btn) {
+            this.delete_team_tax_id(int_attr($btn, 'data-tax-id'));
+        });
+
+        // 3. Purchase Orders & Invoices
+        on('.NB-team-billing-po-toggle', function () {
+            if (this.billing_invoices_view && this.billing_invoices_view.po_form_open) {
+                this.close_billing_po_form();
+            } else {
+                this.open_billing_po_form();
+            }
+        });
+        on('.NB-team-billing-po-cancel', function () { this.close_billing_po_form(); });
+        this.$modal.on('input change', '.NB-team-billing-po-field-number, .NB-team-billing-po-field-seats, .NB-team-billing-po-field-months, .NB-team-billing-po-field-net, .NB-team-billing-po-field-company, .NB-team-billing-po-field-email, .NB-team-billing-po-field-notes', function () {
+            var draft = ensure_po_draft();
+            var $el = $(this);
+            if ($el.hasClass('NB-team-billing-po-field-number')) draft.po_number = $el.val();
+            else if ($el.hasClass('NB-team-billing-po-field-seats')) {
+                draft.seat_count = $el.val();
+                self.update_billing_po_estimate();
+            } else if ($el.hasClass('NB-team-billing-po-field-months')) {
+                draft.billing_months = parseInt($el.val(), 10) || 12;
+                self.update_billing_po_estimate();
+            } else if ($el.hasClass('NB-team-billing-po-field-net')) draft.net_days = parseInt($el.val(), 10) || 30;
+            else if ($el.hasClass('NB-team-billing-po-field-company')) draft.company_name = $el.val();
+            else if ($el.hasClass('NB-team-billing-po-field-email')) draft.billing_email = $el.val();
+            else if ($el.hasClass('NB-team-billing-po-field-notes')) draft.notes = $el.val();
+        });
+        on('.NB-team-billing-po-submit', function () { this.create_team_purchase_order(); });
+        on('.NB-team-billing-po-void', function ($btn) {
+            this.confirming = 'po_void:' + int_attr($btn, 'data-po-id');
+            this.render();
+        });
+        on('.NB-team-billing-po-void-yes', function ($btn) {
+            this.void_team_purchase_order(int_attr($btn, 'data-po-id'));
+        });
     },
 
     // ===============
@@ -22785,6 +23773,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.forget_sso_token();
             if (this.forget_admin_secrets) this.forget_admin_secrets();
         }
+        // reader_team.js: Billing tab refreshes Step 24 invoice profile, Tax IDs, Purchase Orders, and receipts.
+        if (name == 'billing') this.load_team_billing_invoices();
         this.resize_modal();
     },
 
@@ -22941,6 +23931,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.bind_source_events(on);
         this.bind_search_ai_events(on);
         this.bind_admin_security_events(on);
+        this.bind_billing_invoices_events(on);
 
         this.$modal.on('change', '.NB-team-hand-over-to', function () {
             self.hand_over_to = parseInt($(this).val(), 10);

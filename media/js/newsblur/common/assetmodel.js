@@ -4637,6 +4637,74 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: Step 24 (More billing, Section 18) endpoints — Invoice & PO billing profile,
+    // structured Tax IDs on invoices, Purchase Orders, and printable Team Receipts.
+    load_team_billing_invoices: function (team_id, callback, error_callback) {
+        this.make_request('/team/billing/invoices', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_billing_profile: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        this.make_request('/team/billing/profile', {
+            team_id: team_id,
+            company_name: data.company_name || '',
+            billing_email: data.billing_email || '',
+            billing_address: data.billing_address || '',
+            po_number: data.po_number || '',
+            billing_method: data.billing_method || 'card',
+            net_days: String(data.net_days || 30),
+            notes: data.notes || ''
+        }, callback, error_callback, { retry: false });
+    },
+
+    add_team_tax_id: function (team_id, tax_type, value, callback, error_callback) {
+        this.make_request('/team/billing/tax_ids/add', {
+            team_id: team_id,
+            tax_type: tax_type || '',
+            value: value || ''
+        }, callback, error_callback, { retry: false });
+    },
+
+    delete_team_tax_id: function (team_id, tax_id, callback, error_callback) {
+        this.make_request('/team/billing/tax_ids/delete', {
+            team_id: team_id,
+            tax_id: tax_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    create_team_purchase_order: function (team_id, data, callback, error_callback) {
+        data = data || {};
+        var params = {
+            team_id: team_id,
+            po_number: data.po_number || '',
+            seat_count: String(data.seat_count || 1),
+            billing_months: String(data.billing_months || 12),
+            net_days: String(data.net_days || 30),
+            notes: data.notes || ''
+        };
+        if (data.company_name !== undefined && data.company_name !== null && String(data.company_name).trim() !== '') {
+            params.company_name = String(data.company_name);
+        }
+        if (data.billing_email !== undefined && data.billing_email !== null && String(data.billing_email).trim() !== '') {
+            params.billing_email = String(data.billing_email);
+        }
+        if (data.billing_address !== undefined && data.billing_address !== null && String(data.billing_address).trim() !== '') {
+            params.billing_address = String(data.billing_address);
+        }
+        this.make_request('/team/billing/po/create', params, callback, error_callback, {
+            retry: false, timeout: 30000
+        });
+    },
+
+    void_team_purchase_order: function (team_id, po_id, callback, error_callback) {
+        this.make_request('/team/billing/po/void', {
+            team_id: team_id,
+            po_id: po_id
+        }, callback, error_callback, { retry: false });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the

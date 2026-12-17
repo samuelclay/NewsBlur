@@ -121,6 +121,9 @@ jobs:
       - name: Test Step 23 team admin and security (groups, workspaces, invite preselections, usage, OIDC, 2FA, compliance)
         run: node --test node/tests/team_admin_security.test.js
 
+      - name: Test Step 24 team more billing (invoice/PO profile, Tax IDs, purchase orders, receipts)
+        run: node --test node/tests/team_billing_invoices.test.js
+
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 
