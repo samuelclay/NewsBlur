@@ -692,21 +692,21 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 17. Admin and security
 
-- [ ] More roles: folder editor, billing only, read only viewer (Feedly)
-- [ ] Free viewer seats that can read team folders and receive digests but not change anything
-- [ ] Groups of teammates, used to share folders
-- [ ] Groups synced from the identity provider (Premium Team Enterprise only)
-- [ ] Client workspaces inside one team: a named set of folders, channels and teammates per client (Syften, Meltwater)
-- [ ] Sign in with Google or Microsoft for Premium Team
-- [ ] Two factor sign in required for teams without SSO
-- [ ] Audit log export as CSV (Premium Team Enterprise only)
-- [ ] Audit log streaming to a SIEM (Premium Team Enterprise only)
-- [ ] Sign in history per teammate (Premium Team Enterprise only)
-- [ ] IP allow list (Premium Team Enterprise only)
-- [ ] Data retention setting for the team (Premium Team Enterprise only)
-- [ ] Full team export (Premium Team Enterprise only)
-- [ ] Usage dashboard: active teammates, most read sites, sites nobody reads (Inoreader)
-- [ ] Preselect folders at invite time (Feedly)
+- [x] ~~More roles: folder editor, billing only, read only viewer (Feedly)~~ *(Skipped per flat-team principle: strictly Owner + Member, all active teammates share full team and billing permissions)*
+- [x] ~~Free viewer seats that can read team folders and receive digests but not change anything~~ *(Skipped per flat-team principle)*
+- [x] Groups of teammates, used to share folders
+- [x] Groups synced from the identity provider (Premium Team Enterprise only)
+- [x] Client workspaces inside one team: a named set of folders, channels and teammates per client (Syften, Meltwater)
+- [x] Sign in with Google or Microsoft for Premium Team
+- [x] Two factor sign in required for teams without SSO
+- [x] Audit log export as CSV (Premium Team Enterprise only)
+- [x] Audit log streaming to a SIEM (Premium Team Enterprise only)
+- [x] Sign in history per teammate (Premium Team Enterprise only)
+- [x] IP allow list (Premium Team Enterprise only)
+- [x] Data retention setting for the team (Premium Team Enterprise only)
+- [x] Full team export (Premium Team Enterprise only)
+- [x] Usage dashboard: active teammates, most read sites, sites nobody reads (Inoreader)
+- [x] Preselect folders at invite time (Feedly)
 
 **Screenshots**
 
@@ -1420,7 +1420,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: Search & AI tab (`team_search_ai.js`, `assetmodel.js`, `reader_team.js`, `team_story_view.js` inline team translation, `reader.css` Light/Sepia/Dark/Black)
   - [x] I1 to I3. iOS and macOS: `TeamSearchAI.swift`, `TeamSearchAIView.swift`, `TeamActivityLog.swift`, `TeamSearchAITests.swift` wired into `TeamDialogView.swift`
   - [x] A1 to A3. Android: `TeamSearchAI.kt`, `TeamSearchAIViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamSearchAI.kt` wired into `TeamDialogActivity.kt`
-- [ ] 23. Admin and security (section 17)
+- [x] 23. Admin and security (section 17)
+  - [x] S1 to S10. Server: Flat-team Owner + Member preserved (no extra roles or free viewer seats); Team Groups with folder-access sync (`TeamFolderMember.KIND_AUDIENCE`) + Enterprise IdP/SCIM group sync & Client Workspaces + Preselected folders/groups at invite time (`apps/team/groups_workspaces.py`, `TeamGroup`, `TeamGroupMember`, `TeamGroupFolder`, `TeamWorkspace`, `TeamInvite.folder_ids`/`group_ids`); Premium Team Google Workspace & Microsoft Entra OIDC presets + Built-in RFC 6238 TOTP 2FA with Fernet-sealed secrets, 8 SHA-256 recovery codes, replay guard, and team-wide `require_two_factor` policy (`apps/team/auth_security.py`, `UserTwoFactor`); Usage Dashboard for all active team plans + Enterprise-only Audit Log CSV export, SIEM JSON/CEF webhook streaming (`TeamSIEMStream`, SSRF guard, Fernet write-only token), Sign-in History (`TeamSignInEvent`), IPv4/IPv6 CIDR IP Allowlist, Data Retention policy & daily `EnforceTeamDataRetention` Celery task, and Full Team Export `.zip` (`apps/team/compliance.py`, `0061_team_admin_security.py`)
+  - [x] W1 to W5. Web: Groups & Workspaces tab, Usage tab, upgraded Security & Compliance tab, and Invite preselection widget (`team_admin_security.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black, `node/tests/team_admin_security.test.js`)
+  - [x] I1 to I3. iOS and macOS: `TeamAdminSecurity.swift`, `TeamAdminSecurityView.swift`, `TeamDialog.swift`, `TeamDialogView.swift`, `TeamActivityLog.swift`, `TeamAdminSecurityTests.swift`
+  - [x] A1 to A3. Android: `TeamAdminSecurity.kt`, `TeamAdminSecurityViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamDialogRequests.kt`, `TeamDialogActivity.kt`, `TeamActivityText.kt`, `Test_TeamAdminSecurity.kt`
 - [ ] 24. More billing (section 18)
 - [ ] 25. Integrations (section 19)
 - [ ] 26. Self hosted (section 21)

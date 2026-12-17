@@ -20,11 +20,14 @@ object TeamDialogRequests {
     /**
      * Invites by email. The addresses go as typed, commas, spaces or new lines between them, which the server splits
      * (apps/team/views.py _emails_from). Only the owner invites managers; anyone else's invite is a member's.
+     * Optional [folderIds] and [groupIds] preselect team folders and groups automatically granted on join (Step 23).
      */
     fun invite(
         team: TeamPayload,
         emails: String,
         role: String,
+        folderIds: List<Long> = emptyList(),
+        groupIds: List<Long> = emptyList(),
     ): Request {
         val asRole =
             if (TeamDialogRules.sections(team).inviteManagers &&
@@ -34,7 +37,13 @@ object TeamDialogRequests {
             } else {
                 TeamDialogRules.ROLE_MEMBER
             }
-        return Request("/team/invite", team(team) + ("emails" to emails.trim()) + ("role" to asRole))
+        val params = mutableListOf<Pair<String, String>>()
+        params += team(team)
+        params += "emails" to emails.trim()
+        params += "role" to asRole
+        folderIds.filter { it > 0L }.distinct().sorted().forEach { fid -> params += "folder_ids[]" to fid.toString() }
+        groupIds.filter { it > 0L }.distinct().sorted().forEach { gid -> params += "group_ids[]" to gid.toString() }
+        return Request("/team/invite", params)
     }
 
     /** The addresses typed, split as the server splits them, to tell an empty form before it is sent. */

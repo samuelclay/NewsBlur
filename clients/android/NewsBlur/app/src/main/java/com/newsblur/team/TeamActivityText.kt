@@ -526,6 +526,7 @@ object TeamActivityText {
             in DIGESTS_AND_REPORTS -> digestsAndReports(entry, details, actor) ?: unknown(entry, actor)
             in SOURCES -> sources(entry, details, actor) ?: unknown(entry, actor)
             in SEARCH_AND_AI -> searchAndAi(entry, details, actor) ?: unknown(entry, actor)
+            in ADMIN_AND_SECURITY -> adminAndSecurity(entry, details, actor) ?: unknown(entry, actor)
             else -> unknown(entry, actor)
         }
     }
@@ -966,6 +967,105 @@ object TeamActivityText {
             "entity_tracker_deleted" -> text(R.string.team_activity_entity_tracker_deleted, actor, entityName)
             "ai_key_saved" -> text(R.string.team_activity_ai_key_saved, actor, provider)
             "ai_key_removed" -> text(R.string.team_activity_ai_key_removed, actor, provider)
+            else -> null
+        }
+    }
+
+    // TeamActivityText.kt: Step 23 Admin and security activity entries
+    // (apps/team/groups_workspaces.py, auth_security.py, compliance.py).
+    private val ADMIN_AND_SECURITY =
+        setOf(
+            "group_created",
+            "group_changed",
+            "group_deleted",
+            "idp_groups_synced",
+            "workspace_created",
+            "workspace_changed",
+            "workspace_deleted",
+            "social_signin_changed",
+            "two_factor_policy_changed",
+            "siem_stream_changed",
+            "ip_allowlist_changed",
+            "retention_policy_changed",
+            "full_team_exported",
+        )
+
+    private fun adminAndSecurity(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        fun plural(
+            @PluralsRes id: Int,
+            quantity: Int,
+            vararg args: Arg,
+        ) = Sentence(plural = id, quantity = quantity, args = args.toList())
+
+        val itemName: Arg = details.string("name")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_untitled)
+
+        return when (entry.action) {
+            "group_created" -> text(R.string.team_activity_group_created, actor, itemName)
+            "group_changed" -> text(R.string.team_activity_group_changed, actor, itemName)
+            "group_deleted" -> text(R.string.team_activity_group_deleted, actor, itemName)
+            "idp_groups_synced" -> {
+                val count = details.int("synced_count") ?: 0
+                plural(R.plurals.team_activity_idp_groups_synced, count, actor, Arg.Number(count))
+            }
+            "workspace_created" -> text(R.string.team_activity_workspace_created, actor, itemName)
+            "workspace_changed" -> text(R.string.team_activity_workspace_changed, actor, itemName)
+            "workspace_deleted" -> text(R.string.team_activity_workspace_deleted, actor, itemName)
+            "social_signin_changed" -> {
+                val provider = details.string("provider")
+                if (provider != null) {
+                    val display = details.string("provider_name") ?: provider
+                    text(R.string.team_activity_social_signin_enabled, actor, Arg.Text(display))
+                } else {
+                    text(R.string.team_activity_social_signin_off, actor)
+                }
+            }
+            "two_factor_policy_changed" ->
+                text(
+                    if (details.bool("required")) {
+                        R.string.team_activity_two_factor_policy_on
+                    } else {
+                        R.string.team_activity_two_factor_policy_off
+                    },
+                    actor,
+                )
+            "siem_stream_changed" -> {
+                val turnedOff =
+                    details.get("enabled")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == false
+                text(
+                    if (turnedOff) {
+                        R.string.team_activity_siem_stream_off
+                    } else {
+                        R.string.team_activity_siem_stream_updated
+                    },
+                    actor,
+                )
+            }
+            "ip_allowlist_changed" -> {
+                val count = details.int("count") ?: 0
+                if (count > 0) {
+                    plural(R.plurals.team_activity_ip_allowlist_updated, count, actor, Arg.Number(count))
+                } else {
+                    text(R.string.team_activity_ip_allowlist_cleared, actor)
+                }
+            }
+            "retention_policy_changed" -> {
+                val days = details.int("retention_days")
+                if (days != null && days > 0) {
+                    text(R.string.team_activity_retention_policy_days, actor, Arg.Text(days.toString(), bold = false))
+                } else {
+                    text(R.string.team_activity_retention_policy_forever, actor)
+                }
+            }
+            "full_team_exported" -> text(R.string.team_activity_full_team_exported, actor)
             else -> null
         }
     }

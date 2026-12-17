@@ -76,6 +76,7 @@ class TeamDialogActivity : NbActivity() {
         COVERAGE(R.string.team_tab_coverage),
         NOTIFICATIONS(R.string.team_tab_notifications),
         DIGESTS(R.string.team_tab_digests),
+        ADMIN_SECURITY(R.string.team_tab_admin_security),
         SECURITY(R.string.team_tab_security),
         ACTIVITY(R.string.team_tab_activity),
         BILLING(R.string.team_tab_billing),
@@ -104,6 +105,8 @@ class TeamDialogActivity : NbActivity() {
     private var pill: String? = null
     private val drafts = mutableMapOf<String, String>()
     private var inviteRole = TeamDialogRules.ROLE_MEMBER
+    private val inviteFolderIds = mutableSetOf<Long>()
+    private val inviteGroupIds = mutableSetOf<Long>()
     private var handOverTo: Long? = null
     private val undoResults = mutableMapOf<Long, String>()
 
@@ -214,6 +217,9 @@ class TeamDialogActivity : NbActivity() {
 
     // TeamDialogActivity.kt: Step 22 Search and AI (archive search & saved searches, folder Ask AI, entity trackers, shared AI prompt filters, team story translation, pooled usage, BYOK).
     internal val searchAIViews by lazy { TeamSearchAIViews(this) }
+
+    // TeamDialogActivity.kt: Step 23 Admin and security (groups, workspaces, usage dashboard, Google/Microsoft OIDC, built-in TOTP 2FA, Enterprise compliance).
+    internal val adminSecurityViews by lazy { TeamAdminSecurityViews(this) }
 
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
@@ -383,6 +389,13 @@ class TeamDialogActivity : NbActivity() {
     ) {
         (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(TeamClipboard.sensitive(label, secret))
     }
+
+    internal fun copySensitiveText(
+        label: String,
+        secret: String,
+    ) = copySensitive(label, secret)
+
+    internal fun teamChannels(): List<TeamChannel> = notify.channels?.shown.orEmpty()
 
     // TeamDialogActivity.kt: Slack's screen opens in a Custom Tab, as the AI credits checkout does
     // (activity/AiCreditsActivity.kt); its return comes back through TeamSlackReturnActivity.kt.
@@ -574,6 +587,9 @@ class TeamDialogActivity : NbActivity() {
             digestsViews.clearTeamState()
             sourcesViews.clearTeamState()
             searchAIViews.clearTeamState()
+            adminSecurityViews.clearTeamState()
+            inviteFolderIds.clear()
+            inviteGroupIds.clear()
         }
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
@@ -599,9 +615,18 @@ class TeamDialogActivity : NbActivity() {
             loadFoldersIfNeeded()
             sourcesViews.load()
         }
+        if (shown == Tab.MEMBERS && team?.isActive == true) {
+            loadFoldersIfNeeded()
+            adminSecurityViews.loadGroupsIfNeeded()
+        }
         if (shown == Tab.SEARCH_AI) {
             loadFoldersIfNeeded()
             searchAIViews.load()
+        }
+        if (shown == Tab.ADMIN_SECURITY) {
+            loadFoldersIfNeeded()
+            if (notify.channels == null) notify.load()
+            adminSecurityViews.load()
         }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
@@ -824,6 +849,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
             Tab.DIGESTS -> digestsViews.render(content)
+            Tab.ADMIN_SECURITY -> adminSecurityViews.render(content)
             Tab.SECURITY -> TeamSecurityViews(this, security, secretView, tokenView).render(content)
             Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
         }
@@ -1262,6 +1288,51 @@ class TeamDialogActivity : NbActivity() {
         if (sections.inviteManagers) {
             row.addView(views.secondary(getString(R.string.team_invite_join_as)).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) })
             row.addView(roleCards(inviteRole, enabled = true) { inviteRole = it })
+        }
+        val preselectFolders = pane.listing?.folders.orEmpty().filter { !it.root && it.id != null }
+        val preselectGroups = adminSecurityViews.groups.orEmpty()
+        if (preselectFolders.isNotEmpty() || preselectGroups.isNotEmpty()) {
+            row.addView(
+                views.secondary(getString(R.string.team_invite_preselect_hint)).apply {
+                    setPadding(0, UIUtils.dp2px(context, 8), 0, 0)
+                },
+            )
+        }
+        if (preselectFolders.isNotEmpty()) {
+            row.addView(
+                views.text(getString(R.string.team_invite_preselect_folders), 13f, views.colors.textSecondary, bold = true).apply {
+                    setPadding(0, UIUtils.dp2px(context, 6), 0, 0)
+                },
+            )
+            views.chips(
+                row,
+                preselectFolders.mapNotNull { folder ->
+                    val fid = folder.id ?: return@mapNotNull null
+                    val label = folder.path.takeIf { it.isNotEmpty() }?.joinToString(" / ") ?: folder.title
+                    TeamSheetViews.ChipItem(label, fid in inviteFolderIds, key !in busy) { checked ->
+                        if (checked) inviteFolderIds += fid else inviteFolderIds -= fid
+                    }
+                },
+                dark = dark,
+                single = false,
+            )
+        }
+        if (preselectGroups.isNotEmpty()) {
+            row.addView(
+                views.text(getString(R.string.team_invite_preselect_groups), 13f, views.colors.textSecondary, bold = true).apply {
+                    setPadding(0, UIUtils.dp2px(context, 6), 0, 0)
+                },
+            )
+            views.chips(
+                row,
+                preselectGroups.map { grp ->
+                    TeamSheetViews.ChipItem(grp.name, grp.id in inviteGroupIds, key !in busy) { checked ->
+                        if (checked) inviteGroupIds += grp.id else inviteGroupIds -= grp.id
+                    }
+                },
+                dark = dark,
+                single = false,
+            )
         }
         if (team.seatLimit?.let { team.seatsUsed >= it } == true) {
             row.addView(
@@ -1880,11 +1951,22 @@ class TeamDialogActivity : NbActivity() {
         errors.remove(key)
         render()
         lifecycleScope.launch {
-            val answer = send(TeamDialogRequests.invite(team, typed, inviteRole))
+            val answer =
+                send(
+                    TeamDialogRequests.invite(
+                        team,
+                        typed,
+                        inviteRole,
+                        folderIds = inviteFolderIds.toList(),
+                        groupIds = inviteGroupIds.toList(),
+                    ),
+                )
             busy -= key
             if (answer.ok) {
                 TeamPayload.from(answer.body)?.let { adopt(it) }
                 drafts.remove("invite_emails")
+                inviteFolderIds.clear()
+                inviteGroupIds.clear()
                 pill = getString(R.string.team_invites_sent)
             } else {
                 val invalid =
