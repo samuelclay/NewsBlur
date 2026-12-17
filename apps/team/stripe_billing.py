@@ -17,20 +17,9 @@ from django.db import transaction
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.team import months, rates
-from apps.team.billing import (
-    end_team_now,
-    end_team_switched_down,
-    finish_switch_down,
-    record_team_payment,
-)
+from apps.team.billing import end_team_now, end_team_switched_down, finish_switch_down, record_team_payment
 from apps.team.grants import STRIPE_ENDED_STATUSES
-from apps.team.models import (
-    Team,
-    TeamCharge,
-    TeamMember,
-    TeamRateAgreement,
-    TeamShareRefund,
-)
+from apps.team.models import Team, TeamCharge, TeamMember, TeamRateAgreement, TeamShareRefund
 from apps.team.month_bill import invoice_subscription
 from apps.team.payments import all_invoice_lines, charge_invoice, record_team_charge
 from apps.team.tasks import StopRenewalsMadeBefore
@@ -143,6 +132,7 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
     session = {
         "line_items": [{"price": price_id, "quantity": 1}],
         "mode": "subscription",
+        "tax_id_collection": {"enabled": True},
         "metadata": {"newsblur_user_id": str(user.pk), "newsblur_rate_agreement": str(agreement.pk)},
         "subscription_data": {
             "billing_cycle_anchor": anchor,
@@ -156,6 +146,7 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
     stripe_id = Profile.objects.filter(user=user).values_list("stripe_id", flat=True).first()
     if stripe_id:
         session["customer"] = stripe_id
+        session["customer_update"] = {"address": "auto", "name": "auto"}
     else:
         session["customer_email"] = user.email
     stripe.api_key = settings.STRIPE_SECRET

@@ -190,6 +190,15 @@ class Team(models.Model):
     social_oidc_tenant_id = models.CharField(max_length=120, null=True, blank=True)
     ip_allowlist = models.JSONField(null=True, blank=True)
     retention_days = models.IntegerField(null=True, blank=True)
+    # models.py: Step 24 More billing (all nullable for backward-compatible deploys):
+    # legal billing company details, Purchase Order number, card vs invoice billing mode, Net terms, and invoice notes.
+    billing_company_name = models.CharField(max_length=200, null=True, blank=True)
+    billing_email = models.EmailField(max_length=254, null=True, blank=True)
+    billing_address = models.TextField(null=True, blank=True)
+    billing_po_number = models.CharField(max_length=80, null=True, blank=True)
+    billing_method = models.CharField(max_length=16, null=True, blank=True)
+    billing_net_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    billing_notes = models.TextField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -2756,6 +2765,72 @@ class TeamSIEMStream(models.Model):
 
     def __str__(self):
         return "SIEM stream for team %s (%s)" % (self.team_id, self.format)
+
+
+class TeamTaxID(models.Model):
+    """Step 24: Structured Tax ID (EU VAT, UK VAT, US EIN, CA BN/GST, AU ABN, etc.) shown on team invoices and
+    synced to Stripe Customer Tax IDs when available (apps/team/billing_invoices.py)."""
+
+    team = models.ForeignKey(Team, related_name="tax_ids", on_delete=models.CASCADE)
+    tax_type = models.CharField(max_length=32)
+    value = models.CharField(max_length=100)
+    stripe_tax_id = models.CharField(max_length=64, blank=True, default="")
+    verification_status = models.CharField(max_length=24, blank=True, default="unverified")
+    added_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("team", "tax_type", "value"),)
+        indexes = [models.Index(fields=["team", "tax_type"], name="team_taxid_team_tp")]
+
+    def __str__(self):
+        return "%s:%s for team %s" % (self.tax_type, self.value, self.team_id)
+
+
+class TeamPurchaseOrder(models.Model):
+    """Step 24: Team invoice / purchase order record with frozen billing & Tax ID snapshot for audit-grade
+    printable invoices and Stripe Invoicing sync (apps/team/billing_invoices.py)."""
+
+    STATUS_REQUESTED = "requested"
+    STATUS_ISSUED = "issued"
+    STATUS_PAID = "paid"
+    STATUS_VOID = "void"
+    STATUS_CHOICES = (
+        (STATUS_REQUESTED, "Requested"),
+        (STATUS_ISSUED, "Issued"),
+        (STATUS_PAID, "Paid"),
+        (STATUS_VOID, "Void"),
+    )
+
+    team = models.ForeignKey(Team, related_name="purchase_orders", on_delete=models.CASCADE)
+    invoice_number = models.CharField(max_length=40, unique=True)
+    po_number = models.CharField(max_length=80, blank=True, default="")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_REQUESTED)
+    amount_cents = models.IntegerField(default=0)
+    currency = models.CharField(max_length=8, default="usd")
+    seat_count = models.PositiveIntegerField(default=1)
+    billing_months = models.PositiveSmallIntegerField(default=1)
+    net_days = models.PositiveSmallIntegerField(default=30)
+    due_date = models.DateField(null=True, blank=True)
+    period_start = models.DateField(null=True, blank=True)
+    period_end = models.DateField(null=True, blank=True)
+    company_name = models.CharField(max_length=200, blank=True, default="")
+    billing_email = models.EmailField(max_length=254, blank=True, default="")
+    billing_address = models.TextField(blank=True, default="")
+    tax_ids_snapshot = models.JSONField(default=list)
+    notes = models.TextField(blank=True, default="")
+    stripe_invoice_id = models.CharField(max_length=100, blank=True, default="")
+    stripe_hosted_url = models.CharField(max_length=764, blank=True, default="")
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    paid_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "-created_date"], name="team_po_team_dt")]
+
+    def __str__(self):
+        return "PO Invoice %s (%s) for team %s" % (self.invoice_number, self.status, self.team_id)
 
 
 class TeamSlackWorkspace(models.Model):

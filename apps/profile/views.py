@@ -28,12 +28,7 @@ from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.aggregates import Sum
-from django.http import (
-    HttpResponse,
-    HttpResponseForbidden,
-    HttpResponseRedirect,
-    JsonResponse,
-)
+from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
@@ -62,10 +57,7 @@ from apps.profile.forms import (
     RedeemCodeForm,
     StripePlusPaymentForm,
 )
-from apps.profile.keyboard_shortcuts import (
-    normalize_keyboard_shortcuts,
-    normalize_preset,
-)
+from apps.profile.keyboard_shortcuts import normalize_keyboard_shortcuts, normalize_preset
 from apps.profile.models import (
     GooglePlayIds,
     MGiftCode,
@@ -83,13 +75,7 @@ from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFol
 from apps.relevance import forgetting
 from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import MStarredStoryCounts
-from apps.social.models import (
-    MActivity,
-    MSharedStory,
-    MSocialProfile,
-    MSocialServices,
-    MSocialSubscription,
-)
+from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
 from apps.team import sso_policy, sso_recovery
 from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
@@ -98,12 +84,7 @@ from apps.team.payments import receipt_amount, team_receipt
 from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
-from apps.team.stripe_billing import (
-    TEAM_PLANS,
-    switch_team_plan,
-    team_checkout,
-    team_purchase_refusal,
-)
+from apps.team.stripe_billing import TEAM_PLANS, switch_team_plan, team_checkout, team_purchase_refusal
 from apps.team.view_settings import team_view_settings
 from utils import json_functions as json
 from utils import log as logging
@@ -1297,10 +1278,7 @@ def save_ios_receipt(request):
 def _save_signed_ios_purchase(request, signed_transaction):
     """views.py: a purchase posted as the transaction StoreKit signed, verified as Apple's before it changes anything
     (apps/profile/apple_notifications.py process_apple_purchase)."""
-    from appstoreserverlibrary.signed_data_verifier import (
-        VerificationException,
-        VerificationStatus,
-    )
+    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
 
     from apps.profile.apple_notifications import process_apple_purchase
 
@@ -2136,12 +2114,21 @@ def payment_history(request):
 def invoice(request, payment_id):
     """
     Generate a printable invoice for a specific payment.
-    Staff can view any invoice; regular users can only view their own.
+    Staff can view any invoice; regular users can view their own, and any active teammate can view/print
+    their team's invoices (with company billing details, PO number, and Tax IDs).
     """
+    from apps.team import billing_invoices
+
     if request.user.is_staff:
         payment = get_object_or_404(PaymentHistory, id=payment_id)
+        team = billing_invoices.team_for_invoice_payment(payment, request.user)
     else:
-        payment = get_object_or_404(PaymentHistory, id=payment_id, user=request.user)
+        payment = PaymentHistory.objects.filter(id=payment_id).first()
+        if not payment:
+            raise Http404
+        team = billing_invoices.team_for_invoice_payment(payment, request.user)
+        if payment.user_id != request.user.pk and not team:
+            raise Http404
 
     invoice_number = f"NB-{payment.id:08d}"
 
@@ -2169,6 +2156,20 @@ def invoice(request, payment_id):
         if payment.refunded and 0 < (team_charge.refunded_cents or 0) < team_charge.charged_cents:
             refunded_part = receipt_amount(team_charge.refunded_cents)
 
+    team_billing = None
+    if team and (team_charge or payment.plan in ("team", "team_enterprise")):
+        team_billing = {
+            "team_name": team.name,
+            "company_name": team.billing_company_name or "",
+            "billing_email": team.billing_email or "",
+            "billing_address": team.billing_address or "",
+            "po_number": team.billing_po_number or "",
+            "net_days": team.billing_net_days or 30,
+            "billing_method": team.billing_method or "card",
+            "notes": team.billing_notes or "",
+            "tax_ids": billing_invoices.list_tax_ids(team),
+        }
+
     return render(
         request,
         "profile/invoice.xhtml",
@@ -2183,6 +2184,7 @@ def invoice(request, payment_id):
             "receipt_lines": receipt_lines,
             "total": total,
             "refunded_part": refunded_part,
+            "team_billing": team_billing,
         },
     )
 
@@ -2621,10 +2623,7 @@ def email_optout_token(request, username, secret):
 @require_POST
 @json.json_view
 def ios_subscription_status(request):
-    from appstoreserverlibrary.signed_data_verifier import (
-        VerificationException,
-        VerificationStatus,
-    )
+    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
 
     from apps.profile.apple_notifications import process_apple_notification
 

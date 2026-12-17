@@ -1584,6 +1584,36 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s downloaded a full team export');
                 values = { actor: actor };
                 break;
+            case 'billing_profile_changed':
+                message = details.method == 'invoice'
+                    ? gettext('%(actor)s updated team invoice & PO billing settings')
+                    : gettext('%(actor)s updated team billing & invoice details');
+                values = { actor: actor };
+                break;
+            case 'tax_id_added':
+                message = details.label
+                    ? gettext('%(actor)s added a %(label)s Tax ID for team invoices')
+                    : gettext('%(actor)s added a Tax ID for team invoices');
+                values = { actor: actor, label: details.label || '' };
+                break;
+            case 'tax_id_removed':
+                message = details.label
+                    ? gettext('%(actor)s removed a %(label)s Tax ID')
+                    : gettext('%(actor)s removed a Tax ID');
+                values = { actor: actor, label: details.label || '' };
+                break;
+            case 'purchase_order_created':
+                message = details.invoice_number
+                    ? gettext('%(actor)s created purchase order invoice %(invoice)s')
+                    : gettext('%(actor)s created a purchase order invoice');
+                values = { actor: actor, invoice: details.invoice_number || '' };
+                break;
+            case 'purchase_order_voided':
+                message = details.invoice_number
+                    ? gettext('%(actor)s voided purchase order invoice %(invoice)s')
+                    : gettext('%(actor)s voided a purchase order invoice');
+                values = { actor: actor, invoice: details.invoice_number || '' };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

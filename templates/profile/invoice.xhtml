@@ -84,6 +84,44 @@
             white-space: pre-wrap;
         }
 
+        .invoice-tax-ids {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #eee;
+            font-size: 13px;
+            color: #444;
+        }
+
+        .invoice-tax-ids .tax-id-row {
+            margin: 2px 0;
+        }
+
+        .invoice-po-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            background: #f0f4ff;
+            color: #2b4c8c;
+            border: 1px solid #cddaf5;
+        }
+
+        .invoice-po-badge.status-paid {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-color: #c8e6c9;
+        }
+
+        .invoice-po-badge.status-void {
+            background: #ffebee;
+            color: #c62828;
+            border-color: #ffcdd2;
+        }
+
         .invoice-details .section h3 {
             font-size: 11px;
             text-transform: uppercase;
@@ -324,22 +362,47 @@
         <div class="company-name">NewsBlur Inc.</div>
     </div>
     <div class="invoice-title">
-        <h1>{% trans "Invoice" %}</h1>
+        <h1>{% if purchase_order %}{% trans "Invoice / Purchase Order" %}{% else %}{% trans "Invoice" %}{% endif %}</h1>
         <div class="invoice-number">{{ invoice_number }}</div>
+        {% if team_billing.po_number %}<div class="invoice-number">{% trans "PO" %}: {{ team_billing.po_number }}</div>{% endif %}
+        {% if purchase_order %}<div class="invoice-po-badge status-{{ purchase_order.status }}">{{ purchase_order.get_status_display }}</div>{% endif %}
     </div>
 </div>
 
 <div class="invoice-details">
     <div class="section">
         <h3>{% trans "Bill To" %}</h3>
+        {% if team_billing and team_billing.company_name %}
+        <p class="name">{{ team_billing.company_name }}</p>
+        {% if team_billing.team_name %}<p>{{ team_billing.team_name }}</p>{% endif %}
+        {% else %}
         <p class="name">{{ user.username }}</p>
-        <p>{{ user.email }}</p>
+        {% endif %}
+        <p>{% if team_billing and team_billing.billing_email %}{{ team_billing.billing_email }}{% else %}{{ user.email }}{% endif %}</p>
+        {% if team_billing and team_billing.billing_address %}<p class="invoice-custom-text" dir="auto">{{ team_billing.billing_address }}</p>{% endif %}
+        {% if team_billing and team_billing.tax_ids %}
+        <div class="invoice-tax-ids">
+            {% for tax in team_billing.tax_ids %}
+            <div class="tax-id-row"><strong>{{ tax.label }}:</strong> {{ tax.value }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if team_billing and team_billing.notes %}<p class="invoice-custom-text" dir="auto">{{ team_billing.notes }}</p>{% endif %}
         {% if invoice_text %}<p class="invoice-custom-text" dir="auto">{{ invoice_text }}</p>{% endif %}
     </div>
 
     <div class="section section-right">
         <h3>{% trans "Invoice Date" %}</h3>
+        {% if purchase_order %}
+        <p class="name">{{ purchase_order.created_date|date:"F j, Y" }}</p>
+        {% if purchase_order.due_date %}
+        <h3 style="margin-top: 16px;">{% trans "Payment Due" %}</h3>
+        <p class="name">{{ purchase_order.due_date|date:"F j, Y" }}</p>
+        <p>{% blocktrans with days=purchase_order.net_days %}Terms: Net {{ days }}{% endblocktrans %}</p>
+        {% endif %}
+        {% else %}
         <p class="name">{{ payment.payment_date|date:"F j, Y" }}</p>
+        {% endif %}
     </div>
 </div>
 
@@ -402,13 +465,13 @@
             <span class="value">{{ total }}</span>
         </div>
         <div class="row total">
-            <span class="label">{% trans "Total Paid" %}</span>
+            <span class="label">{% if purchase_order and purchase_order.status != "paid" %}{% trans "Amount Due" %}{% else %}{% trans "Total Paid" %}{% endif %}</span>
             <span class="value">{{ total }}</span>
         </div>
     </div>
 </div>
 
-{% if payment.refunded %}
+{% if payment and payment.refunded %}
 <div class="refund-notice">
     {% if refunded_part %}{% blocktrans with amount=refunded_part total=total %}{{ amount }} of this payment of {{ total }} has been refunded.{% endblocktrans %}{% else %}{% trans "This payment has been refunded." %}{% endif %}
 </div>
@@ -416,7 +479,14 @@
 
 <div class="payment-info">
     <div class="label">{% trans "Payment Method" %}</div>
+    {% if purchase_order %}
+    <div class="value">{% blocktrans with days=purchase_order.net_days %}Invoice / Purchase Order (Net {{ days }}){% endblocktrans %}{% if purchase_order.po_number %} &middot; PO #{{ purchase_order.po_number }}{% endif %}</div>
+    {% if purchase_order.stripe_hosted_url %}
+    <p style="margin: 8px 0 0 0; font-size: 13px;"><a href="{{ purchase_order.stripe_hosted_url }}">{% trans "Pay online via Stripe Invoice" %}</a></p>
+    {% endif %}
+    {% else %}
     <div class="value">{{ payment.payment_provider|title }}</div>
+    {% endif %}
 </div>
 
 <div class="invoice-footer">

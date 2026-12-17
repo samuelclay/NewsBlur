@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Exists, OuterRef, Q
 from django.http import HttpResponse, HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
+from django.shortcuts import render
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext, gettext_lazy, ngettext
@@ -352,6 +353,15 @@ FAILURE_MESSAGES = {
     "invalid_retention_days": gettext_lazy(
         "Choose between 30 and 3,650 days, or leave blank to keep forever."
     ),
+    # views.py: Step 24 More billing (billing_invoices.py).
+    "invalid_billing_profile": gettext_lazy("Check the billing method and payment terms and try again."),
+    "invalid_tax_id": gettext_lazy("Choose a valid Tax ID type and enter a valid tax registration number."),
+    "duplicate_tax_id": gettext_lazy("Your team already has that Tax ID saved."),
+    "too_many_tax_ids": gettext_lazy("A team can store up to 10 Tax IDs. Remove one first."),
+    "missing_company_name": gettext_lazy("Enter a legal company or organization name for the invoice."),
+    "invalid_purchase_order": gettext_lazy("Check the seat count, billing term, and payment terms."),
+    "too_many_purchase_orders": gettext_lazy("Too many purchase orders exist on this team."),
+    "purchase_order_paid": gettext_lazy("Paid purchase order invoices can't be voided."),
 }
 
 
@@ -4697,5 +4707,199 @@ def team_full_export_view(request):
         return HttpResponseForbidden(gettext("Full team export is part of Premium Team Enterprise."))
     response = HttpResponse(body, content_type="application/zip")
     response["Content-Disposition"] = 'attachment; filename="%s"' % filename
+    add_never_cache_headers(response)
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Step 24: More billing (Pay by invoice / Purchase Orders & Tax IDs on invoices)
+# ---------------------------------------------------------------------------
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def billing_invoices_overview_view(request):
+    """views.py: get team billing profile, Tax IDs, purchase orders, and printable receipts."""
+    from apps.team import billing_invoices
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, **billing_invoices.get_billing_invoices_overview(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def billing_profile_save_view(request):
+    """views.py: save company billing details, standing PO number, card vs invoice mode, and Net terms."""
+    from apps.team import billing_invoices
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    payload = {
+        "company_name": request.POST.get("company_name", ""),
+        "billing_email": request.POST.get("billing_email", ""),
+        "billing_address": request.POST.get("billing_address", ""),
+        "po_number": request.POST.get("po_number", ""),
+        "billing_method": request.POST.get("billing_method", "card"),
+        "net_days": request.POST.get("net_days", "30"),
+        "notes": request.POST.get("notes", ""),
+    }
+    profile, stripe_synced, reason = billing_invoices.save_billing_profile(membership, payload)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "profile": profile, "stripe_synced": stripe_synced}
+
+
+@required_params(team_id=int, tax_type=str, value=str)
+@ajax_login_required
+@json.json_view
+def billing_tax_id_add_view(request):
+    """views.py: add a structured Tax ID (VAT, GST, EIN, ABN, etc.) to the team & sync to Stripe."""
+    from apps.team import billing_invoices
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    saved, reason = billing_invoices.add_tax_id(membership, request.POST["tax_type"], request.POST["value"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "tax_id": saved, "tax_ids": billing_invoices.list_tax_ids(membership.team)}
+
+
+@required_params(team_id=int, tax_id=int)
+@ajax_login_required
+@json.json_view
+def billing_tax_id_delete_view(request):
+    """views.py: remove a Tax ID from the team & Stripe Customer."""
+    from apps.team import billing_invoices
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = billing_invoices.delete_tax_id(membership, int(request.POST["tax_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "tax_ids": billing_invoices.list_tax_ids(membership.team)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def billing_po_create_view(request):
+    """views.py: create a Purchase Order / Pay-by-Invoice record with frozen billing & Tax ID snapshot."""
+    from apps.team import billing_invoices
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    payload = {
+        "po_number": request.POST.get("po_number", ""),
+        "seat_count": request.POST.get("seat_count", ""),
+        "billing_months": request.POST.get("billing_months", "12"),
+        "net_days": request.POST.get("net_days", ""),
+        "company_name": request.POST.get("company_name", ""),
+        "billing_email": request.POST.get("billing_email", ""),
+        "billing_address": request.POST.get("billing_address", ""),
+        "notes": request.POST.get("notes", ""),
+    }
+    po, reason = billing_invoices.create_purchase_order(membership, payload)
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "purchase_order": po,
+        "purchase_orders": billing_invoices.list_purchase_orders(membership.team),
+        "profile": billing_invoices.serialize_billing_profile(membership.team),
+    }
+
+
+@required_params(team_id=int, po_id=int)
+@ajax_login_required
+@json.json_view
+def billing_po_void_view(request):
+    """views.py: void an unpaid Purchase Order invoice."""
+    from apps.team import billing_invoices
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = billing_invoices.void_purchase_order(membership, int(request.POST["po_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "purchase_orders": billing_invoices.list_purchase_orders(membership.team)}
+
+
+def billing_po_invoice_view(request, po_id):
+    """views.py: printable HTML Invoice / Purchase Order accessible to any active teammate (or staff)."""
+    from apps.team.models import TeamPurchaseOrder
+    from apps.team.payments import receipt_amount
+
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(gettext("Sign in to view this invoice."))
+    user = get_user(request)
+    po = TeamPurchaseOrder.objects.select_related("team", "team__owner").filter(pk=po_id).first()
+    if not po:
+        return HttpResponseNotFound(gettext("Invoice not found."))
+    if not user.is_staff:
+        membership = _membership(user, po.team_id)
+        if not membership:
+            return HttpResponseForbidden(gettext("You don't have access to this team's invoice."))
+
+    plan_rates = po.team.rates_this_month()
+    base_total = plan_rates.base_cents * int(po.billing_months or 1)
+    extra_seats = max(0, int(po.seat_count or 1) - 1)
+    seats_total = extra_seats * plan_rates.teammate_cents * int(po.billing_months or 1)
+    receipt_lines = [
+        {
+            "kind": "other",
+            "description": gettext("%(plan)s base plan (%(months)s mo)")
+            % {"plan": po.team.get_plan_display(), "months": po.billing_months},
+            "amount": receipt_amount(base_total),
+        }
+    ]
+    if extra_seats > 0:
+        receipt_lines.append(
+            {
+                "kind": "other",
+                "description": gettext("%(seats)s additional teammates (%(months)s mo)")
+                % {"seats": extra_seats, "months": po.billing_months},
+                "amount": receipt_amount(seats_total),
+            }
+        )
+
+    team_billing = {
+        "team_name": po.team.name,
+        "company_name": po.company_name,
+        "billing_email": po.billing_email,
+        "billing_address": po.billing_address,
+        "po_number": po.po_number,
+        "net_days": po.net_days,
+        "billing_method": "invoice",
+        "notes": po.notes,
+        "tax_ids": list(po.tax_ids_snapshot or []),
+    }
+
+    response = render(
+        request,
+        "profile/invoice.xhtml",
+        {
+            "payment": None,
+            "purchase_order": po,
+            "invoice_number": po.invoice_number,
+            "invoice_text": "",
+            "user": po.team.owner or user,
+            "coverage_start": po.period_start,
+            "coverage_end": po.period_end,
+            "plan_name": po.team.get_plan_display(),
+            "receipt_lines": receipt_lines,
+            "total": receipt_amount(po.amount_cents),
+            "refunded_part": None,
+            "team_billing": team_billing,
+        },
+    )
     add_never_cache_headers(response)
     return response
