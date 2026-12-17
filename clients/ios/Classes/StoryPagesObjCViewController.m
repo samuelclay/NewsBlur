@@ -3985,18 +3985,25 @@
 }
 
 - (CGFloat)readerToastBottomOffset {
-    // StoryPagesObjCViewController.m floats 6F toasts cleanly above the traverse bar when visible at the bottom.
+    // StoryPagesObjCViewController.m floats 6F toasts 10pt above the live bottom traverse pills when visible.
     if (self.usesVerticalReaderToolbar) {
         return 16.0;
     }
     if (!self.traverseView || self.traverseView.hidden || self.traverseView.alpha < 0.1) {
         return 14.0;
     }
-    CGFloat traverseHeight = CGRectGetHeight(self.traverseView.bounds);
-    if (traverseHeight < 1.0) {
-        traverseHeight = 44.0;
+    UIView *anchorBar = (self.traverseBar.leftGroupView && self.traverseBar.leftGroupView.window)
+        ? self.traverseBar.leftGroupView
+        : self.traverseView;
+    if (anchorBar.window && !CGRectIsEmpty(anchorBar.bounds)) {
+        CGRect barFrame = [anchorBar convertRect:anchorBar.bounds toView:self.view];
+        CGFloat safeBottomY = CGRectGetMaxY(self.view.safeAreaLayoutGuide.layoutFrame);
+        CGFloat barTopAboveSafeBottom = safeBottomY - CGRectGetMinY(barFrame);
+        if (barTopAboveSafeBottom > 0.0) {
+            return barTopAboveSafeBottom + 10.0;
+        }
     }
-    return self.traverseBottomGap + traverseHeight + 10.0;
+    return 54.0;
 }
 
 - (UIColor *)readerToastAccentColor {

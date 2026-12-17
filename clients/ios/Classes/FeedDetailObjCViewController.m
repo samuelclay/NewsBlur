@@ -2001,11 +2001,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (CGFloat)readerToastBottomOffset {
-    // FeedDetailObjCViewController.m floats 6F toasts above the bottom StoryTitlesHeaderBar when active.
+    // FeedDetailObjCViewController.m floats 6F toasts 10pt above the bottom StoryTitlesHeaderBar when active.
     if (self.storyTitlesHeaderBar &&
         self.storyTitlesHeaderBar.usesFloatingBottomBar &&
         !self.storyTitlesHeaderBar.headerContainer.hidden) {
-        return 64.0;
+        UIView *bar = self.storyTitlesHeaderBar.headerContainer;
+        if (bar.window && !CGRectIsEmpty(bar.bounds)) {
+            CGRect barFrame = [bar convertRect:bar.bounds toView:self.view];
+            CGFloat safeBottomY = CGRectGetMaxY(self.view.safeAreaLayoutGuide.layoutFrame);
+            CGFloat barTopAboveSafeBottom = safeBottomY - CGRectGetMinY(barFrame);
+            if (barTopAboveSafeBottom > 0.0) {
+                return barTopAboveSafeBottom + 10.0;
+            }
+        }
+        return 54.0;
     }
     return 14.0;
 }
