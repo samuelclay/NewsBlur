@@ -52,6 +52,62 @@ function load_appearance_env(overrides = {}) {
                 if (child) node.children.push(child);
                 return node;
             },
+            prepend(child) {
+                if (child) node.children.unshift(child);
+                return node;
+            },
+            addClass(cls) {
+                for (const part of String(cls || '').split(/\s+/).filter(Boolean)) {
+                    if (!node.className.split(/\s+/).includes(part)) {
+                        node.className = (node.className + ' ' + part).trim();
+                    }
+                }
+                return node;
+            },
+            hasClass(cls) {
+                return node.className.split(/\s+/).includes(cls);
+            },
+            toggleClass(cls, state) {
+                const classes = new Set(node.className.split(/\s+/).filter(Boolean));
+                if (state) classes.add(cls);
+                else classes.delete(cls);
+                node.className = Array.from(classes).join(' ');
+                return node;
+            },
+            toggle(visible) {
+                node.visible = !!visible;
+                return node;
+            },
+            find(selector) {
+                const matches = node.find_all((n) => {
+                    if (selector === '.NB-appearance-option[data-pref]') {
+                        return n.hasClass('NB-appearance-option') && n.attrs['data-pref'] !== undefined;
+                    }
+                    if (selector.startsWith('.')) {
+                        return n.hasClass(selector.slice(1));
+                    }
+                    return false;
+                });
+                const list = {
+                    length: matches.length,
+                    each(fn) {
+                        matches.forEach((m, i) => fn.call(m, i, m));
+                        return list;
+                    },
+                    toggleClass(cls, state) {
+                        matches.forEach((m) => m.toggleClass(cls, state));
+                        return list;
+                    },
+                    toggle(visible) {
+                        matches.forEach((m) => m.toggle(visible));
+                        return list;
+                    },
+                    get(idx) {
+                        return matches[idx];
+                    },
+                };
+                return list;
+            },
             find_all(pred, acc = []) {
                 if (pred(node)) acc.push(node);
                 for (const c of node.children) {
@@ -163,7 +219,21 @@ function load_appearance_env(overrides = {}) {
         },
     };
 
+    const body_classes = new Set(overrides.is_mobile ? ['NB-mobile'] : []);
+    const body_jq = {
+        length: 1,
+        toggleClass(cls, state) {
+            if (state) body_classes.add(cls);
+            else body_classes.delete(cls);
+            return body_jq;
+        },
+        hasClass(cls) {
+            return body_classes.has(cls);
+        },
+    };
+
     function $(sel) {
+        if (sel === 'body') return body_jq;
         if (sel === '.NB-taskbar-options' || sel === taskbar_el) return taskbar_el;
         if (sel && typeof sel === 'object' && sel.tag) return sel;
         return empty_jq;
@@ -298,6 +368,7 @@ function load_appearance_env(overrides = {}) {
         Appearance: context.NEWSBLUR.Appearance,
         reader,
         preferences,
+        body_classes,
         taskbar_el,
         created_popovers,
         layout_switches,
@@ -500,4 +571,64 @@ test('magazine Column setting offers left, center, right, wide and survives pres
     assert.equal(env.preferences.sm_column, 'wide');
     assert.equal(env.Appearance.current_preset('magazine')?.name, 'showcase');
     assert.equal(env.preferences.sm_width, 'narrow', 'preset switch must not overwrite legacy/native sm_width');
+});
+
+test('story sd_sticky defaults on, survives Story presets, applies body class, and shows only for Standard and Band', () => {
+    const env = load_appearance_env({ preferences: { sd_header: 'band' } });
+    const sticky_setting = env.Appearance.settings('detail').find((s) => s.pref === 'sd_sticky');
+    assert.ok(sticky_setting, 'detail sd_sticky setting must exist');
+    assert.equal(sticky_setting.def, 'on');
+    assert.equal(sticky_setting.keep_on_preset, true);
+    assert.equal(env.Appearance.value(sticky_setting), 'on');
+
+    // Toggling sd_sticky off updates the body class without knocking Band or other presets to Custom.
+    env.Appearance.choose_preset('detail', 'band');
+    env.Appearance.change('detail', 'sd_sticky', 'off');
+    env.Appearance.apply();
+    assert.equal(env.preferences.sd_sticky, 'off');
+    assert.equal(env.Appearance.current_preset('detail')?.name, 'band');
+    assert.ok(env.body_classes.has('NB-sd-sticky-off'));
+    assert.ok(!env.body_classes.has('NB-sd-sticky-on'));
+
+    for (const preset of env.Appearance.areas().detail.presets) {
+        env.Appearance.choose_preset('detail', preset.name);
+        assert.equal(env.preferences.sd_sticky, 'off', `preset ${preset.name} must preserve sd_sticky`);
+        assert.equal(env.Appearance.current_preset('detail')?.name, preset.name);
+    }
+
+    // The Feed bar Sticky control is visible only when sd_header is standard or band.
+    const host = { append() {}, children: [] };
+    env.Appearance.choose_preset('detail', 'standard');
+    const $root = env.Appearance.attach(host, 'detail');
+    const sticky_row = $root.find('.NB-appearance-control-sd_sticky').get(0);
+    assert.ok(sticky_row, 'NB-appearance-control-sd_sticky row must exist');
+    assert.equal(sticky_row.visible, true, 'sd_sticky row should be visible for Standard');
+
+    env.Appearance.choose_preset('detail', 'band');
+    env.Appearance.mark($root, 'detail');
+    assert.equal(sticky_row.visible, true, 'sd_sticky row should be visible for Band');
+
+    for (const layout of ['cover', 'quiet', 'reader', 'longform']) {
+        env.Appearance.change('detail', 'sd_header', layout);
+        env.Appearance.mark($root, 'detail');
+        assert.equal(sticky_row.visible, false, `sd_sticky row should be hidden for ${layout}`);
+    }
+});
+
+test('legacy st_title=larger falls back to bold + xl when st_size is unset and pins xl on weight change', () => {
+    const base_html = fs.readFileSync(path.join(root, 'templates/base.html'), 'utf8');
+    assert.ok(
+        !/'st_size'\s*:/.test(base_html),
+        'templates/base.html must not default st_size so legacy st_title=larger fallback can run'
+    );
+
+    const env = load_appearance_env({ preferences: { st_title: 'larger', st_size: undefined } });
+    const title_setting = env.Appearance.settings('titles').find((s) => s.pref === 'st_title');
+    const size_setting = env.Appearance.settings('titles').find((s) => s.pref === 'st_size');
+    assert.equal(env.Appearance.value(title_setting), 'bold');
+    assert.equal(env.Appearance.value(size_setting), 'xl');
+
+    env.Appearance.change('titles', 'st_title', 'medium');
+    assert.equal(env.preferences.st_title, 'medium');
+    assert.equal(env.preferences.st_size, 'xl', 'changing legacy st_title=larger must pin st_size=xl');
 });

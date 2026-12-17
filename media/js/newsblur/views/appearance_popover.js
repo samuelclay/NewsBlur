@@ -123,6 +123,7 @@ NEWSBLUR.Appearance = {
             'stories-single': this.shapes([[3, 4, 10, 8, 1]]),
             grid: this.shapes([[2, 2, 5.2, 5.2, 1], [8.8, 2, 5.2, 5.2, 1], [2, 8.8, 5.2, 5.2, 1], [8.8, 8.8, 5.2, 5.2, 1]]),
             height: this.svg('<path d="M8 2v12M5 5l3-3 3 3M5 11l3 3 3-3" ' + line + '/>'),
+            sticky: this.svg('<path d="M5.5 2.5h5l-.8 4 2.3 2v1.2H4V8.5l2.3-2zM8 9.7v4.3" ' + line + '/>'),
             sliders: this.svg('<path d="M2 4.5h12M2 8h12M2 11.5h12" ' + line + '/><circle cx="5.5" cy="4.5" r="1.7"/><circle cx="10.5" cy="8" r="1.7"/><circle cx="6.5" cy="11.5" r="1.7"/>')
         };
         return icons[name] || '';
@@ -555,7 +556,9 @@ NEWSBLUR.Appearance = {
                 note: this.premium_note(),
                 groups: [
                     { title: gettext('Header'), controls: [
-                        { key: 'header', def: 'standard', label: gettext('Layout'), icon: 'title', wraps: true, options: headers }
+                        { key: 'header', def: 'standard', label: gettext('Layout'), icon: 'title', wraps: true, options: headers },
+                        // appearance_popover.js: Standard and Band draw the feed title bar; keep_on_preset preserves the reader's choice across presets.
+                        { label: gettext('Feed bar'), icon: 'sticky', toggles: [{ key: 'sticky', def: 'on', label: gettext('Sticky'), icon: 'sticky', keep_on_preset: true }] }
                     ] },
                     { title: gettext('Story text'), controls: [
                         { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
@@ -618,7 +621,7 @@ NEWSBLUR.Appearance = {
                     });
                 } else if (control.toggles) {
                     _.each(control.toggles, function (toggle) {
-                        settings.push({ pref: area.prefix + '_' + toggle.key, key: toggle.key, def: toggle.def, values: ['on', 'off'], own: true, prefix: area.prefix });
+                        settings.push({ pref: area.prefix + '_' + toggle.key, key: toggle.key, def: toggle.def, values: ['on', 'off'], own: true, prefix: area.prefix, keep_on_preset: !!(toggle.keep_on_preset || control.keep_on_preset) });
                     });
                 } else if (control.key) {
                     settings.push({ pref: area.prefix + '_' + control.key, key: control.key, def: control.def, values: _.pluck(control.options, 0), own: true, prefix: area.prefix, keep_on_preset: !!control.keep_on_preset });
@@ -1023,7 +1026,11 @@ NEWSBLUR.Appearance = {
                     });
                 }
                 var $row = row(control.label, control.icon, $options);
-                if (control.pref) $row.addClass('NB-appearance-control-' + control.pref);
+                if (control.pref) {
+                    $row.addClass('NB-appearance-control-' + control.pref);
+                } else if (control.toggles && control.toggles.length == 1) {
+                    $row.addClass('NB-appearance-control-' + area.prefix + '_' + control.toggles[0].key);
+                }
                 // A row of many chips (the on and off chips, the story's six fonts) wraps inside the menu
                 // instead of setting its width.
                 if (control.switches || control.wraps) $row.addClass('NB-appearance-control-wraps');
@@ -1071,6 +1078,8 @@ NEWSBLUR.Appearance = {
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
         // The List view style only matters while the List layout is showing.
         $root.find('.NB-appearance-control-list_style').toggle(NEWSBLUR.reader.story_layout == 'list');
+        // appearance_popover.js: only Standard and Band draw the feed title bar, so hide Sticky feed bar for other headers.
+        $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
         // Split keeps its own group inside Story options, shown only in Split layout.
         $root.find('.NB-appearance-group-layout-split').toggle(NEWSBLUR.reader.story_layout == 'split');
     },

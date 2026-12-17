@@ -154,6 +154,12 @@ body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-
     display: none;
 }
 
+/* headers.css: allow Standard and Band to scroll their feed title bar away with the story (views/appearance_popover.js sd_sticky). */
+body.NB-sd-sticky-off .NB-feed-story .NB-feed-story-header-feed {
+    position: relative;
+    top: auto;
+}
+
 /* The header on the story's own ground instead of a panel. */
 body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-gazette, .NB-sd-header-ledger,
     .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline,
@@ -673,6 +679,10 @@ body.NB-sd-header-margin.NB-pref-story-position-stretch .NB-feed-story .NB-feed-
             -webkit-line-clamp: 2;
             line-clamp: 2;
             overflow: hidden;
+            /* headers.css: Chrome draws the two-line clamp ellipsis past the end edge of right-aligned
+             * text, so reach into the 20px column-gap to keep overflow: hidden from clipping it. */
+            margin-inline-end: -1em;
+            padding-inline-end: 1em;
         }
 
         & .NB-feed-story-site-mark .feed_favicon {
