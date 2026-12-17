@@ -1036,6 +1036,31 @@ enum TeamActivityLog {
             return say("%@ set team data retention to keep forever", actor)
         case "full_team_exported":
             return say("%@ downloaded a full team export", actor)
+        // TeamActivityLog.swift: Step 24 More billing (apps/team/billing_invoices.py).
+        case "billing_profile_changed":
+            return string("method") == "invoice" ?
+                say("%@ updated team invoice & PO billing settings", actor) :
+                say("%@ updated team billing & invoice details", actor)
+        case "tax_id_added":
+            if let label = string("label") {
+                return say("%1$@ added a %2$@ Tax ID for team invoices", actor, .name(label))
+            }
+            return say("%@ added a Tax ID for team invoices", actor)
+        case "tax_id_removed":
+            if let label = string("label") {
+                return say("%1$@ removed a %2$@ Tax ID", actor, .name(label))
+            }
+            return say("%@ removed a Tax ID", actor)
+        case "purchase_order_created":
+            if let invoice = string("invoice_number") {
+                return say("%1$@ created purchase order invoice %2$@", actor, .name(invoice))
+            }
+            return say("%@ created a purchase order invoice", actor)
+        case "purchase_order_voided":
+            if let invoice = string("invoice_number") {
+                return say("%1$@ voided purchase order invoice %2$@", actor, .name(invoice))
+            }
+            return say("%@ voided a purchase order invoice", actor)
         default:
             return unknown()
         }

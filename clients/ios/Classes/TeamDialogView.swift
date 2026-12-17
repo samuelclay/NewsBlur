@@ -110,6 +110,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let searchAI: TeamSearchAIModel
     /// Team groups, client workspaces, usage dashboard, Google/Microsoft OIDC, TOTP 2FA & Enterprise compliance (TeamAdminSecurity.swift).
     let adminSecurity: TeamAdminSecurityModel
+    /// Invoice & PO billing profile, Tax IDs, purchase orders, and printable receipts (TeamBillingInvoices.swift).
+    let billingInvoices: TeamBillingInvoicesModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
@@ -154,6 +156,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.sources = TeamSourcesModel(requests: requests)
         self.searchAI = TeamSearchAIModel(requests: requests)
         self.adminSecurity = TeamAdminSecurityModel(requests: requests)
+        self.billingInvoices = TeamBillingInvoicesModel(requests: requests)
         self.security = TeamSecurityModel(requests: requests)
         self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
@@ -168,6 +171,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         sources.dialog = self
         searchAI.dialog = self
         adminSecurity.dialog = self
+        billingInvoices.dialog = self
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -774,6 +778,7 @@ struct TeamDialogView: View {
                     if let billing = model.billingTab() {
                         TeamBillingTabView(team: team, tab: billing, webPlans: model.webPlans)
                     }
+                    TeamBillingInvoicesSectionView(model: model.billingInvoices, team: team)
                 }
             }
         }
