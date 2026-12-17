@@ -102,6 +102,15 @@ class StoryMagazineCardBinder(
         // Surface, border rules, and elevation.
         styleSurface(cardView, layout, role, data, p, s1, s2, hasImage, isWide, isCompact, smBar)
 
+        val surface = cardView.surface ?: return
+        when {
+            smBar == "inset" -> cardView.insetBar = StoryCardChrome.siteBar(cardView, surface, smBar, cardView.insetBar)
+            smBar == "spine" -> cardView.spineBar = StoryCardChrome.siteBar(cardView, surface, smBar, cardView.spineBar)
+            smBar == "rule" && layout != StoryMagazineLayout.MASTHEAD ->
+                cardView.accentTickView = StoryCardChrome.siteBar(cardView, surface, smBar, cardView.accentTickView)
+            else -> StoryCardChrome.siteBar(cardView, surface, "none", null)
+        }
+
         // Site color bar overrides (`inset`, `rule`, `spine`, `none`).
         cardView.insetBar?.let { bar ->
             if (smBar == "inset") {
@@ -120,7 +129,7 @@ class StoryMagazineCardBinder(
             }
         }
         cardView.accentTickView?.let { tick ->
-            if (smBar == "rule" || (layout == StoryMagazineLayout.SUNDAY && smBar != "none")) {
+            if (smBar == "rule") {
                 tick.visibility = View.VISIBLE
                 val r = if (layout == StoryMagazineLayout.ALTERNATING) dpF(99f) else 0f
                 tick.background = StoryCardChrome.roundedBox(p.visibleBarColor(s1), r)
@@ -487,15 +496,11 @@ class StoryMagazineCardBinder(
                 }
             StoryMagazineLayout.INDEX -> if (isWide && smImage != "top") "right" else "bottom"
             else ->
-                if (!isWide) {
-                    if (smImage == "left") "left" else "top"
-                } else {
-                    when (smImage) {
-                        "left" -> "left"
-                        "top" -> "top"
-                        "alt" -> if (storyIndex % 2 == 1) "left" else "right"
-                        else -> "right"
-                    }
+                when (smImage) {
+                    "left" -> "left"
+                    "top" -> "top"
+                    "alt" -> if (storyIndex % 2 == 1) "left" else "right"
+                    else -> "right"
                 }
         }
     }
@@ -742,8 +747,8 @@ class StoryMagazineCardBinder(
                 surface.elevation = 0f
             }
             StoryMagazineLayout.MASTHEAD -> {
-                val topW = if (smBar == "none") h else dp(3f)
-                val topC = if (smBar == "none") p.ruleStrong else p.visibleBarColor(s1)
+                val topW = if (smBar == "rule") dp(3f) else h
+                val topC = if (smBar == "rule") p.visibleBarColor(s1) else p.ruleStrong
                 surface.setPadding(0, dp(if (isCompact) 8f else 11f), 0, dp(if (isCompact) 8f else 12f))
                 surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, topColor = topC, topWidthPx = topW, strokePx = h)
                 surface.elevation = 0f

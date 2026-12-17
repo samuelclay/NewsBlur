@@ -110,6 +110,13 @@ class StoryGridCardBinder(
         // Configure card outer surface, corners, stroke, and elevation.
         styleSurface(cardView, surface, layout, p, s1, s2, hasImage, isPhone, compactPad, cardMin)
 
+        when (sgBar) {
+            "inset" -> cardView.insetBar = StoryCardChrome.siteBar(cardView, surface, sgBar, cardView.insetBar)
+            "rail" -> cardView.topRail = StoryCardChrome.siteBar(cardView, surface, sgBar, cardView.topRail)
+            "spine" -> cardView.spineBar = StoryCardChrome.siteBar(cardView, surface, sgBar, cardView.spineBar)
+            else -> StoryCardChrome.siteBar(cardView, surface, "none", null)
+        }
+
         // Configure top rail & no-image stripe.
         cardView.topRail?.let { rail ->
             if (sgBar == "rail") {

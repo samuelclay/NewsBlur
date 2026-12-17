@@ -12,6 +12,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -121,6 +122,39 @@ internal object StoryCardChrome {
     ): Float = value * context.resources.displayMetrics.density
 
     fun hairlinePx(context: Context): Int = max(1, (context.resources.displayMetrics.density * 0.8f).roundToInt())
+
+    /**
+     * StoryGridCardBinder.kt and StoryMagazineCardBinder.kt build some layouts with a bar inside the copy.
+     * For a layout without that slot, reserve space beside the surface so an added bar never covers its text.
+     * Restore the margins on every bind, including when a recycled card no longer needs a bar.
+     */
+    fun siteBar(
+        card: FrameLayout,
+        surface: View,
+        style: String,
+        slot: View?,
+    ): View? {
+        val outside = style != "none" && (slot == null || slot.parent === card)
+        val horizontal = style == "rail" || style == "rule"
+        val context = card.context
+        val params = surface.layoutParams as FrameLayout.LayoutParams
+        val start = if (outside && !horizontal) dp(context, 8f) else 0
+        val top = if (outside && horizontal) dp(context, 6f) else 0
+        if (params.marginStart != start || params.topMargin != top) {
+            params.marginStart = start
+            params.topMargin = top
+            surface.layoutParams = params
+        }
+        if (!outside || slot != null) return slot
+        val match = FrameLayout.LayoutParams.MATCH_PARENT
+        val size =
+            when (style) {
+                "inset" -> FrameLayout.LayoutParams(dp(context, 3f), dp(context, 32f), Gravity.START or Gravity.CENTER_VERTICAL)
+                "spine" -> FrameLayout.LayoutParams(dp(context, 4f), match, Gravity.START)
+                else -> FrameLayout.LayoutParams(match, dp(context, 3f), Gravity.TOP)
+            }
+        return View(context).also { card.addView(it, size) }
+    }
 
     /** Computes the card body opacity for a read story under `sg_read` / `sm_read`. */
     fun readContentAlpha(
