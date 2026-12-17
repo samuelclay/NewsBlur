@@ -26,10 +26,21 @@ class DividerView: UIView, UIPointerInteractionDelegate {
 
     /// Whether to draw the separator line. Defaults to `true`.
     /// Set to `false` when the system already provides a column separator (e.g., UISplitViewController).
-    var showsLine = true
+    var showsLine = true {
+        didSet {
+            guard showsLine != oldValue else { return }
+            setNeedsLayout()
+            setNeedsDisplay()
+        }
+    }
 
     /// Offset for the grab handle position. Positive shifts right (vertical) or down (horizontal).
-    var handleOffset: CGFloat = 0
+    var handleOffset: CGFloat = 0 {
+        didSet {
+            guard handleOffset != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
 
     /// Whether the grab handle is highlighted during a drag.
     var isHighlighted = false {
@@ -94,22 +105,19 @@ class DividerView: UIView, UIPointerInteractionDelegate {
         let handleLength: CGFloat = 36
         let handleThickness: CGFloat = 4
 
+        // DividerView.swift draws its 1pt line at x/y = 0.5 when showsLine is true;
+        // otherwise the divider frame itself is centered on the column border.
         if isVerticalDivider {
-            grabHandle.frame = CGRect(
-                x: (bounds.width - handleThickness) / 2 + handleOffset,
-                y: (bounds.height - handleLength) / 2,
-                width: handleThickness,
-                height: handleLength
-            )
+            let centerX = (showsLine ? 0.5 : bounds.width / 2) + handleOffset
+            grabHandle.bounds = CGRect(x: 0, y: 0, width: handleThickness, height: handleLength)
+            grabHandle.center = CGPoint(x: centerX, y: bounds.height / 2)
         } else {
-            grabHandle.frame = CGRect(
-                x: (bounds.width - handleLength) / 2,
-                y: (bounds.height - handleThickness) / 2 + handleOffset,
-                width: handleLength,
-                height: handleThickness
-            )
+            let centerY = (showsLine ? 0.5 : bounds.height / 2) + handleOffset
+            grabHandle.bounds = CGRect(x: 0, y: 0, width: handleLength, height: handleThickness)
+            grabHandle.center = CGPoint(x: bounds.width / 2, y: centerY)
         }
         grabHandle.layer.cornerRadius = handleThickness / 2
+        bringSubviewToFront(grabHandle)
     }
 
     override func draw(_ rect: CGRect) {
@@ -170,7 +178,7 @@ class DividerView: UIView, UIPointerInteractionDelegate {
     func pointerInteraction(_ interaction: UIPointerInteraction,
                             regionFor request: UIPointerRegionRequest,
                             defaultRegion: UIPointerRegion) -> UIPointerRegion? {
-        guard bounds.contains(request.location) else { return nil }
+        guard bounds.union(grabHandle.frame).contains(request.location) else { return nil }
 
         let r: CGFloat = 0.5
         let rect = CGRect(x: request.location.x - r,

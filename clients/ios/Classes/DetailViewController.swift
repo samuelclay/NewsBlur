@@ -1932,8 +1932,6 @@ class DetailViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        (verticalDividerView as? DividerView)?.handleOffset = -6
-
         leftContainerView.clipsToBounds = true
         updateLayout(reload: false, fetchFeeds: false)
     }
@@ -2357,6 +2355,7 @@ private extension DetailViewController {
             verticalDividerViewLeadingConstraint.constant = -13
             // MainInterface.storyboard has a 5-point divider and 1-point gap; this keeps the reader at the host's bottom edge.
             horizontalDividerViewBottomConstraint.constant = -6
+            horizontalDividerView?.isHidden = true
             wasGridView = true
         } else if layout == .left {
             if feedDetailViewController == nil {
@@ -2380,6 +2379,7 @@ private extension DetailViewController {
                 verticalDividerView.isHidden = true
             }
             horizontalDividerViewBottomConstraint.constant = -6
+            horizontalDividerView?.isHidden = true
             appDelegate.updateSplitBehavior(true)
             wasGridView = false
         } else {
@@ -2393,6 +2393,7 @@ private extension DetailViewController {
             
             verticalDividerViewLeadingConstraint.constant = -13
             horizontalDividerViewBottomConstraint.constant = horizontalDividerPosition
+            horizontalDividerView?.isHidden = false
             
             appDelegate.updateSplitBehavior(true)
             wasGridView = false

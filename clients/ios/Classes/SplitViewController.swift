@@ -235,7 +235,6 @@ class SplitViewController: UISplitViewController {
         // Add draggable divider between feeds and detail columns.
         // Hide the drawn line since UISplitViewController already draws a column separator.
         feedsDividerView.showsLine = false
-        feedsDividerView.handleOffset = 8
         feedsDividerView.isAccessibilityElement = true
         feedsDividerView.accessibilityIdentifier = "feeds-sidebar-resize-handle"
         feedsDividerView.accessibilityLabel = NBLocalization.text("Resize sidebar")
@@ -371,7 +370,6 @@ class SplitViewController: UISplitViewController {
             width: dividerWidth,
             height: max(0, min(view.bounds.maxY, primaryFrame.maxY) - safeTop)
         )
-        feedsDividerView.handleOffset = resizesDuoPrimaryOverlay ? 0 : 8
         feedsDividerView.setNeedsLayout()
 
         view.bringSubviewToFront(feedsDividerView)

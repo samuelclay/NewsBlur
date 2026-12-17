@@ -2826,6 +2826,97 @@ import WebKit
 #endif
     }
 
+    func test_feedsDividerHandleAlignsWithColumnBorder() throws {
+        let split = SplitViewController(style: .doubleColumn)
+        split.preferredDisplayMode = .oneBesideSecondary
+        split.preferredSplitBehavior = .tile
+        let primary = UIViewController()
+        let secondary = UIViewController()
+        split.setViewController(primary, for: .primary)
+        split.setViewController(secondary, for: .secondary)
+#if !targetEnvironment(macCatalyst)
+        split.traitOverrides.userInterfaceIdiom = .pad
+        split.traitOverrides.horizontalSizeClass = .regular
+#endif
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1180, height: 820))
+        window.rootViewController = split
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        split.preferredPrimaryColumnWidth = 320
+        split.view.setNeedsLayout()
+        split.view.layoutIfNeeded()
+
+        let divider = try XCTUnwrap(split.view.subviews.first {
+            $0.accessibilityIdentifier == "feeds-sidebar-resize-handle"
+        } as? DividerView)
+        divider.layoutIfNeeded()
+        XCTAssertFalse(divider.isHidden, "The tiled feeds column divider must be visible")
+
+        let grabHandle = try XCTUnwrap(divider.subviews.first { $0.layer.cornerRadius > 0 })
+        let primaryFrame = primary.view.convert(primary.view.bounds, to: split.view)
+        let handleFrame = grabHandle.convert(grabHandle.bounds, to: split.view)
+        XCTAssertEqual(handleFrame.midX, primaryFrame.maxX, accuracy: 0.5,
+                       "The feeds grab handle must be centered directly over the sidebar border")
+    }
+
+    func test_storyDividerHandlesCenterOverBorderLines() throws {
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: DetailViewController.self))
+        let detail = storyboard.instantiateViewController(identifier: "DetailViewController") {
+            DividerLayoutDetail(coder: $0)
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 800))
+        window.rootViewController = detail
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+
+        let verticalDivider = try XCTUnwrap(detail.verticalDividerView as? DividerView)
+        verticalDivider.layoutIfNeeded()
+        let verticalLine = try XCTUnwrap(verticalDivider.subviews.first { abs($0.bounds.width - 1) < 0.1 })
+        let verticalHandle = try XCTUnwrap(verticalDivider.subviews.first { $0.layer.cornerRadius > 0 })
+        let leftFrame = detail.leftContainerView.convert(detail.leftContainerView.bounds, to: detail.view)
+        let topFrame = detail.topContainerView.convert(detail.topContainerView.bounds, to: detail.view)
+        let verticalLineFrame = verticalLine.convert(verticalLine.bounds, to: detail.view)
+        let verticalHandleFrame = verticalHandle.convert(verticalHandle.bounds, to: detail.view)
+
+        XCTAssertEqual(verticalLineFrame.midX, (leftFrame.maxX + topFrame.minX) / 2, accuracy: 0.1)
+        XCTAssertEqual(verticalHandleFrame.midX, verticalLineFrame.midX, accuracy: 0.1,
+                       "Story titles vertical grab handle must be centered directly over the vertical border line")
+
+        let horizontalDivider = try XCTUnwrap(detail.horizontalDividerView as? DividerView)
+        horizontalDivider.layoutIfNeeded()
+        let horizontalLine = try XCTUnwrap(horizontalDivider.subviews.first { abs($0.bounds.height - 1) < 0.1 })
+        let horizontalHandle = try XCTUnwrap(horizontalDivider.subviews.first { $0.layer.cornerRadius > 0 })
+        let horizontalLineFrame = horizontalLine.convert(horizontalLine.bounds, to: detail.view)
+        let horizontalHandleFrame = horizontalHandle.convert(horizontalHandle.bounds, to: detail.view)
+
+        XCTAssertEqual(horizontalHandleFrame.midY, horizontalLineFrame.midY, accuracy: 0.1,
+                       "Horizontal divider grab handle must be centered directly over the horizontal border line")
+    }
+
+    func test_unusedHorizontalDividerStaysHiddenInLeftLayout() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
+        let detail = try XCTUnwrap(app.detailViewController)
+        guard !detail.isPhoneOrCompact, detail.storyTitlesOnLeft else {
+            throw XCTSkip("Requires regular-width storyboard layout with story titles on left")
+        }
+        detail.checkLayout()
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+        let horizontalDivider = try XCTUnwrap(detail.horizontalDividerView as? DividerView)
+        XCTAssertTrue(horizontalDivider.isHidden,
+                      "The unused horizontal divider must be hidden so its centered handle cannot peek above the bottom edge")
+    }
+
     /// FeedToolbarLayoutTests.swift turns the main run loop until UIKit reaches a state, at least once so that work it
     /// queued on main before reaching it also runs. SimulatorTestTiming's bound is only a safety net.
     private func turnRunLoop(until description: String, file: StaticString = #filePath, line: UInt = #line,
@@ -2836,6 +2927,10 @@ import WebKit
         } while !condition() && Date() < deadline
         XCTAssertTrue(condition(), description, file: file, line: line)
     }
+}
+
+@MainActor private final class DividerLayoutDetail: DetailViewController {
+    override func updateLayout(reload: Bool, fetchFeeds: Bool) {}
 }
 
 @MainActor private final class ToolbarRegularWidthDetail: DetailViewController {
