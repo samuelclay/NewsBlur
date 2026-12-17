@@ -245,7 +245,11 @@ class ListenTestCase(TestCase):
         for pattern in ("charged", "recorded", "manifests"):
             for key in r.scan_iter(f"listen:{pattern}:{user.pk}:*"):
                 r.delete(key)
-        r.delete(f"listen:segment_lock:{user.pk}", "listen:library_blocked")
+        r.delete(
+            f"listen:segment_lock:{user.pk}",
+            f"listen:cap_notice:{user.pk}",
+            "listen:library_blocked",
+        )
 
     def mark_cached(self, manifest):
         """Stands in for the node stream server (node/listen.coffee) having uploaded every segment to S3."""
@@ -453,6 +457,77 @@ class Test_ListenViews(ListenTestCase):
         self.assertNotEqual(cached_denied["audio_url"], denied["audio_url"])
         self.assertFalse(cached_denied["audio_url"].startswith("/listen/stream/"))
         cached_cost.assert_not_called()
+
+    def test_capped_notices_ignore_manifest_overrides_and_limit_uncached_generations(self, configured):
+        # apps/listen/tests.py: a capped reader must not generate repeated free ElevenLabs notices by cycling voices/languages.
+        from apps.listen import voices
+        from apps.listen.manifest import load_manifest, notice_audio_request
+
+        self.set_tier(premium=True, archive=True)
+        MListenUsage(
+            user_id=self.user.pk, kind="segment", seconds=ARCHIVE_MONTHLY_SECONDS, cached=False
+        ).save()
+        story = self.make_story()
+        default_en = voices.default_voice_id("en")
+        other_voices = [v for v in voices.premade_voice_ids() if v != default_en]
+        first_voice = other_voices[0]
+        second_voice = other_voices[1]
+
+        # 1) On the capped /listen/manifest branch, request voice_id/language/voice_choices overrides are ignored.
+        with patch("apps.listen.views._record_cost") as manifest_cost:
+            with patch(
+                "apps.listen.usage.ListenUsageTracker.check_story",
+                return_value=(False, "cap_reached", "You have reached your listening cap."),
+            ):
+                denied_manifest = self.post(
+                    "/listen/manifest",
+                    {
+                        "story_hash": story.story_hash,
+                        "voice_id": first_voice,
+                        "language": "fr",
+                        "voice_choices": json.dumps({"en": first_voice, "fr": voices.default_voice_id("fr")}),
+                    },
+                )
+            self.assertEqual(denied_manifest["reason"], "cap_reached")
+            self.assertIn("audio_url", denied_manifest)
+            self.assertTrue(denied_manifest["audio_url"].startswith("/listen/stream/"))
+            job_id = denied_manifest["audio_url"].removeprefix("/listen/stream/").removesuffix(".mp3")
+            job = json.loads(self.pubsub_redis().get(f"listen:job:{job_id}"))
+            self.assertEqual(job["voice_id"], default_en)
+            self.assertEqual(job["language_code"], "en")
+            manifest_cost.assert_called_once()
+
+        # 2) After one uncached notice today, cycling voices via /listen/manifest + /listen/segment returns no audio_url.
+        with patch("apps.listen.views._record_cost") as segment_cost:
+            manifest = self.post(
+                "/listen/manifest",
+                {"story_hash": story.story_hash, "voice_id": second_voice, "language": "fr"},
+            )
+            self.assertEqual(manifest["code"], 1)
+            denied_segment = self.post(
+                "/listen/segment", {"manifest_id": manifest["manifest_id"], "index": 0}
+            )
+            self.assertEqual(denied_segment["reason"], "cap_reached")
+            self.assertIn("this month", denied_segment["message"])
+            self.assertNotIn("audio_url", denied_segment)
+            segment_cost.assert_not_called()
+
+            # 3) Once S3 caches the notice for that voice/language, serving the cached URL costs nothing and succeeds.
+            stored_manifest = load_manifest(manifest["manifest_id"], self.user)
+            alt_notice = notice_audio_request(
+                self.user,
+                denied_segment["message"],
+                json.loads(self.user.profile.preferences or "{}"),
+                manifest=stored_manifest,
+            )
+            marker = f"listen:cached:{alt_notice['cache_key']}"
+            self.pubsub_redis().set(marker, json.dumps({"duration": 5.0, "bytes": 40000}))
+            self.addCleanup(self.pubsub_redis().delete, marker)
+            cached = self.post("/listen/segment", {"manifest_id": manifest["manifest_id"], "index": 0})
+            self.assertEqual(cached["reason"], "cap_reached")
+            self.assertIn("audio_url", cached)
+            self.assertFalse(cached["audio_url"].startswith("/listen/stream/"))
+            segment_cost.assert_not_called()
 
     def test_archive_extra_listens_for_ten_hours_a_month(self, configured):
         story = self.make_story()
