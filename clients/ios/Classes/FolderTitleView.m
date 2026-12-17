@@ -70,6 +70,14 @@ static NSString *NBAccessibilitySlug(NSString *value) {
 }
 
 - (void) drawRect:(CGRect)rect {
+    // FolderTitleView.m disables implicit UIView animations during drawRect: so recreating
+    // subviews during sidebar resizes or row updates never animates their frames or scale.
+    [UIView performWithoutAnimation:^{
+        [self drawHeaderInRect:rect];
+    }];
+}
+
+- (void)drawHeaderInRect:(CGRect)rect {
 #if TARGET_OS_MACCATALYST
     // FolderTitleView.m keeps the complete folder layout and click targets when activation redraws only a dirty region.
     rect = self.bounds;

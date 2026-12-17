@@ -4471,8 +4471,45 @@ heightForHeaderInSection:(NSInteger)section {
 
 #pragma mark - Table Actions
 
+// FeedsObjCViewController.m redraws an existing folder header in place so toggling collapse
+// never tears down or stretches Mac Catalyst sidebar section headers.
+- (void)crossfadeFolderHeaderInSection:(NSInteger)section {
+    FolderTitleView *header = self.folderTitleViews[@(section)];
+    if (!header) {
+        return;
+    }
+    if (ReaderMotion.reduceMotion || header.window == nil) {
+        [header setNeedsDisplay];
+        return;
+    }
+    [UIView transitionWithView:header
+                      duration:0.18
+                       options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction
+                    animations:^{
+                        [header setNeedsDisplay];
+                        [header.layer displayIfNeeded];
+                    }
+                    completion:nil];
+}
+
+// FeedsObjCViewController.m collects row index paths for affected sections so folder collapse
+// and expand can update rows without calling reloadSections: on headers.
+- (NSArray<NSIndexPath *> *)rowIndexPathsInSections:(NSIndexSet *)sections {
+    NSMutableArray<NSIndexPath *> *indexPaths = [NSMutableArray array];
+    NSInteger sectionCount = [self.feedTitlesTable numberOfSections];
+    [sections enumerateIndexesUsingBlock:^(NSUInteger section, BOOL *stop) {
+        if ((NSInteger)section >= sectionCount) {
+            return;
+        }
+        NSInteger rowCount = [self.feedTitlesTable numberOfRowsInSection:(NSInteger)section];
+        for (NSInteger row = 0; row < rowCount; row++) {
+            [indexPaths addObject:[NSIndexPath indexPathForRow:row inSection:(NSInteger)section]];
+        }
+    }];
+    return indexPaths;
+}
+
 - (void)didCollapseFolder:(UIButton *)button {
-    [ReaderMotion pop:button];
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
 
     NSString *folderName = appDelegate.dictFoldersArray[button.tag];
@@ -4490,16 +4527,42 @@ heightForHeaderInSection:(NSInteger)section {
     appDelegate.collapsedFolders = nil;
     
     [self resetRowHeights];
+    NSMutableIndexSet *affectedSections = [NSMutableIndexSet indexSetWithIndex:button.tag];
+    for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+        NSString *candidate = appDelegate.dictFoldersArray[i];
+        if ([[self parentTitlesForFolderTitle:candidate] containsObject:folderName]) {
+            [affectedSections addIndex:i];
+        }
+    }
+    NSArray<NSIndexPath *> *rowPaths = [self rowIndexPathsInSections:affectedSections];
     [self.feedTitlesTable beginUpdates];
-    [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:button.tag]
-                        withRowAnimation:UITableViewRowAnimationFade];
+    if (rowPaths.count > 0) {
+        [self.feedTitlesTable reloadRowsAtIndexPaths:rowPaths
+                                    withRowAnimation:UITableViewRowAnimationFade];
+    }
     [self.feedTitlesTable endUpdates];
+
+    [self crossfadeFolderHeaderInSection:button.tag];
+    if ([FeedListLayout isCards] && [FeedListLayout isUserFolder:folderName]) {
+        // FeedsObjCViewController.m redraws sibling and parent headers in the same card so
+        // rounded card foot corners stay accurate without calling reloadSections:.
+        NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+        for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+            if (i == button.tag) continue;
+            NSString *candidate = appDelegate.dictFoldersArray[i];
+            if ([FeedListLayout isUserFolder:candidate] &&
+                [[FeedListLayout topFolderOf:candidate] isEqualToString:topFolder]) {
+                [self crossfadeFolderHeaderInSection:i];
+            }
+        }
+    }
 
     if (isFolderCollapsed) {
         dispatch_async(dispatch_get_main_queue(), ^{
             NSMutableArray *rows = [NSMutableArray array];
             for (UITableViewCell *cell in self.feedTitlesTable.visibleCells) {
-                if ([self.feedTitlesTable indexPathForCell:cell].section == button.tag) [rows addObject:cell.contentView];
+                NSIndexPath *path = [self.feedTitlesTable indexPathForCell:cell];
+                if (path && [affectedSections containsIndex:path.section]) [rows addObject:cell.contentView];
             }
             [ReaderMotion cascade:rows];
         });
@@ -4567,11 +4630,18 @@ heightForHeaderInSection:(NSInteger)section {
     appDelegate.collapsedFolders = nil;
 
     [self resetRowHeights];
+    NSArray<NSIndexPath *> *rowPaths = [self rowIndexPathsInSections:sectionsToReload];
     [self.feedTitlesTable beginUpdates];
-    [self.feedTitlesTable reloadSections:sectionsToReload withRowAnimation:UITableViewRowAnimationFade];
-    [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:NewsBlurTopSectionAllStories]
-                        withRowAnimation:UITableViewRowAnimationNone];
+    if (rowPaths.count > 0) {
+        [self.feedTitlesTable reloadRowsAtIndexPaths:rowPaths
+                                    withRowAnimation:UITableViewRowAnimationFade];
+    }
     [self.feedTitlesTable endUpdates];
+
+    [sectionsToReload enumerateIndexesUsingBlock:^(NSUInteger section, BOOL *stop) {
+        [self crossfadeFolderHeaderInSection:(NSInteger)section];
+    }];
+    [self crossfadeFolderHeaderInSection:NewsBlurTopSectionAllStories];
 
     if (!shouldCollapse) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -4586,8 +4656,7 @@ heightForHeaderInSection:(NSInteger)section {
 }
 
 - (void)updateAllStoriesCollapseButton {
-    [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:NewsBlurTopSectionAllStories]
-                        withRowAnimation:UITableViewRowAnimationNone];
+    [self crossfadeFolderHeaderInSection:NewsBlurTopSectionAllStories];
 }
 
 - (void)expandFolderIfNecessary:(NSString *)folderName {
@@ -4605,11 +4674,40 @@ heightForHeaderInSection:(NSInteger)section {
         [self resetRowHeights];
         
         NSInteger tag = [appDelegate.dictFoldersArray indexOfObject:folderName];
+        if (tag == NSNotFound) {
+            [self updateAllStoriesCollapseButton];
+            return;
+        }
+
+        NSMutableIndexSet *affectedSections = [NSMutableIndexSet indexSetWithIndex:tag];
+        for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+            NSString *candidate = appDelegate.dictFoldersArray[i];
+            if ([[self parentTitlesForFolderTitle:candidate] containsObject:folderName]) {
+                [affectedSections addIndex:i];
+            }
+        }
+        NSArray<NSIndexPath *> *rowPaths = [self rowIndexPathsInSections:affectedSections];
         
         [self.feedTitlesTable beginUpdates];
-        [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:tag]
-                            withRowAnimation:UITableViewRowAnimationFade];
+        if (rowPaths.count > 0) {
+            [self.feedTitlesTable reloadRowsAtIndexPaths:rowPaths
+                                        withRowAnimation:UITableViewRowAnimationFade];
+        }
         [self.feedTitlesTable endUpdates];
+
+        [self crossfadeFolderHeaderInSection:tag];
+        if ([FeedListLayout isCards] && [FeedListLayout isUserFolder:folderName]) {
+            NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+            for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+                if (i == tag) continue;
+                NSString *candidate = appDelegate.dictFoldersArray[i];
+                if ([FeedListLayout isUserFolder:candidate] &&
+                    [[FeedListLayout topFolderOf:candidate] isEqualToString:topFolder]) {
+                    [self crossfadeFolderHeaderInSection:i];
+                }
+            }
+        }
+        [self updateAllStoriesCollapseButton];
     }
 }
 
