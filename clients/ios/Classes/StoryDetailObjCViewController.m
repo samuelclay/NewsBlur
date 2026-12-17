@@ -52,6 +52,8 @@
 @property (nonatomic) CFTimeInterval fontWarmupStarted;
 @property (nonatomic) NSUInteger fontPreparationWaitGeneration;
 @property (nonatomic, strong) NSString *lastWidthClassKey;
+@property (nonatomic) CGSize lastLayoutSize;
+@property (nonatomic) UIInterfaceOrientation lastLayoutOrientation;
 @property (nonatomic) BOOL appliesDuoFullscreenFeedTitleInset;
 @property (nonatomic) BOOL isUpdatingContentInset;
 @property (nonatomic) BOOL isUserScrolling;
@@ -507,6 +509,23 @@
 - (void)viewWillLayoutSubviews {
     UIInterfaceOrientation orientation = (self.view.window ?: self.webView.window).windowScene.interfaceOrientation;
     [super viewWillLayoutSubviews];
+
+    if ([self.appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
+
+    CGSize layoutSize = self.view.bounds.size;
+    BOOL sizeChanged = !CGSizeEqualToSize(layoutSize, self.lastLayoutSize);
+    BOOL orientationChanged = orientation != self.lastLayoutOrientation;
+    BOOL missingGradient = self.webView != nil &&
+        (self.feedTitleGradient == nil || self.feedTitleGradient.superview != self.webView);
+    // StoryDetailObjCViewController.m: skip async redraws when bounds and orientation have not changed
+    // so an Auto Layout subview pass cannot re-enter drawFeedGradient in an infinite loop.
+    if (!sizeChanged && !orientationChanged && !missingGradient) {
+        return;
+    }
+
+    self.lastLayoutSize = layoutSize;
+    self.lastLayoutOrientation = orientation;
+
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([self.appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
         [self.appDelegate.storyPagesViewController layoutForInterfaceOrientation:orientation];
@@ -1195,7 +1214,7 @@
 }
 
 - (void)updateFeedTitleGradientContentLayout {
-    // StoryDetailObjCViewController.m: StoryBandFeedBarView (StoryHeaderLayout.swift) owns its own stack layout.
+    // StoryDetailObjCViewController.m: StoryBandFeedBarView (StoryHeaderLayout.swift) owns its own manual frame layout.
     if ([self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
         return;
     }

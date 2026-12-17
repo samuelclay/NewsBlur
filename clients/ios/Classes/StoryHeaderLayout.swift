@@ -236,6 +236,8 @@ final class StoryHeaderLayout: NSObject {
 /// StoryHeaderLayout.swift: sticky flat site-colored feed bar pinned over the top of a story for the Band header
 /// layout (StoryDetailObjCViewController.m drawFeedGradient). Draws favicon, site title, and optional date in
 /// multi-site views (36pt), or a flat 10pt color strip in a single feed.
+/// Uses pure manual frame layout in layoutSubviews() so moving the bar inside WKWebView during scroll never
+/// dirties Auto Layout on StoryDetailObjCViewController.
 @objcMembers
 final class StoryBandFeedBarView: UIView {
     /// StoryHeaderLayout.swift: matches storyDetailView.css `--sd-site` fallback when a feed has no valid hex color.
@@ -245,6 +247,16 @@ final class StoryBandFeedBarView: UIView {
         blue: CGFloat(0x68) / 255.0,
         alpha: 1.0
     )
+
+    private static let faviconSize: CGFloat = 16
+    private static let faviconSpacing: CGFloat = 8
+    private static let dateSpacing: CGFloat = 12
+
+    private let horizontalPadding: CGFloat
+    private let backgroundFillView: UIView
+    private let faviconView: UIImageView?
+    private let titleLabel: UILabel?
+    private let dateLabel: UILabel?
 
     @objc(initWithFrame:feed:favicon:dateText:showsDate:river:horizontalPadding:)
     init(frame: CGRect,
@@ -257,82 +269,194 @@ final class StoryBandFeedBarView: UIView {
         let siteTitle = (feed?["feed_title"] as? String) ?? ""
         let showsDetails = river && !siteTitle.isEmpty
         let barHeight: CGFloat = showsDetails ? 36 : 10
+        let siteColor = StoryBandFeedBarView.color(fromHex: StoryHeaderLayout.siteColor(feed: feed))
+
+        self.horizontalPadding = horizontalPadding
+
+        // StoryHeaderLayout.swift: opaque fill subview keeps the flat solid site color above scrolling story content.
+        let backgroundFillView = UIView(frame: CGRect(x: 0, y: 0, width: frame.size.width, height: barHeight))
+        backgroundFillView.backgroundColor = siteColor
+        backgroundFillView.isOpaque = true
+        backgroundFillView.isUserInteractionEnabled = false
+        self.backgroundFillView = backgroundFillView
+
+        if showsDetails {
+            let ink: UIColor = (feed?["favicon_text_color"] as? String) == "black" ? .black : .white
+
+            if let favicon {
+                let iconView = UIImageView(image: favicon)
+                iconView.contentMode = .scaleAspectFit
+                iconView.isUserInteractionEnabled = false
+                self.faviconView = iconView
+            } else {
+                self.faviconView = nil
+            }
+
+            let titleLabel = UILabel()
+            titleLabel.accessibilityIdentifier = "story-band-feed-title"
+            titleLabel.text = siteTitle
+            titleLabel.font = UIFont(name: "WhitneySSm-Medium", size: 14) ?? .systemFont(ofSize: 14, weight: .semibold)
+            titleLabel.textColor = ink
+            titleLabel.numberOfLines = 1
+            titleLabel.lineBreakMode = .byTruncatingTail
+            titleLabel.textAlignment = NBLocalization.isRightToLeft ? .right : .left
+            titleLabel.isUserInteractionEnabled = false
+            self.titleLabel = titleLabel
+
+            let dateLabel = UILabel()
+            dateLabel.accessibilityIdentifier = "story-band-feed-date"
+            dateLabel.text = dateText
+            dateLabel.font = UIFont(name: "WhitneySSm-Book", size: 12) ?? .systemFont(ofSize: 12, weight: .regular)
+            dateLabel.textColor = ink.withAlphaComponent(0.9)
+            dateLabel.numberOfLines = 1
+            dateLabel.lineBreakMode = .byTruncatingTail
+            dateLabel.textAlignment = NBLocalization.isRightToLeft ? .left : .right
+            dateLabel.isHidden = !showsDate || (dateText ?? "").isEmpty
+            dateLabel.isUserInteractionEnabled = false
+            self.dateLabel = dateLabel
+        } else {
+            self.faviconView = nil
+            self.titleLabel = nil
+            self.dateLabel = nil
+        }
+
         super.init(frame: CGRect(x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: barHeight))
 
-        let siteColor = StoryBandFeedBarView.color(fromHex: StoryHeaderLayout.siteColor(feed: feed))
         isOpaque = true
         clipsToBounds = true
         accessibilityIdentifier = "story-band-feed-bar"
         backgroundColor = siteColor
 
-        // StoryHeaderLayout.swift: opaque fill subview keeps the flat solid site color above scrolling story content.
-        let backgroundFillView = UIView(frame: bounds)
-        backgroundFillView.backgroundColor = siteColor
-        backgroundFillView.isOpaque = true
-        backgroundFillView.isUserInteractionEnabled = false
-        backgroundFillView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(backgroundFillView)
+        if let faviconView { addSubview(faviconView) }
+        if let titleLabel { addSubview(titleLabel) }
+        if let dateLabel { addSubview(dateLabel) }
 
-        guard showsDetails else { return }
-
-        let ink: UIColor = (feed?["favicon_text_color"] as? String) == "black" ? .black : .white
-
-        let stackView = UIStackView()
-        stackView.axis = .horizontal
-        stackView.alignment = .center
-        stackView.spacing = 8
-        stackView.isUserInteractionEnabled = false
-        stackView.semanticContentAttribute = NBLocalization.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
-        stackView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stackView)
-
-        NSLayoutConstraint.activate([
-            stackView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: horizontalPadding),
-            stackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -horizontalPadding),
-            stackView.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-
-        if let favicon {
-            let faviconView = UIImageView(image: favicon)
-            faviconView.contentMode = .scaleAspectFit
-            faviconView.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                faviconView.widthAnchor.constraint(equalToConstant: 16),
-                faviconView.heightAnchor.constraint(equalToConstant: 16),
-            ])
-            stackView.addArrangedSubview(faviconView)
-        }
-
-        let titleLabel = UILabel()
-        titleLabel.accessibilityIdentifier = "story-band-feed-title"
-        titleLabel.text = siteTitle
-        titleLabel.font = UIFont(name: "WhitneySSm-Medium", size: 14) ?? .systemFont(ofSize: 14, weight: .semibold)
-        titleLabel.textColor = ink
-        titleLabel.numberOfLines = 1
-        titleLabel.lineBreakMode = .byTruncatingTail
-        titleLabel.textAlignment = .natural
-        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        stackView.addArrangedSubview(titleLabel)
-
-        let dateLabel = UILabel()
-        dateLabel.accessibilityIdentifier = "story-band-feed-date"
-        dateLabel.text = dateText
-        dateLabel.font = UIFont(name: "WhitneySSm-Book", size: 12) ?? .systemFont(ofSize: 12, weight: .regular)
-        dateLabel.textColor = ink.withAlphaComponent(0.9)
-        dateLabel.numberOfLines = 1
-        dateLabel.lineBreakMode = .byTruncatingTail
-        dateLabel.textAlignment = .natural
-        dateLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        dateLabel.setContentHuggingPriority(.required, for: .horizontal)
-        dateLabel.isHidden = !showsDate || (dateText ?? "").isEmpty
-        stackView.addArrangedSubview(dateLabel)
-
-        stackView.setCustomSpacing(12, after: titleLabel)
+        layoutContent()
     }
 
     required init?(coder: NSCoder) {
         fatalError("StoryBandFeedBarView in StoryHeaderLayout.swift is constructed programmatically")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layoutContent()
+    }
+
+    /// StoryHeaderLayout.swift: lays out background fill, optional favicon, title, and optional date with pure
+    /// frame geometry in both LTR and RTL so WKWebView never re-enters Auto Layout during scroll.
+    private func layoutContent() {
+        backgroundFillView.frame = bounds
+        guard let titleLabel else { return }
+
+        let inset = min(horizontalPadding, bounds.width / 2)
+        let contentMinX = inset
+        let contentMaxX = max(contentMinX, bounds.width - inset)
+        let contentWidth = max(0, contentMaxX - contentMinX)
+        let rightToLeft = NBLocalization.isRightToLeft
+
+        titleLabel.textAlignment = rightToLeft ? .right : .left
+        dateLabel?.textAlignment = rightToLeft ? .left : .right
+
+        let iconSize = StoryBandFeedBarView.faviconSize
+        let iconGap = StoryBandFeedBarView.faviconSpacing
+        let dateGap = StoryBandFeedBarView.dateSpacing
+
+        let hasIcon = faviconView != nil && contentWidth > 0
+        let iconWidth = hasIcon ? min(iconSize, contentWidth) : 0
+        let iconBlockWidth = hasIcon ? min(contentWidth, iconWidth + iconGap) : 0
+        let afterIconWidth = max(0, contentWidth - iconBlockWidth)
+
+        let titleMeasured = titleLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
+        let titleHeight = min(bounds.height, ceil(titleMeasured.height))
+        let titleY = floor((bounds.height - titleHeight) / 2)
+
+        let showsDateLabel = dateLabel.map { !$0.isHidden && !($0.text ?? "").isEmpty } ?? false
+        var dateWidth: CGFloat = 0
+        var dateHeight: CGFloat = 0
+        var dateY: CGFloat = 0
+
+        if showsDateLabel, let dateLabel {
+            let dateMeasured = dateLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
+            dateHeight = min(bounds.height, ceil(dateMeasured.height))
+            dateY = floor((bounds.height - dateHeight) / 2)
+
+            let availableForLabels = max(0, afterIconWidth - dateGap)
+            let desiredTitleWidth = ceil(titleMeasured.width)
+            let desiredDateWidth = ceil(dateMeasured.width)
+
+            if desiredTitleWidth + desiredDateWidth <= availableForLabels {
+                dateWidth = desiredDateWidth
+            } else {
+                // StoryHeaderLayout.swift: cap the date width on narrow bars so the feed title keeps readable room.
+                let minTitleWidth = min(desiredTitleWidth, floor(availableForLabels * 0.4))
+                let maxDateWidth = max(0, availableForLabels - minTitleWidth)
+                dateWidth = min(desiredDateWidth, maxDateWidth)
+            }
+        }
+
+        let titleWidth: CGFloat
+        if showsDateLabel && dateWidth > 0 {
+            titleWidth = max(0, afterIconWidth - dateWidth - dateGap)
+        } else {
+            titleWidth = afterIconWidth
+        }
+
+        if rightToLeft {
+            var leadingEdge = contentMaxX
+            if let faviconView {
+                if hasIcon {
+                    let iconX = leadingEdge - iconWidth
+                    faviconView.frame = CGRect(
+                        x: iconX,
+                        y: floor((bounds.height - iconSize) / 2),
+                        width: iconWidth,
+                        height: iconSize
+                    )
+                    leadingEdge = max(contentMinX, iconX - iconGap)
+                } else {
+                    faviconView.frame = .zero
+                }
+            }
+
+            if let dateLabel {
+                if showsDateLabel && dateWidth > 0 {
+                    dateLabel.frame = CGRect(x: contentMinX, y: dateY, width: dateWidth, height: dateHeight)
+                } else {
+                    dateLabel.frame = .zero
+                }
+            }
+
+            let titleX = max(contentMinX, leadingEdge - titleWidth)
+            titleLabel.frame = CGRect(x: titleX, y: titleY, width: max(0, leadingEdge - titleX), height: titleHeight)
+        } else {
+            var leadingX = contentMinX
+            if let faviconView {
+                if hasIcon {
+                    faviconView.frame = CGRect(
+                        x: leadingX,
+                        y: floor((bounds.height - iconSize) / 2),
+                        width: iconWidth,
+                        height: iconSize
+                    )
+                    leadingX = min(contentMaxX, leadingX + iconWidth + iconGap)
+                } else {
+                    faviconView.frame = .zero
+                }
+            }
+
+            if let dateLabel {
+                if showsDateLabel && dateWidth > 0 {
+                    let dateX = max(leadingX, contentMaxX - dateWidth)
+                    dateLabel.frame = CGRect(x: dateX, y: dateY, width: max(0, contentMaxX - dateX), height: dateHeight)
+                } else {
+                    dateLabel.frame = .zero
+                }
+            }
+
+            titleLabel.frame = CGRect(x: leadingX, y: titleY, width: titleWidth, height: titleHeight)
+        }
     }
 
     /// StoryHeaderLayout.swift: parses 3-, 6-, or 8-digit hex site colors, falling back to storyDetailView.css `--sd-site`.
