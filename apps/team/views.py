@@ -330,6 +330,28 @@ FAILURE_MESSAGES = {
     ),
     "invalid_ai_key": gettext_lazy("Choose a supported provider and enter a valid API key."),
     "ai_keys_unavailable": gettext_lazy("Custom AI keys aren't available on this server right now."),
+    # views.py: Step 23 Admin & security (groups_workspaces.py, auth_security.py, compliance.py).
+    "invalid_group": gettext_lazy("Give the group a name of up to 80 characters."),
+    "duplicate_group_name": gettext_lazy("Your team already has a group with that name."),
+    "too_many_groups": gettext_lazy("A team can have up to 100 groups. Remove one first."),
+    "invalid_workspace": gettext_lazy("Give the client workspace a name of up to 120 characters."),
+    "duplicate_workspace_name": gettext_lazy("Your team already has a workspace with that name."),
+    "too_many_workspaces": gettext_lazy("A team can have up to 100 workspaces. Remove one first."),
+    "invalid_social_oidc": gettext_lazy("Choose Google Workspace or Microsoft Entra ID with a valid domain."),
+    "two_factor_unavailable": gettext_lazy(
+        "Two-factor authentication isn't available on this server right now."
+    ),
+    "two_factor_not_started": gettext_lazy("Start two-factor setup first to get your authenticator secret."),
+    "invalid_two_factor_code": gettext_lazy("That 6-digit authenticator code or recovery code isn't valid."),
+    "invalid_siem_stream": gettext_lazy(
+        "Enter a public https:// SIEM endpoint URL and choose JSON or CEF format."
+    ),
+    "invalid_ip_allowlist": gettext_lazy(
+        "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
+    ),
+    "invalid_retention_days": gettext_lazy(
+        "Choose between 30 and 3,650 days, or leave blank to keep forever."
+    ),
 }
 
 
@@ -514,7 +536,11 @@ def invite(request):
     if not emails or invalid_emails:
         return _failure("invalid_email", invalid_emails=invalid_emails)
 
-    reason = membership.team.invite_by_email(user, emails, role)
+    folder_ids = [v for v in request.POST.getlist("folder_ids") + request.POST.getlist("folder_ids[]") if v]
+    group_ids = [v for v in request.POST.getlist("group_ids") + request.POST.getlist("group_ids[]") if v]
+    reason = membership.team.invite_by_email(
+        user, emails, role, folder_ids=folder_ids or None, group_ids=group_ids or None
+    )
     if reason == "team_full":
         return _team_full(membership.team, user)
     if reason:
@@ -4221,3 +4247,455 @@ def ai_keys_test_view(request):
     if reason:
         return _failure(reason)
     return {"code": 1, "key": tested, "ai_keys": ai_keys.list_ai_keys(membership)}
+
+
+# ---------------------------------------------------------------------------
+# Step 23: Admin and security (groups & IdP sync, client workspaces, Premium
+# Team Google/Microsoft OIDC, built-in TOTP 2FA, Usage dashboard, Enterprise
+# audit CSV export, SIEM streaming, sign-in history, IP allowlist, data
+# retention, and full team ZIP export)
+# ---------------------------------------------------------------------------
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_groups_view(request):
+    """views.py: list team groups (used to share folders) and Enterprise IdP sync eligibility."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, **groups_workspaces.list_groups(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_groups_save_view(request):
+    """views.py: create or update a TeamGroup, its members, and its shared folders."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    group_id = None
+    if request.POST.get("group_id"):
+        try:
+            group_id = int(request.POST["group_id"])
+        except ValueError:
+            return _failure("not_found")
+    payload = {
+        "name": request.POST.get("name", ""),
+        "description": request.POST.get("description", ""),
+    }
+    if "member_ids" in request.POST or "member_ids[]" in request.POST or "members_present" in request.POST:
+        payload["member_ids"] = [
+            v for v in request.POST.getlist("member_ids") + request.POST.getlist("member_ids[]") if v
+        ]
+    if "folder_ids" in request.POST or "folder_ids[]" in request.POST or "folders_present" in request.POST:
+        payload["folder_ids"] = [
+            v for v in request.POST.getlist("folder_ids") + request.POST.getlist("folder_ids[]") if v
+        ]
+    saved, reason = groups_workspaces.save_group(membership, payload, group_id=group_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "group": saved, **groups_workspaces.list_groups(membership)}
+
+
+@required_params(team_id=int, group_id=int)
+@ajax_login_required
+@json.json_view
+def team_groups_delete_view(request):
+    """views.py: delete a TeamGroup."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = groups_workspaces.delete_group(membership, int(request.POST["group_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **groups_workspaces.list_groups(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_groups_idp_sync_view(request):
+    """views.py: Enterprise-only IdP/SCIM group synchronization."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        groups_payload = stdlib_json.loads(request.POST.get("groups_json") or "[]")
+    except (TypeError, ValueError):
+        return _failure("invalid_group")
+    res, reason = groups_workspaces.sync_idp_groups(membership, groups_payload)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **res}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_workspaces_view(request):
+    """views.py: list Client Workspaces inside one team."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {
+        "code": 1,
+        "workspaces": groups_workspaces.list_workspaces(membership),
+        "can_edit": membership.team.status == Team.STATUS_ACTIVE,
+    }
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_workspaces_save_view(request):
+    """views.py: create or update a Client Workspace bundling folders, channels, teammates, and groups."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    workspace_id = None
+    if request.POST.get("workspace_id"):
+        try:
+            workspace_id = int(request.POST["workspace_id"])
+        except ValueError:
+            return _failure("not_found")
+    payload = {
+        "name": request.POST.get("name", ""),
+        "client_name": request.POST.get("client_name", ""),
+        "description": request.POST.get("description", ""),
+        "color": request.POST.get("color", ""),
+        "folder_ids": [
+            v for v in request.POST.getlist("folder_ids") + request.POST.getlist("folder_ids[]") if v
+        ],
+        "channel_ids": [
+            v for v in request.POST.getlist("channel_ids") + request.POST.getlist("channel_ids[]") if v
+        ],
+        "member_ids": [
+            v for v in request.POST.getlist("member_ids") + request.POST.getlist("member_ids[]") if v
+        ],
+        "group_ids": [
+            v for v in request.POST.getlist("group_ids") + request.POST.getlist("group_ids[]") if v
+        ],
+    }
+    saved, reason = groups_workspaces.save_workspace(membership, payload, workspace_id=workspace_id)
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "workspace": saved,
+        "workspaces": groups_workspaces.list_workspaces(membership),
+    }
+
+
+@required_params(team_id=int, workspace_id=int)
+@ajax_login_required
+@json.json_view
+def team_workspaces_delete_view(request):
+    """views.py: delete a Client Workspace."""
+    from apps.team import groups_workspaces
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = groups_workspaces.delete_workspace(membership, int(request.POST["workspace_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "workspaces": groups_workspaces.list_workspaces(membership)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_auth_security_view(request):
+    """views.py: get Premium Team Google/Microsoft OIDC settings and team TOTP 2FA compliance status."""
+    from apps.team import auth_security
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    return {"code": 1, "auth": auth_security.get_team_auth_settings(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_social_oidc_save_view(request):
+    """views.py: configure Google Workspace or Microsoft Entra OIDC sign-in for Premium Team."""
+    from apps.team import auth_security
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    auth, reason = auth_security.save_social_oidc(
+        membership,
+        request.POST.get("provider", ""),
+        domain=request.POST.get("domain", ""),
+        tenant_id=request.POST.get("tenant_id", ""),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "auth": auth}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_require_two_factor_view(request):
+    """views.py: toggle team-wide TOTP 2FA requirement."""
+    from apps.team import auth_security
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    auth, reason = auth_security.set_require_two_factor(
+        membership, is_true(request.POST.get("required", "0"))
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "auth": auth}
+
+
+@ajax_login_required
+@json.json_view
+def two_factor_setup_start_view(request):
+    """views.py: start TOTP 2FA enrollment for the signed-in account."""
+    from apps.team import auth_security
+
+    data, reason = auth_security.start_two_factor_enrollment(get_user(request))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "two_factor": data}
+
+
+@required_params(code=str)
+@ajax_login_required
+@json.json_view
+def two_factor_setup_confirm_view(request):
+    """views.py: confirm TOTP 2FA enrollment with a 6-digit code and return one-time recovery codes."""
+    from apps.team import auth_security
+
+    data, reason = auth_security.confirm_two_factor_enrollment(get_user(request), request.POST["code"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "two_factor": data}
+
+
+@required_params(code=str)
+@ajax_login_required
+@json.json_view
+def two_factor_disable_view(request):
+    """views.py: disable TOTP 2FA for the signed-in account after verifying a code or recovery code."""
+    from apps.team import auth_security
+
+    reason = auth_security.disable_two_factor(get_user(request), request.POST["code"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "enabled": False}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_usage_dashboard_view(request):
+    """views.py: Usage Dashboard showing active teammates, most-read sites, and sites nobody reads."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    try:
+        days = int(request.GET.get("days") or 30)
+    except ValueError:
+        days = 30
+    return {"code": 1, "dashboard": compliance.build_usage_dashboard(membership, days=days)}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_compliance_overview_view(request):
+    """views.py: Enterprise compliance overview (SIEM stream, IP allowlist, retention policy, sign-in history)."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    eligible = compliance.is_enterprise_active(membership.team)
+    sign_ins = []
+    if eligible:
+        sign_ins, _ = compliance.list_sign_in_history(membership, limit=50)
+    return {
+        "code": 1,
+        "enterprise_eligible": eligible,
+        "siem": compliance.get_siem_stream(membership),
+        "ip_allowlist": compliance.get_ip_allowlist(membership),
+        "retention": compliance.get_retention_policy(membership),
+        "sign_in_history": sign_ins or [],
+    }
+
+
+def team_audit_csv_export_view(request):
+    """views.py: Enterprise-only CSV export of the team's audit log."""
+    from apps.team import compliance
+
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(gettext("Sign in to export the audit log."))
+    try:
+        team_id = int(request.GET.get("team_id", ""))
+    except (TypeError, ValueError):
+        return HttpResponseNotFound(gettext("Team not found."))
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return HttpResponseNotFound(gettext("Team not found."))
+    try:
+        days = int(request.GET.get("days") or 90)
+    except ValueError:
+        days = 90
+    body, filename, reason = compliance.export_audit_log_csv(membership, days=days)
+    if reason == "enterprise_only":
+        return HttpResponseForbidden(gettext("Audit log export is part of Premium Team Enterprise."))
+    response = HttpResponse(body, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="%s"' % filename
+    add_never_cache_headers(response)
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_siem_save_view(request):
+    """views.py: Enterprise-only SIEM webhook streaming setup."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    siem, reason = compliance.save_siem_stream(
+        membership,
+        request.POST.get("endpoint_url", ""),
+        auth_token=request.POST.get("auth_token") if "auth_token" in request.POST else None,
+        fmt=request.POST.get("format", "json"),
+        enabled=is_true(request.POST.get("enabled", "1")),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "siem": siem}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_siem_delete_view(request):
+    """views.py: remove Enterprise SIEM webhook stream."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = compliance.delete_siem_stream(membership)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "siem": compliance.get_siem_stream(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_siem_test_view(request):
+    """views.py: dispatch a test event to the Enterprise SIEM endpoint."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    res, reason = compliance.test_siem_stream(membership)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **res}
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def team_sign_in_history_view(request):
+    """views.py: Enterprise-only sign-in history per teammate."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    rows, reason = compliance.list_sign_in_history(
+        membership, user_id=request.GET.get("user_id"), limit=request.GET.get("limit", 100)
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "events": rows}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_ip_allowlist_save_view(request):
+    """views.py: Enterprise-only IP allowlist (CIDR) configuration."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    cidrs_raw = request.POST.getlist("cidrs[]") or request.POST.get("cidrs", "")
+    data, reason = compliance.save_ip_allowlist(membership, cidrs_raw)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "ip_allowlist": data}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def team_retention_save_view(request):
+    """views.py: Enterprise-only data retention policy (30..3650 days or forever)."""
+    from apps.team import compliance
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    data, reason = compliance.save_retention_policy(membership, request.POST.get("retention_days"))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "retention": data}
+
+
+def team_full_export_view(request):
+    """views.py: Enterprise-only full team export (.zip archive, excluding all secrets)."""
+    from apps.team import compliance
+
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(gettext("Sign in to download the team export."))
+    try:
+        team_id = int(request.GET.get("team_id", ""))
+    except (TypeError, ValueError):
+        return HttpResponseNotFound(gettext("Team not found."))
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return HttpResponseNotFound(gettext("Team not found."))
+    body, filename, reason = compliance.build_full_team_export_zip(membership)
+    if reason == "enterprise_only":
+        return HttpResponseForbidden(gettext("Full team export is part of Premium Team Enterprise."))
+    response = HttpResponse(body, content_type="application/zip")
+    response["Content-Disposition"] = 'attachment; filename="%s"' % filename
+    add_never_cache_headers(response)
+    return response

@@ -182,6 +182,14 @@ class Team(models.Model):
     briefing_hour = models.SmallIntegerField(null=True, blank=True)
     briefing_timezone = models.CharField(max_length=64, null=True, blank=True)
     briefing_email_teammates = models.BooleanField(null=True, blank=True)
+    # models.py: Step 23 Admin & security (all nullable for backward-compatible deploys):
+    # Premium Team Google/Microsoft OIDC sign-in, 2FA requirement, Enterprise IP allowlist & data retention.
+    require_two_factor = models.BooleanField(null=True, blank=True)
+    social_oidc_provider = models.CharField(max_length=24, null=True, blank=True)
+    social_oidc_domain = models.CharField(max_length=255, null=True, blank=True)
+    social_oidc_tenant_id = models.CharField(max_length=120, null=True, blank=True)
+    ip_allowlist = models.JSONField(null=True, blank=True)
+    retention_days = models.IntegerField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -580,15 +588,19 @@ class Team(models.Model):
         self.plan = plan
         return None
 
-    def invite_by_email(self, actor, emails, role):
+    def invite_by_email(self, actor, emails, role, folder_ids=None, group_ids=None):
         """Invite each address, or refresh and resend its live invite. Returns a failure reason or None: "team_full"
         when the seats held, the email invites still waiting and the new ones would pass the team's maximum size
         (places_left), counting a resent invite once. The team row lock keeps the maximum, the daily limit and one live
         invite per address when invites are sent at once, and each email goes out from its own task once the invites
-        have committed (apps/team/tasks.py)."""
+        have committed (apps/team/tasks.py). Optional `folder_ids` and `group_ids` preselect folders/groups
+        automatically granted when the invitee joins (Step 23)."""
         # models.py: apps/team/tasks.py imports apps/team/grants.py, which imports apps.profile, which imports
         # this module.
         from apps.team.tasks import SendTeamInviteEmail
+
+        pre_folders = sorted({int(f) for f in (folder_ids or ()) if str(f).isdigit()}) or None
+        pre_groups = sorted({int(g) for g in (group_ids or ()) if str(g).isdigit()}) or None
 
         with transaction.atomic():
             team = self.lock()
@@ -614,7 +626,18 @@ class Team(models.Model):
                     invite.created_by = actor
                     invite.created_date = now
                     invite.expire_date = expire_date
-                    invite.save(update_fields=["role", "created_by", "created_date", "expire_date"])
+                    invite.folder_ids = pre_folders
+                    invite.group_ids = pre_groups
+                    invite.save(
+                        update_fields=[
+                            "role",
+                            "created_by",
+                            "created_date",
+                            "expire_date",
+                            "folder_ids",
+                            "group_ids",
+                        ]
+                    )
                 else:
                     invite = TeamInvite.objects.create(
                         team=self,
@@ -625,6 +648,8 @@ class Team(models.Model):
                         created_by=actor,
                         created_date=now,
                         expire_date=expire_date,
+                        folder_ids=pre_folders,
+                        group_ids=pre_groups,
                     )
                 TeamActivity.log(self, actor, "invite_sent", email=email, role=role)
                 transaction.on_commit(
@@ -1181,6 +1206,9 @@ class TeamInvite(models.Model):
     accepted_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
     accepted_date = models.DateTimeField(null=True, blank=True)
     revoked_date = models.DateTimeField(null=True, blank=True)
+    # models.py: Step 23 preselected folders and groups granted immediately when the invitee joins.
+    folder_ids = models.JSONField(null=True, blank=True)
+    group_ids = models.JSONField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -1237,7 +1265,12 @@ class TeamInvite(models.Model):
             reason = invite.refusal_reason()
             if reason:
                 return reason
-            return team.add_seat(user, invite.role, invite.kind, invite=invite, session_key=session_key)
+            reason = team.add_seat(user, invite.role, invite.kind, invite=invite, session_key=session_key)
+            if not reason and (invite.folder_ids or invite.group_ids):
+                from apps.team.groups_workspaces import apply_invite_preselections
+
+                apply_invite_preselections(team, user, invite)
+            return reason
 
     def revoke(self, actor):
         self.revoked_date = datetime.datetime.now()
@@ -2590,6 +2623,139 @@ class TeamAIKey(models.Model):
 
     def __str__(self):
         return "AI key %s for team %s" % (self.provider, self.team_id)
+
+
+class TeamGroup(models.Model):
+    """Step 23: Named group of teammates used to share folders; optionally synced from an Enterprise IdP/SCIM
+    directory (apps/team/groups_workspaces.py)."""
+
+    team = models.ForeignKey(Team, related_name="groups", on_delete=models.CASCADE)
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=240, blank=True, default="")
+    external_id = models.CharField(max_length=128, blank=True, default="")
+    synced_from_idp = models.BooleanField(default=False)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = (("team", "name"),)
+        indexes = [models.Index(fields=["team", "external_id"], name="team_grp_team_ext")]
+
+    def __str__(self):
+        return "Group %s of team %s" % (self.name, self.team_id)
+
+
+class TeamGroupMember(models.Model):
+    """Step 23: Membership linking a teammate to a TeamGroup (apps/team/groups_workspaces.py)."""
+
+    group = models.ForeignKey(TeamGroup, related_name="members", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="team_group_memberships", on_delete=models.CASCADE)
+    added_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("group", "user"),)
+
+
+class TeamGroupFolder(models.Model):
+    """Step 23: Sharing link between a TeamGroup and a TeamFolder (apps/team/groups_workspaces.py)."""
+
+    group = models.ForeignKey(TeamGroup, related_name="folders", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(TeamFolder, related_name="shared_groups", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = (("group", "team_folder"),)
+
+
+class TeamWorkspace(models.Model):
+    """Step 23: Client workspace inside one team bundling named folders, channels, teammates, and groups per
+    client (apps/team/groups_workspaces.py)."""
+
+    team = models.ForeignKey(Team, related_name="workspaces", on_delete=models.CASCADE)
+    name = models.CharField(max_length=120)
+    client_name = models.CharField(max_length=120, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    color = models.CharField(max_length=16, blank=True, default="")
+    folder_ids = models.JSONField(default=list)
+    channel_ids = models.JSONField(default=list)
+    member_ids = models.JSONField(default=list)
+    group_ids = models.JSONField(default=list)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = (("team", "name"),)
+        indexes = [models.Index(fields=["team", "name"], name="team_ws_team_nm")]
+
+    def __str__(self):
+        return "Workspace %s of team %s" % (self.name, self.team_id)
+
+
+class UserTwoFactor(models.Model):
+    """Step 23: Built-in TOTP Authenticator App 2FA (RFC 6238) with Fernet-sealed secret and SHA-256 recovery
+    codes (apps/team/auth_security.py)."""
+
+    user = models.OneToOneField(User, related_name="two_factor", on_delete=models.CASCADE)
+    sealed_secret = models.TextField()
+    recovery_code_hashes = models.JSONField(default=list)
+    enabled = models.BooleanField(default=False)
+    verified_date = models.DateTimeField(null=True, blank=True)
+    last_used_step = models.BigIntegerField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "2FA for %s (%s)" % (self.user_id, "enabled" if self.enabled else "pending")
+
+
+class TeamSignInEvent(models.Model):
+    """Step 23: Enterprise sign-in history per teammate (apps/team/compliance.py)."""
+
+    team = models.ForeignKey(Team, related_name="sign_in_events", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    username = models.CharField(max_length=150, blank=True, default="")
+    method = models.CharField(max_length=32, default="password")
+    ip_address = models.CharField(max_length=64, blank=True, default="")
+    user_agent = models.CharField(max_length=300, blank=True, default="")
+    success = models.BooleanField(default=True)
+    blocked_reason = models.CharField(max_length=64, blank=True, default="")
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "-created_date"], name="team_signin_team_dt")]
+
+    def __str__(self):
+        return "Sign-in %s (%s) on team %s" % (self.username, self.method, self.team_id)
+
+
+class TeamSIEMStream(models.Model):
+    """Step 23: Enterprise audit log streaming to a SIEM endpoint in JSON or CEF format with Fernet-sealed
+    bearer/signing token (apps/team/compliance.py)."""
+
+    FORMAT_JSON = "json"
+    FORMAT_CEF = "cef"
+    FORMAT_CHOICES = ((FORMAT_JSON, "JSON"), (FORMAT_CEF, "CEF"))
+
+    team = models.OneToOneField(Team, related_name="siem_stream", on_delete=models.CASCADE)
+    endpoint_url = models.CharField(max_length=764)
+    sealed_token = models.TextField(blank=True, default="")
+    token_hint = models.CharField(max_length=24, blank=True, default="")
+    format = models.CharField(max_length=16, choices=FORMAT_CHOICES, default=FORMAT_JSON)
+    enabled = models.BooleanField(default=True)
+    last_sent_date = models.DateTimeField(null=True, blank=True)
+    last_status_code = models.IntegerField(null=True, blank=True)
+    last_error = models.CharField(max_length=240, blank=True, default="")
+    events_sent = models.IntegerField(default=0)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "SIEM stream for team %s (%s)" % (self.team_id, self.format)
 
 
 class TeamSlackWorkspace(models.Model):

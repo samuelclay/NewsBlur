@@ -838,3 +838,12 @@ def CheckTeamPageWatchers():
     from apps.team.page_watchers import check_due_page_watchers
 
     return check_due_page_watchers()
+
+
+# tasks.py: daily. Enforces configured data retention policies on active Premium Team Enterprise teams
+# (apps/team/compliance.py).
+@app.task(name="team-enforce-retention")
+def EnforceTeamDataRetention():
+    from apps.team.compliance import enforce_all_teams_retention
+
+    return enforce_all_teams_retention()

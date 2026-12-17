@@ -1464,6 +1464,77 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s removed the custom %(provider)s AI key');
                 values = { actor: actor, provider: details.provider_name || details.provider || gettext('AI') };
                 break;
+            // reader_team.js: Step 23 Admin & security activity entries.
+            case 'group_created':
+                message = gettext('%(actor)s created the group %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'group_changed':
+                message = gettext('%(actor)s updated the group %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'group_deleted':
+                message = gettext('%(actor)s deleted the group %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'idp_groups_synced':
+                message = ngettext(
+                    '%(actor)s synced %(count)s group from the identity provider',
+                    '%(actor)s synced %(count)s groups from the identity provider',
+                    details.synced_count || 0
+                );
+                values = { actor: actor, count: details.synced_count || 0 };
+                break;
+            case 'workspace_created':
+                message = gettext('%(actor)s created the client workspace %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'workspace_changed':
+                message = gettext('%(actor)s updated the client workspace %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'workspace_deleted':
+                message = gettext('%(actor)s deleted the client workspace %(name)s');
+                values = { actor: actor, name: details.name || gettext('Untitled') };
+                break;
+            case 'social_signin_changed':
+                message = details.provider
+                    ? gettext('%(actor)s enabled sign in with %(provider)s')
+                    : gettext('%(actor)s turned off Google and Microsoft team sign-in');
+                values = { actor: actor, provider: details.provider_name || details.provider || '' };
+                break;
+            case 'two_factor_policy_changed':
+                message = details.required
+                    ? gettext('%(actor)s required two-factor authentication for the team')
+                    : gettext('%(actor)s turned off the team two-factor requirement');
+                values = { actor: actor };
+                break;
+            case 'siem_stream_changed':
+                message = details.enabled === false
+                    ? gettext('%(actor)s turned off SIEM audit streaming')
+                    : gettext('%(actor)s updated SIEM audit streaming');
+                values = { actor: actor };
+                break;
+            case 'ip_allowlist_changed':
+                message = details.count
+                    ? ngettext(
+                        '%(actor)s updated the team IP allowlist (%(count)s range)',
+                        '%(actor)s updated the team IP allowlist (%(count)s ranges)',
+                        details.count
+                    )
+                    : gettext('%(actor)s cleared the team IP allowlist');
+                values = { actor: actor, count: details.count || 0 };
+                break;
+            case 'retention_policy_changed':
+                message = details.retention_days
+                    ? gettext('%(actor)s set team data retention to %(days)s days')
+                    : gettext('%(actor)s set team data retention to keep forever');
+                values = { actor: actor, days: details.retention_days || 0 };
+                break;
+            case 'full_team_exported':
+                message = gettext('%(actor)s downloaded a full team export');
+                values = { actor: actor };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
