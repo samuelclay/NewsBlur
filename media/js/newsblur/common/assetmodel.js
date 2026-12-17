@@ -3962,6 +3962,267 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: Step 21 (Sources) endpoints — Team Library & flat-team Suggestions, Team Newsletter Addresses,
+    // Page Change Watchers & Shared Web Feeds, Google Alerts & OPML import/export, Starter Folders & Folder
+    // Suggestions, Reddit/YouTube/Podcast media sources, and team-searchable podcast/video transcripts.
+    load_team_library: function (team_id, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        var params = { team_id: team_id };
+        if (options && options.q) params.q = options.q;
+        if (options && options.category) params.category = options.category;
+        if (options && options.status) params.status = options.status;
+        this.make_request('/team/library', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    submit_team_library_site: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/library/submit', params, callback, error_callback, { retry: false });
+    },
+
+    remove_team_library_site: function (team_id, entry_id, callback, error_callback) {
+        this.make_request('/team/library/remove', {
+            team_id: team_id,
+            entry_id: entry_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    add_team_library_site_to_folder: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/library/add_to_folder', params, callback, error_callback, { retry: false });
+    },
+
+    suggest_team_site: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/suggestions/create', params, callback, error_callback, { retry: false });
+    },
+
+    resolve_team_suggestion: function (team_id, suggestion_id, decision, folder_id, callback, error_callback) {
+        if (_.isFunction(folder_id)) {
+            error_callback = callback;
+            callback = folder_id;
+            folder_id = null;
+        }
+        var params = {
+            team_id: team_id,
+            suggestion_id: suggestion_id,
+            decision: decision
+        };
+        if (folder_id !== null && folder_id !== undefined && folder_id !== '') {
+            params.folder_id = folder_id;
+        }
+        this.make_request('/team/suggestions/resolve', params, callback, error_callback, { retry: false });
+    },
+
+    load_team_newsletters: function (team_id, callback, error_callback) {
+        this.make_request('/team/newsletters', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_newsletter: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/newsletters/save', params, callback, error_callback, { retry: false });
+    },
+
+    rotate_team_newsletter: function (team_id, address_id, callback, error_callback) {
+        this.make_request('/team/newsletters/rotate', {
+            team_id: team_id,
+            address_id: address_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    delete_team_newsletter: function (team_id, address_id, callback, error_callback) {
+        this.make_request('/team/newsletters/delete', {
+            team_id: team_id,
+            address_id: address_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    load_team_watchers: function (team_id, callback, error_callback) {
+        this.make_request('/team/watchers', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_watcher: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/watchers/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_watcher: function (team_id, watcher_id, callback, error_callback) {
+        this.make_request('/team/watchers/delete', {
+            team_id: team_id,
+            watcher_id: watcher_id
+        }, callback, error_callback, { retry: false });
+    },
+
+    check_team_watcher: function (team_id, watcher_id, callback, error_callback) {
+        this.make_request('/team/watchers/check', {
+            team_id: team_id,
+            watcher_id: watcher_id
+        }, callback, error_callback, { retry: false, timeout: 30000 });
+    },
+
+    share_team_webfeed: function (team_id, feed_id, folder_id, callback, error_callback) {
+        if (_.isFunction(folder_id)) {
+            error_callback = callback;
+            callback = folder_id;
+            folder_id = null;
+        }
+        var params = { team_id: team_id, feed_id: feed_id };
+        if (folder_id !== null && folder_id !== undefined && folder_id !== '') {
+            params.folder_id = folder_id;
+        }
+        this.make_request('/team/webfeeds/share', params, callback, error_callback, { retry: false });
+    },
+
+    import_team_google_alerts: function (team_id, data, callback, error_callback) {
+        var is_form_data = typeof FormData !== 'undefined' && data instanceof FormData;
+        var has_file = !is_form_data && data && data.file && typeof data.file !== 'string';
+        if (is_form_data || has_file) {
+            var form = is_form_data ? data : new FormData();
+            if (!is_form_data) {
+                form.append('team_id', team_id);
+                _.each(data, function (val, key) {
+                    if (val === undefined || val === null || val === '') return;
+                    if (key === 'file') {
+                        form.append('file', val);
+                    } else {
+                        form.append(key, String(val));
+                    }
+                });
+            }
+            $.ajax({
+                url: '/team/imports/google_alerts',
+                type: 'POST',
+                data: form,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res && res.code < 0 && error_callback) {
+                        error_callback(res);
+                    } else if (callback) {
+                        callback(res);
+                    }
+                },
+                error: function (xhr) {
+                    if (error_callback) error_callback(xhr);
+                }
+            });
+            return;
+        }
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/imports/google_alerts', params, callback, error_callback, {
+            retry: false, timeout: 60000
+        });
+    },
+
+    import_team_opml: function (team_id, data, callback, error_callback) {
+        var is_form_data = typeof FormData !== 'undefined' && data instanceof FormData;
+        var file_obj = !is_form_data && data && (data.opml || data.file);
+        var has_file = !!(file_obj && typeof file_obj !== 'string');
+        if (is_form_data || has_file) {
+            var form = is_form_data ? data : new FormData();
+            if (!is_form_data) {
+                form.append('team_id', team_id);
+                _.each(data, function (val, key) {
+                    if (val === undefined || val === null || val === '') return;
+                    if (key === 'opml' || key === 'file') {
+                        form.append('opml', val);
+                    } else {
+                        form.append(key, String(val));
+                    }
+                });
+            }
+            $.ajax({
+                url: '/team/opml/import',
+                type: 'POST',
+                data: form,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res && res.code < 0 && error_callback) {
+                        error_callback(res);
+                    } else if (callback) {
+                        callback(res);
+                    }
+                },
+                error: function (xhr) {
+                    if (error_callback) error_callback(xhr);
+                }
+            });
+            return;
+        }
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/opml/import', params, callback, error_callback, {
+            retry: false, timeout: 60000
+        });
+    },
+
+    load_team_starter_folders: function (team_id, callback, error_callback) {
+        this.make_request('/team/starter_folders', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    install_team_starter_folder: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/starter_folders/install', params, callback, error_callback, {
+            retry: false, timeout: 60000
+        });
+    },
+
+    load_team_folder_suggestions: function (team_id, folder_id, limit, callback, error_callback) {
+        if (_.isFunction(limit)) {
+            error_callback = callback;
+            callback = limit;
+            limit = 12;
+        }
+        this.make_request('/team/folders/suggestions', {
+            team_id: team_id,
+            folder_id: folder_id,
+            limit: limit || 12
+        }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    add_team_media_source: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/sources/add_media', params, callback, error_callback, { retry: false });
+    },
+
+    transcribe_team_story: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/transcripts/transcribe', params, callback, error_callback, {
+            retry: false, timeout: 60000
+        });
+    },
+
+    search_team_transcripts: function (team_id, options, callback, error_callback) {
+        if (_.isFunction(options)) {
+            error_callback = callback;
+            callback = options;
+            options = {};
+        }
+        var params = { team_id: team_id };
+        if (options && options.q) params.q = options.q;
+        if (options && options.folder_id !== undefined && options.folder_id !== null && options.folder_id !== '') {
+            params.folder_id = options.folder_id;
+        }
+        if (options && options.media_kind) params.media_kind = options.media_kind;
+        if (options && options.limit) params.limit = options.limit;
+        this.make_request('/team/transcripts/search', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the

@@ -142,6 +142,69 @@ NEWSBLUR.ReaderTeam = function (options) {
         publish_draft: null,
         last_send_notice: null
     };
+    // reader_team.js: Step 21 (Sources) state — shared Team Library & flat-team Site Suggestions, Team Newsletter
+    // Addresses, Page Change Watchers & Shared Web Feeds, Starter Folders & Folder Suggestions, Google Alerts &
+    // OPML import/export, Reddit/YouTube/Podcast sources, and team-searchable transcripts.
+    this.team_sources = {
+        library: null,
+        suggestions: null,
+        newsletters: null,
+        watchers: null,
+        webfeeds: null,
+        starter_packs: null,
+        folder_suggestions: null,
+        folder_suggestions_folder_id: null,
+        folder_suggestions_loading: false,
+        transcripts: null,
+        transcript_query: '',
+        transcript_loading: false,
+        loading: false,
+        error: null
+    };
+    this.source_view = {
+        library_query: '',
+        library_category: '',
+        library_add_folder: {},
+        library_form_open: false,
+        library_draft: null,
+        library_notice: null,
+        suggestion_form_open: false,
+        suggestion_draft: null,
+        suggestion_filter: 'pending',
+        suggestion_folder: {},
+        newsletter_default_folder: null,
+        newsletter_add_open: false,
+        newsletter_add_draft: null,
+        watcher_editor: null,
+        watcher_notice: null,
+        webfeed_share_open: false,
+        webfeed_share_draft: null,
+        expanded_pack_slug: null,
+        pack_parent_folder: {},
+        pack_selected_urls: {},
+        pack_notice: null,
+        folder_suggestions_folder_id: null,
+        folder_suggestions_notice: null,
+        google_alerts_folder_id: '',
+        google_alerts_input: '',
+        google_alerts_file: null,
+        google_alerts_result: null,
+        opml_import_folder_id: '',
+        opml_import_xml: '',
+        opml_import_file: null,
+        opml_import_result: null,
+        opml_export_folder_id: '',
+        media_url: '',
+        media_title: '',
+        media_folder_id: '',
+        media_notice: null,
+        transcript_query: '',
+        transcript_folder_id: '',
+        transcript_media_kind: '',
+        transcript_drawer_open: false,
+        transcript_draft: null,
+        transcript_notice: null
+    };
     this.runner();
 };
 
@@ -1719,6 +1782,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return [
             { name: 'members', title: gettext('Members'), make: this.make_members_tab },
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
+            { name: 'sources', title: gettext('Sources'), make: this.make_sources_tab },
             { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
             { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
             { name: 'digests', title: gettext('Digests & reports'), make: this.make_digests_tab },
@@ -1760,6 +1824,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.focus_name_prompt();
             if (this.team && this.active_tab == 'folders') this.load_folders();
             if (this.team && this.active_tab == 'folders') this.load_notifications();
+            if (this.team && this.active_tab == 'sources') this.load_team_sources_tab();
             if (this.team && this.active_tab == 'coverage') this.load_coverage();
             if (this.team && this.active_tab == 'notifications') this.load_notifications();
             if (this.team && this.active_tab == 'digests') this.load_team_digests_tab();
@@ -5442,6 +5507,24 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             }
             if (this.digest_view.stats_digest_id) {
                 this.close_digest_stats();
+                return;
+            }
+        }
+        if (this.active_tab == 'sources' && this.source_view) {
+            if (this.source_view.watcher_editor) {
+                this.close_watcher_editor();
+                return;
+            }
+            if (this.source_view.library_form_open || this.source_view.suggestion_form_open ||
+                this.source_view.newsletter_add_open || this.source_view.webfeed_share_open ||
+                this.source_view.transcript_drawer_open || this.source_view.expanded_pack_slug) {
+                this.source_view.library_form_open = false;
+                this.source_view.suggestion_form_open = false;
+                this.source_view.newsletter_add_open = false;
+                this.source_view.webfeed_share_open = false;
+                this.source_view.transcript_drawer_open = false;
+                this.source_view.expanded_pack_slug = null;
+                this.render();
                 return;
             }
         }
@@ -12499,6 +12582,2775 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
+    // =========================================
+    // = Sources tab (Step 21, Section 15)     =
+    // =========================================
+
+    // reader_team.js: loads Team Library & Suggestions, Team Newsletter Addresses, Page Change Watchers & Shared
+    // Web Feeds, Starter Folders, and Team Transcripts when the Sources tab opens. Flat-team principle: every
+    // active teammate has full access to every Sources control.
+    load_team_sources_tab: function () {
+        if (!this.team || this.closed || !NEWSBLUR.team_sources) return;
+        this.want_team_folders();
+        this.team_sources = this.team_sources || {
+            library: null, suggestions: null, newsletters: null, watchers: null, webfeeds: null,
+            starter_packs: null, folder_suggestions: null, folder_suggestions_folder_id: null,
+            folder_suggestions_loading: false, transcripts: null, transcript_query: '',
+            transcript_loading: false, loading: false, error: null
+        };
+        this.source_view = this.source_view || {};
+        var state = this.team_sources;
+        var view = this.source_view;
+        state.loading = true;
+        var team_id = this.team.id;
+        var pending = 0;
+        var finish = _.bind(function () {
+            pending -= 1;
+            if (pending <= 0) state.loading = false;
+            if (!this.closed) this.render();
+        }, this);
+
+        if (this.model.load_team_library) {
+            pending += 1;
+            this.model.load_team_library(team_id, {
+                q: view.library_query || '',
+                category: view.library_category || ''
+            }, _.bind(function (res) {
+                if (res && res.code == 1) {
+                    if (res.library) state.library = res.library;
+                    if (_.isArray(res.suggestions)) state.suggestions = res.suggestions;
+                }
+                finish();
+            }, this), finish);
+        }
+        if (this.model.load_team_newsletters) {
+            pending += 1;
+            this.model.load_team_newsletters(team_id, _.bind(function (res) {
+                if (res && res.code == 1 && _.isArray(res.addresses)) {
+                    state.newsletters = res.addresses;
+                }
+                finish();
+            }, this), finish);
+        }
+        if (this.model.load_team_watchers) {
+            pending += 1;
+            this.model.load_team_watchers(team_id, _.bind(function (res) {
+                if (res && res.code == 1) {
+                    if (_.isArray(res.watchers)) state.watchers = res.watchers;
+                    if (_.isArray(res.webfeeds)) state.webfeeds = res.webfeeds;
+                }
+                finish();
+            }, this), finish);
+        }
+        if (this.model.load_team_starter_folders) {
+            pending += 1;
+            this.model.load_team_starter_folders(team_id, _.bind(function (res) {
+                if (res && res.code == 1 && _.isArray(res.packs)) {
+                    state.starter_packs = res.packs;
+                }
+                finish();
+            }, this), finish);
+        }
+        if (this.model.search_team_transcripts) {
+            pending += 1;
+            this.model.search_team_transcripts(team_id, {
+                q: view.transcript_query || '',
+                folder_id: view.transcript_folder_id || '',
+                media_kind: view.transcript_media_kind || ''
+            }, _.bind(function (res) {
+                if (res && res.code == 1 && _.isArray(res.results)) {
+                    state.transcripts = res.results;
+                    state.transcript_query = res.query || '';
+                }
+                finish();
+            }, this), finish);
+        }
+        if (!pending) state.loading = false;
+    },
+
+    source_folders_list: function (require_id) {
+        var list = (this.folders && this.folders.listing && this.folders.listing.folders) || [];
+        if (!require_id) return list;
+        return _.filter(list, function (f) {
+            return f && f.id !== null && f.id !== undefined && f.id !== '';
+        });
+    },
+
+    make_source_folder_options: function (selected_value, options) {
+        options = options || {};
+        var sel = selected_value !== undefined && selected_value !== null ? String(selected_value) : '';
+        var folders = this.source_folders_list(!!options.require_id);
+        var out = [];
+        if (options.empty_label !== undefined && options.empty_label !== null) {
+            out.push($.make('option', { value: '', selected: sel === '' }, options.empty_label));
+        }
+        _.each(folders, function (f) {
+            var val = (f.id === null || f.id === undefined) ? '' : String(f.id);
+            if (options.empty_label !== undefined && options.empty_label !== null && val === '') return;
+            var depth = _.isArray(f.path) ? f.path.length : (f.parent_id === null ? 0 : 1);
+            var indent = depth > 0 ? new Array(depth + 1).join('\u00a0\u00a0') : '';
+            out.push($.make('option', {
+                value: val,
+                selected: sel !== '' ? sel === val : (!out.length)
+            }).text(indent + (f.title || (this.team && this.team.name) || '')));
+        }, this);
+        return out;
+    },
+
+    make_source_kind_pill: function (kind) {
+        var lib = NEWSBLUR.team_sources;
+        var meta = lib ? lib.source_kind_meta(kind) : { glyph: 'rss', badge_class: 'NB-team-source-kind-rss', label: gettext('RSS') };
+        return $.make('span', { className: 'NB-team-source-kind-badge ' + meta.badge_class }, [
+            this.make_glyph(meta.glyph),
+            $.make('span', meta.label)
+        ]);
+    },
+
+    make_source_preview_pill: function (raw_url) {
+        var lib = NEWSBLUR.team_sources;
+        var text = String(raw_url || '').trim();
+        if (!lib || !text) return null;
+        var check = lib.classify_source_input(text);
+        if (!check.valid) {
+            return $.make('div', { className: 'NB-team-source-url-preview NB-invalid' }, check.error);
+        }
+        return $.make('div', { className: 'NB-team-source-url-preview' }, [
+            this.make_source_kind_pill(check.kind),
+            $.make('code', { className: 'NB-team-source-url-norm', dir: 'ltr' }).text(check.normalized_url)
+        ]);
+    },
+
+    make_sources_tab: function () {
+        if (!NEWSBLUR.team_sources || !this.team) return [];
+        var can_edit = this.team.status === 'active';
+        return _.compact([
+            !can_edit && this.make_notice('warning', [$.make('div', { className: 'NB-team-notice-text' },
+                gettext('This team\'s plan has ended. Adding sources, newsletter routing, page watchers, imports, and transcripts are paused until the team is active again.'))]),
+            this.make_sources_library_group(can_edit),
+            this.make_sources_newsletters_group(can_edit),
+            this.make_sources_watchers_group(can_edit),
+            this.make_sources_starters_group(can_edit),
+            this.make_sources_imports_group(can_edit),
+            this.make_sources_media_group(can_edit)
+        ]);
+    },
+
+    // -----------------------------------------
+    // 1. Team Library & Flat-Team Suggestions
+    // -----------------------------------------
+
+    make_sources_library_group: function (can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var state = this.team_sources || {};
+        var view = this.source_view || {};
+        var library = state.library;
+        var items = (library && library.items) || [];
+        var categories = (library && library.categories) || [];
+        var suggestions = state.suggestions || [];
+        var pending_count = lib.pending_suggestion_count(suggestions);
+        var filter_mode = view.suggestion_filter || 'pending';
+        var shown_suggestions = filter_mode === 'pending'
+            ? _.filter(suggestions, function (s) { return s.status === 'pending'; })
+            : suggestions;
+        var editable = can_edit && (!library || library.can_edit !== false);
+
+        var rows = [
+            $.make('div', { className: 'NB-team-source-privacy NB-team-source-library-privacy' }, [
+                this.make_glyph('lock'),
+                $.make('span', lib.library_privacy_notice())
+            ])
+        ];
+
+        if (view.library_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.library_notice)
+            ]));
+        }
+
+        if (view.library_form_open) {
+            rows.push(this.make_library_submit_form(editable));
+        }
+
+        // Search and category filter bar
+        rows.push($.make('div', { className: 'NB-team-source-filter-bar' }, [
+            $.make('input', {
+                type: 'search',
+                className: 'NB-team-input NB-team-source-lib-search',
+                value: view.library_query || '',
+                placeholder: gettext('Search team library sites...'),
+                'aria-label': gettext('Search team library')
+            }),
+            $.make('select', {
+                className: 'NB-team-source-lib-cat-select',
+                'aria-label': gettext('Filter by category')
+            }, [
+                $.make('option', { value: '', selected: !view.library_category }, gettext('All categories'))
+            ].concat(_.map(categories, function (cat) {
+                return $.make('option', { value: cat, selected: view.library_category === cat }).text(cat);
+            }))),
+            this.make_button('NB-team-source-lib-search-go', [this.make_glyph('search'), gettext('Filter')])
+        ]));
+
+        if (library === null && state.loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else if (items.length) {
+            rows.push($.make('div', { className: 'NB-team-source-library-list' }, _.map(items, function (item, idx) {
+                return this.make_library_item_row(item, idx, editable);
+            }, this)));
+        } else {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                (view.library_query || view.library_category)
+                    ? gettext('No team library sites match that filter.')
+                    : gettext('Sites in your team folders and sites teammates submit appear here so anyone can add them to a folder in one click.')));
+        }
+
+        // Flat-team Suggestions queue sub-section
+        var sugg_rows = [];
+        if (view.suggestion_form_open) {
+            sugg_rows.push(this.make_suggestion_form(editable));
+        }
+        if (shown_suggestions.length) {
+            sugg_rows.push($.make('div', { className: 'NB-team-source-suggestions-list' }, _.map(shown_suggestions, function (sugg) {
+                return this.make_suggestion_row(sugg, editable);
+            }, this)));
+        } else {
+            sugg_rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                filter_mode === 'pending'
+                    ? gettext('No site suggestions waiting right now. Any teammate can suggest a site for review or approve one into a folder.')
+                    : gettext('No site suggestions yet.')));
+        }
+
+        rows.push($.make('div', { className: 'NB-team-source-suggestions-section' }, [
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, _.compact([
+                    $.make('b', gettext('Site suggestions')),
+                    pending_count > 0 && $.make('span', { className: 'NB-team-source-pending-badge' },
+                        interpolate(ngettext('%(count)s waiting', '%(count)s waiting', pending_count), { count: pending_count }, true))
+                ])),
+                $.make('div', { className: 'NB-team-source-subhead-actions' }, [
+                    $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-source-pill-btn NB-team-source-sugg-filter' + (filter_mode === 'pending' ? ' NB-active' : ''),
+                        'data-filter': 'pending'
+                    }, gettext('Waiting')),
+                    $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-source-pill-btn NB-team-source-sugg-filter' + (filter_mode === 'all' ? ' NB-active' : ''),
+                        'data-filter': 'all'
+                    }, gettext('All'))
+                ])
+            ])
+        ].concat(sugg_rows)));
+
+        return $.make('div', { className: 'NB-preference-group NB-team-sources-library' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Team library & suggestions')),
+                $.make('div', { className: 'NB-team-source-heading-buttons' }, [
+                    this.make_button('NB-team-source-library-open', [this.make_glyph('plus'), gettext('Submit site to library')], { disabled: !editable }),
+                    this.make_button('NB-team-source-suggest-open', [this.make_glyph('sparkle'), gettext('Suggest a site')], { disabled: !editable })
+                ])
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, rows)
+        ]);
+    },
+
+    make_library_submit_form: function (editable) {
+        var view = this.source_view || {};
+        var draft = view.library_draft || { url: '', title: '', category: '', description: '' };
+        var busy = !!this.busy.library_submit;
+        var disabled = !editable || busy;
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-source-library-form' }, _.compact([
+            $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close NB-team-source-lib-cancel', 'aria-label': gettext('Close') }, [this.make_glyph('x')]),
+            this.make_channel_sheet_title(gettext('Submit site to team library')),
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-lib-url' }, gettext('Site, feed, Reddit, YouTube, or podcast URL')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-lib-url',
+                        className: 'NB-team-input NB-team-source-lib-url',
+                        value: draft.url || '',
+                        placeholder: 'https://example.com/feed.xml',
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-lib-title' }, gettext('Title (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-lib-title',
+                        className: 'NB-team-input NB-team-source-lib-title',
+                        maxlength: 200,
+                        value: draft.title || '',
+                        placeholder: gettext('Site title'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            this.make_source_preview_pill(draft.url),
+            $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-lib-cat' }, gettext('Category (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-lib-cat',
+                        className: 'NB-team-input NB-team-source-lib-category',
+                        maxlength: 80,
+                        value: draft.category || '',
+                        placeholder: gettext('e.g. Security, Policy, Trade press'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-lib-desc' }, gettext('Description (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-lib-desc',
+                        className: 'NB-team-input NB-team-source-lib-desc',
+                        maxlength: 500,
+                        value: draft.description || '',
+                        placeholder: gettext('Why this source is useful'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            this.make_error('library_submit'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-source-lib-submit', busy ? gettext('Saving...') : gettext('Save to library'), { color: 'green', disabled: disabled }),
+                this.make_button('NB-team-source-lib-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    make_library_item_row: function (item, idx, editable) {
+        var view = this.source_view || {};
+        var item_key = item.entry_id ? 'entry:' + item.entry_id : (item.feed_id ? 'feed:' + item.feed_id : 'addr:' + idx);
+        var add_key = 'lib_add:' + item_key;
+        var rm_key = item.entry_id ? 'lib_rm:' + item.entry_id : '';
+        var busy_add = !!this.busy[add_key];
+        var selected_fid = (view.library_add_folder && view.library_add_folder[item_key]) || '';
+        var confirming = item.entry_id && this.confirming === 'library_remove:' + item.entry_id;
+        return $.make('div', { className: 'NB-team-source-row NB-team-source-library-row', 'data-item-key': item_key }, _.compact([
+            $.make('div', { className: 'NB-team-source-row-head' }, [
+                $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                        this.make_text('NB-team-source-name', item.title || item.feed_address),
+                        this.make_source_kind_pill(item.source_kind),
+                        item.category && $.make('span', { className: 'NB-team-digest-badge NB-team-digest-badge-folder' }).text(item.category)
+                    ])),
+                    item.description && $.make('div', { className: 'NB-team-source-desc' }).text(item.description),
+                    $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, _.compact([
+                        $.make('span', { className: 'NB-team-source-url-text', dir: 'ltr' }).text(item.feed_address || ''),
+                        item.submitted_by && $.make('span', ' · '),
+                        item.submitted_by && $.make('span', interpolate(gettext('Submitted by %(user)s'), { user: item.submitted_by }, true))
+                    ])),
+                    item.in_team_folders && item.in_team_folders.length > 0 && $.make('div', { className: 'NB-team-source-folder-pills' },
+                        _.map(item.in_team_folders, function (f) {
+                            return $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                                this.make_glyph('folder'),
+                                $.make('span').text(f.title || '')
+                            ]);
+                        }, this))
+                ])),
+                $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                    $.make('select', {
+                        className: 'NB-team-source-lib-folder-select',
+                        'data-item-key': item_key,
+                        disabled: !editable || busy_add,
+                        'aria-label': gettext('Target team folder')
+                    }, this.make_source_folder_options(selected_fid, { empty_label: gettext('Top-level team folder') })),
+                    this.make_button('NB-team-source-lib-add-folder', busy_add ? gettext('Adding...') : gettext('Add to folder'), {
+                        disabled: !editable || busy_add
+                    }).attr('data-item-key', item_key),
+                    item.can_remove && item.entry_id && editable && this.make_link_button(
+                        'NB-team-source-lib-remove NB-team-notify-remove-link',
+                        gettext('Remove')
+                    ).attr('data-entry-id', item.entry_id)
+                ]))
+            ]),
+            confirming && this.make_confirm([
+                $.make('div', interpolate(gettext('Remove %(title)s from the team library?'), { title: item.title || item.feed_address }, true)),
+                this.make_text('NB-team-confirm-detail', gettext('This only removes the submitted library entry. Sites already subscribed in team folders stay there.'))
+            ], 'NB-team-source-lib-remove-yes', gettext('Remove'), rm_key, { 'data-entry-id': item.entry_id }),
+            this.make_error(add_key),
+            rm_key && this.make_error(rm_key)
+        ]));
+    },
+
+    make_suggestion_form: function (editable) {
+        var view = this.source_view || {};
+        var draft = view.suggestion_draft || { url: '', title: '', folder_id: '', note: '' };
+        var busy = !!this.busy.suggestion_create;
+        var disabled = !editable || busy;
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-source-suggest-form' }, _.compact([
+            $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close NB-team-source-sugg-cancel', 'aria-label': gettext('Close') }, [this.make_glyph('x')]),
+            this.make_channel_sheet_title(gettext('Suggest a site for the team')),
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-sugg-url' }, gettext('Site or feed URL')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-sugg-url',
+                        className: 'NB-team-input NB-team-source-sugg-url',
+                        value: draft.url || '',
+                        placeholder: 'https://example.com/feed.xml',
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-sugg-folder' }, gettext('Suggested folder (optional)')),
+                    $.make('select', {
+                        id: 'NB-team-sugg-folder',
+                        className: 'NB-team-source-sugg-folder',
+                        disabled: disabled
+                    }, this.make_source_folder_options(draft.folder_id || '', { empty_label: gettext('Top-level team folder') }))
+                ])
+            ]),
+            this.make_source_preview_pill(draft.url),
+            $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-sugg-title' }, gettext('Title (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-sugg-title',
+                        className: 'NB-team-input NB-team-source-sugg-title',
+                        maxlength: 200,
+                        value: draft.title || '',
+                        placeholder: gettext('Site name'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-sugg-note' }, gettext('Note for teammates (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-sugg-note',
+                        className: 'NB-team-input NB-team-source-sugg-note',
+                        maxlength: 1000,
+                        value: draft.note || '',
+                        placeholder: gettext('Why should the team follow this?'),
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            this.make_error('suggestion_create'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-source-sugg-submit', busy ? gettext('Submitting...') : gettext('Suggest site'), { color: 'green', disabled: disabled }),
+                this.make_button('NB-team-source-sugg-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    make_suggestion_row: function (sugg, editable) {
+        var lib = NEWSBLUR.team_sources;
+        var view = this.source_view || {};
+        var key = 'sugg:' + sugg.id;
+        var busy = !!this.busy[key];
+        var is_pending = sugg.status === 'pending';
+        var selected_fid = (view.suggestion_folder && view.suggestion_folder[sugg.id] !== undefined)
+            ? view.suggestion_folder[sugg.id]
+            : (sugg.folder_id ? String(sugg.folder_id) : '');
+        var status_class = sugg.status === 'approved'
+            ? 'NB-team-digest-status-on'
+            : (sugg.status === 'dismissed' ? 'NB-team-digest-status-off' : 'NB-team-source-status-pending');
+        return $.make('div', { className: 'NB-team-source-row NB-team-source-suggestion-row', 'data-suggestion-id': sugg.id }, _.compact([
+            $.make('div', { className: 'NB-team-source-row-head' }, [
+                $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                        this.make_text('NB-team-source-name', sugg.title || sugg.url),
+                        this.make_source_kind_pill(sugg.source_kind),
+                        $.make('span', { className: 'NB-team-digest-status ' + status_class }, lib.suggestion_status_label(sugg.status)),
+                        sugg.folder_title && $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                            this.make_glyph('folder'),
+                            $.make('span').text(sugg.folder_title)
+                        ])
+                    ])),
+                    sugg.note && $.make('div', { className: 'NB-team-source-note' }).text(sugg.note),
+                    $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, _.compact([
+                        $.make('span', { className: 'NB-team-source-url-text', dir: 'ltr' }).text(sugg.url || ''),
+                        sugg.suggested_by && $.make('span', ' · '),
+                        sugg.suggested_by && $.make('span', interpolate(gettext('Suggested by %(user)s'), { user: sugg.suggested_by }, true)),
+                        sugg.resolved_by && $.make('span', ' · '),
+                        sugg.resolved_by && $.make('span', interpolate(
+                            sugg.status === 'approved' ? gettext('Approved by %(user)s') : gettext('Dismissed by %(user)s'),
+                            { user: sugg.resolved_by }, true
+                        ))
+                    ]))
+                ])),
+                is_pending && $.make('div', { className: 'NB-team-source-row-actions' }, [
+                    $.make('select', {
+                        className: 'NB-team-source-sugg-resolve-folder',
+                        'data-suggestion-id': sugg.id,
+                        disabled: !editable || busy,
+                        'aria-label': gettext('Folder for approved site')
+                    }, this.make_source_folder_options(selected_fid, { empty_label: gettext('Top-level team folder') })),
+                    this.make_button('NB-team-source-sugg-approve', busy ? gettext('Adding...') : gettext('Approve & add'), {
+                        color: 'green',
+                        disabled: !editable || busy
+                    }).attr('data-suggestion-id', sugg.id),
+                    this.make_link_button('NB-team-source-sugg-dismiss NB-team-notify-remove-link', gettext('Dismiss'))
+                        .attr('data-suggestion-id', sugg.id)
+                        .prop('disabled', !editable || busy)
+                ])
+            ]),
+            this.make_error(key)
+        ]));
+    },
+
+    reload_team_library: function () {
+        if (!this.team || !this.model.load_team_library) return;
+        var view = this.source_view || {};
+        this.team_sources = this.team_sources || {};
+        this.team_sources.loading = true;
+        this.render();
+        this.model.load_team_library(this.team.id, {
+            q: view.library_query || '',
+            category: view.library_category || ''
+        }, _.bind(function (res) {
+            this.team_sources.loading = false;
+            if (res && res.code == 1) {
+                if (res.library) this.team_sources.library = res.library;
+                if (_.isArray(res.suggestions)) this.team_sources.suggestions = res.suggestions;
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_sources.loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    submit_library_site: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.library_submit) return;
+        var view = this.source_view || {};
+        var draft = view.library_draft || {};
+        var check = lib.classify_source_input(draft.url);
+        if (!check.valid) {
+            this.errors.library_submit = check.error;
+            this.render();
+            return;
+        }
+        this.busy.library_submit = true;
+        delete this.errors.library_submit;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.library_submit;
+            this.errors.library_submit = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.submit_team_library_site(this.team.id, {
+            url: draft.url,
+            title: draft.title || '',
+            description: draft.description || '',
+            category: draft.category || ''
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.library_submit;
+            if (res.library) this.team_sources.library = res.library;
+            view.library_form_open = false;
+            view.library_draft = null;
+            view.library_notice = gettext('Added site to the team library.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    remove_library_site: function (entry_id) {
+        if (!this.team) return;
+        var key = 'lib_rm:' + entry_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Removing...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.remove_team_library_site(this.team.id, entry_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            if (res.library) this.team_sources.library = res.library;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Removed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    add_library_site_to_folder: function (item_key, item) {
+        if (!this.team || !item) return;
+        var key = 'lib_add:' + item_key;
+        if (this.busy[key]) return;
+        var view = this.source_view || {};
+        var folder_id = (view.library_add_folder && view.library_add_folder[item_key]) || '';
+        var payload = { folder_id: folder_id };
+        if (item.entry_id) payload.entry_id = item.entry_id;
+        else if (item.feed_id) payload.feed_id = item.feed_id;
+        else payload.feed_address = item.feed_address;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Adding...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.add_team_library_site_to_folder(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            if (res.library) this.team_sources.library = res.library;
+            view.library_notice = interpolate(gettext('Added %(title)s to the team folder.'), {
+                title: (res.added && res.added.title) || item.title || item.feed_address
+            }, true);
+            this.folders.stale = true;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Added'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    create_site_suggestion: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.suggestion_create) return;
+        var view = this.source_view || {};
+        var draft = view.suggestion_draft || {};
+        var check = lib.classify_source_input(draft.url);
+        if (!check.valid) {
+            this.errors.suggestion_create = check.error;
+            this.render();
+            return;
+        }
+        this.busy.suggestion_create = true;
+        delete this.errors.suggestion_create;
+        this.set_status('saving', gettext('Submitting...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.suggestion_create;
+            this.errors.suggestion_create = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.suggest_team_site(this.team.id, {
+            url: draft.url,
+            folder_id: draft.folder_id || '',
+            title: draft.title || '',
+            note: draft.note || ''
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.suggestion_create;
+            if (_.isArray(res.suggestions)) this.team_sources.suggestions = res.suggestions;
+            view.suggestion_form_open = false;
+            view.suggestion_draft = null;
+            view.suggestion_filter = 'pending';
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Suggested'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    resolve_site_suggestion: function (suggestion_id, decision, folder_id) {
+        if (!this.team) return;
+        var key = 'sugg:' + suggestion_id;
+        if (this.busy[key]) return;
+        var view = this.source_view || {};
+        var chosen_fid = folder_id !== undefined
+            ? folder_id
+            : (view.suggestion_folder && view.suggestion_folder[suggestion_id]);
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', decision === 'approve' ? gettext('Approving...') : gettext('Dismissing...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.resolve_team_suggestion(this.team.id, suggestion_id, decision, chosen_fid, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            if (_.isArray(res.suggestions)) this.team_sources.suggestions = res.suggestions;
+            if (res.library) this.team_sources.library = res.library;
+            if (decision === 'approve') this.folders.stale = true;
+            this.activity.stale = true;
+            this.set_status('saved', decision === 'approve' ? gettext('Approved & added') : gettext('Dismissed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // -----------------------------------------
+    // 2. Team Newsletter Addresses
+    // -----------------------------------------
+
+    make_sources_newsletters_group: function (can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var state = this.team_sources || {};
+        var view = this.source_view || {};
+        var addresses = state.newsletters;
+        var default_addr = _.find(addresses || [], function (a) { return a.is_default; });
+        var folder_addrs = _.filter(addresses || [], function (a) { return !a.is_default; });
+        var rows = [
+            $.make('div', { className: 'NB-team-source-privacy' }, [
+                this.make_glyph('email'),
+                $.make('span', lib.newsletter_privacy_notice())
+            ])
+        ];
+
+        if (addresses === null && state.loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else {
+            if (default_addr) {
+                var def_key = 'nl:' + default_addr.id;
+                var def_busy = !!this.busy[def_key];
+                var def_disabled = !can_edit || def_busy;
+                var def_folder = view.newsletter_default_folder !== null && view.newsletter_default_folder !== undefined
+                    ? view.newsletter_default_folder
+                    : (default_addr.default_folder_id ? String(default_addr.default_folder_id) : '');
+                var def_confirm_rotate = this.confirming === 'nl_rotate:' + default_addr.id;
+                var def_count = interpolate(
+                    ngettext('%(count)s newsletter received', '%(count)s newsletters received', default_addr.received_count || 0),
+                    { count: default_addr.received_count || 0 }, true
+                );
+                rows.push($.make('div', { className: 'NB-team-source-nl-default-card', 'data-address-id': default_addr.id }, _.compact([
+                    $.make('div', { className: 'NB-team-source-nl-head' }, [
+                        $.make('div', { className: 'NB-team-source-row-title' }, [
+                            $.make('b', gettext('Default team newsletter address')),
+                            $.make('span', {
+                                className: 'NB-team-digest-status ' + (default_addr.enabled ? 'NB-team-digest-status-on' : 'NB-team-digest-status-off')
+                            }, default_addr.enabled ? gettext('Active') : gettext('Paused'))
+                        ]),
+                        $.make('button', {
+                            type: 'button',
+                            role: 'switch',
+                            'aria-checked': default_addr.enabled ? 'true' : 'false',
+                            'aria-label': gettext('Enable default team newsletter address'),
+                            className: 'NB-team-notify-switch NB-team-source-nl-toggle' + (default_addr.enabled ? ' NB-active' : ''),
+                            'data-address-id': default_addr.id,
+                            disabled: def_disabled
+                        }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+                    ]),
+                    this.make_copy_field(gettext('Team newsletter email'), default_addr.email, [
+                        can_edit && this.make_link_button('NB-team-source-nl-rotate', gettext('Rotate address'))
+                            .attr('data-address-id', default_addr.id)
+                    ]),
+                    $.make('div', { className: 'NB-team-source-nl-controls' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-nl-default-folder' }, gettext('Deliver into folder')),
+                        $.make('select', {
+                            id: 'NB-team-nl-default-folder',
+                            className: 'NB-team-source-nl-default-folder',
+                            disabled: def_disabled
+                        }, this.make_source_folder_options(def_folder, { empty_label: gettext('Top-level team folder') })),
+                        this.make_button('NB-team-source-nl-default-save', def_busy ? gettext('Saving...') : gettext('Save'), {
+                            color: 'green',
+                            disabled: def_disabled
+                        }),
+                        $.make('span', { className: 'NB-team-source-nl-count NB-team-notify-quiet' }, def_count)
+                    ]),
+                    def_confirm_rotate && this.make_confirm([
+                        $.make('div', gettext('Rotate the team newsletter address?')),
+                        this.make_text('NB-team-confirm-detail', gettext('A new email address will be generated and the old address will stop accepting newsletters immediately.'))
+                    ], 'NB-team-source-nl-rotate-yes', gettext('Rotate address'), def_key, { 'data-address-id': default_addr.id }),
+                    this.make_error(def_key)
+                ])));
+            }
+
+            if (view.newsletter_add_open) {
+                var nl_draft = view.newsletter_add_draft || { folder_id: '', label: '' };
+                var nl_busy = !!this.busy.newsletter_add;
+                var selectable_folders = this.source_folders_list(true);
+                rows.push($.make('div', { className: 'NB-team-channel-sheet NB-team-source-nl-add-form' }, _.compact([
+                    $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close NB-team-source-nl-add-cancel', 'aria-label': gettext('Close') }, [this.make_glyph('x')]),
+                    this.make_channel_sheet_title(gettext('Add per-folder newsletter address')),
+                    selectable_folders.length
+                        ? $.make('div', { className: 'NB-team-kw-grid' }, [
+                            $.make('div', { className: 'NB-team-kw-field' }, [
+                                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-nl-folder' }, gettext('Target folder')),
+                                $.make('select', {
+                                    id: 'NB-team-nl-folder',
+                                    className: 'NB-team-source-nl-folder-select',
+                                    disabled: !can_edit || nl_busy
+                                }, this.make_source_folder_options(nl_draft.folder_id || String(selectable_folders[0].id), { require_id: true }))
+                            ]),
+                            $.make('div', { className: 'NB-team-kw-field' }, [
+                                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-nl-label' }, gettext('Label (optional)')),
+                                $.make('input', {
+                                    type: 'text',
+                                    id: 'NB-team-nl-label',
+                                    className: 'NB-team-input NB-team-source-nl-label-input',
+                                    maxlength: 120,
+                                    value: nl_draft.label || '',
+                                    placeholder: gettext('e.g. Regulatory Briefings'),
+                                    disabled: !can_edit || nl_busy
+                                })
+                            ])
+                        ])
+                        : $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Create a team folder first to assign a per-folder newsletter address.')),
+                    this.make_error('newsletter_add'),
+                    $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                        this.make_button('NB-team-source-nl-create', nl_busy ? gettext('Creating...') : gettext('Create address'), {
+                            color: 'green',
+                            disabled: !can_edit || nl_busy || !selectable_folders.length
+                        }),
+                        this.make_button('NB-team-source-nl-add-cancel', gettext('Cancel'), { disabled: nl_busy })
+                    ])
+                ])));
+            }
+
+            if (folder_addrs.length) {
+                rows.push($.make('div', { className: 'NB-team-source-nl-folder-list' }, _.map(folder_addrs, function (addr) {
+                    var key = 'nl:' + addr.id;
+                    var busy = !!this.busy[key];
+                    var confirming_rot = this.confirming === 'nl_rotate:' + addr.id;
+                    var confirming_del = this.confirming === 'nl_delete:' + addr.id;
+                    var count_text = interpolate(
+                        ngettext('%(count)s received', '%(count)s received', addr.received_count || 0),
+                        { count: addr.received_count || 0 }, true
+                    );
+                    return $.make('div', { className: 'NB-team-source-row NB-team-source-nl-row', 'data-address-id': addr.id }, _.compact([
+                        $.make('div', { className: 'NB-team-source-nl-head' }, [
+                            $.make('div', { className: 'NB-team-source-row-title' }, [
+                                this.make_text('NB-team-source-name', addr.label || addr.target_folder_title),
+                                $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                                    this.make_glyph('folder'),
+                                    $.make('span').text(addr.target_folder_title || '')
+                                ]),
+                                $.make('span', {
+                                    className: 'NB-team-digest-status ' + (addr.enabled ? 'NB-team-digest-status-on' : 'NB-team-digest-status-off')
+                                }, addr.enabled ? gettext('Active') : gettext('Paused')),
+                                $.make('span', { className: 'NB-team-source-nl-count NB-team-notify-quiet' }, count_text)
+                            ]),
+                            $.make('button', {
+                                type: 'button',
+                                role: 'switch',
+                                'aria-checked': addr.enabled ? 'true' : 'false',
+                                'aria-label': gettext('Toggle folder newsletter address'),
+                                className: 'NB-team-notify-switch NB-team-source-nl-toggle' + (addr.enabled ? ' NB-active' : ''),
+                                'data-address-id': addr.id,
+                                disabled: !can_edit || busy
+                            }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+                        ]),
+                        this.make_copy_field(gettext('Folder newsletter email'), addr.email, _.compact([
+                            can_edit && this.make_link_button('NB-team-source-nl-rotate', gettext('Rotate')).attr('data-address-id', addr.id),
+                            can_edit && this.make_link_button('NB-team-source-nl-delete NB-team-notify-remove-link', gettext('Remove')).attr('data-address-id', addr.id)
+                        ])),
+                        confirming_rot && this.make_confirm([
+                            $.make('div', gettext('Rotate this folder newsletter address?')),
+                            this.make_text('NB-team-confirm-detail', gettext('The previous address stops accepting mail immediately.'))
+                        ], 'NB-team-source-nl-rotate-yes', gettext('Rotate address'), key, { 'data-address-id': addr.id }),
+                        confirming_del && this.make_confirm([
+                            $.make('div', gettext('Remove this folder newsletter address?')),
+                            this.make_text('NB-team-confirm-detail', gettext('Existing newsletters stay in the folder, but new emails to this address will bounce.'))
+                        ], 'NB-team-source-nl-delete-yes', gettext('Remove'), key, { 'data-address-id': addr.id }),
+                        this.make_error(key)
+                    ]));
+                }, this)));
+            }
+        }
+
+        return $.make('div', { className: 'NB-preference-group NB-team-sources-newsletters' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Team newsletter addresses')),
+                this.make_button('NB-team-source-nl-add-open', [this.make_glyph('plus'), gettext('Add folder address')], { disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, rows)
+        ]);
+    },
+
+    save_default_newsletter: function (enabled_override) {
+        if (!this.team) return;
+        var addresses = (this.team_sources && this.team_sources.newsletters) || [];
+        var def = _.find(addresses, function (a) { return a.is_default; });
+        var key = def ? 'nl:' + def.id : 'nl:default';
+        if (this.busy[key]) return;
+        var view = this.source_view || {};
+        var default_folder_id = view.newsletter_default_folder !== null && view.newsletter_default_folder !== undefined
+            ? view.newsletter_default_folder
+            : (def && def.default_folder_id ? String(def.default_folder_id) : '');
+        var enabled = enabled_override !== undefined ? enabled_override : (def ? def.enabled : true);
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_newsletter(this.team.id, {
+            folder_id: '',
+            default_folder_id: default_folder_id,
+            enabled: enabled ? 1 : 0
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            if (_.isArray(res.addresses)) this.team_sources.newsletters = res.addresses;
+            view.newsletter_default_folder = null;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    toggle_newsletter_enabled: function (address_id) {
+        if (!this.team) return;
+        var addresses = (this.team_sources && this.team_sources.newsletters) || [];
+        var addr = _.find(addresses, function (a) { return a.id === address_id; });
+        if (!addr) return;
+        if (addr.is_default) {
+            this.save_default_newsletter(!addr.enabled);
+            return;
+        }
+        var key = 'nl:' + addr.id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_newsletter(this.team.id, {
+            folder_id: addr.folder_id,
+            label: addr.label || '',
+            enabled: addr.enabled ? 0 : 1
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            if (_.isArray(res.addresses)) this.team_sources.newsletters = res.addresses;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    create_folder_newsletter: function () {
+        if (!this.team || this.busy.newsletter_add) return;
+        var view = this.source_view || {};
+        var draft = view.newsletter_add_draft || {};
+        var folders = this.source_folders_list(true);
+        var fid = draft.folder_id || (folders[0] ? String(folders[0].id) : '');
+        if (!fid) {
+            this.errors.newsletter_add = gettext('Choose a team folder for this newsletter address.');
+            this.render();
+            return;
+        }
+        this.busy.newsletter_add = true;
+        delete this.errors.newsletter_add;
+        this.set_status('saving', gettext('Creating...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.newsletter_add;
+            this.errors.newsletter_add = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_newsletter(this.team.id, {
+            folder_id: fid,
+            label: draft.label || '',
+            enabled: 1
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.newsletter_add;
+            if (_.isArray(res.addresses)) this.team_sources.newsletters = res.addresses;
+            view.newsletter_add_open = false;
+            view.newsletter_add_draft = null;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Created'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    rotate_newsletter_address: function (address_id) {
+        if (!this.team) return;
+        var key = 'nl:' + address_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Rotating address...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.rotate_team_newsletter(this.team.id, address_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            if (_.isArray(res.addresses)) this.team_sources.newsletters = res.addresses;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Address rotated'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_newsletter_address: function (address_id) {
+        if (!this.team) return;
+        var key = 'nl:' + address_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Removing...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_newsletter(this.team.id, address_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            if (_.isArray(res.addresses)) this.team_sources.newsletters = res.addresses;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Removed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // -----------------------------------------
+    // 3. Page Change Watchers & Shared Web Feeds
+    // -----------------------------------------
+
+    make_sources_watchers_group: function (can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var state = this.team_sources || {};
+        var view = this.source_view || {};
+        var watchers = state.watchers;
+        var webfeeds = state.webfeeds || [];
+        var editor = view.watcher_editor;
+        var rows = [];
+
+        if (view.watcher_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' + (view.watcher_notice.is_error ? ' NB-error' : '') }, [
+                this.make_glyph(view.watcher_notice.is_error ? 'warning' : 'check'),
+                $.make('span', view.watcher_notice.text)
+            ]));
+        }
+
+        if (editor) {
+            rows.push(this.make_watcher_editor(editor, can_edit));
+        }
+
+        if (watchers === null && state.loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else if (watchers && watchers.length) {
+            rows.push($.make('div', { className: 'NB-team-source-watcher-list' }, _.map(watchers, function (w) {
+                return this.make_watcher_row(w, can_edit);
+            }, this)));
+        } else if (!editor) {
+            rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No page change watchers yet. Track pricing, status, or regulatory pages that have no RSS feed and publish diff stories into a team folder.')));
+        }
+
+        // Shared Web Feeds sub-section
+        var wf_rows = [];
+        if (view.webfeed_share_open) {
+            var wf_draft = view.webfeed_share_draft || { feed_id: '', folder_id: '' };
+            var wf_busy = !!this.busy.webfeed_share;
+            wf_rows.push($.make('div', { className: 'NB-team-channel-sheet NB-team-source-wf-share-form' }, _.compact([
+                $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close NB-team-source-wf-cancel', 'aria-label': gettext('Close') }, [this.make_glyph('x')]),
+                this.make_channel_sheet_title(gettext('Share an existing Web Feed into a team folder')),
+                $.make('div', { className: 'NB-team-kw-grid' }, [
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-wf-feed-id' }, gettext('Web Feed ID')),
+                        $.make('input', {
+                            type: 'number',
+                            id: 'NB-team-wf-feed-id',
+                            min: 1,
+                            className: 'NB-team-input NB-team-source-wf-feed-id',
+                            value: wf_draft.feed_id || '',
+                            placeholder: '12345',
+                            disabled: !can_edit || wf_busy
+                        })
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-field' }, [
+                        $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-wf-folder' }, gettext('Target folder')),
+                        $.make('select', {
+                            id: 'NB-team-wf-folder',
+                            className: 'NB-team-source-wf-folder',
+                            disabled: !can_edit || wf_busy
+                        }, this.make_source_folder_options(wf_draft.folder_id || '', { empty_label: gettext('Top-level team folder') }))
+                    ])
+                ]),
+                this.make_error('webfeed_share'),
+                $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                    this.make_button('NB-team-source-wf-submit', wf_busy ? gettext('Sharing...') : gettext('Share into folder'), {
+                        color: 'green',
+                        disabled: !can_edit || wf_busy
+                    }),
+                    this.make_button('NB-team-source-wf-cancel', gettext('Cancel'), { disabled: wf_busy })
+                ])
+            ])));
+        }
+        if (webfeeds.length) {
+            wf_rows.push($.make('div', { className: 'NB-team-source-webfeed-list' }, _.map(webfeeds, function (wf) {
+                return $.make('div', { className: 'NB-team-source-row NB-team-source-webfeed-row', 'data-feed-id': wf.feed_id }, [
+                    $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                        $.make('div', { className: 'NB-team-source-row-title' }, [
+                            this.make_text('NB-team-source-name', wf.title || wf.url),
+                            this.make_source_kind_pill('webfeed')
+                        ]),
+                        $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, [
+                            $.make('span', { className: 'NB-team-source-url-text', dir: 'ltr' }).text(wf.url || ''),
+                            $.make('span', ' · '),
+                            $.make('span', wf.mark_unread_on_change ? gettext('Marks unread on change') : gettext('New stories only'))
+                        ]),
+                        wf.folders && wf.folders.length > 0 && $.make('div', { className: 'NB-team-source-folder-pills' },
+                            _.map(wf.folders, function (f) {
+                                return $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                                    this.make_glyph('folder'),
+                                    $.make('span').text(f.title || '')
+                                ]);
+                            }, this))
+                    ]))
+                ]);
+            }, this)));
+        } else {
+            wf_rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('No shared Web Feeds in team folders yet. Web Feeds turn sites without RSS into live team feeds.')));
+        }
+
+        rows.push($.make('div', { className: 'NB-team-source-webfeeds-section' }, [
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                    $.make('b', gettext('Shared Web Feeds'))
+                ]),
+                this.make_link_button('NB-team-source-wf-share-open', gettext('Share a Web Feed'))
+                    .prop('disabled', !can_edit)
+            ])
+        ].concat(wf_rows)));
+
+        return $.make('div', { className: 'NB-preference-group NB-team-sources-watchers' }, [
+            $.make('div', { className: 'NB-team-notify-group-heading' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Page change watchers & shared web feeds')),
+                !editor && this.make_button('NB-team-source-watcher-add', [this.make_glyph('eye'), gettext('New page watcher')], { disabled: !can_edit })
+            ]),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, rows)
+        ]);
+    },
+
+    make_watcher_row: function (w, can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var key = 'watcher:' + w.id;
+        var check_key = 'watcher_check:' + w.id;
+        var busy = !!this.busy[key] || !!this.busy[check_key];
+        var confirming = this.confirming === 'watcher_delete:' + w.id;
+        var changes_text = interpolate(
+            ngettext('%(count)s change detected', '%(count)s changes detected', w.change_count || 0),
+            { count: w.change_count || 0 }, true
+        );
+        return $.make('div', {
+            className: 'NB-team-source-row NB-team-source-watcher-row' + (w.enabled ? '' : ' NB-team-digest-row-off'),
+            'data-watcher-id': w.id
+        }, _.compact([
+            $.make('div', { className: 'NB-team-source-row-head' }, [
+                $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                        this.make_text('NB-team-source-name', w.name),
+                        $.make('span', {
+                            className: 'NB-team-digest-status ' + (w.enabled ? 'NB-team-digest-status-on' : 'NB-team-digest-status-off')
+                        }, w.enabled ? gettext('Active') : gettext('Paused')),
+                        $.make('span', { className: 'NB-team-digest-badge NB-team-digest-badge-layout' }, lib.watcher_interval_label(w.check_interval_minutes)),
+                        w.css_selector && $.make('code', { className: 'NB-team-source-selector-badge', dir: 'ltr' }).text(w.css_selector),
+                        w.folder_title && $.make('span', { className: 'NB-team-source-folder-pill' }, [
+                            this.make_glyph('folder'),
+                            $.make('span').text(w.folder_title)
+                        ])
+                    ])),
+                    $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }, _.compact([
+                        $.make('span', { className: 'NB-team-source-url-text', dir: 'ltr' }).text(w.url || ''),
+                        $.make('span', ' · '),
+                        $.make('span', w.has_baseline ? changes_text : gettext('Waiting for initial baseline')),
+                        w.last_checked_at && $.make('span', ' · '),
+                        w.last_checked_at && $.make('span', interpolate(gettext('Checked %(time)s'), { time: lib.format_epoch_date(w.last_checked_at) }, true))
+                    ])),
+                    w.last_error && $.make('div', { className: 'NB-team-source-watcher-error' }, [
+                        this.make_glyph('warning'),
+                        $.make('span').text(w.last_error)
+                    ])
+                ])),
+                $.make('div', { className: 'NB-team-source-row-actions' }, _.compact([
+                    this.make_button('NB-team-source-watcher-check', [
+                        this.make_glyph('refresh'),
+                        this.busy[check_key] ? gettext('Checking...') : gettext('Check now')
+                    ], { disabled: !can_edit || busy }).attr('data-watcher-id', w.id),
+                    can_edit && this.make_link_button('NB-team-source-watcher-edit', gettext('Edit')).attr('data-watcher-id', w.id),
+                    can_edit && this.make_link_button('NB-team-source-watcher-delete NB-team-notify-remove-link', gettext('Delete')).attr('data-watcher-id', w.id)
+                ]))
+            ]),
+            confirming && this.make_confirm([
+                $.make('div', interpolate(gettext('Delete page watcher %(name)s?'), { name: w.name }, true)),
+                this.make_text('NB-team-confirm-detail', gettext('NewsBlur will stop checking this page. Diff stories already published remain in the team folder.'))
+            ], 'NB-team-source-watcher-delete-yes', gettext('Delete'), key, { 'data-watcher-id': w.id }),
+            this.make_error(key),
+            this.make_error(check_key)
+        ]));
+    },
+
+    make_watcher_editor: function (ed, can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var busy = !!this.busy.watcher_editor;
+        var disabled = !can_edit || busy;
+        var intervals = lib.watcher_interval_choices();
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-source-watcher-editor' }, _.compact([
+            $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close NB-team-source-watcher-cancel', 'aria-label': gettext('Close') }, [this.make_glyph('x')]),
+            this.make_channel_sheet_title(ed.watcher_id ? gettext('Edit page change watcher') : gettext('New page change watcher')),
+            $.make('div', { className: 'NB-team-kw-grid' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-watcher-name' }, gettext('Watcher name')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-watcher-name',
+                        className: 'NB-team-input NB-team-source-watcher-name',
+                        maxlength: 160,
+                        value: ed.name || '',
+                        placeholder: gettext('e.g. Competitor Pricing Page'),
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-watcher-url' }, gettext('Page URL')),
+                    $.make('input', {
+                        type: 'url',
+                        id: 'NB-team-watcher-url',
+                        className: 'NB-team-input NB-team-source-watcher-url',
+                        maxlength: 764,
+                        value: ed.url || '',
+                        placeholder: 'https://example.com/pricing',
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-watcher-selector' }, gettext('CSS selector (optional)')),
+                    $.make('input', {
+                        type: 'text',
+                        id: 'NB-team-watcher-selector',
+                        className: 'NB-team-input NB-team-source-watcher-selector',
+                        maxlength: 255,
+                        value: ed.css_selector || '',
+                        placeholder: '#pricing-table, main article',
+                        disabled: disabled
+                    })
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-watcher-folder' }, gettext('Target folder')),
+                    $.make('select', {
+                        id: 'NB-team-watcher-folder',
+                        className: 'NB-team-source-watcher-folder',
+                        disabled: disabled
+                    }, this.make_source_folder_options(ed.folder_id || '', { empty_label: gettext('Top-level team folder') }))
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-watcher-interval' }, gettext('Check interval')),
+                    $.make('select', {
+                        id: 'NB-team-watcher-interval',
+                        className: 'NB-team-source-watcher-interval',
+                        disabled: disabled
+                    }, _.map(intervals, function (c) {
+                        return $.make('option', {
+                            value: String(c.value),
+                            selected: Number(ed.check_interval_minutes || 360) === c.value
+                        }, c.label);
+                    }))
+                ]),
+                $.make('div', { className: 'NB-team-kw-field' }, [
+                    $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-watcher-min' }, gettext('Minimum changed characters (0–5,000)')),
+                    $.make('input', {
+                        type: 'number',
+                        id: 'NB-team-watcher-min',
+                        min: 0,
+                        max: 5000,
+                        className: 'NB-team-input NB-team-source-watcher-min-chars',
+                        value: ed.min_change_chars !== undefined ? ed.min_change_chars : 20,
+                        disabled: disabled
+                    })
+                ])
+            ]),
+            $.make('div', { className: 'NB-team-kw-section' }, [
+                $.make('label', { className: 'NB-team-digest-check' }, [
+                    $.make('input', {
+                        type: 'checkbox',
+                        className: 'NB-team-source-watcher-enabled',
+                        checked: ed.enabled !== false,
+                        disabled: disabled
+                    }),
+                    $.make('span', gettext('Enabled (check automatically on schedule)'))
+                ])
+            ]),
+            this.make_error('watcher_editor'),
+            $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                this.make_button('NB-team-source-watcher-save', busy ? gettext('Saving...') : gettext('Save watcher'), { color: 'green', disabled: disabled }),
+                this.make_button('NB-team-source-watcher-cancel', gettext('Cancel'), { disabled: busy })
+            ])
+        ]));
+    },
+
+    open_watcher_editor: function (watcher) {
+        this.source_view = this.source_view || {};
+        this.source_view.watcher_editor = watcher ? {
+            watcher_id: watcher.id,
+            name: watcher.name || '',
+            url: watcher.url || '',
+            css_selector: watcher.css_selector || '',
+            folder_id: watcher.folder_id ? String(watcher.folder_id) : '',
+            check_interval_minutes: watcher.check_interval_minutes || 360,
+            min_change_chars: watcher.min_change_chars !== undefined ? watcher.min_change_chars : 20,
+            enabled: watcher.enabled !== false
+        } : {
+            watcher_id: null,
+            name: '',
+            url: '',
+            css_selector: '',
+            folder_id: '',
+            check_interval_minutes: 360,
+            min_change_chars: 20,
+            enabled: true
+        };
+        delete this.errors.watcher_editor;
+        this.render();
+    },
+
+    close_watcher_editor: function () {
+        this.source_view = this.source_view || {};
+        this.source_view.watcher_editor = null;
+        delete this.errors.watcher_editor;
+        this.render();
+    },
+
+    save_page_watcher: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.watcher_editor) return;
+        var ed = this.source_view && this.source_view.watcher_editor;
+        if (!ed) return;
+        var check = lib.validate_watcher(ed);
+        if (!check.valid) {
+            this.errors.watcher_editor = check.error;
+            this.render();
+            return;
+        }
+        var payload = _.extend({}, check.normalized, { enabled: check.normalized.enabled ? 1 : 0 });
+        if (ed.watcher_id) payload.watcher_id = ed.watcher_id;
+        this.busy.watcher_editor = true;
+        delete this.errors.watcher_editor;
+        this.set_status('saving', gettext('Saving...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.watcher_editor;
+            this.errors.watcher_editor = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.save_team_watcher(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.watcher_editor;
+            if (_.isArray(res.watchers)) this.team_sources.watchers = res.watchers;
+            this.source_view.watcher_editor = null;
+            this.folders.stale = true;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    delete_page_watcher: function (watcher_id) {
+        if (!this.team) return;
+        var key = 'watcher:' + watcher_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Deleting...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.delete_team_watcher(this.team.id, watcher_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            this.confirming = null;
+            if (_.isArray(res.watchers)) this.team_sources.watchers = res.watchers;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Deleted'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    check_page_watcher_now: function (watcher_id) {
+        if (!this.team) return;
+        var key = 'watcher_check:' + watcher_id;
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Checking page...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.check_team_watcher(this.team.id, watcher_id, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            if (_.isArray(res.watchers)) this.team_sources.watchers = res.watchers;
+            var r = res.result || {};
+            var notice_text;
+            var is_error = false;
+            if (r.error) {
+                notice_text = interpolate(gettext('Check failed: %(error)s'), { error: r.error }, true);
+                is_error = true;
+            } else if (r.baseline_set) {
+                notice_text = gettext('Baseline snapshot captured. Future checks will publish diff stories when the page changes.');
+            } else if (r.changed) {
+                notice_text = gettext('Page changed! A diff story was published to the team folder.');
+            } else {
+                notice_text = gettext('Checked page — no significant changes since the last snapshot.');
+            }
+            this.source_view.watcher_notice = { text: notice_text, is_error: is_error };
+            this.set_status(is_error ? 'error' : 'saved', is_error ? gettext('Check failed') : gettext('Checked'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    share_webfeed_to_folder: function () {
+        if (!this.team || this.busy.webfeed_share) return;
+        var view = this.source_view || {};
+        var draft = view.webfeed_share_draft || {};
+        var feed_id = parseInt(draft.feed_id, 10);
+        if (!feed_id || isNaN(feed_id)) {
+            this.errors.webfeed_share = gettext('Enter a valid Web Feed ID.');
+            this.render();
+            return;
+        }
+        this.busy.webfeed_share = true;
+        delete this.errors.webfeed_share;
+        this.set_status('saving', gettext('Sharing...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.webfeed_share;
+            this.errors.webfeed_share = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.share_team_webfeed(this.team.id, feed_id, draft.folder_id || '', _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.webfeed_share;
+            if (_.isArray(res.webfeeds)) this.team_sources.webfeeds = res.webfeeds;
+            view.webfeed_share_open = false;
+            view.webfeed_share_draft = null;
+            this.folders.stale = true;
+            this.set_status('saved', gettext('Shared'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // -----------------------------------------
+    // 4. Starter Folders & Folder Suggestions
+    // -----------------------------------------
+
+    make_sources_starters_group: function (can_edit) {
+        var state = this.team_sources || {};
+        var view = this.source_view || {};
+        var packs = state.starter_packs;
+        var rows = [];
+
+        if (view.pack_notice) {
+            rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.pack_notice)
+            ]));
+        }
+
+        if (packs === null && state.loading) {
+            rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]));
+        } else if (packs && packs.length) {
+            rows.push($.make('div', { className: 'NB-team-source-starter-grid' }, _.map(packs, function (pack) {
+                var expanded = view.expanded_pack_slug === pack.slug;
+                var key = 'pack:' + pack.slug;
+                var busy = !!this.busy[key];
+                var parent_fid = (view.pack_parent_folder && view.pack_parent_folder[pack.slug]) || '';
+                var selected_map = (view.pack_selected_urls && view.pack_selected_urls[pack.slug]) || null;
+                var count_label = interpolate(
+                    ngettext('%(count)s site', '%(count)s sites', pack.site_count || (pack.sites ? pack.sites.length : 0)),
+                    { count: pack.site_count || (pack.sites ? pack.sites.length : 0) }, true
+                );
+                return $.make('div', {
+                    className: 'NB-team-source-starter-card' + (expanded ? ' NB-expanded' : ''),
+                    'data-pack-slug': pack.slug
+                }, _.compact([
+                    $.make('div', { className: 'NB-team-source-starter-top' }, [
+                        $.make('span', { className: 'NB-team-digest-badge NB-team-digest-badge-layout' }).text(pack.category || ''),
+                        $.make('span', { className: 'NB-team-notify-quiet NB-team-source-starter-count' }, count_label)
+                    ]),
+                    $.make('div', { className: 'NB-team-source-starter-title' }).text(pack.title || ''),
+                    $.make('div', { className: 'NB-team-source-starter-desc NB-team-notify-quiet' }).text(pack.description || ''),
+                    $.make('div', { className: 'NB-team-source-starter-actions' }, [
+                        this.make_button('NB-team-source-starter-install', busy ? gettext('Installing...') : gettext('Install folder'), {
+                            color: 'green',
+                            disabled: !can_edit || busy
+                        }).attr('data-pack-slug', pack.slug),
+                        this.make_link_button('NB-team-source-starter-toggle', expanded ? gettext('Hide sites') : gettext('Preview sites'))
+                            .attr('data-pack-slug', pack.slug)
+                    ]),
+                    expanded && $.make('div', { className: 'NB-team-source-starter-preview' }, [
+                        $.make('div', { className: 'NB-team-source-starter-parent-row' }, [
+                            $.make('label', { className: 'NB-team-field-label' }, gettext('Place inside')),
+                            $.make('select', {
+                                className: 'NB-team-source-starter-parent',
+                                'data-pack-slug': pack.slug,
+                                disabled: !can_edit || busy
+                            }, this.make_source_folder_options(parent_fid, { empty_label: gettext('Top-level team folder') }))
+                        ]),
+                        $.make('div', { className: 'NB-team-source-starter-sites' }, _.map(pack.sites || [], function (site) {
+                            var checked = !selected_map || selected_map[site.url] !== false;
+                            return $.make('label', { className: 'NB-team-source-starter-site' }, [
+                                $.make('input', {
+                                    type: 'checkbox',
+                                    className: 'NB-team-source-starter-site-check',
+                                    'data-pack-slug': pack.slug,
+                                    'data-site-url': site.url,
+                                    checked: checked,
+                                    disabled: !can_edit || busy
+                                }),
+                                $.make('div', { className: 'NB-team-source-starter-site-info' }, [
+                                    $.make('div', { className: 'NB-team-source-row-title' }, [
+                                        $.make('span', { className: 'NB-team-source-starter-site-name' }).text(site.title || site.url),
+                                        this.make_source_kind_pill(site.source_kind)
+                                    ]),
+                                    site.description && $.make('div', { className: 'NB-team-notify-quiet NB-team-source-starter-site-desc' }).text(site.description)
+                                ])
+                            ]);
+                        }, this))
+                    ]),
+                    this.make_error(key)
+                ]));
+            }, this)));
+        }
+
+        // Folder-based site suggestions sub-section
+        var selectable_folders = this.source_folders_list(true);
+        var active_fid = view.folder_suggestions_folder_id || (selectable_folders[0] ? String(selectable_folders[0].id) : '');
+        var fsugg = state.folder_suggestions;
+        var fsugg_items = (fsugg && fsugg.suggestions) || [];
+        var fsugg_rows = [];
+        if (view.folder_suggestions_notice) {
+            fsugg_rows.push($.make('div', { className: 'NB-team-source-notice' }, [
+                this.make_glyph('check'),
+                $.make('span', view.folder_suggestions_notice)
+            ]));
+        }
+        if (!selectable_folders.length) {
+            fsugg_rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                gettext('Create a team folder first to get tailored site suggestions based on what is already in it.')));
+        } else {
+            fsugg_rows.push($.make('div', { className: 'NB-team-source-filter-bar' }, [
+                $.make('select', {
+                    className: 'NB-team-source-fsugg-folder',
+                    'aria-label': gettext('Choose a team folder for suggestions')
+                }, this.make_source_folder_options(active_fid, { require_id: true })),
+                this.make_button('NB-team-source-fsugg-load', [
+                    this.make_glyph('sparkle'),
+                    state.folder_suggestions_loading ? gettext('Finding...') : gettext('Suggest sites')
+                ], { disabled: state.folder_suggestions_loading })
+            ]));
+            if (state.folder_suggestions_loading) {
+                fsugg_rows.push($.make('div', { className: 'NB-team-notify-group-loading' }, [
+                    $.make('div', { className: 'NB-modal-loading NB-active' })
+                ]));
+            } else if (fsugg_items.length) {
+                fsugg_rows.push($.make('div', { className: 'NB-team-source-fsugg-list' }, _.map(fsugg_items, function (item, idx) {
+                    var add_key = 'fsugg_add:' + idx;
+                    var busy_add = !!this.busy[add_key];
+                    return $.make('div', { className: 'NB-team-source-row NB-team-source-fsugg-row' }, _.compact([
+                        $.make('div', { className: 'NB-team-source-row-head' }, [
+                            $.make('div', { className: 'NB-team-source-row-main' }, _.compact([
+                                $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                                    this.make_text('NB-team-source-name', item.title || item.url),
+                                    this.make_source_kind_pill(item.source_kind),
+                                    item.category && $.make('span', { className: 'NB-team-digest-badge NB-team-digest-badge-folder' }).text(item.category)
+                                ])),
+                                item.description && $.make('div', { className: 'NB-team-source-desc' }).text(item.description),
+                                item.reason && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }).text(item.reason)
+                            ])),
+                            $.make('div', { className: 'NB-team-source-row-actions' }, [
+                                this.make_button('NB-team-source-fsugg-add', busy_add ? gettext('Adding...') : gettext('Add'), {
+                                    color: 'green',
+                                    disabled: !can_edit || busy_add
+                                }).attr({ 'data-index': idx, 'data-url': item.url, 'data-title': item.title || '' })
+                            ])
+                        ]),
+                        this.make_error(add_key)
+                    ]));
+                }, this)));
+            } else if (fsugg) {
+                fsugg_rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                    gettext('No additional suggestions found for this folder right now.')));
+            }
+        }
+
+        rows.push($.make('div', { className: 'NB-team-source-folder-sugg-section' }, [
+            $.make('div', { className: 'NB-team-source-subhead' }, [
+                $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                    $.make('b', gettext('Suggested sites for a folder'))
+                ])
+            ])
+        ].concat(fsugg_rows)));
+
+        return $.make('div', { className: 'NB-preference-group NB-team-sources-starters' }, [
+            $.make('div', { className: 'NB-preference-group-title' }, gettext('Starter folders & folder suggestions')),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, rows)
+        ]);
+    },
+
+    toggle_starter_pack_preview: function (slug) {
+        this.source_view = this.source_view || {};
+        this.source_view.expanded_pack_slug = this.source_view.expanded_pack_slug === slug ? null : slug;
+        this.render();
+    },
+
+    install_starter_pack: function (slug) {
+        if (!this.team) return;
+        var key = 'pack:' + slug;
+        if (this.busy[key]) return;
+        var view = this.source_view || {};
+        var packs = (this.team_sources && this.team_sources.starter_packs) || [];
+        var pack = _.find(packs, function (p) { return p.slug === slug; });
+        var parent_folder_id = (view.pack_parent_folder && view.pack_parent_folder[slug]) || '';
+        var selected_map = view.pack_selected_urls && view.pack_selected_urls[slug];
+        var payload = { pack_slug: slug };
+        if (parent_folder_id) payload.parent_folder_id = parent_folder_id;
+        if (pack && selected_map) {
+            var chosen = _.pluck(_.filter(pack.sites || [], function (s) { return selected_map[s.url] !== false; }), 'url');
+            if (!chosen.length) {
+                this.errors[key] = gettext('Select at least one site from this starter folder.');
+                this.render();
+                return;
+            }
+            payload.feed_urls = chosen;
+        }
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Installing starter folder...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.install_team_starter_folder(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            var inst = res.installed || {};
+            view.pack_notice = interpolate(
+                ngettext('Installed %(folder)s with %(count)s site.', 'Installed %(folder)s with %(count)s sites.', inst.added_count || 0),
+                { folder: inst.folder_title || (pack && pack.title) || gettext('Starter folder'), count: inst.added_count || 0 }, true
+            );
+            this.folders.stale = true;
+            this.activity.stale = true;
+            if (this.load_folders) this.load_folders();
+            this.set_status('saved', gettext('Installed'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    load_folder_suggestions: function (folder_id) {
+        if (!this.team || !this.model.load_team_folder_suggestions) return;
+        var folders = this.source_folders_list(true);
+        var fid = folder_id || (this.source_view && this.source_view.folder_suggestions_folder_id) || (folders[0] ? String(folders[0].id) : '');
+        if (!fid) return;
+        this.source_view = this.source_view || {};
+        this.source_view.folder_suggestions_folder_id = String(fid);
+        this.team_sources = this.team_sources || {};
+        this.team_sources.folder_suggestions_loading = true;
+        this.render();
+        this.model.load_team_folder_suggestions(this.team.id, fid, 12, _.bind(function (res) {
+            this.team_sources.folder_suggestions_loading = false;
+            if (res && res.code == 1) {
+                this.team_sources.folder_suggestions = {
+                    folder_id: res.folder_id,
+                    folder_title: res.folder_title,
+                    suggestions: res.suggestions || []
+                };
+                this.team_sources.folder_suggestions_folder_id = String(res.folder_id || fid);
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_sources.folder_suggestions_loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    add_folder_suggestion: function (idx, url, title) {
+        if (!this.team || !url) return;
+        var key = 'fsugg_add:' + idx;
+        if (this.busy[key]) return;
+        var view = this.source_view || {};
+        var folders = this.source_folders_list(true);
+        var fid = view.folder_suggestions_folder_id || (folders[0] ? String(folders[0].id) : '');
+        this.busy[key] = true;
+        delete this.errors[key];
+        this.set_status('saving', gettext('Adding...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy[key];
+            this.errors[key] = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.add_team_library_site_to_folder(this.team.id, {
+            folder_id: fid,
+            feed_address: url
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy[key];
+            if (res.library) this.team_sources.library = res.library;
+            if (this.team_sources.folder_suggestions && _.isArray(this.team_sources.folder_suggestions.suggestions)) {
+                this.team_sources.folder_suggestions.suggestions = _.filter(
+                    this.team_sources.folder_suggestions.suggestions,
+                    function (s) { return s.url !== url; }
+                );
+            }
+            view.folder_suggestions_notice = interpolate(gettext('Added %(title)s to the folder.'), {
+                title: (res.added && res.added.title) || title || url
+            }, true);
+            this.folders.stale = true;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Added'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // -----------------------------------------
+    // 5. Google Alerts & OPML Import / Export
+    // -----------------------------------------
+
+    make_sources_imports_group: function (can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var view = this.source_view || {};
+        var ga_busy = !!this.busy.google_alerts;
+        var ga_parsed = lib.parse_google_alerts_input(view.google_alerts_input || '');
+        var ga_preview_text = '';
+        if (ga_parsed.total > 0) {
+            ga_preview_text = interpolate(
+                ngettext('%(count)s Google Alert detected', '%(count)s Google Alerts detected', ga_parsed.valid_count),
+                { count: ga_parsed.valid_count }, true
+            );
+            if (ga_parsed.invalid_count > 0) {
+                ga_preview_text += ' · ' + interpolate(
+                    ngettext('%(count)s unrecognized line', '%(count)s unrecognized lines', ga_parsed.invalid_count),
+                    { count: ga_parsed.invalid_count }, true
+                );
+            }
+        }
+        var opml_busy = !!this.busy.opml_import;
+        var selectable_folders = this.source_folders_list(true);
+        var export_fid = view.opml_export_folder_id || (selectable_folders[0] ? String(selectable_folders[0].id) : '');
+        var export_all_url = lib.opml_export_url(this.team.id);
+        var export_folder_url = export_fid ? lib.opml_export_url(this.team.id, export_fid) : '';
+
+        return $.make('div', { className: 'NB-preference-group NB-team-sources-imports' }, [
+            $.make('div', { className: 'NB-preference-group-title' }, gettext('Google Alerts & OPML import / export')),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, [
+                // Google Alerts bulk import
+                $.make('div', { className: 'NB-team-source-ga-section' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-subhead' }, [
+                        $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                            $.make('b', gettext('Import Google Alerts')),
+                            ga_preview_text && $.make('span', {
+                                className: 'NB-team-source-ga-preview' + (ga_parsed.valid_count === 0 ? ' NB-invalid' : '')
+                            }, ga_preview_text)
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-notify-quiet NB-team-digest-hint' },
+                        gettext('Paste Google Alerts RSS feed URLs (one per line or comma-separated) or paste / upload a Google Alerts OPML export.')),
+                    $.make('textarea', {
+                        className: 'NB-team-digest-textarea NB-team-source-ga-input',
+                        rows: 3,
+                        placeholder: 'https://www.google.com/alerts/feeds/123456789/987654321',
+                        disabled: !can_edit || ga_busy,
+                        'aria-label': gettext('Google Alerts URLs or OPML')
+                    }, view.google_alerts_input || ''),
+                    $.make('div', { className: 'NB-team-source-import-controls' }, _.compact([
+                        $.make('input', {
+                            type: 'file',
+                            accept: '.opml,.xml,.txt',
+                            className: 'NB-team-source-hidden-file NB-team-source-ga-file',
+                            disabled: !can_edit || ga_busy,
+                            'aria-label': gettext('Upload Google Alerts file')
+                        }),
+                        this.make_button('NB-team-source-ga-upload', [this.make_glyph('upload'), gettext('Upload file')], { disabled: !can_edit || ga_busy }),
+                        view.google_alerts_file && $.make('span', { className: 'NB-team-digest-file-chip' },
+                            interpolate(gettext('Selected: %(filename)s'), { filename: view.google_alerts_file.name || gettext('file') }, true)),
+                        $.make('select', {
+                            className: 'NB-team-source-ga-folder',
+                            disabled: !can_edit || ga_busy,
+                            'aria-label': gettext('Destination folder for Google Alerts')
+                        }, this.make_source_folder_options(view.google_alerts_folder_id || '', { empty_label: gettext('Top-level team folder') })),
+                        this.make_button('NB-team-source-ga-submit', ga_busy ? gettext('Importing...') : gettext('Import alerts'), {
+                            color: 'green',
+                            disabled: !can_edit || ga_busy
+                        })
+                    ])),
+                    this.make_error('google_alerts'),
+                    view.google_alerts_result && $.make('div', { className: 'NB-team-source-notice NB-team-source-ga-result' }, [
+                        this.make_glyph('check'),
+                        $.make('span', interpolate(
+                            gettext('Imported %(added)s alerts (%(existing)s already in folder, %(invalid)s skipped).'),
+                            {
+                                added: view.google_alerts_result.added_count || 0,
+                                existing: view.google_alerts_result.existing_count || 0,
+                                invalid: view.google_alerts_result.invalid_count || 0
+                            }, true
+                        ))
+                    ])
+                ])),
+
+                // OPML Import & Export
+                $.make('div', { className: 'NB-team-source-opml-section' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-subhead' }, [
+                        $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                            $.make('b', gettext('Team folder OPML import & export'))
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-source-privacy' }, [
+                        this.make_glyph('lock'),
+                        $.make('span', lib.opml_privacy_notice())
+                    ]),
+                    $.make('div', { className: 'NB-team-source-opml-export-bar' }, _.compact([
+                        $.make('a', {
+                            className: 'NB-modal-submit-button NB-team-report-download NB-team-source-opml-export-all',
+                            href: export_all_url,
+                            download: ''
+                        }, [this.make_glyph('download'), gettext('Export team OPML')]),
+                        selectable_folders.length > 0 && $.make('select', {
+                            className: 'NB-team-source-opml-export-folder',
+                            'aria-label': gettext('Team folder to export as OPML')
+                        }, this.make_source_folder_options(export_fid, { require_id: true })),
+                        selectable_folders.length > 0 && $.make('a', {
+                            className: 'NB-modal-submit-button NB-team-report-download NB-team-source-opml-export-folder-link',
+                            href: export_folder_url,
+                            download: ''
+                        }, [this.make_glyph('download'), gettext('Export folder OPML')])
+                    ])),
+                    $.make('div', { className: 'NB-team-source-opml-import-box' }, _.compact([
+                        $.make('textarea', {
+                            className: 'NB-team-digest-textarea NB-team-source-opml-xml',
+                            rows: 3,
+                            placeholder: gettext('Or paste OPML 2.0 XML here...'),
+                            disabled: !can_edit || opml_busy,
+                            'aria-label': gettext('Paste OPML XML')
+                        }, view.opml_import_xml || ''),
+                        $.make('div', { className: 'NB-team-source-import-controls' }, _.compact([
+                            $.make('input', {
+                                type: 'file',
+                                accept: '.opml,.xml,text/xml,application/xml',
+                                className: 'NB-team-source-hidden-file NB-team-source-opml-file',
+                                disabled: !can_edit || opml_busy,
+                                'aria-label': gettext('Upload OPML file')
+                            }),
+                            this.make_button('NB-team-source-opml-upload', [this.make_glyph('upload'), gettext('Choose OPML file')], { disabled: !can_edit || opml_busy }),
+                            view.opml_import_file && $.make('span', { className: 'NB-team-digest-file-chip' },
+                                interpolate(gettext('Selected: %(filename)s'), { filename: view.opml_import_file.name || gettext('OPML file') }, true)),
+                            $.make('select', {
+                                className: 'NB-team-source-opml-import-folder',
+                                disabled: !can_edit || opml_busy,
+                                'aria-label': gettext('Destination folder for OPML import')
+                            }, this.make_source_folder_options(view.opml_import_folder_id || '', { empty_label: gettext('Top-level team folder') })),
+                            this.make_button('NB-team-source-opml-submit', opml_busy ? gettext('Importing...') : gettext('Import OPML'), {
+                                color: 'green',
+                                disabled: !can_edit || opml_busy
+                            })
+                        ])),
+                        this.make_error('opml_import'),
+                        view.opml_import_result && $.make('div', { className: 'NB-team-source-notice NB-team-source-opml-result' }, [
+                            this.make_glyph('check'),
+                            $.make('span', interpolate(
+                                gettext('Imported %(feeds)s sites and created %(folders)s folders (%(existing)s already present, %(errors)s skipped).'),
+                                {
+                                    feeds: view.opml_import_result.feeds_added || 0,
+                                    folders: view.opml_import_result.folders_created || 0,
+                                    existing: view.opml_import_result.feeds_existing || 0,
+                                    errors: view.opml_import_result.errors || 0
+                                }, true
+                            ))
+                        ])
+                    ]))
+                ]))
+            ])
+        ]);
+    },
+
+    select_google_alerts_file: function (file) {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !file) return;
+        if (typeof file.size === 'number' && file.size > lib.MAX_OPML_BYTES) {
+            this.errors.google_alerts = gettext('Import files can be at most 2 MB.');
+            this.render();
+            return;
+        }
+        this.source_view = this.source_view || {};
+        this.source_view.google_alerts_file = file;
+        delete this.errors.google_alerts;
+        this.render();
+    },
+
+    import_google_alerts: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.google_alerts) return;
+        var view = this.source_view || {};
+        var raw = String(view.google_alerts_input || '').trim();
+        var file = view.google_alerts_file;
+        if (!raw && !file) {
+            this.errors.google_alerts = gettext('Paste one or more Google Alerts RSS URLs or upload a Google Alerts OPML file.');
+            this.render();
+            return;
+        }
+        var payload = { folder_id: view.google_alerts_folder_id || '' };
+        if (file) {
+            payload.file = file;
+        } else {
+            var parsed = lib.parse_google_alerts_input(raw);
+            if (parsed.valid_count === 0) {
+                this.errors.google_alerts = gettext('Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export.');
+                this.render();
+                return;
+            }
+            if (parsed.is_opml) payload.opml_xml = raw;
+            else payload.urls = raw;
+        }
+        this.busy.google_alerts = true;
+        delete this.errors.google_alerts;
+        this.set_status('saving', gettext('Importing Google Alerts...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.google_alerts;
+            this.errors.google_alerts = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.import_team_google_alerts(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.google_alerts;
+            view.google_alerts_result = res.result || {};
+            view.google_alerts_input = '';
+            view.google_alerts_file = null;
+            this.folders.stale = true;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Imported'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    select_opml_import_file: function (file) {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !file) return;
+        var check = lib.validate_opml_file(file);
+        if (!check.valid) {
+            this.errors.opml_import = check.error;
+            this.render();
+            return;
+        }
+        this.source_view = this.source_view || {};
+        this.source_view.opml_import_file = file;
+        delete this.errors.opml_import;
+        this.render();
+    },
+
+    import_team_opml: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.opml_import) return;
+        var view = this.source_view || {};
+        var file = view.opml_import_file;
+        var xml = String(view.opml_import_xml || '').trim();
+        var payload = { folder_id: view.opml_import_folder_id || '' };
+        if (file) {
+            var file_check = lib.validate_opml_file(file);
+            if (!file_check.valid) {
+                this.errors.opml_import = file_check.error;
+                this.render();
+                return;
+            }
+            payload.opml = file;
+        } else {
+            var xml_check = lib.validate_opml_text(xml);
+            if (!xml_check.valid) {
+                this.errors.opml_import = xml_check.error;
+                this.render();
+                return;
+            }
+            payload.opml_xml = xml;
+        }
+        this.busy.opml_import = true;
+        delete this.errors.opml_import;
+        this.set_status('saving', gettext('Importing OPML...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.opml_import;
+            this.errors.opml_import = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.import_team_opml(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.opml_import;
+            view.opml_import_result = res.result || {};
+            view.opml_import_xml = '';
+            view.opml_import_file = null;
+            this.folders.stale = true;
+            this.activity.stale = true;
+            if (this.load_folders) this.load_folders();
+            this.set_status('saved', gettext('Imported'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    // ---------------------------------------------------------
+    // 6. Reddit, YouTube & Podcasts + Team Transcript Search
+    // ---------------------------------------------------------
+
+    make_sources_media_group: function (can_edit) {
+        var lib = NEWSBLUR.team_sources;
+        var state = this.team_sources || {};
+        var view = this.source_view || {};
+        var media_busy = !!this.busy.media_add;
+        var transcripts = state.transcripts;
+        var tr_query = state.transcript_query || view.transcript_query || '';
+        var tr_draft = view.transcript_draft || {
+            story_hash: '', feed_id: '', story_title: '', media_kind: '', media_url: '', duration_seconds: '', transcript_text: ''
+        };
+        var tr_busy = !!this.busy.transcript_save;
+
+        return $.make('div', { className: 'NB-preference-group NB-team-sources-media' }, [
+            $.make('div', { className: 'NB-preference-group-title' }, gettext('Reddit, YouTube, podcasts & transcripts')),
+            $.make('div', { className: 'NB-preference-group-rows NB-team-source-card-body' }, [
+                // Quick media source adder
+                $.make('div', { className: 'NB-team-source-media-adder' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-subhead' }, [
+                        $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                            $.make('b', gettext('Add Reddit, YouTube, or podcast source'))
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-kw-grid' }, [
+                        $.make('div', { className: 'NB-team-kw-field' }, [
+                            $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-media-url' }, gettext('Subreddit, YouTube channel/playlist/@handle, or podcast URL')),
+                            $.make('input', {
+                                type: 'text',
+                                id: 'NB-team-media-url',
+                                className: 'NB-team-input NB-team-source-media-url',
+                                value: view.media_url || '',
+                                placeholder: gettext('r/netsec, youtube.com/@channel, or podcast RSS URL'),
+                                disabled: !can_edit || media_busy
+                            })
+                        ]),
+                        $.make('div', { className: 'NB-team-kw-field' }, [
+                            $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-media-title' }, gettext('Title (optional)')),
+                            $.make('input', {
+                                type: 'text',
+                                id: 'NB-team-media-title',
+                                className: 'NB-team-input NB-team-source-media-title',
+                                maxlength: 200,
+                                value: view.media_title || '',
+                                placeholder: gettext('Auto-detected from source'),
+                                disabled: !can_edit || media_busy
+                            })
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-team-source-media-kind-preview' }, _.compact([
+                        this.make_source_preview_pill(view.media_url)
+                    ])),
+                    $.make('div', { className: 'NB-team-source-import-controls' }, [
+                        $.make('select', {
+                            className: 'NB-team-source-media-folder',
+                            disabled: !can_edit || media_busy,
+                            'aria-label': gettext('Target folder for media source')
+                        }, this.make_source_folder_options(view.media_folder_id || '', { empty_label: gettext('Top-level team folder') })),
+                        this.make_button('NB-team-source-media-submit', media_busy ? gettext('Adding...') : gettext('Add source'), {
+                            color: 'green',
+                            disabled: !can_edit || media_busy
+                        })
+                    ]),
+                    this.make_error('media_add'),
+                    view.media_notice && $.make('div', { className: 'NB-team-source-notice' }, [
+                        this.make_glyph('check'),
+                        $.make('span', view.media_notice)
+                    ])
+                ])),
+
+                // Team transcript search + Add/paste transcript drawer
+                $.make('div', { className: 'NB-team-source-transcripts-section' }, _.compact([
+                    $.make('div', { className: 'NB-team-source-subhead' }, [
+                        $.make('div', { className: 'NB-team-source-subhead-title' }, [
+                            $.make('b', gettext('Team transcript search'))
+                        ]),
+                        this.make_button('NB-team-source-tr-drawer-toggle', [
+                            this.make_glyph('microphone'),
+                            view.transcript_drawer_open ? gettext('Close transcript form') : gettext('Add / paste transcript')
+                        ], { disabled: !can_edit })
+                    ]),
+                    view.transcript_notice && $.make('div', { className: 'NB-team-source-notice' }, [
+                        this.make_glyph('check'),
+                        $.make('span', view.transcript_notice)
+                    ]),
+                    view.transcript_drawer_open && $.make('div', { className: 'NB-team-channel-sheet NB-team-source-tr-drawer' }, _.compact([
+                        $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close NB-team-source-tr-cancel', 'aria-label': gettext('Close') }, [this.make_glyph('x')]),
+                        this.make_channel_sheet_title(gettext('Save podcast or video transcript')),
+                        $.make('div', { className: 'NB-team-kw-grid' }, [
+                            $.make('div', { className: 'NB-team-kw-field' }, [
+                                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-tr-hash' }, gettext('Story hash')),
+                                $.make('input', {
+                                    type: 'text',
+                                    id: 'NB-team-tr-hash',
+                                    className: 'NB-team-input NB-team-source-tr-story-hash',
+                                    maxlength: 64,
+                                    value: tr_draft.story_hash || '',
+                                    placeholder: '12345:abc123',
+                                    disabled: !can_edit || tr_busy
+                                })
+                            ]),
+                            $.make('div', { className: 'NB-team-kw-field' }, [
+                                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-tr-title' }, gettext('Episode or video title (optional)')),
+                                $.make('input', {
+                                    type: 'text',
+                                    id: 'NB-team-tr-title',
+                                    className: 'NB-team-input NB-team-source-tr-title',
+                                    maxlength: 300,
+                                    value: tr_draft.story_title || '',
+                                    placeholder: gettext('Episode title'),
+                                    disabled: !can_edit || tr_busy
+                                })
+                            ])
+                        ]),
+                        $.make('div', { className: 'NB-team-kw-grid NB-team-kw-section' }, [
+                            $.make('div', { className: 'NB-team-kw-field' }, [
+                                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-tr-kind' }, gettext('Media type')),
+                                $.make('select', {
+                                    id: 'NB-team-tr-kind',
+                                    className: 'NB-team-source-tr-kind',
+                                    disabled: !can_edit || tr_busy
+                                }, [
+                                    $.make('option', { value: '', selected: !tr_draft.media_kind }, gettext('Auto-detect')),
+                                    $.make('option', { value: 'podcast', selected: tr_draft.media_kind === 'podcast' }, gettext('Podcast')),
+                                    $.make('option', { value: 'video', selected: tr_draft.media_kind === 'video' }, gettext('Video'))
+                                ])
+                            ]),
+                            $.make('div', { className: 'NB-team-kw-field' }, [
+                                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-tr-duration' }, gettext('Duration (seconds or MM:SS)')),
+                                $.make('input', {
+                                    type: 'text',
+                                    id: 'NB-team-tr-duration',
+                                    className: 'NB-team-input NB-team-source-tr-duration',
+                                    value: tr_draft.duration_seconds || '',
+                                    placeholder: '12:30',
+                                    disabled: !can_edit || tr_busy
+                                })
+                            ])
+                        ]),
+                        $.make('div', { className: 'NB-team-kw-section' }, [
+                            $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-tr-media-url' }, gettext('Audio or video URL (optional if pasting text)')),
+                            $.make('input', {
+                                type: 'url',
+                                id: 'NB-team-tr-media-url',
+                                className: 'NB-team-input NB-team-source-tr-media-url',
+                                value: tr_draft.media_url || '',
+                                placeholder: 'https://cdn.example.com/episode.mp3',
+                                disabled: !can_edit || tr_busy
+                            })
+                        ]),
+                        $.make('div', { className: 'NB-team-kw-section' }, [
+                            $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-tr-text' }, gettext('Transcript text')),
+                            $.make('textarea', {
+                                id: 'NB-team-tr-text',
+                                className: 'NB-team-digest-textarea NB-team-source-tr-text',
+                                rows: 4,
+                                placeholder: gettext('Paste the podcast or video transcript so your whole team can search it...'),
+                                disabled: !can_edit || tr_busy
+                            }, tr_draft.transcript_text || '')
+                        ]),
+                        this.make_error('transcript_save'),
+                        $.make('div', { className: 'NB-team-buttons NB-team-kw-section' }, [
+                            this.make_button('NB-team-source-tr-save', tr_busy ? gettext('Saving...') : gettext('Save transcript'), {
+                                color: 'green',
+                                disabled: !can_edit || tr_busy
+                            }),
+                            this.make_button('NB-team-source-tr-cancel', gettext('Cancel'), { disabled: tr_busy })
+                        ])
+                    ])),
+
+                    $.make('div', { className: 'NB-team-source-tr-search-bar' }, [
+                        $.make('input', {
+                            type: 'search',
+                            className: 'NB-team-input NB-team-source-tr-query',
+                            value: view.transcript_query || '',
+                            placeholder: gettext('Search podcast & video transcripts...'),
+                            'aria-label': gettext('Search team transcripts')
+                        }),
+                        $.make('select', {
+                            className: 'NB-team-source-tr-filter-folder',
+                            'aria-label': gettext('Filter transcripts by folder')
+                        }, this.make_source_folder_options(view.transcript_folder_id || '', { empty_label: gettext('All team folders'), require_id: true })),
+                        $.make('select', {
+                            className: 'NB-team-source-tr-filter-kind',
+                            'aria-label': gettext('Filter transcripts by media type')
+                        }, [
+                            $.make('option', { value: '', selected: !view.transcript_media_kind }, gettext('All media')),
+                            $.make('option', { value: 'podcast', selected: view.transcript_media_kind === 'podcast' }, gettext('Podcast')),
+                            $.make('option', { value: 'video', selected: view.transcript_media_kind === 'video' }, gettext('Video'))
+                        ]),
+                        this.make_button('NB-team-source-tr-search-btn', [
+                            this.make_glyph('search'),
+                            state.transcript_loading ? gettext('Searching...') : gettext('Search')
+                        ], { disabled: state.transcript_loading })
+                    ]),
+                    state.transcript_loading
+                        ? $.make('div', { className: 'NB-team-notify-group-loading' }, [$.make('div', { className: 'NB-modal-loading NB-active' })])
+                        : (transcripts && transcripts.length
+                            ? $.make('div', { className: 'NB-team-source-tr-results' }, _.map(transcripts, function (r) {
+                                var ts = r.matched_timestamp || (r.matched_start !== null && r.matched_start !== undefined ? lib.format_timestamp(r.matched_start) : '');
+                                var parts = lib.highlight_snippet_parts(r.snippet || '', tr_query);
+                                var safe_link = r.story_permalink && /^https?:\/\//i.test(r.story_permalink) ? r.story_permalink : '';
+                                return $.make('div', { className: 'NB-team-source-row NB-team-source-tr-result', 'data-story-hash': r.story_hash }, [
+                                    $.make('div', { className: 'NB-team-source-row-title' }, _.compact([
+                                        safe_link
+                                            ? $.make('a', { className: 'NB-team-source-tr-title-link', href: safe_link, target: '_blank', rel: 'noopener noreferrer' }).text(r.story_title || r.story_hash)
+                                            : this.make_text('NB-team-source-name', r.story_title || r.story_hash),
+                                        $.make('span', { className: 'NB-team-source-kind-badge ' + (r.media_kind === 'video' ? 'NB-team-source-kind-youtube' : 'NB-team-source-kind-podcast') }, [
+                                            this.make_glyph(r.media_kind === 'video' ? 'video' : 'podcast'),
+                                            $.make('span', lib.media_kind_label(r.media_kind))
+                                        ]),
+                                        ts && $.make('span', { className: 'NB-team-source-tr-timestamp' }, ts),
+                                        r.duration_label && r.duration_label !== '00:00' && $.make('span', { className: 'NB-team-notify-quiet NB-team-source-tr-duration' }, r.duration_label)
+                                    ])),
+                                    r.feed_title && $.make('div', { className: 'NB-team-source-meta NB-team-notify-quiet' }).text(r.feed_title),
+                                    $.make('div', { className: 'NB-team-source-tr-snippet' }, _.map(parts, function (p) {
+                                        return p.match
+                                            ? $.make('mark', { className: 'NB-team-source-tr-mark' }).text(p.text)
+                                            : $.make('span').text(p.text);
+                                    }))
+                                ]);
+                            }, this))
+                            : $.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' },
+                                tr_query
+                                    ? gettext('No team transcripts matched that search.')
+                                    : gettext('No podcast or video transcripts saved yet. Save a transcript so your team can search spoken quotes and jump to timestamps.')))
+                ]))
+            ])
+        ]);
+    },
+
+    add_media_source: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.media_add) return;
+        var view = this.source_view || {};
+        var check = lib.classify_source_input(view.media_url);
+        if (!check.valid) {
+            this.errors.media_add = check.error;
+            this.render();
+            return;
+        }
+        this.busy.media_add = true;
+        delete this.errors.media_add;
+        this.set_status('saving', gettext('Adding source...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.media_add;
+            this.errors.media_add = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.add_team_media_source(this.team.id, {
+            url: view.media_url,
+            title: view.media_title || '',
+            folder_id: view.media_folder_id || ''
+        }, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.media_add;
+            var src = res.source || {};
+            view.media_url = '';
+            view.media_title = '';
+            view.media_notice = interpolate(gettext('Added %(title)s (%(kind)s) to the team.'), {
+                title: src.title || check.default_title,
+                kind: lib.source_kind_label(src.source_kind || check.kind)
+            }, true);
+            this.folders.stale = true;
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Added'));
+            if (!this.closed) this.render();
+        }, this), done_fail);
+    },
+
+    search_transcripts: function () {
+        if (!this.team || !this.model.search_team_transcripts) return;
+        var view = this.source_view || {};
+        this.team_sources = this.team_sources || {};
+        this.team_sources.transcript_loading = true;
+        this.render();
+        this.model.search_team_transcripts(this.team.id, {
+            q: view.transcript_query || '',
+            folder_id: view.transcript_folder_id || '',
+            media_kind: view.transcript_media_kind || ''
+        }, _.bind(function (res) {
+            this.team_sources.transcript_loading = false;
+            if (res && res.code == 1 && _.isArray(res.results)) {
+                this.team_sources.transcripts = res.results;
+                this.team_sources.transcript_query = res.query || '';
+            }
+            if (!this.closed) this.render();
+        }, this), _.bind(function () {
+            this.team_sources.transcript_loading = false;
+            if (!this.closed) this.render();
+        }, this));
+    },
+
+    save_story_transcript: function () {
+        var lib = NEWSBLUR.team_sources;
+        if (!lib || !this.team || this.busy.transcript_save) return;
+        var view = this.source_view || {};
+        var draft = view.transcript_draft || {};
+        var check = lib.validate_transcript(draft);
+        if (!check.valid) {
+            this.errors.transcript_save = check.error;
+            this.render();
+            return;
+        }
+        var payload = _.extend({}, check.normalized);
+        if (!payload.feed_id) delete payload.feed_id;
+        if (!payload.segments_json) delete payload.segments_json;
+        this.busy.transcript_save = true;
+        delete this.errors.transcript_save;
+        this.set_status('saving', gettext('Saving transcript...'));
+        this.render();
+        var done_fail = _.bind(function (res) {
+            delete this.busy.transcript_save;
+            this.errors.transcript_save = this.failure_message(res);
+            this.set_status('error');
+            if (!this.closed) this.render();
+        }, this);
+        this.model.transcribe_team_story(this.team.id, payload, _.bind(function (res) {
+            if (!res || res.code < 0) return done_fail(res);
+            delete this.busy.transcript_save;
+            view.transcript_drawer_open = false;
+            view.transcript_draft = null;
+            view.transcript_notice = gettext('Saved transcript for team search.');
+            this.activity.stale = true;
+            this.set_status('saved', gettext('Saved'));
+            this.search_transcripts();
+        }, this), done_fail);
+    },
+
+    // reader_team.js: event bindings for Step 21 Sources controls (team library & flat-team suggestions,
+    // newsletter addresses, page change watchers & shared web feeds, starter folders & folder suggestions,
+    // Google Alerts & OPML import/export, media sources, and team transcript search).
+    bind_source_events: function (on) {
+        var self = this;
+        var int_attr = function ($el, attr) { return parseInt($el.attr(attr), 10); };
+
+        // 1. Team Library & Suggestions
+        on('.NB-team-source-library-open', function () {
+            this.source_view = this.source_view || {};
+            this.source_view.library_form_open = !this.source_view.library_form_open;
+            if (this.source_view.library_form_open && !this.source_view.library_draft) {
+                this.source_view.library_draft = { url: '', title: '', category: '', description: '' };
+            }
+            delete this.errors.library_submit;
+            this.render();
+        });
+        on('.NB-team-source-lib-cancel', function () {
+            this.source_view.library_form_open = false;
+            delete this.errors.library_submit;
+            this.render();
+        });
+        on('.NB-team-source-lib-submit', function () { this.submit_library_site(); });
+        this.$modal.on('input change', '.NB-team-source-lib-url, .NB-team-source-lib-title, .NB-team-source-lib-category, .NB-team-source-lib-desc', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.library_draft = self.source_view.library_draft || { url: '', title: '', category: '', description: '' };
+            var d = self.source_view.library_draft;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-source-lib-url')) d.url = $el.val();
+            else if ($el.hasClass('NB-team-source-lib-title')) d.title = $el.val();
+            else if ($el.hasClass('NB-team-source-lib-category')) d.category = $el.val();
+            else if ($el.hasClass('NB-team-source-lib-desc')) d.description = $el.val();
+        });
+        this.$modal.on('input', '.NB-team-source-lib-search', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.library_query = $(this).val();
+        });
+        this.$modal.on('keydown', '.NB-team-source-lib-search', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.reload_team_library();
+            }
+        });
+        this.$modal.on('change', '.NB-team-source-lib-cat-select', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.library_category = $(this).val();
+            self.reload_team_library();
+        });
+        on('.NB-team-source-lib-search-go', function () { this.reload_team_library(); });
+        this.$modal.on('change', '.NB-team-source-lib-folder-select', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.library_add_folder = self.source_view.library_add_folder || {};
+            self.source_view.library_add_folder[$(this).attr('data-item-key')] = $(this).val();
+        });
+        on('.NB-team-source-lib-add-folder', function ($btn) {
+            var item_key = $btn.attr('data-item-key');
+            var items = (this.team_sources && this.team_sources.library && this.team_sources.library.items) || [];
+            var found = null;
+            _.each(items, function (it, idx) {
+                var k = it.entry_id ? 'entry:' + it.entry_id : (it.feed_id ? 'feed:' + it.feed_id : 'addr:' + idx);
+                if (k === item_key) found = it;
+            });
+            if (found) this.add_library_site_to_folder(item_key, found);
+        });
+        on('.NB-team-source-lib-remove', function ($btn) {
+            this.confirming = 'library_remove:' + int_attr($btn, 'data-entry-id');
+            this.render();
+        });
+        on('.NB-team-source-lib-remove-yes', function ($btn) {
+            this.remove_library_site(int_attr($btn, 'data-entry-id'));
+        });
+
+        // Suggestions
+        on('.NB-team-source-suggest-open', function () {
+            this.source_view = this.source_view || {};
+            this.source_view.suggestion_form_open = !this.source_view.suggestion_form_open;
+            if (this.source_view.suggestion_form_open && !this.source_view.suggestion_draft) {
+                this.source_view.suggestion_draft = { url: '', title: '', folder_id: '', note: '' };
+            }
+            delete this.errors.suggestion_create;
+            this.render();
+        });
+        on('.NB-team-source-sugg-cancel', function () {
+            this.source_view.suggestion_form_open = false;
+            delete this.errors.suggestion_create;
+            this.render();
+        });
+        on('.NB-team-source-sugg-submit', function () { this.create_site_suggestion(); });
+        this.$modal.on('input change', '.NB-team-source-sugg-url, .NB-team-source-sugg-title, .NB-team-source-sugg-folder, .NB-team-source-sugg-note', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.suggestion_draft = self.source_view.suggestion_draft || { url: '', title: '', folder_id: '', note: '' };
+            var d = self.source_view.suggestion_draft;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-source-sugg-url')) d.url = $el.val();
+            else if ($el.hasClass('NB-team-source-sugg-title')) d.title = $el.val();
+            else if ($el.hasClass('NB-team-source-sugg-folder')) d.folder_id = $el.val();
+            else if ($el.hasClass('NB-team-source-sugg-note')) d.note = $el.val();
+        });
+        on('.NB-team-source-sugg-filter', function ($btn) {
+            this.source_view = this.source_view || {};
+            this.source_view.suggestion_filter = $btn.attr('data-filter') || 'pending';
+            this.render();
+        });
+        this.$modal.on('change', '.NB-team-source-sugg-resolve-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.suggestion_folder = self.source_view.suggestion_folder || {};
+            self.source_view.suggestion_folder[int_attr($(this), 'data-suggestion-id')] = $(this).val();
+        });
+        on('.NB-team-source-sugg-approve', function ($btn) {
+            this.resolve_site_suggestion(int_attr($btn, 'data-suggestion-id'), 'approve');
+        });
+        on('.NB-team-source-sugg-dismiss', function ($btn) {
+            this.resolve_site_suggestion(int_attr($btn, 'data-suggestion-id'), 'dismiss');
+        });
+
+        // 2. Team Newsletter Addresses
+        this.$modal.on('change', '.NB-team-source-nl-default-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.newsletter_default_folder = $(this).val();
+        });
+        on('.NB-team-source-nl-default-save', function () { this.save_default_newsletter(); });
+        on('.NB-team-source-nl-toggle', function ($btn) {
+            this.toggle_newsletter_enabled(int_attr($btn, 'data-address-id'));
+        });
+        on('.NB-team-source-nl-add-open', function () {
+            this.source_view = this.source_view || {};
+            this.source_view.newsletter_add_open = !this.source_view.newsletter_add_open;
+            if (this.source_view.newsletter_add_open && !this.source_view.newsletter_add_draft) {
+                var folders = this.source_folders_list(true);
+                this.source_view.newsletter_add_draft = { folder_id: folders[0] ? String(folders[0].id) : '', label: '' };
+            }
+            delete this.errors.newsletter_add;
+            this.render();
+        });
+        on('.NB-team-source-nl-add-cancel', function () {
+            this.source_view.newsletter_add_open = false;
+            delete this.errors.newsletter_add;
+            this.render();
+        });
+        this.$modal.on('input change', '.NB-team-source-nl-folder-select, .NB-team-source-nl-label-input', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.newsletter_add_draft = self.source_view.newsletter_add_draft || { folder_id: '', label: '' };
+            if ($(this).hasClass('NB-team-source-nl-folder-select')) self.source_view.newsletter_add_draft.folder_id = $(this).val();
+            else self.source_view.newsletter_add_draft.label = $(this).val();
+        });
+        on('.NB-team-source-nl-create', function () { this.create_folder_newsletter(); });
+        on('.NB-team-source-nl-rotate', function ($btn) {
+            this.confirming = 'nl_rotate:' + int_attr($btn, 'data-address-id');
+            this.render();
+        });
+        on('.NB-team-source-nl-rotate-yes', function ($btn) {
+            this.rotate_newsletter_address(int_attr($btn, 'data-address-id'));
+        });
+        on('.NB-team-source-nl-delete', function ($btn) {
+            this.confirming = 'nl_delete:' + int_attr($btn, 'data-address-id');
+            this.render();
+        });
+        on('.NB-team-source-nl-delete-yes', function ($btn) {
+            this.delete_newsletter_address(int_attr($btn, 'data-address-id'));
+        });
+
+        // 3. Page Change Watchers & Shared Web Feeds
+        on('.NB-team-source-watcher-add', function () { this.open_watcher_editor(null); });
+        on('.NB-team-source-watcher-edit', function ($btn) {
+            var wid = int_attr($btn, 'data-watcher-id');
+            var w = _.find((this.team_sources && this.team_sources.watchers) || [], function (x) { return x.id === wid; });
+            if (w) this.open_watcher_editor(w);
+        });
+        on('.NB-team-source-watcher-cancel', function () { this.close_watcher_editor(); });
+        on('.NB-team-source-watcher-save', function () { this.save_page_watcher(); });
+        on('.NB-team-source-watcher-check', function ($btn) {
+            this.check_page_watcher_now(int_attr($btn, 'data-watcher-id'));
+        });
+        on('.NB-team-source-watcher-delete', function ($btn) {
+            this.confirming = 'watcher_delete:' + int_attr($btn, 'data-watcher-id');
+            this.render();
+        });
+        on('.NB-team-source-watcher-delete-yes', function ($btn) {
+            this.delete_page_watcher(int_attr($btn, 'data-watcher-id'));
+        });
+        this.$modal.on('input change', '.NB-team-source-watcher-name, .NB-team-source-watcher-url, .NB-team-source-watcher-selector, .NB-team-source-watcher-folder, .NB-team-source-watcher-interval, .NB-team-source-watcher-min-chars', function () {
+            var ed = self.source_view && self.source_view.watcher_editor;
+            if (!ed) return;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-source-watcher-name')) ed.name = $el.val();
+            else if ($el.hasClass('NB-team-source-watcher-url')) ed.url = $el.val();
+            else if ($el.hasClass('NB-team-source-watcher-selector')) ed.css_selector = $el.val();
+            else if ($el.hasClass('NB-team-source-watcher-folder')) ed.folder_id = $el.val();
+            else if ($el.hasClass('NB-team-source-watcher-interval')) ed.check_interval_minutes = parseInt($el.val(), 10);
+            else if ($el.hasClass('NB-team-source-watcher-min-chars')) ed.min_change_chars = $el.val();
+        });
+        this.$modal.on('change', '.NB-team-source-watcher-enabled', function () {
+            var ed = self.source_view && self.source_view.watcher_editor;
+            if (ed) ed.enabled = !!this.checked;
+        });
+        on('.NB-team-source-wf-share-open', function () {
+            this.source_view = this.source_view || {};
+            this.source_view.webfeed_share_open = !this.source_view.webfeed_share_open;
+            if (this.source_view.webfeed_share_open && !this.source_view.webfeed_share_draft) {
+                this.source_view.webfeed_share_draft = { feed_id: '', folder_id: '' };
+            }
+            delete this.errors.webfeed_share;
+            this.render();
+        });
+        on('.NB-team-source-wf-cancel', function () {
+            this.source_view.webfeed_share_open = false;
+            delete this.errors.webfeed_share;
+            this.render();
+        });
+        this.$modal.on('input change', '.NB-team-source-wf-feed-id, .NB-team-source-wf-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.webfeed_share_draft = self.source_view.webfeed_share_draft || { feed_id: '', folder_id: '' };
+            if ($(this).hasClass('NB-team-source-wf-feed-id')) self.source_view.webfeed_share_draft.feed_id = $(this).val();
+            else self.source_view.webfeed_share_draft.folder_id = $(this).val();
+        });
+        on('.NB-team-source-wf-submit', function () { this.share_webfeed_to_folder(); });
+
+        // 4. Starter Folders & Folder Suggestions
+        on('.NB-team-source-starter-toggle', function ($btn) {
+            this.toggle_starter_pack_preview($btn.attr('data-pack-slug'));
+        });
+        on('.NB-team-source-starter-install', function ($btn) {
+            this.install_starter_pack($btn.attr('data-pack-slug'));
+        });
+        this.$modal.on('change', '.NB-team-source-starter-parent', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.pack_parent_folder = self.source_view.pack_parent_folder || {};
+            self.source_view.pack_parent_folder[$(this).attr('data-pack-slug')] = $(this).val();
+        });
+        this.$modal.on('change', '.NB-team-source-starter-site-check', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.pack_selected_urls = self.source_view.pack_selected_urls || {};
+            var slug = $(this).attr('data-pack-slug');
+            var url = $(this).attr('data-site-url');
+            self.source_view.pack_selected_urls[slug] = self.source_view.pack_selected_urls[slug] || {};
+            self.source_view.pack_selected_urls[slug][url] = !!this.checked;
+        });
+        this.$modal.on('change', '.NB-team-source-fsugg-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.folder_suggestions_folder_id = $(this).val();
+            self.load_folder_suggestions($(this).val());
+        });
+        on('.NB-team-source-fsugg-load', function () { this.load_folder_suggestions(); });
+        on('.NB-team-source-fsugg-add', function ($btn) {
+            this.add_folder_suggestion(int_attr($btn, 'data-index'), $btn.attr('data-url'), $btn.attr('data-title'));
+        });
+
+        // 5. Google Alerts & OPML Import / Export
+        this.$modal.on('input', '.NB-team-source-ga-input', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.google_alerts_input = $(this).val();
+            if (NEWSBLUR.team_sources) {
+                var parsed = NEWSBLUR.team_sources.parse_google_alerts_input(self.source_view.google_alerts_input);
+                var $head = $('.NB-team-source-ga-section .NB-team-source-subhead-title', self.$modal);
+                $head.find('.NB-team-source-ga-preview').remove();
+                if (parsed.total > 0) {
+                    var label = interpolate(
+                        ngettext('%(count)s Google Alert detected', '%(count)s Google Alerts detected', parsed.valid_count),
+                        { count: parsed.valid_count }, true
+                    );
+                    if (parsed.invalid_count > 0) {
+                        label += ' · ' + interpolate(
+                            ngettext('%(count)s unrecognized line', '%(count)s unrecognized lines', parsed.invalid_count),
+                            { count: parsed.invalid_count }, true
+                        );
+                    }
+                    $head.append($.make('span', {
+                        className: 'NB-team-source-ga-preview' + (parsed.valid_count === 0 ? ' NB-invalid' : '')
+                    }, label));
+                }
+            }
+        });
+        this.$modal.on('change', '.NB-team-source-ga-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.google_alerts_folder_id = $(this).val();
+        });
+        on('.NB-team-source-ga-upload', function () {
+            $('.NB-team-source-ga-file', this.$modal).click();
+        });
+        this.$modal.on('change', '.NB-team-source-ga-file', function () {
+            var file = this.files && this.files[0];
+            $(this).val('');
+            if (file) self.select_google_alerts_file(file);
+        });
+        on('.NB-team-source-ga-submit', function () { this.import_google_alerts(); });
+
+        this.$modal.on('change', '.NB-team-source-opml-export-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.opml_export_folder_id = $(this).val();
+            if (NEWSBLUR.team_sources && self.team) {
+                $('.NB-team-source-opml-export-folder-link', self.$modal).attr(
+                    'href',
+                    NEWSBLUR.team_sources.opml_export_url(self.team.id, self.source_view.opml_export_folder_id)
+                );
+            }
+        });
+        this.$modal.on('input', '.NB-team-source-opml-xml', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.opml_import_xml = $(this).val();
+        });
+        this.$modal.on('change', '.NB-team-source-opml-import-folder', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.opml_import_folder_id = $(this).val();
+        });
+        on('.NB-team-source-opml-upload', function () {
+            $('.NB-team-source-opml-file', this.$modal).click();
+        });
+        this.$modal.on('change', '.NB-team-source-opml-file', function () {
+            var file = this.files && this.files[0];
+            $(this).val('');
+            if (file) self.select_opml_import_file(file);
+        });
+        on('.NB-team-source-opml-submit', function () { this.import_team_opml(); });
+
+        // 6. Media sources & Transcripts
+        this.$modal.on('input change', '.NB-team-source-media-url, .NB-team-source-media-title, .NB-team-source-media-folder', function () {
+            self.source_view = self.source_view || {};
+            var $el = $(this);
+            if ($el.hasClass('NB-team-source-media-url')) {
+                self.source_view.media_url = $el.val();
+                var $prev = $('.NB-team-source-media-kind-preview', self.$modal);
+                if ($prev.length) {
+                    $prev.empty();
+                    var $pill = self.make_source_preview_pill(self.source_view.media_url);
+                    if ($pill) $prev.append($pill);
+                }
+            } else if ($el.hasClass('NB-team-source-media-title')) {
+                self.source_view.media_title = $el.val();
+            } else if ($el.hasClass('NB-team-source-media-folder')) {
+                self.source_view.media_folder_id = $el.val();
+            }
+        });
+        on('.NB-team-source-media-submit', function () { this.add_media_source(); });
+        on('.NB-team-source-tr-drawer-toggle', function () {
+            this.source_view = this.source_view || {};
+            this.source_view.transcript_drawer_open = !this.source_view.transcript_drawer_open;
+            if (this.source_view.transcript_drawer_open && !this.source_view.transcript_draft) {
+                this.source_view.transcript_draft = {
+                    story_hash: '', feed_id: '', story_title: '', media_kind: '', media_url: '', duration_seconds: '', transcript_text: ''
+                };
+            }
+            delete this.errors.transcript_save;
+            this.render();
+        });
+        on('.NB-team-source-tr-cancel', function () {
+            this.source_view.transcript_drawer_open = false;
+            delete this.errors.transcript_save;
+            this.render();
+        });
+        this.$modal.on('input change', '.NB-team-source-tr-story-hash, .NB-team-source-tr-title, .NB-team-source-tr-kind, .NB-team-source-tr-duration, .NB-team-source-tr-media-url, .NB-team-source-tr-text', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.transcript_draft = self.source_view.transcript_draft || {
+                story_hash: '', feed_id: '', story_title: '', media_kind: '', media_url: '', duration_seconds: '', transcript_text: ''
+            };
+            var d = self.source_view.transcript_draft;
+            var $el = $(this);
+            if ($el.hasClass('NB-team-source-tr-story-hash')) d.story_hash = $el.val();
+            else if ($el.hasClass('NB-team-source-tr-title')) d.story_title = $el.val();
+            else if ($el.hasClass('NB-team-source-tr-kind')) d.media_kind = $el.val();
+            else if ($el.hasClass('NB-team-source-tr-duration')) d.duration_seconds = $el.val();
+            else if ($el.hasClass('NB-team-source-tr-media-url')) d.media_url = $el.val();
+            else if ($el.hasClass('NB-team-source-tr-text')) d.transcript_text = $el.val();
+        });
+        on('.NB-team-source-tr-save', function () { this.save_story_transcript(); });
+        this.$modal.on('input', '.NB-team-source-tr-query', function () {
+            self.source_view = self.source_view || {};
+            self.source_view.transcript_query = $(this).val();
+        });
+        this.$modal.on('keydown', '.NB-team-source-tr-query', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.search_transcripts();
+            }
+        });
+        this.$modal.on('change', '.NB-team-source-tr-filter-folder, .NB-team-source-tr-filter-kind', function () {
+            self.source_view = self.source_view || {};
+            if ($(this).hasClass('NB-team-source-tr-filter-folder')) self.source_view.transcript_folder_id = $(this).val();
+            else self.source_view.transcript_media_kind = $(this).val();
+            self.search_transcripts();
+        });
+        on('.NB-team-source-tr-search-btn', function () { this.search_transcripts(); });
+    },
+
     // =================
     // = Security tab  =
     // =================
@@ -14768,6 +17620,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (name == 'notifications') this.load_notifications();
         // reader_team.js: Digests & reports refreshes branding, digests, briefings, weekly report, and folder publishing.
         if (name == 'digests') this.load_team_digests_tab();
+        // reader_team.js: Sources refreshes library, suggestions, newsletter addresses, watchers, starter packs, and transcripts.
+        if (name == 'sources') this.load_team_sources_tab();
         // reader_team.js: Security too. Leaving it stops the test sign in's timer, which its next read starts again
         // while the test is still out (watch_sso_test).
         if (name == 'security') {
@@ -14931,6 +17785,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.bind_coverage_events(on);
         this.bind_notify_events(on);
         this.bind_digest_events(on);
+        this.bind_source_events(on);
 
         this.$modal.on('change', '.NB-team-hand-over-to', function () {
             self.hand_over_to = parseInt($(this).val(), 10);

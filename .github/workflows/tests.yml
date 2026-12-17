@@ -112,6 +112,9 @@ jobs:
       - name: Test Step 20 team digests, branding, White Label, daily briefing, weekly reports, and folder publishing
         run: node --test node/tests/team_digests.test.js
 
+      - name: Test Step 21 team sources, library, suggestions, newsletters, watchers, imports, starters, and transcripts
+        run: node --test node/tests/team_sources.test.js
+
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 
