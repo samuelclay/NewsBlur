@@ -654,17 +654,17 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 15. Sources
 
-- [ ] A team library of the sites in team folders plus sites teammates choose to submit, with one click to add one to a team folder. A teammate's private feeds never appear in it (Feeder)
-- [ ] Members suggest a site and a manager approves it
-- [ ] A team newsletter address, so email newsletters land in a team folder
-- [ ] Shared Web Feeds for sites without RSS
-- [ ] Page change tracking for pages that are not feeds (Visualping, Inoreader)
-- [ ] Import a list of Google Alerts as feeds
-- [ ] Import and export a team folder as OPML
-- [ ] Starter folders by field: security advisories, regulators, tech press
-- [ ] Suggested sites for a team folder based on what is already in it
-- [ ] Reddit, YouTube and podcast sources in team folders
-- [ ] Podcast and video transcripts searchable by the team (Inoreader)
+- [x] A team library of the sites in team folders plus sites teammates choose to submit, with one click to add one to a team folder. A teammate's private feeds never appear in it (Feeder)
+- [x] Lightweight flat-team site suggestions queue: any teammate can add directly or suggest a site for any teammate to approve & add or dismiss
+- [x] A team newsletter address, so email newsletters land in a team folder (default team address + optional per-folder rotatable addresses)
+- [x] Shared Web Feeds for sites without RSS
+- [x] Page change tracking for pages that are not feeds (Visualping, Inoreader)
+- [x] Import a list of Google Alerts as feeds
+- [x] Import and export a team folder as OPML
+- [x] Starter folders by field: security advisories, regulators, tech press (plus AI & engineering and finance & markets)
+- [x] Suggested sites for a team folder based on what is already in it
+- [x] Reddit, YouTube and podcast sources in team folders
+- [x] Podcast and video transcripts searchable by the team (Inoreader)
 
 **Screenshots**
 
@@ -1410,11 +1410,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: Digests & Reports tab (`team_digests.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) with Team branding & Enterprise White Label, Digest builder + sandboxed preview + open/click stats, Daily AI team briefing reader & settings, Weekly report PDF/Excel/CSV downloads, and per-folder Publish & Share controls + Folders tab quick-link
   - [x] I1 to I3. iOS and macOS: `TeamDigests.swift`, `TeamDigestsView.swift`, `TeamActivityLog.swift`, `TeamDigestsTests.swift` wired into `TeamDialogView.swift`
   - [x] A1 to A3. Android: `TeamDigests.kt`, `TeamDigestsViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamDigests.kt` wired into `TeamDialogActivity.kt`
-- [ ] 21. Sources (section 15)
+- [x] 21. Sources (section 15)
   - [x] S1 to S10. Server: Team Library (`TeamLibraryEntry`, team folder feeds + teammate-submitted sites, one-click Add to folder, private feeds strictly excluded) & flat-team Site Suggestions queue (`TeamSiteSuggestion`, any teammate can suggest, approve & add, or dismiss); Team Newsletter Addresses (`TeamNewsletterAddress`, default team address + per-folder rotatable addresses routed directly into team folders via `EmailNewsletter.receive_newsletter`); Page Change Watchers (`TeamPageWatcher`, SSRF-safe scheduled fetch + optional CSS selector + HTML diff stories) & Shared Web Feeds (`apps/webfeed/views.py` direct team-folder subscribe + share-to-team); Google Alerts RSS/OPML bulk import & Team Folder OPML 2.0 import/export (XXE-safe, private feeds excluded); 5 curated Starter Folders (`security_advisories`, `regulators`, `tech_press`, `ai_engineering`, `finance_markets`) & Discover-powered folder-based suggested sites; Reddit/YouTube/podcast source normalization & team-searchable podcast/video transcripts (`TeamStoryTranscript`, folder-visibility scoped with timestamped snippets)
-  - [ ] W1 to W5. Web: Sources tab (`team_sources.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) covering Team Library & Suggestions, Newsletter Addresses, Page Watchers & Shared Web Feeds, Google Alerts & OPML Import/Export, Starter Folders & Folder Suggestions, Reddit/YouTube/Podcast adder & Transcript Search
-  - [ ] I1 to I3. iOS and macOS: the same
-  - [ ] A1 to A3. Android: the same
+  - [x] W1 to W5. Web: Sources tab (`team_sources.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) covering Team Library & Suggestions, Newsletter Addresses, Page Watchers & Shared Web Feeds, Google Alerts & OPML Import/Export, Starter Folders & Folder Suggestions, Reddit/YouTube/Podcast adder & Transcript Search
+  - [x] I1 to I3. iOS and macOS: `TeamSources.swift`, `TeamSourcesView.swift`, `TeamActivityLog.swift`, `TeamSourcesTests.swift` wired into `TeamDialogView.swift`
+  - [x] A1 to A3. Android: `TeamSources.kt`, `TeamSourcesViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamSources.kt` wired into `TeamDialogActivity.kt`
 - [ ] 22. Search and AI (section 16)
 - [ ] 23. Admin and security (section 17)
 - [ ] 24. More billing (section 18)

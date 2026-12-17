@@ -71,6 +71,7 @@ class TeamDialogActivity : NbActivity() {
     ) {
         MEMBERS(R.string.team_tab_members),
         FOLDERS(R.string.team_tab_folders),
+        SOURCES(R.string.team_tab_sources),
         COVERAGE(R.string.team_tab_coverage),
         NOTIFICATIONS(R.string.team_tab_notifications),
         DIGESTS(R.string.team_tab_digests),
@@ -206,6 +207,9 @@ class TeamDialogActivity : NbActivity() {
 
     // TeamDialogActivity.kt: Step 20 Digests and reports (branding/white label, email digests, daily AI briefing, weekly reports, folder publishing).
     internal val digestsViews by lazy { TeamDigestsViews(this) }
+
+    // TeamDialogActivity.kt: Step 21 Sources (team library & suggestions, newsletter addresses, page watchers & web feeds, starter folders, Google Alerts & OPML, media sources & transcripts).
+    internal val sourcesViews by lazy { TeamSourcesViews(this) }
 
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
@@ -564,6 +568,7 @@ class TeamDialogActivity : NbActivity() {
             channelsMade?.teamChanged()
             alertsViews.clearTeamState()
             digestsViews.clearTeamState()
+            sourcesViews.clearTeamState()
         }
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
@@ -584,6 +589,10 @@ class TeamDialogActivity : NbActivity() {
         if (shown == Tab.DIGESTS) {
             loadFoldersIfNeeded()
             digestsViews.load()
+        }
+        if (shown == Tab.SOURCES) {
+            loadFoldersIfNeeded()
+            sourcesViews.load()
         }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
@@ -608,6 +617,10 @@ class TeamDialogActivity : NbActivity() {
 
     internal fun loadFoldersIfNeeded() {
         if (pane.listing == null) pane.loadFolders()
+    }
+
+    internal fun reloadFolders() {
+        pane.loadFolders()
     }
 
     // ===== What TeamFoldersPane.kt asks of the dialog =====
@@ -797,6 +810,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.MEMBERS -> renderMembers(content, team)
             Tab.ACTIVITY -> renderActivity(content, team)
             Tab.FOLDERS -> pane.renderFolders(content, team)
+            Tab.SOURCES -> sourcesViews.render(content)
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
             Tab.DIGESTS -> digestsViews.render(content)

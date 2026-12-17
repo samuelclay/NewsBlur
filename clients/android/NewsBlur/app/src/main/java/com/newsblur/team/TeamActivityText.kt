@@ -524,6 +524,7 @@ object TeamActivityText {
             }
             in SINGLE_SIGN_ON -> singleSignOn(entry, details, actor, named) ?: unknown(entry, actor)
             in DIGESTS_AND_REPORTS -> digestsAndReports(entry, details, actor) ?: unknown(entry, actor)
+            in SOURCES -> sources(entry, details, actor) ?: unknown(entry, actor)
             else -> unknown(entry, actor)
         }
     }
@@ -808,6 +809,91 @@ object TeamActivityText {
                     text(R.string.team_activity_briefing_settings_off, actor)
                 }
             "folder_publish_changed" -> text(R.string.team_activity_folder_publish_changed, actor, publishFolder)
+            else -> null
+        }
+    }
+
+    // TeamActivityText.kt: Step 21 Sources activity entries
+    // (apps/team/library.py, newsletters.py, page_watchers.py, imports.py, starter_folders.py, media_sources.py).
+    private val SOURCES =
+        setOf(
+            "library_site_added",
+            "library_site_removed",
+            "site_suggested",
+            "site_suggestion_approved",
+            "site_suggestion_dismissed",
+            "newsletter_address_changed",
+            "newsletter_address_rotated",
+            "page_watcher_created",
+            "page_watcher_changed",
+            "page_watcher_deleted",
+            "google_alerts_imported",
+            "team_opml_imported",
+            "starter_folder_installed",
+            "media_source_added",
+            "story_transcribed",
+        )
+
+    private fun sources(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        fun plural(
+            @PluralsRes id: Int,
+            quantity: Int,
+            vararg args: Arg,
+        ) = Sentence(plural = id, quantity = quantity, args = args.toList())
+
+        val siteTitle: Arg = details.string("title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_site)
+        val suggestedTitle: Arg =
+            details.string("title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_suggested_site)
+        val watcherName: Arg = details.string("name")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_page)
+        val starterFolder: Arg =
+            details.string("folder_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_starter_fallback)
+        val mediaTitle: Arg =
+            details.string("feed_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_media_source)
+        val storyTitle: Arg =
+            details.string("story_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_story)
+
+        return when (entry.action) {
+            "library_site_added" -> text(R.string.team_activity_library_site_added, actor, siteTitle)
+            "library_site_removed" -> text(R.string.team_activity_library_site_removed, actor, siteTitle)
+            "site_suggested" -> text(R.string.team_activity_site_suggested, actor, siteTitle)
+            "site_suggestion_approved" -> text(R.string.team_activity_site_suggestion_approved, actor, suggestedTitle)
+            "site_suggestion_dismissed" -> text(R.string.team_activity_site_suggestion_dismissed, actor, siteTitle)
+            "newsletter_address_changed" -> {
+                val turnedOff =
+                    details.get("enabled")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == false
+                text(
+                    if (turnedOff) {
+                        R.string.team_activity_newsletter_address_off
+                    } else {
+                        R.string.team_activity_newsletter_address_updated
+                    },
+                    actor,
+                )
+            }
+            "newsletter_address_rotated" -> text(R.string.team_activity_newsletter_address_rotated, actor)
+            "page_watcher_created" -> text(R.string.team_activity_page_watcher_created, actor, watcherName)
+            "page_watcher_changed" -> text(R.string.team_activity_page_watcher_changed, actor, watcherName)
+            "page_watcher_deleted" -> text(R.string.team_activity_page_watcher_deleted, actor, watcherName)
+            "google_alerts_imported" -> {
+                val count = details.int("added_count") ?: 0
+                plural(R.plurals.team_activity_google_alerts_imported, count, actor, Arg.Number(count))
+            }
+            "team_opml_imported" -> {
+                val count = details.int("feeds_added") ?: 0
+                plural(R.plurals.team_activity_team_opml_imported, count, actor, Arg.Number(count))
+            }
+            "starter_folder_installed" -> text(R.string.team_activity_starter_folder_installed, actor, starterFolder)
+            "media_source_added" -> text(R.string.team_activity_media_source_added, actor, mediaTitle)
+            "story_transcribed" -> text(R.string.team_activity_story_transcribed, actor, storyTitle)
             else -> null
         }
     }
