@@ -4,6 +4,7 @@ import UIKit
 /// comes, or the first story of a quiet window at once and the rest as one summary when the window ends.
 enum NotificationFrequency: String, CaseIterable {
     case immediately
+    case min15 = "min_15"
     case hour1 = "hour_1"
     case hour6 = "hour_6"
     case hour12 = "hour_12"
@@ -12,6 +13,7 @@ enum NotificationFrequency: String, CaseIterable {
     var title: String {
         switch self {
         case .immediately: return NBLocalization.text("Immediately")
+        case .min15: return NBLocalization.text("Every 15 minutes")
         case .hour1: return NBLocalization.text("Every hour")
         case .hour6: return NBLocalization.text("Every 6 hours")
         case .hour12: return NBLocalization.text("Every 12 hours")
@@ -23,6 +25,7 @@ enum NotificationFrequency: String, CaseIterable {
     var sentence: String? {
         switch self {
         case .immediately: return nil
+        case .min15: return NBLocalization.text("The first new story arrives at once, then one summary every 15 minutes.")
         case .hour1: return NBLocalization.text("The first new story arrives at once, then one summary an hour.")
         case .hour6: return NBLocalization.text("The first new story arrives at once, then one summary every 6 hours.")
         case .hour12: return NBLocalization.text("The first new story arrives at once, then one summary every 12 hours.")

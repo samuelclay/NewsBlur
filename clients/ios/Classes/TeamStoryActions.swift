@@ -773,6 +773,11 @@ import UIKit
         let feedId = TeamReadStatus.feedKey(payload["story_feed_id"])
         let extra = payload["extra"] as? [String: Any] ?? [:]
         let text = payload["text"] as? String
+        if let alertCopy = TeamAlertRules.noticeCopy(kind: kind, text: text, extra: extra,
+                                                     storyTitle: storyTitle, hasStory: hash?.isEmpty == false) {
+            showToast(title: alertCopy.title, body: alertCopy.body, storyHash: hash, feedId: feedId)
+            return
+        }
         if let scheduleCopy = TeamScheduleRules.noticeCopy(kind: kind, actorName: actor, text: text,
                                                            extra: extra, hasStory: hash?.isEmpty == false) {
             let body = storyTitle.isEmpty ? scheduleCopy.body : storyTitle

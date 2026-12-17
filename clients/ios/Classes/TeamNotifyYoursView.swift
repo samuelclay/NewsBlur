@@ -446,9 +446,10 @@ struct TeamNotifyFromTeam: View {
             // TeamNotifyYoursView.swift: Mentions and stories sent to you choices (Step 17 Q7), always at the top of
             // "From your team" so teammates can control Phone/Browser/Email delivery even before any folder rule exists.
             TeamNoticeChoicesBlock()
-            // TeamNotifyYoursView.swift: Schedules & alerts (Step 18 Q14) and Weekly coverage report (Q11/Q12).
+            // TeamNotifyYoursView.swift: Schedules & alerts (Step 18 Q14), Weekly coverage report (Q11/Q12), and Personal quiet hours (Step 19).
             TeamScheduleNoticeChoicesBlock()
             TeamCoverageReportBlock()
+            TeamPersonalQuietHoursBlock()
             ForEach(reaching, id: \.entry.ruleId) { item in
                 TeamNotifyYoursBlock(model: model, entry: item.entry, all: true)
             }

@@ -69,6 +69,12 @@ struct TeamChannelsGroup: View {
                 guard model.takeSheetScroll() else { return }
                 DispatchQueue.main.async { withAnimation { proxy.scrollTo(Self.sheetAnchor, anchor: .top) } }
             }
+            .sheet(item: $model.providerSheetKind) { kind in
+                TeamProviderChannelSheet(kind: kind, model: model)
+            }
+            .sheet(item: $model.deliveriesSheetChannel) { channel in
+                TeamChannelDeliveriesSheet(teamId: team.id, channel: channel, requests: model.requests, canReplay: list.canChange)
+            }
         }
     }
 
@@ -176,6 +182,34 @@ struct TeamChannelRow: View {
                     }
                     if let workspace {
                         TeamDetailLine(text: String(format: NBLocalization.text("in the %@ Slack"), workspace.name))
+                    } else if let providerSummary = TeamAlertRules.providerConfigSummary(channel) {
+                        TeamDetailLine(text: providerSummary)
+                    }
+                    if channel.isCritical || channel.isUnverifiedEmailList {
+                        TeamFlowLayout(spacing: 6) {
+                            if channel.isCritical {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "bolt.fill").font(.system(size: 10)).accessibilityHidden(true)
+                                    Text(NBLocalization.text("Bypasses quiet hours"))
+                                        .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                                }
+                                .foregroundColor(TeamFolderLook.amber)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(TeamFolderLook.amber.opacity(0.14)))
+                            }
+                            if channel.isUnverifiedEmailList {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "envelope.badge").font(.system(size: 10)).accessibilityHidden(true)
+                                    Text(NBLocalization.text("Awaiting verification"))
+                                        .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                                }
+                                .foregroundColor(TeamFolderLook.amber)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(TeamFolderLook.amber.opacity(0.14)))
+                            }
+                        }
                     }
                     HStack(alignment: .top, spacing: 6) {
                         TeamNotifyMark(tone: state.tone, size: 16).padding(.top, 1)
@@ -272,6 +306,8 @@ struct TeamChannelRow: View {
             if channel.isSlack && model.list?.slackAvailable == true {
                 TeamButton(title: NBLocalization.text("See how a post looks"), style: .plain) { model.openPreview(channel.channelId) }
             }
+            TeamButton(title: NBLocalization.text("Delivery log"), style: .plain) { model.openDeliveries(channel.channelId) }
+                .accessibilityIdentifier("team-channel-deliveries-\(channel.channelId)")
             if actions.remove {
                 TeamButton(title: NBLocalization.text("Remove"), style: .plain, disabled: busy) { model.askRemove(channel.channelId) }
             }
@@ -440,7 +476,35 @@ struct TeamChannelSheet: View {
                 TeamDetailLine(text: NBLocalization.text("Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur."))
                 TeamButton(title: NBLocalization.text("Add a webhook"), style: .secondary) { model.openWebhook() }
             }
+            providerChoicesSection(disabled: busy)
             TeamButton(title: NBLocalization.text("Cancel"), style: .plain, disabled: busy) { model.closeSheet() }
+        }
+    }
+
+    @ViewBuilder private func providerChoicesSection(disabled: Bool) -> some View {
+        ForEach(TeamAlertProviderKind.allCases) { kind in
+            let meta = TeamAlertRules.providerMetadata(kind)
+            TeamRowDivider()
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    TeamChannelGlyph(kind: kind.rawValue)
+                    TeamFieldLabel(text: meta.label)
+                    if meta.isCritical {
+                        Text(NBLocalization.text("Bypasses quiet hours"))
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                            .foregroundColor(TeamFolderLook.amber)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(TeamFolderLook.amber.opacity(0.14)))
+                    }
+                }
+                TeamDetailLine(text: meta.description)
+                TeamButton(title: String(format: NBLocalization.text("Connect %@"), meta.label),
+                           style: .secondary, disabled: disabled) {
+                    model.openProvider(kind)
+                }
+                .accessibilityIdentifier("team-channels-add-\(kind.rawValue)")
+            }
         }
     }
 
@@ -479,6 +543,9 @@ struct TeamChannelSheet: View {
                     model.createWebhook()
                 }
                 TeamButton(title: NBLocalization.text("Cancel"), style: .plain, disabled: busy) { model.closeSheet() }
+            }
+            if !model.slackOffered {
+                providerChoicesSection(disabled: busy)
             }
         }
     }
@@ -747,16 +814,16 @@ struct TeamSlackPostPreview: View {
     }
 }
 
-/// A channel's kind: a link for a webhook, the hash of a Slack channel.
+/// A channel's kind glyph across all 8 channel types (Slack, webhook, Discord, Telegram, Google Chat, PagerDuty, Opsgenie, Email list).
 struct TeamChannelGlyph: View {
     let kind: String
 
     var body: some View {
-        Image(systemName: kind == "slack" ? "number" : "link")
+        Image(systemName: TeamAlertRules.channelKindSymbol(kind))
             .font(.system(size: 15, weight: .semibold))
             .foregroundColor(TeamSheetLook.accent)
             .frame(width: 22, height: 22)
-            .accessibilityLabel(Text(kind == "slack" ? NBLocalization.text("Slack") : NBLocalization.text("Webhook")))
+            .accessibilityLabel(Text(verbatim: TeamAlertRules.channelKindLabel(kind)))
     }
 }
 

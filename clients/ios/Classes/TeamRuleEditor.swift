@@ -44,6 +44,9 @@ struct TeamRuleFields: Equatable {
     /// Escalation wait minutes (5/15/30/60) or clearEscalate = true to turn escalation off (Step 18, Q4/Q6).
     var escalateMinutes: Int?
     var clearEscalate: Bool = false
+    /// Active-hours schedule (Step 19), or clearActiveSchedule = true to clear it.
+    var activeSchedule: TeamActiveSchedule?
+    var clearActiveSchedule: Bool = false
 }
 
 /// A rule as the editor shows it: the saved rule with a change that is out laid over it, or a new rule's defaults.
@@ -58,6 +61,7 @@ struct TeamRuleShown: Equatable {
     var frequency = "immediately"
     var channelIds: [Int] = []
     var escalateMinutes: Int? = nil
+    var activeSchedule: TeamActiveSchedule? = nil
 
     init(_ rule: TeamNotifyRule?) {
         guard let rule else { return }
@@ -71,6 +75,7 @@ struct TeamRuleShown: Equatable {
         frequency = rule.frequency ?? "immediately"
         channelIds = rule.channelIds
         escalateMinutes = rule.escalateMinutes
+        activeSchedule = rule.activeSchedule
     }
 
     func applying(_ fields: TeamRuleFields) -> TeamRuleShown {
@@ -86,6 +91,8 @@ struct TeamRuleShown: Equatable {
         if let value = fields.channelIds { shown.channelIds = value }
         if fields.clearEscalate { shown.escalateMinutes = nil }
         else if let value = fields.escalateMinutes { shown.escalateMinutes = value }
+        if fields.clearActiveSchedule { shown.activeSchedule = nil }
+        else if let value = fields.activeSchedule { shown.activeSchedule = value }
         return shown
     }
 
@@ -309,6 +316,17 @@ extension TeamNotifyRules {
         } else if let mins = fields.escalateMinutes {
             put("escalate_minutes", String(mins))
         }
+        if fields.clearActiveSchedule {
+            put("active_days", "")
+            put("active_start_minute", "")
+            put("active_end_minute", "")
+            put("active_timezone", "")
+        } else if let sched = fields.activeSchedule {
+            put("active_days", String(sched.days))
+            put("active_start_minute", String(sched.startMinute))
+            put("active_end_minute", String(sched.endMinute))
+            put("active_timezone", sched.timezone)
+        }
         var lists: [String: [String]] = [:]
         // TeamRuleEditor.swift: the rule's team channels go as a whole list, sent only when "Also post to" changed;
         // none goes as one empty value, since an empty list would be left out and the rule would keep its channels.
@@ -457,6 +475,7 @@ extension TeamNotifyRules {
             return number.map { counted("The team's limit of %@ stories from a site each time it's checked keeps it down.", [$0]) }
         case "frequency":
             switch limit.value {
+            case "min_15": return NBLocalization.text("Sending a summary every 15 minutes keeps it down.")
             case "hour_1": return NBLocalization.text("Sending a summary every hour keeps it down.")
             case "hour_6": return NBLocalization.text("Sending a summary every 6 hours keeps it down.")
             case "hour_12": return NBLocalization.text("Sending a summary every 12 hours keeps it down.")
@@ -577,6 +596,9 @@ extension TeamNotifyRules {
         if let mins = rule.escalateMinutes {
             sentences.append(String(format: NBLocalization.text("Escalates to the team if unread after %d minutes."), mins))
         }
+        if let schedule = rule.activeSchedule {
+            sentences.append(String(format: NBLocalization.text("Active %@."), TeamAlertRules.activeScheduleSummary(schedule)))
+        }
         if rule.sendsToTeammates, let also = alsoPostedSentence(rule) { sentences.append(also) }
         if fromAbove { sentences.append(String(format: NBLocalization.text("It is the rule of %@."), place)) }
         let reach = ruleReach(checkup, rule: rule, fmt: fmt)
@@ -587,6 +609,9 @@ extension TeamNotifyRules {
     private static func bannerWhat(trigger: String, frequency: String?) -> String {
         let focus = trigger == "focus"
         switch frequency {
+        case "min_15":
+            return focus ? NBLocalization.text("Team notifications: only Focus stories, in a summary every 15 minutes.") :
+                NBLocalization.text("Team notifications: every new story, in a summary every 15 minutes.")
         case "hour_1":
             return focus ? NBLocalization.text("Team notifications: only Focus stories, in a summary every hour.") :
                 NBLocalization.text("Team notifications: every new story, in a summary every hour.")
@@ -823,6 +848,17 @@ extension TeamNotifyRules {
             fields.clearEscalate = true
         }
         save(place, fields, row: "escalate")
+    }
+
+    func pickActiveSchedule(_ place: TeamRulePlace, _ schedule: TeamActiveSchedule?) {
+        guard let rule = savedRule(place), rule.activeSchedule != schedule else { return }
+        var fields = TeamRuleFields()
+        if let schedule {
+            fields.activeSchedule = schedule
+        } else {
+            fields.clearActiveSchedule = true
+        }
+        save(place, fields, row: "active_schedule")
     }
 
     func confirmRemove(_ place: TeamRulePlace) {

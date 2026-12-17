@@ -267,6 +267,7 @@ enum TeamNotifyYours {
         case ("focus", true):
             switch entry.frequency {
             case "immediately": format = NBLocalization.text("Only Focus stories from %@, as they come.")
+            case "min_15": format = NBLocalization.text("Only Focus stories from %@, every 15 minutes.")
             case "hour_1": format = NBLocalization.text("Only Focus stories from %@, every hour.")
             case "hour_6": format = NBLocalization.text("Only Focus stories from %@, every 6 hours.")
             case "hour_12": format = NBLocalization.text("Only Focus stories from %@, every 12 hours.")
@@ -276,6 +277,7 @@ enum TeamNotifyYours {
         case ("every", true):
             switch entry.frequency {
             case "immediately": format = NBLocalization.text("Every new story from %@, as it comes.")
+            case "min_15": format = NBLocalization.text("Every new story from %@, every 15 minutes.")
             case "hour_1": format = NBLocalization.text("Every new story from %@, every hour.")
             case "hour_6": format = NBLocalization.text("Every new story from %@, every 6 hours.")
             case "hour_12": format = NBLocalization.text("Every new story from %@, every 12 hours.")
@@ -285,6 +287,7 @@ enum TeamNotifyYours {
         case ("focus", false):
             switch entry.frequency {
             case "immediately": format = NBLocalization.text("Only Focus stories in %@, as they come.")
+            case "min_15": format = NBLocalization.text("Only Focus stories in %@, every 15 minutes.")
             case "hour_1": format = NBLocalization.text("Only Focus stories in %@, every hour.")
             case "hour_6": format = NBLocalization.text("Only Focus stories in %@, every 6 hours.")
             case "hour_12": format = NBLocalization.text("Only Focus stories in %@, every 12 hours.")
@@ -294,6 +297,7 @@ enum TeamNotifyYours {
         case ("every", false):
             switch entry.frequency {
             case "immediately": format = NBLocalization.text("Every new story in %@, as it comes.")
+            case "min_15": format = NBLocalization.text("Every new story in %@, every 15 minutes.")
             case "hour_1": format = NBLocalization.text("Every new story in %@, every hour.")
             case "hour_6": format = NBLocalization.text("Every new story in %@, every 6 hours.")
             case "hour_12": format = NBLocalization.text("Every new story in %@, every 12 hours.")

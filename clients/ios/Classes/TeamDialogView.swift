@@ -98,6 +98,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let rules: TeamRuleEditorModel
     /// What is done to the team's channels in the Notifications tab (TeamChannelActions.swift).
     let channels: TeamChannelsModel
+    /// Quiet hours, alert settings, and keyword/spike alerts in the Notifications tab (TeamAlerts.swift).
+    let alerts: TeamAlertsModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
@@ -137,6 +139,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.notifications = TeamNotifyModel(requests: requests, viewerId: viewer.userId)
         self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
         self.channels = TeamChannelsModel(notify: notifications, requests: requests)
+        self.alerts = TeamAlertsModel(requests: requests)
         self.security = TeamSecurityModel(requests: requests)
         self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
@@ -146,6 +149,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         channels.dialog = self
         channels.rules = rules
         channels.folders = folders
+        alerts.dialog = self
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -179,6 +183,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     private func showNotifications() {
         guard tab == .notifications, let team else { return }
         notifications.load(teamId: team.id)
+        alerts.load(teamId: team.id)
     }
 
     /// The Security tab reads GET /team/sso whenever it is shown to the team's owner or a manager, and again each time
@@ -765,8 +770,11 @@ private struct TeamNotifyRefresh: ViewModifier {
     @ObservedObject var model: TeamDialogModel
 
     func body(content: Content) -> some View {
-        if model.tab == .notifications, model.team != nil {
-            content.refreshable { await model.notifications.refresh() }
+        if model.tab == .notifications, let team = model.team {
+            content.refreshable {
+                model.alerts.load(teamId: team.id)
+                await model.notifications.refresh()
+            }
         } else {
             content
         }

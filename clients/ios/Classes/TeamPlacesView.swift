@@ -231,6 +231,9 @@ struct TeamForYouView: View {
         case "mention": prefix = String(format: NBLocalization.text("%@ mentioned you"), actor)
         case "must_read": prefix = String(format: NBLocalization.text("%@ flagged must read"), actor)
         case "handed": prefix = String(format: NBLocalization.text("%@ sent you this"), actor)
+        case "keyword_alert": prefix = NBLocalization.text("Keyword alert")
+        case "spike_alert": prefix = NBLocalization.text("Keyword spike alert")
+        case "broken_feed": prefix = NBLocalization.text("Broken feed alert")
         default: prefix = String(format: NBLocalization.text("%@ assigned this to you"), actor)
         }
         return Button {

@@ -550,6 +550,9 @@ struct TeamNotificationsTab: View {
         if !columns.isEmpty {
             TeamNotifyRulesGroup(model: model, team: team, columns: columns) { rule in dialog.openRule(rule) }
         }
+        TeamKeywordAlertsSectionView(alerts: dialog.alerts, folders: dialog.folders, channels: model.channels?.channels ?? [], team: team)
+        TeamQuietHoursSectionView(alerts: dialog.alerts, team: team)
+        TeamAlertSettingsSectionView(alerts: dialog.alerts, channels: model.channels?.channels ?? [], team: team)
         if let channels = model.channels {
             TeamChannelsGroup(model: dialog.channels, list: channels, team: team, fmt: fmt)
         }

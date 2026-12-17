@@ -99,7 +99,7 @@ extension TeamChannelRules {
     /// through its workspace. Try again shows on a paused channel and Send a test post on any other.
     static func actions(_ channel: TeamChannel, list: TeamChannelList) -> TeamChannelActionSet {
         let canChange = list.canChange
-        let webhook = !channel.isSlack
+        let webhook = channel.isWebhook
         let workspace = list.workspace(of: channel)
         return TeamChannelActionSet(test: canChange && !channel.paused, tryAgain: canChange && channel.paused, rename: canChange,
                                     reconnect: canChange && webhook, roll: canChange && webhook, chooseFolders: canChange, remove: true,
@@ -355,6 +355,10 @@ extension TeamChannelRules {
     @Published var tests: [Int: TestPost] = [:]
     /// A sheet opened away from where the reader was, to be brought into view once.
     @Published private(set) var sheetScrollPending = false
+    /// Modal sheet for connecting a Step 19 provider channel (Discord, Telegram, Google Chat, PagerDuty, Opsgenie, Email list).
+    @Published var providerSheetKind: TeamAlertProviderKind?
+    /// Modal sheet showing the last 50 delivery log rows for a channel.
+    @Published var deliveriesSheetChannel: TeamChannel?
 
     let notify: TeamNotifyModel
     let requests: TeamRequesting
@@ -420,6 +424,49 @@ extension TeamChannelRules {
 
     func openWebhook() {
         openSheet(.webhook)
+    }
+
+    func openProvider(_ kind: TeamAlertProviderKind) {
+        editing = nil
+        asking = nil
+        providerSheetKind = kind
+    }
+
+    func openDeliveries(_ channelId: Int) {
+        guard let channel = list?.channel(channelId) else { return }
+        editing = nil
+        asking = nil
+        deliveriesSheetChannel = channel
+    }
+
+    /// Connects a Discord, Telegram, Google Chat, PagerDuty, Opsgenie, or Email list channel (POST /team/channels/provider).
+    func connectProvider(_ draft: TeamAlertProviderDraft, completion: @escaping (String?) -> Void) {
+        guard let teamId = notify.teamId, list?.canChange == true else {
+            completion(TeamDialogRules.failedMessage)
+            return
+        }
+        if let validationError = TeamAlertRules.validateProvider(draft: draft) {
+            completion(validationError)
+            return
+        }
+        let key = "provider:\(draft.kind.rawValue)"
+        let request = TeamAlertRules.connectProviderChannelRequest(teamId: teamId, draft: draft)
+        let doneLabel = draft.kind == .emailList
+            ? NBLocalization.text("Verification email sent")
+            : NBLocalization.text("Connected")
+        act(key, request, working: NBLocalization.text("Connecting..."), done: doneLabel, success: { [weak self] answer in
+            guard let self else { return }
+            self.providerSheetKind = nil
+            if let channelId = TeamReadStatus.intValue(answer["channel_id"]) {
+                self.sheet = .folders(channelId: channelId)
+                if self.folders?.listing == nil { self.folders?.loadListing() }
+            } else {
+                self.closeSheet()
+            }
+            completion(nil)
+        }, refused: { answer in
+            completion(TeamDialogRules.refusalMessage(answer))
+        })
     }
 
     /// "Choose folders" in a channel's row, which needs the team's folders.
@@ -713,6 +760,8 @@ extension TeamChannelRules {
         readGeneration += 1
         reading = false
         closeSheet()
+        providerSheetKind = nil
+        deliveriesSheetChannel = nil
         editing = nil
         asking = nil
     }

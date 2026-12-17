@@ -90,16 +90,28 @@ struct TeamChannel: Equatable, Identifiable {
     let connectedDate: Date?
     let workspaceId: Int?
     let isPrivate: Bool
+    let isCritical: Bool
+    let verified: Bool
+    let extraConfig: [String: String]
     let rules: [TeamChannelRuleLink]
 
     var id: Int { channelId }
     var isSlack: Bool { kind == "slack" }
+    var isWebhook: Bool { kind == "webhook" }
+    var isEmailList: Bool { kind == "email_list" }
+    var isUnverifiedEmailList: Bool { kind == "email_list" && !verified }
+    var providerKind: TeamAlertProviderKind? { TeamAlertProviderKind(rawValue: kind) }
+    var providerChatId: String? { extraConfig["chat_id"] }
+    var providerSeverity: String? { extraConfig["severity"] }
+    var providerRegion: String? { extraConfig["region"] }
+    var providerPriority: String? { extraConfig["priority"] }
     var paused: Bool { status == "paused" }
 
     init?(json: Any?) {
         guard let channel = json as? [String: Any], let channelId = TeamReadStatus.intValue(channel["channel_id"]) else { return nil }
         self.channelId = channelId
-        kind = channel["kind"] as? String ?? "webhook"
+        let parsedKind = channel["kind"] as? String ?? "webhook"
+        kind = parsedKind
         name = channel["name"] as? String ?? ""
         status = channel["status"] as? String ?? "active"
         pausedReason = channel["paused_reason"] as? String
@@ -112,6 +124,23 @@ struct TeamChannel: Equatable, Identifiable {
         connectedDate = TeamDialogDates.parse(channel["connected_date"])
         workspaceId = TeamReadStatus.intValue(channel["workspace_id"])
         isPrivate = (channel["is_private"] as? NSNumber)?.boolValue == true
+        isCritical = (channel["is_critical"] as? NSNumber)?.boolValue ?? (parsedKind == "pagerduty" || parsedKind == "opsgenie")
+        verified = (channel["verified"] as? NSNumber)?.boolValue ?? (parsedKind != "email_list")
+        var safeExtra: [String: String] = [:]
+        if let rawExtra = channel["extra_config"] as? [String: Any] {
+            for (k, v) in rawExtra {
+                if let s = v as? String {
+                    safeExtra[k] = s
+                } else if let n = v as? NSNumber {
+                    if CFGetTypeID(n) == CFBooleanGetTypeID() {
+                        safeExtra[k] = n.boolValue ? "true" : "false"
+                    } else {
+                        safeExtra[k] = n.stringValue
+                    }
+                }
+            }
+        }
+        extraConfig = safeExtra
         rules = (channel["rules"] as? [Any] ?? []).compactMap(TeamChannelRuleLink.init(json:))
     }
 }
@@ -269,7 +298,12 @@ enum TeamChannelRules {
             return String(format: NBLocalization.text("The address refused it with status %@."), String(outcome.dropFirst(5)))
         }
         switch outcome {
-        case "accepted": return slack ? NBLocalization.text("Slack took it.") : NBLocalization.text("The address took it.")
+        case "accepted":
+            if slack { return NBLocalization.text("Slack took it.") }
+            if channel.isEmailList { return NBLocalization.text("Email sent.") }
+            return NBLocalization.text("The address took it.")
+        case "unverified":
+            return NBLocalization.text("This email address hasn't been verified yet. Confirm the verification email before alerts can be delivered.")
         case "gone": return NBLocalization.text("The address answered that it is gone.")
         case "unreachable":
             return slack ? NBLocalization.text("Slack didn't answer. NewsBlur tries again.") :
@@ -315,6 +349,8 @@ enum TeamChannelRules {
                 return String(format: NBLocalization.text("NewsBlur was removed from the %@ Slack. Reconnect Slack to post here again."), workspace.name)
             }
             return NBLocalization.text("NewsBlur was removed from this Slack. Reconnect Slack to post here again.")
+        case "unsubscribed":
+            return NBLocalization.text("This email list unsubscribed from team alerts. Remove and reconnect it to resume.")
         default: return NBLocalization.text("Press Try again to post here again.")
         }
     }

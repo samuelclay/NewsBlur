@@ -99,6 +99,8 @@ struct TeamRuleGroup: View {
             frequencyRow(shown)
             TeamRowDivider()
             escalateRow(shown)
+            TeamRowDivider()
+            TeamRuleActiveScheduleRow(rules: rules, place: place, shown: shown, disabled: busy || !team.isActive)
             if let saved, let reach = TeamNotifyRules.ruleReach(notify.checkup, rule: saved, fmt: fmt) {
                 TeamRowDivider()
                 reachRow(saved, reach)
@@ -542,7 +544,7 @@ struct TeamRulePostChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: chip.kind == "slack" ? "number" : "link")
+                Image(systemName: TeamAlertRules.channelKindSymbol(chip.kind))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(chip.on ? TeamSheetLook.accent : TeamSheetLook.detail)
                 Text(verbatim: chip.name)
@@ -677,6 +679,168 @@ struct TeamFolderNotifyLine: View {
             .padding(.bottom, 10)
             .accessibilityHint(String(format: NBLocalization.text("Notifications for %@"), folder.title))
             .accessibilityIdentifier("team-folder-notify-\(folder.key)")
+        }
+    }
+}
+
+/// Active-hours schedule editor row inside a rule's settings (Step 19: Mon..Sun bitmask, start/end time, timezone).
+private struct TeamRuleActiveScheduleRow: View {
+    @ObservedObject var rules: TeamRuleEditorModel
+    let place: TeamRulePlace
+    let shown: TeamRuleShown
+    let disabled: Bool
+
+    @State private var enabled = false
+    @State private var days = TeamAlertRules.weekdaysMask
+    @State private var startMinute = 9 * 60
+    @State private var endMinute = 17 * 60
+    @State private var timezone = TimeZone.current.identifier
+    @State private var validationError: String?
+    @State private var initialized = false
+
+    var body: some View {
+        TeamRow(title: NBLocalization.text("Active hours"),
+                text: NBLocalization.text("Hold stories outside these hours and deliver them as a summary when the window opens.")) {
+            Toggle(isOn: Binding(
+                get: { enabled },
+                set: { next in
+                    validationError = nil
+                    enabled = next
+                    if !next {
+                        if shown.activeSchedule != nil {
+                            rules.pickActiveSchedule(place, nil)
+                        }
+                    } else if shown.activeSchedule == nil {
+                        days = TeamAlertRules.weekdaysMask
+                        startMinute = 9 * 60
+                        endMinute = 17 * 60
+                        timezone = TimeZone.current.identifier
+                    }
+                }
+            )) {
+                Text(NBLocalization.text("Only send during active hours"))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.text)
+            }
+            .tint(TeamSheetLook.accent)
+            .disabled(disabled)
+            .accessibilityIdentifier("team-rule-active-hours-toggle")
+
+            if let saved = shown.activeSchedule {
+                Text(verbatim: TeamAlertRules.activeScheduleSummary(saved))
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .caption))
+                    .foregroundColor(TeamSheetLook.accent)
+            }
+
+            if enabled {
+                VStack(alignment: .leading, spacing: 10) {
+                    TeamFieldLabel(text: NBLocalization.text("Days"))
+                    TeamFlowLayout(spacing: 6) {
+                        ForEach(TeamAlertRules.dayEntries, id: \.bit) { day in
+                            let on = (days & day.bit) != 0
+                            Button {
+                                validationError = nil
+                                days ^= day.bit
+                            } label: {
+                                Text(verbatim: day.short)
+                                    .font(TeamSheetLook.font(on ? "WhitneySSm-Medium" : "WhitneySSm-Book", 13, .footnote))
+                                    .foregroundColor(on ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Capsule().fill(on ? TeamSheetLook.accent : TeamSheetLook.background))
+                                    .overlay(Capsule().stroke(on ? TeamSheetLook.accent : TeamSheetLook.separator, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(disabled)
+                            .accessibilityLabel(Text(verbatim: day.full))
+                            .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                        }
+                    }
+                    .accessibilityIdentifier("team-rule-active-days")
+
+                    HStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            TeamFieldLabel(text: NBLocalization.text("Start"))
+                            DatePicker(
+                                NBLocalization.text("Start"),
+                                selection: Binding(
+                                    get: { TeamAlertRules.minuteToDate(startMinute) },
+                                    set: { validationError = nil; startMinute = TeamAlertRules.dateToMinute($0) }
+                                ),
+                                displayedComponents: .hourAndMinute
+                            )
+                            .labelsHidden()
+                            .disabled(disabled)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            TeamFieldLabel(text: NBLocalization.text("End"))
+                            DatePicker(
+                                NBLocalization.text("End"),
+                                selection: Binding(
+                                    get: { TeamAlertRules.minuteToDate(endMinute) },
+                                    set: { validationError = nil; endMinute = TeamAlertRules.dateToMinute($0) }
+                                ),
+                                displayedComponents: .hourAndMinute
+                            )
+                            .labelsHidden()
+                            .disabled(disabled)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        TeamFieldLabel(text: NBLocalization.text("Time zone"))
+                        Picker(NBLocalization.text("Time zone"), selection: $timezone) {
+                            ForEach(TeamAlertRules.commonTimezones(including: timezone), id: \.self) { tz in
+                                Text(verbatim: tz).tag(tz)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(TeamSheetLook.accent)
+                        .disabled(disabled)
+                    }
+
+                    TeamErrorText(text: validationError)
+                    HStack(spacing: 8) {
+                        TeamButton(title: NBLocalization.text("Save active hours"), style: .primary, disabled: disabled) {
+                            if let err = TeamAlertRules.validateActiveSchedule(days: days, startMinute: startMinute,
+                                                                               endMinute: endMinute, timezone: timezone) {
+                                validationError = err
+                                return
+                            }
+                            validationError = nil
+                            let schedule = TeamActiveSchedule(days: days, startMinute: startMinute,
+                                                              endMinute: endMinute, timezone: timezone)
+                            rules.pickActiveSchedule(place, schedule)
+                        }
+                        .accessibilityIdentifier("team-rule-active-save")
+                        if shown.activeSchedule != nil {
+                            TeamButton(title: NBLocalization.text("Clear"), style: .plain, disabled: disabled) {
+                                validationError = nil
+                                enabled = false
+                                rules.pickActiveSchedule(place, nil)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+            TeamErrorText(text: rules.refusal(place, row: "active_schedule"))
+        }
+        .onAppear { syncFromShown(force: !initialized) }
+        .onChange(of: shown.activeSchedule) { _, _ in syncFromShown(force: true) }
+    }
+
+    private func syncFromShown(force: Bool) {
+        guard force else { return }
+        initialized = true
+        if let sched = shown.activeSchedule {
+            enabled = true
+            days = sched.days
+            startMinute = sched.startMinute
+            endMinute = sched.endMinute
+            timezone = sched.timezone
+        } else {
+            enabled = false
         }
     }
 }

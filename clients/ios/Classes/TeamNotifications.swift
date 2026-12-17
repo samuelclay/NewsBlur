@@ -107,6 +107,7 @@ struct TeamNotifyRule: Equatable, Identifiable {
     let channelIds: [Int]
     let channels: [TeamRuleChannel]
     let escalateMinutes: Int?
+    let activeSchedule: TeamActiveSchedule?
 
     var id: Int { ruleId }
 
@@ -136,6 +137,7 @@ struct TeamNotifyRule: Equatable, Identifiable {
         channelIds = (rule["channel_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
         channels = (rule["channels"] as? [Any] ?? []).compactMap(TeamRuleChannel.init(json:))
         escalateMinutes = TeamReadStatus.intValue(rule["escalate_minutes"])
+        activeSchedule = TeamActiveSchedule(json: rule["active_schedule"])
     }
 
     /// Whether it sends to any teammate: phone, browser or email.
@@ -935,11 +937,15 @@ enum TeamNotifyRules {
         }
         if rule.sendsToTeammates, let also = alsoPostedSentence(rule) { sentences.append(also) }
         switch rule.frequency {
+        case "min_15": sentences.append(NBLocalization.text("The first story arrives at once, then one summary every 15 minutes."))
         case "hour_1": sentences.append(NBLocalization.text("The first story arrives at once, then one summary an hour."))
         case "hour_6": sentences.append(NBLocalization.text("The first story arrives at once, then one summary every 6 hours."))
         case "hour_12": sentences.append(NBLocalization.text("The first story arrives at once, then one summary every 12 hours."))
         case "hour_24": sentences.append(NBLocalization.text("The first story arrives at once, then one summary a day."))
         default: sentences.append(NBLocalization.text("Each story arrives as it comes."))
+        }
+        if let schedule = rule.activeSchedule {
+            sentences.append(String(format: NBLocalization.text("Active %@."), TeamAlertRules.activeScheduleSummary(schedule)))
         }
         if channelsOnly { return sentences }
         switch rule.audience {
