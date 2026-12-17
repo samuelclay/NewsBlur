@@ -362,6 +362,23 @@ FAILURE_MESSAGES = {
     "invalid_purchase_order": gettext_lazy("Check the seat count, billing term, and payment terms."),
     "too_many_purchase_orders": gettext_lazy("Too many purchase orders exist on this team."),
     "purchase_order_paid": gettext_lazy("Paid purchase order invoices can't be voided."),
+    # views.py: Step 25 Integrations (api_keys.py, connectors.py, calendar_feed.py, channel_providers.py).
+    "invalid_api_key": gettext_lazy("Enter a name for the Team API key (or check that your key is valid)."),
+    "missing_api_key": gettext_lazy("Provide a valid Team API key in Authorization: Bearer nb_team_..."),
+    "insufficient_scope": gettext_lazy("That Team API key doesn't have permission for this action."),
+    "too_many_api_keys": gettext_lazy("A team can have up to 50 active API keys. Revoke one first."),
+    "folder_not_in_scope": gettext_lazy("That folder isn't within this Team API key's allowed folders."),
+    "story_not_found": gettext_lazy("That story wasn't found in your team's folders."),
+    "invalid_triage_action": gettext_lazy(
+        "Choose a valid triage action (status, must_read, claim, release, comment)."
+    ),
+    "invalid_connector": gettext_lazy("Check the integration provider, name, and required credentials."),
+    "too_many_connectors": gettext_lazy("A team can have up to 40 outbound connectors. Remove one first."),
+    "connector_push_failed": gettext_lazy(
+        "The destination service rejected that story push. Check the connector error."
+    ),
+    "invalid_automation_hook": gettext_lazy("Enter a public https:// webhook URL, platform, and event type."),
+    "too_many_hooks": gettext_lazy("A team can have up to 50 automation hooks. Remove one first."),
 }
 
 
@@ -4903,3 +4920,509 @@ def billing_po_invoice_view(request, po_id):
     )
     add_never_cache_headers(response)
     return response
+
+
+# ---------------------------------------------------------------------------
+# Step 25: Integrations (Team API keys, MCP/CLI, Zapier/IFTTT/n8n hooks &
+# triggers, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot
+# connectors, Microsoft Teams App manifest, and On-Duty .ics calendar feed)
+# ---------------------------------------------------------------------------
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def integrations_overview_view(request):
+    """views.py: unified Step 25 Integrations overview for the team dialog."""
+    from apps.team import api_keys, calendar_feed, connectors
+    from apps.team.models import TeamAutomationHook, TeamChannel
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    team = membership.team
+    ms_teams_channels = [
+        {
+            "id": ch.pk,
+            "name": ch.name,
+            "address_hint": ch.address_hint,
+            "status": ch.status,
+            "channel_label": (ch.extra_config or {}).get("channel_label", ""),
+        }
+        for ch in TeamChannel.objects.filter(team_id=team.pk, kind=TeamChannel.KIND_MS_TEAMS).order_by("name")
+    ]
+    return {
+        "code": 1,
+        "can_edit": team.status == Team.STATUS_ACTIVE,
+        "api_keys": api_keys.list_api_keys(membership),
+        "mcp_config": api_keys.build_mcp_and_cli_config(team),
+        "connectors": connectors.list_connectors(membership),
+        "connector_providers": list(connectors.CONNECTOR_PROVIDERS),
+        "automation_hooks": api_keys.list_hooks(team),
+        "hook_platforms": [{"value": k, "label": v} for k, v in TeamAutomationHook.PLATFORM_CHOICES],
+        "hook_events": [{"value": k, "label": v} for k, v in TeamAutomationHook.EVENT_CHOICES],
+        "calendar_feed": calendar_feed.get_calendar_feed_info(membership),
+        "ms_teams": {
+            "channels": ms_teams_channels,
+            "manifest_url": "%s?team_id=%s" % (reverse("team-integrations-ms-teams-manifest"), team.pk),
+        },
+    }
+
+
+@required_params(team_id=int, name=str)
+@ajax_login_required
+@json.json_view
+def integrations_api_key_create_view(request):
+    """views.py: create a team-owned API key (nb_team_...) not tied to any individual teammate."""
+    from apps.team import api_keys
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    scopes = [v for v in request.POST.getlist("scopes") + request.POST.getlist("scopes[]") if v]
+    folder_ids = [v for v in request.POST.getlist("folder_ids") + request.POST.getlist("folder_ids[]") if v]
+    saved, raw_key, reason = api_keys.create_api_key(
+        membership, request.POST["name"], scopes=scopes, folder_ids=folder_ids
+    )
+    if reason:
+        return _failure(reason)
+    return {
+        "code": 1,
+        "api_key": saved,
+        "raw_key": raw_key,
+        "api_keys": api_keys.list_api_keys(membership),
+    }
+
+
+@required_params(team_id=int, key_id=int)
+@ajax_login_required
+@json.json_view
+def integrations_api_key_revoke_view(request):
+    """views.py: revoke a Team API key."""
+    from apps.team import api_keys
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = api_keys.revoke_api_key(membership, int(request.POST["key_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "api_keys": api_keys.list_api_keys(membership)}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def integrations_connector_save_view(request):
+    """views.py: create or update an outbound story connector (Jira, Linear, Asana, Trello, Notion, Sheets,
+    Salesforce, HubSpot)."""
+    from apps.team import connectors
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    connector_id = None
+    if request.POST.get("connector_id"):
+        try:
+            connector_id = int(request.POST["connector_id"])
+        except ValueError:
+            return _failure("not_found")
+    try:
+        config_dict = stdlib_json.loads(request.POST.get("config_json") or "{}")
+        creds_dict = stdlib_json.loads(request.POST.get("credentials_json") or "{}")
+    except (TypeError, ValueError):
+        return _failure("invalid_connector")
+    payload = {
+        "provider": request.POST.get("provider", ""),
+        "name": request.POST.get("name", ""),
+        "enabled": is_true(request.POST.get("enabled", "1")),
+        "config": config_dict,
+        "credentials": creds_dict,
+    }
+    saved, reason = connectors.save_connector(membership, payload, connector_id=connector_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "connector": saved, "connectors": connectors.list_connectors(membership)}
+
+
+@required_params(team_id=int, connector_id=int)
+@ajax_login_required
+@json.json_view
+def integrations_connector_delete_view(request):
+    """views.py: delete an outbound story connector."""
+    from apps.team import connectors
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    reason = connectors.delete_connector(membership, int(request.POST["connector_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "connectors": connectors.list_connectors(membership)}
+
+
+@required_params(team_id=int, connector_id=int)
+@ajax_login_required
+@json.json_view
+def integrations_connector_test_view(request):
+    """views.py: send a test item to an outbound connector."""
+    from apps.team import connectors
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    res, reason = connectors.test_connector(membership, int(request.POST["connector_id"]))
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **res, "connectors": connectors.list_connectors(membership)}
+
+
+@required_params(team_id=int, connector_id=int, story_hash=str)
+@ajax_login_required
+@json.json_view
+def integrations_connector_push_view(request):
+    """views.py: push a visible team story to Jira, Linear, Asana, Trello, Notion, Sheets, Salesforce, or HubSpot."""
+    from apps.team import connectors
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    push, reason = connectors.push_story_to_connector(
+        membership,
+        int(request.POST["connector_id"]),
+        request.POST["story_hash"],
+        note=request.POST.get("note", ""),
+    )
+    if reason:
+        resp = _failure(reason)
+        if push:
+            resp["push"] = push
+        return resp
+    return {
+        "code": 1,
+        "push": push,
+        "pushes": connectors.list_connector_pushes(membership, story_hash=request.POST["story_hash"]),
+    }
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def integrations_connector_pushes_view(request):
+    """views.py: list recent connector push records (optionally filtered by story_hash or connector_id)."""
+    from apps.team import connectors
+
+    membership = _membership(get_user(request), int(request.GET["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    conn_id = None
+    if request.GET.get("connector_id"):
+        try:
+            conn_id = int(request.GET["connector_id"])
+        except ValueError:
+            return _failure("not_found")
+    return {
+        "code": 1,
+        "pushes": connectors.list_connector_pushes(
+            membership, story_hash=request.GET.get("story_hash"), connector_id=conn_id
+        ),
+    }
+
+
+def _resolve_team_or_key(request, required_scope="read"):
+    """Accept either a Team API Key (`Authorization: Bearer nb_team_...`) or a signed-in teammate with `team_id`."""
+    from apps.team import api_keys
+
+    raw_key = api_keys.extract_bearer_team_key(request)
+    if raw_key:
+        key, team, reason = api_keys.authenticate_team_api_key(request, required_scope=required_scope)
+        if reason:
+            return None, None, None, _failure(reason)
+        return team, key.created_by or team.owner, list(key.folder_ids or ()), None
+
+    if not request.user.is_authenticated:
+        return None, None, None, _failure("missing_api_key")
+    data = request.POST if request.method == "POST" else request.GET
+    try:
+        team_id = int(data.get("team_id", ""))
+    except (TypeError, ValueError):
+        return None, None, None, _failure("not_found")
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return None, None, None, _failure("not_found")
+    return membership.team, membership.user, None, None
+
+
+@csrf_exempt
+@json.json_view
+def integrations_hooks_list_view(request):
+    """views.py: list Zapier/IFTTT/n8n REST hooks (session or Team API key)."""
+    from apps.team import api_keys
+
+    team, _, _, err = _resolve_team_or_key(request, required_scope="read")
+    if err:
+        return err
+    return {"code": 1, "hooks": api_keys.list_hooks(team)}
+
+
+@csrf_exempt
+@json.json_view
+def integrations_hook_subscribe_view(request):
+    """views.py: register a Zapier/IFTTT/n8n REST Hook (session or write-scoped Team API key)."""
+    from apps.team import api_keys
+
+    team, actor, _, err = _resolve_team_or_key(request, required_scope="write")
+    if err:
+        return err
+    body = request.POST
+    if not body and request.body:
+        try:
+            body = stdlib_json.loads(request.body.decode("utf-8"))
+        except (TypeError, ValueError):
+            body = {}
+    hook, reason = api_keys.subscribe_hook(
+        team,
+        actor,
+        body.get("platform", "zapier"),
+        body.get("event", "new_story"),
+        body.get("target_url", ""),
+        folder_id=body.get("folder_id"),
+        name=body.get("name", ""),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "hook": hook, "hooks": api_keys.list_hooks(team)}
+
+
+@csrf_exempt
+@json.json_view
+def integrations_hook_unsubscribe_view(request):
+    """views.py: remove a Zapier/IFTTT/n8n REST Hook (session or write-scoped Team API key)."""
+    from apps.team import api_keys
+
+    team, actor, _, err = _resolve_team_or_key(request, required_scope="write")
+    if err:
+        return err
+    body = request.POST
+    if not body and request.body:
+        try:
+            body = stdlib_json.loads(request.body.decode("utf-8"))
+        except (TypeError, ValueError):
+            body = {}
+    try:
+        hook_id = int(body.get("hook_id", ""))
+    except (TypeError, ValueError):
+        return _failure("not_found")
+    reason = api_keys.unsubscribe_hook(team, actor, hook_id)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "hooks": api_keys.list_hooks(team)}
+
+
+@csrf_exempt
+@json.json_view
+def integrations_triggers_stories_view(request):
+    """views.py: Zapier / IFTTT / n8n polling trigger returning recent team folder stories."""
+    from apps.team import api_keys
+
+    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    if err:
+        return err
+    folder_id = None
+    if request.GET.get("folder_id"):
+        try:
+            folder_id = int(request.GET["folder_id"])
+        except ValueError:
+            return _failure("not_found")
+    rows, reason = api_keys.fetch_scoped_stories(
+        team,
+        scoped_fids=scoped_fids,
+        folder_id=folder_id,
+        limit=request.GET.get("limit", 25),
+        since_unix=request.GET.get("since"),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "stories": rows}
+
+
+def integrations_ms_teams_manifest_view(request):
+    """views.py: download a ready-to-sideload Microsoft Teams App Manifest v1.17 JSON for this team."""
+    from apps.team.channel_providers import build_ms_teams_app_manifest
+
+    if not request.user.is_authenticated:
+        return HttpResponseForbidden(gettext("Sign in to download the Microsoft Teams manifest."))
+    try:
+        team_id = int(request.GET.get("team_id", ""))
+    except (TypeError, ValueError):
+        return HttpResponseNotFound(gettext("Team not found."))
+    membership = _membership(get_user(request), team_id)
+    if not membership:
+        return HttpResponseNotFound(gettext("Team not found."))
+    manifest = build_ms_teams_app_manifest(membership.team)
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", membership.team.name).strip("-").lower() or "team"
+    response = HttpResponse(
+        stdlib_json.dumps(manifest, indent=2),
+        content_type="application/json; charset=utf-8",
+    )
+    response["Content-Disposition"] = 'attachment; filename="%s-ms-teams-manifest.json"' % slug
+    add_never_cache_headers(response)
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def integrations_calendar_rotate_view(request):
+    """views.py: rotate the team's live on-duty .ics / webcal calendar token."""
+    from apps.team import calendar_feed
+
+    membership = _membership(get_user(request), int(request.POST["team_id"]))
+    if not membership:
+        return _failure("not_found")
+    info, reason = calendar_feed.rotate_calendar_token(membership)
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "calendar_feed": info}
+
+
+def team_calendar_ics_view(request, token):
+    """views.py: public live subscribing iCalendar (.ics) feed of a team's on-duty schedule (authenticated
+    solely by high-entropy rotatable `calendar_token`)."""
+    from apps.team import calendar_feed
+
+    team = Team.objects.filter(calendar_token=token, status=Team.STATUS_ACTIVE).first()
+    if not team:
+        return HttpResponseNotFound("Calendar feed not found.")
+    folder_id = None
+    if request.GET.get("folder_id"):
+        try:
+            folder_id = int(request.GET["folder_id"])
+        except ValueError:
+            return HttpResponseNotFound("Folder not found.")
+    try:
+        days = int(request.GET.get("days") or calendar_feed.DEFAULT_CALENDAR_DAYS)
+    except ValueError:
+        days = calendar_feed.DEFAULT_CALENDAR_DAYS
+    ics_text = calendar_feed.render_team_schedule_ics(team, folder_id=folder_id, days=days)
+    response = HttpResponse(ics_text, content_type="text/calendar; charset=utf-8")
+    response["Content-Disposition"] = 'inline; filename="newsblur-on-duty.ics"'
+    add_never_cache_headers(response)
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Team Agent / MCP / CLI REST v1 API (Team API Key Bearer OR Session auth)
+# ---------------------------------------------------------------------------
+
+
+@csrf_exempt
+@json.json_view
+def team_api_v1_folders_view(request):
+    """views.py: list team folders visible to a Team API key (or signed-in teammate)."""
+    from apps.team import api_keys
+
+    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    if err:
+        return err
+    return {
+        "code": 1,
+        "team_id": team.pk,
+        "team_name": team.name,
+        "folders": api_keys.list_scoped_folders(team, scoped_fids=scoped_fids),
+    }
+
+
+@csrf_exempt
+@json.json_view
+def team_api_v1_stories_view(request):
+    """views.py: list recent team stories with triage state for MCP/CLI agents."""
+    from apps.team import api_keys
+
+    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    if err:
+        return err
+    folder_id = None
+    if request.GET.get("folder_id"):
+        try:
+            folder_id = int(request.GET["folder_id"])
+        except ValueError:
+            return _failure("not_found")
+    rows, reason = api_keys.fetch_scoped_stories(
+        team,
+        scoped_fids=scoped_fids,
+        folder_id=folder_id,
+        limit=request.GET.get("limit", 25),
+        since_unix=request.GET.get("since"),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_id": team.pk, "stories": rows}
+
+
+@csrf_exempt
+@json.json_view
+def team_api_v1_triage_view(request):
+    """views.py: triage a team story (status, must_read, claim, release, comment) via Team API key or MCP."""
+    from apps.team import api_keys
+
+    team, actor, scoped_fids, err = _resolve_team_or_key(request, required_scope="triage")
+    if err:
+        return err
+    body = request.POST
+    if not body and request.body:
+        try:
+            body = stdlib_json.loads(request.body.decode("utf-8"))
+        except (TypeError, ValueError):
+            body = {}
+    res, reason = api_keys.triage_story_via_key(
+        team,
+        scoped_fids,
+        body.get("story_hash", ""),
+        body.get("action", ""),
+        status_value=body.get("status"),
+        comment_body=body.get("comment"),
+        actor=actor,
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, **res}
+
+
+@csrf_exempt
+@json.json_view
+def team_api_v1_search_view(request):
+    """views.py: search team archive & transcripts via Team API key or MCP."""
+    from apps.team import api_keys
+
+    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    if err:
+        return err
+    folder_id = None
+    if request.GET.get("folder_id"):
+        try:
+            folder_id = int(request.GET["folder_id"])
+        except ValueError:
+            return _failure("not_found")
+    rows, reason = api_keys.search_scoped_archive(
+        team,
+        scoped_fids,
+        request.GET.get("q", ""),
+        folder_id=folder_id,
+        limit=request.GET.get("limit", 25),
+    )
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "team_id": team.pk, "results": rows}
+
+
+@csrf_exempt
+@json.json_view
+def team_api_v1_coverage_view(request):
+    """views.py: return team on-duty coverage snapshot via Team API key or MCP."""
+    from apps.team import api_keys
+
+    team, _, scoped_fids, err = _resolve_team_or_key(request, required_scope="read")
+    if err:
+        return err
+    return {"code": 1, **api_keys.get_team_coverage_snapshot(team, scoped_fids=scoped_fids)}

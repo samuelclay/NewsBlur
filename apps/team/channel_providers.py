@@ -41,6 +41,11 @@ EMAIL_VERIFY_MAX_AGE = 7 * 24 * 60 * 60
 
 DISCORD_HOSTS = {"discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com"}
 GOOGLE_CHAT_HOSTS = {"chat.googleapis.com"}
+MS_TEAMS_HOST_SUFFIXES = (
+    ".logic.azure.com",
+    ".environment.api.powerplatform.com",
+    ".webhook.office.com",
+)
 PAGERDUTY_URL = "https://events.pagerduty.com/v2/enqueue"
 OPSGENIE_URLS = {
     "us": "https://api.opsgenie.com/v2/alerts",
@@ -57,6 +62,7 @@ PROVIDER_KINDS = (
     TeamChannel.KIND_PAGERDUTY,
     TeamChannel.KIND_OPSGENIE,
     TeamChannel.KIND_EMAIL_LIST,
+    TeamChannel.KIND_MS_TEAMS,
 )
 
 
@@ -145,6 +151,19 @@ def validate_provider_input(kind, payload):
         hint = mask_email(email)
         extra = {"verified": False, "unsubscribed": False}
         return channel_secrets.seal(email), "", hint, extra, None
+
+    if kind == TeamChannel.KIND_MS_TEAMS:
+        address, hint, err = check_webhook_address(payload.get("address"))
+        if err:
+            return None, None, None, None, err
+        host = (urllib.parse.urlsplit(address).hostname or "").lower()
+        if not any(host.endswith(suffix) for suffix in MS_TEAMS_HOST_SUFFIXES):
+            return None, None, None, None, "invalid_address"
+        team_channel_label = " ".join((payload.get("channel_label") or "").split())[:80]
+        extra = {"workflow_mode": "adaptive_card_v1_4"}
+        if team_channel_label:
+            extra["channel_label"] = team_channel_label
+        return channel_secrets.seal(address), "", hint, extra, None
 
     return None, None, None, None, "invalid_channel_kind"
 
@@ -453,6 +472,25 @@ def post_provider_message(
             )
             return _http_outcome(resp.status_code), resp.status_code, _ms(started), replay_data
 
+        if channel.kind == TeamChannel.KIND_MS_TEAMS:
+            webhook_url = channel_secrets.open_sealed(channel.address)
+            if not webhook_url:
+                return UNREADABLE, None, _ms(started), replay_data
+            payload = build_ms_teams_adaptive_card(
+                title=title or "NewsBlur Team Alert",
+                body=body or "",
+                url=url or "",
+                team_name=channel.team.name,
+                subtitle=(extra or {}).get("feed_title") or (extra or {}).get("folder_title") or "",
+            )
+            resp = session.post(
+                webhook_url,
+                json=payload,
+                headers={"User-Agent": USER_AGENT, "Content-Type": "application/json"},
+                timeout=(CONNECT_SECONDS, TOTAL_SECONDS - CONNECT_SECONDS),
+            )
+            return _http_outcome(resp.status_code), resp.status_code, _ms(started), replay_data
+
         return FAILED, None, _ms(started), replay_data
     except (requests.RequestException, SoftTimeLimitExceeded):
         return UNREACHABLE, None, _ms(started), replay_data
@@ -682,3 +720,91 @@ def replay_delivery(member, channel_id, delivery_row_id, adapter=None):
         "can_replay": bool(row.payload_json),
         "at": int(row.created_date.timestamp()) if row.created_date else None,
     }, None
+
+
+def build_ms_teams_adaptive_card(title, body="", url="", team_name="", subtitle=""):
+    """Format a Microsoft Teams Workflows / Power Automate Adaptive Card v1.4 message payload
+    (replaces the Office 365 RSS connector retired in May 2026)."""
+    card_body = [
+        {
+            "type": "TextBlock",
+            "text": (team_name or "NewsBlur Team") + (" · " + subtitle if subtitle else ""),
+            "isSubtle": True,
+            "size": "Small",
+            "weight": "Bolder",
+            "wrap": True,
+        },
+        {
+            "type": "TextBlock",
+            "text": (title or "NewsBlur Story")[:240],
+            "size": "Medium",
+            "weight": "Bolder",
+            "wrap": True,
+        },
+    ]
+    if body:
+        card_body.append({"type": "TextBlock", "text": body[:2000], "wrap": True, "spacing": "Small"})
+    actions = []
+    if url:
+        actions.append({"type": "Action.OpenUrl", "title": "Read Story", "url": url})
+    return {
+        "type": "message",
+        "attachments": [
+            {
+                "contentType": "application/vnd.microsoft.card.adaptive",
+                "contentUrl": None,
+                "content": {
+                    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                    "type": "AdaptiveCard",
+                    "version": "1.4",
+                    "body": card_body,
+                    "actions": actions,
+                },
+            }
+        ],
+    }
+
+
+def build_ms_teams_app_manifest(team):
+    """Return a valid Microsoft Teams App Manifest v1.17 JSON ready for sideloading or Teams Admin Center
+    upload, giving teams a first-class NewsBlur tab and Power Automate Workflows Adaptive Card delivery."""
+    dom = _domain()
+    app_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, "teams-app.newsblur.com/team/%s" % team.pk))
+    return {
+        "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+        "manifestVersion": "1.17",
+        "version": "1.0.0",
+        "id": app_id,
+        "developer": {
+            "name": "NewsBlur Inc.",
+            "websiteUrl": "https://%s" % dom,
+            "privacyUrl": "https://%s/privacy" % dom,
+            "termsOfUseUrl": "https://%s/tos" % dom,
+        },
+        "name": {
+            "short": ("NewsBlur — %s" % team.name)[:30],
+            "full": ("NewsBlur Team Reader for %s" % team.name)[:100],
+        },
+        "description": {
+            "short": "Shared RSS folders, Adaptive Card alerts, and team triage in Microsoft Teams.",
+            "full": (
+                "Connect NewsBlur Premium Team folders to Microsoft Teams channels via Power Automate "
+                "Workflows Adaptive Cards (replacing the retired Office 365 RSS connector) and pin shared "
+                "team folders as a Microsoft Teams tab."
+            ),
+        },
+        "accentColor": (team.brand_accent_color or "#3B6B46"),
+        "icons": {
+            "outline": "https://%s/media/img/logo_newsblur.svg" % dom,
+            "color": "https://%s/media/img/logo_newsblur.svg" % dom,
+        },
+        "configurableTabs": [
+            {
+                "configurationUrl": "https://%s/?next=team&team_tab=folders" % dom,
+                "canUpdateConfiguration": True,
+                "scopes": ["team", "groupchat"],
+            }
+        ],
+        "permissions": ["identity", "messageTeamMembers"],
+        "validDomains": [dom, "newsblur.com"],
+    }

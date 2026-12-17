@@ -199,6 +199,8 @@ class Team(models.Model):
     billing_method = models.CharField(max_length=16, null=True, blank=True)
     billing_net_days = models.PositiveSmallIntegerField(null=True, blank=True)
     billing_notes = models.TextField(null=True, blank=True)
+    # models.py: Step 25 Integrations — rotatable token for live subscribing on-duty .ics / webcal calendar feed.
+    calendar_token = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -2002,6 +2004,7 @@ class TeamChannel(models.Model):
     KIND_PAGERDUTY = "pagerduty"
     KIND_OPSGENIE = "opsgenie"
     KIND_EMAIL_LIST = "email_list"
+    KIND_MS_TEAMS = "ms_teams"
     KIND_CHOICES = (
         (KIND_SLACK, "Slack"),
         (KIND_WEBHOOK, "Webhook"),
@@ -2011,6 +2014,7 @@ class TeamChannel(models.Model):
         (KIND_PAGERDUTY, "PagerDuty"),
         (KIND_OPSGENIE, "Opsgenie"),
         (KIND_EMAIL_LIST, "Email list"),
+        (KIND_MS_TEAMS, "Microsoft Teams"),
     )
     CRITICAL_KINDS = (KIND_PAGERDUTY, KIND_OPSGENIE)
 
@@ -2831,6 +2835,158 @@ class TeamPurchaseOrder(models.Model):
 
     def __str__(self):
         return "PO Invoice %s (%s) for team %s" % (self.invoice_number, self.status, self.team_id)
+
+
+class TeamAPIKey(models.Model):
+    """Step 25: Team-owned API key not tied to any individual teammate (apps/team/api_keys.py).
+    Raw key (`nb_team_...`) is shown once on creation; only SHA-256 hex digest is stored."""
+
+    SCOPE_READ = "read"
+    SCOPE_TRIAGE = "triage"
+    SCOPE_WRITE = "write"
+    SCOPES = (SCOPE_READ, SCOPE_TRIAGE, SCOPE_WRITE)
+
+    team = models.ForeignKey(Team, related_name="api_keys", on_delete=models.CASCADE)
+    name = models.CharField(max_length=80)
+    key_prefix = models.CharField(max_length=20)
+    key_hash = models.CharField(max_length=64, unique=True)
+    scopes = models.JSONField(default=list)
+    folder_ids = models.JSONField(default=list)
+    enabled = models.BooleanField(default=True)
+    last_used_date = models.DateTimeField(null=True, blank=True)
+    request_count = models.IntegerField(default=0)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    revoked_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "enabled"], name="team_apikey_team_en")]
+
+    def __str__(self):
+        return "API key %s (%s...) for team %s" % (self.name, self.key_prefix, self.team_id)
+
+
+class TeamConnector(models.Model):
+    """Step 25: Outbound story push connector for Jira, Linear, Asana, Trello, Notion, Google Sheets,
+    Salesforce, and HubSpot with Fernet-sealed write-only credentials (apps/team/connectors.py)."""
+
+    PROVIDER_JIRA = "jira"
+    PROVIDER_LINEAR = "linear"
+    PROVIDER_ASANA = "asana"
+    PROVIDER_TRELLO = "trello"
+    PROVIDER_NOTION = "notion"
+    PROVIDER_GOOGLE_SHEETS = "google_sheets"
+    PROVIDER_SALESFORCE = "salesforce"
+    PROVIDER_HUBSPOT = "hubspot"
+    PROVIDER_CHOICES = (
+        (PROVIDER_JIRA, "Jira"),
+        (PROVIDER_LINEAR, "Linear"),
+        (PROVIDER_ASANA, "Asana"),
+        (PROVIDER_TRELLO, "Trello"),
+        (PROVIDER_NOTION, "Notion"),
+        (PROVIDER_GOOGLE_SHEETS, "Google Sheets"),
+        (PROVIDER_SALESFORCE, "Salesforce"),
+        (PROVIDER_HUBSPOT, "HubSpot"),
+    )
+
+    team = models.ForeignKey(Team, related_name="connectors", on_delete=models.CASCADE)
+    provider = models.CharField(max_length=24, choices=PROVIDER_CHOICES)
+    name = models.CharField(max_length=80)
+    sealed_credentials = models.TextField(blank=True, default="")
+    credential_hint = models.CharField(max_length=40, blank=True, default="")
+    config = models.JSONField(default=dict)
+    enabled = models.BooleanField(default=True)
+    last_pushed_date = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=32, blank=True, default="")
+    last_error = models.CharField(max_length=240, blank=True, default="")
+    push_count = models.IntegerField(default=0)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "provider"], name="team_conn_team_pr")]
+
+    def __str__(self):
+        return "%s connector %s for team %s" % (self.provider, self.name, self.team_id)
+
+
+class TeamConnectorPush(models.Model):
+    """Step 25: Audit log of a team story pushed to Jira, Linear, Asana, Trello, Notion, Google Sheets,
+    Salesforce, or HubSpot (apps/team/connectors.py)."""
+
+    connector = models.ForeignKey(TeamConnector, related_name="pushes", on_delete=models.CASCADE)
+    team = models.ForeignKey(Team, related_name="connector_pushes", on_delete=models.CASCADE)
+    story_hash = models.CharField(max_length=64, db_index=True)
+    story_title = models.CharField(max_length=300, blank=True, default="")
+    story_url = models.CharField(max_length=764, blank=True, default="")
+    external_id = models.CharField(max_length=128, blank=True, default="")
+    external_url = models.CharField(max_length=764, blank=True, default="")
+    status = models.CharField(max_length=24, default="ok")
+    error = models.CharField(max_length=240, blank=True, default="")
+    pushed_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["team", "story_hash"], name="team_cpush_team_sh"),
+            models.Index(fields=["connector", "-created_date"], name="team_cpush_conn_dt"),
+        ]
+
+    def __str__(self):
+        return "Push %s -> %s (%s)" % (self.story_hash, self.connector_id, self.status)
+
+
+class TeamAutomationHook(models.Model):
+    """Step 25: REST Hook subscription for Zapier, IFTTT, n8n, or custom automation triggers on team folders
+    (apps/team/api_keys.py). Target URL is SSRF-validated and Fernet-sealed."""
+
+    PLATFORM_ZAPIER = "zapier"
+    PLATFORM_IFTTT = "ifttt"
+    PLATFORM_N8N = "n8n"
+    PLATFORM_CUSTOM = "custom"
+    PLATFORM_CHOICES = (
+        (PLATFORM_ZAPIER, "Zapier"),
+        (PLATFORM_IFTTT, "IFTTT"),
+        (PLATFORM_N8N, "n8n"),
+        (PLATFORM_CUSTOM, "Custom"),
+    )
+
+    EVENT_NEW_STORY = "new_story"
+    EVENT_FOCUS_STORY = "focus_story"
+    EVENT_STORY_CLAIMED = "story_claimed"
+    EVENT_STORY_FLAGGED = "story_flagged"
+    EVENT_STORY_SAVED = "story_saved"
+    EVENT_CHOICES = (
+        (EVENT_NEW_STORY, "New story"),
+        (EVENT_FOCUS_STORY, "Focus story"),
+        (EVENT_STORY_CLAIMED, "Story claimed"),
+        (EVENT_STORY_FLAGGED, "Story flagged"),
+        (EVENT_STORY_SAVED, "Story saved"),
+    )
+
+    team = models.ForeignKey(Team, related_name="automation_hooks", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="automation_hooks", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    platform = models.CharField(max_length=16, choices=PLATFORM_CHOICES, default=PLATFORM_ZAPIER)
+    event = models.CharField(max_length=24, choices=EVENT_CHOICES, default=EVENT_NEW_STORY)
+    name = models.CharField(max_length=80, blank=True, default="")
+    sealed_target_url = models.TextField()
+    target_hint = models.CharField(max_length=200, blank=True, default="")
+    enabled = models.BooleanField(default=True)
+    trigger_count = models.IntegerField(default=0)
+    last_triggered_date = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=240, blank=True, default="")
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["team", "event", "enabled"], name="team_hook_team_ev")]
+
+    def __str__(self):
+        return "%s hook (%s) for team %s" % (self.platform, self.event, self.team_id)
 
 
 class TeamSlackWorkspace(models.Model):

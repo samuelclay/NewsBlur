@@ -1637,6 +1637,48 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     : gettext('%(actor)s voided a purchase order invoice');
                 values = { actor: actor, invoice: details.invoice_number || '' };
                 break;
+            case 'api_key_created':
+                message = details.name
+                    ? gettext('%(actor)s created Team API key %(name)s')
+                    : gettext('%(actor)s created a Team API key');
+                values = { actor: actor, name: details.name || '' };
+                break;
+            case 'api_key_revoked':
+                message = details.name
+                    ? gettext('%(actor)s revoked Team API key %(name)s')
+                    : gettext('%(actor)s revoked a Team API key');
+                values = { actor: actor, name: details.name || '' };
+                break;
+            case 'connector_saved':
+                message = details.name
+                    ? gettext('%(actor)s saved %(provider)s integration %(name)s')
+                    : gettext('%(actor)s updated a team integration');
+                values = { actor: actor, provider: details.provider_label || details.provider || '', name: details.name || '' };
+                break;
+            case 'connector_deleted':
+                message = details.name
+                    ? gettext('%(actor)s removed %(provider)s integration %(name)s')
+                    : gettext('%(actor)s removed a team integration');
+                values = { actor: actor, provider: details.provider_label || details.provider || '', name: details.name || '' };
+                break;
+            case 'story_pushed':
+                message = details.connector_name
+                    ? gettext('%(actor)s sent a story to %(connector)s')
+                    : gettext('%(actor)s sent a story to an integration');
+                values = { actor: actor, connector: details.connector_name || '' };
+                break;
+            case 'automation_hook_created':
+                message = gettext('%(actor)s added a %(platform)s automation hook');
+                values = { actor: actor, platform: details.platform || 'automation' };
+                break;
+            case 'automation_hook_deleted':
+                message = gettext('%(actor)s removed a %(platform)s automation hook');
+                values = { actor: actor, platform: details.platform || 'automation' };
+                break;
+            case 'calendar_token_rotated':
+                message = gettext('%(actor)s rotated the on-duty schedule calendar link');
+                values = { actor: actor };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
