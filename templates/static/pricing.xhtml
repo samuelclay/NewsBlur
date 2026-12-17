@@ -225,6 +225,18 @@
         </div>
     </div>
 
+    <div class="NB-pricing-team-callout">
+        <div class="NB-pricing-team-callout-body">
+            <div class="NB-feature-section-badge NB-feature-badge-team">{% trans "For Teams" %}</div>
+            <h3>{% trans "Reading as a team?" %}</h3>
+            <p>{% blocktrans with tb=team_base ts=team_per_member eb=enterprise_base es=enterprise_per_member trimmed %}Premium Team is <strong>${{ tb }}/month + ${{ ts }}</strong> per active teammate (Enterprise with SAML/OIDC SSO, SCIM, White Label, and SIEM is <strong>${{ eb }}/month + ${{ es }}</strong>). Every active teammate gets full Premium Pro plus shared folders, live triage, verified Slack &amp; Teams alerts, branded digests, team AI search, integrations, and Pay by Invoice.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-pricing-team-callout-actions">
+            <a href="{% url "feature-team" %}" class="NB-pricing-cta NB-pricing-cta-team">{% trans "Explore Premium Team" %} <span class="NB-pricing-cta-arrow">&rarr;</span></a>
+            <a href="{% url "index" %}?next=premium" class="NB-pricing-cta NB-pricing-cta-free">{% trans "Start a team" %}</a>
+        </div>
+    </div>
+
     <div class="NB-pricing-trial-callout">
         {% blocktrans trimmed %}New accounts start with a <strong>30 day trial premium subscription</strong> &mdash; no credit card required.{% endblocktrans %}
     </div>

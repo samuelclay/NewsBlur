@@ -45,6 +45,7 @@ class StaticSitemap(Sitemap):
             "feature-discover",
             "feature-reorganize",
             "feature-reddit-and-x",
+            "feature-team",
             "pricing-premium",
             "pricing-archive",
             "pricing-pro",

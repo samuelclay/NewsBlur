@@ -1445,7 +1445,7 @@ Launch:
 - [x] 27b. `/team/join/*` is in the Apple association file, so an emailed invite link opens the join screen of the iOS and Mac apps. Launch order: the iOS and Mac builds with the join screen are released before the server change is deployed. `newsblur://team/join/<token>` and a pasted link open it too. Android builds with the join screen open invite links without a server change
 - [ ] 28. Translations for every new string
 - [x] 29. Screenshots for every section (`media/img/features/team/`: 16 verified 2x retina Light-theme screenshots covering team reader folder + triage/comments, all 13 Team dialog tabs, white-labeled public folder page, and printable Purchase Order invoice with EU VAT & US EIN Tax IDs; demo team `Harbor Dispatch`, zero personal data)
-- [ ] 30. The feature page and the welcome page section
+- [x] 30. The feature page and the welcome page section (`/features/team`, `templates/static/feature_team.xhtml`, `templates/reader/welcome.xhtml` `#teams` band, `templates/static/features.xhtml`, `templates/static/pricing.xhtml`, `templates/static/_feature_crosslinks.xhtml`, `templates/base.html` nav dropdowns, `apps/static/views.py` live rates, `apps/static/acquisition.py`, `apps/static/sitemaps.py`, `apps/static/test_seo_pages.py` 8/8 passing, Light/Dark/mobile visually verified)
 - [ ] 31. Blog post
 
 ## Tests: ways this can fail
@@ -1703,7 +1703,7 @@ Written before any code. Each one is a test.
 
 The research ranks the most winnable search territory as delivery ("rss to slack", "rss to microsoft teams", "slack news alerts"), then team readers ("team rss reader", "shared rss reader for teams"), then replacing the free tool ("google alerts for teams"). The full list is in the research file.
 
-- [ ] The feature page (see above)
+- [x] The feature page (see above)
 - [ ] A page for RSS to Slack
 - [ ] A page for RSS to Microsoft Teams, which can speak to the connector Microsoft retired in May 2026
 - [ ] A page for RSS to webhook

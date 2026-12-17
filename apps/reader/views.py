@@ -457,6 +457,8 @@ def welcome(request, **kwargs):
 
     logging.user(request, "~FBLoading welcome")
 
+    from apps.static.views import _team_pricing_context
+
     return {
         "user_profile": hasattr(user, "profile") and user.profile,
         "login_form": login_form,
@@ -464,6 +466,7 @@ def welcome(request, **kwargs):
         "statistics": statistics,
         "social_profile": social_profile,
         "post_request": request.method == "POST",
+        **_team_pricing_context(),
     }, "reader/welcome.xhtml"
 
 

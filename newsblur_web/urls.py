@@ -132,6 +132,7 @@ urlpatterns = [
     url(r"^features/discover/?$", static_views.feature_discover, name="feature-discover"),
     url(r"^features/reorganize/?$", static_views.feature_reorganize, name="feature-reorganize"),
     url(r"^features/reddit-and-x/?$", static_views.feature_reddit_and_x, name="feature-reddit-and-x"),
+    url(r"^features/team/?$", static_views.feature_team, name="feature-team"),
     url(r"^compare/feedly/?", static_views.compare_feedly, name="compare-feedly"),
     url(r"^compare/inoreader/?", static_views.compare_inoreader, name="compare-inoreader"),
     url(r"^compare/readwise-reader/?", static_views.compare_readwise, name="compare-readwise"),

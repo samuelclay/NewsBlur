@@ -5032,3 +5032,413 @@ body.NB-dark.NB-static .NB-module-title-prefix {
 .NB-dark.NB-static-oauth .controls input[type=submit].NB-modal-submit-grey:active {
     background: #383838;
 }
+
+/* ---- Premium Team Feature Page & Pricing Callout (templates/static/feature_team.xhtml, pricing.xhtml) ---- */
+
+.NB-feature-badge-team {
+    background: rgba(33, 116, 18, 0.12);
+    color: #1c6510;
+    border: 1px solid rgba(33, 116, 18, 0.22);
+}
+
+.NB-dark .NB-feature-badge-team {
+    background: rgba(74, 184, 58, 0.22);
+    color: #9be88f;
+    border-color: rgba(74, 184, 58, 0.35);
+}
+
+.NB-team-page-container {
+    max-width: 960px;
+}
+
+.NB-team-hero-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 24px 0 14px;
+}
+
+.NB-static .NB-team-cta-primary,
+.NB-team-cta-primary {
+    display: inline-block;
+    padding: 12px 26px;
+    border-radius: 8px;
+    background: #217412;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(33, 116, 18, 0.28);
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.NB-static .NB-team-cta-primary:hover,
+.NB-team-cta-primary:hover {
+    background: #1a5c0e;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.NB-static .NB-team-cta-secondary,
+.NB-team-cta-secondary {
+    display: inline-block;
+    padding: 11px 22px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.65);
+    color: #2d261a;
+    border: 1px solid rgba(45, 38, 26, 0.18);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.NB-static .NB-team-cta-secondary:hover,
+.NB-team-cta-secondary:hover {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(45, 38, 26, 0.32);
+    color: #2d261a;
+}
+
+.NB-team-hero-note {
+    font-size: 13px;
+    color: rgba(45, 38, 26, 0.58);
+    max-width: 580px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+.NB-team-hero-shot {
+    margin: 0 0 56px;
+    text-align: center;
+}
+
+.NB-team-hero-shot img {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.14);
+}
+
+.NB-team-pillar {
+    margin: 0 0 64px;
+    padding-top: 40px;
+    border-top: 1px solid rgba(45, 38, 26, 0.1);
+}
+
+.NB-team-pillar-header {
+    margin: 0 0 22px;
+}
+
+.NB-team-pillar-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: #1c6510;
+    margin: 0 0 8px;
+}
+
+.NB-team-pillar-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2d261a;
+    margin: 0 0 10px;
+    line-height: 1.2;
+}
+
+.NB-team-pillar-header p {
+    font-size: 16px;
+    color: rgba(45, 38, 26, 0.72);
+    line-height: 1.65;
+    margin: 0;
+    max-width: 760px;
+}
+
+.NB-static .NB-team-highlights,
+.NB-team-highlights {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+}
+
+.NB-static .NB-team-highlights li,
+.NB-team-highlights li {
+    list-style: none;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(45, 38, 26, 0.08);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: rgba(45, 38, 26, 0.76);
+    line-height: 1.55;
+    margin: 0;
+}
+
+.NB-team-highlights li strong {
+    color: #2d261a;
+}
+
+.NB-team-pricing-section {
+    margin: 0 0 56px;
+    padding-top: 40px;
+    border-top: 1px solid rgba(45, 38, 26, 0.1);
+}
+
+.NB-team-pricing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+}
+
+.NB-team-plan-card {
+    background: #ffffff;
+    border: 1px solid rgba(45, 38, 26, 0.12);
+    border-radius: 12px;
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.NB-team-plan-enterprise {
+    border-color: rgba(33, 116, 18, 0.35);
+    box-shadow: 0 6px 24px rgba(33, 116, 18, 0.1);
+}
+
+.NB-team-plan-header {
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(45, 38, 26, 0.08);
+}
+
+.NB-team-plan-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #1c6510;
+    background: rgba(33, 116, 18, 0.1);
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+
+.NB-team-plan-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: #2d261a;
+}
+
+.NB-team-plan-price {
+    margin-top: 8px;
+}
+
+.NB-team-plan-amount {
+    font-size: 38px;
+    font-weight: 700;
+    color: #2d261a;
+}
+
+.NB-team-plan-period {
+    font-size: 15px;
+    color: rgba(45, 38, 26, 0.55);
+}
+
+.NB-team-plan-seat {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1c6510;
+    margin-top: 4px;
+}
+
+.NB-static .NB-team-plan-list,
+.NB-team-plan-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px;
+    flex: 1;
+}
+
+.NB-static .NB-team-plan-list li,
+.NB-team-plan-list li {
+    list-style: none;
+    font-size: 14px;
+    color: rgba(45, 38, 26, 0.78);
+    line-height: 1.5;
+    padding: 6px 0 6px 20px;
+    margin: 0;
+    position: relative;
+}
+
+.NB-team-plan-list li::before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    color: #217412;
+    font-weight: 700;
+}
+
+.NB-team-plan-list li.NB-team-plan-includes {
+    padding-left: 0;
+    font-weight: 700;
+    color: #2d261a;
+    border-bottom: 1px solid rgba(45, 38, 26, 0.08);
+    margin-bottom: 8px;
+    padding-bottom: 10px;
+}
+
+.NB-team-plan-list li.NB-team-plan-includes::before {
+    content: none;
+}
+
+.NB-team-plan-cta .NB-team-cta-primary {
+    display: block;
+    text-align: center;
+}
+
+/* Pricing page For Teams callout */
+.NB-pricing-team-callout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(33, 116, 18, 0.24);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0 28px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.NB-pricing-team-callout-body h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #2d261a;
+    margin: 0 0 6px;
+}
+
+.NB-pricing-team-callout-body p {
+    font-size: 14px;
+    color: rgba(45, 38, 26, 0.72);
+    line-height: 1.55;
+    margin: 0;
+}
+
+.NB-pricing-team-callout-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.NB-static .NB-pricing-cta-team,
+.NB-pricing-cta-team {
+    background: #217412;
+    color: #ffffff;
+}
+
+.NB-static .NB-pricing-cta-team:hover,
+.NB-pricing-cta-team:hover {
+    background: #1a5c0e;
+    color: #ffffff;
+}
+
+/* Dark mode for Team Feature Page & Pricing Callout */
+.NB-dark .NB-team-cta-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.NB-dark .NB-team-cta-secondary:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+.NB-dark .NB-team-hero-note {
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.NB-dark .NB-team-pillar,
+.NB-dark .NB-team-pricing-section {
+    border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.NB-dark .NB-team-pillar-eyebrow,
+.NB-dark .NB-team-plan-seat {
+    color: #9be88f;
+}
+
+.NB-dark .NB-team-pillar-header h2,
+.NB-dark .NB-team-highlights li strong,
+.NB-dark .NB-team-plan-name,
+.NB-dark .NB-team-plan-amount,
+.NB-dark .NB-team-plan-list li.NB-team-plan-includes,
+.NB-dark .NB-pricing-team-callout-body h3 {
+    color: rgba(255, 255, 255, 0.94);
+}
+
+.NB-dark .NB-team-pillar-header p,
+.NB-dark .NB-team-highlights li,
+.NB-dark .NB-team-plan-list li,
+.NB-dark .NB-pricing-team-callout-body p {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.NB-dark .NB-team-highlights li {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+.NB-dark .NB-team-plan-card,
+.NB-dark .NB-pricing-team-callout {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.NB-dark .NB-team-plan-enterprise {
+    border-color: rgba(74, 184, 58, 0.45);
+}
+
+.NB-dark .NB-team-plan-header,
+.NB-dark .NB-team-plan-list li.NB-team-plan-includes {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.NB-dark .NB-team-plan-period {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.NB-dark .NB-team-plan-badge {
+    background: rgba(74, 184, 58, 0.22);
+    color: #9be88f;
+}
+
+.NB-dark .NB-team-plan-list li::before {
+    color: #7ee070;
+}
+
+@media (max-width: 768px) {
+    .NB-team-highlights,
+    .NB-team-pricing-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .NB-team-pillar-header h2 {
+        font-size: 24px;
+    }
+
+    .NB-pricing-team-callout {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 20px;
+    }
+}
