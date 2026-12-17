@@ -1356,6 +1356,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 - (void)resetForAccountChange {
     [appDelegate resetFeedSubscriptionForAccountChange];
     [TeamFeedList.shared reset];
+    [TeamMacMenuBar handleTeamStateChanged];
     [TeamMarkRead removeNotice];
     self.feedListAccountGeneration++;
     self.feedListRequestGeneration++;
@@ -1524,9 +1525,13 @@ static BOOL NBBoolPreferenceValue(id value) {
     [defaults setObject:preview forKey:@"widget:preview_images_size"];
     [defaults setObject:[userPreferences objectForKey:@"infrequent_stories_per_month"] forKey:@"widget:infrequent_stories_per_month"];
     [self validateWidgetFeedsForGroupDefaults:defaults usingResults:results];
-    // FeedsObjCViewController.m publishes the complete catalog for per-widget folder/site selection.
+    // FeedsObjCViewController.m publishes the complete catalog for per-widget folder/site selection, including team_folders.
+    id rawTeamFolders = results[@"team_folders"];
+    id widgetTeamFolders = ([rawTeamFolders isKindOfClass:[NSDictionary class]] || [rawTeamFolders isKindOfClass:[NSArray class]])
+        ? rawTeamFolders : @{};
     NSDictionary *widgetCatalog = @{@"feeds": results[@"feeds"] ?: @{},
                                     @"flat_folders": results[@"flat_folders"] ?: @{},
+                                    @"team_folders": widgetTeamFolders,
                                     @"username": appDelegate.activeUsername ?: @"",
                                     @"host": self.appDelegate.url ?: @""};
     NSData *widgetCatalogData = [NSJSONSerialization dataWithJSONObject:widgetCatalog options:0 error:nil];
@@ -5146,6 +5151,9 @@ heightForHeaderInSection:(NSInteger)section {
     } else {
         [UIApplication sharedApplication].applicationIconBadgeNumber = 0;
     }
+
+    // FeedsObjCViewController.m keeps the Mac status bar team folder unread counts synchronized.
+    [TeamMacMenuBar syncStatusBar];
 }
 
 - (void)redrawFeedCounts:(id)feedId {

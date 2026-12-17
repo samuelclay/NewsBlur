@@ -1827,6 +1827,10 @@
 		7E1A2B3C4D5E6F70819E2504 /* TeamIntegrationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2512 /* TeamIntegrationsView.swift */; };
 		7E1A2B3C4D5E6F70819E2505 /* TeamIntegrationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2513 /* TeamIntegrationsTests.swift */; };
 		7E1A2B3C4D5E6F70819E2506 /* TeamIntegrationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2513 /* TeamIntegrationsTests.swift */; };
+		7E1A2B3C4D5E6F70819E2701 /* TeamMacMenuBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2711 /* TeamMacMenuBar.swift */; };
+		7E1A2B3C4D5E6F70819E2702 /* TeamMacMenuBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2711 /* TeamMacMenuBar.swift */; };
+		7E1A2B3C4D5E6F70819E2705 /* TeamMacMenuBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2713 /* TeamMacMenuBarTests.swift */; };
+		7E1A2B3C4D5E6F70819E2706 /* TeamMacMenuBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819E2713 /* TeamMacMenuBarTests.swift */; };
 		D7D4D1BA5552C697730D8F5F /* TeamMarkRead.swift in Sources */ = {isa = PBXBuildFile; fileRef = A443A1AC346DF3344AF84E64 /* TeamMarkRead.swift */; };
 		1BD40CD373345757EF622340 /* TeamMarkRead.swift in Sources */ = {isa = PBXBuildFile; fileRef = A443A1AC346DF3344AF84E64 /* TeamMarkRead.swift */; };
 		097CFAB87D6CB22BDE8AA46D /* TeamReadStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */; };
@@ -3222,6 +3226,8 @@
 		7E1A2B3C4D5E6F70819E2511 /* TeamIntegrations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamIntegrations.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819E2512 /* TeamIntegrationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamIntegrationsView.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819E2513 /* TeamIntegrationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamIntegrationsTests.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819E2711 /* TeamMacMenuBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMacMenuBar.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819E2713 /* TeamMacMenuBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMacMenuBarTests.swift; sourceTree = "<group>"; };
 		A443A1AC346DF3344AF84E64 /* TeamMarkRead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMarkRead.swift; sourceTree = "<group>"; };
 		691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamReadStatusTests.swift; sourceTree = "<group>"; };
 		CC7A9C09EB6B9FE92A9074E8 /* TeamMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMenus.swift; sourceTree = "<group>"; };
@@ -4039,6 +4045,7 @@
 				7E1A2B3C4D5E6F70819E2412 /* TeamBillingInvoicesView.swift */,
 				7E1A2B3C4D5E6F70819E2511 /* TeamIntegrations.swift */,
 				7E1A2B3C4D5E6F70819E2512 /* TeamIntegrationsView.swift */,
+				7E1A2B3C4D5E6F70819E2711 /* TeamMacMenuBar.swift */,
 				D11BF7ED88DEC4DA13DDEF4B /* TeamFeedList.swift */,
 				FED67691BD6A32D79DCBE79D /* TeamReadStatus.swift */,
 				82CBAA8E9630AEC6B27BDC5D /* AICreditsView.swift */,
@@ -4667,6 +4674,7 @@
 				7E1A2B3C4D5E6F70819E2313 /* TeamAdminSecurityTests.swift */,
 				7E1A2B3C4D5E6F70819E2413 /* TeamBillingInvoicesTests.swift */,
 				7E1A2B3C4D5E6F70819E2513 /* TeamIntegrationsTests.swift */,
+				7E1A2B3C4D5E6F70819E2713 /* TeamMacMenuBarTests.swift */,
 				2E2AA3958F37F70BD4C96B34 /* ReorganizeTests.swift */,
 				C14A3559D053D2CD5D339238 /* AIClassifierTests.swift */,
 				A7F1C0DE2026103000000002 /* TrainerRegexMatcherTests.swift */,
@@ -6628,6 +6636,7 @@
 				7E1A2B3C4D5E6F70819E2403 /* TeamBillingInvoicesView.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2501 /* TeamIntegrations.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2503 /* TeamIntegrationsView.swift in Sources */,
+				7E1A2B3C4D5E6F70819E2701 /* TeamMacMenuBar.swift in Sources */,
 				D6611E4F90209E71AAFC7E4D /* TeamFeedList.swift in Sources */,
 				985ED3A76521CAA131559C09 /* TeamReadStatus.swift in Sources */,
 				1C301D96BDD284312B7F0382 /* ReorganizeModels.swift in Sources */,
@@ -7027,6 +7036,7 @@
 				7E1A2B3C4D5E6F70819E2404 /* TeamBillingInvoicesView.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2502 /* TeamIntegrations.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2504 /* TeamIntegrationsView.swift in Sources */,
+				7E1A2B3C4D5E6F70819E2702 /* TeamMacMenuBar.swift in Sources */,
 				74C82AEFB03865785E42DE3D /* TeamFeedList.swift in Sources */,
 				9E9173A3C799CC2053004F94 /* TeamReadStatus.swift in Sources */,
 				95DBC1D58B66813FC2C505D0 /* ReorganizeModels.swift in Sources */,
@@ -7361,6 +7371,7 @@
 				7E1A2B3C4D5E6F70819E2305 /* TeamAdminSecurityTests.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2405 /* TeamBillingInvoicesTests.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2505 /* TeamIntegrationsTests.swift in Sources */,
+				7E1A2B3C4D5E6F70819E2705 /* TeamMacMenuBarTests.swift in Sources */,
 				910874553476161BF25DA90C /* ReorganizeTests.swift in Sources */,
 				5EC04B2113D03D9B6EDD69CD /* AIClassifierTests.swift in Sources */,
 				A7F1C0DE2026103000000001 /* TrainerRegexMatcherTests.swift in Sources */,
@@ -7460,6 +7471,7 @@
 				7E1A2B3C4D5E6F70819E2306 /* TeamAdminSecurityTests.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2406 /* TeamBillingInvoicesTests.swift in Sources */,
 				7E1A2B3C4D5E6F70819E2506 /* TeamIntegrationsTests.swift in Sources */,
+				7E1A2B3C4D5E6F70819E2706 /* TeamMacMenuBarTests.swift in Sources */,
 				B79015F46752A104A7281BC0 /* ReorganizeTests.swift in Sources */,
 				E91820260918000100000001 /* DuoPresentationTests.swift in Sources */,
 				A11120261113000100000002 /* AskAIViewTests.swift in Sources */,
