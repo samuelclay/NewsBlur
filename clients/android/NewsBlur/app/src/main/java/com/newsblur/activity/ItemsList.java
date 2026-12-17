@@ -86,6 +86,7 @@ import com.newsblur.util.StoryOrder;
 import com.newsblur.util.StorySplitView;
 import com.newsblur.util.TryFeedSessionResetter;
 import com.newsblur.util.UIUtils;
+import com.newsblur.view.ReaderToastCardView;
 import com.newsblur.viewModel.ItemListViewModel;
 
 import org.jetbrains.annotations.NotNull;
@@ -1923,26 +1924,44 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         binding.itemlistStoryStatusSpinner.setVisibility(style == StoryStatusBannerStyle.FETCHING ? View.VISIBLE : View.GONE);
         binding.itemlistStoryStatusOfflineIcon.setVisibility(style == StoryStatusBannerStyle.OFFLINE ? View.VISIBLE : View.GONE);
 
-        int backgroundAttr = style == StoryStatusBannerStyle.OFFLINE
-                ? R.attr.storyStatusOfflineBackgroundColor
-                : R.attr.storyStatusFetchingBackgroundColor;
-        int textAttr = style == StoryStatusBannerStyle.OFFLINE
-                ? R.attr.storyStatusOfflineTextColor
-                : R.attr.storyStatusFetchingTextColor;
-        int borderAttr = style == StoryStatusBannerStyle.OFFLINE
-                ? R.attr.storyStatusOfflineBorderColor
-                : R.attr.storyStatusFetchingBorderColor;
+        // ItemsList.java styles the story-list status banner as an inset 6F Top Band-Strip card across all 4 themes.
+        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(this);
+        boolean isNight = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        ReaderToastCardView.Palette palette = ReaderToastCardView.paletteFor(theme, isNight);
 
-        int backgroundColor = MaterialColors.getColor(binding.itemlistStoryStatusBanner, backgroundAttr);
-        int textColor = MaterialColors.getColor(binding.itemlistStoryStatusBanner, textAttr);
-        int borderColor = MaterialColors.getColor(binding.itemlistStoryStatusBanner, borderAttr);
+        int bandColor;
+        if (style == StoryStatusBannerStyle.OFFLINE) {
+            bandColor = ReaderToastCardView.COLOR_ERROR_CRIMSON;
+        } else {
+            Integer feedColor = null;
+            if (fs != null && fs.isSingleNormal()) {
+                com.newsblur.domain.Feed activeFeed = dbHelper.getFeed(fs.getSingleFeed());
+                if (activeFeed != null) {
+                    feedColor = ReaderToastCardView.bandColorFromHex(activeFeed.faviconColor);
+                }
+            }
+            bandColor = feedColor != null ? feedColor : ReaderToastCardView.COLOR_SUNRISE_GOLD;
+        }
+        int fgAccent = ReaderToastCardView.foregroundAccent(bandColor, palette.isDark());
 
-        binding.itemlistStoryStatusBanner.setBackgroundColor(backgroundColor);
-        binding.itemlistStoryStatusBannerContent.setBackgroundColor(backgroundColor);
-        binding.itemlistStoryStatusText.setTextColor(textColor);
-        binding.itemlistStoryStatusBorder.setBackgroundColor(borderColor);
-        binding.itemlistStoryStatusOfflineIcon.setImageTintList(ColorStateList.valueOf(textColor));
-        binding.itemlistStoryStatusSpinner.setIndicatorColor(textColor);
+        int outerPadH = UIUtils.dp2px(this, 10);
+        int outerPadV = UIUtils.dp2px(this, 6);
+        binding.itemlistStoryStatusBanner.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        binding.itemlistStoryStatusBanner.setPadding(outerPadH, outerPadV, outerPadH, outerPadV);
+
+        binding.itemlistStoryStatusBannerContent.setBackground(
+                ReaderToastCardView.buildCompactBandBackground(this, theme, bandColor, 11f, 3f)
+        );
+        int innerPadH = UIUtils.dp2px(this, 12);
+        int innerPadTop = UIUtils.dp2px(this, 11);
+        int innerPadBottom = UIUtils.dp2px(this, 8);
+        binding.itemlistStoryStatusBannerContent.setPadding(innerPadH, innerPadTop, innerPadH, innerPadBottom);
+
+        binding.itemlistStoryStatusText.setTextColor(palette.getTitleColor());
+        binding.itemlistStoryStatusBorder.setVisibility(View.GONE);
+        binding.itemlistStoryStatusOfflineIcon.setImageTintList(ColorStateList.valueOf(fgAccent));
+        binding.itemlistStoryStatusSpinner.setIndicatorColor(fgAccent);
     }
 
     @Override

@@ -6,6 +6,8 @@ import static com.newsblur.service.NbSyncManager.UPDATE_REBUILD;
 import static com.newsblur.service.NbSyncManager.UPDATE_STATUS;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Bundle;
@@ -44,6 +46,7 @@ import com.newsblur.util.ShortcutUtils;
 import com.newsblur.util.StateFilter;
 import com.newsblur.util.StorySplitView;
 import com.newsblur.util.UIUtils;
+import com.newsblur.view.ReaderToastCardView;
 import com.newsblur.view.StateToggleButton.StateChangedListener;
 
 import java.lang.ref.WeakReference;
@@ -599,11 +602,26 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     }
 
     private void updateSyncStatusIndicatorBackground(SyncStatusAccessory accessory) {
-        binding.mainSyncStatusContainer.setBackgroundResource(
-                accessory == SyncStatusAccessory.DONE
-                        ? R.drawable.shape_sync_status_pill_done
-                        : R.drawable.shape_sync_status_pill
+        // Main.java styles the feed-list sync badge as a compact 6F Top Band-Strip card across all 4 themes.
+        com.newsblur.util.PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(this);
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES;
+        ReaderToastCardView.Palette palette = ReaderToastCardView.paletteFor(theme, isNight);
+        int bandColor;
+        if (accessory == SyncStatusAccessory.DONE) {
+            bandColor = ReaderToastCardView.COLOR_SUCCESS_GREEN;
+        } else if (accessory == SyncStatusAccessory.NONE) {
+            bandColor = ReaderToastCardView.COLOR_ERROR_CRIMSON;
+        } else {
+            bandColor = ReaderToastCardView.COLOR_SUNRISE_GOLD;
+        }
+        int fgAccent = ReaderToastCardView.foregroundAccent(bandColor, palette.isDark());
+        binding.mainSyncStatusContainer.setBackground(
+                ReaderToastCardView.buildCompactBandBackground(this, theme, bandColor, 9f, 2.5f)
         );
+        binding.mainSyncStatusText.setTextColor(palette.getTitleColor());
+        binding.mainSyncStatusSpinner.setIndicatorColor(fgAccent);
+        binding.mainSyncStatusDoneIcon.setImageTintList(ColorStateList.valueOf(fgAccent));
     }
 
     private void hideSyncStatusIndicator(boolean animated) {

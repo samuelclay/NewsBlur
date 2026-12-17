@@ -96,7 +96,7 @@
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="8dp"
-            android:paddingTop="4dp"
+            android:paddingTop="6dp"
             android:paddingBottom="4dp"
             android:visibility="gone"
             app:layout_constrainedWidth="true"

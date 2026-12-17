@@ -226,4 +226,15 @@
             android:visibility="gone" />
 
     </FrameLayout>
+
+    <!-- activity_reading.xml hosts the unified 6F Top Band-Strip card toast above the bottom traverse bar. -->
+    <com.newsblur.view.ReaderToastCardView
+        android:id="@+id/reading_toast_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="13dp"
+        android:layout_marginEnd="13dp"
+        android:layout_marginBottom="68dp"
+        android:visibility="gone" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

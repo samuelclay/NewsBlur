@@ -109,6 +109,7 @@ import com.newsblur.util.StoryUtils
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.UIUtils
 import com.newsblur.util.executeAsyncTask
+import com.newsblur.view.ReaderToastCardView
 import com.newsblur.view.ReadingScrollView
 import com.newsblur.view.StoryThumbnailView
 import com.newsblur.viewModel.ReadingItemViewModel
@@ -212,6 +213,8 @@ class ReadingItemFragment :
         private set
 
     private var textViewUnavailable = false
+    private var textFetchGeneration = 0L
+    private var hasNotifiedTextViewFailure = false
     private var storyChangesState: StoryChangesState? = StoryChangesState.SHOW_CHANGES
 
     // The text the reader's Hide Text patterns removed (apps/analyzer/hidden_text.py) is shown
@@ -723,7 +726,10 @@ class ReadingItemFragment :
         }
 
         readingItemActionsBinding.trainStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); openStoryTrainer() }
-        readingItemActionsBinding.saveStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); switchStorySavedState() }
+        readingItemActionsBinding.saveStoryButton.setOnClickListener {
+            com.newsblur.view.ReaderMotion.pop(it)
+            switchStorySavedState(notifyUser = true)
+        }
         readingItemActionsBinding.shareStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); openShareDialog() }
         readingItemActionsBinding.askAiStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); openAskAiDialog() }
         readingItemActionsBinding.listenStoryButton.setOnClickListener { listenToStory() }
@@ -1018,11 +1024,7 @@ class ReadingItemFragment :
             }
 
             R.id.menu_reading_save -> {
-                if (story!!.starred) {
-                    feedUtils.setStorySaved(story!!, false, requireContext(), emptyList(), emptyList())
-                } else {
-                    feedUtils.setStorySaved(story!!, true, requireContext(), emptyList(), emptyList())
-                }
+                switchStorySavedState(notifyUser = true)
                 true
             }
 
@@ -1089,15 +1091,23 @@ class ReadingItemFragment :
 
     fun switchMarkStoryReadState(notifyUser: Boolean = false) {
         story?.let {
+            val markedUnread = it.read
             val msg =
-                if (it.read) {
+                if (markedUnread) {
                     markStoryUnread(it)
                     getString(R.string.story_unread)
                 } else {
                     (activity as? Reading)?.markStoryAsRead(it) ?: feedUtils.markStoryAsRead(it, requireContext())
                     getString(R.string.story_read)
                 }
-            if (notifyUser) UIUtils.showSnackBar(binding.root, msg)
+            if (notifyUser) {
+                (activity as? Reading)?.showReaderToast(
+                    title = msg,
+                    style = ReaderToastCardView.Style.INFO,
+                    accentColor = feedBandAccentColor(),
+                    autoDismissMs = 1400L,
+                ) ?: UIUtils.showSnackBar(binding.root, msg)
+            }
         } ?: Log.e(this.javaClass.name, "Error switching null story read state.")
     }
 
@@ -1433,6 +1443,17 @@ class ReadingItemFragment :
 
     /** The confirmation sits above Listen's mini player, which would otherwise cover it. */
     private fun showUpNextMessage(message: String) {
+        val reading = activity as? Reading
+        if (reading != null) {
+            // ReadingItemFragment.kt routes Up Next confirmations into the unified 6F Top Band-Strip card.
+            reading.showReaderToast(
+                title = message,
+                style = ReaderToastCardView.Style.SUCCESS,
+                accentColor = null,
+                autoDismissMs = 1600L,
+            )
+            return
+        }
         val activity = activity ?: return
         val root = activity.findViewById<View>(android.R.id.content) ?: return
         val snackbar = Snackbar.make(root, message, Snackbar.LENGTH_SHORT)
@@ -1550,15 +1571,24 @@ class ReadingItemFragment :
 
     fun switchStorySavedState(notifyUser: Boolean = false) {
         story?.let {
+            val saving = !it.starred
             val msg =
-                if (it.starred) {
-                    feedUtils.setStorySaved(it, false, requireContext(), emptyList(), emptyList())
+                if (saving) {
+                    feedUtils.setStorySaved(it, true, requireContext(), emptyList(), emptyList())
                     getString(R.string.story_saved)
                 } else {
-                    feedUtils.setStorySaved(it, true, requireContext(), emptyList(), emptyList())
+                    feedUtils.setStorySaved(it, false, requireContext(), emptyList(), emptyList())
                     getString(R.string.story_unsaved)
                 }
-            if (notifyUser) UIUtils.showSnackBar(binding.root, msg)
+            if (notifyUser) {
+                // ReadingItemFragment.kt renders saved confirmations with Sunrise Gold top strip + star.
+                (activity as? Reading)?.showReaderToast(
+                    title = msg,
+                    style = if (saving) ReaderToastCardView.Style.SAVED else ReaderToastCardView.Style.INFO,
+                    accentColor = feedBandAccentColor(),
+                    autoDismissMs = 1400L,
+                ) ?: UIUtils.showSnackBar(binding.root, msg)
+            }
         } ?: Log.e(this.javaClass.name, "Error switching null story saved state.")
     }
 
@@ -2144,10 +2174,70 @@ class ReadingItemFragment :
         activity?.runOnUiThread { reloadStoryContent() }
     }
 
+    private fun feedBandAccentColor(): Int? {
+        val feedColor = story?.feedId?.let { dbHelper.getFeed(it)?.faviconColor }
+        return ReaderToastCardView.bandColorFromHex(feedColor)
+    }
+
+    fun cancelActiveTextFetch() {
+        // ReadingItemFragment.kt cancels an in-flight Text View fetch and reverts to Story View cleanly.
+        textFetchGeneration += 1
+        hasNotifiedTextViewFailure = false
+        setViewMode(DefaultFeedView.STORY)
+        (activity as? Reading)?.let { reading ->
+            reading.hideReaderToast(animated = true)
+            reading.viewModeChanged()
+        }
+    }
+
+    fun syncTextViewToastIfActive() {
+        val reading = activity as? Reading ?: return
+        if (!reading.isActiveReadingFragment(this)) return
+        if (selectedViewMode == DefaultFeedView.STORY) {
+            reading.hideReaderToast(animated = true, onlyIfLoading = true)
+            return
+        }
+        when {
+            textViewUnavailable -> {
+                if (!hasNotifiedTextViewFailure) {
+                    hasNotifiedTextViewFailure = true
+                    reading.showReaderToast(
+                        title = getString(R.string.orig_text_failed),
+                        subtitle = ReaderToastCardView.hostSubtitle(story?.permalink, null),
+                        style = ReaderToastCardView.Style.ERROR,
+                        accentColor = null,
+                        onCancel = null,
+                        showsDismissButton = true,
+                        autoDismissMs = 3200L,
+                    )
+                }
+            }
+            originalText == null -> {
+                val activeGen = textFetchGeneration
+                reading.showReaderToast(
+                    title = getString(R.string.orig_text_loading),
+                    subtitle = ReaderToastCardView.hostSubtitle(story?.permalink, getString(R.string.overlay_text)),
+                    style = ReaderToastCardView.Style.LOADING,
+                    accentColor = feedBandAccentColor(),
+                    onCancel = {
+                        if (textFetchGeneration == activeGen) {
+                            cancelActiveTextFetch()
+                        }
+                    },
+                    showsDismissButton = false,
+                    autoDismissMs = 0L,
+                )
+            }
+            else -> {
+                reading.hideReaderToast(animated = true, onlyIfLoading = true)
+            }
+        }
+    }
+
     private fun reloadStoryContent() {
         if (isWebViewReleasedForBackground && !isRestoringReleasedWebView) return
 
-        // reset indicators
+        // ReadingItemFragment.kt replaces the legacy inline italic text banners with the bottom 6F toast card.
         binding.readingTextloading.visibility = View.GONE
         binding.readingTextmodefailed.visibility = View.GONE
         syncStoryLoadingUi()
@@ -2156,17 +2246,18 @@ class ReadingItemFragment :
         var enableStoryChanges = false
 
         if (selectedViewMode == DefaultFeedView.STORY) {
+            hasNotifiedTextViewFailure = false
             needStoryContent = true
             enableStoryChanges = story != null && story!!.hasModifications
         } else {
             when {
                 textViewUnavailable -> {
-                    binding.readingTextmodefailed.visibility = View.VISIBLE
                     needStoryContent = true
                 }
 
                 originalText == null -> {
-                    binding.readingTextloading.visibility = View.VISIBLE
+                    textFetchGeneration += 1
+                    hasNotifiedTextViewFailure = false
                     enableProgress(true)
                     story?.let { viewModel.loadOriginalText(it.storyHash) } ?: activity?.finish()
                     // still show the story mode version, as the text mode one may take some time
@@ -2179,6 +2270,8 @@ class ReadingItemFragment :
                 }
             }
         }
+
+        syncTextViewToastIfActive()
 
         if (needStoryContent) {
             if (storyContent == null) {
