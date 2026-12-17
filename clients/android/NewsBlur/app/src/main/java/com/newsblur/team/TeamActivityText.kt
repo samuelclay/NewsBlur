@@ -525,6 +525,7 @@ object TeamActivityText {
             in SINGLE_SIGN_ON -> singleSignOn(entry, details, actor, named) ?: unknown(entry, actor)
             in DIGESTS_AND_REPORTS -> digestsAndReports(entry, details, actor) ?: unknown(entry, actor)
             in SOURCES -> sources(entry, details, actor) ?: unknown(entry, actor)
+            in SEARCH_AND_AI -> searchAndAi(entry, details, actor) ?: unknown(entry, actor)
             else -> unknown(entry, actor)
         }
     }
@@ -894,6 +895,77 @@ object TeamActivityText {
             "starter_folder_installed" -> text(R.string.team_activity_starter_folder_installed, actor, starterFolder)
             "media_source_added" -> text(R.string.team_activity_media_source_added, actor, mediaTitle)
             "story_transcribed" -> text(R.string.team_activity_story_transcribed, actor, storyTitle)
+            else -> null
+        }
+    }
+
+    // TeamActivityText.kt: Step 22 Search and AI activity entries
+    // (apps/team/prompt_filters.py, folder_ask.py, search_trackers.py, ai_keys.py).
+    private val SEARCH_AND_AI =
+        setOf(
+            "ai_prompt_filter_saved",
+            "ai_prompt_filter_deleted",
+            "team_folder_asked",
+            "story_translated",
+            "saved_search_created",
+            "saved_search_changed",
+            "saved_search_deleted",
+            "entity_tracker_created",
+            "entity_tracker_changed",
+            "entity_tracker_deleted",
+            "ai_key_saved",
+            "ai_key_removed",
+        )
+
+    private fun searchAndAi(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        val promptFolder: Arg =
+            details.string("folder_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_team_folder)
+        val askFolder: Arg =
+            details.string("folder_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_the_team)
+        val storyTitle: Arg =
+            details.string("story_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_story)
+        val language: Arg =
+            (details.string("target_language_name") ?: details.string("target_language"))?.let { Arg.Text(it) }
+                ?: Arg.Res(R.string.team_activity_another_language)
+        val savedSearchName: Arg =
+            details.string("name")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_untitled)
+        val entityName: Arg =
+            details.string("name")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_an_entity)
+        val provider: Arg =
+            (details.string("provider_name") ?: details.string("provider"))?.let { Arg.Text(it) }
+                ?: Arg.Res(R.string.team_activity_ai_provider_fallback)
+
+        return when (entry.action) {
+            "ai_prompt_filter_saved" ->
+                text(
+                    if (details.string("classifier_type") == "hidden") {
+                        R.string.team_activity_ai_prompt_filter_hide
+                    } else {
+                        R.string.team_activity_ai_prompt_filter_focus
+                    },
+                    actor,
+                    promptFolder,
+                )
+            "ai_prompt_filter_deleted" -> text(R.string.team_activity_ai_prompt_filter_deleted, actor, promptFolder)
+            "team_folder_asked" -> text(R.string.team_activity_team_folder_asked, actor, askFolder)
+            "story_translated" -> text(R.string.team_activity_story_translated, actor, storyTitle, language)
+            "saved_search_created" -> text(R.string.team_activity_saved_search_created, actor, savedSearchName)
+            "saved_search_changed" -> text(R.string.team_activity_saved_search_changed, actor, savedSearchName)
+            "saved_search_deleted" -> text(R.string.team_activity_saved_search_deleted, actor, savedSearchName)
+            "entity_tracker_created" -> text(R.string.team_activity_entity_tracker_created, actor, entityName)
+            "entity_tracker_changed" -> text(R.string.team_activity_entity_tracker_changed, actor, entityName)
+            "entity_tracker_deleted" -> text(R.string.team_activity_entity_tracker_deleted, actor, entityName)
+            "ai_key_saved" -> text(R.string.team_activity_ai_key_saved, actor, provider)
+            "ai_key_removed" -> text(R.string.team_activity_ai_key_removed, actor, provider)
             else -> null
         }
     }

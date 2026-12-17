@@ -72,6 +72,7 @@ class TeamDialogActivity : NbActivity() {
         MEMBERS(R.string.team_tab_members),
         FOLDERS(R.string.team_tab_folders),
         SOURCES(R.string.team_tab_sources),
+        SEARCH_AI(R.string.team_tab_search_ai),
         COVERAGE(R.string.team_tab_coverage),
         NOTIFICATIONS(R.string.team_tab_notifications),
         DIGESTS(R.string.team_tab_digests),
@@ -210,6 +211,9 @@ class TeamDialogActivity : NbActivity() {
 
     // TeamDialogActivity.kt: Step 21 Sources (team library & suggestions, newsletter addresses, page watchers & web feeds, starter folders, Google Alerts & OPML, media sources & transcripts).
     internal val sourcesViews by lazy { TeamSourcesViews(this) }
+
+    // TeamDialogActivity.kt: Step 22 Search and AI (archive search & saved searches, folder Ask AI, entity trackers, shared AI prompt filters, team story translation, pooled usage, BYOK).
+    internal val searchAIViews by lazy { TeamSearchAIViews(this) }
 
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
@@ -569,6 +573,7 @@ class TeamDialogActivity : NbActivity() {
             alertsViews.clearTeamState()
             digestsViews.clearTeamState()
             sourcesViews.clearTeamState()
+            searchAIViews.clearTeamState()
         }
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
@@ -593,6 +598,10 @@ class TeamDialogActivity : NbActivity() {
         if (shown == Tab.SOURCES) {
             loadFoldersIfNeeded()
             sourcesViews.load()
+        }
+        if (shown == Tab.SEARCH_AI) {
+            loadFoldersIfNeeded()
+            searchAIViews.load()
         }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
@@ -811,6 +820,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.ACTIVITY -> renderActivity(content, team)
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.SOURCES -> sourcesViews.render(content)
+            Tab.SEARCH_AI -> searchAIViews.render(content)
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
             Tab.DIGESTS -> digestsViews.render(content)

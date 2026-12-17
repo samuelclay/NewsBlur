@@ -674,15 +674,15 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 16. Search and AI
 
-- [ ] Shared AI prompt filters on a team folder
-- [ ] Ask AI across a team folder: "what happened with our competitors this week"
-- [ ] Shared saved searches
-- [ ] One search across everything the team has ever received
-- [ ] Company and person tracking: follow a name across all team feeds (Feedly, Inoreader)
-- [ ] Translate stories for the team (Inoreader, Feedly)
-- [ ] Pooled AI usage with a breakdown per teammate (Inoreader)
-- [ ] Pooled Listen hours with a breakdown per teammate
-- [ ] Bring your own AI key (Inoreader)
+- [x] Shared AI prompt filters on a team folder
+- [x] Ask AI across a team folder: "what happened with our competitors this week"
+- [x] Shared saved searches
+- [x] One search across everything the team has ever received
+- [x] Company and person tracking: follow a name across all team feeds (Feedly, Inoreader)
+- [x] Translate stories for the team (Inoreader, Feedly)
+- [x] Pooled AI usage with a breakdown per teammate (Inoreader)
+- [x] Pooled Listen hours with a breakdown per teammate
+- [x] Bring your own AI key (Inoreader)
 
 **Screenshots**
 
@@ -1415,11 +1415,11 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: Sources tab (`team_sources.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black) covering Team Library & Suggestions, Newsletter Addresses, Page Watchers & Shared Web Feeds, Google Alerts & OPML Import/Export, Starter Folders & Folder Suggestions, Reddit/YouTube/Podcast adder & Transcript Search
   - [x] I1 to I3. iOS and macOS: `TeamSources.swift`, `TeamSourcesView.swift`, `TeamActivityLog.swift`, `TeamSourcesTests.swift` wired into `TeamDialogView.swift`
   - [x] A1 to A3. Android: `TeamSources.kt`, `TeamSourcesViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamSources.kt` wired into `TeamDialogActivity.kt`
-- [ ] 22. Search and AI (section 16)
+- [x] 22. Search and AI (section 16)
   - [x] S1 to S9. Server: Shared AI prompt filters (`apps/team/prompt_filters.py`, reusing `MClassifierPrompt` under team owner's canonical folder key with strict folder-visibility scoping); Ask AI across a team folder (`apps/team/folder_ask.py`, `TeamFolderAskHistory`, 7/14/30d grounded story citations & shared visibility-scoped history) & team-shared story translation (`TeamStoryTranslation`, 20 languages, team cache avoids double-charging); Unified Team Archive Search (`apps/team/search_trackers.py`, stories + transcripts, visibility-scoped & private-feed isolated), Shared Saved Searches (`TeamSavedSearch`), and Company/Person/Topic Entity Trackers (`TeamEntityTracker` with word-boundary aliases & live match counts); Pooled AI Usage & Pooled Listen Hours per-teammate breakdown (`apps/team/usage_breakdown.py`); Bring Your Own AI Key (`apps/team/ai_keys.py`, `TeamAIKey` Fernet-encrypted write-only storage for Anthropic/OpenAI/Google Gemini/xAI with Test Key & automatic team LLM routing)
-  - [ ] W1 to W5. Web: Search & AI tab (`team_search_ai.js`, `assetmodel.js`, `reader_team.js`, `reader.css` Light/Sepia/Dark/Black)
-  - [ ] I1 to I3. iOS and macOS: the same
-  - [ ] A1 to A3. Android: the same
+  - [x] W1 to W5. Web: Search & AI tab (`team_search_ai.js`, `assetmodel.js`, `reader_team.js`, `team_story_view.js` inline team translation, `reader.css` Light/Sepia/Dark/Black)
+  - [x] I1 to I3. iOS and macOS: `TeamSearchAI.swift`, `TeamSearchAIView.swift`, `TeamActivityLog.swift`, `TeamSearchAITests.swift` wired into `TeamDialogView.swift`
+  - [x] A1 to A3. Android: `TeamSearchAI.kt`, `TeamSearchAIViews.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`), `TeamActivityText.kt`, `Test_TeamSearchAI.kt` wired into `TeamDialogActivity.kt`
 - [ ] 23. Admin and security (section 17)
 - [ ] 24. More billing (section 18)
 - [ ] 25. Integrations (section 19)
