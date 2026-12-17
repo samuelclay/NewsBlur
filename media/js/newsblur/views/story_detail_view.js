@@ -196,6 +196,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     attach_handlers: function () {
+        this.mark_story_lede();
         this.watch_images_for_story_height();
         this.update_sideoptions_sticky_state();
         // actions.css can grow or shrink the column without re-rendering the story.
@@ -381,6 +382,36 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             this._lead_image_alt = String($inline.attr('alt') || '').trim();
         }
         this.$('.NB-feed-story-lead').attr('aria-label', this._lead_image_alt || gettext('Open lead image'));
+    },
+
+    // story.css enlarges the first paragraph with text, skipping empty and image-only paragraphs.
+    mark_story_lede: function () {
+        var content = this.$('.NB-feed-story-content')[0];
+        if (!content) return;
+        var walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+        var first = walker.nextNode();
+        var skip = 'h1,h2,h3,h4,h5,h6,script,style,pre,svg,figure,figcaption,nav,aside,button,[hidden],[aria-hidden=true]';
+        while (first && (!first.data.trim() || first.parentElement.closest(skip))) first = walker.nextNode();
+        if (!first || first.parentElement.closest('.NB-feed-story-lede')) return;
+
+        var paragraph = first.parentElement.closest('p');
+        if (paragraph) {
+            paragraph.classList.add('NB-feed-story-lede');
+            return;
+        }
+
+        // story_detail_view.js: feeds using line breaks instead of paragraphs need a wrapper
+        // around the first run of text and links. Leave breaks, images and embeds in place.
+        var inline = function (node) {
+            return node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE &&
+                node.matches('a,b,em,i,span,strong,small,mark,abbr,cite,code,sub,sup,u') &&
+                !node.querySelector('br,img,iframe,video,audio,object,embed'));
+        };
+        while (first.parentElement !== content && inline(first.parentElement)) first = first.parentElement;
+        var lede = document.createElement('span');
+        lede.className = 'NB-feed-story-lede';
+        first.before(lede);
+        while (lede.nextSibling && inline(lede.nextSibling)) lede.appendChild(lede.nextSibling);
     },
 
     // story_detail_view.js: a Header layout that draws the lead image hides the story's own copy of it

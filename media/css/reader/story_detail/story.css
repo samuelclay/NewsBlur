@@ -11,8 +11,8 @@ body .NB-feed-story .NB-feed-story-content {
     }
 }
 
-/* Lede: a larger first paragraph leads into the story. */
-body.NB-sd-lede-on .NB-feed-story .NB-feed-story-content > p:first-of-type {
+/* story_detail_view.js marks the first paragraph with prose, including feeds that use line breaks. */
+body.NB-sd-lede-on .NB-feed-story .NB-feed-story-content .NB-feed-story-lede {
     font-size: 1.24em;
     line-height: 1.45;
     color: var(--sd-ink);
