@@ -579,7 +579,7 @@ class FetchFeed:
                     )
                 self.inject_proxy_validators(forbidden_status)
 
-        direct_timeout = False
+        direct_timeout = None
         if not self.fpf:
             try:
                 headers = self.feed.fetch_headers()
@@ -622,10 +622,14 @@ class FetchFeed:
                 plain_http_address = address.startswith("http://") and not self.options.get("archive_page")
                 try:
                     raw_feed = safe_requests_get(address, headers=headers, timeout=15)
-                except (UnsafeUrlError, requests.adapters.ConnectionError, TimeoutError) as e:
-                    # ConnectTimeout also inherits ConnectionError.
-                    if isinstance(e, (requests.Timeout, TimeoutError)) and not plain_http_address:
+                except (requests.Timeout, TimeoutError) as e:
+                    # utils/feed_fetcher.py: allow one free retry after the 15s timeout.
+                    # At 10s it leaves room for the 15s proxy within the 45s worker limit.
+                    if self.options.get("archive_page") or "openrss.org" in address:
                         raise
+                    direct_timeout = e
+                    raw_feed = None
+                except (UnsafeUrlError, requests.adapters.ConnectionError):
                     raw_feed = None
                 refused_http1 = raw_feed is not None and raw_feed.status_code == 426
                 # The direct retries further down switch to HTTP/2 once the site has answered
@@ -677,10 +681,10 @@ class FetchFeed:
                     }
                     fetch_https = safe_http2_get if refused_http1 else safe_requests_get
                     try:
-                        https_feed = fetch_https(https_address, headers=probe_headers, timeout=15)
+                        https_feed = fetch_https(
+                            https_address, headers=probe_headers, timeout=10 if direct_timeout else 15
+                        )
                     except (UnsafeUrlError, requests.RequestException, TimeoutError):
-                        # Any failure of the optional probe (connection refused, read timeout,
-                        # redirect loop) just means the usual http retries run as before.
                         https_feed = None
                     if self.https_probe_is_a_feed(https_feed, https_address):
                         logging.debug(
@@ -690,6 +694,11 @@ class FetchFeed:
                         raw_feed = https_feed
                         address = https_address
                         upgraded_to_https = True
+                    elif direct_timeout:
+                        # The HTTPS probe was the retry. Never adopt an error page as a feed.
+                        if https_feed is None or https_feed.status_code != 429:
+                            raise direct_timeout
+                        raw_feed = https_feed
                     elif https_feed is not None:
                         logging.debug(
                             "   ---> [%-30s] ~FYhttps answered without a feed, keeping the usual retries: %s"
@@ -706,6 +715,11 @@ class FetchFeed:
                             retry_address = https_address
                             address = https_address
                             upgraded_to_https = True
+                elif direct_timeout:
+                    raw_feed = direct_get(address, headers=self.feed.fetch_headers(fake=True), timeout=10)
+                if direct_timeout and raw_feed.status_code == 429:
+                    self.feed.save_feed_history(429, "Rate Limited (429)")
+                    return FEED_ERRHTTP, None
                 if raw_feed and raw_feed.status_code == 304:
                     logging.debug("   ---> [%-30s] ~FGFeed not modified (304)" % (self.feed.log_title[:30]))
                     self.feed = self.feed.save()
@@ -714,7 +728,7 @@ class FetchFeed:
                 # A requests.Response is falsy for any 4xx or 5xx, so these branches test
                 # for None: with plain truthiness a real 429 fell through to the timeout
                 # branch below and got the fake-header retry it is meant to be spared.
-                if (
+                if not direct_timeout and (
                     raw_feed is None
                     or raw_feed.status_code >= 400
                     or (
@@ -800,6 +814,8 @@ class FetchFeed:
                             or "cf-browser-verification" in body_preview
                         )
                         if is_bot_challenge:
+                            if direct_timeout:
+                                raise direct_timeout
                             logging.debug(
                                 "   ***> [%-30s] ~FRBot challenge page detected, retrying without browser UA suffix"
                                 % (self.feed.log_title[:30])
@@ -908,8 +924,8 @@ class FetchFeed:
                 if upgraded_to_https and self.fpf and self.fpf.entries:
                     self.fpf["href"] = address
                     self.fpf["upgraded_to_https"] = True
-            except (requests.Timeout, TimeoutError):
-                direct_timeout = True
+            except (requests.Timeout, TimeoutError) as e:
+                direct_timeout = e
             except Exception as e:
                 logging.debug(
                     "   ***> [%-30s] ~FRFeed failed to fetch with request, trying feedparser: %s"

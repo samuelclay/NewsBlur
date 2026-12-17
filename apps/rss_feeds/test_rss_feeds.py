@@ -8043,6 +8043,47 @@ class Test_ScrapingBeeProxy(TestCase):
         self.assertTrue(fetcher.feed.is_forbidden)
         mock_history.assert_called_once_with(304, "Not modified")
 
+    def test_transient_timeout_recovers_without_a_paid_request(self):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        response = self._proxy_response(
+            content=b'<rss version="2.0"><channel><title>Local News</title></channel></rss>',
+            headers={"Content-Type": "application/rss+xml"},
+        )
+        response.url = self.feed.feed_address
+        for timeout in (requests.ReadTimeout, requests.ConnectTimeout):
+            fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+            with patch("utils.feed_fetcher.safe_requests_get", side_effect=[timeout(), response]), patch(
+                "utils.feed_fetcher.validate_public_url"
+            ), patch.object(fetcher, "should_skip_paid_proxy", return_value=False), patch.object(
+                fetcher, "fetch_scrapingbee", side_effect=AssertionError("unnecessary proxy charge")
+            ):
+                result, parsed = fetcher.fetch()
+            self.assertEqual(result, FEED_OK)
+            self.assertEqual(parsed.feed.title, "Local News")
+
+    def test_http_timeout_gives_the_https_probe_one_bounded_attempt_before_the_proxy(self):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        self.feed.feed_address = "http://blocked.example.com/feed.xml"
+        self.feed.save()
+        fetcher = FetchFeed(self.feed.pk, {"verbose": False})
+        rss = '<rss version="2.0"><channel><item><title>Fresh news</title></item></channel></rss>'
+        with patch(
+            "utils.feed_fetcher.safe_requests_get", side_effect=requests.ReadTimeout()
+        ) as direct, patch("utils.feed_fetcher.validate_public_url"), patch.object(
+            fetcher, "should_skip_paid_proxy", return_value=False
+        ), patch.object(
+            fetcher, "fetch_scrapingbee", return_value=(200, rss)
+        ), patch.object(
+            Feed, "set_is_forbidden", return_value=self.feed
+        ):
+            result, parsed = fetcher.fetch()
+        self.assertEqual(result, FEED_OK)
+        self.assertEqual(parsed.entries[0].title, "Fresh news")
+        self.assertIn("https://blocked.example.com/feed.xml", [c.args[0] for c in direct.call_args_list])
+        self.assertLess(sum(c.kwargs["timeout"] for c in direct.call_args_list), 30)
+
     def test_read_timeout_leaves_time_for_the_budgeted_fallback(self):
         from utils.feed_fetcher import FEED_OK, FetchFeed
 
