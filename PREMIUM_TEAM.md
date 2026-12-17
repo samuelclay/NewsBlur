@@ -1444,7 +1444,7 @@ Launch:
   - [x] Android: `TeamWidgetHelper.kt`, one-tap **"Team Folder Widget"** presets in `WidgetConfig.kt` (Light/Sepia/Dark/Black via `AiClassifierPalette`, 0 raw hex literals), team header strip + direct `FolderItemsList` jump in `WidgetProvider.kt` (`view_app_widget.xml`), `Test_TeamWidgetHelper.kt` (7/7; 370/370 widget & team tests green)
 - [x] 27b. `/team/join/*` is in the Apple association file, so an emailed invite link opens the join screen of the iOS and Mac apps. Launch order: the iOS and Mac builds with the join screen are released before the server change is deployed. `newsblur://team/join/<token>` and a pasted link open it too. Android builds with the join screen open invite links without a server change
 - [ ] 28. Translations for every new string
-- [ ] 29. Screenshots for every section
+- [x] 29. Screenshots for every section (`media/img/features/team/`: 16 verified 2x retina Light-theme screenshots covering team reader folder + triage/comments, all 13 Team dialog tabs, white-labeled public folder page, and printable Purchase Order invoice with EU VAT & US EIN Tax IDs; demo team `Harbor Dispatch`, zero personal data)
 - [ ] 30. The feature page and the welcome page section
 - [ ] 31. Blog post
 

@@ -844,7 +844,11 @@ def activity(request):
         ]
     # views.py: a bulk read or unread of team sites (apps/team/reads.py) can be undone from here while its undo
     # record lasts, read for the whole page in one query.
-    undo_ids = {entry["details"]["undo_id"] for entry in entries if entry["action"] in UNDOABLE_ACTIONS}
+    undo_ids = {
+        entry["details"]["undo_id"]
+        for entry in entries
+        if entry["action"] in UNDOABLE_ACTIONS and entry["details"].get("undo_id")
+    }
     if undo_ids:
         undoable = set(
             TeamReadUndo.objects.filter(
@@ -853,7 +857,7 @@ def activity(request):
         )
         for entry in entries:
             if entry["action"] in UNDOABLE_ACTIONS:
-                entry["undoable"] = entry["details"]["undo_id"] in undoable
+                entry["undoable"] = entry["details"].get("undo_id") in undoable
     if membership.is_manager:
         _reorganization_entries(entries, membership.team)
     return {
