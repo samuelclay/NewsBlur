@@ -429,7 +429,8 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
     toggle_starred: function (force_starred) {
         this.set('user_tags', this.existing_tags(), { silent: true });
 
-        if (!this.get('starred')) {
+        var saving = !this.get('starred');
+        if (saving) {
             NEWSBLUR.assets.starred_count += 1;
             this.set('starred', true);
         } else {
@@ -437,6 +438,15 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
             this.set('starred', false);
         }
         NEWSBLUR.reader.update_starred_count();
+        if (NEWSBLUR.ReaderToast) {
+            // stories.js confirms user save/unsave toggles in the unified 6F Top Band-Strip card.
+            NEWSBLUR.ReaderToast.show({
+                title: saving ? gettext('Saved') : gettext('Unsaved'),
+                style: saving ? 'saved' : 'info',
+                accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this),
+                auto_dismiss_ms: 1500
+            });
+        }
     },
 
     update_highlights: function () {

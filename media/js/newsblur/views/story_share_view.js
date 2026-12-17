@@ -398,6 +398,16 @@ NEWSBLUR.Views.StoryShareView = Backbone.View.extend({
             NEWSBLUR.reader.hide_confirm_story_share_menu_item(true);
         }
 
+        if (NEWSBLUR.ReaderToast) {
+            // story_share_view.js confirms share/unshare actions in the unified 6F Top Band-Strip card.
+            NEWSBLUR.ReaderToast.show({
+                title: shared_text,
+                style: this.model.get('shared') ? 'success' : 'info',
+                accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this.model),
+                auto_dismiss_ms: 1600
+            });
+        }
+
         if (this.model.get('shared') && $share_star) {
             $share_star.attr({ 'title': gettext('Shared!') });
             $share_star.tipsy({

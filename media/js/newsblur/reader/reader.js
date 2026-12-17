@@ -3897,6 +3897,14 @@
                 }
             } else if (this.active_story && this.active_story.get('read_status')) {
                 NEWSBLUR.assets.stories.mark_unread(story);
+                if (NEWSBLUR.ReaderToast) {
+                    NEWSBLUR.ReaderToast.show({
+                        title: gettext('Unread'),
+                        style: 'info',
+                        accent_color: NEWSBLUR.ReaderToast.feed_accent_color(story),
+                        auto_dismiss_ms: 1500
+                    });
+                }
             }
         },
 
@@ -11510,7 +11518,7 @@
                     if (!story || !story.get('story_permalink')) return;
                     self.copy_text_to_clipboard(story.get('story_permalink'));
                     NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
-                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story link'));
+                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story link'), { style: 'success' });
                 },
                 copy_story_text: function () {
                     if (!self.active_story) return;
@@ -11522,7 +11530,7 @@
                         (story.get('story_permalink') || '') + '\n\n' + plain;
                     self.copy_text_to_clipboard(full_text);
                     NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
-                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story text'));
+                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story text'), { style: 'success' });
                 },
                 print_story: function () {
                     if (!self.active_story) return;
