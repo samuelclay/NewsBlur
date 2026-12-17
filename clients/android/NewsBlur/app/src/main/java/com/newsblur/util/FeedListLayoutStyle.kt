@@ -466,7 +466,7 @@ class FeedListLayoutStyle(
         ink: Int,
     ) {
         var line = row.findViewById<TextView>(R.id.feed_list_unread_line)
-        val caption = unreadCaption(isLarge, feed.active, isCounted, hasUnread, unreadCount)
+        val caption = unreadCaption(isLarge && appearance.value("fl_counts") == "hidden", feed.active, isCounted, hasUnread, unreadCount)
         if (caption == UnreadCaption.HIDDEN) {
             line?.visibility = View.GONE
             return
@@ -551,10 +551,12 @@ class FeedListLayoutStyle(
         val neutral = row.findViewById<TextView>(neutralId)
         val positive = row.findViewById<TextView>(positiveId)
         // Dots shows one dot, for the strongest kind of story a row has.
-        if (layout == FeedListLayout.DOTS && neutral != null && positive?.visibility == View.VISIBLE) neutral.visibility = View.GONE
+        if (usesDots(layout) && neutral != null && positive?.visibility == View.VISIBLE) neutral.visibility = View.GONE
         adjustCount(neutral, layout, palette, ink, isFocus = false, isSaved = false)
         adjustCount(positive, layout, palette, ink, isFocus = true, isSaved = false)
     }
+
+    private fun usesDots(layout: FeedListLayout): Boolean = layout == FeedListLayout.DOTS && appearance.value("fl_counts") == "square"
 
     /**
      * What a layout does to one count, after FeedListStyle.kt has given it its shape: Dots draws a dot in place
@@ -570,9 +572,9 @@ class FeedListLayoutStyle(
         isSaved: Boolean,
     ) {
         view ?: return
-        val isDot = layout == FeedListLayout.DOTS && !isSaved
+        val isDot = usesDots(layout) && !isSaved
         val params = view.layoutParams as ViewGroup.MarginLayoutParams
-        val size = if (isDot) dp(8f) else ViewGroup.LayoutParams.WRAP_CONTENT
+        val size = if (isDot) dp(8f * ReaderTextStyle.scale(appearance.value("fl_csize"))) else ViewGroup.LayoutParams.WRAP_CONTENT
         if (params.width != size || params.height != size) {
             params.width = size
             params.height = size
@@ -589,7 +591,7 @@ class FeedListLayoutStyle(
                 view.setPadding(0, 0, 0, 0)
             }
             layout == FeedListLayout.TERMINAL -> {
-                view.typeface = Typeface.MONOSPACE
+                view.typeface = mono(appearance.value("fl_cweight"))
                 view.text = TextUtils.concat("[", view.text, "]")
             }
             layout == FeedListLayout.MAIL && !isFocus && !isSaved && appearance.value("fl_counts") == "plain" -> view.setTextColor(ink)
