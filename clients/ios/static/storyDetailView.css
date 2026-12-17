@@ -3604,48 +3604,23 @@ body.NB-sd-header-quiet .NB-feed-story-date-line {
     margin-top: 14px;
 }
 
-/* ---- Band: the site's bar as a flat band of the site's color that also carries the date. It is drawn in
- * the page for this layout, in place of the bar StoryDetailObjCViewController.m lays over the story, and like
- * that bar it names the site only in a list of several sites. ---- */
+/* ---- Band: a flat band of the site's color that also carries the date. StoryDetailObjCViewController.m
+ * drawFeedGradient pins StoryBandFeedBarView (StoryHeaderLayout.swift) over the top of the story (36px with
+ * site and date in multi-site views, 10px flat strip in a single feed), so the HTML .NB-feed-story-header-feed
+ * stays display: none and acts only as a marker for top padding and omitting the byline date in storyDetailView.css. ---- */
 
-body.NB-sd-header-band .NB-feed-story-header-feed {
-    display: block;
-    padding: 9px var(--sd-pad-x);
-    background: var(--sd-site);
-    line-height: 1.3;
-}
-body.NB-sd-header-band .NB-feed-story-feed {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.93em;
-    font-weight: 600;
-}
-body.NB-sd-header-band .NB-feed-story-header-title {
-    flex: 1 1 40%;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-body.NB-sd-header-band .NB-feed-story-feed-date {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.86em;
-    font-weight: 400;
-    opacity: 0.9;
-}
 body.NB-sd-header-band .NB-header-inner {
+    padding-top: 24px;
     border-bottom: 1px solid var(--sd-rule);
+}
+body.NB-sd-header-band .NB-feed-story-header-feed + .NB-header-inner {
+    padding-top: 50px;
 }
 body.NB-sd-header-band .NB-story-author {
     color: var(--sd-ink);
     font-weight: 600;
 }
-/* The band carries the date, so the byline leaves it out wherever there is a band. */
+/* The sticky native Band bar carries the date in multi-site views, so the byline leaves it out there. */
 body.NB-sd-header-band:not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-story-date,
 body.NB-sd-header-band:not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-author-wrapper .NB-middot,
 body.NB-sd-header-band:not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {

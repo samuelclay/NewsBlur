@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import WebKit
 import XCTest
 
 @testable import NewsBlur
@@ -107,7 +108,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         super.setUp()
         let defaults = UserDefaults.standard
         saved = [:]
-        for key in ReaderAppearance.presetKeys(for: .detail) {
+        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + ["sd_sticky"]
+        for key in detailKeys {
             if let value = defaults.object(forKey: key) { saved[key] = value }
             defaults.removeObject(forKey: key)
         }
@@ -116,7 +118,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
     override func tearDown() {
         let defaults = UserDefaults.standard
-        for key in ReaderAppearance.presetKeys(for: .detail) {
+        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + ["sd_sticky"]
+        for key in detailKeys {
             if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
         }
         if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
@@ -145,8 +148,187 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             let layout = preset.values["sd_header"] ?? "standard"
             XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-header-\(layout)"),
                           "\(preset.name) should lay the story out as \(layout)")
-            XCTAssertEqual(ReaderAppearance.storyHeaderDrawsSite, layout != "standard")
+            XCTAssertEqual(ReaderAppearance.storyHeaderDrawsSite, layout != "standard" && layout != "band")
         }
+    }
+
+    // Band keeps its flat site-colored bar (with date in rivers, thin strip in a single feed) pinned at the top
+    // of the story while scrolling, just like Standard's native feed header, and updates live on Style changes.
+    @MainActor
+    func test_bandLayoutUsesStickyFlatFeedHeaderInRiverAndSingleFeed() throws {
+        let app = NewsBlurAppDelegate()
+        app.storiesCollection = StoriesCollection()
+        app.storiesCollection.isRiverView = true
+        app.dictFeeds = [
+            "42": [
+                "id": "42",
+                "feed_title": "Daring Fireball",
+                "favicon_color": "4a525a",
+                "favicon_fade": "6a727a",
+                "favicon_border": "2a323a",
+                "favicon_text_color": "white",
+            ]
+        ]
+
+        let page = StoryDetailViewController()
+        page.appDelegate = app
+        page.loadViewIfNeeded()
+        page.view.frame = CGRect(x: 0, y: 0, width: 700, height: 800)
+        let webView = BandStickyHeaderWebView(frame: page.view.bounds)
+        page.webView = webView
+        page.view.addSubview(webView)
+        let timestamp = 1_800_000_000
+        let expectedDate = try XCTUnwrap(Utilities.formatLongDate(fromTimestamp: timestamp))
+        page.activeStory = NSMutableDictionary(dictionary: [
+            "story_hash": "42:abc",
+            "story_feed_id": 42,
+            "story_title": "A story",
+            "story_timestamp": timestamp,
+            "story_permalink": "https://example.com/story",
+            "story_content": "<p>Words</p>",
+        ])
+
+        ReaderAppearance.set("band", for: "sd_header")
+        ReaderAppearance.set("on", for: "sd_date")
+        page.drawFeedGradient()
+
+        let riverBand = try XCTUnwrap(page.feedTitleGradient)
+        XCTAssertFalse(riverBand.isHidden, "Band must keep the native sticky feed header visible")
+        XCTAssertTrue(riverBand.superview === webView)
+        XCTAssertEqual(riverBand.bounds.height, 36, accuracy: 0.5,
+                       "Band river bar should use the taller flat band height instead of Standard's 25pt gradient")
+        XCTAssertEqual(riverBand.accessibilityIdentifier, "story-band-feed-bar")
+        let titleLabel = try XCTUnwrap(findLabel(in: riverBand, id: "story-band-feed-title"))
+        let dateLabel = try XCTUnwrap(findLabel(in: riverBand, id: "story-band-feed-date"))
+        XCTAssertEqual(titleLabel.text, "Daring Fireball")
+        XCTAssertEqual(dateLabel.text, expectedDate)
+        XCTAssertFalse(dateLabel.isHidden)
+
+        // Scrolling down keeps Band's native header pinned at the top of the story viewport like Standard.
+        webView.scrollView.contentOffset = CGPoint(x: 0, y: 400)
+        page.updateFeedTitleGradientPosition()
+        XCTAssertLessThanOrEqual(abs(riverBand.frame.minY), 1.0,
+                                 "Band feed bar must remain pinned at the top while scrolling")
+
+        // Turning Date off updates the live Band bar without reloading the story.
+        ReaderAppearance.set("off", for: "sd_date")
+        let bandWithoutDate = try XCTUnwrap(page.feedTitleGradient)
+        XCTAssertFalse(bandWithoutDate.isHidden)
+        XCTAssertTrue(findLabel(in: bandWithoutDate, id: "story-band-feed-date")?.isHidden ?? true,
+                      "Turning off sd_date must hide the date inside the sticky Band bar")
+
+        // Switching live to Cover hides the native bar, and switching to Standard restores the 25pt gradient bar.
+        ReaderAppearance.set("cover", for: "sd_header")
+        XCTAssertTrue(try XCTUnwrap(page.feedTitleGradient).isHidden)
+
+        ReaderAppearance.set("standard", for: "sd_header")
+        let standardBar = try XCTUnwrap(page.feedTitleGradient)
+        XCTAssertFalse(standardBar.isHidden)
+        XCTAssertEqual(standardBar.bounds.height, 25, accuracy: 0.5)
+        XCTAssertNotEqual(standardBar.accessibilityIdentifier, "story-band-feed-bar")
+
+        // In a single feed (non-river), Band keeps a thin 10pt flat site-colored strip like Standard.
+        app.storiesCollection.isRiverView = false
+        ReaderAppearance.set("band", for: "sd_header")
+        let singleFeedBand = try XCTUnwrap(page.feedTitleGradient)
+        XCTAssertFalse(singleFeedBand.isHidden)
+        XCTAssertEqual(singleFeedBand.accessibilityIdentifier, "story-band-feed-bar")
+        XCTAssertEqual(singleFeedBand.bounds.height, 10, accuracy: 0.5)
+    }
+
+    // Sticky feed bar stays out of Story presets (so switching presets keeps the reader's choice),
+    // shows under Header only for Standard and Band, and scrolls the native bar offscreen when off.
+    @MainActor
+    func test_stickyFeedBarOptionPersistsAcrossPresetsHidesForOtherHeadersAndScrollsWhenOff() throws {
+        XCTAssertTrue(ReaderAppearance.storyHeaderFeedBarIsSticky)
+        XCTAssertEqual(ReaderAppearance.value("sd_sticky"), "on")
+
+        // Turning Sticky feed bar off keeps the active preset and survives switching to any Story preset.
+        ReaderAppearance.applyPreset(named: "band", area: .detail)
+        ReaderAppearance.set("off", for: "sd_sticky")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, "band",
+                       "Toggling sd_sticky must not flip the active Story preset to Custom")
+        XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-sticky-off"))
+
+        for preset in ReaderAppearance.presets(for: .detail) {
+            ReaderAppearance.applyPreset(named: preset.name, area: .detail)
+            XCTAssertEqual(ReaderAppearance.value("sd_sticky"), "off",
+                           "Applying Story preset \(preset.name) must preserve sd_sticky")
+            XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, preset.name)
+        }
+
+        // Only Standard and Band expose the Sticky feed bar toggle under Header.
+        for layout in ReaderAppearance.headerLayouts {
+            ReaderAppearance.set(layout.value, for: "sd_header")
+            let headerGroup = try XCTUnwrap(ReaderAppearance.groups(for: .detail).first)
+            let hasSticky = headerGroup.settings.contains { $0.key == "sd_sticky" }
+            XCTAssertEqual(hasSticky, layout.value == "standard" || layout.value == "band",
+                           "sd_sticky visibility mismatch for header layout \(layout.value)")
+        }
+
+        // Verify live scroll positioning for both Band and Standard when sd_sticky is off vs on.
+        let app = NewsBlurAppDelegate()
+        app.storiesCollection = StoriesCollection()
+        app.storiesCollection.isRiverView = true
+        app.dictFeeds = [
+            "42": [
+                "id": "42",
+                "feed_title": "Daring Fireball",
+                "favicon_color": "4a525a",
+                "favicon_fade": "6a727a",
+                "favicon_border": "2a323a",
+                "favicon_text_color": "white",
+            ]
+        ]
+
+        let page = StoryDetailViewController()
+        page.appDelegate = app
+        page.loadViewIfNeeded()
+        page.view.frame = CGRect(x: 0, y: 0, width: 700, height: 800)
+        let webView = BandStickyHeaderWebView(frame: page.view.bounds)
+        page.webView = webView
+        page.view.addSubview(webView)
+        page.activeStory = NSMutableDictionary(dictionary: [
+            "story_hash": "42:abc",
+            "story_feed_id": 42,
+            "story_title": "A story",
+            "story_timestamp": 1_800_000_000,
+            "story_permalink": "https://example.com/story",
+            "story_content": "<p>Words</p>",
+        ])
+
+        for layout in ["band", "standard"] {
+            ReaderAppearance.set(layout, for: "sd_header")
+            ReaderAppearance.set("off", for: "sd_sticky")
+            webView.scrollView.contentInset = UIEdgeInsets(top: 64, left: 0, bottom: 0, right: 0)
+            webView.scrollView.contentOffset = CGPoint(x: 0, y: -64)
+            page.drawFeedGradient()
+
+            let bar = try XCTUnwrap(page.feedTitleGradient)
+            XCTAssertFalse(bar.isHidden)
+            XCTAssertEqual(bar.frame.minY, 64, accuracy: 1.0,
+                           "At the top of the story, non-sticky \(layout) bar should align with contentInset.top")
+
+            // Scrolling down 200pt from top moves the bar smoothly offscreen (-136pt).
+            webView.scrollView.contentOffset = CGPoint(x: 0, y: 136)
+            page.updateFeedTitleGradientPosition()
+            XCTAssertEqual(bar.frame.minY, -136, accuracy: 1.0,
+                           "Scrolling down with sd_sticky off must scroll \(layout) feed bar off the top")
+
+            // Toggling sticky back on mid-scroll re-pins the bar at the top immediately.
+            ReaderAppearance.set("on", for: "sd_sticky")
+            let pinnedBar = try XCTUnwrap(page.feedTitleGradient)
+            XCTAssertGreaterThanOrEqual(pinnedBar.frame.minY, -1.0,
+                                        "Re-enabling sd_sticky mid-scroll must pin \(layout) feed bar back at the top")
+        }
+    }
+
+    private func findLabel(in view: UIView, id: String) -> UILabel? {
+        if let label = view as? UILabel, label.accessibilityIdentifier == id { return label }
+        for subview in view.subviews {
+            if let found = findLabel(in: subview, id: id) { return found }
+        }
+        return nil
     }
 
     // The web counts words at 240 a minute and never says zero (stories.js reading_minutes); markup is not words.
@@ -842,4 +1024,24 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
     override var isDailyBriefingView: Bool { false }
     override func reload() {}
     override func deferredReload(story: Story? = nil) {}
+}
+
+@MainActor private final class BandStickyHeaderWebView: WKWebView {
+    private let syntheticScrollView = UIScrollView()
+
+    convenience init(frame: CGRect) {
+        self.init(frame: frame, configuration: WKWebViewConfiguration())
+    }
+
+    override init(frame: CGRect, configuration: WKWebViewConfiguration) {
+        super.init(frame: frame, configuration: configuration)
+        syntheticScrollView.frame = bounds
+        addSubview(syntheticScrollView)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("BandStickyHeaderWebView is constructed programmatically in ReaderAppearanceTests.swift")
+    }
+
+    override var scrollView: UIScrollView { syntheticScrollView }
 }

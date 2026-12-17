@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import UIKit
 
 @objcMembers
 final class StoryHeaderLayout: NSObject {
@@ -229,5 +230,139 @@ final class StoryHeaderLayout: NSObject {
             .replacingOccurrences(of: "\"", with: "&quot;")
             .replacingOccurrences(of: "'", with: "&#39;")
             .replacingOccurrences(of: "\\", with: "&#92;")
+    }
+}
+
+/// StoryHeaderLayout.swift: sticky flat site-colored feed bar pinned over the top of a story for the Band header
+/// layout (StoryDetailObjCViewController.m drawFeedGradient). Draws favicon, site title, and optional date in
+/// multi-site views (36pt), or a flat 10pt color strip in a single feed.
+@objcMembers
+final class StoryBandFeedBarView: UIView {
+    /// StoryHeaderLayout.swift: matches storyDetailView.css `--sd-site` fallback when a feed has no valid hex color.
+    private static let fallbackSiteColor = UIColor(
+        red: CGFloat(0x6F) / 255.0,
+        green: CGFloat(0x6E) / 255.0,
+        blue: CGFloat(0x68) / 255.0,
+        alpha: 1.0
+    )
+
+    @objc(initWithFrame:feed:favicon:dateText:showsDate:river:horizontalPadding:)
+    init(frame: CGRect,
+         feed: [AnyHashable: Any]?,
+         favicon: UIImage?,
+         dateText: String?,
+         showsDate: Bool,
+         river: Bool,
+         horizontalPadding: CGFloat) {
+        let siteTitle = (feed?["feed_title"] as? String) ?? ""
+        let showsDetails = river && !siteTitle.isEmpty
+        let barHeight: CGFloat = showsDetails ? 36 : 10
+        super.init(frame: CGRect(x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: barHeight))
+
+        let siteColor = StoryBandFeedBarView.color(fromHex: StoryHeaderLayout.siteColor(feed: feed))
+        isOpaque = true
+        clipsToBounds = true
+        accessibilityIdentifier = "story-band-feed-bar"
+        backgroundColor = siteColor
+
+        // StoryHeaderLayout.swift: opaque fill subview keeps the flat solid site color above scrolling story content.
+        let backgroundFillView = UIView(frame: bounds)
+        backgroundFillView.backgroundColor = siteColor
+        backgroundFillView.isOpaque = true
+        backgroundFillView.isUserInteractionEnabled = false
+        backgroundFillView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(backgroundFillView)
+
+        guard showsDetails else { return }
+
+        let ink: UIColor = (feed?["favicon_text_color"] as? String) == "black" ? .black : .white
+
+        let stackView = UIStackView()
+        stackView.axis = .horizontal
+        stackView.alignment = .center
+        stackView.spacing = 8
+        stackView.isUserInteractionEnabled = false
+        stackView.semanticContentAttribute = NBLocalization.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stackView)
+
+        NSLayoutConstraint.activate([
+            stackView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: horizontalPadding),
+            stackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -horizontalPadding),
+            stackView.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+
+        if let favicon {
+            let faviconView = UIImageView(image: favicon)
+            faviconView.contentMode = .scaleAspectFit
+            faviconView.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                faviconView.widthAnchor.constraint(equalToConstant: 16),
+                faviconView.heightAnchor.constraint(equalToConstant: 16),
+            ])
+            stackView.addArrangedSubview(faviconView)
+        }
+
+        let titleLabel = UILabel()
+        titleLabel.accessibilityIdentifier = "story-band-feed-title"
+        titleLabel.text = siteTitle
+        titleLabel.font = UIFont(name: "WhitneySSm-Medium", size: 14) ?? .systemFont(ofSize: 14, weight: .semibold)
+        titleLabel.textColor = ink
+        titleLabel.numberOfLines = 1
+        titleLabel.lineBreakMode = .byTruncatingTail
+        titleLabel.textAlignment = .natural
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        stackView.addArrangedSubview(titleLabel)
+
+        let dateLabel = UILabel()
+        dateLabel.accessibilityIdentifier = "story-band-feed-date"
+        dateLabel.text = dateText
+        dateLabel.font = UIFont(name: "WhitneySSm-Book", size: 12) ?? .systemFont(ofSize: 12, weight: .regular)
+        dateLabel.textColor = ink.withAlphaComponent(0.9)
+        dateLabel.numberOfLines = 1
+        dateLabel.lineBreakMode = .byTruncatingTail
+        dateLabel.textAlignment = .natural
+        dateLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        dateLabel.setContentHuggingPriority(.required, for: .horizontal)
+        dateLabel.isHidden = !showsDate || (dateText ?? "").isEmpty
+        stackView.addArrangedSubview(dateLabel)
+
+        stackView.setCustomSpacing(12, after: titleLabel)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("StoryBandFeedBarView in StoryHeaderLayout.swift is constructed programmatically")
+    }
+
+    /// StoryHeaderLayout.swift: parses 3-, 6-, or 8-digit hex site colors, falling back to storyDetailView.css `--sd-site`.
+    private static func color(fromHex hex: String?) -> UIColor {
+        guard let raw = hex?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return fallbackSiteColor
+        }
+        let digits = raw.hasPrefix("#") ? String(raw.dropFirst()) : raw
+        guard digits.allSatisfy(\.isHexDigit), let value = UInt64(digits, radix: 16) else {
+            return fallbackSiteColor
+        }
+        switch digits.count {
+        case 3:
+            let r = CGFloat(((value >> 8) & 0xF) * 17) / 255.0
+            let g = CGFloat(((value >> 4) & 0xF) * 17) / 255.0
+            let b = CGFloat((value & 0xF) * 17) / 255.0
+            return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+        case 6:
+            let r = CGFloat((value >> 16) & 0xFF) / 255.0
+            let g = CGFloat((value >> 8) & 0xFF) / 255.0
+            let b = CGFloat(value & 0xFF) / 255.0
+            return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+        case 8:
+            let r = CGFloat((value >> 24) & 0xFF) / 255.0
+            let g = CGFloat((value >> 16) & 0xFF) / 255.0
+            let b = CGFloat((value >> 8) & 0xFF) / 255.0
+            let a = CGFloat(value & 0xFF) / 255.0
+            return UIColor(red: r, green: g, blue: b, alpha: a)
+        default:
+            return fallbackSiteColor
+        }
     }
 }

@@ -117,7 +117,7 @@ class ReaderAppearance: NSObject {
         "sd_tags": "pill", "sd_tagsat": "line", "sd_gsize": "m", "sd_gcolor": "gray", "sd_gweight": "regular",
         "sd_actions": "soft", "sd_actionsize": "small",
         "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
-        "sd_header": "standard",
+        "sd_header": "standard", "sd_sticky": "on",
         // ReaderAppearance.swift: how a story row and the feed list are built (StoryRowLayout.swift,
         // FeedListLayout.swift), the web's st_row and fl_list.
         "st_row": "standard", "fl_list": "standard",
@@ -140,8 +140,8 @@ class ReaderAppearance: NSObject {
         feedSpacingKey: "comfortable",
     ]
 
-    /// Viewport and sizing preferences that stay intact when switching Grid presets.
-    private static let presetExcludedKeys: Set<String> = ["sg_cols", "sg_height"]
+    /// Viewport, sizing, and sticky-bar preferences that stay intact when switching presets.
+    private static let presetExcludedKeys: Set<String> = ["sg_cols", "sg_height", "sd_sticky"]
 
     /// Resolves which story title area (`.titles`, `.magazine`, or `.grid`) matches the active feed's layout.
     @MainActor @objc static var activeTitlesArea: ReaderAppearanceArea {
@@ -1121,13 +1121,30 @@ class ReaderAppearance: NSObject {
     }
 
     /// Whether the story page draws the site itself (StoryHeaderLayout.swift), so StoryDetailObjCViewController.m
-    /// leaves out the bar it otherwise lays over the top of the story. Every layout but Standard does.
+    /// leaves out the bar it otherwise lays over the top of the story. Every layout except Standard and Band does
+    /// (both Standard and Band show the sticky native feed bar over the story).
     @objc static var storyHeaderDrawsSite: Bool {
-        value("sd_header") != "standard"
+        let layout = value("sd_header")
+        return layout != "standard" && layout != "band"
+    }
+
+    /// Whether the sticky native feed bar over the story uses the flat Band layout (StoryHeaderLayout.swift).
+    @objc static var storyHeaderUsesBandBar: Bool {
+        value("sd_header") == "band"
+    }
+
+    /// Whether the story header shows the story date (`sd_date`), used by StoryBandFeedBarView in StoryHeaderLayout.swift.
+    @objc static var storyHeaderShowsDate: Bool {
+        isOn("sd_date")
+    }
+
+    /// Whether Standard and Band pin the native feed title bar at the top while scrolling (`sd_sticky`).
+    @objc static var storyHeaderFeedBarIsSticky: Bool {
+        isOn("sd_sticky")
     }
 
     /// The keys a preset of this area decides: the area's own settings, plus the older ones its presets name.
-    /// Excludes viewport/sizing preferences (`sg_cols`, `sg_height`) so switching Grid presets preserves them.
+    /// Excludes user preferences (`sg_cols`, `sg_height`, `sd_sticky`) so switching presets preserves them.
     static func presetKeys(for area: ReaderAppearanceArea) -> [String] {
         let prefix: String
         switch area {
@@ -1420,10 +1437,15 @@ class ReaderAppearance: NSObject {
                 ]),
             ]
         case .detail:
+            var headerSettings: [ReaderAppearanceSetting] = [
+                ReaderAppearanceSetting(key: "sd_header", title: NBLocalization.text("Layout"), options: headerLayouts),
+            ]
+            // ReaderAppearance.swift: only Standard and Band draw the native feed title bar, so hide Sticky feed bar for other headers.
+            if !storyHeaderDrawsSite {
+                headerSettings.append(toggle("sd_sticky", NBLocalization.text("Sticky feed bar")))
+            }
             return [
-                ReaderAppearanceGroup(title: NBLocalization.text("Header"), settings: [
-                    ReaderAppearanceSetting(key: "sd_header", title: NBLocalization.text("Layout"), options: headerLayouts),
-                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Header"), settings: headerSettings),
                 ReaderAppearanceGroup(title: NBLocalization.text("Story text"), settings: [
                     toggle("sd_lede", NBLocalization.text("Larger first paragraph")),
                 ]),
@@ -1483,7 +1505,9 @@ class ReaderAppearance: NSObject {
     /// Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m).
     /// clients/ios/static/storyDetailView.css answers to them.
     static var storyBodyClasses: String {
-        presetKeys(for: .detail)
+        defaultValues.keys
+            .filter { $0.hasPrefix("sd_") }
+            .sorted()
             .map { "NB-" + $0.replacingOccurrences(of: "_", with: "-") + "-" + value($0) }
             .joined(separator: " ")
     }
