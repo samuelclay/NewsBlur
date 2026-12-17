@@ -57,20 +57,16 @@ import XCTest
             "seat_limit": 10, "seats_used": members.count, "role": role, "members": members, "transfer": transfer,
             "members_edit_folders": true, "can_change_members_edit_folders": role != "member", "can_edit_folders": true,
         ]
-        json["can_change_seat_limit"] = role == "owner"
-        if role == "owner" {
-            json["billing"] = ["currency": "usd", "provider": provider, "comped": provider == "comp", "month": "2026-12",
-                               "paid_through": provider == "comp" ? NSNull() : 1798761600 as Any, "pending_plan": NSNull(),
-                               "base_cents": provider == "comp" ? 0 : 4900, "teammate_cents": provider == "comp" ? 0 : 600,
-                               "active_teammates": [], "teammates_so_far_cents": 0, "teammates_so_far_rounded_cents": 0,
-                               "last_month": NSNull(), "agreed": NSNull(), "next_rates": NSNull()]
-        }
-        if role != "member" {
-            json["invites"] = [["id": 2, "email": "casey@example.invalid", "role": "member", "invited_by": "maya",
-                                "created_date": "2026-11-27 21:25:54.590255", "expire_date": "2026-12-11 21:25:54.590255"]]
-            json["join_link"] = ["url": "https://localhost/team/join/ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G",
-                                 "created_date": "2026-11-27 21:25:43.846609"]
-        }
+        json["can_change_seat_limit"] = true
+        json["billing"] = ["currency": "usd", "provider": provider, "comped": provider == "comp", "month": "2026-12",
+                           "paid_through": provider == "comp" ? NSNull() : 1798761600 as Any, "pending_plan": NSNull(),
+                           "base_cents": provider == "comp" ? 0 : 4900, "teammate_cents": provider == "comp" ? 0 : 600,
+                           "active_teammates": [], "teammates_so_far_cents": 0, "teammates_so_far_rounded_cents": 0,
+                           "last_month": NSNull(), "agreed": NSNull(), "next_rates": NSNull()]
+        json["invites"] = [["id": 2, "email": "casey@example.invalid", "role": "member", "invited_by": "maya",
+                            "created_date": "2026-11-27 21:25:54.590255", "expire_date": "2026-12-11 21:25:54.590255"]]
+        json["join_link"] = ["url": "https://localhost/team/join/ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G",
+                             "created_date": "2026-11-27 21:25:43.846609"]
         return json
     }
 
@@ -190,6 +186,10 @@ import XCTest
         XCTAssertTrue(TeamDialogText.isFull(full))
         XCTAssertEqual(TeamDialogText.openPlaces(full, limit: 4), "Every place is taken")
         XCTAssertEqual(TeamDialogText.fullLine(full),
+                       "The team is at its maximum size, so nobody can join until a place opens or you raise it.")
+        var lockedJSON = json
+        lockedJSON["can_change_seat_limit"] = false
+        XCTAssertEqual(TeamDialogText.fullLine(try XCTUnwrap(TeamDialogTeam(json: lockedJSON))),
                        "The team is at its maximum size, so nobody can join until a place opens or the owner raises it.")
         var ownerJSON = teamJSON("owner")
         ownerJSON["seat_limit"] = 4
@@ -257,18 +257,17 @@ import XCTest
         XCTAssertEqual(builds, 2, "Going back to Members builds nothing")
     }
 
-    /// Rule: Billing is the owner's alone. A manager or member gets no Billing tab, even from an answer that carried
-    /// billing, and is shown Members if Billing was asked for; they read who pays in Members instead.
-    func test_onlyTheOwnerGetsTheBillingTab() throws {
+    /// Rule: Flat-team principle — every active teammate gets the Billing tab when billing is in the payload.
+    func test_allTeammatesGetTheBillingTab() throws {
         XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")),
                        [.members, .folders, .coverage, .notifications, .security, .activity, .billing])
         for role in ["manager", "member"] {
             var json = teamJSON("owner", provider: "stripe")
             json["role"] = role
             let teammate = try XCTUnwrap(TeamDialogTeam(json: json))
-            XCTAssertFalse(TeamDialogRules.tabs(teammate).contains(.billing), role)
-            XCTAssertNil(TeamBillingRules.tab(teammate), role)
-            XCTAssertEqual(TeamDialogRules.shownTab(.billing, team: teammate), .members, role)
+            XCTAssertTrue(TeamDialogRules.tabs(teammate).contains(.billing), role)
+            XCTAssertNotNil(TeamBillingRules.tab(teammate), role)
+            XCTAssertEqual(TeamDialogRules.shownTab(.billing, team: teammate), .billing, role)
         }
         XCTAssertFalse(TeamDialogRules.tabs(nil).contains(.billing), "Before the team is read there is no Billing")
         XCTAssertEqual(TeamBillingText.teammateLine(team("member")), "maya owns this team and pays for its plan.")
@@ -851,9 +850,9 @@ import XCTest
                        "devon undid the AI reorganization of the team's folders they had applied. 3 changes couldn't be put back.")
     }
 
-    /// Rule: Undo of the team's reorganization is offered on the one entry the server says can be undone, to its owner
-    /// and managers only, never to a member whatever an entry says, and with its last day, an Activity date read as UTC.
-    func test_undoOfTheTeamsReorganizationIsOfferedOnlyOnTheEntryTheServerSaysCanBeUndone_onlyToItsOwnerAndManagers() throws {
+    /// Rule: Flat-team principle — Undo of the team's reorganization is offered on the one entry the server says can be
+    /// undone to every active teammate, with its last day read as UTC.
+    func test_undoOfTheTeamsReorganizationIsOfferedOnlyOnTheEntryTheServerSaysCanBeUndone() throws {
         let applied = reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: true, until: "2026-12-12 20:57:35.129915")
         let older = reorganizedJSON(id: 922900, reorganizationId: 1100, undoable: false, until: nil)
         let undone = reorganizationUndoneJSON(id: 922901, reorganizationId: 1100)
@@ -862,12 +861,11 @@ import XCTest
             let model = loadedModel(role, viewerId: viewerId, requests: requests)
             model.select(.activity)
             requests.sent.last?.done(activityJSON([applied, undone, older], hasMore: false))
-            let offered = role != "member"
-            XCTAssertEqual(model.activity.map(model.offersReorganizeUndo), [offered, false, false], role)
+            XCTAssertEqual(model.activity.map(model.offersReorganizeUndo), [true, false, false], role)
             let drawn = try TeamDrawn.elements(TeamDialogView(model: model, close: {}))
-            XCTAssertEqual(drawn.filter { $0.isButton && $0.label == "Undo" }.count, offered ? 1 : 0, "\(role) is drawn its Undo")
+            XCTAssertEqual(drawn.filter { $0.isButton && $0.label == "Undo" }.count, 1, "\(role) is drawn its Undo")
             model.ask(.undoReorganize(reorganizationId: 1143))
-            XCTAssertEqual(model.question != nil, offered, "\(role) is asked to undo it")
+            XCTAssertNotNil(model.question, "\(role) is asked to undo it")
             model.cancelQuestion()
             model.ask(.undoReorganize(reorganizationId: 1100))
             XCTAssertNil(model.question, "An entry the server says can't be undone is never asked about")
@@ -879,7 +877,7 @@ import XCTest
         defer { NSTimeZone.default = zone }
         NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
         let line = TeamReorganize.undoUntil(try XCTUnwrap(entry.undoUntil))
-        XCTAssertTrue(line.hasPrefix("You or any manager can undo this until Dec 12") && line.contains("12:57"),
+        XCTAssertTrue(line.hasPrefix("Any teammate can undo this until Dec 12") && line.contains("12:57"),
                       "The last day is shown in the reader's own time: \(line)")
     }
 

@@ -868,6 +868,26 @@ enum TeamActivityLog {
         case "keyword_alert_deleted":
             let alertName = string("name") ?? NBLocalization.text("Untitled")
             return say("%1$@ removed the keyword alert %2$@", actor, .name(alertName))
+        // TeamActivityLog.swift: Step 20 Digests and reports (apps/team/{branding,digests,team_briefing,publishing}.py).
+        case "branding_changed":
+            return flag("white_label") ?
+                say("%@ updated the team branding with White Label", actor) :
+                say("%@ updated the team branding", actor)
+        case "digest_created":
+            return say("%1$@ created the digest %2$@", actor, .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "digest_changed":
+            return say("%1$@ updated the digest %2$@", actor, .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "digest_deleted":
+            return say("%1$@ removed the digest %2$@", actor, .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "digest_sent":
+            return say("%1$@ sent the digest %2$@", actor, .name(string("name") ?? NBLocalization.text("Untitled")))
+        case "briefing_settings_changed":
+            return flag("enabled") ?
+                say("%@ updated the daily team briefing settings", actor) :
+                say("%@ turned off the daily team briefing", actor)
+        case "folder_publish_changed":
+            return say("%1$@ updated publishing settings for %2$@", actor,
+                       .name(string("folder_title") ?? NBLocalization.text("a folder")))
         default:
             return unknown()
         }

@@ -100,6 +100,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let channels: TeamChannelsModel
     /// Quiet hours, alert settings, and keyword/spike alerts in the Notifications tab (TeamAlerts.swift).
     let alerts: TeamAlertsModel
+    /// Branding, scheduled email digests, daily AI briefing, weekly reports, and folder publishing (TeamDigests.swift).
+    let digests: TeamDigestsModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
@@ -140,6 +142,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
         self.channels = TeamChannelsModel(notify: notifications, requests: requests)
         self.alerts = TeamAlertsModel(requests: requests)
+        self.digests = TeamDigestsModel(requests: requests)
         self.security = TeamSecurityModel(requests: requests)
         self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
@@ -150,6 +153,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         channels.rules = rules
         channels.folders = folders
         alerts.dialog = self
+        digests.dialog = self
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -540,6 +544,10 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         status = nil
     }
 
+    func markActivityStale() {
+        activityStale = true
+    }
+
     // MARK: - Activity
 
     /// A page of the log (GET /team/activity), PAGE_SIZE entries at a time, newest first, by offset. Reading the first
@@ -819,6 +827,8 @@ struct TeamMembersTab: View {
             .onAppear { model.membersShown() }
         // TeamDialogView.swift: Reading together places, presence opt-out (Q12) and While you were out threshold (Q13).
         TeamReadingSettingsGroup()
+        // TeamDialogView.swift: Step 20 Digests, daily AI team briefing, weekly reports, branding, and folder publishing.
+        TeamDigestsEntryGroup(dialog: model, team: team)
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }
