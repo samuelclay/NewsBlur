@@ -135,11 +135,6 @@ body .NB-feed-story {
         outline: 2px solid var(--sd-site-ink);
         outline-offset: 2px;
     }
-
-    /* A byline that leads with the author has nothing to put a dot after when there is none. */
-    & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-date::before {
-        content: none;
-    }
 }
 
 body.NB-sd-meta-caps .NB-feed-story .NB-feed-story-readtime {
@@ -210,14 +205,14 @@ body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB
         display: inline-flex;
     }
 
-    & .NB-feed-story-date-line .NB-feed-story-date::before {
+    & .NB-feed-story-site-inline + .NB-feed-story-date::before {
         content: "\00b7";
         padding: 0 7px;
         opacity: 0.6;
     }
 }
 
-body.NB-sd-meta-author:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-inline::before {
+body.NB-sd-meta-author.NB-sd-author-on:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-inline::before {
     content: "\00b7";
     padding: 0 0 0 7px;
     opacity: 0.6;
@@ -363,7 +358,7 @@ body.NB-sd-header-front .NB-feed-story {
         gap: 2px 14px;
     }
 
-    & .NB-feed-story-date,
+    & .NB-feed-story-header-info:has(.NB-feed-story-site) .NB-feed-story-date,
     & .NB-feed-story-author-wrapper .NB-middot,
     & .NB-feed-story-readtime::before {
         display: none;
@@ -517,7 +512,8 @@ body.NB-sd-header-gazette .NB-feed-story {
         border-top: 1px solid var(--sd-ink);
     }
 
-    & .NB-feed-story-date-line:not(:has(.NB-feed-story-tags)) {
+    & .NB-feed-story-date-line:not(:has(.NB-feed-story-tags)),
+    & .NB-feed-story-date-line:is(.NB-sd-showtags-off *, .NB-sd-tagsat-inline *) {
         padding-bottom: 7px;
         border-bottom: 1px solid var(--sd-ink);
     }
@@ -807,12 +803,7 @@ body.NB-sd-header-section .NB-feed-story {
         border-bottom: 2px solid var(--sd-ink);
     }
 
-    & .NB-feed-story-tags {
-        flex-basis: auto;
-        margin-top: 0 !important;
-        margin-inline-start: auto !important;
-    }
-
+    & .NB-feed-story-tags:has(.NB-feed-story-tag:only-of-type),
     & .NB-feed-story-tag:first-of-type {
         display: none;
     }
@@ -946,16 +937,17 @@ body.NB-sd-header-byline .NB-feed-story {
 
     & .NB-feed-story-date-line {
         order: -1;
-        display: grid;
-        grid-template-columns: 36px repeat(3, max-content) minmax(0, 1fr);
-        align-items: center;
+        position: relative;
+        box-sizing: border-box;
         gap: 1px 12px;
         margin-top: 0 !important;
         font-size: 12.5px;
     }
 
-    & .NB-feed-story-date-line > * {
-        grid-column: 2 / -1;
+    /* headers.css: reserve the icon's column while letting long site names, dates and tags wrap. */
+    & .NB-feed-story-date-line:has(.NB-feed-story-site-inline .feed_favicon) {
+        padding-inline-start: 48px;
+        min-height: 36px;
     }
 
     & .NB-feed-story-site-inline {
@@ -963,15 +955,17 @@ body.NB-sd-header-byline .NB-feed-story {
     }
 
     & .NB-feed-story-site-inline .feed_favicon {
-        grid-column: 1;
-        grid-row: 1 / span 2;
+        position: absolute;
+        inset-inline-start: 0;
+        top: 2px;
         width: 36px;
         height: 36px;
         border-radius: 50%;
     }
 
     & .NB-feed-story-author-wrapper {
-        grid-row: 1;
+        order: -1;
+        flex-basis: 100%;
         font-size: 14.5px !important;
     }
 
@@ -980,24 +974,18 @@ body.NB-sd-header-byline .NB-feed-story {
         font-weight: 600;
     }
 
-    & .NB-feed-story-site-inline .NB-feed-story-site-name,
-    & .NB-feed-story-date,
-    & .NB-feed-story-readtime {
-        grid-column: auto;
-        grid-row: 2;
-    }
-
-    /* With no author the site's name takes the first line. */
-    & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-site-name {
-        grid-column: 2 / -1;
-        grid-row: 1;
+    /* headers.css: the site takes the author's place when the story or the reader omits it. */
+    & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-site-name,
+    & .NB-feed-story-date-line:is(.NB-sd-author-off *) .NB-feed-story-site-name {
+        order: -1;
+        flex-basis: 100%;
         color: var(--sd-ink);
         font-size: 14.5px;
         font-weight: 600;
     }
 
     & .NB-feed-story-tags {
-        grid-row: 3;
+        flex-basis: 100%;
         margin-top: 6px !important;
     }
 
@@ -1186,7 +1174,8 @@ body.NB-sd-header-band .NB-feed-story {
             display: none;
         }
 
-        & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+        & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before,
+        & .NB-feed-story-date-line:is(.NB-sd-author-off *) .NB-feed-story-readtime::before {
             display: none;
         }
     }

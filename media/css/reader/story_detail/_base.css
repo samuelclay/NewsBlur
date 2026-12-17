@@ -62,9 +62,26 @@ body .NB-feed-story {
         line-height: 1.5;
     }
 
+    /* _base.css: a long author or single-word tag has to wrap inside the header at phone widths. */
+    & .NB-feed-story-header-info,
+    & .NB-feed-story-header-title {
+        overflow-wrap: anywhere;
+    }
+
     & .NB-feed-story-date-line > * {
         float: none !important;
         margin: 0 !important;
+        max-width: 100%;
+    }
+
+    & .NB-feed-story-author {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    & .NB-feed-story-tag {
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     & .NB-feed-story-date,

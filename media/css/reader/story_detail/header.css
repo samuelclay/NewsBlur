@@ -66,7 +66,7 @@ body.NB-sd-meta-stacked .NB-feed-story {
     }
 }
 
-body.NB-sd-meta-author .NB-feed-story .NB-feed-story-date::before {
+body.NB-sd-meta-author.NB-sd-author-on .NB-feed-story .NB-feed-story-date:has(+ .NB-feed-story-author-wrapper)::before {
     content: "\00b7";
     padding: 0 7px;
     opacity: 0.6;
@@ -122,13 +122,13 @@ body.NB-sd-tagsat-line .NB-feed-story {
 }
 
 /* After the byline the tags flow on in the same row, each wrapping on its own. */
-body.NB-sd-tagsat-inline .NB-feed-story {
+body.NB-sd-tagsat-inline:not(.NB-sd-header-byline) .NB-feed-story {
     & .NB-feed-story-tags {
         display: contents;
     }
 
     & .NB-feed-story-tag {
-        margin-right: 10px !important;
+        margin-inline-end: var(--sd-inline-tag-margin, 10px) !important;
     }
 }
 
@@ -346,9 +346,22 @@ body.NB-sd-related-arrow .NB-feed-story .NB-pill-view-classifier {
 body.NB-sd-date-off .NB-feed-story {
     & .NB-feed-story-date,
     & .NB-feed-story-feed-date,
-    & .NB-feed-story-site-ago,
-    & .NB-feed-story-author-wrapper .NB-middot {
+    & .NB-feed-story-site-ago {
         display: none !important;
+    }
+
+    /* header.css: when the date is missing, let the row space out the remaining pieces.
+     * A separator would otherwise be left before a lone reading time or inline tag. */
+    & .NB-feed-story-date-line {
+        column-gap: 10px;
+        --sd-inline-tag-margin: 0;
+    }
+
+    & .NB-feed-story-author-wrapper .NB-middot,
+    & .NB-feed-story-tags .NB-middot,
+    & .NB-feed-story-readtime::before,
+    & .NB-feed-story-site-inline::before {
+        display: none;
     }
 }
 
