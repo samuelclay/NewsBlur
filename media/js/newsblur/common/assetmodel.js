@@ -3744,6 +3744,68 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/team/coverage/report', { team_id: team_id, on: on ? 1 : 0 }, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: Step 19 (Alerts and delivery) endpoints — team alert settings (dedup + broken feeds),
+    // team/personal quiet hours, keyword/spike alerts, additional channel providers, and delivery log + replay.
+    fetch_team_alert_settings: function (team_id, callback, error_callback) {
+        this.make_request('/team/alerts/settings', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_alert_settings: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        if (_.isArray(params.broken_feed_channel_ids) && !params.broken_feed_channel_ids.length) {
+            params.broken_feed_channel_ids = '';
+        }
+        this.make_request('/team/alerts/settings', params, callback, error_callback, { retry: false });
+    },
+
+    fetch_team_quiet_hours: function (team_id, callback, error_callback) {
+        this.make_request('/team/quiet_hours', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_quiet_hours: function (team_id, scope, data, callback, error_callback) {
+        var endpoint = scope === 'team' ? '/team/quiet_hours/team' : '/team/quiet_hours/personal';
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request(endpoint, params, callback, error_callback, { retry: false });
+    },
+
+    fetch_team_keyword_alerts: function (team_id, callback, error_callback) {
+        this.make_request('/team/keyword_alerts', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    save_team_keyword_alert: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/keyword_alerts/save', params, callback, error_callback, { retry: false });
+    },
+
+    delete_team_keyword_alert: function (team_id, alert_id, callback, error_callback) {
+        this.make_request('/team/keyword_alerts/delete', { team_id: team_id, alert_id: alert_id }, callback, error_callback, { retry: false });
+    },
+
+    connect_team_channel_provider: function (team_id, data, callback, error_callback) {
+        var params = _.extend({ team_id: team_id }, data || {});
+        this.make_request('/team/channels/provider', params, callback, error_callback, { retry: false });
+    },
+
+    fetch_team_channel_deliveries: function (team_id, channel_id, callback, error_callback) {
+        this.make_request('/team/channels/deliveries', { team_id: team_id, channel_id: channel_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    replay_team_channel_delivery: function (team_id, channel_id, delivery_id, callback, error_callback) {
+        this.make_request('/team/channels/deliveries/replay', {
+            team_id: team_id,
+            channel_id: channel_id,
+            delivery_id: delivery_id
+        }, callback, error_callback, { retry: false });
+    },
+
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
     // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
     // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the

@@ -19,7 +19,12 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         'click .NB-team-notice-choice-switch': 'press_notice_switch',
         'click .NB-team-schedule-choice-chip': 'press_schedule_choice_chip',
         'click .NB-team-schedule-choice-switch': 'press_schedule_choice_switch',
-        'click .NB-team-coverage-report-switch': 'press_coverage_report_switch'
+        'click .NB-team-coverage-report-switch': 'press_coverage_report_switch',
+        'click .NB-team-personal-quiet-switch': 'press_personal_quiet_switch',
+        'click .NB-team-personal-quiet-save': 'save_personal_quiet_hours',
+        'change .NB-team-personal-quiet-start': 'update_personal_quiet_draft',
+        'change .NB-team-personal-quiet-end': 'update_personal_quiet_draft',
+        'change .NB-team-personal-quiet-tz': 'update_personal_quiet_draft'
     },
 
     // options.model is the site, or options.all draws "From your team" for every site. options.popover draws the
@@ -46,6 +51,13 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
         this.report_saving = false;
         this.report_saved = false;
         this.report_error = null;
+        this.personal_quiet = null;
+        this.personal_quiet_loaded = false;
+        this.personal_quiet_loading = false;
+        this.personal_quiet_draft = null;
+        this.personal_quiet_saving = false;
+        this.personal_quiet_saved = false;
+        this.personal_quiet_error = null;
         if (this.model) {
             this.listenTo(this.model, 'change:team_notifications change:notification_types', this.heard);
         } else {
@@ -75,6 +87,10 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
                 this.$el.append(this.make_notice_choices_block());
                 this.$el.append(this.make_schedule_choices_block());
                 this.$el.append(this.make_coverage_report_block(team));
+                if (NEWSBLUR.team_alerts && NEWSBLUR.assets.fetch_team_quiet_hours) {
+                    this.ensure_personal_quiet_hours(team);
+                    this.$el.append(this.make_personal_quiet_hours_block(team));
+                }
             }
             _.each(listed, function (listing) {
                 this.$el.append(this.make_block(listing.entry, listing.feed_ids[0]));
@@ -632,6 +648,222 @@ NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
             this.coverage_report = prev;
             this.report_error = gettext('That change could not be saved');
             this.redraw(focus_key);
+        }, this));
+    },
+
+    // team_notify_yours_view.js: personal quiet hours under "From your team" (Step 19, GET /team/quiet_hours,
+    // POST /team/quiet_hours/personal). Held stories flush as a summary once quiet hours end.
+    ensure_personal_quiet_hours: function (team) {
+        if (!team || !team.team_id || this.personal_quiet_loaded || this.personal_quiet_loading) return;
+        this.personal_quiet_loading = true;
+        NEWSBLUR.assets.fetch_team_quiet_hours(team.team_id, _.bind(function (res) {
+            this.personal_quiet_loading = false;
+            this.personal_quiet_loaded = true;
+            if (res && res.code > 0) {
+                this.personal_quiet = res.personal || null;
+                this.render();
+            }
+        }, this), _.bind(function () {
+            this.personal_quiet_loading = false;
+        }, this));
+    },
+
+    personal_quiet_draft_values: function () {
+        var alerts = NEWSBLUR.team_alerts;
+        if (this.personal_quiet_draft) return this.personal_quiet_draft;
+        var win = this.personal_quiet;
+        if (win) {
+            return {
+                enabled: true,
+                start: alerts.minute_to_hhmm(win.start_minute),
+                end: alerts.minute_to_hhmm(win.end_minute),
+                timezone: win.timezone || alerts.browser_timezone()
+            };
+        }
+        return {
+            enabled: false,
+            start: '22:00',
+            end: '07:00',
+            timezone: alerts.browser_timezone()
+        };
+    },
+
+    make_personal_quiet_hours_block: function () {
+        var alerts = NEWSBLUR.team_alerts;
+        var draft = this.personal_quiet_draft_values();
+        var on = !!draft.enabled;
+        var summary = alerts.quiet_hours_summary(this.personal_quiet);
+        var tz_list = alerts.timezone_choices(draft.timezone, alerts.browser_timezone());
+
+        return $.make('div', {
+            className: 'NB-team-notify-yours-rule NB-team-personal-quiet-block' + (on ? '' : ' NB-team-notify-yours-off')
+        }, _.compact([
+            $.make('div', { className: 'NB-team-notify-yours-head' }, [
+                $.make('span', { className: 'NB-team-notify-yours-sentence NB-team-notify-yours-lead' }, [
+                    $.make('b', gettext('Personal quiet hours'))
+                ]),
+                $.make('span', {
+                    className: 'NB-team-notify-yours-status' + (this.personal_quiet_saving || this.personal_quiet_saved ? ' NB-visible' : ''),
+                    role: 'status'
+                }, this.personal_quiet_saving ? gettext('Saving...') : this.personal_quiet_saved ? gettext('Saved') : ''),
+                $.make('button', {
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': on ? 'true' : 'false',
+                    'aria-label': gettext('Enable personal quiet hours for team notifications'),
+                    className: 'NB-team-notify-switch NB-team-personal-quiet-switch' + (on ? ' NB-active' : ''),
+                    'data-focus': 'personal-quiet:switch'
+                }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+            ]),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-set-by' },
+                gettext('Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still come through.')),
+            on && $.make('div', { className: 'NB-team-quiet-controls NB-team-personal-quiet-controls' }, [
+                $.make('input', {
+                    type: 'time',
+                    className: 'NB-team-input NB-team-personal-quiet-start',
+                    value: draft.start,
+                    disabled: this.personal_quiet_saving,
+                    'aria-label': gettext('Quiet hours start time')
+                }),
+                $.make('span', { className: 'NB-team-shift-dash' }, '–'),
+                $.make('input', {
+                    type: 'time',
+                    className: 'NB-team-input NB-team-personal-quiet-end',
+                    value: draft.end,
+                    disabled: this.personal_quiet_saving,
+                    'aria-label': gettext('Quiet hours end time')
+                }),
+                $.make('select', {
+                    className: 'NB-team-personal-quiet-tz',
+                    disabled: this.personal_quiet_saving,
+                    'aria-label': gettext('Quiet hours timezone')
+                }, _.map(tz_list, function (tz) {
+                    return $.make('option', { value: tz, selected: tz === draft.timezone }, tz);
+                })),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-green NB-team-personal-quiet-save',
+                    disabled: this.personal_quiet_saving
+                }, gettext('Save'))
+            ]),
+            $.make('div', { className: 'NB-team-notice-result' }, [
+                this.make_glyph('moon'),
+                this.personal_quiet ?
+                    interpolate(gettext('Active: %(window)s.'), { window: summary }, true) :
+                    gettext('Off. Team notifications follow your rules and the team\'s quiet hours.')
+            ]),
+            this.personal_quiet_error && $.make('div', { className: 'NB-team-notify-yours-error', role: 'alert' }, this.personal_quiet_error)
+        ]));
+    },
+
+    update_personal_quiet_draft: function () {
+        var cur = this.personal_quiet_draft_values();
+        this.personal_quiet_draft = {
+            enabled: true,
+            start: this.$('.NB-team-personal-quiet-start').val() || cur.start,
+            end: this.$('.NB-team-personal-quiet-end').val() || cur.end,
+            timezone: this.$('.NB-team-personal-quiet-tz').val() || cur.timezone
+        };
+        this.personal_quiet_error = null;
+    },
+
+    press_personal_quiet_switch: function (e) {
+        e.preventDefault();
+        if (this.personal_quiet_saving) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team || !team.team_id) return;
+        var focus_key = $(e.currentTarget).attr('data-focus');
+        var cur = this.personal_quiet_draft_values();
+        if (!cur.enabled) {
+            this.personal_quiet_draft = {
+                enabled: true,
+                start: cur.start || '22:00',
+                end: cur.end || '07:00',
+                timezone: cur.timezone || NEWSBLUR.team_alerts.browser_timezone()
+            };
+            this.personal_quiet_error = null;
+            this.redraw(focus_key);
+            return;
+        }
+        // Turning off clears saved personal quiet hours immediately.
+        if (!this.personal_quiet) {
+            this.personal_quiet_draft = null;
+            this.personal_quiet_error = null;
+            this.redraw(focus_key);
+            return;
+        }
+        this.personal_quiet_saving = true;
+        this.personal_quiet_error = null;
+        this.redraw(focus_key);
+        NEWSBLUR.assets.save_team_quiet_hours(team.team_id, 'personal', {
+            start_minute: '',
+            end_minute: '',
+            timezone: ''
+        }, _.bind(function (res) {
+            this.personal_quiet_saving = false;
+            if (res && res.code > 0) {
+                this.personal_quiet = res.personal || null;
+                this.personal_quiet_draft = null;
+                this.personal_quiet_saved = true;
+                this.redraw(focus_key);
+                _.delay(_.bind(function () {
+                    this.personal_quiet_saved = false;
+                    this.render();
+                }, this), 2000);
+            } else {
+                this.personal_quiet_error = (res && res.message) || gettext('That change could not be saved');
+                this.redraw(focus_key);
+            }
+        }, this), _.bind(function () {
+            this.personal_quiet_saving = false;
+            this.personal_quiet_error = gettext('That change could not be saved');
+            this.redraw(focus_key);
+        }, this));
+    },
+
+    save_personal_quiet_hours: function (e) {
+        e.preventDefault();
+        if (this.personal_quiet_saving) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team || !team.team_id) return;
+        var alerts = NEWSBLUR.team_alerts;
+        var cur = this.personal_quiet_draft_values();
+        var start_val = this.$('.NB-team-personal-quiet-start').val() || cur.start;
+        var end_val = this.$('.NB-team-personal-quiet-end').val() || cur.end;
+        var tz_val = this.$('.NB-team-personal-quiet-tz').val() || cur.timezone;
+        var check = alerts.validate_window(start_val, end_val, tz_val);
+        if (!check.valid) {
+            this.personal_quiet_draft = { enabled: true, start: start_val, end: end_val, timezone: tz_val };
+            this.personal_quiet_error = check.error;
+            this.render();
+            return;
+        }
+        this.personal_quiet_saving = true;
+        this.personal_quiet_error = null;
+        this.render();
+        NEWSBLUR.assets.save_team_quiet_hours(team.team_id, 'personal', {
+            start_minute: check.start_minute,
+            end_minute: check.end_minute,
+            timezone: check.timezone
+        }, _.bind(function (res) {
+            this.personal_quiet_saving = false;
+            if (res && res.code > 0) {
+                this.personal_quiet = res.personal || null;
+                this.personal_quiet_draft = null;
+                this.personal_quiet_saved = true;
+                this.render();
+                _.delay(_.bind(function () {
+                    this.personal_quiet_saved = false;
+                    this.render();
+                }, this), 2000);
+            } else {
+                this.personal_quiet_error = (res && res.message) || gettext('That change could not be saved');
+                this.render();
+            }
+        }, this), _.bind(function () {
+            this.personal_quiet_saving = false;
+            this.personal_quiet_error = gettext('That change could not be saved');
+            this.render();
         }, this));
     }
 

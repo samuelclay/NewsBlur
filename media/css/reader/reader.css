@@ -64195,3 +64195,532 @@ body.NB-dark {
         row-gap: 10px;
     }
 }
+
+/* ============================================================
+ * Step 19: Alerts and delivery (reader_team.js, team_notify_yours_view.js)
+ * Covers Light, Sepia (.NB-sepia), Dark (.NB-dark), and Black (.NB-black).
+ * ============================================================ */
+
+.NB-team-icon-discord { --nb-team-glyph: url('/media/img/icons/phosphor-fill/discord-logo-fill.svg'); }
+.NB-team-icon-telegram { --nb-team-glyph: url('/media/img/icons/phosphor-fill/telegram-logo-fill.svg'); }
+.NB-team-icon-google_chat { --nb-team-glyph: url('/media/img/icons/phosphor-fill/chats-fill.svg'); }
+.NB-team-icon-pagerduty { --nb-team-glyph: url('/media/img/icons/phosphor-fill/siren-fill.svg'); }
+.NB-team-icon-opsgenie { --nb-team-glyph: url('/media/img/icons/phosphor-fill/shield-warning-fill.svg'); }
+.NB-team-icon-moon { --nb-team-glyph: url('/media/img/icons/phosphor-fill/moon-stars-fill.svg'); }
+.NB-team-icon-spike { --nb-team-glyph: url('/media/img/icons/phosphor-fill/lightning-fill.svg'); }
+.NB-team-icon-replay { --nb-team-glyph: url('/media/img/icons/phosphor-fill/arrow-clockwise-fill.svg'); }
+.NB-team-icon-pulse { --nb-team-glyph: url('/media/img/icons/phosphor-fill/pulse-fill.svg'); }
+
+/* Rule editor active hours & rule list schedule badge */
+.NB-team-rule-active-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-notify-schedule-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-team-active-schedule-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--nb-team-line);
+    background-color: var(--nb-team-surface);
+}
+
+.NB-team-active-schedule-times,
+.NB-team-quiet-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-active-schedule-times input[type="time"],
+.NB-team-quiet-controls input[type="time"] {
+    width: 116px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 6px;
+    background-color: var(--nb-team-surface);
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-active-schedule-times select,
+.NB-team-quiet-controls select,
+.NB-team-kw-folder,
+.NB-team-provider-select {
+    height: 32px;
+    max-width: 240px;
+    padding: 0 8px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 6px;
+    background-color: var(--nb-team-surface);
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.NB-sepia .NB-team-active-schedule-editor,
+.NB-sepia .NB-team-active-schedule-times input[type="time"],
+.NB-sepia .NB-team-quiet-controls input[type="time"],
+.NB-sepia .NB-team-active-schedule-times select,
+.NB-sepia .NB-team-quiet-controls select,
+.NB-sepia .NB-team-kw-folder,
+.NB-sepia .NB-team-provider-select {
+    background-color: #faf4e6;
+    border-color: #d8ccb4;
+}
+
+.NB-dark .NB-team-active-schedule-times input[type="time"],
+.NB-dark .NB-team-quiet-controls input[type="time"],
+.NB-dark .NB-team-active-schedule-times select,
+.NB-dark .NB-team-quiet-controls select,
+.NB-dark .NB-team-kw-folder,
+.NB-dark .NB-team-provider-select,
+.NB-black .NB-team-active-schedule-times input[type="time"],
+.NB-black .NB-team-quiet-controls input[type="time"],
+.NB-black .NB-team-active-schedule-times select,
+.NB-black .NB-team-quiet-controls select,
+.NB-black .NB-team-kw-folder,
+.NB-black .NB-team-provider-select {
+    background-color: var(--nb-dark-canvas, #1c1e21);
+    border-color: var(--nb-dark-border, #3a3d42);
+    color: #e8e9eb;
+}
+
+/* Keyword & spike alerts group */
+.NB-team-keyword-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.NB-team-keyword-row {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-keyword-list .NB-team-keyword-row:last-child {
+    border-bottom: none;
+}
+
+.NB-team-keyword-row-off .NB-team-keyword-row-main {
+    opacity: 0.62;
+}
+
+.NB-team-keyword-row-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.NB-team-keyword-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-team-keyword-row-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-keyword-name {
+    font-weight: 600;
+}
+
+.NB-team-keyword-query {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.NB-team-keyword-row-summary {
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+.NB-team-keyword-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+}
+
+.NB-team-alert-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+.NB-team-alert-badge-spike {
+    background-color: rgba(217, 130, 43, 0.14);
+    color: #9a5308;
+}
+
+.NB-dark .NB-team-alert-badge-spike,
+.NB-black .NB-team-alert-badge-spike {
+    background-color: rgba(242, 178, 92, 0.18);
+    color: #f3c178;
+}
+
+.NB-team-alert-badge-folder,
+.NB-team-alert-badge-channel {
+    background-color: rgba(128, 128, 128, 0.12);
+    color: inherit;
+}
+
+.NB-team-alert-badge-schedule {
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+/* Keyword alert editor sheet */
+.NB-team-keyword-sheet .NB-team-kw-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.NB-team-kw-query-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.NB-team-kw-query-row .NB-team-input {
+    flex: 1 1 auto;
+}
+
+.NB-team-kw-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.NB-team-kw-section {
+    margin-top: 12px;
+}
+
+.NB-team-kw-spike-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.NB-team-kw-num {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.NB-team-kw-num input[type="number"] {
+    width: 110px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 6px;
+    background-color: var(--nb-team-surface);
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-keyword-sheet .NB-team-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 6px;
+    background-color: var(--nb-team-surface);
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.NB-dark .NB-team-keyword-sheet .NB-team-input,
+.NB-black .NB-team-keyword-sheet .NB-team-input {
+    background-color: var(--nb-dark-canvas, #1c1e21);
+    border-color: var(--nb-dark-border, #3a3d42);
+}
+
+/* Quiet hours & delivery controls */
+.NB-team-delivery-toggle-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.NB-team-delivery-toggle-label {
+    font-size: 13px;
+}
+
+.NB-team-quiet-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background-color: rgba(128, 128, 128, 0.12);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-quiet-status-badge.NB-active {
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-quiet-controls {
+    margin-top: 10px;
+}
+
+.NB-team-personal-quiet-block {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-read-line), var(--nb-team-accent) 28%);
+}
+
+.NB-team-personal-quiet-controls {
+    margin: 8px 0;
+}
+
+.NB-team-broken-channels {
+    margin-top: 10px;
+}
+
+.NB-team-broken-feeds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.NB-team-broken-feed-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(217, 130, 43, 0.35);
+    background-color: rgba(217, 130, 43, 0.08);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-broken-feed-item > .NB-team-icon {
+    color: var(--nb-notify-wait);
+    margin-top: 2px;
+    flex: none;
+}
+
+.NB-dark .NB-team-broken-feed-item,
+.NB-black .NB-team-broken-feed-item {
+    background-color: rgba(242, 178, 92, 0.12);
+    border-color: rgba(242, 178, 92, 0.3);
+}
+
+.NB-team-broken-feed-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.NB-team-broken-feed-title {
+    font-weight: 600;
+}
+
+.NB-team-broken-feed-reason {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-broken-feeds-healthy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.NB-team-broken-feeds-healthy > .NB-team-icon {
+    color: var(--nb-notify-good);
+}
+
+/* Channel provider badges & delivery log */
+.NB-team-channel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+.NB-team-channel-badge-kind {
+    background-color: rgba(128, 128, 128, 0.12);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-channel-badge-critical {
+    background-color: rgba(204, 51, 51, 0.12);
+    color: var(--nb-notify-bad);
+}
+
+.NB-dark .NB-team-channel-badge-critical,
+.NB-black .NB-team-channel-badge-critical {
+    background-color: rgba(240, 100, 100, 0.18);
+    color: #f49797;
+}
+
+.NB-team-channel-badge-unverified {
+    background-color: rgba(217, 130, 43, 0.15);
+    color: #9a5308;
+}
+
+.NB-dark .NB-team-channel-badge-unverified,
+.NB-black .NB-team-channel-badge-unverified {
+    background-color: rgba(242, 178, 92, 0.18);
+    color: #f3c178;
+}
+
+.NB-team-deliveries-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-right: 28px;
+}
+
+.NB-team-deliveries-note {
+    margin: 4px 0 10px;
+    font-size: 12px;
+}
+
+.NB-team-deliveries-empty {
+    padding: 12px 0;
+}
+
+.NB-team-deliveries-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 8px;
+}
+
+.NB-team-delivery-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-deliveries-list .NB-team-delivery-row:last-child {
+    border-bottom: none;
+}
+
+.NB-team-delivery-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-team-delivery-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-delivery-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-team-delivery-status-good {
+    background-color: rgba(46, 139, 87, 0.14);
+    color: var(--nb-notify-good);
+}
+
+.NB-team-delivery-status-wait {
+    background-color: rgba(217, 130, 43, 0.16);
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-delivery-status-bad {
+    background-color: rgba(204, 51, 51, 0.14);
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-delivery-event {
+    font-weight: 600;
+}
+
+.NB-team-delivery-http,
+.NB-team-delivery-ms,
+.NB-team-delivery-time {
+    color: var(--nb-notify-quiet);
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-delivery-summary {
+    margin-top: 2px;
+    color: var(--nb-notify-quiet);
+    overflow-wrap: anywhere;
+}
+
+.NB-team-delivery-actions {
+    flex: none;
+}
+
+@media (max-width: 720px) {
+    .NB-team-keyword-sheet .NB-team-kw-grid {
+        grid-template-columns: 1fr;
+    }
+}

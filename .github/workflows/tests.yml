@@ -106,6 +106,9 @@ jobs:
       - name: Test the team dialog's channels and a rule's channels
         run: node --test node/tests/team_channels.test.js
 
+      - name: Test Step 19 team alerts, quiet hours, keyword/spike alerts, providers, and delivery log
+        run: node --test node/tests/team_alerts.test.js
+
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 

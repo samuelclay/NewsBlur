@@ -526,7 +526,9 @@ NEWSBLUR.Views.TeamNoticeToast = {
         var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
         var members = (team && team.members) || [];
         var rules = NEWSBLUR.team_story_state;
-        var schedule_copy = NEWSBLUR.team_schedules && NEWSBLUR.team_schedules.notice_copy(notice, members, document.documentElement.lang || 'en');
+        var alert_copy = NEWSBLUR.team_alerts && NEWSBLUR.team_alerts.notice_sentence(notice);
+        var schedule_copy = alert_copy ||
+            (NEWSBLUR.team_schedules && NEWSBLUR.team_schedules.notice_copy(notice, members, document.documentElement.lang || 'en'));
         var actor = notice.actor_id ? rules.member_of(members, notice.actor_id) : null;
         var actor_name = notice.actor_username || (actor && actor.username) || gettext('A teammate');
         var what;
@@ -536,9 +538,10 @@ NEWSBLUR.Views.TeamNoticeToast = {
         else if (notice.kind === 'must_read') what = gettext('flagged a must read');
         else what = gettext('sent a team notice');
 
+        var toast_glyph = (schedule_copy && schedule_copy.glyph) || 'clock';
         var $face = schedule_copy && !actor ?
             $.make('span', { className: 'NB-team-face NB-team-face-schedule' }, [
-                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' })
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + toast_glyph, 'aria-hidden': 'true' })
             ]) :
             (actor ? NEWSBLUR.Views.Folder.make_face(actor) :
                 $.make('span', { className: 'NB-team-face', style: '--nb-avatar-hue: ' + NEWSBLUR.team_feed_list.hue(actor_name) }, actor_name.charAt(0).toUpperCase()));
@@ -573,7 +576,9 @@ NEWSBLUR.Views.TeamNoticeToast = {
 
         $toast.find('.NB-team-notice-open').on('click', function () {
             $toast.remove();
-            if (notice.story_hash && NEWSBLUR.reader.open_team_story_by_hash) {
+            if (notice.kind === 'broken_feed' && NEWSBLUR.reader.open_team_modal) {
+                NEWSBLUR.reader.open_team_modal({ tab: 'notifications' });
+            } else if (notice.story_hash && NEWSBLUR.reader.open_team_story_by_hash) {
                 NEWSBLUR.reader.open_team_story_by_hash(notice.story_hash, notice.story_feed_id);
             } else if (notice.folder_id && NEWSBLUR.reader.open_team_folder_by_id) {
                 NEWSBLUR.reader.open_team_folder_by_id(notice.folder_id);

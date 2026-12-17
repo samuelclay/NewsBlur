@@ -4619,7 +4619,7 @@
                 var sent = _.filter(notices, function (n) { return (n.kind === 'assigned' || n.kind === 'handed') && !n.done_at; });
                 var mentions = _.filter(notices, function (n) { return n.kind === 'mention'; });
                 var must_reads = _.filter(notices, function (n) { return n.kind === 'must_read' && !n.acknowledged; });
-                var schedule_kinds = ['cover_started', 'cover_ended', 'your_turn', 'handoff', 'escalation', 'unread_folder'];
+                var schedule_kinds = ['cover_started', 'cover_ended', 'your_turn', 'handoff', 'escalation', 'unread_folder', 'keyword_alert', 'spike_alert', 'broken_feed'];
                 var schedule_notices = _.filter(notices, function (n) { return _.contains(schedule_kinds, n.kind); });
 
                 var render_group = _.bind(function (heading, list) {
@@ -4695,25 +4695,29 @@
                 render_group(gettext('Sent and assigned to you'), sent);
                 render_group(gettext('Mentions of you'), mentions);
                 render_group(gettext('Must read'), must_reads);
-                if (schedule_notices.length && NEWSBLUR.team_schedules) {
+                if (schedule_notices.length && (NEWSBLUR.team_schedules || NEWSBLUR.team_alerts)) {
                     $titles.append($.make('div', { className: 'NB-team-list-heading' }, [
                         document.createTextNode(gettext('Schedules and alerts')),
                         $.make('span', String(schedule_notices.length))
                     ]));
                     _.each(schedule_notices, _.bind(function (item) {
-                        var copy = NEWSBLUR.team_schedules.notice_copy(item, members, document.documentElement.lang || 'en');
+                        var copy = (NEWSBLUR.team_alerts && NEWSBLUR.team_alerts.notice_sentence(item)) ||
+                            (NEWSBLUR.team_schedules && NEWSBLUR.team_schedules.notice_copy(item, members, document.documentElement.lang || 'en'));
                         if (!copy) return;
                         var when = item.at ? rules.relative_time(now_sec - item.at) : '';
+                        var icon_glyph = copy.glyph || 'clock';
                         var $row = $.make('div', { className: 'NB-team-place-item NB-team-schedule-notice-item' }, _.compact([
                             $.make('div', { className: 'NB-team-place-item-head' }, _.compact([
-                                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
+                                $.make('span', { className: 'NB-team-icon NB-team-icon-' + icon_glyph, 'aria-hidden': 'true' }),
                                 $.make('span', { dir: 'auto' }, copy.title),
                                 when && $.make('span', { style: 'margin-left: auto' }, when)
                             ])),
                             copy.body && $.make('div', { className: 'NB-team-place-item-title', dir: 'auto' }, copy.body)
                         ]));
                         $row.on('click', _.bind(function () {
-                            if (item.story_hash) {
+                            if (item.kind === 'broken_feed') {
+                                this.open_team_modal({ tab: 'notifications' });
+                            } else if (item.story_hash) {
                                 this.open_team_story_by_hash(item.story_hash, item.story_feed_id);
                             } else if (item.folder_id) {
                                 this.open_team_folder_by_id(item.folder_id);

@@ -20,12 +20,14 @@
     // TEST_POLL_SECONDS for at most TEST_WAIT_SECONDS until it shows (contract section 10, POST /team/channels/test).
     var TEST_POLL_SECONDS = 2;
     var TEST_WAIT_SECONDS = 30;
-    // team_channels.js: the refusals of connecting a webhook that belong under one of its two fields.
+    // team_channels.js: the refusals of connecting a webhook or provider channel that belong under one of its fields.
     var FIELD_REFUSALS = {
         invalid_channel_name: 'name',
         invalid_address: 'address',
         address_newsblur: 'address',
-        address_not_public: 'address'
+        address_not_public: 'address',
+        invalid_email: 'email',
+        invalid_credentials: 'credentials'
     };
     // team_channels.js: the colour of each state of a channel, as the checkup's marks are coloured
     // (team_notifications.js GLYPHS).
@@ -144,7 +146,11 @@
         if (status) return interpolate(gettext('The address refused it with status %(status)s.'), { status: status[1] }, true);
         switch (outcome) {
             case 'accepted':
-                return slack ? gettext('Slack took it.') : gettext('The address took it.');
+                if (slack) return gettext('Slack took it.');
+                if (channel && channel.kind == 'email_list') return gettext('The email went out.');
+                return gettext('The address took it.');
+            case 'unverified':
+                return gettext('This email list hasn\'t been verified yet. Confirm the verification email sent to that address.');
             case 'gone':
                 return gettext('The address answered that it is gone.');
             case 'unreachable':
@@ -199,6 +205,8 @@
             case 'revoked':
                 return workspace ? interpolate(gettext('NewsBlur was removed from the %(workspace)s Slack. Reconnect Slack to post here again.'), values, true) :
                     gettext('NewsBlur was removed from this Slack. Reconnect Slack to post here again.');
+            case 'unsubscribed':
+                return gettext('That email address unsubscribed from these alerts. Remove and re-add it if they want alerts again.');
             default:
                 return gettext('Press Try again to post here again.');
         }
@@ -268,6 +276,7 @@
             rename: can_change,
             reconnect: can_change && webhook,
             roll: can_change && webhook,
+            deliveries: true,
             remove: true,
             blocked: can_change && !webhook && !!workspace && workspace.status == 'revoked'
         };
@@ -413,7 +422,9 @@
         var last = channel.last_post;
         var when = dated(last.date, now, fmt, gettext('Test post sent today at %(time)s.'), gettext('Test post sent on %(date)s.')) ||
             { message: gettext('Test post sent.'), values: {} };
-        return [when, { message: last.outcome == 'accepted' ? (channel.kind == 'slack' ? gettext('It showed up in Slack.') : gettext('The address took it.')) :
+        return [when, { message: last.outcome == 'accepted' ?
+            (channel.kind == 'slack' ? gettext('It showed up in Slack.') :
+                channel.kind == 'email_list' ? gettext('The test email was sent.') : gettext('The address took it.')) :
             outcome_sentence(last.outcome, channel, workspace), values: {} }];
     }
 
@@ -528,7 +539,15 @@
     function post_chips(rule, listing) {
         var ids = (rule && rule.channel_ids) || [];
         var chips = ((listing && listing.channels) || []).map(function (channel) {
-            return { channel_id: channel.channel_id, name: channel.name, kind: channel.kind, paused: channel.status == 'paused', on: ids.indexOf(channel.channel_id) != -1 };
+            return {
+                channel_id: channel.channel_id,
+                name: channel.name,
+                kind: channel.kind,
+                paused: channel.status == 'paused',
+                is_critical: !!channel.is_critical,
+                verified: channel.verified !== false,
+                on: ids.indexOf(channel.channel_id) != -1
+            };
         });
         ((rule && rule.channels) || []).forEach(function (channel) {
             if (chips.some(function (chip) { return chip.channel_id === channel.channel_id; })) return;

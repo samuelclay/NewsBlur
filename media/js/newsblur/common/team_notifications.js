@@ -19,6 +19,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // team_notifications.js: a rule's channels, in the order the checkup draws them.
     var CHANNELS = ['phone', 'browser', 'email'];
+    // team_notifications.js: team rule delivery frequencies (Step 19 adds 15-minute batching, min_15).
+    var FREQUENCIES = ['immediately', 'min_15', 'hour_1', 'hour_6', 'hour_12', 'hour_24'];
     // The limits the tab draws, in the order of apps/team/notify_rules.py LIMITS: the three of notifications to
     // teammates, then the two of posts to team channels (contract section 10, "The team's channel limits").
     var SHOWN_LIMITS = ['notify_hourly_limit', 'notify_fetch_limit', 'source_hourly_limit', 'channel_hourly_limit', 'channel_fetch_limit'];
@@ -419,11 +421,16 @@
             if (posts.length) sentences.push(channels_sentence(posts));
         }
         sentences.push({
+            min_15: gettext('The first story arrives at once, then one summary every 15 minutes.'),
             hour_1: gettext('The first story arrives at once, then one summary an hour.'),
             hour_6: gettext('The first story arrives at once, then one summary every 6 hours.'),
             hour_12: gettext('The first story arrives at once, then one summary every 12 hours.'),
             hour_24: gettext('The first story arrives at once, then one summary a day.')
         }[rule.frequency] || gettext('Each story arrives as it comes.'));
+        if (rule.active_schedule) {
+            var active_text = active_schedule_text(rule.active_schedule);
+            if (active_text) sentences.push(interpolate(gettext('Active %(schedule)s.'), { schedule: active_text }, true));
+        }
         // team_notifications.js: who it is for says nothing of a rule no teammate gets.
         if (!key && posts.length) return sentences;
         if (rule.audience == 'chosen') {
@@ -446,6 +453,62 @@
             ));
         }
         return sentences;
+    }
+
+    // team_notifications.js: team rule frequency options and explanatory notes (Step 19 adds min_15).
+    function frequency_options() {
+        return [
+            { value: 'immediately', label: gettext('Immediately') },
+            { value: 'min_15', label: gettext('Every 15 minutes') },
+            { value: 'hour_1', label: gettext('Every hour') },
+            { value: 'hour_6', label: gettext('Every 6 hours') },
+            { value: 'hour_12', label: gettext('Every 12 hours') },
+            { value: 'hour_24', label: gettext('Every day') }
+        ];
+    }
+
+    function frequency_note(frequency) {
+        var notes = {
+            min_15: gettext('The first new story arrives at once, then one summary every 15 minutes.'),
+            hour_1: gettext('The first new story arrives at once, then one summary an hour.'),
+            hour_6: gettext('The first new story arrives at once, then one summary every 6 hours.'),
+            hour_12: gettext('The first new story arrives at once, then one summary every 12 hours.'),
+            hour_24: gettext('The first new story arrives at once, then one summary a day.')
+        };
+        return notes[frequency] || '';
+    }
+
+    // team_notifications.js: compact summary for a rule's optional active_schedule, delegating to
+    // common/team_alerts.js when present and falling back cleanly when tested standalone.
+    function active_schedule_text(sched) {
+        if (!sched || sched.start_minute === null || sched.start_minute === undefined ||
+            sched.end_minute === null || sched.end_minute === undefined) {
+            return null;
+        }
+        if (typeof NEWSBLUR !== 'undefined' && NEWSBLUR.team_alerts && NEWSBLUR.team_alerts.active_schedule_summary) {
+            return NEWSBLUR.team_alerts.active_schedule_summary(sched);
+        }
+        var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+        var fmt_min = function (m) {
+            var v = ((parseInt(m, 10) || 0) % 1440 + 1440) % 1440;
+            return pad(Math.floor(v / 60)) + ':' + pad(v % 60);
+        };
+        var mask = sched.days === undefined || sched.days === null ? 127 : parseInt(sched.days, 10);
+        var days_text;
+        if (mask === 127) days_text = gettext('Every day');
+        else if (mask === 31) days_text = gettext('Weekdays');
+        else if (mask === 96) days_text = gettext('Weekends');
+        else {
+            var names = [gettext('Mon'), gettext('Tue'), gettext('Wed'), gettext('Thu'), gettext('Fri'), gettext('Sat'), gettext('Sun')];
+            var bits = [1, 2, 4, 8, 16, 32, 64];
+            days_text = names.filter(function (_, i) { return !!(mask & bits[i]); }).join(', ');
+        }
+        return interpolate(gettext('%(days)s, %(start)s – %(end)s (%(tz)s)'), {
+            days: days_text,
+            start: fmt_min(sched.start_minute),
+            end: fmt_min(sched.end_minute),
+            tz: sched.timezone || 'UTC'
+        }, true);
     }
 
     // The names of the team channels a rule posts to, from the listing's channels, in its order.
@@ -603,6 +666,9 @@
                 params[name] = '';
             } else if (name == 'escalate_minutes' && !fields[name]) {
                 params[name] = '';
+            } else if ((name == 'active_days' || name == 'active_start_minute' || name == 'active_end_minute' || name == 'active_timezone') &&
+                (fields[name] === null || fields[name] === undefined || fields[name] === '')) {
+                params[name] = '';
             } else {
                 params[name] = fields[name];
             }
@@ -697,6 +763,7 @@
         var said = {
             every: {
                 immediately: gettext('Team notifications: every new story, as it comes.'),
+                min_15: gettext('Team notifications: every new story, in a summary every 15 minutes.'),
                 hour_1: gettext('Team notifications: every new story, in a summary every hour.'),
                 hour_6: gettext('Team notifications: every new story, in a summary every 6 hours.'),
                 hour_12: gettext('Team notifications: every new story, in a summary every 12 hours.'),
@@ -704,6 +771,7 @@
             },
             focus: {
                 immediately: gettext('Team notifications: only Focus stories, as they come.'),
+                min_15: gettext('Team notifications: only Focus stories, in a summary every 15 minutes.'),
                 hour_1: gettext('Team notifications: only Focus stories, in a summary every hour.'),
                 hour_6: gettext('Team notifications: only Focus stories, in a summary every 6 hours.'),
                 hour_12: gettext('Team notifications: only Focus stories, in a summary every 12 hours.'),
@@ -734,6 +802,10 @@
                 { minutes: rule.escalate_minutes },
                 true
             ));
+        }
+        if (rule.active_schedule) {
+            var banner_active = active_schedule_text(rule.active_schedule);
+            if (banner_active) sentences.push(interpolate(gettext('Active %(schedule)s.'), { schedule: banner_active }, true));
         }
         if (teammates && posts.length) sentences.push(channels_sentence(posts));
         if (from_above) sentences.push(interpolate(gettext('It is the rule of %(folder)s.'), { folder: place }, true));
@@ -814,6 +886,7 @@
                     'The team\'s limit of %(count)s stories from a site each time it\'s checked keeps it down.', value), { count: value }, true);
             case 'frequency':
                 return {
+                    min_15: gettext('Sending a summary every 15 minutes keeps it down.'),
                     hour_1: gettext('Sending a summary every hour keeps it down.'),
                     hour_6: gettext('Sending a summary every 6 hours keeps it down.'),
                     hour_12: gettext('Sending a summary every 12 hours keeps it down.'),
@@ -1151,24 +1224,28 @@
         var focus = entry.trigger == 'focus';
         var messages = site ? (focus ? {
             immediately: gettext('Only Focus stories from %(place)s, as they come.'),
+            min_15: gettext('Only Focus stories from %(place)s, every 15 minutes.'),
             hour_1: gettext('Only Focus stories from %(place)s, every hour.'),
             hour_6: gettext('Only Focus stories from %(place)s, every 6 hours.'),
             hour_12: gettext('Only Focus stories from %(place)s, every 12 hours.'),
             hour_24: gettext('Only Focus stories from %(place)s, once a day.')
         } : {
             immediately: gettext('Every new story from %(place)s, as it comes.'),
+            min_15: gettext('Every new story from %(place)s, every 15 minutes.'),
             hour_1: gettext('Every new story from %(place)s, every hour.'),
             hour_6: gettext('Every new story from %(place)s, every 6 hours.'),
             hour_12: gettext('Every new story from %(place)s, every 12 hours.'),
             hour_24: gettext('Every new story from %(place)s, once a day.')
         }) : (focus ? {
             immediately: gettext('Only Focus stories in %(place)s, as they come.'),
+            min_15: gettext('Only Focus stories in %(place)s, every 15 minutes.'),
             hour_1: gettext('Only Focus stories in %(place)s, every hour.'),
             hour_6: gettext('Only Focus stories in %(place)s, every 6 hours.'),
             hour_12: gettext('Only Focus stories in %(place)s, every 12 hours.'),
             hour_24: gettext('Only Focus stories in %(place)s, once a day.')
         } : {
             immediately: gettext('Every new story in %(place)s, as it comes.'),
+            min_15: gettext('Every new story in %(place)s, every 15 minutes.'),
             hour_1: gettext('Every new story in %(place)s, every hour.'),
             hour_6: gettext('Every new story in %(place)s, every 6 hours.'),
             hour_12: gettext('Every new story in %(place)s, every 12 hours.'),
@@ -1262,11 +1339,15 @@
 
     return {
         CHANNELS: CHANNELS,
+        FREQUENCIES: FREQUENCIES,
         SHOWN_LIMITS: SHOWN_LIMITS,
         TEST_WAIT_SECONDS: TEST_WAIT_SECONDS,
         TEST_POLL_SECONDS: TEST_POLL_SECONDS,
         GLYPHS: GLYPHS,
         RULE_DEFAULTS: RULE_DEFAULTS,
+        frequency_options: frequency_options,
+        frequency_note: frequency_note,
+        active_schedule_text: active_schedule_text,
         parse_date: parse_date,
         layout: layout,
         place_name: place_name,
