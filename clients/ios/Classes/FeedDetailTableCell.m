@@ -1284,16 +1284,19 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [[UIBezierPath bezierPathWithOvalInRect:circle] fill];
         [[cell roundedSiteFaviconImage] drawInRect:CGRectMake(CGRectGetMidX(circle) - 8, CGRectGetMidY(circle) - 8, 16, 16)];
     } else if ([rowLayout isEqualToString:@"block"]) {
-        CGFloat blockWidth = 40;
+        BOOL showSite = [ReaderAppearance isOn:@"st_site"];
+        CGFloat blockWidth = showSite ? 40 : leading;
         CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.3] : 1);
         [siteColor setFill];
         CGRect block = leadingRect(0, 0, blockWidth, height);
         CGContextFillRect(context, block);
-        CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.6] : 1);
-        CGRect tile = CGRectMake(CGRectGetMidX(block) - 11, CGRectGetMidY(block) - 11, 22, 22);
-        [UIColor.whiteColor setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:tile cornerRadius:6] fill];
-        [[cell roundedSiteFaviconImage] drawInRect:CGRectInset(tile, 3, 3)];
+        if (showSite) {
+            CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.6] : 1);
+            CGRect tile = CGRectMake(CGRectGetMidX(block) - 11, CGRectGetMidY(block) - 11, 22, 22);
+            [UIColor.whiteColor setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:tile cornerRadius:6] fill];
+            [[cell roundedSiteFaviconImage] drawInRect:CGRectInset(tile, 3, 3)];
+        }
     } else if ([rowLayout isEqualToString:@"dateline"]) {
         CGFloat railX = leading + 6;
         CGFloat clockWidth = railX - 10 - 12;

@@ -168,9 +168,9 @@ final class StoryRowLayout: NSObject {
     static func leadingWidth(fontSize: CGFloat) -> CGFloat {
         let scale = scale(fontSize: fontSize)
         switch name {
-        case "timeline": return 38
-        case "dateline": return (62 * scale).rounded()
-        case "block": return 34
+        case "timeline": return ReaderAppearance.isOn("st_site") ? 38 : 0
+        case "dateline": return ReaderAppearance.isOn("st_time") ? (62 * scale).rounded() : 8
+        case "block": return ReaderAppearance.isOn("st_site") ? 34 : 6
         case "index": return (32 * scale).rounded()
         default: return 0
         }

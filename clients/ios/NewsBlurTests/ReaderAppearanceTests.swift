@@ -668,53 +668,73 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
     }
 
-    func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
-        UserDefaults.standard.set("dateline", forKey: "st_row")
-        UserDefaults.standard.set("off", forKey: "st_dot")
-        UserDefaults.standard.set("none", forKey: "st_bar")
+    private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000) -> (image: UIImage, leading: Int) {
         let size = CGSize(width: 340, height: 72)
-
-        func makeCell() -> FeedDetailTableCell {
-            let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
-            cell.frame = CGRect(origin: .zero, size: size)
-            cell.storyTitle = "Dateline title"
-            cell.storyAuthor = "Reporter"
-            cell.storyTimestamp = 1_800_000_000
-            cell.siteTitle = "Example"
-            cell.feedColorBar = .systemBlue
-            cell.feedColorBarTopBorder = .systemBlue
-            cell.storyTextLayoutCache = StoryTextLayoutCache()
-            cell.isRead = false
-            cell.layoutIfNeeded()
-            return cell
-        }
-
-        func renderDateline(time: String) -> (image: UIImage, fontSize: CGFloat) {
-            UserDefaults.standard.set(time, forKey: "st_time")
-            let cell = makeCell()
-            let descriptor = cell.perform(NSSelectorFromString("fontDescriptorUsingPreferredSize:"),
-                                          with: UIFont.TextStyle.caption1)?.takeUnretainedValue() as? UIFontDescriptor
-            let fontSize = descriptor?.pointSize ?? UIFontDescriptor.preferredFontDescriptor(withTextStyle: .caption1).pointSize
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-                ThemeManager.shared.storyListBackgroundColor.setFill()
-                ctx.fill(CGRect(origin: .zero, size: size))
-                cell.layer.render(in: ctx.cgContext)
+        let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
+        cell.frame = CGRect(origin: .zero, size: size)
+        cell.storyTitle = "News headline"
+        cell.storyAuthor = "Reporter"
+        cell.storyTimestamp = timestamp
+        cell.siteTitle = "Example"
+        cell.feedColorBar = .systemBlue
+        cell.feedColorBarTopBorder = .systemBlue
+        cell.storyTextLayoutCache = StoryTextLayoutCache()
+        cell.isRead = false
+        if let icon {
+            cell.isRiverOrSocial = true
+            cell.siteFavicon = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { ctx in
+                icon.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
             }
-            return (image, fontSize)
         }
+        cell.layoutIfNeeded()
+        let descriptor = cell.perform(NSSelectorFromString("fontDescriptorUsingPreferredSize:"),
+                                      with: UIFont.TextStyle.caption1)?.takeUnretainedValue() as? UIFontDescriptor
+        let fontSize = descriptor?.pointSize ?? UIFontDescriptor.preferredFontDescriptor(withTextStyle: .caption1).pointSize
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            ThemeManager.shared.storyListBackgroundColor.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            cell.layer.render(in: ctx.cgContext)
+        }
+        return (image, Int(StoryRowLayout.leadingWidth(fontSize: fontSize)))
+    }
 
-        let withTime = renderDateline(time: "on")
-        let withoutTime = renderDateline(time: "off")
-        let railX = Int(StoryRowLayout.leadingWidth(fontSize: withoutTime.fontSize) + 6)
-        let clockRect = CGRect(x: 8, y: 4, width: max(1, railX - 18), height: Int(size.height) - 8)
-        let railRect = CGRect(x: max(0, railX - 6), y: 4, width: 12, height: Int(size.height) - 8)
+    func test_siteEmblemsLeaveNoIconOrEmptyColumnWhenSiteIsOff() {
+        for layout in ["timeline", "block"] {
+            ReaderAppearance.set(layout, for: "st_row")
+            ReaderAppearance.set("on", for: "st_site")
+            let visible = renderStoryRow(icon: .red)
+            XCTAssertNotEqual(visible.image.pngData(), renderStoryRow(icon: .green).image.pngData(), layout)
+
+            ReaderAppearance.set("off", for: "st_site")
+            let hidden = renderStoryRow(icon: .red)
+            XCTAssertEqual(hidden.image.pngData(), renderStoryRow(icon: .green).image.pngData(), layout)
+            XCTAssertLessThan(hidden.leading, visible.leading, layout)
+        }
+    }
+
+    func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
+        ReaderAppearance.set("dateline", for: "st_row")
+        ReaderAppearance.set("off", for: "st_dot")
+        ReaderAppearance.set("none", for: "st_bar")
+        ReaderAppearance.set("on", for: "st_time")
+        let withTime = renderStoryRow()
+        ReaderAppearance.set("off", for: "st_time")
+        let withoutTime = renderStoryRow()
+        let railX = withoutTime.leading + 6
+        let height = Int(withTime.image.size.height) - 8
+        let clockRect = CGRect(x: 8, y: 4, width: withTime.leading - 12, height: height)
+        let hiddenClockRect = CGRect(x: 2, y: 4, width: railX - 8, height: height)
+        let railRect = CGRect(x: railX - 6, y: 4, width: 12, height: height)
 
         XCTAssertGreaterThan(nonBackgroundInkCount(in: withTime.image, rect: clockRect), 10,
                              "Dateline with st_time=on should draw clock ink in the leading column")
-        XCTAssertEqual(nonBackgroundInkCount(in: withoutTime.image, rect: clockRect), 0,
+        XCTAssertEqual(nonBackgroundInkCount(in: withoutTime.image, rect: hiddenClockRect), 0,
                        "Dateline with st_time=off must not draw the clock")
+        XCTAssertEqual(withoutTime.image.pngData(), renderStoryRow(timestamp: 0).image.pngData())
+        XCTAssertLessThan(withoutTime.leading, withTime.leading)
         XCTAssertGreaterThan(nonBackgroundInkCount(in: withoutTime.image, rect: railRect), 20,
                              "Dateline with st_time=off must keep the rail and bead visible")
     }
