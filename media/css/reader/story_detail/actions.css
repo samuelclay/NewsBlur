@@ -124,7 +124,7 @@ body.NB-sd-actions-ios .NB-feed-story {
     }
 }
 
-body.NB-sd-actions-ios.NB-narrow-content .NB-feed-story .NB-feed-story-sideoptions {
+body.NB-sd-actions-ios.NB-narrow-content.NB-sd-labels-on .NB-feed-story .NB-feed-story-sideoptions {
     display: grid !important;
     grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
 }
@@ -177,8 +177,17 @@ body:is(.NB-sd-actionrest-faded, .NB-sd-actionrest-ghost) .NB-feed-story {
 }
 
 body.NB-sd-actionrest-faded .NB-feed-story {
+    & .NB-sideoption {
+        color: color-mix(in srgb, var(--sd-action-rest) 65%, var(--sd-action-ink));
+    }
+
+    & .NB-sideoption .NB-sideoption-icon {
+        opacity: 0.65;
+        filter: saturate(0.6);
+    }
+
     & .NB-feed-story-sideoptions:hover .NB-sideoption {
-        color: var(--sd-meta);
+        color: color-mix(in srgb, var(--sd-action-ink) 65%, var(--sd-action-rest));
     }
 
     & .NB-feed-story-sideoptions:hover .NB-sideoption-icon {
@@ -213,17 +222,23 @@ body:is(.NB-sd-actionrest-faded, .NB-sd-actionrest-ghost) .NB-feed-story {
     }
 }
 
-/* Action names off: icons only, each a square button. */
+/* actions.css: keep the name available to screen readers on icon-only buttons. */
 body.NB-sd-labels-off .NB-feed-story {
     & .NB-sideoption .NB-sideoption-title {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
     & .NB-sideoption {
+        box-sizing: content-box;
         justify-content: center;
         padding-left: 0;
         padding-right: 0;
-        min-width: 32px;
+        width: auto;
+        min-width: var(--a-height);
     }
 }
 
@@ -235,4 +250,10 @@ body.NB-sd-labels-off:not(.NB-narrow-content) .NB-feed-story .NB-feed-story-side
 
 .NB-dark .NB-feed-story .NB-sideoption .NB-sideoption-icon {
     filter: brightness(1.5);
+}
+
+/* actions.css: brightness has no effect on these black icons, even on hover. */
+.NB-dark .NB-feed-story :is(.NB-sideoption-sharing-twitter, .NB-sideoption-sharing-mastodon,
+    .NB-sideoption-sharing-buffer, .NB-sideoption-sharing-wallabag) .NB-sideoption-icon {
+    filter: invert(1) !important;
 }

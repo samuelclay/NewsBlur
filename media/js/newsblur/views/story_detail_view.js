@@ -198,6 +198,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     attach_handlers: function () {
         this.watch_images_for_story_height();
         this.update_sideoptions_sticky_state();
+        // actions.css can grow or shrink the column without re-rendering the story.
+        if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
+        if (sideoptions && window.ResizeObserver) {
+            this.sideoptions_observer = new ResizeObserver(_.bind(this.update_sideoptions_sticky_state, this));
+            this.sideoptions_observer.observe(sideoptions, { box: 'border-box' });
+        }
         this.attach_syntax_highlighter_handler();
         this.attach_fitvid_handler();
         this.render_starred_tags();
@@ -1071,6 +1078,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         // console.log(["destroy story detail", this.model.get('story_title')]);
         if (this._motion_entrance_frame != null) cancelAnimationFrame(this._motion_entrance_frame);
         this._motion_entrance_frame = null;
+        if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
         NEWSBLUR.motion.unwatch_parts(this.el);
         if (this._cluster_title_views) {
             _.each(this._cluster_title_views, function (view) { view.remove(); });
@@ -1302,24 +1310,23 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$el.removeClass('NB-story-sideoptions-sticky');
         $content_container.css('min-height', '');
 
-        var sticky_story_sideoptions = NEWSBLUR.assets.preference('sticky_story_sideoptions');
         if (!NEWSBLUR.reader ||
             !NEWSBLUR.reader.$s ||
             NEWSBLUR.reader.flags.narrow_content ||
-            NEWSBLUR.assets.preference('story_button_placement') != 'right' ||
-            sticky_story_sideoptions === false ||
-            sticky_story_sideoptions === 'false') {
+            NEWSBLUR.assets.preference('story_button_placement') != 'right') {
             return;
         }
 
         var $sideoptions = this.$(".NB-feed-story-sideoptions");
         if (!$content_container.length || !$sideoptions.length) return;
+        var sticky_preference = NEWSBLUR.assets.preference('sticky_story_sideoptions');
+        var sticky = sticky_preference !== false && sticky_preference !== 'false';
 
         // Clear any explicit height left over from the non-sticky share/save
         // resize path; otherwise an old inline height keeps the story area tall
         // after switching to sticky mode.
         var $story_content = this.$(".NB-feed-story-content,.NB-story-content");
-        if ($story_content.data('original_height')) {
+        if (sticky && $story_content.data('original_height')) {
             $story_content.css({ 'height': '', 'min-height': '' });
             $story_content.removeData('original_height');
         }
@@ -1333,7 +1340,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             $content_container.css('min-height', Math.ceil(required_min_height) + 'px');
         }
 
-        this.$el.addClass('NB-story-sideoptions-sticky');
+        this.$el.toggleClass('NB-story-sideoptions-sticky', sticky);
     },
 
     expand_story: function (options) {
