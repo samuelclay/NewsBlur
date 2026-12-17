@@ -34,6 +34,7 @@ data class NotifyEntry(
     @SerializedName("required_by") val requiredBy: NotifyPerson? = null,
     @SerializedName("on_duty") val onDuty: Boolean = false,
     @SerializedName("escalate_minutes") val escalateMinutes: Int? = null,
+    @SerializedName("active_schedule") val activeSchedule: TeamActiveSchedule? = null,
 )
 
 /**
@@ -277,11 +278,12 @@ object TeamNotifyYours {
         return Sentence(text = text, args = listOf(Arg.Text(place, bold = false)))
     }
 
-    // TeamNotifyYours.kt: each trigger's sentences for immediately, hour_1, hour_6, hour_12 and hour_24, then the one
+    // TeamNotifyYours.kt: each trigger's sentences for immediately, min_15, hour_1, hour_6, hour_12 and hour_24, then the one
     // for a frequency this app doesn't know.
     private val SITE_FOCUS =
         listOf(
             R.string.team_yours_focus_site_now,
+            R.string.team_yours_focus_site_min_15,
             R.string.team_yours_focus_site_hour_1,
             R.string.team_yours_focus_site_hour_6,
             R.string.team_yours_focus_site_hour_12,
@@ -291,6 +293,7 @@ object TeamNotifyYours {
     private val SITE_EVERY =
         listOf(
             R.string.team_yours_every_site_now,
+            R.string.team_yours_every_site_min_15,
             R.string.team_yours_every_site_hour_1,
             R.string.team_yours_every_site_hour_6,
             R.string.team_yours_every_site_hour_12,
@@ -300,6 +303,7 @@ object TeamNotifyYours {
     private val FOLDER_FOCUS =
         listOf(
             R.string.team_yours_focus_folder_now,
+            R.string.team_yours_focus_folder_min_15,
             R.string.team_yours_focus_folder_hour_1,
             R.string.team_yours_focus_folder_hour_6,
             R.string.team_yours_focus_folder_hour_12,
@@ -309,13 +313,14 @@ object TeamNotifyYours {
     private val FOLDER_EVERY =
         listOf(
             R.string.team_yours_every_folder_now,
+            R.string.team_yours_every_folder_min_15,
             R.string.team_yours_every_folder_hour_1,
             R.string.team_yours_every_folder_hour_6,
             R.string.team_yours_every_folder_hour_12,
             R.string.team_yours_every_folder_hour_24,
             R.string.team_yours_every_folder,
         )
-    private val FREQUENCIES = listOf("immediately", "hour_1", "hour_6", "hour_12", "hour_24")
+    private val FREQUENCIES = listOf("immediately", "min_15", "hour_1", "hour_6", "hour_12", "hour_24")
 
     private fun frequencyText(
         frequency: String?,

@@ -60,6 +60,8 @@ data class NotifyRule(
     @SerializedName("channels") val channels: List<NotifyRuleChannel>? = null,
     // Step 18: minutes to wait before escalating an unread immediate story (5/15/30/60, or null when off).
     @SerializedName("escalate_minutes") val escalateMinutes: Int? = null,
+    // Step 19: optional rule active-hours schedule (days bitmask Mon=1..Sun=64, start/end minute, timezone).
+    @SerializedName("active_schedule") val activeSchedule: TeamActiveSchedule? = null,
 ) {
     /** Whether the asker turned the rule or one of its channels off for themselves. */
     val hasOwnChoice: Boolean get() = choice?.let { it.off || it.phoneOff || it.browserOff || it.emailOff } == true

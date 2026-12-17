@@ -609,21 +609,21 @@ Where an idea comes from a competitor, the competitor is named.
 
 ### 13. Alerts and delivery
 
-- [ ] Keyword alerts across every team feed at once
-- [ ] Spike alerts when a keyword suddenly shows up in many stories (Brand24)
-- [ ] Duplicate stories clustered into one alert
-- [ ] Broken feed alerts, so a dead feed is not mistaken for a slow news week
-- [ ] Quiet hours per teammate and per team
-- [ ] Batched alerts: one notification every 15 minutes or every hour
-- [ ] Slack app with buttons: mark read, claim, save, open in NewsBlur
-- [ ] Discord (Feeder)
-- [ ] Telegram (Feeder)
-- [ ] Google Chat (Visualping)
-- [ ] PagerDuty and Opsgenie for critical keywords
-- [ ] Signed webhooks with retries and a delivery log
-- [ ] Different channels per folder or per client (Syften)
-- [ ] Alert rules on a schedule, such as business hours only
-- [ ] Email alerts to a distribution list that is not a teammate
+- [x] Keyword alerts across every team feed at once
+- [x] Spike alerts when a keyword suddenly shows up in many stories (Brand24)
+- [x] Duplicate stories clustered into one alert
+- [x] Broken feed alerts, so a dead feed is not mistaken for a slow news week
+- [x] Quiet hours per teammate and per team
+- [x] Batched alerts: one notification every 15 minutes or every hour
+- [x] Slack app with buttons: mark read, claim, save, open in NewsBlur
+- [x] Discord (Feeder)
+- [x] Telegram (Feeder)
+- [x] Google Chat (Visualping)
+- [x] PagerDuty and Opsgenie for critical keywords
+- [x] Signed webhooks with retries and a delivery log
+- [x] Different channels per folder or per client (Syften)
+- [x] Alert rules on a schedule, such as business hours only
+- [x] Email alerts to a distribution list that is not a teammate
 
 **Screenshots**
 
@@ -1399,12 +1399,12 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [x] W1 to W5. Web: the schedule in a folder's settings and who is on duty, time off, "Whoever is on duty" and escalation in rules, handoff notes, and the numbers and choices
   - [x] I1 to I3. iOS and macOS: the same
   - [x] A1 to A3. Android: the same
-- [ ] 19. Alerts and delivery (section 13)
+- [x] 19. Alerts and delivery (section 13)
   - [x] S1 to S10. Server: 15-minute batching (`min_15`), per-teammate & team quiet hours + rule active-hours schedules (hold & flush as summary; only escalations and PagerDuty/Opsgenie bypass quiet hours), duplicate story clustering (`sCL:` cluster + canonical URL + normalized title, 6h window, team toggle ON by default), dedicated `TeamKeywordAlert` keyword & spike rules (phrase/regex, folder scope, sliding-window spike + cooldown), broken feed alerts (>=24h fetch/page exceptions or >=max(7d, 3x interval) silence for >=4/mo feeds, once per outage, auto-resolve), Discord/Telegram/Google Chat/PagerDuty/Opsgenie/Email list channels (sealed credentials, email verification + RFC 8058 unsubscribe), persisted 50-row/14-day channel delivery log + manual Replay, Slack interactive buttons (`Mark read`, `Claim`, `Save`, `Open in NewsBlur`, matched by Slack email, in-place `chat.update`)
   - [x] Flat-team permission alignment across Steps 1 to 18 (drop Manager role & `members_edit_folders` toggle; all active teammates have full team & billing permissions)
-  - [ ] W1 to W5. Web: 15-minute frequency & rule active-hours editor, quiet hours (team & personal), keyword & spike alerts, broken feed alerts & dedup toggles, new channel providers & delivery log + Replay
-  - [ ] I1 to I3. iOS and macOS: the same
-  - [ ] A1 to A3. Android: the same
+  - [x] W1 to W5. Web: 15-minute frequency & rule active-hours editor, quiet hours (team & personal), keyword & spike alerts, broken feed alerts & dedup toggles, new channel providers & delivery log + Replay
+  - [x] I1 to I3. iOS and macOS: the same
+  - [x] A1 to A3. Android: the same
 - [ ] 20. Digests and reports (section 14)
 - [ ] 21. Sources (section 15)
 - [ ] 22. Search and AI (section 16)

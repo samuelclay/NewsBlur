@@ -195,7 +195,18 @@ class TeamNotifyYoursSource(
     var coverageReportError: String? = null
         private set
 
+    // ===== Personal quiet hours (Step 19, TeamNotifyYoursViews.kt) =====
+    var quietHours: TeamQuietHoursPayload? = null
+        private set
+    var quietHoursSaving: Boolean = false
+        private set
+    var quietHoursSaved: Boolean = false
+        private set
+    var quietHoursError: String? = null
+        private set
+
     private var noticeChoicesLoaded = false
+    private var quietHoursLoaded = false
 
     fun loadNoticeChoicesIfNeeded() {
         if (noticeChoicesLoaded || host.teamId() == null) return
@@ -326,6 +337,51 @@ class TeamNotifyYoursSource(
             } else {
                 coverageReportEnabled = prev
                 coverageReportError = answer.message?.takeIf { it.isNotBlank() }
+                host.changed()
+            }
+        }
+    }
+
+    /** TeamNotifyYoursSource.kt: loads team + personal quiet hours once when "From your team" renders. */
+    fun loadPersonalQuietHoursIfNeeded() {
+        val teamId = host.teamId() ?: return
+        if (quietHoursLoaded) return
+        quietHoursLoaded = true
+        scope.launch {
+            val answer = host.send(TeamAlertRequests.getQuietHours(teamId))
+            if (answer.ok) {
+                TeamQuietHoursPayload.from(answer.body)?.let {
+                    quietHours = it
+                    host.changed()
+                }
+            }
+        }
+    }
+
+    /** TeamNotifyYoursSource.kt: saves or clears this teammate's personal quiet hours (POST /team/quiet_hours/personal). */
+    fun savePersonalQuietHours(
+        startMinute: Int?,
+        endMinute: Int?,
+        timezone: String?,
+    ) {
+        val teamId = host.teamId() ?: return
+        if (quietHoursSaving) return
+        quietHoursSaving = true
+        quietHoursSaved = false
+        quietHoursError = null
+        host.changed()
+        scope.launch {
+            val answer = host.send(TeamAlertRequests.savePersonalQuietHours(teamId, startMinute, endMinute, timezone))
+            quietHoursSaving = false
+            if (answer.ok) {
+                TeamQuietHoursPayload.from(answer.body)?.let { quietHours = it }
+                quietHoursSaved = true
+                host.changed()
+                delay(TeamNotifyYours.SAVED_MILLIS)
+                quietHoursSaved = false
+                host.changed()
+            } else {
+                quietHoursError = answer.message?.takeIf { it.isNotBlank() }
                 host.changed()
             }
         }

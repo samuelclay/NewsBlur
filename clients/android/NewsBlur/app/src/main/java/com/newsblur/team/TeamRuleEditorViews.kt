@@ -1,15 +1,19 @@
 package com.newsblur.team
 
+import android.content.res.ColorStateList
+import android.text.InputType
 import android.text.SpannableStringBuilder
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
+import androidx.appcompat.widget.SwitchCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.newsblur.R
 import com.newsblur.team.TeamActivityText.Sentence
 import com.newsblur.team.TeamRuleEditor.Place
-import com.newsblur.util.NotificationFrequency
 import com.newsblur.util.UIUtils
+import java.util.TimeZone
 
 /**
  * TeamRuleEditorViews.kt: the Notifications group of a team folder's settings and of a site's own level in the Folders
@@ -97,6 +101,7 @@ class TeamRuleEditorViews(
             renderRequired(group, place, shown)
             renderFrequency(group, place, shown)
             renderEscalate(group, folder, place, shown)
+            renderActiveSchedule(group, place, shown)
             if (saved != null) TeamRuleEditor.ruleReach(notify.checkup, saved, formats)?.let { renderReach(group, saved, it) }
         }
         if (saved != null) renderFoot(group, place, saved, above)
@@ -371,9 +376,9 @@ class TeamRuleEditorViews(
     ) {
         val row = views.row(group, string(R.string.notification_frequency_label), string(R.string.team_rule_often_hint))
         val busy = editor.isBusy(place)
-        val chosen = NotificationFrequency.entries.firstOrNull { it.value == shown.frequency } ?: NotificationFrequency.IMMEDIATELY
+        val chosen = TeamRuleEditor.FREQUENCIES.firstOrNull { it.value == shown.frequency } ?: TeamRuleEditor.FREQUENCIES.first()
         val items =
-            NotificationFrequency.entries.map { option ->
+            TeamRuleEditor.FREQUENCIES.map { option ->
                 TeamSheetViews.ChipItem(string(option.label), option == chosen, !busy) { checked ->
                     if (checked) editor.pickFrequency(place, option.value)
                 }
@@ -414,6 +419,108 @@ class TeamRuleEditorViews(
             quiet(row, string(R.string.team_rule_escalate_digest_note))
         }
         refusal(row, place, "escalate")
+    }
+
+    /** TeamRuleEditorViews.kt: Step 19 rule active-hours schedule editor (days bitmask, HH:MM window, timezone). */
+    private fun renderActiveSchedule(
+        group: LinearLayout,
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+    ) {
+        val row = views.row(group, string(R.string.team_rule_active_hours_title), string(R.string.team_rule_active_hours_hint))
+        val busy = editor.isBusy(place)
+        val defaultTz = TimeZone.getDefault().id
+        val draft = editor.activeScheduleDraft(place, shown, defaultTz)
+        TeamAlertRules.activeScheduleSummary(shown.activeSchedule)?.let { summary ->
+            row.addView(views.text(summary, 13f, colors.accent, bold = true).apply { setPadding(0, dp(2), 0, dp(4)) })
+        }
+        val toggle =
+            SwitchCompat(activity).apply {
+                text = string(R.string.team_rule_active_hours_switch)
+                setTextColor(colors.textPrimary)
+                isChecked = draft.enabled
+                isEnabled = !busy
+                val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                thumbTintList = ColorStateList(states, intArrayOf(colors.accent, colors.textSecondary))
+                trackTintList = ColorStateList(states, intArrayOf(colors.focusBackground, colors.cardBorder))
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked == draft.enabled) return@setOnCheckedChangeListener
+                    if (!checked) {
+                        editor.saveActiveSchedule(place, null)
+                    } else {
+                        editor.updateActiveDraft(place, draft.copy(enabled = true))
+                    }
+                }
+            }
+        row.addView(toggle)
+        if (draft.enabled) {
+            row.addView(views.text(string(R.string.team_rule_active_hours_days), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(6), 0, 0) })
+            views.chips(
+                row,
+                TeamScheduleRules.DAYS_OF_WEEK.map { day ->
+                    TeamSheetViews.ChipItem(day.shortName, (draft.days and day.bit) != 0, !busy) { checked ->
+                        val nextDays = if (checked) (draft.days or day.bit) else (draft.days and day.bit.inv())
+                        editor.updateActiveDraft(place, draft.copy(days = nextDays))
+                    }
+                },
+                activity.dark,
+            )
+            row.addView(views.text(string(R.string.team_schedule_start_time), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(6), 0, 0) })
+            row.addView(
+                views.input(draft.startText, R.string.team_schedule_start_time) { text ->
+                    editor.updateActiveDraft(place, editor.activeScheduleDraft(place, shown, defaultTz).copy(startText = text), redraw = false)
+                }.apply {
+                    tag = "rule_active_start:${place.key}"
+                    inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
+                    isEnabled = !busy
+                },
+            )
+            row.addView(views.text(string(R.string.team_schedule_end_time), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(6), 0, 0) })
+            row.addView(
+                views.input(draft.endText, R.string.team_schedule_end_time) { text ->
+                    editor.updateActiveDraft(place, editor.activeScheduleDraft(place, shown, defaultTz).copy(endText = text), redraw = false)
+                }.apply {
+                    tag = "rule_active_end:${place.key}"
+                    inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
+                    isEnabled = !busy
+                },
+            )
+            row.addView(views.text(string(R.string.team_rule_active_hours_timezone), 13f, colors.textSecondary, bold = true).apply { setPadding(0, dp(6), 0, 0) })
+            val tzChoices = (listOf(defaultTz, draft.timezone) + TeamScheduleRules.COMMON_TIMEZONES).distinct()
+            views.buttons(
+                row,
+                views.picker(draft.timezone, enabled = !busy) {
+                    val labels = tzChoices.toTypedArray()
+                    MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.team_rule_active_hours_timezone)
+                        .setSingleChoiceItems(labels, tzChoices.indexOf(draft.timezone)) { dialog, which ->
+                            dialog.dismiss()
+                            editor.updateActiveDraft(place, editor.activeScheduleDraft(place, shown, defaultTz).copy(timezone = tzChoices[which]))
+                        }.setNegativeButton(R.string.team_cancel, null)
+                        .show()
+                },
+            )
+            val actionButtons = mutableListOf<View>()
+            actionButtons +=
+                views.button(string(if (busy) R.string.team_saving else R.string.team_rule_active_hours_save), TeamSheetViews.Kind.MAIN, enabled = !busy) {
+                    val latest = editor.activeScheduleDraft(place, shown, defaultTz)
+                    val startMin = TeamAlertRules.parseTime(latest.startText)
+                    val endMin = TeamAlertRules.parseTime(latest.endText)
+                    if (startMin == null || endMin == null) {
+                        editor.saveActiveSchedule(place, TeamActiveSchedule(latest.days, -1, -1, latest.timezone))
+                    } else {
+                        editor.saveActiveSchedule(place, TeamActiveSchedule(latest.days, startMin, endMin, latest.timezone))
+                    }
+                }
+            if (shown.activeSchedule != null) {
+                actionButtons +=
+                    views.button(string(R.string.team_rule_active_hours_clear), enabled = !busy) {
+                        editor.saveActiveSchedule(place, null)
+                    }
+            }
+            views.buttons(row, *actionButtons.toTypedArray())
+        }
+        refusal(row, place, "active_hours")
     }
 
     private fun renderReach(

@@ -82,8 +82,13 @@ class TeamNotifyViews(
         renderCallout(content, checkup, columns)
         renderCheckup(content, checkup, columns)
         renderRules(content, listing)
+        // TeamNotifyViews.kt: Step 19 keyword & spike alerts (TeamAlertsViews.kt).
+        activity.alertsViews.renderKeywordAlertsSection(content)
         // TeamNotifyViews.kt: the team's channels between the rules and the limits, only once the server gave the list.
         source.channels?.let { TeamChannelViews(activity, this).render(content, it) }
+        // TeamNotifyViews.kt: Step 19 quiet hours and alert settings (TeamAlertsViews.kt).
+        activity.alertsViews.renderQuietHoursSection(content)
+        activity.alertsViews.renderAlertSettingsSection(content)
         renderLimits(content, listing)
     }
 

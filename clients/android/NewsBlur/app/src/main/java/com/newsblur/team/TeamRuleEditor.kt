@@ -24,6 +24,23 @@ object TeamRuleEditor {
     const val EVERY = "every"
     const val FOCUS = "focus"
 
+    /** TeamRuleEditor.kt: team rule frequencies (Step 19 adds 15-minute batching while keeping personal feeds intact). */
+    data class FrequencyOption(
+        val value: String,
+        val label: Int,
+        val note: Int?,
+    )
+
+    val FREQUENCIES: List<FrequencyOption> =
+        listOf(
+            FrequencyOption("immediately", R.string.notification_frequency_immediately, null),
+            FrequencyOption("min_15", R.string.notification_frequency_min_15, R.string.notification_frequency_min_15_note),
+            FrequencyOption("hour_1", R.string.notification_frequency_hour_1, R.string.notification_frequency_hour_1_note),
+            FrequencyOption("hour_6", R.string.notification_frequency_hour_6, R.string.notification_frequency_hour_6_note),
+            FrequencyOption("hour_12", R.string.notification_frequency_hour_12, R.string.notification_frequency_hour_12_note),
+            FrequencyOption("hour_24", R.string.notification_frequency_hour_24, R.string.notification_frequency_hour_24_note),
+        )
+
     // TeamRuleEditor.kt: Android's plurals take a whole number; a count with a fraction ("About 7.4 notifications")
     // reads with the plural of a number that is no one, as a fraction does in English.
     private const val FRACTION_QUANTITY = 100
@@ -55,6 +72,9 @@ object TeamRuleEditor {
         // Step 18: escalation timeout in minutes (5/15/30/60); clearEscalate sends empty string to turn off.
         val escalateMinutes: Int? = null,
         val clearEscalate: Boolean = false,
+        // Step 19: optional rule active-hours schedule; clearActiveSchedule sends empty start/end to clear.
+        val activeSchedule: TeamActiveSchedule? = null,
+        val clearActiveSchedule: Boolean = false,
     )
 
     /** A rule as the editor shows it: the saved rule with a change that is out laid over it, or a new rule's defaults. */
@@ -69,6 +89,7 @@ object TeamRuleEditor {
         val frequency: String = "immediately",
         val channelIds: List<Long> = emptyList(),
         val escalateMinutes: Int? = null,
+        val activeSchedule: TeamActiveSchedule? = null,
     ) {
         val sends: Boolean get() = trigger == EVERY || trigger == FOCUS
 
@@ -95,6 +116,7 @@ object TeamRuleEditor {
                 frequency = fields.frequency ?: frequency,
                 channelIds = fields.channelIds ?: channelIds,
                 escalateMinutes = if (fields.clearEscalate) null else (fields.escalateMinutes ?: escalateMinutes),
+                activeSchedule = if (fields.clearActiveSchedule) null else (fields.activeSchedule ?: activeSchedule),
             )
 
         companion object {
@@ -113,6 +135,7 @@ object TeamRuleEditor {
                         rule.frequency ?: "immediately",
                         rule.channelIds.orEmpty(),
                         rule.escalateMinutes,
+                        rule.activeSchedule,
                     )
                 }
         }
@@ -319,6 +342,19 @@ object TeamRuleEditor {
         } else {
             fields.escalateMinutes?.let { sent += "escalate_minutes" to it.toString() }
         }
+        if (fields.clearActiveSchedule) {
+            sent += "active_days" to ""
+            sent += "active_start_minute" to ""
+            sent += "active_end_minute" to ""
+            sent += "active_timezone" to ""
+        } else {
+            fields.activeSchedule?.let { sched ->
+                sent += "active_days" to sched.days.toString()
+                sent += "active_start_minute" to sched.startMinute.toString()
+                sent += "active_end_minute" to sched.endMinute.toString()
+                sent += "active_timezone" to sched.timezone
+            }
+        }
         if (audience == "chosen" && (fields.audience == "chosen" || fields.userIds != null) && userIds.isEmpty()) return null
         if (sent.isEmpty()) return null
         return Request("/team/notifications/rule", placeParams(teamId, place) + sent)
@@ -507,6 +543,7 @@ object TeamRuleEditor {
             "notify_fetch_limit" -> counted(R.plurals.team_rule_limit_fetch)
             "frequency" ->
                 when (limit.valueText) {
+                    "min_15" -> Sentence(text = R.string.team_rule_limit_min_15)
                     "hour_1" -> Sentence(text = R.string.team_rule_limit_hour_1)
                     "hour_6" -> Sentence(text = R.string.team_rule_limit_hour_6)
                     "hour_12" -> Sentence(text = R.string.team_rule_limit_hour_12)
@@ -685,6 +722,9 @@ object TeamRuleEditor {
         rule.escalateMinutes?.takeIf { it > 0 }?.let { mins ->
             sentences += Sentence(text = R.string.team_notify_rule_escalate, args = listOf(Arg.Number(mins)))
         }
+        TeamAlertRules.activeScheduleSummary(rule.activeSchedule)?.let { summary ->
+            sentences += Sentence(text = R.string.team_notify_rule_active_hours, args = listOf(Arg.Text(summary, bold = false)))
+        }
         if (rule.sendsToTeammates) TeamNotifyRules.alsoPostedSentence(rule)?.let { sentences += it }
         if (fromAbove) sentences += Sentence(text = R.string.team_banner_rule_of, args = listOf(Arg.Text(place)))
         val reach = ruleReach(checkup, rule, fmt)
@@ -697,6 +737,7 @@ object TeamRuleEditor {
     ): Int {
         val focus = trigger == FOCUS
         return when (frequency) {
+            "min_15" -> if (focus) R.string.team_banner_notify_focus_min_15 else R.string.team_banner_notify_every_min_15
             "hour_1" -> if (focus) R.string.team_banner_notify_focus_hour_1 else R.string.team_banner_notify_every_hour_1
             "hour_6" -> if (focus) R.string.team_banner_notify_focus_hour_6 else R.string.team_banner_notify_every_hour_6
             "hour_12" -> if (focus) R.string.team_banner_notify_focus_hour_12 else R.string.team_banner_notify_every_hour_12

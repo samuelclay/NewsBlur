@@ -306,6 +306,9 @@ object TeamScheduleRules {
             "escalation",
             "unread_folder",
             "time_off",
+            "keyword_alert",
+            "spike_alert",
+            "broken_feed",
         )
 
     val COMMON_TIMEZONES =
@@ -655,6 +658,9 @@ object TeamScheduleRules {
             "handoff" -> R.string.team_notice_schedule_handoff_title
             "escalation" -> R.string.team_notice_schedule_escalation_title
             "unread_folder" -> R.string.team_notice_schedule_unread_folder_title
+            "keyword_alert" -> R.string.team_notice_keyword_alert_title
+            "spike_alert" -> R.string.team_notice_spike_alert_simple
+            "broken_feed" -> R.string.team_notice_broken_feed_failing
             else -> R.string.team_notice_schedule_time_off_title
         }
 

@@ -1,5 +1,6 @@
 package com.newsblur.team
 
+import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
 import com.newsblur.R
 import com.newsblur.team.TeamActivityText.Arg
@@ -39,7 +40,7 @@ data class TeamChannelRuleLink(
 /** One of the team's channels in GET /team/channels. */
 data class TeamChannel(
     @SerializedName("channel_id") val channelId: Long = 0,
-    // TeamChannels.kt: "webhook" or "slack"; any other word is drawn as a webhook.
+    // TeamChannels.kt: "slack", "webhook", "discord", "telegram", "google_chat", "pagerduty", "opsgenie", or "email_list".
     @SerializedName("kind") val kind: String? = null,
     @SerializedName("name") val name: String? = null,
     // TeamChannels.kt: "active" or "paused"; any other word is read as active.
@@ -55,11 +56,26 @@ data class TeamChannel(
     @SerializedName("connected_date") val connectedDate: String? = null,
     @SerializedName("workspace_id") val workspaceId: Long? = null,
     @SerializedName("is_private") val isPrivate: Boolean? = null,
+    // Step 19: critical channels (PagerDuty/Opsgenie) bypass quiet hours; email lists require verification; extra_config holds safe provider metadata.
+    @SerializedName("is_critical") val isCritical: Boolean = false,
+    @SerializedName("verified") val verified: Boolean = true,
+    @SerializedName("extra_config") val extraConfig: Map<String, JsonElement>? = null,
     @SerializedName("rules") val rules: List<TeamChannelRuleLink>? = null,
 ) {
     val isSlack: Boolean get() = kind == "slack"
+    val isWebhook: Boolean get() = kind == null || kind == "webhook"
+    val isEmailList: Boolean get() = kind == "email_list"
+    val isCriticalChannel: Boolean get() = isCritical || TeamAlertRules.isCriticalChannelKind(kind)
+    val awaitingVerification: Boolean get() = isEmailList && !verified
+    val providerKind: TeamAlertProviderKind? get() = TeamAlertProviderKind.fromWire(kind)
     val paused: Boolean get() = status == "paused"
     val title: String get() = name.orEmpty()
+
+    fun extraString(key: String): String? =
+        extraConfig?.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotEmpty() }
+
+    fun extraBool(key: String): Boolean =
+        extraConfig?.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true
 }
 
 /** A Slack workspace the team connected. */
@@ -253,6 +269,7 @@ object TeamChannelRules {
                 "rejected" -> R.string.team_channels_outcome_rejected
                 "rate_limited" -> R.string.team_channels_outcome_rate_limited
                 "slack_error" -> R.string.team_channels_outcome_slack_error
+                "unverified" -> R.string.team_channels_outcome_unverified
                 in PAUSED_OUTCOMES -> return pausedSentence(outcome, channel, workspace)
                 else -> R.string.team_channels_outcome_unknown
             }
@@ -289,6 +306,7 @@ object TeamChannelRules {
                 } else {
                     Sentence(text = R.string.team_channels_paused_revoked)
                 }
+            "unsubscribed" -> Sentence(text = R.string.team_channels_paused_unsubscribed)
             else -> Sentence(text = R.string.team_channels_paused_unknown)
         }
     }

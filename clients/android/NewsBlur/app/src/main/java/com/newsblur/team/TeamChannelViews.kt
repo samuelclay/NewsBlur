@@ -160,9 +160,19 @@ class TeamChannelViews(
             if (channel.isSlack) {
                 slackGlyph()
             } else {
-                views.glyph(R.drawable.ic_team_channel_webhook, colors.textSecondary, 18).apply { kind(this, false) }
+                views.glyph(R.drawable.ic_team_channel_webhook, colors.textSecondary, 18).apply {
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    contentDescription = string(TeamAlertRules.channelKindLabelRes(channel.kind))
+                }
             }
         val pieces = mutableListOf(glyph, views.fill(channel.title, 15f, bold = true))
+        if (!channel.isSlack && !channel.isWebhook) {
+            pieces +=
+                views.word(string(TeamAlertRules.channelKindLabelRes(channel.kind)), 11f, colors.neutralText, bold = true).apply {
+                    background = views.rounded(colors.neutralBackground, colors.cardBorder, 6)
+                    setPadding(dp(7), dp(2), dp(7), dp(2))
+                }
+        }
         if (channel.isSlack && channel.isPrivate == true) {
             pieces +=
                 views.glyph(R.drawable.ic_team_channel_lock, colors.textSecondary, 16).apply {
@@ -171,6 +181,35 @@ class TeamChannelViews(
                 }
         }
         row.addView(views.line(*pieces.toTypedArray()))
+        if (channel.isCriticalChannel || channel.awaitingVerification) {
+            val badgesFlow = flow(row)
+            if (channel.isCriticalChannel) {
+                badgesFlow.addView(
+                    views.word(string(R.string.team_channels_bypasses_quiet_hours), 11f, colors.warningText, bold = true).apply {
+                        background = views.rounded(colors.warningBackground, colors.warningBorder, 6)
+                        setPadding(dp(8), dp(2), dp(8), dp(2))
+                    },
+                )
+            }
+            if (channel.awaitingVerification) {
+                badgesFlow.addView(
+                    views.word(string(R.string.team_channels_awaiting_verification), 11f, colors.warningText, bold = true).apply {
+                        background = views.rounded(colors.warningBackground, colors.warningBorder, 6)
+                        setPadding(dp(8), dp(2), dp(8), dp(2))
+                    },
+                )
+            }
+        }
+        val extraSummary =
+            listOfNotNull(
+                channel.extraString("severity")?.let { "${string(R.string.team_alerts_provider_pagerduty_severity)}: $it" },
+                channel.extraString("region")?.let { "${string(R.string.team_alerts_provider_opsgenie_region)}: ${it.uppercase()}" },
+                channel.extraString("priority")?.let { "${string(R.string.team_alerts_provider_opsgenie_priority)}: $it" },
+                channel.extraString("chat_id")?.let { string(R.string.team_alerts_provider_telegram_chat_summary, it) },
+            ).joinToString(" · ")
+        if (extraSummary.isNotEmpty()) {
+            row.addView(views.secondary(extraSummary).apply { setPadding(0, dp(2), 0, 0) })
+        }
         val workspace = list.workspace(channel)
         workspace?.name?.takeIf { it.isNotBlank() }?.let { row.addView(views.secondary(string(R.string.team_channels_in_workspace, it))) }
         val state = TeamChannelRules.state(channel, workspace, now, formats)
@@ -240,6 +279,8 @@ class TeamChannelViews(
         if (actions.chooseFolders) action(R.string.team_channels_action_folders, !busy) { source.openFolders(id) }
         val preview = channel.isSlack && list.slackAvailable && list.canChange
         if (preview) action(R.string.team_channels_action_preview, true) { source.openPreview(id) }
+        // TeamChannelViews.kt: Step 19 delivery log button on every channel row (TeamAlertsViews.kt).
+        action(R.string.team_channels_action_delivery_log, true) { activity.alertsViews.showDeliveryLogDialog(channel, list.canChange) }
         if (actions.remove) action(R.string.team_remove, !busy) { source.askRemove(id) }
     }
 
@@ -425,6 +466,22 @@ class TeamChannelViews(
             views.button(string(R.string.team_channels_add_webhook)) { source.openWebhook() },
             views.button(string(R.string.team_cancel)) { source.closeSheet() },
         )
+        renderProviderButtons(box)
+    }
+
+    /** TeamChannelViews.kt: Step 19 provider channel shortcuts (Discord, Telegram, Google Chat, PagerDuty, Opsgenie, Email list). */
+    private fun renderProviderButtons(box: LinearLayout) {
+        heading(box, string(R.string.team_channels_other_providers_title))
+        box.addView(views.secondary(string(R.string.team_channels_other_providers_hint)))
+        val providerFlow = flow(box)
+        for (provider in TeamAlertProviderKind.entries) {
+            val meta = TeamAlertRules.providerMetadata(provider)
+            providerFlow.addView(
+                views.button(string(meta.labelRes)) {
+                    activity.alertsViews.showConnectProviderDialog(provider)
+                },
+            )
+        }
     }
 
     // TeamChannelViews.kt: a webhook's name and https address, each refusal under the field it is about, what was typed
@@ -456,6 +513,7 @@ class TeamChannelViews(
             views.button(string(R.string.team_cancel), enabled = !busy) { source.closeSheet() },
         )
         source.error(TeamChannelsSource.WEBHOOK)?.let { box.addView(views.error(it.message)) }
+        renderProviderButtons(box)
     }
 
     // TeamChannelViews.kt: a signing secret, shown once, with Copy; a webhook just connected has "Which folders post

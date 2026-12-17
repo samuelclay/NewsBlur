@@ -191,14 +191,64 @@ class TeamPlacesActivity : NbActivity() {
                 val text = item.get("text")?.takeIf { it.isJsonPrimitive }?.asString
                 val feedId = item.get("story_feed_id")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
                 val hash = item.get("story_hash")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-                val titleRes = TeamScheduleRules.scheduleNoticeTitleRes(kind)
-                val title =
-                    when (kind) {
-                        "covering", "rotation_turn", "handoff", "unread_folder" ->
-                            getString(titleRes, folderTitle.ifEmpty { getString(R.string.team_notify_top_folder) })
-                        else -> getString(titleRes)
+                val extraObj = item.get("extra") as? JsonObject
+                val (title, subtitle) =
+                    if (TeamAlertRules.isAlertNoticeKind(kind)) {
+                        val alertName = extraObj?.alertString("alert_name") ?: item.alertString("alert_name")
+                        val query = extraObj?.alertString("query") ?: item.alertString("query")
+                        val count = extraObj?.alertInt("count") ?: item.alertInt("count")
+                        val windowMin = extraObj?.alertInt("window_minutes") ?: item.alertInt("window_minutes")
+                        val feedTitle = extraObj?.alertString("feed_title") ?: item.alertString("feed_title")
+                        val reason = extraObj?.alertString("reason") ?: item.alertString("reason")
+                        val alertTitle =
+                            when (kind) {
+                                "keyword_alert" ->
+                                    getString(
+                                        R.string.team_notice_keyword_alert_title,
+                                        alertName ?: query ?: getString(R.string.team_notice_keyword_alert_fallback),
+                                    )
+                                "spike_alert" -> {
+                                    val name = alertName ?: query ?: getString(R.string.team_notice_spike_alert_fallback)
+                                    if (count != null && count > 0) {
+                                        getString(R.string.team_notice_spike_alert_title, name, count, windowMin ?: 60)
+                                    } else {
+                                        getString(R.string.team_notice_spike_alert_simple, name)
+                                    }
+                                }
+                                "broken_feed" -> {
+                                    val feedName = feedTitle ?: getString(R.string.team_notice_broken_feed_fallback)
+                                    if (reason == "silent") {
+                                        getString(R.string.team_notice_broken_feed_silent, feedName)
+                                    } else {
+                                        getString(R.string.team_notice_broken_feed_failing, feedName)
+                                    }
+                                }
+                                else -> getString(TeamScheduleRules.scheduleNoticeTitleRes(kind))
+                            }
+                        val fallbackBody =
+                            when (kind) {
+                                "keyword_alert" -> getString(R.string.team_notice_keyword_alert_body)
+                                "spike_alert" -> getString(R.string.team_notice_spike_alert_body)
+                                "broken_feed" -> getString(R.string.team_notice_broken_feed_body)
+                                else -> null
+                            }
+                        val bodyText =
+                            listOfNotNull(
+                                storyTitle.takeIf { it.isNotEmpty() },
+                                text?.takeIf { it.isNotEmpty() },
+                            ).joinToString(" — ").ifEmpty { fallbackBody.orEmpty() }
+                        alertTitle to bodyText
+                    } else {
+                        val titleRes = TeamScheduleRules.scheduleNoticeTitleRes(kind)
+                        val schedTitle =
+                            when (kind) {
+                                "covering", "rotation_turn", "handoff", "unread_folder" ->
+                                    getString(titleRes, folderTitle.ifEmpty { getString(R.string.team_notify_top_folder) })
+                                else -> getString(titleRes)
+                            }
+                        val schedSub = listOfNotNull(storyTitle.takeIf { it.isNotEmpty() }, text?.takeIf { it.isNotEmpty() }).joinToString(" — ")
+                        schedTitle to schedSub
                     }
-                val subtitle = listOfNotNull(storyTitle.takeIf { it.isNotEmpty() }, text?.takeIf { it.isNotEmpty() }).joinToString(" — ")
                 val row = views.row(group, title, subtitle.takeIf { it.isNotEmpty() })
                 if (feedId.isNotEmpty() && hash.isNotEmpty()) {
                     row.setOnClickListener { openStory(feedId, hash) }

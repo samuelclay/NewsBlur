@@ -200,6 +200,9 @@ class TeamDialogActivity : NbActivity() {
 
     internal val ruleViews by lazy { TeamRuleEditorViews(this) }
 
+    // TeamDialogActivity.kt: Step 19 Alerts and delivery (keyword/spike alerts, quiet hours, alert settings, providers, delivery log).
+    internal val alertsViews by lazy { TeamAlertsViews(this) }
+
     // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
     // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
     private var channelsMade: TeamChannelsSource? = null
@@ -555,6 +558,7 @@ class TeamDialogActivity : NbActivity() {
         if (notifyReset) {
             ruleEditor.teamChanged()
             channelsMade?.teamChanged()
+            alertsViews.clearTeamState()
         }
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
@@ -570,6 +574,7 @@ class TeamDialogActivity : NbActivity() {
         if (shown == Tab.NOTIFICATIONS) {
             notify.load()
             channelsMade?.tabShown()
+            alertsViews.load()
         }
         // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
         val team = team
@@ -588,6 +593,13 @@ class TeamDialogActivity : NbActivity() {
     internal fun folderTitle(folderId: Long): String? =
         pane.listing?.folders?.firstOrNull { it.id == folderId }?.title
             ?: notify.listing?.rules?.firstOrNull { it.place?.isSite == false && it.place.folderId == folderId }?.place?.folderPath?.lastOrNull()
+
+    /** TeamDialogActivity.kt: exposes loaded team folders to TeamAlertsViews.kt for keyword alert folder scoping. */
+    internal fun folderListing(): TeamFolderListing? = pane.listing
+
+    internal fun loadFoldersIfNeeded() {
+        if (pane.listing == null) pane.loadFolders()
+    }
 
     // ===== What TeamFoldersPane.kt asks of the dialog =====
 

@@ -91,6 +91,17 @@ class TeamRuleEditorSource(
     val removing = mutableSetOf<String>()
     val refusals = mutableMapOf<String, Refusal>()
 
+    // TeamRuleEditorSource.kt: Step 19 rule active-hours editor drafts kept across redraws by place key.
+    data class ActiveScheduleDraft(
+        val enabled: Boolean,
+        val days: Int,
+        val startText: String,
+        val endText: String,
+        val timezone: String,
+    )
+
+    val activeDrafts = mutableMapOf<String, ActiveScheduleDraft>()
+
     // TeamRuleEditorSource.kt: places showing "Chosen teammates" before anyone is chosen, which saves nothing yet.
     val chosenDrafts = mutableSetOf<String>()
     var confirming: Confirming? = null
@@ -255,6 +266,68 @@ class TeamRuleEditorSource(
         save(place, fields, "escalate")
     }
 
+    /** TeamRuleEditorSource.kt: returns the active-hours draft for place, seeded from the saved schedule or defaults. */
+    fun activeScheduleDraft(
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+        defaultTimezone: String,
+    ): ActiveScheduleDraft =
+        activeDrafts.getOrPut(place.key) {
+            val existing = shown.activeSchedule
+            if (existing != null) {
+                ActiveScheduleDraft(
+                    enabled = true,
+                    days = existing.days,
+                    startText = TeamAlertRules.formatMinute(existing.startMinute),
+                    endText = TeamAlertRules.formatMinute(existing.endMinute),
+                    timezone = existing.timezone,
+                )
+            } else {
+                ActiveScheduleDraft(
+                    enabled = false,
+                    days = TeamAlertRules.WEEKDAYS_MASK,
+                    startText = "09:00",
+                    endText = "17:00",
+                    timezone = defaultTimezone,
+                )
+            }
+        }
+
+    fun updateActiveDraft(
+        place: Place,
+        draft: ActiveScheduleDraft,
+        redraw: Boolean = true,
+    ) {
+        activeDrafts[place.key] = draft
+        if (refusals[place.key]?.row == "active_hours") refusals.remove(place.key)
+        if (redraw) host.changed()
+    }
+
+    /** TeamRuleEditorSource.kt: saves or clears a rule's active-hours schedule (Step 19). */
+    fun saveActiveSchedule(
+        place: Place,
+        schedule: TeamActiveSchedule?,
+    ) {
+        val rule = savedRule(place) ?: return
+        if (place.key in busy) return
+        if (schedule == null) {
+            activeDrafts.remove(place.key)
+            if (rule.activeSchedule != null) {
+                save(place, Fields(clearActiveSchedule = true), "active_hours")
+            } else {
+                host.changed()
+            }
+            return
+        }
+        val check = TeamAlertRules.validateActiveSchedule(schedule)
+        if (!check.ok && check.error != null) {
+            refusals[place.key] = Refusal("active_hours", text = check.error.messageRes)
+            host.changed()
+            return
+        }
+        save(place, Fields(activeSchedule = schedule), "active_hours")
+    }
+
     fun askRemove(place: Place) {
         if (savedRule(place) == null || place.key in busy) return
         refusals.remove(place.key)
@@ -313,6 +386,7 @@ class TeamRuleEditorSource(
                 if (fields.required == true) notes.remove(ruleId)
             }
             if (fields.userIds != null) chosenDrafts -= key
+            if (fields.activeSchedule != null || fields.clearActiveSchedule) activeDrafts.remove(key)
             ruleSaved(answer.body, listing)
             host.showStatus(R.string.team_saved)
             host.changed()
@@ -379,6 +453,7 @@ class TeamRuleEditorSource(
         removing.clear()
         refusals.clear()
         chosenDrafts.clear()
+        activeDrafts.clear()
         confirming = null
         estimates.clear()
         notes.clear()

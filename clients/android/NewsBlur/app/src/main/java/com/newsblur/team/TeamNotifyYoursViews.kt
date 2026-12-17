@@ -168,6 +168,7 @@ class TeamNotifyYoursViews(
             listOfNotNull(
                 string(R.string.team_yours_on_duty_tag).takeIf { entry.onDuty },
                 entry.escalateMinutes?.takeIf { it > 0 }?.let { string(R.string.team_yours_escalate_tag, it) },
+                TeamAlertRules.activeScheduleSummary(entry.activeSchedule)?.let { string(R.string.team_yours_active_hours_tag, it) },
             )
         if (tags.isNotEmpty()) {
             row.addView(views.text(tags.joinToString("  ·  "), 12f, colors.accent, bold = true).apply { setPadding(0, dp(3), 0, 0) })
@@ -198,12 +199,14 @@ class TeamNotifyYoursViews(
     ) {
         val reaching = TeamNotifyYours.reachingMe(feeds)
         source.loadNoticeChoicesIfNeeded()
+        source.loadPersonalQuietHoursIfNeeded()
         val group = views.group(content, string(R.string.team_yours_from_team))
         // TeamNotifyYoursViews.kt: Mentions and stories sent to you choices (Step 17 Q7), Schedules and alerts
-        // choices (Step 18 Q14), and Weekly coverage report toggle (Step 18 Q11/Q12) at the top of "From your team".
+        // choices (Step 18 Q14), Weekly coverage report toggle (Step 18 Q11/Q12), and Personal quiet hours (Step 19).
         renderNoticeChoicesBlock(group)
         renderScheduleNoticeChoicesBlock(group)
         renderCoverageReportBlock(group)
+        renderPersonalQuietHoursBlock(group)
         reaching.forEach { renderBlock(group, it.entry) }
     }
 
@@ -283,6 +286,52 @@ class TeamNotifyYoursViews(
                 source.coverageReportSaving -> views.secondary(string(R.string.team_saving))
                 source.coverageReportSaved -> views.text(string(R.string.team_saved), 13f, colors.matchText, bold = true)
                 else -> source.coverageReportError?.let { views.error(it) }
+            }
+        status?.let { row.addView(it) }
+    }
+
+    /** TeamNotifyYoursViews.kt: Step 19 Personal quiet hours editor under "From your team". */
+    private fun renderPersonalQuietHoursBlock(group: LinearLayout) {
+        val row = views.row(group, string(R.string.team_alerts_quiet_hours_personal_title), string(R.string.team_alerts_quiet_hours_personal_hint))
+        val payload = source.quietHours
+        val personal = payload?.personal
+        val summary = TeamAlertRules.quietHoursSummary(personal) ?: string(R.string.team_alerts_quiet_hours_off)
+        row.addView(
+            views.text(
+                summary,
+                14f,
+                if (personal != null) colors.accent else colors.textSecondary,
+                bold = personal != null,
+            ).apply { setPadding(0, dp(2), 0, dp(2)) },
+        )
+        TeamAlertRules.quietHoursSummary(payload?.team)?.let { teamSummary ->
+            row.addView(views.secondary(string(R.string.team_alerts_quiet_hours_team_summary, teamSummary)))
+        }
+        val editLabel = string(if (personal != null) R.string.team_alerts_quiet_hours_edit else R.string.team_alerts_quiet_hours_set)
+        val buttons = mutableListOf<View>()
+        buttons +=
+            views.button(editLabel, enabled = !source.quietHoursSaving) {
+                TeamAlertsViews.showQuietHoursDialog(
+                    context = context,
+                    views = views,
+                    title = string(R.string.team_alerts_quiet_hours_personal_title),
+                    current = personal,
+                    onSave = { startMin, endMin, tz -> source.savePersonalQuietHours(startMin, endMin, tz) },
+                    onClear = { source.savePersonalQuietHours(null, null, null) },
+                )
+            }
+        if (personal != null) {
+            buttons +=
+                views.button(string(R.string.team_alerts_quiet_hours_clear), enabled = !source.quietHoursSaving) {
+                    source.savePersonalQuietHours(null, null, null)
+                }
+        }
+        views.buttons(row, *buttons.toTypedArray())
+        val status =
+            when {
+                source.quietHoursSaving -> views.secondary(string(R.string.team_saving))
+                source.quietHoursSaved -> views.text(string(R.string.team_saved), 13f, colors.matchText, bold = true)
+                else -> source.quietHoursError?.let { views.error(it) }
             }
         status?.let { row.addView(it) }
     }

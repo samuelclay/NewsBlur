@@ -99,7 +99,7 @@ object TeamChannelActions {
         list: TeamChannelList,
     ): ActionSet {
         val canChange = list.canChange
-        val webhook = !channel.isSlack
+        val webhook = channel.isWebhook
         return ActionSet(
             test = canChange && !channel.paused,
             tryAgain = canChange && channel.paused,

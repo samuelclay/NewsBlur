@@ -510,6 +510,7 @@ object TeamNotifyRules {
             Sentence(
                 text =
                     when (rule.frequency) {
+                        "min_15" -> R.string.team_notify_rule_min_15
                         "hour_1" -> R.string.team_notify_rule_hour_1
                         "hour_6" -> R.string.team_notify_rule_hour_6
                         "hour_12" -> R.string.team_notify_rule_hour_12
@@ -517,7 +518,12 @@ object TeamNotifyRules {
                         else -> R.string.team_notify_rule_immediately
                     },
             )
-        if (channelsOnly) return sentences
+        if (channelsOnly) {
+            TeamAlertRules.activeScheduleSummary(rule.activeSchedule)?.let { summary ->
+                sentences += Sentence(text = R.string.team_notify_rule_active_hours, args = listOf(Arg.Text(summary, bold = false)))
+            }
+            return sentences
+        }
         sentences +=
             when (rule.audience) {
                 "chosen" -> {
@@ -534,6 +540,9 @@ object TeamNotifyRules {
             }
         rule.escalateMinutes?.takeIf { it > 0 }?.let { mins ->
             sentences += Sentence(text = R.string.team_notify_rule_escalate, args = listOf(Arg.Number(mins)))
+        }
+        TeamAlertRules.activeScheduleSummary(rule.activeSchedule)?.let { summary ->
+            sentences += Sentence(text = R.string.team_notify_rule_active_hours, args = listOf(Arg.Text(summary, bold = false)))
         }
         return sentences
     }
