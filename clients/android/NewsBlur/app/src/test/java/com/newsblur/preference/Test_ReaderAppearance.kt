@@ -193,6 +193,38 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_choosing_a_feed_layout_corrects_only_the_choices_that_hide_its_features() {
+        appearance.applyPreset("rounded", ReaderAppearanceArea.FEEDS)
+        appearance.set("fl_ssize", "xl")
+        appearance.set("fl_list", "dots")
+        assertEquals("square", appearance.value("fl_counts"))
+        appearance.set("fl_counts", "round")
+        appearance.set("fl_list", "mail")
+        assertEquals("round", appearance.value("fl_counts"))
+
+        appearance.set("fl_list", "large")
+        assertEquals("hidden", appearance.value("fl_counts"))
+        appearance.set("fl_list", "mail")
+        assertEquals("plain", appearance.value("fl_counts"))
+        assertEquals("xl", appearance.value("fl_ssize"))
+    }
+
+    @Test
+    fun test_color_layouts_reveal_the_affected_element_and_allow_hiding_it_again() {
+        appearance.set("fl_counts", "hidden")
+        appearance.set("fl_favicons", "off")
+        appearance.set("fl_list", "colordots")
+        assertEquals("on", appearance.value("fl_favicons"))
+        assertEquals("hidden", appearance.value("fl_counts"))
+        appearance.set("fl_favicons", "off")
+        appearance.set("fl_list", "tintcounts")
+        assertEquals("off", appearance.value("fl_favicons"))
+        assertEquals("round", appearance.value("fl_counts"))
+        appearance.set("fl_counts", "hidden")
+        assertEquals("hidden", appearance.value("fl_counts"))
+    }
+
+    @Test
     fun test_a_family_row_lists_the_older_presets_in_the_order_they_have_always_had() {
         assertEquals(
             listOf("standard", "headline", "magazine", "large", "soft", "compact", "minimal"),

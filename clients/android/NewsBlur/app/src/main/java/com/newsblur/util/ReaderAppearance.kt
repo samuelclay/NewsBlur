@@ -181,8 +181,26 @@ class ReaderAppearance(
         key: String,
         newValue: String,
     ) {
-        write(key, newValue)
+        if (key == "fl_list" && value(key) != newValue) {
+            chooseFeedLayout(newValue)
+        } else {
+            write(key, newValue)
+        }
         notifyChanged(key)
+    }
+
+    /** FeedListLayoutStyle.kt draws Dots in place of square counts and Large's caption in place of a badge. */
+    private fun chooseFeedLayout(layout: String) {
+        val countsHidden = value("fl_counts") == "hidden"
+        val leavingCaption = value("fl_list") == "large" && countsHidden
+        val needsCount = layout == "dots" || layout == "large" || (layout == "tintcounts" && countsHidden)
+        prefs.edit {
+            putString("fl_list", layout)
+            if (needsCount || leavingCaption) {
+                putString("fl_counts", FEED_LAYOUT_TEXT[layout]?.get("fl_counts") ?: DEFAULTS.getValue("fl_counts"))
+            }
+            if (layout == "colordots") putString("fl_favicons", "on")
+        }
     }
 
     private fun write(
