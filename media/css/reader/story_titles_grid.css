@@ -1933,6 +1933,10 @@ body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid.NB-stor
     background: #A3F79A !important;
 }
 
+body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid.NB-story-negative .NB-storytitles-sentiment {
+    background: #FF8680 !important;
+}
+
 body.NB-sg-card-poster:not(.NB-sg-time-off) #story_titles.NB-layout-grid .NB-story-title-grid .story_date {
     margin: 0 !important;
     padding: 7px 14px 7px 6px !important;

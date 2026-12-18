@@ -2636,10 +2636,13 @@ body.NB-reduce-motion .NB-new-stories-indicator {
     line-height: 8px;
 }
 
-.NB-intelligence-positive .NB-story-title.NB-story-neutral .NB-hidden-fade,
-.NB-intelligence-positive .NB-story-title.NB-story-negative .NB-hidden-fade,
-.NB-intelligence-neutral .NB-story-title.NB-story-negative .NB-hidden-fade {
-    opacity: .5;
+/* story_title_view.js nests the date inside the link. Mute only the photo
+   when revealing filtered stories so the date and read style stay legible. */
+.NB-intelligence-positive .NB-story-title:is(.NB-story-neutral, .NB-story-negative),
+.NB-intelligence-neutral .NB-story-title.NB-story-negative {
+    & .NB-hidden-fade .NB-storytitles-story-image-container {
+        filter: saturate(0.5) brightness(0.85);
+    }
 }
 
 .NB-feed-story-premium-only .NB-feed-story-premium-only-divider {
