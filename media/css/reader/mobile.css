@@ -1567,20 +1567,54 @@ body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .fe
 body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .feed_counts_floater .unread_count {
     float: none;
     margin: 0;
+    padding-inline: 2px;
+    line-height: 11px;
+    opacity: 1;
 }
 
-/* Leave room for both Search and the hidden-stories button beside the navigation. */
-@container (max-width: 240px) {
+body.NB-mobile:not(.NB-dark) .right-pane .NB-story-titles-header .NB-story-title-indicator .unread_count_neutral {
+    color: var(--nb-mobile-bar-text);
+}
+
+/* mobile_layout_view.js collapses the filter to an icon beside the navigation.
+   Let the hidden-stories button keep enough room for its counts. */
+@container (max-width: 274px) {
     body.NB-mobile .right-pane .NB-story-titles-header > :is(.feed, .NB-folder) {
         gap: 2px;
     }
 
-    body.NB-mobile .right-pane .NB-story-titles-header :is(.NB-appearance-trigger-titles, .NB-feedbar-discover-container, .NB-story-title-indicator) {
+    body.NB-mobile .right-pane .NB-story-titles-header :is(.NB-appearance-trigger-titles, .NB-feedbar-discover-container, .NB-search-container, .NB-mobile-options-icon .NB-feedbar-options) {
         width: 36px;
         min-width: 36px;
-        padding-inline: 6px;
+        padding-inline: 0;
         justify-content: center;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-options-container {
+        min-width: 36px;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-search-container::before,
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-mobile-options-icon .NB-feedbar-options .NB-icon {
+        width: 100%;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator {
+        min-width: 36px;
+        padding-inline: 3px;
         text-align: center;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator::before {
+        width: 16px;
+        margin-inline-end: 1px;
+        -webkit-mask-size: 16px;
+        mask-size: 16px;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .feed_counts_floater {
+        font-size: 10px;
+        letter-spacing: normal;
     }
 }
 
