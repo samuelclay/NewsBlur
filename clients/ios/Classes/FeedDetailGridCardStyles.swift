@@ -1170,7 +1170,7 @@ struct StyledGridStoryCard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, isCompact ? 10 : 14)
             .padding(.vertical, (isCompact ? 9 : 12) * compactFactor)
-            .opacity(fadeOpacity)
+            .opacity(isColorPoster ? 1 : fadeOpacity)
 
             HStack(spacing: 5) {
                 if config.showDot {
@@ -1197,11 +1197,11 @@ struct StyledGridStoryCard: View {
             .padding(.horizontal, isCompact ? 9 : 14)
             .padding(.vertical, isCompact ? 5.5 : 7.5)
             .background(isColorPoster ? Color.black.opacity(0.24) : palette.mastheadFill(colors.primary))
-            .opacity(fadeOpacity)
         }
         .background {
             if isColorPoster {
                 palette.posterGradient(primary: colors.primary, secondary: colors.secondary)
+                    .overlay(Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead)))
             } else {
                 palette.card
             }
