@@ -740,6 +740,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         this.flags['maintaining_scroll'] = {
             raf_handle: null,
             correcting: false,
+            expired: false,
             cancel_timeout: null
         };
         var state = this.flags['maintaining_scroll'];
@@ -757,20 +758,22 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         });
 
         state.cancel_timeout = setTimeout(function () {
-            self.stop_maintaining_scroll();
+            if (self.flags['maintaining_scroll'] !== state) return;
+            // Let jquery.scrollTo.js finish the last correction. User input can still interrupt it.
+            state.expired = true;
+            if (!state.correcting) self.stop_maintaining_scroll();
         }, MONITORING_DURATION);
 
         console.log(['maintain_scroll: started', story.get('story_title')]);
 
         var check = function () {
-            var current_state = self.flags['maintaining_scroll'];
-            if (!current_state) return;
+            if (self.flags['maintaining_scroll'] !== state || state.expired) return;
             if (!$target.closest($feed_scroll).length) {
                 self.stop_maintaining_scroll();
                 return;
             }
-            if (current_state.correcting) {
-                current_state.raf_handle = requestAnimationFrame(check);
+            if (state.correcting) {
+                state.raf_handle = requestAnimationFrame(check);
                 return;
             }
 
@@ -780,7 +783,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
             if (Math.abs(drift) > DRIFT_THRESHOLD) {
                 console.log(['maintain_scroll: correcting drift', drift, story.get('story_title')]);
-                current_state.correcting = true;
+                state.correcting = true;
 
                 clearTimeout(NEWSBLUR.reader.locks.scrolling);
                 NEWSBLUR.reader.flags.scrolling_by_selecting_story_title = true;
@@ -792,8 +795,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
                     offset: scroll_offset,
                     queue: false,
                     onAfter: function () {
-                        if (!self.flags['maintaining_scroll']) return;
-                        self.flags['maintaining_scroll'].correcting = false;
+                        if (self.flags['maintaining_scroll'] !== state) return;
+                        state.correcting = false;
+                        if (state.expired) self.stop_maintaining_scroll();
                         NEWSBLUR.reader.locks.scrolling = setTimeout(function () {
                             NEWSBLUR.reader.flags.scrolling_by_selecting_story_title = false;
                         }, 100);
@@ -801,7 +805,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
                 });
             }
 
-            current_state.raf_handle = requestAnimationFrame(check);
+            state.raf_handle = requestAnimationFrame(check);
         };
 
         state.raf_handle = requestAnimationFrame(check);
