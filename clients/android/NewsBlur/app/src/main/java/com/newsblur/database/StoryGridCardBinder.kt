@@ -1844,25 +1844,38 @@ class StoryGridCardBinder(
         surface.addView(dash)
         cardView.footerDivider = dash
 
+        val domain = makeMetaText(mono = true)
+        val author = makeMetaText(mono = true)
+        val gap = dp(6f)
         val foot =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        topMargin = dp(4f)
-                    }
+            object : LinearLayout(context) {
+                init {
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4f) }
+                    addView(domain, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                    addView(author, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = gap })
+                }
+
+                override fun onMeasure(
+                    widthMeasureSpec: Int,
+                    heightMeasureSpec: Int,
+                ) {
+                    val limit =
+                        if (domain.visibility == VISIBLE && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+                            val width = MeasureSpec.getSize(widthMeasureSpec) - gap
+                            val domainWidth = domain.paint.measureText(domain.text.toString()).roundToInt()
+                            maxOf(0, width / 2, width - domainWidth)
+                        } else {
+                            Int.MAX_VALUE
+                        }
+                    if (author.maxWidth != limit) author.maxWidth = limit
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
             }
-        val left = makeMetaText(mono = true).apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        val right = makeMetaText(mono = true).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
-        }
-        foot.addView(left)
-        foot.addView(right)
         surface.addView(foot)
         cardView.footerRow = foot
-        cardView.footerLeftView = left
-        cardView.footerRightView = right
+        cardView.footerLeftView = domain
+        cardView.footerRightView = author
         cardView.extraFadeViews.add(foot)
     }
 
