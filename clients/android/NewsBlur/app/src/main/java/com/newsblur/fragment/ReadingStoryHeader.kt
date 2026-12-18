@@ -144,7 +144,7 @@ class ReadingStoryHeader(
             layout.isOnDark ->
                 ReadingStoryStyle.TagTint(
                     ReaderTextStyle.overlayTone(appearance.value("sd_gcolor")),
-                    StoryHeaderPalette.ON_DARK_TAG_FILL,
+                    if (layout == StoryHeaderLayout.POSTER) StoryHeaderPalette.posterTagFill(site) else StoryHeaderPalette.ON_DARK_TAG_FILL,
                     StoryHeaderPalette.ON_DARK_TAG_LINE,
                 )
             layout == StoryHeaderLayout.TINTED ->

@@ -3,6 +3,7 @@ package com.newsblur.design
 import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryCardGround
 import com.newsblur.util.UIUtils
 import kotlin.math.roundToInt
@@ -91,16 +92,37 @@ object StoryCardPalette {
                 else -> text
             }
 
-        fun posterMasthead(site: Int): Int = ColorUtils.blendARGB(0xFF111111.toInt(), site, 0.88f)
+        private fun posterColor(site: Int): Int = ColorUtils.blendARGB(0xFF111111.toInt(), site, 0.88f)
+
+        fun posterInk(
+            site: Int,
+            hasImage: Boolean,
+        ): Int = foregroundOn(if (hasImage) posterColor(site) else site)
+
+        fun posterUnreadDot(ink: Int): Int = if (ink == Color.WHITE) 0xFFFFD68A.toInt() else 0xFF885000.toInt()
+
+        fun posterFocusDot(ink: Int): Int = if (ink == Color.WHITE) 0xFFA3F79A.toInt() else 0xFF256826.toInt()
+
+        fun posterMasthead(
+            site: Int,
+            hasImage: Boolean,
+        ): Int {
+            val ink = posterInk(site, hasImage)
+            if (hasImage) return ReaderTextStyle.overlayBackground(posterColor(site), ink)
+            return if (ink == Color.WHITE) 0x38000000 else 0x38FFFFFF
+        }
 
         fun posterGradient(
             site1: Int,
             site2: Int,
-        ): IntArray =
-            intArrayOf(
-                ColorUtils.blendARGB(0xFF181818.toInt(), site1, 0.92f),
-                ColorUtils.blendARGB(0xFF000000.toInt(), site2, 0.95f),
-            )
+        ): IntArray {
+            val ink = foregroundOn(site1)
+            val start = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(0xFF181818.toInt(), site1, 0.92f), ink)
+            val end = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(Color.BLACK, site2, 0.95f), ink)
+            // In StoryCardPalette.kt two light hues can mix to a darker shade under the title.
+            val middle = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(start, end, 0.5f), ink)
+            return intArrayOf(start, middle, end)
+        }
 
         fun coverGradient(site1: Int): IntArray =
             intArrayOf(

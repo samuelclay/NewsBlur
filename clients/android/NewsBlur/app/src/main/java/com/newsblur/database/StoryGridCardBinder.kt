@@ -451,9 +451,13 @@ class StoryGridCardBinder(
 
         // Refresh dot visibility on read-state toggle.
         cardView.dotView?.let { dot ->
-            val customUnread = if (layout == StoryGridCardLayout.POSTER) 0xFFFFD68A.toInt() else null
-            val customFocus = if (layout == StoryGridCardLayout.POSTER) 0xFFA3F79A.toInt() else null
-            StoryCardChrome.bindDot(dot, data, appearance.isOn("sg_dot"), customUnread, customFocus)
+            val enabled = appearance.isOn("sg_dot")
+            if (layout == StoryGridCardLayout.POSTER) {
+                val ink = p.posterInk(data.siteColor, hasImage)
+                StoryCardChrome.bindDot(dot, data, enabled, p.posterUnreadDot(ink), p.posterFocusDot(ink))
+            } else {
+                StoryCardChrome.bindDot(dot, data, enabled)
+            }
         }
         if (layout != StoryGridCardLayout.COVER) {
             StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
@@ -809,10 +813,9 @@ class StoryGridCardBinder(
         when (layout) {
             StoryGridCardLayout.POSTER -> {
                 val bar = cardView.mastheadBar ?: return
-                val bg = if (!hasImage) 0x38000000 else p.posterMasthead(s1)
-                val ink = StoryCardPalette.foregroundOn(if (hasImage) bg else s1)
+                val ink = p.posterInk(s1, hasImage)
                 val fg = ReaderTextStyle.overlayTone(appearance.value("sg_mcolor"), ink)
-                bar.setBackgroundColor(bg)
+                bar.setBackgroundColor(p.posterMasthead(s1, hasImage))
                 val nameSize = StoryCardChrome.scaledSp(if (isPhone) 9.4f else 10.5f, sgMsize, data.textScale)
                 cardView.footerLeftView?.apply {
                     text = data.siteTitle

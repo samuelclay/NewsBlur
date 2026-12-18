@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderTextStyle
 
 /**
  * FeedListLayoutPalette.kt holds every theme's colors for the feed list layouts (util/FeedListLayoutStyle.kt),
@@ -63,15 +64,7 @@ object FeedListLayoutPalette {
             val tint = ColorUtils.blendARGB(background, ColorUtils.compositeColors(color, background), strength)
             // Keep the tones distinct even when the site's color needs extra contrast at every step.
             val target = 4.5 + 4 * (strength - 0.5)
-            if (ColorUtils.calculateContrast(tint, background) >= target) return tint
-            var low = 0f
-            var high = 1f
-            repeat(8) {
-                val mid = (low + high) / 2
-                val candidate = ColorUtils.blendARGB(tint, ink, mid)
-                if (ColorUtils.calculateContrast(candidate, background) < target) low = mid else high = mid
-            }
-            return ColorUtils.blendARGB(tint, ink, high)
+            return ReaderTextStyle.blendForContrast(tint, ink) { ColorUtils.calculateContrast(it, background) >= target }
         }
 
         /** What a pressed row of a card is washed with. */

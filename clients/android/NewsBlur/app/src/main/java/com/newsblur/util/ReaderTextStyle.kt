@@ -77,6 +77,34 @@ object ReaderTextStyle {
             else -> ink
         }
 
+    /** ReaderTextStyle.kt keeps all five tones legible on a site's color, even when the feed supplies an alpha channel. */
+    fun overlayBackground(
+        color: Int,
+        ink: Int = Color.WHITE,
+    ): Int {
+        val ground = if (ink == Color.WHITE) Color.BLACK else Color.WHITE
+        val solid = ColorUtils.compositeColors(color, ground)
+        val faint = overlayTone("lighter", ink)
+        // Leave a margin above 4.5 for the shades between stops in StoryCardPalette.kt.
+        return blendForContrast(solid, ground) { ColorUtils.calculateContrast(faint, it) >= 4.7 }
+    }
+
+    /** FeedListLayoutPalette.kt adjusts the ink, while Poster adjusts the site color behind the ink. */
+    internal inline fun blendForContrast(
+        color: Int,
+        toward: Int,
+        readable: (Int) -> Boolean,
+    ): Int {
+        if (readable(color)) return color
+        var low = 0f
+        var high = 1f
+        repeat(8) {
+            val mid = (low + high) / 2
+            if (readable(ColorUtils.blendARGB(color, toward, mid))) high = mid else low = mid
+        }
+        return ColorUtils.blendARGB(color, toward, high)
+    }
+
     /**
      * One of the five colors of a story's header, mixed from its byline color [meta] and its title color [ink]
      * the way the web's story_detail/header.css mixes them.

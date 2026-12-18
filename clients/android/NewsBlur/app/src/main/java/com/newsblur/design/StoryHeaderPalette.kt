@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderTextStyle
 
 /**
  * StoryHeaderPalette.kt holds every theme's colors for the story header layouts (fragment/ReadingStoryHeader.kt),
@@ -50,10 +51,18 @@ object StoryHeaderPalette {
     val COVER_PHOTO_FADES: IntArray = intArrayOf(0x00000000, 0xAA000000.toInt(), 0xD9000000.toInt())
 
     /** The solid block of the site's color a Poster header sits on, deep enough for white text. */
-    fun poster(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, site, 0.74f)
+    fun poster(site: Int): Int = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(Color.BLACK, site, 0.74f))
+
+    fun posterTagFill(site: Int): Int {
+        val fill = ColorUtils.compositeColors(ON_DARK_TAG_FILL, poster(site))
+        return if (ColorUtils.calculateContrast(ReaderTextStyle.overlayTone("lighter"), fill) >= 4.6) ON_DARK_TAG_FILL else 0x2E000000
+    }
 
     /** The two ends of the site colored ground a Cover header falls back to when the story has no image. */
-    fun coverFallback(site: Int): IntArray = intArrayOf(ColorUtils.blendARGB(Color.BLACK, site, 0.70f), ColorUtils.blendARGB(Color.BLACK, site, 0.35f))
+    fun coverFallback(site: Int): IntArray {
+        val top = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(Color.BLACK, site, 0.70f))
+        return intArrayOf(top, ColorUtils.blendARGB(Color.BLACK, top, 0.5f))
+    }
 
     /** The site's name on the Night header: a pale tone of its color. */
     fun nightSite(site: Int): Int = ColorUtils.blendARGB(Color.WHITE, site, 0.55f)
