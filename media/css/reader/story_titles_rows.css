@@ -731,7 +731,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             opacity: 1;
         }
 
-        &.read::before {
+        &.read:not(.NB-selected.NB-has-image)::before {
             content: "";
             position: absolute;
             inset: 0;
