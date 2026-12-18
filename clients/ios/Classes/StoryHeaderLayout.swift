@@ -193,6 +193,50 @@ final class StoryHeaderLayout: NSObject {
         return link.components(separatedBy: CharacterSet(charactersIn: "/?#")).first ?? ""
     }
 
+    /// NewsBlurAppDelegate.m draws the translucent site gradient over the theme paper. The server's
+    /// suggested ink accounts for the original site color, so check both rendered ends before using it.
+    @objc(feedTitleInkForBar:paper:prefersBlack:)
+    static func feedTitleInk(for bar: UIView, paper: UIColor, prefersBlack: Bool) -> UIColor {
+        guard let gradient = bar.layer.sublayers?.compactMap({ $0 as? CAGradientLayer }).first,
+              let colors = gradient.colors as? [CGColor], colors.count == 2 else {
+            return prefersBlack ? .black : .white
+        }
+
+        // StoryHeaderLayout.swift: CAGradientLayer renders saturated stops in generic RGB before compositing.
+        let space = CGColorSpace(name: CGColorSpace.genericRGBLinear)
+        func brightness(_ color: UIColor) -> CGFloat {
+            let stop = space.flatMap { color.cgColor.converted(to: $0, intent: .defaultIntent, options: nil) }
+            let rendered = stop.map { UIColor(cgColor: $0) } ?? color
+            let fill = ReaderAppearance.mix(paper, rendered, amount: CGFloat(gradient.opacity))
+            return ReaderAppearance.luminance(fill) + 0.05
+        }
+
+        let stops = colors.map { UIColor(cgColor: $0) }
+        let start = brightness(stops[0])
+        let end = brightness(stops[1])
+        let blackContrast = min(start, end) / 0.05
+        let whiteContrast = 1.05 / max(start, end)
+        // StoryHeaderLayout.swift: allow for 8-bit rounding of the final 4.5:1 foreground.
+        let target: CGFloat = 4.6
+        if prefersBlack && blackContrast >= target { return .black }
+        if !prefersBlack && whiteContrast >= target { return .white }
+        let useBlack = blackContrast > whiteContrast
+
+        // StoryHeaderLayout.swift: if the gradient crosses the contrast threshold, shift only the failing stop.
+        if max(blackContrast, whiteContrast) < target {
+            func contrast(_ color: UIColor) -> CGFloat {
+                useBlack ? brightness(color) / 0.05 : 1.05 / brightness(color)
+            }
+            gradient.colors = stops.map { stop in
+                guard contrast(stop) < target else { return stop.cgColor }
+                return ReaderAppearance.mix(stop, toward: useBlack ? .white : .black) {
+                    contrast($0) >= target
+                }.cgColor
+            }
+        }
+        return useBlack ? .black : .white
+    }
+
     /// The site's color as hex digits, or nil when the feed has none, so the page's own gray stands in.
     static func siteColor(feed: [AnyHashable: Any]?) -> String? {
         guard let color = feed?["favicon_color"] as? String,

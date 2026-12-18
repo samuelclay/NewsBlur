@@ -5056,21 +5056,13 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
         titleLabel.numberOfLines = 1;
         titleLabel.font = [UIFont fontWithName:@"WhitneySSm-Medium" size:13.0];
+        titleLabel.textColor = [StoryHeaderLayout feedTitleInkForBar:gradientView
+                                                              paper:UIColorFromRGB(NEWSBLUR_WHITE_COLOR)
+                                                       prefersBlack:[feed[@"favicon_text_color"] isEqual:@"black"]];
         titleLabel.shadowOffset = CGSizeMake(0, 1);
-        if ([[feed objectForKey:@"favicon_text_color"] class] != [NSNull class]) {
-            BOOL lightText = [[feed objectForKey:@"favicon_text_color"]
-                              isEqualToString:@"white"];
-            UIColor *fadeColor = [NewsBlurAppDelegate faviconColor:[feed objectForKey:@"favicon_fade"]];
-            UIColor *borderColor = [NewsBlurAppDelegate faviconColor:[feed objectForKey:@"favicon_border"]];
-
-            titleLabel.textColor = lightText ?
-            UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR) :
-            UIColorFromFixedRGB(NEWSBLUR_BLACK_COLOR);
-            titleLabel.shadowColor = lightText ? borderColor : fadeColor;
-        } else {
-            titleLabel.textColor = UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR);
-            titleLabel.shadowColor = UIColorFromFixedRGB(NEWSBLUR_BLACK_COLOR);
-        }
+        titleLabel.shadowColor = [titleLabel.textColor isEqual:UIColor.blackColor]
+            ? [UIColor.whiteColor colorWithAlphaComponent:0.2]
+            : [UIColor.blackColor colorWithAlphaComponent:0.2];
         titleLabel.frame = CGRectMake(32, 2, rect.size.width-32, 22);
         
         NSString *feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
