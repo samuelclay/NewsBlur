@@ -640,6 +640,23 @@ test('story byline order follows the location of the date without resetting the 
     assert.equal(offers_order('standard'), true);
 });
 
+test('changing a feed layout keeps unread information visible without applying a preset', () => {
+    const env = load_appearance_env({ preferences: { fl_ssize: 'xl', fl_counts: 'round', fl_list: 'standard' } });
+    const select = (layout) => env.Appearance.change('feeds', 'fl_list', layout);
+    select('dots');
+    assert.equal(env.preferences.fl_counts, 'square');
+    select('large');
+    assert.equal(env.preferences.fl_counts, 'hidden');
+    select('standard');
+    assert.equal(env.preferences.fl_counts, 'square');
+
+    select('large');
+    env.Appearance.change('feeds', 'fl_counts', 'round');
+    select('standard');
+    assert.equal(env.preferences.fl_counts, 'round');
+    assert.equal(env.preferences.fl_ssize, 'xl');
+});
+
 test('a fixed image layout can turn the picture off and restore the previous placement', () => {
     const env = load_appearance_env({ preferences: { sm_image: 'left', sm_layout: 'standard' } });
     const menu = env.Appearance.attach({ append() {} }, 'magazine');

@@ -742,8 +742,28 @@ NEWSBLUR.Appearance = {
         }
         this.pin_inherited(pref);
         this.pin_carried_over(pref);
-        NEWSBLUR.assets.preference(pref, value);
+        if (pref == 'fl_list') {
+            this.choose_feed_layout(value);
+        } else {
+            NEWSBLUR.assets.preference(pref, value);
+        }
         NEWSBLUR.reader.apply_story_styling(!!setting.reset);
+    },
+
+    // The named indicator is part of the layout (feed_list_layouts.css). Readers
+    // can still override it afterwards without resetting their other choices.
+    choose_feed_layout: function (layout) {
+        var prefs = NEWSBLUR.Preferences;
+        if (prefs.fl_list == layout) return;
+        var changed = { fl_list: layout };
+        var caption = prefs.fl_list == 'large' && prefs.fl_counts == 'hidden';
+        var needs_count = (layout == 'ledger' || layout == 'tintcounts') && prefs.fl_counts == 'hidden';
+        if (layout == 'dots' || layout == 'large' || caption || needs_count) {
+            var preset = _.find(this.areas().feeds.presets, function (p) { return p.name == layout; });
+            changed.fl_counts = preset.set.fl_counts || 'square';
+        }
+        if (layout == 'colordots') changed.fl_favicons = 'on';
+        this.save_changes(changed);
     },
 
     // appearance_popover.js: the preset whose every setting matches, or null when it is custom.
@@ -781,12 +801,16 @@ NEWSBLUR.Appearance = {
             }
             if (NEWSBLUR.Preferences[setting.pref] != value) changed[setting.pref] = value;
         });
+        this.save_changes(changed);
+        NEWSBLUR.reader.apply_story_styling(reset);
+    },
+
+    save_changes: function (changed) {
         if (NEWSBLUR.Globals.is_authenticated) {
             if (!_.isEmpty(changed)) NEWSBLUR.assets.save_preferences(changed);
         } else {
             _.extend(NEWSBLUR.Preferences, changed);
         }
-        NEWSBLUR.reader.apply_story_styling(reset);
     },
 
     // appearance_popover.js: display name and CSS mask icon class for each desktop story layout
