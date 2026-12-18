@@ -433,18 +433,32 @@ private struct MagazineStoryRenderer: View {
     let isLast: Bool
 
     private var colors: (primary: UIColor, secondary: UIColor) { palette.siteColors(for: story) }
-    private var ink: Color { palette.siteInk(colors.primary) }
+    private var ink: Color { text.site(colors.primary) }
     private var isRiver: Bool { story.feed?.isRiverOrSocial == true }
     private var fadeOpacity: Double { palette.readOpacity(style: config.readStyle, isRead: story.isRead) }
     private var effectiveWeight: String {
         StoryCardFonts.effectiveTitleWeight(config.titleWeight, isRead: story.isRead, readStyle: config.readStyle)
     }
-    private var titleColor: Color {
-        if story.isRead && config.readStyle == "weight" { return palette.textMuted }
-        return palette.tone(config.titleColor)
+
+    private var text: StoryCardText {
+        let surface: UIColor
+        switch config.layout {
+        case .lead where role == .hero, .alternating where previewImage == nil,
+             .digest, .pullcard, .mosaic, .overlap:
+            surface = palette.cardUI
+        case .sunday where role != .sundayPair && previewImage == nil:
+            surface = palette.softUI
+        case .tinted:
+            surface = palette.siteTintUI(colors.primary)
+        default:
+            surface = palette.canvasUI
+        }
+        return StoryCardText(palette: palette, background: surface, opacity: fadeOpacity)
     }
-    private var metaColor: Color { palette.tone(config.metaColor) }
-    private var previewColor: Color { palette.tone(config.previewColor) }
+
+    private var titleColor: Color { text.tone(config.titleColor) }
+    private var metaColor: Color { text.tone(config.metaColor) }
+    private var previewColor: Color { text.tone(config.previewColor) }
     private var fontOffset: CGFloat { cache.settings.fontSize.offset * 0.8 }
     private var compactFactor: CGFloat { config.isCompactSpacing ? 0.72 : 1.0 }
     private var previewText: String {
@@ -513,6 +527,7 @@ private struct MagazineStoryRenderer: View {
 
     private var insetBar: some View {
         Capsule().fill(Color(colors.primary)).frame(width: 3)
+            .opacity(fadeOpacity)
     }
 
     private var spineBar: some View {
@@ -520,6 +535,7 @@ private struct MagazineStoryRenderer: View {
             .fill(LinearGradient(colors: [Color(colors.primary), Color(colors.secondary)],
                                  startPoint: .top, endPoint: .bottom))
             .frame(width: 5)
+            .opacity(fadeOpacity)
     }
 
     private func accentTick(width: CGFloat = 28, height: CGFloat = 3, rounded: Bool = true) -> some View {
@@ -531,6 +547,7 @@ private struct MagazineStoryRenderer: View {
             }
         }
         .frame(width: width, height: height)
+        .opacity(fadeOpacity)
     }
 
     @ViewBuilder
@@ -553,7 +570,7 @@ private struct MagazineStoryRenderer: View {
                 }
                 if !tag.isEmpty {
                     if pillTag {
-                        StoryCardTagPill(text: tag, background: palette.pillBg, foreground: palette.textSec,
+                        StoryCardTagPill(text: tag, background: palette.pillBg.opacity(fadeOpacity), foreground: text.secondary,
                                          fontSize: mSize(9.5))
                     } else {
                         Text(tag)
@@ -587,7 +604,7 @@ private struct MagazineStoryRenderer: View {
             if config.bar == "spine" { spineBar }
             VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
                 if config.bar == "rule" { accentTick() }
-                StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
                                  faviconSize: 14, siteFontSize: mSize(11.5),
@@ -611,7 +628,6 @@ private struct MagazineStoryRenderer: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .opacity(fadeOpacity)
 
         return VStack(alignment: .leading, spacing: 0) {
             if topImage {
@@ -662,7 +678,7 @@ private struct MagazineStoryRenderer: View {
                 if config.bar == "spine" { spineBar }
                 VStack(alignment: .leading, spacing: (8 * compactFactor).rounded()) {
                     if config.bar == "rule" { accentTick() }
-                    StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: 14, siteFontSize: mSize(11.5),
@@ -688,7 +704,6 @@ private struct MagazineStoryRenderer: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, isWide ? 22 : 13)
             .padding(.vertical, isWide ? 19 : 13)
-            .opacity(fadeOpacity)
         }
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -703,7 +718,7 @@ private struct MagazineStoryRenderer: View {
         let imgWidth: CGFloat = isWide ? min(204, columnWidth * 0.28) : 104
         let imgRatio: CGFloat = isWide ? 16.0 / 10.0 : 4.0 / 3.0
         let copy = VStack(alignment: .leading, spacing: (isWide ? 6 : 4.5) * compactFactor) {
-            StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+            StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
                              faviconSize: isWide ? 14 : 12,
@@ -726,7 +741,6 @@ private struct MagazineStoryRenderer: View {
             authorAndTagLine(pillTag: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(fadeOpacity)
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: isWide ? .center : .top, spacing: isWide ? 18 : 11) {
@@ -757,7 +771,7 @@ private struct MagazineStoryRenderer: View {
         let flip = config.imagePlacement == "right" || (config.imagePlacement == "alt" && ordinal % 2 == 0)
         let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
             if config.bar == "rule" { accentTick(width: 28, height: 3) }
-            StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+            StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
                              faviconSize: 14, siteFontSize: mSize(11.5),
@@ -779,7 +793,6 @@ private struct MagazineStoryRenderer: View {
             authorAndTagLine(prefixBy: true, pillTag: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(fadeOpacity)
 
         return Group {
             if let img {
@@ -834,7 +847,7 @@ private struct MagazineStoryRenderer: View {
                 }
                 VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
                     if config.bar == "rule" { accentTick() }
-                    StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: 13, siteFontSize: mSize(10.5),
@@ -857,7 +870,6 @@ private struct MagazineStoryRenderer: View {
                     }
                     authorAndTagLine(pillTag: false)
                 }
-                .opacity(fadeOpacity)
             }
             if !isLast {
                 palette.rule.frame(height: 1)
@@ -877,12 +889,10 @@ private struct MagazineStoryRenderer: View {
             config.showTime ? story.dateString : "",
         ].filter { !$0.isEmpty }
         let quietTitleWeight = story.isRead ? "regular" : effectiveWeight
-        let quietTitleColor = story.isRead ? palette.textMuted : titleColor
-        let quietFade = story.isRead ? (config.readStyle == "weight" ? 0.76 : fadeOpacity) : 1.0
         let copy = VStack(alignment: .leading, spacing: (8 * compactFactor).rounded()) {
             Text(story.title)
                 .font(StoryCardFonts.sans(weight: quietTitleWeight, size: tSize(isWide ? 20 : 17)))
-                .foregroundColor(quietTitleColor)
+                .foregroundColor(titleColor)
                 .lineSpacing(2.8)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -898,6 +908,7 @@ private struct MagazineStoryRenderer: View {
                             .truncationMode(.tail)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
+                        .opacity(fadeOpacity)
                 }
             }
             if pLines > 0, !previewText.isEmpty {
@@ -910,7 +921,6 @@ private struct MagazineStoryRenderer: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(quietFade)
 
         return Group {
             if isWide && config.imagePlacement != "top" {
@@ -966,7 +976,7 @@ private struct MagazineStoryRenderer: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !tagText.isEmpty {
-                StoryCardTagPill(text: tagText, background: palette.pillBg, foreground: palette.textSec,
+                StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity), foreground: text.secondary,
                                  fontSize: mSize(9.5))
             }
         }
@@ -977,9 +987,10 @@ private struct MagazineStoryRenderer: View {
                 if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7) }
                 if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+                        .opacity(fadeOpacity)
                     Text(story.feed?.name ?? "")
                         .font(StoryCardFonts.sans(weight: "semibold", size: mSize(11.5)))
-                        .foregroundColor(palette.textSec)
+                        .foregroundColor(text.secondary)
                         .lineLimit(1)
                 }
                 if !authorText.isEmpty {
@@ -991,6 +1002,7 @@ private struct MagazineStoryRenderer: View {
                 }
                 Spacer(minLength: 4)
                 StoryCardSavedBadges(story: story, palette: palette, size: 10)
+                    .opacity(fadeOpacity)
                 if config.showTime && !story.dateString.isEmpty {
                     Text(story.dateString)
                         .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
@@ -1001,7 +1013,7 @@ private struct MagazineStoryRenderer: View {
                 }
             }
             .padding(.bottom, 8)
-            .overlay(alignment: .bottom) { palette.border.frame(height: 1) }
+            .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
 
             if isWide && config.imagePlacement != "top" {
                 let left = resolvedSideIsLeft(defaultLeft: false)
@@ -1009,12 +1021,14 @@ private struct MagazineStoryRenderer: View {
                     if left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: innerR,
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                            .opacity(fadeOpacity)
                             .frame(width: min(200, columnWidth * 0.29))
                     }
                     copy
                     if !left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: innerR,
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                            .opacity(fadeOpacity)
                             .frame(width: min(200, columnWidth * 0.29))
                     }
                 }
@@ -1023,6 +1037,7 @@ private struct MagazineStoryRenderer: View {
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: innerR,
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                            .opacity(fadeOpacity)
                     }
                     copy
                 }
@@ -1030,7 +1045,6 @@ private struct MagazineStoryRenderer: View {
         }
         .padding(.horizontal, isWide ? 16 : 12)
         .padding(.vertical, isWide ? 14 : 11)
-        .opacity(fadeOpacity)
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: outerR, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: outerR, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
@@ -1082,6 +1096,7 @@ private struct MagazineStoryRenderer: View {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: 2,
                                     palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                    .opacity(fadeOpacity)
             }
             if pLines > 0, !previewText.isEmpty {
                 Text(previewText)
@@ -1103,17 +1118,17 @@ private struct MagazineStoryRenderer: View {
                     }
                     if isLead && config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6.5) }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
+                        .opacity(fadeOpacity)
                 }
                 .padding(.top, 1)
             }
             if !isWide && !isLast {
-                (isLead ? palette.ruleStrong : palette.rule).frame(height: 1)
+                (isLead ? palette.ruleStrong : palette.rule.opacity(fadeOpacity)).frame(height: 1)
                     .padding(.top, (12 * compactFactor).rounded())
             }
         }
         .padding(.top, !isWide && !isFirst ? (12 * compactFactor).rounded() : 0)
         .frame(maxHeight: isLower || isLead ? .infinity : nil, alignment: .topLeading)
-        .opacity(fadeOpacity)
     }
 
     // MARK: - M8 Literary Review (Print · centered italic Chronicle serif + ornament)
@@ -1142,11 +1157,12 @@ private struct MagazineStoryRenderer: View {
                     .lineSpacing(2.6)
                     .frame(maxWidth: 520)
                     .fixedSize(horizontal: false, vertical: true)
-                palette.ruleStrong.frame(width: 34, height: 1)
+                palette.ruleStrong.opacity(fadeOpacity).frame(width: 34, height: 1)
                     .padding(.vertical, 2)
                 if let img {
                     StoryCardImagePlate(image: img, aspectRatio: 3.0 / 1.85, cornerRadius: 2,
                                         palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                        .opacity(fadeOpacity)
                         .frame(maxWidth: isWide ? columnWidth * 0.88 : .infinity)
                         .padding(.vertical, 3)
                 }
@@ -1172,11 +1188,11 @@ private struct MagazineStoryRenderer: View {
                                 .lineLimit(1)
                         }
                         StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
+                            .opacity(fadeOpacity)
                     }
                 }
             }
             .frame(maxWidth: .infinity)
-            .opacity(fadeOpacity)
             if !isLast {
                 palette.rule.frame(height: 1)
                     .padding(.top, ((isWide ? 26 : 18) * compactFactor).rounded())
@@ -1194,7 +1210,7 @@ private struct MagazineStoryRenderer: View {
             let pLines = config.previewLineLimit(defaultLines: 4)
             let copy = VStack(alignment: .leading, spacing: (10 * compactFactor).rounded()) {
                 if config.bar == "rule" { accentTick(width: 32, height: 2.5, rounded: false) }
-                StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
                                  faviconSize: 14, siteFontSize: mSize(11.5),
@@ -1216,7 +1232,6 @@ private struct MagazineStoryRenderer: View {
                 authorAndTagLine(prefixBy: true, pillTag: false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(fadeOpacity)
 
             return AnyView(Group {
                 if let img {
@@ -1255,7 +1270,7 @@ private struct MagazineStoryRenderer: View {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.5, cornerRadius: 4,
                                         palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                 }
-                StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
                                  faviconSize: 13, siteFontSize: mSize(11),
@@ -1266,7 +1281,6 @@ private struct MagazineStoryRenderer: View {
                     .lineSpacing(1.8)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .opacity(fadeOpacity)
                 if pLines > 0, !previewText.isEmpty {
                     Text(previewText)
                         .font(StoryCardFonts.sans(weight: "regular", size: pSize(12.8)))
@@ -1274,10 +1288,8 @@ private struct MagazineStoryRenderer: View {
                         .lineSpacing(2.5)
                         .lineLimit(pLines)
                         .fixedSize(horizontal: false, vertical: true)
-                        .opacity(fadeOpacity)
                 }
                 authorAndTagLine(prefixBy: true, pillTag: false)
-                    .opacity(fadeOpacity)
                 Spacer(minLength: 0)
                 if !isWide && !isLast {
                     palette.ruleStrong.frame(height: 1).padding(.top, 8)
@@ -1305,7 +1317,7 @@ private struct MagazineStoryRenderer: View {
                 if !tagText.isEmpty {
                     Text((isRiver && config.showSite ? "/ " : "") + tagText.uppercased())
                         .font(StoryCardFonts.mono(size: mSize(isWide ? 10 : 9.2)))
-                        .foregroundColor(ink.opacity(0.85))
+                        .foregroundColor(ink)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -1342,6 +1354,7 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(1)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
+                        .opacity(fadeOpacity)
                 }
             }
             if !isWide, let img {
@@ -1357,17 +1370,17 @@ private struct MagazineStoryRenderer: View {
                 Text(String(format: "%02d", ordinal))
                     .font(StoryCardFonts.mono(bold: true, size: isWide ? 26 : 16))
                     .monospacedDigit()
-                    .foregroundColor(palette.textFaint)
+                    .foregroundColor(text.tone("lighter"))
                     .frame(width: gutterW, alignment: .leading)
                     .padding(.top, 1)
                 copy
                 if isWide, let img {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 4,
                                         palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                        .opacity(fadeOpacity)
                         .frame(width: min(210, columnWidth * 0.27))
                 }
             }
-            .opacity(fadeOpacity)
             .padding(.vertical, ((isWide ? 18 : 13) * compactFactor).rounded())
             if !isLast {
                 palette.ruleStrong.frame(height: 1)
@@ -1406,6 +1419,7 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(1)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
+                        .opacity(fadeOpacity)
                 }
             }
         }
@@ -1420,6 +1434,7 @@ private struct MagazineStoryRenderer: View {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7) }
                     if isRiver && config.showSite {
                         StoryCardFavicon(story: story, primaryColor: colors.primary, size: 18)
+                            .opacity(fadeOpacity)
                     }
                     if !wordmark.isEmpty {
                         Text(wordmark.uppercased())
@@ -1434,7 +1449,7 @@ private struct MagazineStoryRenderer: View {
                 if !tagText.isEmpty && (isRiver && config.showSite) {
                     StoryCardTagPill(text: tagText,
                                      background: palette.siteTint(colors.primary),
-                                     foreground: ink,
+                                     foreground: text.on(palette.siteTintUI(colors.primary)).site(colors.primary),
                                      border: palette.siteTintBorder(colors.primary),
                                      fontSize: mSize(9.5))
                 }
@@ -1447,7 +1462,6 @@ private struct MagazineStoryRenderer: View {
                         .fixedSize(horizontal: true, vertical: false)
                 }
             }
-            .opacity(fadeOpacity)
 
             if isWide && config.imagePlacement != "top" {
                 let left = resolvedSideIsLeft(defaultLeft: false)
@@ -1457,7 +1471,7 @@ private struct MagazineStoryRenderer: View {
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                             .frame(width: min(224, columnWidth * 0.30))
                     }
-                    copy.opacity(fadeOpacity)
+                    copy
                     if !left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 6,
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
@@ -1470,7 +1484,7 @@ private struct MagazineStoryRenderer: View {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 6,
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                     }
-                    copy.opacity(fadeOpacity)
+                    copy
                 }
             }
         }
@@ -1482,7 +1496,7 @@ private struct MagazineStoryRenderer: View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 4)
         let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
-            StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+            StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
                              faviconSize: 14, siteFontSize: mSize(11.5),
@@ -1507,7 +1521,6 @@ private struct MagazineStoryRenderer: View {
         .padding(.vertical, isWide ? 8 : 4)
         .padding(.horizontal, isWide ? 8 : 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(fadeOpacity)
 
         return Group {
             if isWide, let img {
@@ -1544,7 +1557,7 @@ private struct MagazineStoryRenderer: View {
                                     palette: palette, primaryColor: colors.primary, isRead: story.isRead)
             }
             VStack(alignment: .leading, spacing: (6 * compactFactor).rounded()) {
-                StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
                                  faviconSize: 13, siteFontSize: mSize(11.2),
@@ -1569,7 +1582,6 @@ private struct MagazineStoryRenderer: View {
             }
             .padding(.horizontal, 6)
             .padding(.bottom, 6)
-            .opacity(fadeOpacity)
         }
         .padding(10)
         .frame(maxHeight: role == .pair ? .infinity : nil, alignment: .topLeading)
@@ -1636,6 +1648,7 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(1)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
+                        .opacity(fadeOpacity)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1643,12 +1656,11 @@ private struct MagazineStoryRenderer: View {
         .padding(.leading, isWide ? 14 : 10)
         .padding(.trailing, isWide ? 18 : 12)
         .padding(.vertical, isWide ? 17 : 12)
-        .opacity(fadeOpacity)
 
         let quotePanel = VStack(alignment: .leading, spacing: 6) {
             Text("“")
                 .font(StoryCardFonts.serif(weight: "bold", size: isWide ? 36 : 28))
-                .foregroundColor(Color.white.opacity(0.42))
+                .foregroundColor(Color.white.opacity(0.78))
                 .frame(height: isWide ? 22 : 18, alignment: .top)
             Text(quote)
                 .font(StoryCardFonts.serif(weight: "regular", italic: true, size: pSize(isWide ? 14.5 : 13)))
@@ -1660,8 +1672,10 @@ private struct MagazineStoryRenderer: View {
         .padding(.horizontal, isWide ? 22 : 16)
         .padding(.vertical, isWide ? 20 : 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(palette.posterGradient(primary: colors.primary, secondary: colors.secondary))
-        .opacity(fadeOpacity)
+        .background {
+            palette.posterGradient(primary: colors.primary, secondary: colors.secondary)
+                .overlay(Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead)))
+        }
 
         return Group {
             if isWide {
@@ -1824,7 +1838,7 @@ private struct MagazineStoryRenderer: View {
         case .mosaicHero:
             let pLines = config.previewLineLimit(defaultLines: 4)
             let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
-                StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
                                  faviconSize: 14, siteFontSize: mSize(11.5),
@@ -1848,7 +1862,6 @@ private struct MagazineStoryRenderer: View {
             .padding(.horizontal, isWide ? 22 : 14)
             .padding(.vertical, isWide ? 20 : 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(fadeOpacity)
 
             Group {
                 if isWide, let img {
@@ -1882,7 +1895,7 @@ private struct MagazineStoryRenderer: View {
                                         palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                 }
                 VStack(alignment: .leading, spacing: isWide ? 6 : 4) {
-                    StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: isWide ? 13 : 11,
@@ -1907,7 +1920,6 @@ private struct MagazineStoryRenderer: View {
                 }
                 .padding(.horizontal, isWide ? 15 : 9)
                 .padding(.vertical, isWide ? 13 : 8)
-                .opacity(fadeOpacity)
             }
             .frame(maxHeight: .infinity, alignment: .topLeading)
             .background(palette.card)
@@ -1923,7 +1935,7 @@ private struct MagazineStoryRenderer: View {
                                         palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                 }
                 VStack(alignment: .leading, spacing: 5) {
-                    StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: 12, siteFontSize: mSize(10.5),
@@ -1947,7 +1959,6 @@ private struct MagazineStoryRenderer: View {
                 }
                 .padding(.horizontal, 13)
                 .padding(.vertical, 11)
-                .opacity(fadeOpacity)
             }
             .frame(maxHeight: .infinity, alignment: .topLeading)
             .background(palette.card)
@@ -1966,7 +1977,7 @@ private struct MagazineStoryRenderer: View {
                         .clipped()
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: 11, siteFontSize: mSize(9.8),
@@ -1988,7 +1999,6 @@ private struct MagazineStoryRenderer: View {
                 .padding(.horizontal, 11)
                 .padding(.vertical, 9)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(fadeOpacity)
             }
             .fixedSize(horizontal: false, vertical: true)
             .background(palette.card)
@@ -2009,14 +2019,14 @@ private struct MagazineStoryRenderer: View {
         let sheet = VStack(alignment: .leading, spacing: (isWide ? 8 : 6) * compactFactor) {
             if img == nil, !pillLabel.isEmpty {
                 StoryCardTagPill(text: pillLabel,
-                                 background: Color(colors.primary),
+                                 background: Color(ReaderAppearance.overlayBackground(colors.primary)),
                                  foreground: .white,
                                  fontSize: mSize(9.5),
                                  cornerRadius: 99,
                                  horizontalPadding: 9,
                                  verticalPadding: 3)
             }
-            StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
+            StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
                              faviconSize: 13, siteFontSize: mSize(11.2),
@@ -2063,7 +2073,7 @@ private struct MagazineStoryRenderer: View {
         .overlay(alignment: .topLeading) {
             if img != nil, !pillLabel.isEmpty {
                 StoryCardTagPill(text: pillLabel,
-                                 background: Color(colors.primary),
+                                 background: Color(ReaderAppearance.overlayBackground(colors.primary)),
                                  foreground: .white,
                                  fontSize: mSize(9.5),
                                  cornerRadius: 99,
@@ -2075,7 +2085,6 @@ private struct MagazineStoryRenderer: View {
         }
         .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: sheetRadius)
         .storyCardShadow(palette, floating: true)
-        .opacity(fadeOpacity)
 
         return VStack(alignment: .leading, spacing: 0) {
             if let img {

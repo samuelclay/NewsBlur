@@ -135,18 +135,18 @@ struct StoryCardPalette {
     var textFaint: Color { Color(textFaintUI) }
 
     /// Resolves one of the 5 appearance color tones (`lighter`, `light`, `gray`, `dark`, `black`).
-    func tone(_ name: String) -> Color {
+    fileprivate func toneUI(_ name: String) -> UIColor {
         switch name {
         case "lighter":
-            return textFaint
+            return textFaintUI
         case "light":
-            return textMuted
+            return textMutedUI
         case "gray":
-            return Color(ReaderAppearance.mix(textMutedUI, textSecUI, amount: 0.72))
+            return ReaderAppearance.mix(textMutedUI, textSecUI, amount: 0.72)
         case "dark":
-            return Color(ReaderAppearance.mix(textSecUI, textUI, amount: 0.45))
+            return ReaderAppearance.mix(textSecUI, textUI, amount: 0.45)
         default:
-            return text
+            return textUI
         }
     }
 
@@ -315,20 +315,24 @@ struct StoryCardPalette {
         return (primary, secondary)
     }
 
-    func siteInk(_ primary: UIColor) -> Color {
+    fileprivate func siteInkUI(_ primary: UIColor) -> UIColor {
         switch kind {
         case .light:
-            return Color(ReaderAppearance.mix(primary, .black, amount: 0.26))
+            return ReaderAppearance.mix(primary, .black, amount: 0.26)
         case .sepia:
-            return Color(ReaderAppearance.mix(primary, Self.rgb(0x2B1F12), amount: 0.30))
+            return ReaderAppearance.mix(primary, Self.rgb(0x2B1F12), amount: 0.30)
         case .dark:
-            return Color(ReaderAppearance.mix(primary, .white, amount: 0.38))
+            return ReaderAppearance.mix(primary, .white, amount: 0.38)
         case .black:
-            return Color(ReaderAppearance.mix(primary, .white, amount: 0.42))
+            return ReaderAppearance.mix(primary, .white, amount: 0.42)
         }
     }
 
     func siteTint(_ primary: UIColor) -> Color {
+        Color(siteTintUI(primary))
+    }
+
+    func siteTintUI(_ primary: UIColor) -> UIColor {
         let pct: CGFloat
         switch kind {
         case .light: pct = 0.08
@@ -336,7 +340,7 @@ struct StoryCardPalette {
         case .dark: pct = 0.12
         case .black: pct = 0.14
         }
-        return Color(ReaderAppearance.mix(tintBaseUI, primary, amount: pct))
+        return ReaderAppearance.mix(tintBaseUI, primary, amount: pct)
     }
 
     func siteTintBorder(_ primary: UIColor) -> Color {
@@ -384,8 +388,12 @@ struct StoryCardPalette {
         return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
+    func spineTintUI(_ primary: UIColor) -> UIColor {
+        ReaderAppearance.mix(cardUI, primary, amount: 0.18)
+    }
+
     func spineNoImageBackground(primary: UIColor) -> LinearGradient {
-        let top = Color(ReaderAppearance.mix(cardUI, primary, amount: 0.18))
+        let top = Color(spineTintUI(primary))
         return LinearGradient(colors: [top, card], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
@@ -735,6 +743,32 @@ struct StoryCardTagPill: View {
     }
 }
 
+/// FeedDetailGridCardStyles.swift and FeedDetailMagazineView.swift resolve each text tone
+/// against the surface beneath it. Fading a whole card also fades the letters into that surface.
+struct StoryCardText {
+    let palette: StoryCardPalette
+    let background: UIColor
+    let opacity: Double
+
+    func on(_ surface: UIColor) -> Self {
+        Self(palette: palette, background: surface, opacity: opacity)
+    }
+
+    private func color(_ source: UIColor, tone: String) -> Color {
+        Color(ReaderAppearance.storyInk(source, tone: tone, opacity: opacity, background: background))
+    }
+
+    func tone(_ name: String) -> Color {
+        color(palette.toneUI(name), tone: name)
+    }
+
+    var secondary: Color { color(palette.textSecUI, tone: "gray") }
+
+    func site(_ primary: UIColor) -> Color {
+        color(palette.siteInkUI(primary), tone: "gray")
+    }
+}
+
 /// StoryCardPalette.swift keeps a long localized date from pushing the site or author out of the card.
 struct StoryCardDate: View {
     let story: Story
@@ -755,7 +789,7 @@ struct StoryCardDate: View {
 
 struct StoryCardSiteRow: View {
     let story: Story
-    let palette: StoryCardPalette
+    let text: StoryCardText
     let primaryColor: UIColor
     let isRiver: Bool
     let showSite: Bool
@@ -779,26 +813,28 @@ struct StoryCardSiteRow: View {
         if hasSite || hasDot || hasBadges || hasTime {
             HStack(spacing: 5) {
                 if showDot {
-                    StoryCardUnreadDot(story: story, palette: palette, size: faviconSize <= 12 ? 6 : 7)
+                    StoryCardUnreadDot(story: story, palette: text.palette, size: faviconSize <= 12 ? 6 : 7)
                 }
                 if hasSite {
                     if showFavicon {
                         StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
+                            .opacity(text.opacity)
                     }
                     let rawName = story.feed?.name ?? ""
                     Text(uppercaseSite ? rawName.uppercased() : rawName)
                         .font(StoryCardFonts.sans(weight: siteWeight, size: siteFontSize))
                         .kerning(uppercaseSite ? 0.4 : 0)
-                        .foregroundColor(siteColor ?? palette.textSec)
+                        .foregroundColor(siteColor ?? text.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
-                StoryCardSavedBadges(story: story, palette: palette, size: max(9, siteFontSize - 1))
+                StoryCardSavedBadges(story: story, palette: text.palette, size: max(9, siteFontSize - 1))
+                    .opacity(text.opacity)
                 if hasTime {
                     Spacer(minLength: 4)
                     StoryCardDate(story: story)
                         .font(StoryCardFonts.sans(weight: "regular", size: timeFontSize))
-                        .foregroundColor(timeColor ?? palette.textMuted)
+                        .foregroundColor(timeColor ?? text.tone("light"))
                 }
             }
         }
