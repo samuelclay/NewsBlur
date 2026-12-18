@@ -101,15 +101,17 @@ struct StoryGridConfig: Equatable {
 
     /// Preview line count adjusted for `sg_preview` and expanded cleanly on text-only cards so there is no hollow void.
     func previewLineLimit(hasImage: Bool, compact: Bool, withImageDefault: Int = 2, noImageDefault: Int = 6) -> Int {
+        let medium = hasImage ? withImageDefault : (compact ? max(4, noImageDefault - 1) : noImageDefault)
         switch preview {
         case "title":
             return 0
         case "small":
             return hasImage ? 1 : max(3, noImageDefault - 2)
         case "large":
-            return hasImage ? max(3, withImageDefault + 1) : max(6, compact ? 6 : 8)
+            let minimum = hasImage ? 3 : (compact ? 6 : 8)
+            return max(minimum, medium + 1)
         default:
-            return hasImage ? withImageDefault : (compact ? max(4, noImageDefault - 1) : noImageDefault)
+            return medium
         }
     }
 

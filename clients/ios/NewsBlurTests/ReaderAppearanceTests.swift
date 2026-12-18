@@ -989,6 +989,16 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertEqual(regularCols, ["auto", "1", "2", "3", "4"])
     }
 
+    func test_longGridPreviewsAllowMoreTextThanMediumOnCardsWithoutImages() {
+        // FeedDetailGridCardStyles.swift reserves seven lines on Gazette and Ledger without an image.
+        func lineLimit(_ length: String) -> Int {
+            ReaderAppearance.set(length, for: "sg_preview")
+            return StoryGridConfig.current().previewLineLimit(hasImage: false, compact: true, noImageDefault: 7)
+        }
+
+        XCTAssertGreaterThan(lineLimit("large"), lineLimit("medium"))
+    }
+
     func test_longMagazinePreviewsAllowMoreTextThanMediumOnNarrowRows() {
         ReaderAppearance.set("medium", for: "sm_preview")
         let medium = StoryMagazineConfig.current().previewLineLimit(defaultLines: 2)
