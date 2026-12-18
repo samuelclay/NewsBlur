@@ -113,6 +113,13 @@ class ReadingStoryHeader(
     var onLeadLongPressed: ((View, String) -> Unit)? = null
 
     init {
+        binding.rowItemFeedHeader.apply {
+            leading = binding.readingFeedIcon
+            leadingGap = dp(24) - binding.readingFeedIcon.layoutParams.width
+            trailing = binding.readingFeedDate
+            gap = dp(12)
+            lineGap = dp(2)
+        }
         listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach { view ->
             view.onLoaded = { loaded -> onLeadLoaded(view, loaded) }
         }
@@ -201,10 +208,9 @@ class ReadingStoryHeader(
     private fun resetToStandard(story: Story) {
         val b = binding
         b.rowItemFeedHeader.visibility = View.VISIBLE
-        b.rowItemFeedHeader.updatePadding(top = dp(4), bottom = dp(4))
+        b.rowItemFeedHeader.setPaddingRelative(dp(16), dp(4), 0, dp(4))
         b.rowItemFeedHeader.background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, story.barColors)
         b.readingFeedTitle.textSize = 12f
-        b.readingFeedTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = 0 }
         b.readingFeedDate.visibility = View.GONE
 
         b.readingItemHeaderFrame.setPadding(0, 0, 0, 0)
@@ -316,15 +322,13 @@ class ReadingStoryHeader(
         // The band is the bar's own color laid flat, so the text the bar already uses still reads on it.
         b.rowItemFeedHeader.background = ColorDrawable(story.barColors.first())
         if (!story.isSiteBarNamed) return
-        b.rowItemFeedHeader.updatePadding(top = dp(9), bottom = dp(9))
+        val showDate = appearance.isOn("sd_date")
+        b.rowItemFeedHeader.setPaddingRelative(dp(16), dp(9), if (showDate) dp(16) else 0, dp(9))
         b.readingFeedTitle.textSize = 14f
-        if (!appearance.isOn("sd_date")) return
+        if (!showDate) return
         b.readingFeedDate.visibility = View.VISIBLE
         b.readingFeedDate.text = story.longDate
         b.readingFeedDate.setTextColor(story.barText)
-        // The site's name stops short of the date instead of running under it.
-        val dateWidth = b.readingFeedDate.paint.measureText(story.longDate).toInt()
-        b.readingFeedTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = dateWidth + dp(28) }
     }
 
     /**

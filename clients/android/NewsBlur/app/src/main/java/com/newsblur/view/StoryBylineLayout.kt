@@ -45,6 +45,9 @@ class StoryBylineLayout
         var leading: View? = null
         var leadingGap: Int = 0
 
+        /** The Band date in ReadingStoryHeader.kt aligns to the end only when it shares a line with the site. */
+        var trailing: View? = null
+
         private class Placed(
             val view: View,
             val x: Int,
@@ -162,7 +165,13 @@ class StoryBylineLayout
             }
             placed.forEach { piece ->
                 val view = piece.view
-                val x = leftFor(lineStart(piece.line) + piece.x, view.measuredWidth)
+                val start =
+                    if (view === trailing && piece.x > 0) {
+                        measuredWidth - paddingLeft - paddingRight - view.measuredWidth
+                    } else {
+                        lineStart(piece.line) + piece.x
+                    }
+                val x = leftFor(start, view.measuredWidth)
                 // Pieces of different heights share their line's center.
                 val y = paddingTop + lineTops[piece.line] + (lineHeights[piece.line] - view.measuredHeight) / 2
                 view.layout(x, y, x + view.measuredWidth, y + view.measuredHeight)
