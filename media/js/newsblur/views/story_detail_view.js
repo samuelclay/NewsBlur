@@ -33,7 +33,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "mouseleave .NB-feed-story-header-feed .NB-feedlist-manage-icon": "mouseleave_feed_manage_icon",
         "click .NB-feed-story-header-title": "open_feed",
         "click .NB-feed-story-lead": "open_lead_image",
-        "click .NB-feed-story-header-info": "open_cover_image",
+        "click .NB-has-lead .NB-feed-story-header-info": "open_cover_image",
         "click .NB-feed-story-tag": "save_classifier",
         "click .NB-feed-story-author": "save_classifier",
         "click .NB-feed-story-url": "save_url_classifier",
@@ -371,6 +371,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // is marked, so headers.css can leave it out of the text instead of showing it twice, and
     // its alt text is reused as the focusable link's accessible name and lightbox caption.
     mark_lead_image: function () {
+        if (this.lead_observer) this.lead_observer.disconnect();
         var lead = this.safe_lead_image_url(this.model.image_url(0));
         this._lead_image_alt = '';
         if (!lead) return;
@@ -381,7 +382,29 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             $inline.addClass('NB-feed-story-lead-copy');
             this._lead_image_alt = String($inline.attr('alt') || '').trim();
         }
-        this.$('.NB-feed-story-lead').attr('aria-label', this._lead_image_alt || gettext('Open lead image'));
+        var $links = this.$('.NB-feed-story-lead').attr('aria-label', this._lead_image_alt || gettext('Open lead image'));
+        var header = this.$('.NB-feed-story-header')[0];
+        if (!header) return;
+
+        // headers.css uses a background, which doesn't report load errors. Reuse the article's
+        // image when possible, otherwise only check the URL when a photo header is on screen.
+        var missing = function () {
+            header.classList.remove('NB-has-lead');
+            header.style.removeProperty('--sd-lead');
+        };
+        if ($inline.length && !$inline.is('[srcset], [loading="lazy"]')) {
+            $inline.off('error.lead').one('error.lead', missing);
+            if ($inline[0].complete && !$inline[0].naturalWidth) missing();
+        } else if (window.IntersectionObserver) {
+            this.lead_observer = new IntersectionObserver(function (entries, observer) {
+                if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+                observer.disconnect();
+                var image = new Image();
+                image.onerror = missing;
+                image.src = lead;
+            });
+            $links.each((i, link) => this.lead_observer.observe(link));
+        }
     },
 
     // story.css enlarges the first paragraph with text, skipping empty and image-only paragraphs.
@@ -1110,6 +1133,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (this._motion_entrance_frame != null) cancelAnimationFrame(this._motion_entrance_frame);
         this._motion_entrance_frame = null;
         if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        if (this.lead_observer) this.lead_observer.disconnect();
         NEWSBLUR.motion.unwatch_parts(this.el);
         if (this._cluster_title_views) {
             _.each(this._cluster_title_views, function (view) { view.remove(); });
