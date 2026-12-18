@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.GradientDrawable
+import android.text.Layout
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -1242,6 +1243,44 @@ class StoryMagazineCardBinder(
         }
     }
 
+    /**
+     * In StoryMagazineCardBinder.kt the Masthead tag shares the width left after the date.
+     * In a narrow Mosaic pair, leave room for a few letters of the site before the ellipsis.
+     */
+    private fun siteWithTime(
+        cardView: StoryMagazineCardView,
+        row: LinearLayout,
+        gap: Int,
+    ): LinearLayout {
+        val site = requireNotNull(cardView.siteNameView)
+        val time = makeMetaText(tabular = true)
+        cardView.topTimeView = time
+        return object : LinearLayout(context) {
+            override fun onMeasure(
+                widthMeasureSpec: Int,
+                heightMeasureSpec: Int,
+            ) {
+                val bothVisible = site.visibility == VISIBLE && time.visibility == VISIBLE
+                if (bothVisible) {
+                    measureChild(time, widthMeasureSpec, heightMeasureSpec)
+                    val room = (MeasureSpec.getSize(widthMeasureSpec) - time.measuredWidth - gap).coerceAtLeast(0)
+                    row.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.EXACTLY), heightMeasureSpec)
+                }
+                val wrap =
+                    bothVisible &&
+                        site.measuredWidth < 2.5f * site.textSize &&
+                        site.measuredWidth < Layout.getDesiredWidth(site.text, site.paint)
+                orientation = if (wrap) VERTICAL else HORIZONTAL
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val size = ViewGroup.LayoutParams.WRAP_CONTENT
+            addView(time, LinearLayout.LayoutParams(size, size).apply { marginStart = gap })
+        }
+    }
+
     private fun makeFooterWithOptionalTag(
         cardView: StoryMagazineCardView,
         topMarginDp: Float = 7f,
@@ -2002,14 +2041,9 @@ class StoryMagazineCardBinder(
                 val size = ViewGroup.LayoutParams.WRAP_CONTENT
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = dp(6f) }
             }
-        val time = makeMetaText(tabular = true).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(7f) }
-        }
         mastRow.addView(tag)
-        mastRow.addView(time)
-        surface.addView(mastRow)
+        surface.addView(siteWithTime(cardView, mastRow, dp(7f)))
         cardView.topTagView = tag
-        cardView.topTimeView = time
 
         val horizontal = placement == "left" || placement == "right"
         val body =
@@ -2466,7 +2500,15 @@ class StoryMagazineCardBinder(
                     }
             }
         val phonePair = !isWide && role == StoryMagazineSlotRole.MOSAIC_PAIR
-        copy.addView(makeSiteRow(cardView, isWide, favSizeDp = if (phonePair) 11.5f else 13f, gapDp = if (phonePair) 3f else 5.5f))
+        val row =
+            makeSiteRow(
+                cardView,
+                isWide,
+                favSizeDp = if (phonePair) 11.5f else 13f,
+                includeTime = !phonePair,
+                gapDp = if (phonePair) 3f else 5.5f,
+            )
+        copy.addView(if (phonePair) siteWithTime(cardView, row, dp(6f)) else row)
         val title = makeTitleView().apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(if (!isWide && role == StoryMagazineSlotRole.MOSAIC_PAIR) 4f else 6f)
