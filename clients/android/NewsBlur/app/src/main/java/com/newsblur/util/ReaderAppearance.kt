@@ -623,12 +623,7 @@ class ReaderAppearance(
             "sd_mcolor" -> setting.takeIf { hasPlainText }
             "sd_mweight" -> setting.takeIf { hasPlainText && header != StoryHeaderLayout.TERMINAL }
             "sd_tags", "sd_gsize", "sd_gweight" -> setting.takeIf { isOn("sd_showtags") }
-            "sd_gcolor" ->
-                setting.takeIf {
-                    isOn("sd_showtags") &&
-                        header != StoryHeaderLayout.TINTED &&
-                        (value("sd_tags") != "link" || header.isOnDark)
-                }
+            "sd_gcolor" -> setting.takeIf { isOn("sd_showtags") && header.hasTagColor(value("sd_tags")) }
             else -> setting
         }
     }

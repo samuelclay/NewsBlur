@@ -20,6 +20,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -137,6 +138,8 @@ class ReadingStoryHeader(
     /** Whether the header draws [leadImage] itself, so the story should not show it a second time. */
     fun drawsLead(leadImage: String?): Boolean = layout.lead != StoryHeaderLead.NONE && leadImage != null && leadImage !in failedLeads
 
+    fun textGround(siteColor: Int?): Int = palette.textGround(layout, siteColor ?: StoryHeaderPalette.SITE_FALLBACK)
+
     /** The ink, fill and edge of a tag on this layout's ground, or null where a tag keeps its own (ReadingStoryStyle.kt). */
     fun tagTint(siteColor: Int?): ReadingStoryStyle.TagTint? {
         val site = siteColor ?: StoryHeaderPalette.SITE_FALLBACK
@@ -144,11 +147,15 @@ class ReadingStoryHeader(
             layout.isOnDark ->
                 ReadingStoryStyle.TagTint(
                     ReaderTextStyle.overlayTone(appearance.value("sd_gcolor")),
-                    if (layout == StoryHeaderLayout.POSTER) StoryHeaderPalette.posterTagFill(site) else StoryHeaderPalette.ON_DARK_TAG_FILL,
+                    StoryHeaderPalette.overlayTagFill(textGround(site)),
                     StoryHeaderPalette.ON_DARK_TAG_LINE,
                 )
-            layout == StoryHeaderLayout.TINTED ->
-                ReadingStoryStyle.TagTint(palette.siteInk(site), ReaderTextStyle.fade(site, 0.16f), ReaderTextStyle.fade(site, 0.40f))
+            layout == StoryHeaderLayout.TINTED -> {
+                val fill = ReaderTextStyle.fade(site, 0.16f)
+                val paper = palette.siteWash(site)
+                val ground = if (appearance.value("sd_tags") == "pill") ColorUtils.compositeColors(fill, paper) else paper
+                ReadingStoryStyle.TagTint(palette.siteInk(site, ground), fill, ReaderTextStyle.fade(site, 0.40f))
+            }
             else -> null
         }
     }
@@ -169,7 +176,7 @@ class ReadingStoryHeader(
         appliedWide = isWide
         val site = story.siteColor ?: StoryHeaderPalette.SITE_FALLBACK
         val ink = ReaderTextStyle.originalColor(binding.readingItemTitle)
-        val ground = palette.textGround(layout, site)
+        val ground = textGround(site)
         val meta = StoryHeaderPalette.readable(ReaderTextStyle.originalColor(binding.readingItemDate), ground)
         val siteInk = palette.siteInk(site, ground)
         val hasSite = !story.siteTitle.isNullOrEmpty()

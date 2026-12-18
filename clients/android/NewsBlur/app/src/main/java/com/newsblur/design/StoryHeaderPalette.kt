@@ -77,14 +77,15 @@ object StoryHeaderPalette {
         ground: Int,
     ): Int =
         ReaderTextStyle.blendForContrast(ColorUtils.compositeColors(color, ground), strongest(ground)) {
-            ColorUtils.calculateContrast(it, ground) >= 4.7
+            // Leave room for Material's rounding when chip_view_bare.xml paints a translucent Tinted pill.
+            ColorUtils.calculateContrast(it, ground) >= 4.8
         }
 
     /** Start at the faintest readable shade, without multiplying the alpha already on the XML date color. */
     fun tone(
         choice: String,
         ground: Int,
-        ink: Int,
+        ink: Int = strongest(ground),
     ): Int {
         if (choice == "black") return ink
         val faint = readable(ground, ground)
@@ -97,6 +98,15 @@ object StoryHeaderPalette {
         }
     }
 
+    /** Leave room for all five text tones on the gray, green and red tag fills from colors.xml. */
+    fun tagFill(fill: Int): Int {
+        val lightText = ColorUtils.calculateContrast(Color.WHITE, fill) >= 4.0
+        val ink = if (lightText) Color.WHITE else Color.BLACK
+        return ReaderTextStyle.blendForContrast(fill, if (lightText) Color.BLACK else Color.WHITE) {
+            ColorUtils.calculateContrast(ink, it) >= 6.5
+        }
+    }
+
     /** ReadingStoryHeader.kt shades a photo more than the site's already dark fallback. */
     val COVER_FADES: IntArray = intArrayOf(0x00000000, 0x8C000000.toInt(), 0xD9000000.toInt())
     val COVER_PHOTO_FADES: IntArray = intArrayOf(0x00000000, 0xAA000000.toInt(), 0xD9000000.toInt())
@@ -104,8 +114,8 @@ object StoryHeaderPalette {
     /** The solid block of the site's color a Poster header sits on, deep enough for white text. */
     fun poster(site: Int): Int = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(Color.BLACK, site, 0.74f))
 
-    fun posterTagFill(site: Int): Int {
-        val fill = ColorUtils.compositeColors(ON_DARK_TAG_FILL, poster(site))
+    fun overlayTagFill(ground: Int): Int {
+        val fill = ColorUtils.compositeColors(ON_DARK_TAG_FILL, ground)
         return if (ColorUtils.calculateContrast(ReaderTextStyle.overlayTone("lighter"), fill) >= 4.6) ON_DARK_TAG_FILL else 0x2E000000
     }
 

@@ -11,6 +11,7 @@ import androidx.core.graphics.ColorUtils
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.newsblur.R
+import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryHeaderLayout
@@ -85,7 +86,7 @@ class ReadingStoryStyle(
 
     /**
      * A story tag: a filled or outlined pill, or bare text as a hash tag, in capitals or as a link, in the tags'
-     * size, color and weight. [title] and [date] are the story's own, for the colors a tag's color is mixed from.
+     * size, color and weight. [ground] is the surface behind bare text and outlined tags.
      * [tint] replaces those colors on a header layout that sits on an image, a dark ground or the site's color.
      */
     fun styleTag(
@@ -93,7 +94,7 @@ class ReadingStoryStyle(
         tag: String,
         isTrained: Boolean,
         title: TextView,
-        date: TextView,
+        ground: Int,
         tint: TagTint? = null,
     ) {
         val style = appearance.value("sd_tags")
@@ -111,14 +112,29 @@ class ReadingStoryStyle(
         chip.chipIconSize = chip.chipIconSize * scale
         val weight = appearance.value("sd_gweight")
         if (weight != "regular") chip.typeface = ReaderTextStyle.typeface(context, weight)
-        // A tag trained up or down keeps its green or red fill in every style, so it still stands out.
-        if (isTrained) return
         val color = appearance.value("sd_gcolor")
+        if (isTrained || (tint == null && style == "pill")) {
+            val fill = StoryHeaderPalette.tagFill(chip.chipBackgroundColor?.defaultColor ?: ground)
+            chip.chipBackgroundColor = ColorStateList.valueOf(fill)
+            // A trained tag keeps its green or red fill and thumb, even in styles with no color setting.
+            if (isTrained) {
+                val header = StoryHeaderLayout.of(appearance.value("sd_header"))
+                val ink = StoryHeaderPalette.tone(if (header.hasTagColor(style)) color else "black", fill)
+                chip.setTextColor(ink)
+                chip.chipIconTint = ColorStateList.valueOf(ink)
+            } else {
+                chip.setTextColor(StoryHeaderPalette.tone(color, fill, ReaderTextStyle.originalColor(title)))
+            }
+            return
+        }
         if (tint != null) {
             chip.setTextColor(tint.ink)
             chip.chipBackgroundColor = ColorStateList.valueOf(tint.fill)
-        } else if (color != "gray") {
-            chip.setTextColor(ReaderTextStyle.headerTone(color, ReaderTextStyle.originalColor(date), ReaderTextStyle.originalColor(title)))
+        } else if (style == "link") {
+            val link = UIUtils.getThemedColor(context, R.attr.linkText, android.R.attr.textColor)
+            chip.setTextColor(StoryHeaderPalette.readable(link, ground))
+        } else {
+            chip.setTextColor(StoryHeaderPalette.tone(color, ground, ReaderTextStyle.originalColor(title)))
         }
         val ink = chip.currentTextColor
         when {
@@ -132,10 +148,6 @@ class ReadingStoryStyle(
                 chip.chipStrokeWidth = 0f
                 chip.chipStartPadding = 0f
                 chip.chipEndPadding = dp(4).toFloat()
-                // A link keeps its blue on the theme's own ground; on a tinted one it takes the ground's ink.
-                if (style == "link" && tint == null) {
-                    chip.setTextColor(UIUtils.getThemedColor(context, R.attr.linkText, android.R.attr.textColor))
-                }
             }
         }
     }

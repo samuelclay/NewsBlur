@@ -76,6 +76,9 @@ enum class StoryHeaderLayout(
     /** ReadingStoryHeader.kt keeps the date in the byline when a single feed has an unnamed Band. */
     fun dateInByline(isSiteBarNamed: Boolean): Boolean = this != FRONT && !(this == BAND && isSiteBarNamed)
 
+    /** ReadingStoryStyle.kt preserves the site hue on Tinted and the link hue on plain headers. */
+    fun hasTagColor(style: String): Boolean = this != TINTED && (style != "link" || isOnDark)
+
     companion object {
         /** ReadingStoryHeader.kt uses this width for Margin's column and Cover's full height. */
         const val WIDE_HEADER_DP = 560

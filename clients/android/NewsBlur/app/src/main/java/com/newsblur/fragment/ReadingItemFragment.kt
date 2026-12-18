@@ -1730,6 +1730,7 @@ class ReadingItemFragment :
         val shownTags = if (storyStyle?.showsTags == false) emptyList() else story!!.tags.toList()
         binding.readingItemTags.visibility =
             if (shownTags.isEmpty() && story!!.promptClassifiers.isNullOrEmpty()) View.GONE else View.VISIBLE
+        val tagGround = storyHeader().textGround(siteColor)
         for (tag in shownTags) {
             val isTrainedTag = classifier?.tags?.containsKey(tag) == true
             // ReadingItemFragment.kt: a header layout on an image, a dark ground or the site's color tints its tags.
@@ -1762,7 +1763,7 @@ class ReadingItemFragment :
                 }
             }
 
-            storyStyle?.styleTag(chip, tag, isTrainedTag, binding.readingItemTitle, binding.readingItemDate, tagTint)
+            storyStyle?.styleTag(chip, tag, isTrainedTag, binding.readingItemTitle, tagGround, tagTint)
 
             // tapping tags in saved stories doesn't bring up training
             if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
