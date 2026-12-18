@@ -811,34 +811,57 @@ struct StoryCardSiteRow: View {
     private var hasBadges: Bool { story.isSaved || story.isShared }
     private var hasTime: Bool { showTime && !story.dateString.isEmpty }
 
-    var body: some View {
-        if hasSite || hasDot || hasBadges || hasTime {
-            HStack(spacing: 5) {
-                if showDot {
-                    StoryCardUnreadDot(story: story, palette: text.palette, size: faviconSize <= 12 ? 6 : 7)
-                }
-                if hasSite {
-                    if showFavicon {
-                        StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
-                            .opacity(text.opacity)
-                    }
-                    let rawName = story.feed?.name ?? ""
-                    Text(uppercaseSite ? rawName.uppercased() : rawName)
-                        .font(StoryCardFonts.sans(weight: siteWeight, size: siteFontSize))
-                        .kerning(uppercaseSite ? 0.4 : 0)
-                        .foregroundColor(siteColor ?? text.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                StoryCardSavedBadges(story: story, palette: text.palette, size: max(9, siteFontSize - 1))
+    @ViewBuilder
+    private var siteAndBadges: some View {
+        if showDot {
+            StoryCardUnreadDot(story: story, palette: text.palette, size: faviconSize <= 12 ? 6 : 7)
+        }
+        if hasSite {
+            if showFavicon {
+                StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
                     .opacity(text.opacity)
-                if hasTime {
-                    Spacer(minLength: 4)
-                    StoryCardDate(story: story)
-                        .font(StoryCardFonts.sans(weight: "regular", size: timeFontSize))
-                        .foregroundColor(timeColor ?? text.tone("light"))
+            }
+            let rawName = story.feed?.name ?? ""
+            Text(uppercaseSite ? rawName.uppercased() : rawName)
+                .font(StoryCardFonts.sans(weight: siteWeight, size: siteFontSize))
+                .kerning(uppercaseSite ? 0.4 : 0)
+                .foregroundColor(siteColor ?? text.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(idealWidth: siteFontSize * 3.5)
+        }
+        StoryCardSavedBadges(story: story, palette: text.palette, size: max(9, siteFontSize - 1))
+            .opacity(text.opacity)
+    }
+
+    private var date: some View {
+        StoryCardDate(story: story)
+            .font(StoryCardFonts.sans(weight: "regular", size: timeFontSize))
+            .foregroundColor(timeColor ?? text.tone("light"))
+    }
+
+    private var singleLine: some View {
+        HStack(spacing: 5) {
+            siteAndBadges
+            if hasTime {
+                Spacer(minLength: 4)
+                date.frame(idealWidth: hasSite ? timeFontSize * 4.5 : nil)
+            }
+        }
+    }
+
+    var body: some View {
+        if hasSite {
+            // StoryCardPalette.swift lets a long site truncate before moving the date to its own line.
+            ViewThatFits(in: .horizontal) {
+                singleLine
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 2) { siteAndBadges }
+                    if hasTime { date }
                 }
             }
+        } else if hasDot || hasBadges || hasTime {
+            singleLine
         }
     }
 }
@@ -851,6 +874,7 @@ struct WidthDrivenAspectLayout: Layout {
     let aspectRatio: CGFloat
     var maxHeight: CGFloat? = nil
     var fitsAvailableHeight = false
+    var fitsContentHeight = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let safeRatio = max(aspectRatio, 0.2)
@@ -870,6 +894,10 @@ struct WidthDrivenAspectLayout: Layout {
         if fitsAvailableHeight, let proposedHeight = proposal.height, proposedHeight.isFinite {
             height = min(height, max(0, proposedHeight))
         }
+        // FeedDetailGridCardStyles.swift uses a minimum aspect height for the text over Cover and Glass.
+        if fitsContentHeight, let content = subviews.first {
+            height = max(height, content.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+        }
         return CGSize(width: width, height: height)
     }
 
@@ -881,16 +909,17 @@ struct WidthDrivenAspectLayout: Layout {
     }
 }
 
-/// Width-driven aspect box backed by `WidthDrivenAspectLayout`, clipped strictly to the computed bounds.
+/// StoryCardPalette.swift clips each image or overlay to the bounds computed by WidthDrivenAspectLayout.
 struct StoryCardAspectBox<Content: View>: View {
     let aspectRatio: CGFloat
     var maxHeight: CGFloat? = nil
     var fitsAvailableHeight = false
+    var fitsContentHeight = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         WidthDrivenAspectLayout(aspectRatio: aspectRatio, maxHeight: maxHeight,
-                                fitsAvailableHeight: fitsAvailableHeight) {
+                                fitsAvailableHeight: fitsAvailableHeight, fitsContentHeight: fitsContentHeight) {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

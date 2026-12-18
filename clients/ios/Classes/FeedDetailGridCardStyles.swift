@@ -190,7 +190,7 @@ struct StyledGridStoryCard: View {
                     palette.border.opacity(fadeOpacity).frame(height: 1)
                         .padding(.bottom, (isCompact ? 6 : 8) * compactFactor)
                 }
-                HStack(spacing: 6) {
+                GridCreditRow(minimumWidth: baseMetaSize * 8 + 12, spacing: 6) {
                     if !author.isEmpty {
                         Text(author)
                             .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
@@ -198,7 +198,7 @@ struct StyledGridStoryCard: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
-                    Spacer(minLength: 4)
+                } trailing: {
                     if !tag.isEmpty {
                         StoryCardTagPill(text: tag, background: palette.pillBg.opacity(text.opacity), foreground: text.secondary,
                                          fontSize: isCompact ? 8.5 : 9.5)
@@ -549,7 +549,7 @@ struct StyledGridStoryCard: View {
             HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
                 if config.bar == "inset" { insetBar }
                 if config.bar == "spine" { spineBar }
-                VStack(alignment: .leading, spacing: 5) {
+                let heading = VStack(alignment: .leading, spacing: 5) {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: false,
@@ -565,7 +565,7 @@ struct StyledGridStoryCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let img {
-                    Image(uiImage: img)
+                    let thumbnail = Image(uiImage: img)
                         .resizable()
                         .scaledToFill()
                         .frame(width: thumbSide, height: thumbSide)
@@ -574,6 +574,19 @@ struct StyledGridStoryCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: thumbRadius, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: thumbRadius, style: .continuous).strokeBorder(palette.imgOutline, lineWidth: 1))
                         .opacity(fadeOpacity)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
+                            heading
+                            thumbnail
+                        }
+                        .frame(idealWidth: thumbSide + 90)
+                        VStack(alignment: .leading, spacing: 5) {
+                            heading
+                            thumbnail
+                        }
+                    }
+                } else {
+                    heading
                 }
             }
             if pLines > 0, !previewText.isEmpty {
@@ -611,11 +624,11 @@ struct StyledGridStoryCard: View {
     }
 
     private func gazetteHeading(_ label: String) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: isCompact ? 3 : 5) {
             if !label.isEmpty {
                 gazetteLabel(label)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: isCompact ? 0 : 4)
             if config.showDot {
                 StoryCardUnreadDot(story: story, palette: palette, size: 6)
             }
@@ -753,9 +766,11 @@ struct StyledGridStoryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            HStack(spacing: compactPair ? 3 : 5) {
+            GridCreditRow(minimumWidth: baseMetaSize * 9 + 30,
+                          spacing: compactPair ? 3 : 5, gap: compactPair ? 0 : 4) {
                 if !authorText.isEmpty {
                     Text(authorText)
+                        .allowsTightening(true)
                         .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
                         .foregroundColor(metaColor)
                         .lineLimit(1)
@@ -769,7 +784,7 @@ struct StyledGridStoryCard: View {
                 }
                 StoryCardSavedBadges(story: story, palette: palette, size: 9)
                     .opacity(fadeOpacity)
-                Spacer(minLength: compactPair ? 0 : 4)
+            } trailing: {
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6)
                 }
@@ -866,7 +881,7 @@ struct StyledGridStoryCard: View {
         let domainText = (isRiver && config.showSite) ? story.domain : ""
         let authorText = config.showAuthor ? story.author.trimmingCharacters(in: .whitespacesAndNewlines) : ""
         return VStack(alignment: .leading, spacing: (isCompact ? 6 : 8) * compactFactor) {
-            HStack(spacing: 4) {
+            GridCreditRow(minimumWidth: metadataSize(10) * 7 + 32, spacing: 4) {
                 if !termTag.isEmpty {
                     Text("[\(termTag.uppercased())]")
                         .font(StoryCardFonts.mono(bold: true, size: metadataSize(10.0)))
@@ -876,7 +891,7 @@ struct StyledGridStoryCard: View {
                 }
                 StoryCardSavedBadges(story: story, palette: palette, size: 8.8)
                     .opacity(fadeOpacity)
-                Spacer(minLength: 4)
+            } trailing: {
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6)
                 }
@@ -991,7 +1006,7 @@ struct StyledGridStoryCard: View {
                     Spacer(minLength: 0)
                     let author = config.showAuthor ? story.author.trimmingCharacters(in: .whitespacesAndNewlines) : ""
                     if !author.isEmpty || !tagText.isEmpty {
-                        HStack(spacing: 6) {
+                        GridCreditRow(minimumWidth: baseMetaSize * 8 + 12, spacing: 6) {
                             if !author.isEmpty {
                                 Text(author)
                                     .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
@@ -999,7 +1014,7 @@ struct StyledGridStoryCard: View {
                                     .lineLimit(1)
                                     .truncationMode(.tail)
                             }
-                            Spacer(minLength: 4)
+                        } trailing: {
                             if !tagText.isEmpty {
                                 Text(tagText)
                                     .font(StoryCardFonts.sans(weight: "medium", size: baseMetaSize))
@@ -1081,7 +1096,7 @@ struct StyledGridStoryCard: View {
                                          foreground: text.secondary, fontSize: 8.5)
                     }
                     Spacer(minLength: 0)
-                    HStack(spacing: 5) {
+                    GridCreditRow(minimumWidth: baseMetaSize * 8 + 36) {
                         if config.showDot {
                             StoryCardUnreadDot(story: story, palette: palette, size: 6.5)
                         }
@@ -1094,7 +1109,7 @@ struct StyledGridStoryCard: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         }
-                        Spacer(minLength: 4)
+                    } trailing: {
                         if config.showTime && !story.dateString.isEmpty {
                             StoryCardDate(story: story)
                                 .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
@@ -1171,7 +1186,7 @@ struct StyledGridStoryCard: View {
             .padding(.horizontal, isCompact ? 10 : 14)
             .padding(.vertical, (isCompact ? 9 : 12) * compactFactor)
 
-            HStack(spacing: 5) {
+            GridCreditRow(minimumWidth: metadataSize(10.5) * 8 + 36) {
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6.5, lightOnColor: true)
                 }
@@ -1183,7 +1198,7 @@ struct StyledGridStoryCard: View {
                         .truncationMode(.tail)
                 }
                 StoryCardSavedBadges(story: story, palette: palette, size: 9, lightOnDark: true)
-                Spacer(minLength: 4)
+            } trailing: {
                 if config.showTime && !story.dateString.isEmpty {
                     StoryCardDate(story: story)
                         .font(StoryCardFonts.sans(weight: "medium", size: metadataSize(10.2)))
@@ -1231,7 +1246,8 @@ struct StyledGridStoryCard: View {
                 endPoint: .bottom
             )
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: isCompact ? 3 : 6) {
+                GridCreditRow(minimumWidth: metadataSize(10.5) * 8 + 36,
+                              spacing: isCompact ? 3 : 6, gap: 0) {
                     if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
                         HStack(spacing: isCompact ? 3 : 5) {
                             StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
@@ -1253,7 +1269,7 @@ struct StyledGridStoryCard: View {
                         )
                         .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                     }
-                    Spacer(minLength: 0).layoutPriority(-1)
+                } trailing: {
                     if config.showDot {
                         StoryCardUnreadDot(story: story, palette: palette, size: 7)
                     }
@@ -1291,11 +1307,10 @@ struct StyledGridStoryCard: View {
                         }
                     }
                     if !author.isEmpty || showsTime {
-                        HStack(spacing: 3) {
-                            if !author.isEmpty {
-                                Text(author).lineLimit(1)
-                                if showsTime { Text("·") }
-                            }
+                        GridCreditRow(minimumWidth: metadataSize(10.5) * 8 + 12, spacing: 3,
+                                      inlineDot: !author.isEmpty && showsTime) {
+                            if !author.isEmpty { Text(author).lineLimit(1) }
+                        } trailing: {
                             if showsTime { StoryCardDate(story: story) }
                         }
                         .font(StoryCardFonts.sans(weight: "regular", size: metadataSize(10.5)))
@@ -1313,7 +1328,7 @@ struct StyledGridStoryCard: View {
                 cardSurface
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                StoryCardAspectBox(aspectRatio: 4.0 / 4.6) {
+                StoryCardAspectBox(aspectRatio: 4.0 / 4.6, fitsContentHeight: true) {
                     cardSurface
                 }
             }
@@ -1397,7 +1412,7 @@ struct StyledGridStoryCard: View {
                 cardSurface
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                StoryCardAspectBox(aspectRatio: 4.0 / 4.7) {
+                StoryCardAspectBox(aspectRatio: 4.0 / 4.7, fitsContentHeight: true) {
                     cardSurface
                 }
             }
@@ -1472,6 +1487,40 @@ struct StyledGridStoryCard: View {
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: outerR, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: outerR, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+    }
+}
+
+/// FeedDetailGridCardStyles.swift keeps short credits inline. For longer labels, reserve enough
+/// width for both labels and any badges before allowing truncation, then use two lines if needed.
+private struct GridCreditRow<Leading: View, Trailing: View>: View {
+    let minimumWidth: CGFloat
+    var spacing: CGFloat = 5
+    var gap: CGFloat = 4
+    var inlineDot: Bool?
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var trailing: () -> Trailing
+
+    private var singleLine: some View {
+        HStack(spacing: spacing) {
+            leading()
+            if let inlineDot {
+                if inlineDot { Text("·") }
+            } else {
+                Spacer(minLength: gap)
+            }
+            trailing()
+        }
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            singleLine
+            singleLine.frame(minWidth: minimumWidth, idealWidth: minimumWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 2) { leading() }
+                HStack(spacing: 2) { trailing() }
+            }
+        }
     }
 }
 
