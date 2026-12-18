@@ -23,6 +23,11 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     overflow-y: visible;
 }
 
+.NB-appearance,
+.NB-appearance-heading {
+    --ap-meta: #68665f;
+}
+
 .NB-appearance-heading {
     display: flex;
     align-items: center;
@@ -54,7 +59,7 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     gap: 5px;
     padding: 4px 9px;
     border-radius: 7px;
-    color: #6b6a64;
+    color: var(--ap-meta);
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -87,10 +92,6 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     background: rgba(255, 255, 255, 0.08);
 }
 
-.NB-dark .NB-appearance-tab {
-    color: #a5a39c;
-}
-
 .NB-dark .NB-appearance-tab:hover {
     color: #eceae3;
 }
@@ -103,7 +104,6 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
 
 .NB-appearance {
     --ap-ink: #33322e;
-    --ap-meta: #8a8880;
     --ap-rule: rgba(0, 0, 0, 0.08);
     --ap-chip: rgba(0, 0, 0, 0.045);
     --ap-chip-hover: rgba(0, 0, 0, 0.09);
@@ -209,6 +209,10 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
 /* A switch that is off reads as off: its icon and name are dimmed. */
 .NB-appearance-toggle:not(.NB-active) {
     color: var(--ap-meta);
+}
+
+.NB-appearance-toggle:not(.NB-active):is(:hover, :focus-visible) {
+    color: var(--ap-ink);
 }
 
 .NB-appearance-custom {
@@ -375,9 +379,18 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
 }
 
 /* Dark and gray themes. */
+.NB-dark .NB-appearance,
+.NB-dark .NB-appearance-heading {
+    --ap-meta: #a5a39c;
+}
+
+.NB-dark.NB-gray .NB-appearance,
+.NB-dark.NB-gray .NB-appearance-heading {
+    --ap-meta: #b6b4ad;
+}
+
 .NB-dark .NB-appearance {
     --ap-ink: #dedcd5;
-    --ap-meta: #8f8d86;
     --ap-rule: rgba(255, 255, 255, 0.1);
     --ap-chip: rgba(255, 255, 255, 0.07);
     --ap-chip-hover: rgba(255, 255, 255, 0.13);
@@ -938,7 +951,7 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
 }
 
 .NB-dark .NB-appearance-view-option {
-    color: #a5a39c;
+    color: var(--ap-meta);
 }
 
 .NB-dark .NB-appearance-view-option:hover {
@@ -958,6 +971,10 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
 
 .NB-dark .NB-appearance-view-reset:hover {
     background: rgba(79, 134, 214, 0.34);
+}
+
+.NB-dark .NB-appearance-view-default-link:hover {
+    color: #9dc2f5;
 }
 
 /* appearance_popover.css: mobile web bottom sheet fit and phone-appropriate Grid columns. */
