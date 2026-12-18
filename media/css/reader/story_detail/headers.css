@@ -242,8 +242,8 @@ body.NB-sd-header-section.NB-sd-showtags-off .NB-feed-story .NB-feed-story-prefa
     display: none;
 }
 
-/* The site above the title. */
-body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
+/* The site above the title. Use :where() so per-layout rules like Margin's right-aligned column win cleanly. */
+body:where(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
     .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine,
     .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night, .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-site {
     display: flex;
@@ -757,6 +757,7 @@ body.NB-sd-header-margin.NB-pref-story-position-stretch .NB-feed-story .NB-feed-
 
         & .NB-feed-story-site {
             display: block;
+            text-align: end;
         }
 
         /* The icon sits in the name's first line, so both end at the column's edge together. */
@@ -765,6 +766,8 @@ body.NB-sd-header-margin.NB-pref-story-position-stretch .NB-feed-story .NB-feed-
             -webkit-box-orient: vertical;
             -webkit-line-clamp: 2;
             line-clamp: 2;
+            width: 100%;
+            text-align: end;
             overflow: hidden;
             /* headers.css: Chrome draws the two-line clamp ellipsis past the end edge of right-aligned
              * text, so reach into the 20px column-gap to keep overflow: hidden from clipping it. */
@@ -889,7 +892,7 @@ body.NB-sd-header-section .NB-feed-story {
     }
 }
 
-body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story .NB-feed-story-kicker {
+body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-kicker {
     display: inline-flex;
     padding: 2px 9px;
     border-radius: 999px;
@@ -1052,9 +1055,7 @@ body.NB-sd-header-spine .NB-feed-story {
     }
 }
 
-body.NB-sd-header-spine.NB-sd-variant-tinted-spine .NB-feed-story .NB-feed-story-header-info {
-    background-color: color-mix(in srgb, var(--sd-site) 7%, var(--sd-paper)) !important;
-}
+/* Spine defaults to tinted header wash via the common tinted header rule below; Untinted removes it. */
 
 /* ---- Byline: who wrote it comes first. A round site icon beside the author, with the site, date
  * and reading time under the name, then the title. ---- */
@@ -1247,7 +1248,8 @@ body.NB-sd-header-dateline .NB-feed-story {
     }
 }
 
-body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story {
+/* Dateline defaults to a tinted header + site-filled leaf; Untinted and Outlined leaf keep the leaf outlined. */
+body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story {
     & .NB-feed-story-leaf {
         background-color: var(--sd-site-rule);
         border-color: transparent;
@@ -1605,9 +1607,7 @@ body.NB-sd-header-splithero .NB-feed-story {
     }
 }
 
-body.NB-sd-header-splithero.NB-sd-variant-tinted-left .NB-feed-story .NB-feed-story-header-info {
-    background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
-}
+/* Split Hero defaults to tinted text half via the common tinted header rule below; Untinted removes it. */
 
 @container (width < 520px) {
     body.NB-sd-header-splithero .NB-feed-story .NB-has-lead {
@@ -1701,6 +1701,44 @@ body.NB-sd-header-overlap .NB-feed-story {
 body.NB-sd-header-overlap.NB-sd-variant-no-pill .NB-feed-story .NB-feed-story-kicker,
 body.NB-sd-header-overlap.NB-sd-showtags-off .NB-feed-story .NB-feed-story-kicker {
     display: none;
+}
+
+/* ---- Common tinted header wash: default across all paper-ground Story Detail styles unless Untinted,
+ * plus Standard's Tinted header variant. ---- */
+
+body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
+        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-margin, .NB-sd-header-dateline,
+        .NB-sd-header-dossier, .NB-sd-header-spine, .NB-sd-header-card, .NB-sd-header-splithero,
+        .NB-sd-header-overlap):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-header,
+body.NB-sd-header-standard.NB-sd-variant-tinted .NB-feed-story .NB-feed-story-header {
+    --sd-tone-lighter: color-mix(in srgb, var(--sd-ink) 74%, var(--sd-paper));
+    --sd-meta: color-mix(in srgb, var(--sd-ink) 80%, var(--sd-paper));
+    --sd-tag-plain-ink: color-mix(in srgb, var(--sd-site-ink) 20%, var(--sd-tone-gray));
+    --sd-tag-plain-fill: color-mix(in srgb, var(--sd-site) 6%, transparent);
+    --sd-tag-plain-line: color-mix(in srgb, var(--sd-site) 40%, transparent);
+}
+
+/* Full-width tinted wash on .NB-feed-story-header-info (or .NB-feed-story-header for Margin & Dateline). */
+body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
+        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-dossier, .NB-sd-header-spine,
+        .NB-sd-header-card, .NB-sd-header-splithero):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-header-info,
+body.NB-sd-header-standard.NB-sd-variant-tinted .NB-feed-story .NB-feed-story-header-info,
+body:is(.NB-sd-header-margin, .NB-sd-header-dateline):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-header {
+    background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+}
+
+body.NB-sd-header-dossier:not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-dossier {
+    background-color: color-mix(in srgb, var(--sd-site) 15%, var(--sd-paper));
+}
+
+body.NB-sd-header-overlap:not(.NB-sd-variant-untinted) .NB-feed-story {
+    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info,
+    & .NB-has-lead .NB-feed-story-preface,
+    & .NB-has-lead .NB-feed-story-title-container,
+    & .NB-has-lead .NB-feed-story-date-line,
+    & .NB-has-lead .NB-feed-story-starred-date {
+        background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+    }
 }
 
 /* ---- Lead-image photo lightbox (views/story_detail_view.js open_lead_image_lightbox) ---- */

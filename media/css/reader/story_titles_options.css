@@ -27,29 +27,36 @@ body.NB-sm-read-weight .NB-story-title-magazine.read .NB-storytitles-title {
 }
 
 /* Each story in story_titles.css, story_titles_grid.css and story_titles_magazine.css
- * mixes its own ink toward a legible theme color. Fading the whole element also
- * fades its children, making small labels and pale previews disappear. */
+ * keeps unread tones crisp across themes, then fades read story text smoothly toward the
+ * row surface (--st-paper) across all 5 read strengths (weight -> soft -> fade -> dim -> ghost). */
 :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-cluster-detail-item),
 #story_titles .NB-story-cluster-source {
-    --st-faint: #5a5853;
-    --st-accent: color-mix(in srgb, var(--st-site) 24%, var(--st-ink));
-    --st-tone-black: color-mix(in srgb, var(--st-ink) var(--st-read-strength, 100%), var(--st-faint));
-    --st-tone-dark: color-mix(in srgb, var(--st-tone-black) 83%, var(--st-faint));
-    --st-tone-gray: color-mix(in srgb, var(--st-tone-black) 66%, var(--st-faint));
-    --st-tone-light: color-mix(in srgb, var(--st-tone-black) 49%, var(--st-faint));
-    --st-tone-lighter: color-mix(in srgb, var(--st-tone-black) 32%, var(--st-faint));
-    --st-tag-ink: color-mix(in srgb, var(--st-tone-gray) 75%, var(--st-ink));
+    --st-faint: #66645e;
+    --st-paper: #ffffff;
+    --st-unread-black: var(--st-ink);
+    --st-unread-dark: color-mix(in srgb, var(--st-ink) 86%, var(--st-faint));
+    --st-unread-gray: color-mix(in srgb, var(--st-ink) 68%, var(--st-faint));
+    --st-unread-light: color-mix(in srgb, var(--st-ink) 48%, var(--st-faint));
+    --st-unread-lighter: color-mix(in srgb, var(--st-ink) 28%, var(--st-faint));
+    --st-accent-unread: color-mix(in srgb, var(--st-site) 24%, var(--st-ink));
+    --st-accent: color-mix(in srgb, var(--st-accent-unread) var(--st-read-strength, 100%), var(--st-paper));
+    --st-tone-black: color-mix(in srgb, var(--st-unread-black) var(--st-read-strength, 100%), var(--st-paper));
+    --st-tone-dark: color-mix(in srgb, var(--st-unread-dark) var(--st-read-strength, 100%), var(--st-paper));
+    --st-tone-gray: color-mix(in srgb, var(--st-unread-gray) var(--st-read-strength, 100%), var(--st-paper));
+    --st-tone-light: color-mix(in srgb, var(--st-unread-light) var(--st-read-strength, 100%), var(--st-paper));
+    --st-tone-lighter: color-mix(in srgb, var(--st-unread-lighter) var(--st-read-strength, 100%), var(--st-paper));
+    --st-tag-ink: color-mix(in srgb, var(--st-tone-gray) 75%, var(--st-tone-black));
 
-    body.NB-dark & { --st-faint: #b4bac1; }
-    body.NB-gray & { --st-faint: #bcbcc4; }
-    body.NB-sepia & { --st-faint: #544638; }
+    body.NB-dark & { --st-faint: #a4aab1; --st-paper: #1e1e1e; }
+    body.NB-gray & { --st-faint: #b0b2ba; --st-paper: #2e2f31; }
+    body.NB-sepia & { --st-faint: #635443; --st-paper: #f3e2cb; }
 }
 
 /* story_title_view.js puts related rows next to their parent. Each can be read
  * independently, using the fade chosen for the parent's layout. */
 :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-grid, .NB-story-title-magazine).read,
 .NB-story-cluster-sources > .read {
-    --st-read-strength: 60%;
+    --st-read-strength: 52%;
     --st-read-shade: 0.48;
 }
 
@@ -66,7 +73,7 @@ body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-soft .NB-story-title-grid,
 body.NB-sm-read-soft .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 80%;
+        --st-read-strength: 72%;
         --st-read-shade: 0.28;
     }
 }
@@ -75,7 +82,7 @@ body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-dim .NB-story-title-grid,
 body.NB-sm-read-dim .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 40%;
+        --st-read-strength: 36%;
         --st-read-shade: 0.68;
     }
 }
@@ -84,7 +91,7 @@ body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-ghost .NB-story-title-grid,
 body.NB-sm-read-ghost .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 20%;
+        --st-read-strength: 23%;
         --st-read-shade: 0.8;
     }
 }
@@ -128,15 +135,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     --st-body-now: var(--st-tone-gray);
     --st-meta-now: var(--st-tone-light);
 
-    /* darkmode.css gives read rows a darker background. Compensate for the
-     * extra contrast so a read headline never outshines the unread one. */
+    /* darkmode.css gives read rows a darker canvas. Match --st-paper so read fades blend cleanly. */
     body.NB-dark &.read:where(:not(:hover, .NB-selected)) {
-        --st-ink: #d1d0ca;
-        --st-faint: #a2a8ae;
+        --st-paper: #171717;
     }
 
     body.NB-gray &.read:where(:not(:hover, .NB-selected)) {
-        --st-faint: #adaeb4;
+        --st-paper: #2a2b2d;
     }
 
     body.NB-st-title-regular & { --st-title-weight: 400; }
@@ -232,8 +237,9 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Read stories ---- */
 
     body.NB-st-read-soft &.read {
-        & .NB-storytitles-story-image {
-            opacity: 0.8;
+        & .NB-storytitles-story-image,
+        & .NB-story-feed .feed_favicon {
+            opacity: 0.78;
         }
 
         & .NB-storytitles-feed-border-outer {

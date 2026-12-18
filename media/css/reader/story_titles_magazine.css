@@ -1910,14 +1910,15 @@ body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-maga
     width: 100%;
     box-sizing: border-box;
     padding: 8px 16px;
-    background-color: color-mix(in srgb, var(--st-site) 88%, #111);
-    color: #fff;
-}
-
-body.NB-sm-layout-masthead.NB-sm-variant-tinted-band #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
     background-color: var(--sm-site-tint);
     border-bottom: 1px solid var(--sm-site-tint-border);
     color: var(--sm-site-label);
+}
+
+body.NB-sm-layout-masthead.NB-sm-variant-solid-band #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
+    background-color: color-mix(in srgb, var(--st-site) 88%, #111);
+    border-bottom: none;
+    color: #fff;
 }
 
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
@@ -1925,20 +1926,20 @@ body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-maga
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #fff !important;
+    color: var(--sm-site-label) !important;
     gap: 7px;
 }
 
-body.NB-sm-layout-masthead.NB-sm-variant-tinted-band #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
-    color: var(--sm-site-label) !important;
+body.NB-sm-layout-masthead.NB-sm-variant-solid-band #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
+    color: #fff !important;
 }
 
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine .story_date {
-    color: rgba(255, 255, 255, 0.86) !important;
+    color: var(--sm-meta-color) !important;
 }
 
-body.NB-sm-layout-masthead.NB-sm-variant-tinted-band #story_titles.NB-layout-magazine .NB-story-title-magazine .story_date {
-    color: var(--sm-meta-color) !important;
+body.NB-sm-layout-masthead.NB-sm-variant-solid-band #story_titles.NB-layout-magazine .NB-story-title-magazine .story_date {
+    color: rgba(255, 255, 255, 0.86) !important;
 }
 
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed .feed_favicon {
@@ -3106,17 +3107,17 @@ body.NB-sm-layout-swiss #story_titles.NB-layout-magazine :is(.NB-mag-mod6-0, .NB
 
 body.NB-sm-layout-swiss #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
     padding: 2px 7px;
-    background-color: var(--sm-text);
-    color: var(--sm-surface) !important;
+    background-color: var(--st-site);
+    color: #fff !important;
     font-size: calc(10px * var(--sm-meta-scale)) !important;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
-body.NB-sm-layout-swiss.NB-sm-variant-accent-tag #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
-    background-color: var(--st-site);
-    color: #fff !important;
+body.NB-sm-layout-swiss.NB-sm-variant-black-badge #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
+    background-color: var(--sm-text);
+    color: var(--sm-surface) !important;
 }
 
 body.NB-sm-layout-swiss #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed .feed_favicon {
@@ -3162,6 +3163,7 @@ body.NB-sm-layout-lookbook.NB-sm-variant-dark-mat #story_titles.NB-layout-magazi
     --sm-surface-soft: #1c1c20;
     --st-ink: #f3f2ee;
     --st-faint: #a7a6a1;
+    --st-paper: #141416;
 }
 
 body.NB-sm-layout-lookbook #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
@@ -3333,8 +3335,8 @@ body.NB-sm-layout-review.NB-sm-variant-upright #story_titles.NB-layout-magazine 
     font-weight: 600 !important;
 }
 
-/* Editorial Index: Site-tinted digits variant */
-body.NB-sm-layout-index.NB-sm-variant-tinted-idx #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-index {
+/* Editorial Index: site-tinted digits by default; muted digits variant restores neutral numerals. */
+body.NB-sm-layout-index:not(.NB-sm-variant-muted-idx) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-index {
     color: var(--st-site) !important;
     opacity: 0.92;
 }

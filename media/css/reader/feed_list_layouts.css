@@ -534,38 +534,45 @@ body.NB-fl-list-sidebar .NB-sidebar {
     .NB-feedlist .feed.NB-selected .feed_title,
     .NB-feedlist .folder.NB-selected > .folder_title,
     .NB-feeds-header.NB-selected .NB-feeds-header-title {
-        color: #fff;
+        color: var(--fl-accent);
         text-shadow: none;
     }
 
     .NB-feeds-header.NB-selected .NB-feeds-header-icon {
-        filter: brightness(0) invert(1);
-    }
-}
-
-body.NB-fl-list-sidebar.NB-dark .NB-sidebar {
-    --nb-sidebar-sticky-feedlist-selected-background: #2c62af;
-}
-
-body.NB-fl-list-sidebar.NB-fl-variant-tinted-pill .NB-sidebar {
-    --nb-sidebar-sticky-feedlist-selected-background: color-mix(in srgb, var(--fl-accent) 16%, transparent);
-
-    & .NB-feedlist .feed.selected .feed_title,
-    & .NB-feedlist .feed.NB-selected .feed_title,
-    & .NB-feedlist .folder.NB-selected > .folder_title,
-    & .NB-feeds-header.NB-selected .NB-feeds-header-title {
-        color: var(--fl-accent);
-    }
-
-    & .NB-feeds-header.NB-selected .NB-feeds-header-icon {
         filter: none;
     }
 }
 
-body.NB-fl-list-sidebar.NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
+/* Sidebar defaults to soft tinted selection pill; Solid accent switches to saturated accent fill. */
+body.NB-fl-list-sidebar:not(.NB-fl-variant-solid-accent) .NB-sidebar {
+    --nb-sidebar-sticky-feedlist-selected-background: color-mix(in srgb, var(--fl-accent) 16%, transparent);
+}
+
+body.NB-fl-list-sidebar.NB-fl-variant-solid-accent .NB-sidebar {
+    & .NB-feedlist .feed.selected .feed_title,
+    & .NB-feedlist .feed.NB-selected .feed_title,
+    & .NB-feedlist .folder.NB-selected > .folder_title,
+    & .NB-feeds-header.NB-selected .NB-feeds-header-title {
+        color: #fff;
+    }
+
+    & .NB-feeds-header.NB-selected .NB-feeds-header-icon {
+        filter: brightness(0) invert(1);
+    }
+}
+
+body.NB-fl-list-sidebar.NB-fl-variant-solid-accent.NB-dark .NB-sidebar {
+    --nb-sidebar-sticky-feedlist-selected-background: #2c62af;
+}
+
+body.NB-fl-list-sidebar.NB-fl-variant-solid-accent.NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
     /* Reserve the light end of the range for all five strengths in feed_list_options.css. */
     --fl-selected-ink: calc(68% + 0.32 * var(--fl-count-strength, 100%));
     color: color-mix(in srgb, #fff var(--fl-selected-ink), var(--nb-sidebar-sticky-feedlist-selected-background));
+}
+
+body.NB-fl-list-sidebar:not(.NB-fl-variant-solid-accent).NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
+    color: var(--fl-accent);
 }
 
 /* ==================== */
