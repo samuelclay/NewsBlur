@@ -444,9 +444,16 @@ class DetailViewController: BaseViewController {
         }
     }
     
+    private var preferredBehaviorString: String {
+        UserDefaults.standard.string(forKey: Key.behavior) ?? BehaviorValue.auto
+    }
+
     /// The split controller behavior for the current reader presentation.
     @objc var behaviorString: String {
-        let preference = UserDefaults.standard.string(forKey: Key.behavior) ?? BehaviorValue.auto
+        let preference = preferredBehaviorString
+        #if targetEnvironment(macCatalyst)
+        if macNeedsFeedsOverlay { return BehaviorValue.overlay }
+        #endif
         // DetailViewController.swift gives expanded phones the two-column iPad portrait reader without rewriting preferences.
         if isPhone, !isPhoneOrCompact, preference == BehaviorValue.auto || preference == BehaviorValue.tile {
             return BehaviorValue.displace
@@ -477,6 +484,90 @@ class DetailViewController: BaseViewController {
         }
     }
     
+    #if targetEnvironment(macCatalyst)
+    var hasMacSplitReader: Bool {
+        viewIfLoaded?.window != nil && !isPhoneOrCompact && !isDiscoverSitesVisible &&
+            storyTitlesOnLeft && !storyTitlesInDashboard && hasVisibleStoryForSidebarLayout
+    }
+
+    private var macShowsTitlesOnly = false
+    private var originalMacSecondaryWidth: CGFloat?
+    private var macRestoreFeeds: Bool?
+
+    private var macColumns: MacReaderColumns? {
+        guard hasMacSplitReader, let split = splitViewController else { return nil }
+        return MacReaderColumns(windowWidth: split.view.bounds.width, minimumFeeds: split.minimumPrimaryColumnWidth)
+    }
+
+    private var macNeedsFeedsOverlay: Bool { macColumns?.overlaysFeeds == true }
+    private var macNeedsOnePane: Bool { macColumns?.hidesTitles == true }
+
+    private func updateMacReaderWidths() {
+        guard let split = splitViewController, let scene = view.window?.windowScene?.delegate as? SceneDelegate else { return }
+        let preference = preferredBehaviorString
+        let tiled = preference == BehaviorValue.auto || preference == BehaviorValue.tile
+        let columns = macColumns
+        let narrow = columns?.overlaysFeeds == true
+        let active = columns != nil && !isTemporaryFullScreen
+        let single = active && preference != BehaviorValue.overlay && columns?.hidesTitles == true
+        if !single { macShowsTitlesOnly = false }
+        if let titlebar = view.window?.windowScene?.titlebar {
+            scene.toolbarDelegate.updateReaderToolbar(titlebar, narrow: narrow,
+                                                       showsBack: single && !macShowsTitlesOnly)
+        }
+
+        // DetailViewController.swift keeps the preferred sidebar width and visibility through a temporary resize.
+        if active && tiled && !narrow {
+            if originalMacSecondaryWidth == nil { originalMacSecondaryWidth = split.minimumSecondaryColumnWidth }
+            if split.minimumSecondaryColumnWidth < MacReaderColumns.minimumSecondary {
+                split.minimumSecondaryColumnWidth = MacReaderColumns.minimumSecondary
+            }
+        } else if let saved = originalMacSecondaryWidth {
+            originalMacSecondaryWidth = nil
+            split.minimumSecondaryColumnWidth = saved
+        }
+
+        guard !isTemporaryFullScreen else { return }
+        if active && narrow && preference != BehaviorValue.overlay {
+            if macRestoreFeeds == nil {
+                macRestoreFeeds = tiled && (split.preferredSplitBehavior == .overlay || split.preferredDisplayMode != .secondaryOnly)
+                split.preferredSplitBehavior = .overlay
+                split.preferredDisplayMode = .secondaryOnly
+            }
+        } else if let wasVisible = macRestoreFeeds {
+            macRestoreFeeds = nil
+            guard !isDiscoverSitesVisible, storyTitlesOnLeft else { return }
+            if tiled {
+                split.preferredSplitBehavior = .tile
+                split.preferredDisplayMode = wasVisible ? .oneBesideSecondary : .secondaryOnly
+            } else if preference == BehaviorValue.displace {
+                split.preferredSplitBehavior = .displace
+                split.preferredDisplayMode = .secondaryOnly
+            }
+        }
+    }
+
+    private func returnToMacArticleIfNeeded() {
+        guard macShowsTitlesOnly else { return }
+        macShowsTitlesOnly = false
+        setStoryTitlesCollapsed(macNeedsOnePane, animated: false)
+    }
+
+    private func macTitleWidth(_ preferred: CGFloat) -> CGFloat {
+        let available = view.safeAreaLayoutGuide.layoutFrame.width
+        guard hasMacSplitReader, available > 0 else { return preferred }
+        return MacReaderColumns.titleWidth(preferred, in: available)
+    }
+    #endif
+
+    private var renderedVerticalDividerPosition: CGFloat {
+        #if targetEnvironment(macCatalyst)
+        return macTitleWidth(verticalDividerPosition)
+        #else
+        return verticalDividerPosition
+        #endif
+    }
+
     /// Position of the horizontal divider between the views.
     var horizontalDividerPosition: CGFloat {
         get {
@@ -1120,6 +1211,9 @@ class DetailViewController: BaseViewController {
     
     @objc(showColumn:animated:) func show(column: UISplitViewController.Column, animated: Bool) {
         if column == .secondary {
+            #if targetEnvironment(macCatalyst)
+            returnToMacArticleIfNeeded()
+            #endif
             finishDuoSourceEntrance()
             expandedFeedsReveal = nil
         }
@@ -1209,6 +1303,9 @@ class DetailViewController: BaseViewController {
     }
 
     @objc var showsStoryTitlesBesideTiledFeeds: Bool {
+        #if targetEnvironment(macCatalyst)
+        if macShowsTitlesOnly && macNeedsOnePane { return true }
+        #endif
         if isDuoFullscreenReader { return false }
         guard let split = appDelegate.splitViewController else { return false }
         return StorySplitBehaviorDecision.shouldShowStoryTitlesBesideTiledFeeds(
@@ -1352,6 +1449,14 @@ class DetailViewController: BaseViewController {
     }
 
     @objc(showStoryTitlesFromKeyboard:) func showStoryTitlesFromKeyboard(_ sender: Any?) {
+        #if targetEnvironment(macCatalyst)
+        if macNeedsOnePane && !isTemporaryFullScreen && preferredBehaviorString != BehaviorValue.overlay {
+            macShowsTitlesOnly = true
+            if splitViewController?.displayMode != .secondaryOnly { splitViewController?.hide(.primary) }
+            showTitlesBesideTiledFeeds()
+            return
+        }
+        #endif
         if isDuoFullscreenReader { applyDuoFullscreenSidebar(.storyTitles, animated: true); return }
         guard storyTitlesOnLeft, !isPhoneOrCompact else {
             return
@@ -1473,6 +1578,7 @@ class DetailViewController: BaseViewController {
 
     private func updateFullScreenToolbarItem() {
         #if targetEnvironment(macCatalyst)
+        updateMacReaderWidths()
         if let sceneDelegate = view.window?.windowScene?.delegate as? SceneDelegate {
             sceneDelegate.toolbarDelegate.updateFullScreenIcon(isFullScreen: isTemporaryFullScreen)
         }
@@ -1480,6 +1586,9 @@ class DetailViewController: BaseViewController {
     }
 
     @objc func dismissFullscreenSidebarOverlayAfterStorySelection() {
+        #if targetEnvironment(macCatalyst)
+        returnToMacArticleIfNeeded()
+        #endif
         finishDuoSourceEntrance()
         expandedFeedsReveal = nil
         if isDuoFullscreenReader { applyDuoFullscreenSidebar(.fullscreen, animated: true); return }
@@ -1803,6 +1912,12 @@ class DetailViewController: BaseViewController {
             return
         }
 
+        #if targetEnvironment(macCatalyst)
+        if macNeedsFeedsOverlay && preferredBehaviorString != BehaviorValue.overlay {
+            setStoryTitlesCollapsed(macNeedsOnePane, animated: false)
+            return
+        }
+        #endif
         let baseShouldCollapse = StoryAutoCollapseDecision.shouldCollapse(
             isPhone: isPhone && isPhoneOrCompact,
             isCompact: isCompact,
@@ -1882,7 +1997,7 @@ class DetailViewController: BaseViewController {
         let shouldAnimate = animated
 
         let collapsedLeadingConstant: CGFloat = 0
-        let targetLeadingConstant = shouldCollapse ? collapsedLeadingConstant : verticalDividerPosition
+        let targetLeadingConstant = shouldCollapse ? collapsedLeadingConstant : renderedVerticalDividerPosition
         let targetAlpha: CGFloat = shouldCollapse ? 0 : 1
 
         guard verticalDividerViewLeadingConstraint.constant != targetLeadingConstant
@@ -1955,7 +2070,7 @@ class DetailViewController: BaseViewController {
             coordinator.animate { context in
                 self.verticalDividerViewLeadingConstraint.constant = (self.isTemporaryFullScreen || self.isDuoFullscreenReader)
                     ? 0
-                    : self.verticalDividerPosition
+                    : self.renderedVerticalDividerPosition
             }
         } else if !storyTitlesInDashboard, [.top, .bottom].contains(layout) {
             coordinator.animate { context in
@@ -1974,6 +2089,9 @@ class DetailViewController: BaseViewController {
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        #if targetEnvironment(macCatalyst)
+        updateMacReaderWidths()
+        #endif
         if isDiscoverSitesVisible {
             // DetailViewController.swift keeps UIKit's navigation wrapper from covering the themed status area.
             if let background = discoveryStatusBarBackground {
@@ -1986,8 +2104,8 @@ class DetailViewController: BaseViewController {
         
         let currentFeedsWidth = splitViewController?.primaryColumnWidth ?? 320
         
-        // DetailViewController.swift leaves Duo's remembered width to explicit primary-divider drags, not transient fold/layout clamps.
-        if (splitViewController as? SplitViewController)?.preservesDuoSidebarWidth != true,
+        // SplitViewController.swift saves explicit divider drags. Keep the preferred width through temporary layout clamps.
+        if (splitViewController as? SplitViewController)?.preservesPreferredSidebarWidth != true,
            currentFeedsWidth != feedsWidth {
             feedsWidth = currentFeedsWidth
         }
@@ -2056,6 +2174,21 @@ class DetailViewController: BaseViewController {
         }
     }
 
+    private func verticalDividerPosition(at point: CGPoint) -> CGFloat? {
+        let position = point.x - leftContainerView.frame.minX
+        #if targetEnvironment(macCatalyst)
+        if hasMacSplitReader {
+            let width = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                ? leftContainerView.frame.maxX - point.x : position
+            let constrained = macTitleWidth(width)
+            // DetailViewController.swift keeps the saved width when the divider cannot move.
+            return constrained == verticalDividerViewLeadingConstraint.constant ? nil : constrained
+        }
+        #endif
+        guard position > 150, position < view.frame.width - leftContainerView.frame.minX - 150 else { return nil }
+        return position
+    }
+
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         let touch = touches.first
 
@@ -2070,12 +2203,7 @@ class DetailViewController: BaseViewController {
         if touch?.view == verticalDividerView || isInsideVertical || isDraggingVerticalDivider {
             isDraggingVerticalDivider = true
 
-            let leftContainerOriginX = leftContainerView.frame.origin.x
-            let position = point.x - leftContainerOriginX
-
-            guard position > 150, position < view.frame.width - leftContainerOriginX - 150 else {
-                return
-            }
+            guard let position = verticalDividerPosition(at: point) else { return }
 
             verticalDividerPosition = position
             verticalDividerViewLeadingConstraint.constant = position
@@ -2371,7 +2499,7 @@ private extension DetailViewController {
             }
             
             if isDuoFullscreenReader && fullscreenSidebarPresentationState != .feeds { mountDuoFullscreenTitles() }
-            verticalDividerViewLeadingConstraint.constant = (isTemporaryFullScreen || isDuoFullscreenReader) ? 0 : verticalDividerPosition
+            verticalDividerViewLeadingConstraint.constant = (isTemporaryFullScreen || isDuoFullscreenReader) ? 0 : renderedVerticalDividerPosition
             if isTemporaryFullScreen || isDuoFullscreenReader {
                 leftContainerView.alpha = 0
                 leftContainerView.isHidden = true
