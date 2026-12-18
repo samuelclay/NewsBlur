@@ -292,7 +292,16 @@ final class StoryBandFeedBarView: UIView {
         self.backgroundFillView = backgroundFillView
 
         if showsDetails {
-            let ink: UIColor = (feed?["favicon_text_color"] as? String) == "black" ? .black : .white
+            // StoryHeaderLayout.swift draws the actual site color, which can outlast the feed's text hint.
+            let background = ReaderAppearance.luminance(siteColor) + 0.05
+            func isLegible(_ color: UIColor) -> Bool {
+                let foreground = ReaderAppearance.luminance(color) + 0.05
+                return max(background, foreground) / min(background, foreground) >= 4.5
+            }
+
+            let prefersBlack = (feed?["favicon_text_color"] as? String) == "black"
+            let preferred: UIColor = prefersBlack ? .black : .white
+            let ink: UIColor = isLegible(preferred) ? preferred : (prefersBlack ? .white : .black)
 
             if let favicon {
                 let iconView = UIImageView(image: favicon)
@@ -318,7 +327,8 @@ final class StoryBandFeedBarView: UIView {
             dateLabel.accessibilityIdentifier = "story-band-feed-date"
             dateLabel.text = dateText
             dateLabel.font = UIFont(name: "WhitneySSm-Book", size: 12) ?? .systemFont(ofSize: 12, weight: .regular)
-            dateLabel.textColor = ink.withAlphaComponent(0.9)
+            let muted = ReaderAppearance.mix(siteColor, ink, amount: 0.9)
+            dateLabel.textColor = isLegible(muted) ? ink.withAlphaComponent(0.9) : ink
             dateLabel.numberOfLines = 2
             dateLabel.allowsDefaultTighteningForTruncation = true
             dateLabel.lineBreakMode = .byTruncatingTail
