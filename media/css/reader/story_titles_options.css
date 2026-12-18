@@ -15,7 +15,7 @@ body:is(.NB-sg-title-medium, .NB-sg-title-bold) .NB-story-title-grid .NB-storyti
 body:is(.NB-sm-title-medium, .NB-sm-title-bold) .NB-story-title-magazine .NB-storytitles-title,
 body:is(.NB-st-pweight-medium, .NB-st-pweight-bold) :is(.NB-story-title-split, .NB-story-title-list) .NB-storytitles-content-preview,
 body:is(.NB-st-mweight-medium, .NB-st-mweight-bold) :is(.NB-story-title-split, .NB-story-title-list) :is(.story_date, .NB-storytitles-author),
-body.NB-st-meta-quiet:is(.NB-st-mweight-medium, .NB-st-mweight-bold) :is(.NB-story-title-split, .NB-story-title-list) .NB-story-feed {
+body.NB-st-meta-quiet:is(.NB-st-mweight-medium, .NB-st-mweight-bold):where(:not(.NB-st-row-terminal, .NB-st-row-front, .NB-st-row-chip)) :is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-story-feed {
     -webkit-text-stroke-width: 0.015em;
 }
 

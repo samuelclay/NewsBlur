@@ -1197,19 +1197,25 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-feed_font').toggle(values.fl_list != 'terminal');
         } else if (this.is_titles_area(area_name)) {
             var prefix = this.areas()[area_name].prefix + '_';
-            var has_byline = (site_name && values[prefix + 'site'] == 'on') || values[prefix + 'author'] == 'on' || values[prefix + 'time'] == 'on';
-            // In story_titles_grid.css and story_titles_magazine.css all tags scale with
-            // the byline, but only Tinted and Alternating use its text color for the tag.
-            var has_tag = values[prefix + 'tag'] == 'on';
-            var tag_uses_color = has_tag && (values.sg_card == 'tinted' || values.sm_layout == 'alternating');
+            var has_site = site_name && values[prefix + 'site'] == 'on';
+            var has_author = values[prefix + 'author'] == 'on';
+            var has_time = values[prefix + 'time'] == 'on';
+            var has_byline = has_site || has_author || has_time;
             var preview = area_name == 'titles' ? values.show_content_preview : values[prefix + 'preview'];
-            $root.find('.NB-appearance-control-' + prefix + 'msize').toggle(has_byline || has_tag);
-            $root.find('.NB-appearance-control-' + prefix + 'mcolor').toggle(has_byline || tag_uses_color);
-            $root.find('.NB-appearance-control-' + prefix + 'mweight').toggle(has_byline);
             _.each(['psize', 'pcolor', 'pweight'], function (key) {
                 $root.find('.NB-appearance-control-' + prefix + key).toggle(preview != 'title');
             });
             if (area_name == 'titles') {
+                // story_titles_rows.css gives the Dateline clock its own size and weight.
+                // Plain sites follow the byline except for the preset's fixed accents.
+                var inline_text = has_author || (has_time && (single_line || values.st_row != 'dateline'));
+                var plain_site = has_site && values.st_meta == 'quiet' && !_.contains(['chip', 'terminal'], values.st_row) &&
+                    (single_line || values.st_row != 'front');
+                var site_color = (plain_site && (single_line || values.st_row != 'tinted')) ||
+                    (has_site && !single_line && values.st_row == 'cover');
+                $root.find('.NB-appearance-control-st_msize').toggle(has_site || inline_text);
+                $root.find('.NB-appearance-control-st_mcolor').toggle(has_author || has_time || site_color);
+                $root.find('.NB-appearance-control-st_mweight').toggle(inline_text || (plain_site && !single_line));
                 $root.find('.NB-appearance-control-list_style').toggle(list_rows && !$('body').hasClass('NB-mobile'));
                 $root.find('.NB-appearance-group-row').toggle(!single_line);
                 $root.find('.NB-appearance-control-st_place').toggle(has_byline && !single_line && !fixed_position);
@@ -1217,6 +1223,13 @@ NEWSBLUR.Appearance = {
                 $root.find('.NB-appearance-control-st_bar').toggle(single_line || !_.contains(['dateline', 'block'], values.st_row));
                 $root.find('.NB-appearance-control-st_image').toggle(!fixed_slot.image_preview && values.image_preview != 'none');
                 $root.find('.NB-appearance-group-preview').toggle(single_line || values.st_row != 'cover');
+            } else {
+                // In story_titles_grid.css and story_titles_magazine.css all tags scale with
+                // the byline, but only Tinted and Alternating use its text color for the tag.
+                var has_tag = values[prefix + 'tag'] == 'on';
+                var tag_uses_color = has_tag && (values.sg_card == 'tinted' || values.sm_layout == 'alternating');
+                $root.find('.NB-appearance-control-' + prefix + 'msize').toggle(has_byline || has_tag);
+                $root.find('.NB-appearance-control-' + prefix + 'mcolor').toggle(has_byline || tag_uses_color);
             }
         }
     },

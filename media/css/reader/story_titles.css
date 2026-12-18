@@ -503,7 +503,7 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
 
     & .NB-story-feed {
         padding-right: 16px !important;
-        font-size: calc(var(--st-meta-size) * 1.06em) !important;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1.06em) !important;
         font-weight: 400;
     }
 
