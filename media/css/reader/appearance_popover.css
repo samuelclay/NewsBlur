@@ -278,6 +278,67 @@
     height: 12px;
 }
 
+/* story_titles_header_view.js has one line for the title and its controls. Keep room for
+ * Style when a long preset or date range would push the buttons behind the first story.
+ * The tooltip and accessible name in appearance_popover.js always include the preset. */
+body:not(.NB-mobile) .NB-story-titles-header {
+    container: story-titles-header / inline-size;
+}
+
+body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
+    max-width: max(120px, 100cqi - 575px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@container story-titles-header (max-width: 700px) {
+    .NB-feedbar .NB-feedbar-discover-container :is(.NB-feedbar-discover-text, .feed_favicon, .NB-icon) {
+        display: none;
+    }
+
+    .NB-feedbar .NB-feedbar-discover-container {
+        padding-inline: 5px;
+    }
+}
+
+@container story-titles-header (max-width: 580px) {
+    .NB-appearance-trigger-titles .NB-appearance-trigger-value {
+        display: none;
+    }
+}
+
+@container story-titles-header (max-width: 450px) {
+    .NB-feedbar .NB-feedbar-options-order {
+        display: none;
+    }
+
+    .NB-feedbar :is(.NB-story-title-search, .NB-appearance-trigger-titles, .NB-feedbar-options, .NB-feedbar-discover-container) {
+        margin-inline-start: 5px;
+    }
+
+    .NB-feedbar .NB-feedbar-mark-feed-read-container {
+        margin-inline-start: 9px;
+    }
+
+    body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
+        max-width: 65px;
+    }
+}
+
+@container story-titles-header (max-width: 375px) {
+    .NB-appearance-trigger-titles .NB-appearance-trigger-label {
+        display: none;
+    }
+
+    .NB-feedbar .NB-feedbar-options {
+        font-size: 0;
+    }
+
+    .NB-feedbar .NB-feedbar-options .NB-icon {
+        margin: 0;
+    }
+}
+
 /* The story list's button reads "Style", a rule, then the preset in use, as the taskbar's does. */
 .NB-appearance-trigger .NB-appearance-trigger-label + .NB-appearance-trigger-value {
     padding-left: 5px;
