@@ -608,8 +608,11 @@ class StoryTitlesHeaderBar: NSObject {
 
         // Main button (mark-read icon on right) — tap marks all read
         let markReadImage = UIImage(named: "mark-read").map { resizedImage($0, to: CGSize(width: 22, height: 22)) }
+        // StoryTitlesHeaderBar.swift centers this icon inside a width set by the group. Fixed
+        // horizontal padding would squeeze it away when the Mac title column gets narrow.
+        let markReadInset: CGFloat = ProcessInfo.processInfo.isMacCatalystApp ? 0 : 15
         setPillContent(markReadPill, title: nil, image: markReadImage,
-                       leadingInset: 15, trailingInset: 15)
+                       leadingInset: markReadInset, trailingInset: markReadInset)
         markReadPill.translatesAutoresizingMaskIntoConstraints = false
         addCatalystHighlight(markReadPill)
         markReadPill.accessibilityLabel = NBLocalization.text("Mark all read and return")
