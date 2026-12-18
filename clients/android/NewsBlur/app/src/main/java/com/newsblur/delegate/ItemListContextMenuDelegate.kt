@@ -183,10 +183,10 @@ open class ItemListContextMenuDelegateImpl(
         // ItemListContextMenuDelegate.kt: the story list has its own size and spacing (ReaderAppearance.kt).
         val appearance = ReaderAppearance(activity)
         val spacingStyle = appearance.titleSpacingStyle
-        if (spacingStyle === SpacingStyle.COMFORTABLE) {
-            menu.findItem(R.id.menu_spacing_comfortable).isChecked = true
-        } else if (spacingStyle == SpacingStyle.COMPACT) {
+        if (spacingStyle.isCompactOrTighter) {
             menu.findItem(R.id.menu_spacing_compact).isChecked = true
+        } else {
+            menu.findItem(R.id.menu_spacing_comfortable).isChecked = true
         }
 
         when (fromSize(appearance.titleTextSize)) {

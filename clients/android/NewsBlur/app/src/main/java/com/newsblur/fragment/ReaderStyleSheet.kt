@@ -7,8 +7,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -43,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
@@ -57,6 +61,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,6 +87,7 @@ import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderAppearancePreset
 import com.newsblur.util.ReaderAppearanceSetting
+import com.newsblur.util.ReaderStyleVariant
 import com.newsblur.util.StoryButtonLayout
 import com.newsblur.util.StoryListStyle
 import com.newsblur.widget.WidgetStoryRow
@@ -247,8 +253,12 @@ private val PILL_SHAPE = RoundedCornerShape(8.dp)
 /** ReaderStyleSheet.kt rounds a sharing service's brand image as the web does (.NB-appearance-switch-icon). */
 private val BRAND_ICON_SHAPE = RoundedCornerShape(3.dp)
 
-/** One row of the screen: a setting with its choices, or a run of on and off settings drawn as one "Show" row. */
+/** One row of the screen: a Show chip row, an evenly-weighted spectrum track, choices, toggles, or switches. */
 private sealed interface StyleRow {
+    data class ShowRow(val setting: ReaderAppearanceSetting) : StyleRow
+
+    data class Spectrum(val setting: ReaderAppearanceSetting) : StyleRow
+
     data class Choices(val setting: ReaderAppearanceSetting) : StyleRow
 
     data class Toggles(val settings: List<ReaderAppearanceSetting>) : StyleRow
@@ -256,13 +266,15 @@ private sealed interface StyleRow {
     data class Switches(val setting: ReaderAppearanceSetting) : StyleRow
 }
 
-/** The group's settings as rows. On and off settings that follow each other share one row, as on the web. */
+/** The group's settings as rows. */
 private fun styleRows(settings: List<ReaderAppearanceSetting>): List<StyleRow> {
     val rows = mutableListOf<StyleRow>()
     settings.forEach { setting ->
         val last = rows.lastOrNull()
         when {
             setting.switches.isNotEmpty() -> rows.add(StyleRow.Switches(setting))
+            setting.isShowRow -> rows.add(StyleRow.ShowRow(setting))
+            setting.isSpectrum -> rows.add(StyleRow.Spectrum(setting))
             setting.isToggle && last is StyleRow.Toggles -> rows[rows.lastIndex] = StyleRow.Toggles(last.settings + setting)
             setting.isToggle -> rows.add(StyleRow.Toggles(listOf(setting)))
             else -> rows.add(StyleRow.Choices(setting))
@@ -369,25 +381,81 @@ private fun ReaderStyleScreen(
                 )
             }
 
-            // Each area starts at its presets, not wherever the last one was scrolled to.
+            // Each area starts at its Styles section, not wherever the last one was scrolled to.
             val scroll = rememberScrollState()
             LaunchedEffect(area) { scroll.scrollTo(0) }
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 4.dp, bottom = 12.dp)) {
-                val current = remember(area, revision) { appearance.currentPreset(area)?.name }
-                // ReaderStyleSheet.kt: presets in families, as the web's three menus have them: a heading with
-                // Custom beside it while the reader's own mix matches no preset, then one row for each family
-                // under its own name.
+                val activeStyle = remember(area, revision) { appearance.currentStyle(area) }
+                val activeVariant = remember(area, revision) { appearance.currentVariant(area) }
+                val isModified = remember(area, revision) { appearance.isModified(area) }
+                val resetAlpha by animateFloatAsState(if (isModified) 1f else 0f, label = "resetAlpha")
+                val activeStyleTitle = stringResource(activeStyle.title)
+
+                // ReaderStyleSheet.kt: fixed-height STYLES heading with inline Modified + Reset button (zero height shift).
                 Row(
-                    modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 5.dp, bottom = 5.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .padding(horizontal = SIDE_PADDING),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GroupTitle(stringResource(R.string.reader_style_presets), colors)
-                    if (current == null) CustomLabel(colors, Modifier.padding(start = 8.dp))
+                    GroupTitle(stringResource(R.string.reader_style_styles), colors)
+                    Row(
+                        modifier = Modifier.padding(start = 7.dp).alpha(resetAlpha),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(colors.modifiedAmber),
+                        )
+                        Text(
+                            text = stringResource(R.string.reader_style_modified),
+                            color = colors.modifiedAmber,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier =
+                            Modifier
+                                .alpha(resetAlpha)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colors.resetBackground)
+                                .border(0.75.dp, colors.resetBorder, RoundedCornerShape(6.dp))
+                                .clickable(enabled = isModified, role = Role.Button) {
+                                    appearance.resetStyle(area)
+                                }
+                                .testTag("appearance-reset")
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "↺ " + stringResource(R.string.reader_style_reset_to, activeStyleTitle),
+                            color = colors.textPrimary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+                Spacer(Modifier.height(4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
                     ReaderAppearance.presetFamilies(area).forEachIndexed { index, family ->
                         if (index > 0) {
-                            Box(Modifier.padding(horizontal = SIDE_PADDING).fillMaxWidth().height(1.dp).background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)))
+                            Box(
+                                Modifier
+                                    .padding(horizontal = SIDE_PADDING)
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)),
+                            )
                         }
                         StyleRowLayout(
                             labelWidth = labelWidth,
@@ -395,10 +463,30 @@ private fun ReaderStyleScreen(
                                 RowLabel(ReaderStyleIcons.preset, family.label ?: stringResource(family.title), colors, isQuiet = true)
                             },
                         ) {
-                            ReaderAppearance.presets(area, family.name).forEach { preset -> PresetPill(appearance, area, preset, current, colors) }
+                            ReaderAppearance.presets(area, family.name).forEach { style ->
+                                StylePill(
+                                    appearance = appearance,
+                                    area = area,
+                                    style = style,
+                                    isSelected = style.name == activeStyle.name,
+                                    showModifiedDot = style.name == activeStyle.name && isModified,
+                                    colors = colors,
+                                )
+                            }
                         }
                     }
                 }
+
+                // ReaderStyleSheet.kt: 1-line Per-Style Variant bar directly under Styles (never marks modified).
+                if (activeStyle.variants.size > 1) {
+                    VariantBar(
+                        variants = activeStyle.variants,
+                        activeVariantId = activeVariant.id,
+                        colors = colors,
+                        onSelect = { variantId -> appearance.applyVariant(variantId, area) },
+                    )
+                }
+
                 val groups =
                     remember(area, revision, singleFeed, widthDp, hasWidget) {
                         appearance.groups(
@@ -425,6 +513,8 @@ private fun ReaderStyleScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
                         styleRows(group.settings).forEach { row ->
                             when (row) {
+                                is StyleRow.ShowRow -> ShowChipsRow(appearance, row.setting, revision, labelWidth, colors)
+                                is StyleRow.Spectrum -> SpectrumRow(appearance, row.setting, revision, labelWidth, colors)
                                 is StyleRow.Choices -> ChoicesRow(appearance, row.setting, revision, labelWidth, colors)
                                 is StyleRow.Toggles -> TogglesRow(appearance, row.settings, revision, labelWidth, colors)
                                 is StyleRow.Switches ->
@@ -455,33 +545,242 @@ private fun GroupTitle(
     )
 }
 
-/** "Custom", shown beside the presets while the reader's choices match none of them. */
+/** One Style pill, always sticky while active, carrying a subtle amber dot when modified. */
 @Composable
-private fun CustomLabel(
-    colors: ReaderSheetPalette.Colors,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = stringResource(R.string.reader_style_custom),
-        color = colors.textSecondary,
-        fontSize = 12.sp,
-        fontStyle = FontStyle.Italic,
-        maxLines = 1,
-        modifier = modifier,
-    )
-}
-
-/** One preset's pill, lit while every choice of the area matches it. */
-@Composable
-private fun PresetPill(
+private fun StylePill(
     appearance: ReaderAppearance,
     area: ReaderAppearanceArea,
-    preset: ReaderAppearancePreset,
-    current: String?,
+    style: ReaderAppearancePreset,
+    isSelected: Boolean,
+    showModifiedDot: Boolean,
     colors: ReaderSheetPalette.Colors,
 ) {
-    Pill(stringResource(preset.title), preset.name == current, colors, "appearance-preset-${preset.name}") {
-        appearance.applyPreset(preset.name, area)
+    val ink = if (isSelected) colors.onChipSelected else colors.textPrimary
+    Row(
+        modifier =
+            Modifier
+                .clip(PILL_SHAPE)
+                .background(if (isSelected) colors.chipSelected else colors.chip)
+                .clickable(role = Role.RadioButton) { appearance.applyStyle(style.name, area) }
+                .semantics { selected = isSelected }
+                .testTag("appearance-preset-${style.name}")
+                .height(PILL_HEIGHT)
+                .widthIn(min = PILL_HEIGHT)
+                .padding(horizontal = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(style.title),
+            color = ink,
+            fontSize = 13.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+        )
+        if (showModifiedDot) {
+            Box(
+                Modifier
+                    .padding(start = 5.dp)
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(colors.modifiedAmber),
+            )
+        }
+    }
+}
+
+/** 1-line Per-Style Variant bar directly below Styles (tailored flavors, never triggers Modified). */
+@Composable
+private fun VariantBar(
+    variants: List<ReaderStyleVariant>,
+    activeVariantId: String,
+    colors: ReaderSheetPalette.Colors,
+    onSelect: (String) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 8.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.variantBarBackground)
+                .border(0.75.dp, colors.rule, RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.reader_style_variant).uppercase(),
+            color = colors.textSecondary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp,
+            maxLines = 1,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            variants.forEach { variant ->
+                val isSelected = variant.id == activeVariantId
+                Row(
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (isSelected) colors.chipSelected else colors.chip)
+                            .clickable(role = Role.RadioButton) { onSelect(variant.id) }
+                            .semantics { selected = isSelected }
+                            .testTag("appearance-variant-${variant.id}")
+                            .height(26.dp)
+                            .padding(horizontal = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = variant.title,
+                        color = if (isSelected) colors.onChipSelected else colors.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Streamlined single-row Show chip toggles (dimmed with strikethrough when off). */
+@Composable
+private fun ShowChipsRow(
+    appearance: ReaderAppearance,
+    setting: ReaderAppearanceSetting,
+    revision: Int,
+    labelWidth: Dp,
+    colors: ReaderSheetPalette.Colors,
+) {
+    StyleRowLayout(
+        labelWidth = labelWidth,
+        label = { RowLabel(ReaderStyleIcons.show, stringResource(setting.title), colors) },
+    ) {
+        setting.options.forEach { option ->
+            val on = remember(option.value, revision) { appearance.value(option.value) == option.onValue }
+            val ink = if (on) colors.onChipSelected else colors.textSecondary
+            val iconRes = ReaderStyleIcons.toggle(option.value)
+            Row(
+                modifier =
+                    Modifier
+                        .clip(PILL_SHAPE)
+                        .background(if (on) colors.chipSelected else colors.chip)
+                        .toggleable(value = on, role = Role.Switch) {
+                            appearance.set(option.value, if (on) option.offValue else option.onValue)
+                        }
+                        .testTag("appearance-${option.value}")
+                        .height(PILL_HEIGHT)
+                        .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (iconRes != 0) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = ink.copy(alpha = if (on) 0.9f else 0.65f),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Text(
+                    text = option.label ?: stringResource(option.title),
+                    color = ink,
+                    fontSize = 12.5.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    textDecoration = if (on) TextDecoration.None else TextDecoration.LineThrough,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = if (iconRes != 0) 4.dp else 0.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Evenly-weighted segmented spectrum track (`Hide` leftmost muted, active style's default marked by bottom dot). */
+@Composable
+private fun SpectrumRow(
+    appearance: ReaderAppearance,
+    setting: ReaderAppearanceSetting,
+    revision: Int,
+    labelWidth: Dp,
+    colors: ReaderSheetPalette.Colors,
+) {
+    val selectedVal =
+        remember(setting, revision) {
+            val raw = if (setting.isVirtual) appearance.virtualValue(setting.key) else appearance.value(setting.key)
+            setting.selectedValue(raw)
+        }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.width(labelWidth).padding(end = 6.dp)) {
+            RowLabel(ReaderStyleIcons.setting(setting.key), stringResource(setting.title), colors)
+        }
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(colors.spectrumTrack)
+                    .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            setting.options.forEach { option ->
+                val isSelected = option.value == selectedVal
+                val isDefault = option.value == setting.defaultOptionValue
+                val title = option.label ?: stringResource(option.title)
+                val ink =
+                    when {
+                        isSelected -> colors.onChipSelected
+                        option.isHide -> colors.textSecondary
+                        else -> colors.textPrimary
+                    }
+                val dotColor = if (isSelected) colors.onChipSelected.copy(alpha = 0.75f) else colors.spectrumDefaultDot
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (isSelected) colors.chipSelected else Color.Transparent)
+                            .clickable(role = Role.RadioButton) { appearance.set(setting.key, option.value) }
+                            .semantics { selected = isSelected }
+                            .testTag("appearance-${setting.key}-${option.value}")
+                            .height(30.dp)
+                            .padding(horizontal = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = title,
+                        color = ink,
+                        fontSize =
+                            SIZE_PILL_FONT_SIZES[title]
+                                ?: if (setting.options.size >= 5) 10.5.sp else 11.5.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = if (isDefault) 3.dp else 0.dp),
+                    )
+                    if (isDefault) {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 2.5.dp)
+                                .size(3.dp)
+                                .clip(CircleShape)
+                                .background(dotColor),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

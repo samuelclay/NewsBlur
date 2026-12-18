@@ -166,11 +166,7 @@ class ReadingStoryMenuPopup(
 
         // ReadingStoryMenuPopup.kt: Style opens ReaderStyleSheet.kt on the story's choices and names the preset in use.
         val styleBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(context), binding.containerFontRow, false)
-        styleBinding.textMenuTitle.text =
-            context.getString(
-                R.string.reader_style_menu_row,
-                ReaderAppearance(context).currentPresetTitle(context, ReaderAppearanceArea.DETAIL),
-            )
+        styleBinding.textMenuTitle.text = ReaderAppearance(context).menuRowTitle(context, ReaderAppearanceArea.DETAIL)
         styleBinding.textMenuTitle.setTextColor(textColor)
         styleBinding.iconMenu.setImageResource(R.drawable.ic_reader_style)
         styleBinding.iconMenu.setColorFilter(accessoryColor)

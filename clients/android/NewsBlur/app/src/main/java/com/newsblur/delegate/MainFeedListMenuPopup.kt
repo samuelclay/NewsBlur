@@ -103,11 +103,7 @@ class MainFeedListMenuPopup(
                 // MainFeedListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the feed list's choices and names the preset in use.
                 add(
                     MainMenuRow(
-                        title =
-                            activity.getString(
-                                R.string.reader_style_menu_row,
-                                ReaderAppearance(activity).currentPresetTitle(activity, ReaderAppearanceArea.FEEDS),
-                            ),
+                        title = ReaderAppearance(activity).menuRowTitle(activity, ReaderAppearanceArea.FEEDS),
                         iconRes = R.drawable.ic_reader_style,
                     ) {
                         popupWindow.dismiss()

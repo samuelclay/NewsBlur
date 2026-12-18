@@ -35,8 +35,7 @@ object ReaderStyleButton {
         button.visibility = View.VISIBLE
         TooltipCompat.setTooltipText(button, button.contentDescription)
         button.setOnClickListener { ReaderStyleSheet.show(activity.supportFragmentManager, areaSupplier.get()) }
-        // TalkBack reads the preset in use after the button's name. It is asked for each time, so a preset
-        // chosen on the Style screen or a switched List/Magazine/Grid mode is never stale here.
+        // TalkBack reads the active style (and whether modified) after the button's name. Never says "Custom".
         ViewCompat.setAccessibilityDelegate(
             button,
             object : AccessibilityDelegateCompat() {
@@ -45,7 +44,15 @@ object ReaderStyleButton {
                     info: AccessibilityNodeInfoCompat,
                 ) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.stateDescription = ReaderAppearance(host.context).currentPresetTitle(host.context, areaSupplier.get())
+                    val area = areaSupplier.get()
+                    val appearance = ReaderAppearance(host.context)
+                    val title = appearance.currentStyleTitle(host.context, area)
+                    info.stateDescription =
+                        if (appearance.isModified(area)) {
+                            "$title (${host.context.getString(com.newsblur.R.string.reader_style_modified)})"
+                        } else {
+                            title
+                        }
                 }
             },
         )

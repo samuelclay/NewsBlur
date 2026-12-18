@@ -118,6 +118,16 @@ object ReaderSheetPalette {
         // the selected pill in dark themes, where the pill's blue is too dim to read as text.
         val action: Color = selectionAccent,
         val rule: Color = separator,
+        // ReaderSheetPalette.kt: centralized tokens for the redesigned Style sheet (ReaderStyleSheet.kt):
+        // subtle amber dot for modified Styles, inline Reset chip, per-style Variant tray, and evenly-weighted
+        // spectrum tracks. A new theme (e.g. Sapia) only adds one entry in colors().
+        val modifiedAmber: Color = if (isDark) Color(0xFFF5A64B) else Color(0xFFD9822B),
+        val resetBackground: Color = if (isDark) Color(0x1EFFFFFF) else Color(0x0E000000),
+        val resetBorder: Color = if (isDark) Color(0x2EFFFFFF) else Color(0x22000000),
+        val variantBarBackground: Color = if (isDark) Color(0x12FFFFFF) else Color(0x08000000),
+        val spectrumTrack: Color = chip,
+        val spectrumPill: Color = cardBackground,
+        val spectrumDefaultDot: Color = if (isDark) Color(0x70FFFFFF) else Color(0x4D000000),
     )
 
     fun semanticTints(theme: ThemeValue): ShortcutTints =
@@ -155,6 +165,11 @@ object ReaderSheetPalette {
                     chip = Color(0x173F3124),
                     offSwitchLabelAlpha = 0.76f,
                     rule = Color(0x1C523E2A),
+                    modifiedAmber = Color(0xFFC6761E),
+                    resetBackground = Color(0x143F3124),
+                    resetBorder = Color(0x293F3124),
+                    variantBarBackground = Color(0x0F3F3124),
+                    spectrumDefaultDot = Color(0x5A3F3124),
                 )
 
             ThemeValue.DARK ->
@@ -184,6 +199,11 @@ object ReaderSheetPalette {
                     chip = Color(0x14FFFFFF),
                     action = Color(0xFF6E9FE6),
                     rule = Color(0x14FFFFFF),
+                    modifiedAmber = Color(0xFFF5A64B),
+                    resetBackground = Color(0x1CFFFFFF),
+                    resetBorder = Color(0x2EFFFFFF),
+                    variantBarBackground = Color(0x12FFFFFF),
+                    spectrumDefaultDot = Color(0x75FFFFFF),
                 )
 
             ThemeValue.BLACK ->
@@ -213,6 +233,11 @@ object ReaderSheetPalette {
                     chip = Color(0x1FFFFFFF),
                     action = Color(0xFF6E9FE6),
                     rule = Color(0x1AFFFFFF),
+                    modifiedAmber = Color(0xFFF6AE58),
+                    resetBackground = Color(0x22FFFFFF),
+                    resetBorder = Color(0x33FFFFFF),
+                    variantBarBackground = Color(0x14FFFFFF),
+                    spectrumDefaultDot = Color(0x80FFFFFF),
                 )
 
             else ->
@@ -241,6 +266,11 @@ object ReaderSheetPalette {
                     tints = lightShortcutTints,
                     chip = Color(0x122A2C29),
                     rule = Color(0x1420221C),
+                    modifiedAmber = Color(0xFFD9822B),
+                    resetBackground = Color(0x0F2A2C29),
+                    resetBorder = Color(0x242A2C29),
+                    variantBarBackground = Color(0x0A2A2C29),
+                    spectrumDefaultDot = Color(0x522A2C29),
                 )
         }
 

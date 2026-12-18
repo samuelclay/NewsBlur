@@ -123,11 +123,7 @@ class ItemListMenuPopup(
 
     private fun updateStyleRowTitle() {
         val activeArea = activity.activeStoryTitlesArea()
-        styleTitleView?.text =
-            activity.getString(
-                R.string.reader_style_menu_row,
-                ReaderAppearance(activity).currentPresetTitle(activity, activeArea),
-            )
+        styleTitleView?.text = ReaderAppearance(activity).menuRowTitle(activity, activeArea)
     }
 
     private fun configureSections(

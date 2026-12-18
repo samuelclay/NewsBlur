@@ -57,11 +57,14 @@ object ReaderStyleIcons {
     private val SETTINGS =
         mapOf(
             "fl_list" to R.drawable.ic_reader_style_list,
+            "fl_show" to R.drawable.ic_reader_style_show,
             "fl_lines" to R.drawable.ic_reader_style_title,
             "fl_folders" to R.drawable.ic_reader_style_folder,
             "fl_counts" to R.drawable.ic_reader_style_counts,
             ReaderAppearance.FEED_SPACING to R.drawable.ic_reader_style_density_comfortable,
             "st_row" to R.drawable.ic_reader_style_list_stacked,
+            "st_show" to R.drawable.ic_reader_style_show,
+            "st_image_tier" to R.drawable.ic_reader_style_image,
             // The story titles' weight keeps the name it had before every text had one.
             "st_title" to R.drawable.ic_reader_style_weight,
             "st_place" to R.drawable.ic_reader_style_place_below,
@@ -73,6 +76,7 @@ object ReaderStyleIcons {
             "st_read" to R.drawable.ic_reader_style_read,
             ReaderAppearance.TITLE_SPACING to R.drawable.ic_reader_style_density_comfortable,
             "sg_card" to R.drawable.ic_discover_view_grid,
+            "sg_show" to R.drawable.ic_reader_style_show,
             "sg_cols" to R.drawable.ic_discover_view_grid,
             "sg_height" to R.drawable.ic_reader_style_image_tall,
             "sg_aspect" to R.drawable.ic_reader_style_image,
@@ -82,6 +86,8 @@ object ReaderStyleIcons {
             "sg_read" to R.drawable.ic_reader_style_read,
             "sg_spacing" to R.drawable.ic_reader_style_density_comfortable,
             "sm_layout" to R.drawable.ic_magazine,
+            "sm_show" to R.drawable.ic_reader_style_show,
+            "sm_image_toggle" to R.drawable.ic_reader_style_image,
             "sm_width" to R.drawable.ic_reader_style_image_wide,
             "sm_image" to R.drawable.ic_reader_style_image,
             "sm_preview" to R.drawable.ic_reader_style_preview,
@@ -90,6 +96,9 @@ object ReaderStyleIcons {
             "sm_read" to R.drawable.ic_reader_style_read,
             "sm_spacing" to R.drawable.ic_reader_style_density_comfortable,
             "sd_header" to R.drawable.ic_reader_style_title,
+            "sd_show" to R.drawable.ic_reader_style_show,
+            "sd_tags_tier" to R.drawable.ic_reader_style_tags,
+            "sd_spacing" to R.drawable.ic_reader_style_density_comfortable,
             "sd_meta" to R.drawable.ic_reader_style_byline,
             "sd_tags" to R.drawable.ic_reader_style_tags,
             "sd_actions" to R.drawable.ic_reader_style_actions,
@@ -219,6 +228,7 @@ object ReaderStyleIcons {
     private val TOGGLES =
         mapOf(
             "fl_favicons" to R.drawable.ic_reader_style_favicon,
+            "fl_lines" to R.drawable.ic_reader_style_title,
             "st_site" to R.drawable.ic_reader_style_favicon,
             "st_author" to R.drawable.ic_reader_style_author,
             "st_time" to R.drawable.ic_reader_style_clock,

@@ -1193,8 +1193,8 @@ class PrefsRepo(
     }
 
     fun getSpacingStyle(): SpacingStyle =
-        SpacingStyle.valueOf(
-            prefs.getString(PrefConstants.SPACING_STYLE, SpacingStyle.COMFORTABLE.name)!!,
+        SpacingStyle.fromStored(
+            prefs.getString(PrefConstants.SPACING_STYLE, SpacingStyle.COMFORTABLE.name),
         )
 
     fun setSpacingStyle(spacingStyle: SpacingStyle) {
