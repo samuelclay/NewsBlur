@@ -253,6 +253,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
     },
 
     make_feeds_tab: function () {
+        // rtl_css.py mirrors the saved thumbnail side. The pictures and captions use physical sides.
+        var rtl = NEWSBLUR.utils.is_rtl();
         return this.make_tab('feeds', [
             this.make_group(gettext('Sidebar'), [
                 this.make_row('NB-preference-feedorder', gettext('Site order'), null, this.make_cards('feed_order', [
@@ -317,10 +319,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                     { value: 0, caption: gettext('Title only'), art: 'preview-off', tip: gettext('Don\'t show a preview, only show the story title') }
                 ])),
                 this.make_row('NB-preference-showimagepreview', gettext('Image preview'), null, this.make_cards('image_preview', [
-                    { value: 'small-left', caption: gettext('Small, left'), art: 'image-small-left', tip: gettext('Small image thumbnail on the left') },
-                    { value: 'small-right', caption: gettext('Small, right'), art: 'image-small-right', tip: gettext('Small image thumbnail on the right') },
-                    { value: 'large-left', caption: gettext('Large, left'), art: 'image-large-left', tip: gettext('Large image thumbnail on the left') },
-                    { value: 'large-right', caption: gettext('Large, right'), art: 'image-large-right', tip: gettext('Large image thumbnail on the right') },
+                    { value: rtl ? 'small-right' : 'small-left', caption: gettext('Small, left'), art: 'image-small-left', tip: gettext('Small image thumbnail on the left') },
+                    { value: rtl ? 'small-left' : 'small-right', caption: gettext('Small, right'), art: 'image-small-right', tip: gettext('Small image thumbnail on the right') },
+                    { value: rtl ? 'large-right' : 'large-left', caption: gettext('Large, left'), art: 'image-large-left', tip: gettext('Large image thumbnail on the left') },
+                    { value: rtl ? 'large-left' : 'large-right', caption: gettext('Large, right'), art: 'image-large-right', tip: gettext('Large image thumbnail on the right') },
                     { value: 'none', caption: gettext('None'), art: 'image-none', tip: gettext('Don\'t show a thumbnail') }
                 ])),
                 this.make_row('NB-preference-realtimenewstories', gettext('New stories'), gettext('Show new stories as they arrive'), this.make_cards('realtime_new_stories', [
