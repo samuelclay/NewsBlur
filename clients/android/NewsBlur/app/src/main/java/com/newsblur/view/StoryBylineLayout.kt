@@ -35,6 +35,7 @@ class StoryBylineLayout
 
         var isStacked: Boolean = false
         var isEndAligned: Boolean = false
+        var isCentered: Boolean = false
         var breakAfter: View? = null
 
         /** A piece that is never parted from the one after it, with [attachedGap] and no dot between them: an icon and its name. */
@@ -154,7 +155,12 @@ class StoryBylineLayout
         /** Where a piece that starts [x] into its line starts in the layout, counted from the start edge. */
         private fun lineStart(line: Int): Int {
             val room = measuredWidth - paddingLeft - paddingRight - linesLeft
-            return linesLeft + if (isEndAligned) max(0, room - lineWidths[line]) else 0
+            return linesLeft +
+                when {
+                    isCentered -> max(0, (room - lineWidths[line]) / 2)
+                    isEndAligned -> max(0, room - lineWidths[line])
+                    else -> 0
+                }
         }
 
         private val isRtl: Boolean get() = layoutDirection == LAYOUT_DIRECTION_RTL

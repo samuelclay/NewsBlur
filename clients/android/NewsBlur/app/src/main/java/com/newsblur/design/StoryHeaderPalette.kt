@@ -31,7 +31,7 @@ object StoryHeaderPalette {
         /** The story's own ground, which a tinted header mixes the site's color into. */
         val paper: Int,
         /** The end of row_item_header_background.xml with the least contrast against the title. */
-        private val panel: Int,
+        val panel: Int,
         /** The ground of the Night header, dark in every theme. */
         val night: Int,
         /** What the site's color is mixed toward for text, and how much of the site's color is kept. */
@@ -42,13 +42,16 @@ object StoryHeaderPalette {
         fun textGround(
             layout: StoryHeaderLayout,
             site: Int,
+            variant: String = "default",
         ): Int =
-            when (layout) {
-                StoryHeaderLayout.STANDARD, StoryHeaderLayout.CARD -> panel
-                StoryHeaderLayout.TINTED -> siteWash(site)
-                StoryHeaderLayout.COVER -> ColorUtils.compositeColors(COVER_PHOTO_FADES[1], Color.WHITE)
-                StoryHeaderLayout.POSTER -> poster(site)
-                StoryHeaderLayout.NIGHT -> night
+            when {
+                layout == StoryHeaderLayout.STANDARD || layout == StoryHeaderLayout.CARD || layout == StoryHeaderLayout.OVERLAP -> panel
+                layout == StoryHeaderLayout.TINTED -> siteWash(site)
+                layout == StoryHeaderLayout.SPLITHERO && variant == "tinted-left" -> siteWash(site)
+                layout == StoryHeaderLayout.SPINE && variant == "tinted-spine" -> siteWash(site)
+                layout == StoryHeaderLayout.COVER -> ColorUtils.compositeColors(COVER_PHOTO_FADES[1], Color.WHITE)
+                layout == StoryHeaderLayout.POSTER -> poster(site)
+                layout == StoryHeaderLayout.NIGHT -> night
                 else -> paper
             }
 

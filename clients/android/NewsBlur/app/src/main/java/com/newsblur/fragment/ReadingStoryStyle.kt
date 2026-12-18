@@ -47,7 +47,8 @@ class ReadingStoryStyle(
         title.typeface = titleTypeface(title, isRead)
         // The web sets the title in ems of the story text; here the same steps are taken from the title's own 17sp.
         // Longform's extra large title is the largest of any header layout (ReadingStoryHeader.kt).
-        val isLongformXl = size == "xl" && appearance.value("sd_header") == StoryHeaderLayout.LONGFORM.value
+        val effectiveHeader = StoryHeaderLayout.effective(appearance.value("sd_header"), appearance.value("sd_variant"))
+        val isLongformXl = size == "xl" && effectiveHeader == StoryHeaderLayout.LONGFORM
         title.textSize = 17f * (if (isLongformXl) LONGFORM_XL_TITLE else TITLE_SIZES[size] ?: 1.45f) / 1.45f
         title.letterSpacing = TITLE_TRACKING[size] ?: 0f
     }
@@ -59,8 +60,13 @@ class ReadingStoryStyle(
     ): Typeface? {
         val original = title.getTag(R.id.story_row_style_original) as? Typeface ?: title.typeface.also { title.setTag(R.id.story_row_style_original, it) }
         val weight = appearance.value("sd_tweight")
-        // Gazette sets its headline in a serif whatever the story font (ReadingStoryHeader.kt).
-        if (appearance.value("sd_header") == StoryHeaderLayout.GAZETTE.value) {
+        val header = StoryHeaderLayout.effective(appearance.value("sd_header"), appearance.value("sd_variant"))
+        // Print & editorial styles set their headline in a serif whatever the story font (ReadingStoryHeader.kt).
+        if (header == StoryHeaderLayout.GAZETTE ||
+            header == StoryHeaderLayout.QUIET ||
+            header == StoryHeaderLayout.SPLITHERO ||
+            header == StoryHeaderLayout.OVERLAP
+        ) {
             val isHeavy = ReaderTextStyle.isHeavy(weight)
             return Typeface.create(Typeface.SERIF, if (isHeavy) Typeface.BOLD else Typeface.NORMAL)
         }
@@ -111,7 +117,7 @@ class ReadingStoryStyle(
             chip.chipBackgroundColor = ColorStateList.valueOf(fill)
             // A trained tag keeps its green or red fill and thumb, even in styles with no color setting.
             if (isTrained) {
-                val header = StoryHeaderLayout.of(appearance.value("sd_header"))
+                val header = StoryHeaderLayout.effective(appearance.value("sd_header"), appearance.value("sd_variant"))
                 val ink = StoryHeaderPalette.tone(if (header.hasTagColor(style)) color else "black", fill)
                 chip.setTextColor(ink)
                 chip.chipIconTint = ColorStateList.valueOf(ink)

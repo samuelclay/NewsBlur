@@ -14,9 +14,11 @@ import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
+import android.widget.TextView
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -26,13 +28,16 @@ import androidx.core.view.updatePadding
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.RelativeCornerSize
 import com.newsblur.R
+import com.newsblur.database.StoryCardChrome
 import com.newsblur.databinding.FragmentReadingitemBinding
+import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.util.BidiText
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
+import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryHeaderDate
 import com.newsblur.util.StoryHeaderFacts
 import com.newsblur.util.StoryHeaderLayout
@@ -46,6 +51,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * ReadingStoryHeader.kt builds the top of a story page (fragment_readingitem.xml) in the Header layout chosen in
@@ -96,6 +102,7 @@ class ReadingStoryHeader(
 
     private var applied: Story? = null
     private var appliedWide = false
+    private var dossierGrid: LinearLayout? = null
 
     /** Lead images that could not be had, so the story keeps its own copy of them. */
     private val failedLeads = mutableSetOf<String>()
@@ -136,12 +143,15 @@ class ReadingStoryHeader(
         }
     }
 
-    val layout: StoryHeaderLayout get() = StoryHeaderLayout.of(appearance.value("sd_header"))
+    val layout: StoryHeaderLayout
+        get() = StoryHeaderLayout.effective(appearance.value("sd_header"), appearance.value("sd_variant"))
+
+    val variant: String get() = appearance.value("sd_variant")
 
     /** Whether the header draws [leadImage] itself, so the story should not show it a second time. */
     fun drawsLead(leadImage: String?): Boolean = layout.lead != StoryHeaderLead.NONE && leadImage != null && leadImage !in failedLeads
 
-    fun textGround(siteColor: Int?): Int = palette.textGround(layout, siteColor ?: StoryHeaderPalette.SITE_FALLBACK)
+    fun textGround(siteColor: Int?): Int = palette.textGround(layout, siteColor ?: StoryHeaderPalette.SITE_FALLBACK, variant)
 
     /** The ink, fill and edge of a tag on this layout's ground, or null where a tag keeps its own (ReadingStoryStyle.kt). */
     fun tagTint(siteColor: Int?): StoryHeaderPalette.TagTint? {
@@ -215,10 +225,22 @@ class ReadingStoryHeader(
 
         b.readingItemHeaderFrame.setPadding(0, 0, 0, 0)
         b.readingItemHeaderFrame.background = null
+        b.readingItemHeaderFrame.elevation = 0f
+        b.readingItemHeaderFrame.translationZ = 0f
+        b.readingItemHeaderFrame.updateLayoutParams<LinearLayout.LayoutParams> {
+            topMargin = 0
+            bottomMargin = 0
+        }
+        // Restore normal header-above-lead order after Overlap.
+        place(b.readingItemHeaderFrame, b.readingScrollContent, before = b.readingItemLeadBelow)
         b.readingItemHeader.background = ownGround
+        b.readingItemHeader.elevation = 0f
+        b.readingItemHeader.clipToOutline = false
+        b.readingItemHeader.outlineProvider = ViewOutlineProvider.BACKGROUND
         b.readingItemHeader.setPaddingRelative(dp(6), 0, 0, dp(8))
         b.readingItemHeader.minimumHeight = 0
         b.readingItemHeader.gravity = Gravity.TOP
+        dossierGrid?.visibility = View.GONE
 
         // Margin's column borrows the site and the byline; they go back above and below the title.
         place(b.readingItemPreface, b.readingItemMain, before = b.readingItemTitleRow)
@@ -253,12 +275,21 @@ class ReadingStoryHeader(
         }
         b.readingItemSiteAgo.visibility = View.GONE
         b.readingItemKicker.visibility = View.GONE
+        b.readingItemKicker.background = null
+        b.readingItemKicker.setPadding(0, 0, 0, 0)
+        b.readingItemKicker.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
+        }
 
+        b.readingItemTitle.gravity = Gravity.START
+        b.readingItemTitle.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         b.readingItemTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = dp(10) }
         b.readingItemTitle.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         b.readingItemTitleRow.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = 0 }
         b.readingItemTitleRule.visibility = View.GONE
 
+        b.readingItemByline.visibility = View.VISIBLE
+        b.readingItemByline.isCentered = false
         b.readingItemByline.background = null
         b.readingItemByline.setPadding(0, 0, 0, 0)
         b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -394,8 +425,24 @@ class ReadingStoryHeader(
             b.readingItemKicker.visibility = View.VISIBLE
             b.readingItemKicker.text = label
             b.readingItemKicker.setTextColor(siteInk)
-            val square = ColorDrawable(site).apply { setBounds(0, 0, dp(9), dp(9)) }
-            b.readingItemKicker.setCompoundDrawablesRelative(square, null, null, null)
+            val isPill = variant == "pill"
+            if (isPill) {
+                b.readingItemKicker.setCompoundDrawablesRelative(null, null, null, null)
+                b.readingItemKicker.updateLayoutParams<LinearLayout.LayoutParams> {
+                    width = ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+                b.readingItemKicker.setPadding(dp(10), dp(4), dp(10), dp(4))
+                b.readingItemKicker.background =
+                    StoryCardChrome.roundedBox(
+                        palette.siteWash(site),
+                        dpf(999f),
+                        palette.siteRule(layout, site),
+                        dp(1),
+                    )
+            } else {
+                val square = ColorDrawable(site).apply { setBounds(0, 0, dp(9), dp(9)) }
+                b.readingItemKicker.setCompoundDrawablesRelative(square, null, null, null)
+            }
             b.readingItemPreface.updateLayoutParams<LinearLayout.LayoutParams> { bottomMargin = dp(10) }
             return
         }
@@ -458,11 +505,12 @@ class ReadingStoryHeader(
                 tracking = 0.2f
                 color = ink
                 below = 14
+                val singleRule = variant == "single-rule"
                 b.readingItemPreface.background =
                     ground {
-                        topWidth = dpf(4f)
+                        topWidth = dpf(if (singleRule) 2f else 4f)
                         topColor = ink
-                        isTopDouble = true
+                        isTopDouble = !singleRule
                     }
                 b.readingItemPreface.updatePadding(top = dp(14))
             }
@@ -487,6 +535,27 @@ class ReadingStoryHeader(
                 below = 14
             }
             StoryHeaderLayout.NIGHT -> color = StoryHeaderPalette.readable(StoryHeaderPalette.nightSite(site), palette.night)
+            StoryHeaderLayout.DOSSIER -> {
+                size = 10.5f
+                weight = "bold"
+                color = siteInk
+                tracking = 0.14f
+                below = 10
+            }
+            StoryHeaderLayout.SPLITHERO -> {
+                size = 12f
+                weight = "bold"
+                color = siteInk
+                tracking = 0.08f
+                below = 10
+            }
+            StoryHeaderLayout.OVERLAP -> {
+                size = 11.5f
+                weight = "bold"
+                color = siteInk
+                tracking = 0.06f
+                below = 8
+            }
             else -> Unit
         }
         name.textSize = size
@@ -636,6 +705,7 @@ class ReadingStoryHeader(
         line.lineGap = dp(3)
         line.isStacked = style == "stacked" || isColumn
         line.isEndAligned = isColumn
+        line.isCentered = layout == StoryHeaderLayout.QUIET && variant != "left-aligned"
         line.leading = null
         line.breakAfter = null
         // The icon stands close to its name, not a whole gap away from it.
@@ -683,9 +753,17 @@ class ReadingStoryHeader(
         ink: Int,
         meta: Int,
     ) {
-        if (layout == StoryHeaderLayout.STANDARD) return
+        val densityScale = SpacingStyle.densityScaleFor(appearance.value("sd_spacing"))
         val b = binding
         val header = b.readingItemHeader
+        if (layout == StoryHeaderLayout.STANDARD) {
+            if (densityScale != 1f) {
+                val topPad = ((6f * (densityScale - 1f)).coerceAtLeast(0f)).roundToInt()
+                val botPad = (8f * densityScale).roundToInt().coerceAtLeast(3)
+                header.setPaddingRelative(dp(6), dp(topPad), 0, dp(botPad))
+            }
+            return
+        }
         if (layout == StoryHeaderLayout.SECTION && story.firstTag != null && appearance.isOn("sd_showtags")) {
             // The first tag is written above the title as the section, so the row of tags leaves it out.
             val tags = b.readingItemTags
@@ -716,9 +794,10 @@ class ReadingStoryHeader(
             }
             StoryHeaderLayout.FRONT -> groundBelow = null
             StoryHeaderLayout.COVER -> {
+                val isTall = variant == "tall"
                 if (drawsLead(story.leadImage)) {
-                    top = if (isWide) 70 else 48
-                    header.minimumHeight = dp(if (isWide) 300 else 240)
+                    top = if (isTall) (if (isWide) 110 else 80) else (if (isWide) 70 else 48)
+                    header.minimumHeight = dp(if (isTall) (if (isWide) 380 else 310) else (if (isWide) 300 else 240))
                 }
                 bottom = 18
                 header.gravity = Gravity.BOTTOM
@@ -735,7 +814,7 @@ class ReadingStoryHeader(
                 header.background =
                     ground {
                         fill = palette.siteWash(site)
-                        topWidth = dpf(3f)
+                        topWidth = dpf(if (variant == "strong-bar") 6f else 3f)
                         topColor = palette.siteRule(layout, site)
                     }
                 groundBelow = null
@@ -774,7 +853,7 @@ class ReadingStoryHeader(
                 top = 16
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(7) }
             }
-            StoryHeaderLayout.MARGIN -> if (isWide) styleMarginColumn()
+            StoryHeaderLayout.MARGIN -> if (isWide) styleMarginColumn(showRule = variant != "no-rule")
             StoryHeaderLayout.SECTION -> {
                 bottom = 12
                 groundBelow = null
@@ -811,23 +890,32 @@ class ReadingStoryHeader(
             StoryHeaderLayout.TERMINAL -> {
                 top = 20
                 bottom = 16
-                groundBelow =
-                    ground {
-                        bottomWidth = hairline
-                        bottomColor = palette.ruleStrong
-                        isBottomDashed = true
-                    }
+                if (variant == "boxed") {
+                    b.readingItemHeaderFrame.setPadding(dp(14), dp(14), dp(14), dp(4))
+                    header.background = StoryCardChrome.dashedBox(palette.paper, dpf(4f), palette.ruleStrong, dp(1), dpf(5f), dpf(3f))
+                    groundBelow = null
+                } else {
+                    groundBelow =
+                        ground {
+                            bottomWidth = hairline
+                            bottomColor = palette.ruleStrong
+                            isBottomDashed = true
+                        }
+                }
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(10) }
             }
-            StoryHeaderLayout.SPINE ->
+            StoryHeaderLayout.SPINE -> {
+                val tintedSpine = variant == "tinted-spine"
                 // The story list's site color bar, standing beside the header as tall as it is.
                 groundBelow =
                     ground {
+                        if (tintedSpine) fill = palette.siteWash(site)
                         bottomWidth = hairline
                         bottomColor = palette.rule
                         startWidth = dpf(6f)
                         startColor = palette.siteRule(layout, site)
                     }
+            }
             StoryHeaderLayout.BYLINE -> {
                 // Who wrote it comes before the title.
                 place(b.readingItemByline, b.readingItemMain, before = b.readingItemTitleRow)
@@ -840,23 +928,37 @@ class ReadingStoryHeader(
                 b.readingItemSide.isVisible = appearance.isOn("sd_date")
                 b.readingItemSide.updateLayoutParams<LinearLayout.LayoutParams> { marginEnd = dp(10) }
                 b.readingItemLeaf.visibility = View.VISIBLE
-                b.readingItemLeaf.background =
-                    GradientDrawable().apply {
-                        cornerRadius = dpf(9f)
-                        setStroke(dp(1), palette.ruleStrong)
-                    }
+                val filledLeaf = variant == "filled-leaf"
+                if (filledLeaf) {
+                    val fill = palette.siteRule(layout, site)
+                    val leafInk = StoryCardPalette.foregroundOn(fill)
+                    b.readingItemLeaf.background = StoryCardChrome.roundedBox(fill, dpf(9f))
+                    b.readingItemLeafMonth.setTextColor(leafInk)
+                    b.readingItemLeafDay.setTextColor(leafInk)
+                    b.readingItemLeafWeekday.setTextColor(leafInk)
+                } else {
+                    b.readingItemLeaf.background =
+                        GradientDrawable().apply {
+                            cornerRadius = dpf(9f)
+                            setStroke(dp(1), palette.ruleStrong)
+                        }
+                    b.readingItemLeafMonth.setTextColor(palette.siteInk(site))
+                    b.readingItemLeafDay.setTextColor(ink)
+                    b.readingItemLeafWeekday.setTextColor(meta)
+                }
                 b.readingItemLeafMonth.text = forms.month
-                b.readingItemLeafMonth.setTextColor(palette.siteInk(site))
                 b.readingItemLeafDay.text = forms.day
-                b.readingItemLeafDay.setTextColor(ink)
                 b.readingItemLeafWeekday.text = forms.weekday
-                b.readingItemLeafWeekday.setTextColor(meta)
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(9) }
             }
             StoryHeaderLayout.QUIET -> {
                 top = 44
-                bottom = 8
+                bottom = 12
                 groundBelow = null
+                if (variant != "left-aligned") {
+                    b.readingItemTitle.gravity = Gravity.CENTER_HORIZONTAL
+                    b.readingItemTitle.textAlignment = View.TEXT_ALIGNMENT_CENTER
+                }
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(14) }
             }
             StoryHeaderLayout.BAND -> top = 16
@@ -875,12 +977,166 @@ class ReadingStoryHeader(
                 b.readingItemTitleRule.visibility = View.VISIBLE
                 b.readingItemTitleRule.setBackgroundColor(palette.siteRule(layout, site))
             }
+            StoryHeaderLayout.DOSSIER -> {
+                top = 22
+                bottom = 16
+                groundBelow = null
+                b.readingItemByline.visibility = View.GONE
+                bindDossierSpecBar(story, isWide, ink, meta, site)
+            }
+            StoryHeaderLayout.SPLITHERO -> {
+                top = 24
+                bottom = 18
+                if (variant == "tinted-left") {
+                    groundBelow =
+                        ground {
+                            fill = palette.siteWash(site)
+                            bottomWidth = hairline
+                            bottomColor = palette.siteRule(layout, site)
+                        }
+                } else {
+                    groundBelow = ground { bottomWidth = hairline; bottomColor = palette.rule }
+                }
+                b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(12) }
+            }
+            StoryHeaderLayout.OVERLAP -> {
+                top = 18
+                bottom = 18
+                val hasLead = drawsLead(story.leadImage)
+                val r = dpf(14f)
+                if (hasLead) {
+                    place(b.readingItemLeadBelow, b.readingScrollContent, before = b.readingItemHeaderFrame)
+                    b.readingItemHeaderFrame.setPadding(dp(14), 0, dp(14), dp(4))
+                    b.readingItemHeaderFrame.updateLayoutParams<LinearLayout.LayoutParams> {
+                        topMargin = -dp(26)
+                    }
+                    b.readingItemHeaderFrame.translationZ = dpf(4f)
+                    header.background = StoryCardChrome.roundedBox(palette.panel, r, palette.rule, dp(1))
+                } else {
+                    b.readingItemHeaderFrame.setPadding(dp(14), dp(14), dp(14), dp(4))
+                    header.background = StoryCardChrome.topAccentCardDrawable(context, palette.panel, palette.rule, site, r)
+                }
+                StoryCardChrome.applyCardOutline(header, r)
+                header.elevation = dpf(3f)
+                groundBelow = null
+            }
             else -> Unit
         }
         // A layout with no ground of its own sits on the story's paper, closed by its rule if it has one.
-        if (!layout.hasGround) header.background = groundBelow
+        if (!layout.hasGround && !(layout == StoryHeaderLayout.TERMINAL && variant == "boxed")) {
+            header.background = groundBelow
+        }
         (header.background as? StoryHeaderGround)?.isRtl = header.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        header.setPaddingRelative(dp(6), dp(top), 0, dp(bottom))
+        val scaledTop = (top * densityScale).roundToInt().coerceAtLeast(if (layout == StoryHeaderLayout.COVER) 24 else 8)
+        val scaledBottom = (bottom * densityScale).roundToInt().coerceAtLeast(6)
+        header.setPaddingRelative(dp(6), dp(scaledTop), 0, dp(scaledBottom))
+    }
+
+    /**
+     * Dossier: bordered 4-cell editorial metadata table (`SOURCE`, `AUTHOR`, `PUBLISHED`, `READ TIME`)
+     * laid out in a single row on wide viewports or a crisp 2x2 grid (`grid-2x2` variant or narrow phones).
+     */
+    private fun bindDossierSpecBar(
+        story: Story,
+        isWide: Boolean,
+        ink: Int,
+        meta: Int,
+        site: Int,
+    ) {
+        val cells = buildList {
+            story.siteTitle?.takeIf { it.isNotBlank() }?.let { add("SOURCE" to it) }
+            if (appearance.isOn("sd_author")) {
+                story.author?.takeIf { it.isNotBlank() }?.let { add("AUTHOR" to it) }
+            }
+            if (appearance.isOn("sd_date")) {
+                add("PUBLISHED" to dates(story).short)
+            }
+            story.readingMinutes?.let { mins ->
+                add("READ TIME" to context.resources.getQuantityString(R.plurals.story_header_min_read, mins, mins))
+            }
+        }
+        if (cells.isEmpty()) {
+            dossierGrid?.visibility = View.GONE
+            return
+        }
+        val grid =
+            dossierGrid ?: LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams =
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(16)
+                        marginEnd = dp(16)
+                        topMargin = dp(14)
+                    }
+                dossierGrid = this
+            }
+        place(grid, binding.readingItemMain, before = binding.readingStoryHeaderLinks)
+        grid.visibility = View.VISIBLE
+        grid.removeAllViews()
+        grid.background = StoryCardChrome.roundedBox(palette.paper, dpf(4f), palette.ruleStrong, dp(1))
+        val use2x2 = variant == "grid-2x2" || (!isWide && cells.size > 2)
+        val rows = if (use2x2) cells.chunked(2) else listOf(cells)
+        val siteInk = palette.siteInk(site)
+        rows.forEachIndexed { rowIndex, rowCells ->
+            if (rowIndex > 0) {
+                grid.addView(
+                    View(context).apply {
+                        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+                        setBackgroundColor(palette.ruleStrong)
+                    },
+                )
+            }
+            val rowView =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                }
+            rowCells.forEachIndexed { colIndex, (label, value) ->
+                if (colIndex > 0) {
+                    rowView.addView(
+                        View(context).apply {
+                            layoutParams = LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT)
+                            setBackgroundColor(palette.ruleStrong)
+                        },
+                    )
+                }
+                val cell =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(10), dp(7), dp(10), dp(8))
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                val labelView =
+                    TextView(context).apply {
+                        text = label
+                        textSize = 9f
+                        letterSpacing = 0.1f
+                        typeface = ReaderTextStyle.typeface(context, "bold")
+                        setTextColor(if (label == "SOURCE") siteInk else meta)
+                        maxLines = 1
+                        includeFontPadding = false
+                    }
+                val valueView =
+                    TextView(context).apply {
+                        text = value
+                        textSize = 11.5f
+                        typeface = ReaderTextStyle.typeface(context, "semibold")
+                        setTextColor(ink)
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        includeFontPadding = false
+                        StoryCardChrome.applyTabularNumbers(this)
+                        layoutParams =
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                                topMargin = dp(2)
+                            }
+                    }
+                cell.addView(labelView)
+                cell.addView(valueView)
+                rowView.addView(cell)
+            }
+            grid.addView(rowView)
+        }
     }
 
     /**
@@ -900,7 +1156,7 @@ class ReadingStoryHeader(
      * Margin on a wide header: the site, date, author and reading time stacked in a narrow column beside the
      * title, set against a rule. The tags stay under the title, where a row of them has room to wrap.
      */
-    private fun styleMarginColumn() {
+    private fun styleMarginColumn(showRule: Boolean = true) {
         val b = binding
         b.readingItemSide.visibility = View.VISIBLE
         b.readingItemSide.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -909,10 +1165,14 @@ class ReadingStoryHeader(
             topMargin = dp(2)
         }
         b.readingItemSide.background =
-            ground {
-                endWidth = dpf(1f)
-                endColor = palette.ruleStrong
-                isRtl = b.readingItemSide.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            if (showRule) {
+                ground {
+                    endWidth = dpf(1f)
+                    endColor = palette.ruleStrong
+                    isRtl = b.readingItemSide.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                }
+            } else {
+                null
             }
         b.readingItemSide.setPaddingRelative(0, 0, dp(20), 0)
         place(b.readingItemPreface, b.readingItemSide)
@@ -953,21 +1213,40 @@ class ReadingStoryHeader(
                 StoryHeaderLead.BELOW to b.readingItemLeadBelow,
             )
         val url = story.leadImage?.takeIf { drawsLead(it) }
+        val activeLeadPlace =
+            if (layout == StoryHeaderLayout.SPLITHERO && isWide) StoryHeaderLead.INSIDE else layout.lead
         views.forEach { (place, view) ->
-            if (place != layout.lead || url == null) {
+            if (place != activeLeadPlace || url == null) {
                 hideLeadView(view)
                 return@forEach
             }
             when (layout) {
                 StoryHeaderLayout.FRONT -> shapeLead(view, ratio = 16f / 7f, radius = 0f, sideMargin = 0, bottomMargin = 0)
                 StoryHeaderLayout.LONGFORM -> shapeLead(view, ratio = 2f, radius = 12f, sideMargin = if (isWide) 28 else 16, bottomMargin = 8)
+                StoryHeaderLayout.OVERLAP -> shapeLead(view, ratio = 16f / 9f, radius = 0f, sideMargin = 0, bottomMargin = 0)
+                StoryHeaderLayout.SPLITHERO ->
+                    if (isWide) {
+                        view.aspectRatio = 0f
+                        view.cornerRadius = dpf(12f)
+                        view.updateLayoutParams<LinearLayout.LayoutParams> {
+                            width = dp(220)
+                            height = dp(164)
+                            topMargin = 0
+                            marginEnd = dp(18)
+                        }
+                    } else {
+                        shapeLead(view, ratio = 16f / 9.5f, radius = 12f, sideMargin = 16, bottomMargin = 10)
+                    }
                 StoryHeaderLayout.CARD -> {
-                    // The square gives the title more of a narrow phone.
-                    val side = dp(if (b.readingItemHeaderFrame.width in 1 until dp(NARROW_CARD_DP)) 84 else 112)
+                    val narrow = b.readingItemHeaderFrame.width in 1 until dp(NARROW_CARD_DP)
+                    val wideThumb = variant == "wide-thumb"
+                    val w = dp(if (wideThumb) (if (narrow) 112 else 156) else (if (narrow) 84 else 112))
+                    val h = dp(if (wideThumb) (if (narrow) 70 else 98) else (if (narrow) 84 else 112))
+                    view.aspectRatio = 0f
                     view.cornerRadius = dpf(10f)
                     view.updateLayoutParams<LinearLayout.LayoutParams> {
-                        width = side
-                        height = side
+                        width = w
+                        height = h
                         topMargin = 0
                         marginEnd = dp(18)
                     }

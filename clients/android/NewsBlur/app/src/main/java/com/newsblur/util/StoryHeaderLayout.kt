@@ -68,6 +68,9 @@ enum class StoryHeaderLayout(
         isSiteCaps = true,
     ),
     NIGHT(StoryHeaderSite.ABOVE, StoryHeaderDate.SHORT, showsReadTime = true, hasGround = true, isSiteCaps = true, isOnDark = true),
+    DOSSIER(StoryHeaderSite.ABOVE, StoryHeaderDate.SHORT, showsReadTime = true, isSiteCaps = true),
+    SPLITHERO(StoryHeaderSite.ABOVE, StoryHeaderDate.SHORT, showsReadTime = true, lead = StoryHeaderLead.BELOW),
+    OVERLAP(StoryHeaderSite.ABOVE, StoryHeaderDate.SHORT, showsReadTime = true, lead = StoryHeaderLead.BELOW, hasGround = true),
     ;
 
     /** The stored value of the sd_header setting, which is also the web's name for the layout. */
@@ -85,6 +88,21 @@ enum class StoryHeaderLayout(
 
         /** The layout a stored sd_header value names. A value this build does not know draws as Standard. */
         fun of(value: String?): StoryHeaderLayout = entries.firstOrNull { it.value == value } ?: STANDARD
+
+        /** Resolves the effective rendering layout from `sd_header` and its active `sd_variant`. */
+        fun effective(
+            rawHeader: String?,
+            variant: String? = null,
+        ): StoryHeaderLayout {
+            val base = of(rawHeader)
+            return when {
+                base == STANDARD && variant == "band" -> BAND
+                base == READER && variant == "ledger" -> LEDGER
+                base == BYLINE && variant == "emblem" -> EMBLEM
+                base == POSTER && variant == "night" -> NIGHT
+                else -> base
+            }
+        }
 
         /** The body class that tells reading.css the header has drawn the lead image, so the story leaves its copy out. */
         const val LEAD_DRAWN_CLASS = "NB-sd-lead-drawn"

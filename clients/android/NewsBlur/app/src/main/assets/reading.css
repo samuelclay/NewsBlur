@@ -221,3 +221,34 @@ body.NB-sd-lead-drawn .NB-story img.NB-feed-story-lead-copy {
 del.NB-hidden-text {
     text-decoration: none;
 }
+
+/* reading.css: 5-step Story Detail density (ReaderAppearance.kt sd_spacing) scales top breathing room
+   and paragraph rhythm alongside the native header padding in ReadingStoryHeader.kt. */
+body.NB-sd-spacing-tight .NB-story {
+    padding-top: 2px;
+    line-height: 1.42;
+}
+body.NB-sd-spacing-tight .NB-story p {
+    margin-bottom: 0.65em;
+}
+body.NB-sd-spacing-compact .NB-story {
+    padding-top: 4px;
+    line-height: 1.48;
+}
+body.NB-sd-spacing-compact .NB-story p {
+    margin-bottom: 0.8em;
+}
+body.NB-sd-spacing-roomy .NB-story {
+    padding-top: 12px;
+    line-height: 1.66;
+}
+body.NB-sd-spacing-roomy .NB-story p {
+    margin-bottom: 1.25em;
+}
+body.NB-sd-spacing-airy .NB-story {
+    padding-top: 18px;
+    line-height: 1.76;
+}
+body.NB-sd-spacing-airy .NB-story p {
+    margin-bottom: 1.45em;
+}

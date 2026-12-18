@@ -480,7 +480,8 @@ class ReadingItemFragment :
      */
     private fun storyBodyClasses(): String {
         val choices = readerAppearance.storyBodyClasses()
-        val drawsLead = storyHeader?.drawsLead(leadImage()) ?: (StoryHeaderLayout.of(readerAppearance.value("sd_header")).lead != StoryHeaderLead.NONE && leadImage() != null)
+        val effectiveLayout = StoryHeaderLayout.effective(readerAppearance.value("sd_header"), readerAppearance.value("sd_variant"))
+        val drawsLead = storyHeader?.drawsLead(leadImage()) ?: (effectiveLayout.lead != StoryHeaderLead.NONE && leadImage() != null)
         return if (drawsLead) "$choices ${StoryHeaderLayout.LEAD_DRAWN_CLASS}" else choices
     }
 
@@ -516,7 +517,7 @@ class ReadingItemFragment :
                 if (storyContent !== content) return@launch
                 readingMinutesContent = content
                 cachedReadingMinutes = minutes
-                if (StoryHeaderLayout.of(readerAppearance.value("sd_header")).showsReadTime) {
+                if (StoryHeaderLayout.effective(readerAppearance.value("sd_header"), readerAppearance.value("sd_variant")).showsReadTime) {
                     refreshStoryHeader()
                 }
             }
