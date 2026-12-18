@@ -56,10 +56,14 @@ class Test_StaticSeoPages(TestCase):
         for question in expected_questions:
             self.assertIn(question, unescaped_html)
 
-        json_ld_blocks = JSON_LD_RE.findall(page_html)
-        self.assertEqual(len(json_ld_blocks), 1)
-        schema = json.loads(json_ld_blocks[0])
-        self.assertEqual(schema["@type"], "FAQPage")
+        # A second FAQPage on the page would make search engines drop both.
+        faq_schemas = [
+            schema
+            for schema in map(json.loads, JSON_LD_RE.findall(page_html))
+            if schema["@type"] == "FAQPage"
+        ]
+        self.assertEqual(len(faq_schemas), 1)
+        schema = faq_schemas[0]
         self.assertEqual(len(schema["mainEntity"]), len(expected_questions))
         for entry in schema["mainEntity"]:
             answer_text = entry["acceptedAnswer"]["text"]
