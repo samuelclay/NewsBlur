@@ -793,6 +793,7 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_titl
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     color: inherit !important;
+    font-size: inherit !important;
     font-weight: inherit !important;
     text-shadow: none !important;
 }
@@ -1277,7 +1278,7 @@ body.NB-sg-card-borderless:not(.NB-sg-aspect-none) #story_titles.NB-layout-grid 
 
 body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-tag {
     align-self: flex-start;
-    font-size: 9.5px;
+    font-size: calc(9.5px * var(--sg-meta-scale));
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -2331,7 +2332,7 @@ body.NB-sg-card-gallery:not(.NB-sg-aspect-none) #story_titles.NB-layout-grid .NB
 
 body.NB-sg-card-gallery #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-tag {
     align-self: flex-start;
-    font-size: 9.5px;
+    font-size: calc(9.5px * var(--sg-meta-scale));
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;

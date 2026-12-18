@@ -725,6 +725,7 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed .f
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     color: inherit !important;
+    font-size: inherit !important;
     font-weight: inherit !important;
     text-shadow: none !important;
 }
@@ -2578,7 +2579,7 @@ body.NB-sm-layout-overlap:not(.NB-sm-tag-off) #story_titles.NB-layout-magazine .
     left: 18px;
     background: var(--st-site);
     color: #fff;
-    font-size: 9.5px;
+    font-size: calc(9.5px * var(--sm-meta-scale));
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
