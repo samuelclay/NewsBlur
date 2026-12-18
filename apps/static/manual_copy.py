@@ -1415,4 +1415,297 @@ COPY = {
             ),
         ),
     },
+    "pricing": {
+        "title": _("NewsBlur Pricing and Plans: Free, Premium, Archive and Pro"),
+        "description": _(
+            "NewsBlur is free for 64 sites. Premium is $36 a year, Premium Archive $99 a year and Premium Pro "
+            "$29 a month. New accounts get a 30 day Premium trial."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Is NewsBlur free? What are the free tier limits?"),
+                _(
+                    "Yes. The free plan follows up to 64 sites, with real-time RSS updates, training on each site "
+                    "including Hide, email newsletters, Reddit feeds, X feeds with usage billing, podcast playback "
+                    "and 60-second Listen previews, blurblog sharing, 21 languages, and the web, mobile web, iOS, "
+                    "iPad, macOS and Android apps. Every new account also starts with a free 30 day trial of "
+                    "NewsBlur Premium."
+                ),
+            ),
+            (
+                _("Can I try premium features before paying?"),
+                _(
+                    "Yes. Every new account starts with a free 30 day Premium trial with no credit card required. "
+                    "You get every Premium feature during the trial."
+                ),
+            ),
+            (
+                _("Can I switch between plans?"),
+                _(
+                    "Yes. You can upgrade or downgrade at any time, and an upgrade is prorated so you only pay the "
+                    "difference. Heavy Listen users on Premium Archive can also choose Premium Archive Extra, $159 "
+                    "a year, for 10 hours a month of Listen."
+                ),
+            ),
+            (
+                _("What happens to my data if I downgrade?"),
+                _(
+                    "Your feeds and saved stories are never deleted. If you downgrade from Premium Archive, your "
+                    "unread window returns to 30 days on Premium or 14 days on Free, date range filtering and "
+                    "permanent back-fill pause, and archived stories remain available if you upgrade again. If you "
+                    "follow more sites than a lower plan allows, you'll be asked to mute the extra ones."
+                ),
+            ),
+            (
+                _("What payment methods do you accept?"),
+                _(
+                    "All major credit cards through Stripe (Visa, Mastercard, American Express and Discover), "
+                    "PayPal, Apple App Store in-app purchases and Google Play."
+                ),
+            ),
+            (
+                _("Can I import my feeds from another reader?"),
+                _(
+                    "Yes. Open the Manage menu, choose Import or upload sites and upload an OPML file. NewsBlur "
+                    "brings over your feeds and folders from Feedly, Inoreader, Feedbin, Google Reader archives or "
+                    "any other RSS reader in seconds."
+                ),
+            ),
+            (
+                _("Is there a self-hosted option?"),
+                _(
+                    "Yes. NewsBlur is open source under the MIT license and can be self-hosted with Docker Compose, "
+                    "by running make or docker compose up. The GitHub repository at github.com/samuelclay/NewsBlur "
+                    "has the instructions."
+                ),
+            ),
+            (
+                _("What makes Premium Pro worth $29 a month?"),
+                _(
+                    "Every feed in your account, up to 10,000 sites, is fetched every 5 to 15 minutes. Premium Pro "
+                    "also includes 10 hours a week of Listen, 1,000 credits a month for natural language classifiers "
+                    "and X feeds, regex classifiers on titles, authors, story text and URLs, self-serve OAuth "
+                    "application registration and priority support."
+                ),
+            ),
+            (
+                _("Which NewsBlur plan should I choose?"),
+                _(
+                    "Start with how many sites you follow and the features you want. Free follows 64 sites. Premium "
+                    "follows 1,024 and adds River of News, search and Text view. Premium Archive follows 4,096 and "
+                    "adds the story archive, Ask AI, Daily Briefing, Listen and Web Feeds. Premium Pro follows "
+                    "10,000 and fetches every one of them every 5 to 15 minutes."
+                ),
+            ),
+            (
+                _("How do I cancel my NewsBlur subscription?"),
+                _(
+                    "Open Manage, then Account, and change or cancel your plan there, or in the Apple App Store or "
+                    "Google Play if you subscribed in an app. If you cancel, your account returns to the free plan "
+                    "and your feeds and saved stories are never deleted."
+                ),
+            ),
+        ),
+    },
+    "pricing-premium": {
+        "title": _("NewsBlur Premium: 1,024 Sites, Search and River of News"),
+        "description": _(
+            "NewsBlur Premium is $36 a year: 1,024 sites updated up to 5x more often, full-text search, River of "
+            "News, Text view, saved story tags and 10 credits a month."
+        ),
+        "image": "features/speed.png",
+        "faq": (
+            (
+                _("How long is the free trial?"),
+                _(
+                    "30 days, with no credit card required. You get every NewsBlur Premium feature during the "
+                    "trial."
+                ),
+            ),
+            (
+                _("Can I upgrade to Archive or Pro later?"),
+                _(
+                    "Yes, you can upgrade at any time. The rest of your Premium subscription is prorated "
+                    "automatically."
+                ),
+            ),
+            (
+                _("How do the 10 monthly usage credits work?"),
+                _(
+                    "Premium includes 10 credits a month, spent first on natural language classifiers and X feeds. "
+                    "A credit is 1 cent and covers 50 stories through a text classifier or 10 stories through an "
+                    "image classifier. An X post costs 1 credit, 2 with photos or video and 1 more for a quoted "
+                    "post, and profile lookups and empty checks are free. Usage billing keeps your classifiers and "
+                    "X feeds running past your credits at 1 cent a credit (100 credits is $1), with an optional "
+                    "monthly spending limit."
+                ),
+            ),
+            (
+                _("What payment methods do you accept?"),
+                _(
+                    "Credit and debit cards through Stripe, PayPal, Apple App Store in-app purchases and Google "
+                    "Play."
+                ),
+            ),
+            (
+                _("Does NewsBlur Premium include search?"),
+                _(
+                    "Yes. Premium searches your stories by keyword or phrase in one site, a folder or everything "
+                    "you follow, and searches your saved stories and tags. On Premium, search covers your recent "
+                    "stories. Premium Archive and Premium Pro keep every story, so search reaches all of them."
+                ),
+            ),
+            (
+                _("What is the difference between NewsBlur Free and Premium?"),
+                _(
+                    "Free follows 64 sites. Premium follows 1,024 for $36 a year, checks them up to 5 times more "
+                    "often and adds River of News, search, saved story tags with their own RSS feeds, Text view, "
+                    "related sites, notifications, a private blurblog, URL classifiers, natural language classifiers "
+                    "with 10 credits a month and 24 custom app icons."
+                ),
+            ),
+        ),
+    },
+    "pricing-archive": {
+        "title": _("NewsBlur Premium Archive: Keep Every Story Forever, $99/yr"),
+        "description": _(
+            "Premium Archive is $99 a year: 4,096 sites, every story archived forever, Ask AI, Daily Briefing, "
+            "Listen, Web Feeds, MCP and CLI, and 100 credits a month."
+        ),
+        "image": "features/archive.png",
+        "faq": (
+            (
+                _("Does Premium Archive include everything in Premium?"),
+                _(
+                    "Yes. Premium Archive includes every Premium feature plus 4,096 sites, permanent story archiving "
+                    "and back-fill, Ask AI (100 questions a day), Daily Briefing, Listen (1 hour a month), Web "
+                    "Feeds, Describe Feeds, Reorganize with AI, Story Clustering across all your feeds, full text, "
+                    "folder and global training, the MCP server and CLI, and 100 credits a month."
+                ),
+            ),
+            (
+                _("Need more than 1 hour of Listen per month? What is Premium Archive Extra?"),
+                _(
+                    "Premium Archive Extra is $159 a year and includes every Premium Archive feature plus 10 hours "
+                    "a month of Listen. If you listen even more, Premium Pro ($29 a month) includes 10 hours a week."
+                ),
+            ),
+            (
+                _("How far back does the archive go?"),
+                _(
+                    "When you subscribe to a site, NewsBlur back-fills as much of its history as the site makes "
+                    "available. From then on every story is kept and searchable forever, and you can set "
+                    "auto-mark-read timers for each site or folder from 1 to 365 days or Never."
+                ),
+            ),
+            (
+                _("What happens if I downgrade from Premium Archive?"),
+                _(
+                    "Your feeds and saved stories are never deleted. Your unread window returns to 30 days on "
+                    "Premium or 14 days on Free, date range filtering and permanent back-fill pause, and stories "
+                    "already archived remain available if you upgrade again."
+                ),
+            ),
+            (
+                _("Can I use Ask AI on any story?"),
+                _(
+                    "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.5, GPT-6 "
+                    "Luna, Gemini 3.8 Flash and Grok 4.7, on any story in your feeds, including archived stories."
+                ),
+            ),
+            (
+                _("Which NewsBlur plan has Ask AI?"),
+                _(
+                    "Every plan can try Ask AI. Free and Premium include 1 question a week, and Premium Archive and "
+                    "Premium Pro include up to 100 questions a day."
+                ),
+            ),
+            (
+                _("Which NewsBlur plan has Web Feeds?"),
+                _(
+                    "Web Feeds, which follow any website even without an RSS feed, are part of Premium Archive and "
+                    "Premium Pro."
+                ),
+            ),
+            (
+                _("Does NewsBlur keep every story forever?"),
+                _(
+                    "On Premium Archive and Premium Pro, yes. Every story from every site you follow is archived and "
+                    "searchable forever, and stories can stay unread as long as you like. On Free and Premium, "
+                    "stories stay unread for 14 and 30 days."
+                ),
+            ),
+        ),
+    },
+    "pricing-pro": {
+        "title": _("NewsBlur Premium Pro: 10,000 Sites, 5 to 15 Minute Fetching"),
+        "description": _(
+            "Premium Pro is $29 a month: 10,000 sites fetched every 5 to 15 minutes, regex training, 10 hours of "
+            "Listen a week, 1,000 credits a month and OAuth apps."
+        ),
+        "image": "features/speed.png",
+        "faq": (
+            (
+                _("Does Pro include everything in Archive?"),
+                _(
+                    "Yes. Premium Pro includes every Premium and Premium Archive feature plus up to 10,000 sites, "
+                    "5 to 15 minute fetching for every feed, 10 hours a week of Listen, 1,000 credits a month, regex "
+                    "classifiers (title, author, text and URL), self-serve OAuth application registration and "
+                    "priority support."
+                ),
+            ),
+            (
+                _("Why is Pro monthly instead of yearly?"),
+                _(
+                    "Pro's fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating "
+                    "costs, so Pro is billed monthly at $29 a month."
+                ),
+            ),
+            (
+                _("What does 5 to 15 minute fetching mean?"),
+                _(
+                    "Every feed in your account is checked at least every 15 minutes, with most feeds checked every "
+                    "5 minutes, however often the feed publishes."
+                ),
+            ),
+            (
+                _("Do users connecting to my OAuth app need Premium Pro?"),
+                _(
+                    "No. Only registering and managing OAuth applications requires Premium Pro. People connecting "
+                    "their NewsBlur accounts to your OAuth app can be on any plan, including Free."
+                ),
+            ),
+            (
+                _("Can I downgrade from Pro?"),
+                _(
+                    "Yes, you can switch to Premium Archive, Premium or Free at any time. Your feeds and saved "
+                    "stories are never deleted."
+                ),
+            ),
+            (
+                _("What is the difference between Premium Pro and Premium Archive?"),
+                _(
+                    "Premium Archive is $99 a year for 4,096 sites. Premium Pro is $29 a month and adds 10,000 "
+                    "sites, every feed fetched every 5 to 15 minutes, regex training, 10 hours a week of Listen in "
+                    "place of 1 hour a month, 1,000 credits a month in place of 100, OAuth application registration "
+                    "and priority support."
+                ),
+            ),
+            (
+                _("Can I filter RSS feeds with regular expressions?"),
+                _(
+                    "Yes, on Premium Pro. Regex classifiers match titles, authors, story text and URLs, and each "
+                    "pattern can focus or hide the stories it matches."
+                ),
+            ),
+            (
+                _("Can NewsBlur handle 10,000 feeds?"),
+                _(
+                    "Yes. Premium Pro follows up to 10,000 sites and fetches every one of them every 5 to 15 "
+                    "minutes."
+                ),
+            ),
+        ),
+    },
 }

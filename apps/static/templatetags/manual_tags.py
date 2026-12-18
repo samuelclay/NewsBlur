@@ -2,6 +2,7 @@
 
 from django import template
 from django.conf import settings
+from django.urls import reverse
 from django.utils.safestring import mark_safe
 
 from apps.static import manual
@@ -64,3 +65,19 @@ def manual_meta(context):
 @register.simple_tag(takes_context=True)
 def manual_signup_url(context):
     return manual.signup_url(_page(context))
+
+
+@register.simple_tag(takes_context=True)
+def manual_plan_url(context, plan_url_name):
+    """Where a button for a plan goes: that plan's page, or from the plan's own page the way to get the plan.
+
+    A new visitor signs up with the plan as what they came for, and someone signed in opens the reader's
+    upgrade dialog. Used by templates/static/_manual_plans_foot.xhtml and the plan pages.
+    """
+    page = _page(context)
+    if page is None or page.url_name != plan_url_name:
+        return reverse(plan_url_name)
+    request = context.get("request")
+    if request is not None and request.user.is_authenticated:
+        return reverse("index") + "?next=premium"
+    return manual.signup_url(page)

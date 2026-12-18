@@ -165,6 +165,16 @@ class Test_ManualPages(TestCase):
         in_sidebar = {page.url_name for page in manual.ORDERED_PAGES}
         self.assertEqual(in_sitemap, in_sidebar)
 
+    def test_plan_page_buttons_never_lead_back_to_the_page_they_are_on(self):
+        """The plans table ends with a button for its plan. On that plan's own page the button has to start
+        the sign-up, because a link to the page being read goes nowhere."""
+        for url_name in ("pricing", "pricing-premium", "pricing-archive", "pricing-pro"):
+            path = reverse(url_name)
+            page = self.client.get(path).content.decode()
+            buttons = re.findall(r'<a class="NB-manual-(?:cta|button)" href="([^"]+)"', page)
+            self.assertTrue(buttons, f"{url_name} has no buttons")
+            self.assertNotIn(path, buttons, f"{url_name} has a button that links to itself")
+
     def test_search_titles_and_descriptions_are_never_shared_between_pages(self):
         """Two pages with the same title or description compete for the same search, so each must be its own."""
         pages = self._pages_with_copy()

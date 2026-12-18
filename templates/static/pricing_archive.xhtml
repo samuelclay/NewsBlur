@@ -1,264 +1,365 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-pricing{% endblock %}
-{% block title %}{% trans "NewsBlur Premium Archive ($99/yr, 2026): 4,096 Sites, Forever Archive & AI" %}{% endblock %}
-{% block nav_title %}{% trans "Premium Archive" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="NewsBlur Premium Archive ($99/year, 2026): 4,096 sites, forever story archive &amp; backfill, Ask AI (100/day), Daily Briefing, Listen (1 hr/mo, or 10 hrs/mo with Archive Extra at $159/yr), Web Feeds, Describe Feeds, Reorganize with AI, MCP &amp; CLI, and 100 monthly credits.">
-    <meta property="og:title" content="NewsBlur Premium Archive ($99/yr, 2026): 4,096 Sites, Forever Archive &amp; AI">
-    <meta property="og:description" content="4,096 sites, forever story archive, Ask AI (100/day), Daily Briefing, Listen, Web Feeds, Describe Feeds, Reorganize with AI, MCP &amp; CLI, and 100 monthly usage credits. $99/year.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/archive.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Premium Archive ($99/yr, 2026): 4,096 Sites, Forever Archive &amp; AI">
-    <meta name="twitter:description" content="4,096 sites, forever story archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe Feeds, Reorganize with AI, MCP &amp; CLI. $99/year.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/archive.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Does Premium Archive include everything in Premium?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Premium Archive includes all Premium features plus 4,096 sites, permanent story archiving and backfill, Ask AI (100/day), Daily Briefing, Listen (1 hour/month), Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering across all feeds, full-text and global/folder training, MCP Server and CLI, and 100 monthly usage credits."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Need more than 1 hour of Listen per month? What is Premium Archive Extra?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Premium Archive Extra ($159/year) includes every Premium Archive feature plus 10 hours/month of Listen audio playback. If you listen even more, Premium Pro ($29/month) includes 10 hours/week."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How far back does the archive go?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "When you subscribe to a feed, NewsBlur back-fills its entire available history. Going forward, every story is kept and searchable forever, and you can set per-feed or folder auto-mark-read timers from 1 to 365 days or Never."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What happens if I downgrade from Premium Archive?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Your feeds and saved stories are never deleted. Your unread window returns to 30 days (Premium) or 14 days (Free), date-range filtering and permanent backfill pause, and previously archived stories remain available if you re-upgrade."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I use Ask AI on any story?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Premium Archive includes up to 100 Ask AI questions per day across Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and Grok 4.7 on any story in your feeds, including archived stories."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}pricing_archive.xhtml: the Premium Archive plan page. Its search title, description and questions are in apps/static/manual_copy.py. Each feature Premium Archive adds links to its own manual page for the details.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-pricing-archive{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Premium Archive" %}</span><span class="NB-manual-badge">{% trans "$99 a year" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur Premium Archive: every story kept forever, plus Ask AI, for $99 a year" %}{% endblock %}
 
-<div class="NB-pricing-tier-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Your complete news archive, with AI built in. Premium Archive has everything in Premium, plus 4,096 sites, every story archived forever, Ask AI, Daily Briefing, Listen, Web Feeds and 100 credits a month.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-pricing-tier-detail-hero">
-        <h1 class="NB-pricing-tier-detail-name">{% trans "Premium Archive" %}</h1>
-        <div class="NB-pricing-tier-detail-price">{% trans "$99/year" %}</div>
-        <p class="NB-pricing-tier-detail-subtitle">{% trans "Your complete news archive with AI-powered intelligence. 4,096 sites, forever story archive, Ask AI, Daily Briefing, Listen, Describe Feeds, Reorganize with AI, and 100 monthly usage credits." %}</p>
-        <a href="{% url "index" %}" class="NB-pricing-tier-detail-cta-button NB-pricing-tier-detail-cta-archive">{% trans "Get Premium Archive" %}</a>
-    </div>
-
-    <div class="NB-pricing-trial-callout">
-        {% blocktrans trimmed %}Want more audio? <strong>Premium Archive Extra ($159/year)</strong> includes everything in Premium Archive with <strong>10 hours/month of Listen</strong> (10x the standard monthly allowance).{% endblocktrans %}
-    </div>
-
-    <div class="NB-pricing-tier-detail-features">
-        <h2>{% trans "Everything in Premium, plus" %}</h2>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Follow up to 4,096 sites" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Four times the Premium limit. Follow every blog, newsroom, newsletter, and niche source you need." %}</p>
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Web Feeds from any website, even without RSS" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Follow any website even if it doesn't publish RSS. Paste a URL and NewsBlur's AI analyzes the page to extract 3&ndash;5 feed variants so you can pick the exact content you want to track. See <a href="/features/web-feeds">Web Feeds</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/web-feeds.png" alt="{% trans 'Web Feeds from any website without RSS' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Describe Feeds" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Describe the topics, tone, or niche you want to read in plain English. NewsBlur expands your prompt, searches its catalog, judges matches, and hunts the web for live feeds you can preview and subscribe to. See <a href="/features/discover">Discover &amp; Describe</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/describe-tab.jpg" alt="{% trans 'Describe Feeds AI feed discovery' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Reorganize with AI" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Turn a messy list of hundreds of feeds into clean, logical folders in one pass. Review every proposed folder move before applying, with 30-day undo built in. See <a href="/features/reorganize">Reorganize with AI</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/reorganize-review.png" alt="{% trans 'Reorganize feeds into folders with AI' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Story Clustering across all feeds" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}When multiple feeds cover the same story, NewsBlur groups them together across every subscription &mdash; and can automatically mark duplicate stories read once you read one. See <a href="/features/story-clustering">Story Clustering</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/clustering.png" alt="{% trans 'Story Clustering' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Every story archived and searchable forever" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Stories never expire. When you subscribe to a new feed, its entire available history is back-filled so your personal <a href="/features/archive">Story Archive</a> is complete from day one.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/archive.png" alt="{% trans 'Every story archived and searchable forever' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Ask AI up to 100 questions a day" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Ask up to 100 questions per day about any story using Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, or Grok 4.7. Get summaries, key points, translations, or follow-up answers. See <a href="/features/ask-ai">Ask AI</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/ask-ai.png" alt="{% trans 'Ask AI questions about stories' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Daily Briefing" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Scheduled AI summaries of your top stories with custom keywords and sections, delivered inside NewsBlur and via optional email or push notifications. See <a href="/features/daily-briefing">Daily Briefing</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/briefing.png" alt="{% trans 'Daily Briefing' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Listen: 1 hour/month (or 10 hours/month with Archive Extra)" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Have any story read aloud on Web, Mobile Web, iPhone, iPad, Mac, and Android with follow-along paragraph highlighting, Up Next queueing, built-in podcast playback, voice rotation, listen over music, and voices across 21 languages. Includes 1 hour/month on Archive, or upgrade to <strong>Premium Archive Extra ($159/year)</strong> for 10 hours/month. See <a href="/features/listen">Listen</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/listen-follow-along.jpg" alt="{% trans 'Listen to stories read aloud' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "100 monthly usage credits for natural language classifiers & X feeds" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Describe what to focus on or hide in plain language, for a story's text or its images, or follow public X profiles. Natural language classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. X posts cost 1 credit per text post, 2 credits with photos or video, and +1 credit for a quoted post; profile lookups and empty checks are free. Your 100 included monthly credits are spent first, and usage billing keeps your classifiers and X feeds running past your credits at 1 cent a credit (100 credits = $1) with an optional monthly spending limit." %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/nl-classifiers.png" alt="{% trans 'Natural language classifiers' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Full-text, folder & global intelligence training" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Go beyond titles and tags by training on full article body text, and apply your <a href="/features/intelligence-training">intelligence training</a> rules across an entire folder or globally across every subscription.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/text-training.png" alt="{% trans 'Train stories on full text content' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Notifications on trained intelligence classifiers" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Get notified by email, web push, iOS, macOS, or Android whenever a new story matches any specific trained intelligence classifier." %}</p>
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Time-based auto-mark-read timers (1–365 days or Never)" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Control how long stories stay unread with custom time-based auto-mark-read timers per feed or per folder — from 1 to 365 days, or Never so stories stay unread forever, with folder inheritance." %}</p>
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Date-range filtering, archive discovery & trained folder RSS exports" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Filter your archive by exact date range, discover related stories across your full archive, and export trained stories from any folder as an RSS feed." %}</p>
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Connect AI agents with MCP Server (28 tools) and CLI" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Plug NewsBlur into Claude, Cursor, Windsurf, or Codex with the hosted <a href="/features/mcp">MCP Server</a> (28 tools over OAuth 2.0), or script and read from your terminal with the <a href="/features/cli">NewsBlur CLI</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/mcp-cli.png" alt="{% trans 'NewsBlur MCP Server and CLI' %}">
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-pricing-tier-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does Premium Archive include everything in Premium?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Premium Archive includes all Premium features plus 4,096 sites, permanent story archiving and backfill, Ask AI (100/day), Daily Briefing, Listen (1 hour/month), Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering across all feeds, full-text and global/folder training, MCP Server and CLI, and 100 monthly usage credits." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Need more than 1 hour of Listen per month? What is Premium Archive Extra?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Premium Archive Extra ($159/year) includes every Premium Archive feature plus 10 hours/month of Listen audio playback. If you listen even more, Premium Pro ($29/month) includes 10 hours/week." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How far back does the archive go?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "When you subscribe to a feed, NewsBlur back-fills its entire available history. Going forward, every story is kept and searchable forever, and you can set per-feed or folder auto-mark-read timers from 1 to 365 days or Never." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What happens if I downgrade from Premium Archive?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Your feeds and saved stories are never deleted. Your unread window returns to 30 days (Premium) or 14 days (Free), date-range filtering and permanent backfill pause, and previously archived stories remain available if you re-upgrade." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I use Ask AI on any story?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Premium Archive includes up to 100 Ask AI questions per day across Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and Grok 4.7 on any story in your feeds, including archived stories." %}</p>
-        </div>
-    </div>
-
-    {% include "static/_pricing_crosslinks.xhtml" %}
-
-    {% include "static/_compare_links.xhtml" %}
-
+{% block manual_lede_wrap %}{{ block.super }}
+<div class="NB-manual-actions">
+    {% if user.is_authenticated %}
+        <a class="NB-manual-cta" href="{% url "index" %}?next=premium">{% trans "Get Premium Archive" %}</a>
+    {% else %}
+        <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Get Premium Archive" %}</a>
+    {% endif %}
+    <a class="NB-manual-button" href="{% url "pricing" %}">{% trans "Compare plans" %}</a>
 </div>
+{% endblock %}
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "pricing" %}
-{% endblock footer %}
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/archive.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Every story, forever" %}</b>
+        <span>{% trans "Every story from every site you follow stays archived and searchable, and can stay unread as long as you want." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/prompt.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Ask AI, 100 questions a day" %}</b>
+        <span>{% trans "Summarize a story, get the background or ask your own question." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/briefing.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Daily Briefing" %}</b>
+        <span>{% trans "A written summary of your top stories, on the schedule you choose." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/web-feed.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Web Feeds" %}</b>
+        <span>{% trans "Follow any website, even one without an RSS feed." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-archive" as archive_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-reorganize" as reorganize_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "pricing-pro" as pro_plan_url %}
+<section class="NB-manual-section" id="what-you-get">
+    <h2>{% trans "What you get" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Everything in Premium, plus the features below. Each one has its own page with the details.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Every story archived and searchable forever" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Stories never expire, and search reaches every one of them. When you add a site, NewsBlur back-fills its older stories wherever the feed allows it, so your archive starts complete. See <a href="{{ archive_url }}">Story Archive</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/archive-backfill.webp" width="1480" height="817" alt="{% trans "A Tech folder sorted oldest first, showing Joel on Software posts from March 2000 in the story list and the first one open beside it" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Ask AI up to 100 questions a day" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Ask about any story, archived ones included: a summary, the key points, a translation or your own follow-up question. Pick Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7. See <a href="{{ ask_ai_url }}">Ask AI</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/ask-ai-menu.webp" width="725" height="789" loading="lazy" alt="{% trans "The Ask AI menu with Brief, Medium and Detailed summaries, four preset questions, a microphone button and an Ask a question field" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Daily Briefing" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A scheduled AI summary of your top stories, with sections and keywords you choose, in NewsBlur and by email or push notification if you like. See <a href="{{ briefing_url }}">Daily Briefing</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/daily-briefing-editorial.webp" width="1272" height="1205" loading="lazy" alt="{% trans "An afternoon Daily Briefing in the Editorial style, with linked story titles and site icons woven into short paragraphs" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Listen, 1 hour a month" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur reads stories aloud on the web, iPhone, iPad, Mac and Android, highlighting each paragraph as it goes, with an Up Next queue and podcasts in the same player. Premium Archive Extra raises Listen to 10 hours a month. See <a href="{{ listen_url }}">Listen</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/listen-follow-along.webp" width="1400" height="1040" loading="lazy" alt="{% trans "A story on an iPhone, an Android phone and an iPad, each with the paragraph being read highlighted and a mini player at the bottom" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Web Feeds from any website, even without RSS" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Paste the address of any website and NewsBlur's AI finds 3 to 5 story patterns on the page, each with sample stories, for you to pick from. See <a href="{{ web_feeds_url }}">Web Feeds</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/web-feeds-patterns.webp" width="1480" height="912" loading="lazy" alt="{% trans "Two of the four story patterns found on edf.org, each with three sample stories" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Describe Feeds" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Describe what you want to read in a sentence. NewsBlur searches its catalog and the web, judges each match and shows feeds you can try before you subscribe. See <a href="{{ discover_url }}">Discover &amp; Describe</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/discover-describe.webp" width="1325" height="850" loading="lazy" alt="{% trans "The Describe tab after a search for long essays about cities, housing and public transit, with earlier searches on the left and Pedestrian Observations marked Strong match with its latest stories" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Reorganize with AI" %}</h3>
+                <p>{% blocktrans trimmed %}
+                An AI model proposes clean, logical folders for all your sites. You review every move before you apply it, and Undo works for 30 days. See <a href="{{ reorganize_url }}">Reorganize with AI</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/reorganize-review.webp" width="1480" height="1363" loading="lazy" alt="{% trans "The By folder review of the Art folder, with four sites arriving, five suggested sites and one leaving, and a sidebar with 634 approved changes and the Apply button" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Story Clustering across all your feeds" %}</h3>
+                <p>{% blocktrans trimmed %}
+                When several of your sites publish the same story, you see it once with the other versions folded underneath, and NewsBlur can mark the duplicates read once you read one. See <a href="{{ clustering_url }}">Story Clustering</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/story-clustering-titles.webp" width="868" height="610" loading="lazy" alt="{% trans "A Slashdot story about Samsung ending Galaxy Z TriFold sales, with four other sites' versions of the same story listed underneath" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Full text, folder and global training" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Train on the words in a story's body as well as its title and tags, and apply any training rule across a whole folder or every site at once. See <a href="{{ training_url }}">Intelligence Training</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/training-select-text.webp" width="1000" height="340" loading="lazy" alt="{% trans "The word vegan selected in a story, with a small menu offering Highlight and Train" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Notifications on trained intelligence classifiers" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Turn on notifications for one trained tag, author, title keyword or phrase, and hear about every new story that matches it by email, in the browser, or on iOS, macOS and Android.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/archive-classifier-notify.webp" width="1480" height="245" loading="lazy" alt="{% trans "Trained tags with the Notify on match menu open, offering Email, Web, iOS and Android, and the webgl tag set to notify" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Connect AI agents with MCP server and CLI" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Let AI clients like Codex, Cursor or Windsurf read and manage your sites through the hosted MCP server and its 28 tools, or script NewsBlur from your terminal. See <a href="{{ mcp_url }}">MCP Server</a> and <a href="{{ cli_url }}">CLI Tool</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/mcp-answer.webp" width="1480" height="674" loading="lazy" alt="{% trans "The agent listing twelve recent ESP32 stories from Adafruit, Hackster, Hackaday and Dr. Monk, grouped by day with a summary of each" %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="also-in-archive">
+    <h2>{% trans "Also in Premium Archive" %}</h2>
+    <ul class="NB-manual-points">
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/subscribers.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Follow up to 4,096 sites" %}</b>
+            <span>{% trans "Four times the Premium limit, for every blog, newsroom, newsletter and niche source you need." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/coins-fill.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "100 credits a month" %}</b>
+            <span>{% trans "For natural language classifiers and X feeds, spent before any usage billing." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/timer-fill.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Auto-mark-read timers" %}</b>
+            <span>{% trans "Choose how long stories stay unread, from 1 to 365 days or Never, for each site or folder, and folders pass their timer to the sites in them." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/calendar.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Filter stories by date range" %}</b>
+            <span>{% trans "Show the stories from any span of dates in your archive." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/discover.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Discover related stories across your archive" %}</b>
+            <span>{% trans "Related stories come from everything you have archived, however old." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/share-export.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Export trained stories from folders" %}</b>
+            <span>{% trans "Export the trained stories in any folder as an RSS feed." %}</span>
+        </li>
+    </ul>
+</section>
+
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
+                <tr>
+                    <th scope="row">{% trans "How often sites are checked" %}</th>
+                    <td>{% trans "Real time for sites that push updates" %}</td>
+                    <td>{% trans "Up to 5 times more often" %}</td>
+                    <td>{% trans "Up to 5 times more often" %}</td>
+                    <td>{% trans "Every feed every 5 to 15 minutes" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Stories stay unread" %}</th>
+                    <td>{% trans "14 days" %}</td>
+                    <td>{% trans "30 days" %}</td>
+                    <td>{% trans "1 to 365 days, or forever" %}</td>
+                    <td>{% trans "1 to 365 days, or forever" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ archive_url }}">{% trans "Every story archived forever" %}</a></th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ ask_ai_url }}">{% trans "Ask AI questions" %}</a></th>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ briefing_url }}">{% trans "Daily Briefing" %}</a></th>
+                    <td>{% trans "Preview" %}</td>
+                    <td>{% trans "Preview" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ listen_url }}">{% trans "Listen" %}</a></th>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "1 hour a month, or 10 hours a month with Archive Extra" %}</td>
+                    <td>{% trans "10 hours a week" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% blocktrans trimmed %}<a href="{{ web_feeds_url }}">Web Feeds</a> and <a href="{{ discover_url }}">Describe Feeds</a>{% endblocktrans %}</th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ reorganize_url }}">{% trans "Reorganize with AI" %}</a></th>
+                    <td>{% trans "One preview a month" %}</td>
+                    <td>{% trans "One preview a month" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ clustering_url }}">{% trans "Story Clustering" %}</a></th>
+                    <td>{% trans "On popular feeds" %}</td>
+                    <td>{% trans "On popular feeds" %}</td>
+                    <td>{% trans "Across all your feeds" %}</td>
+                    <td>{% trans "Across all your feeds" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ training_url }}">{% trans "Full text, folder and global training" %}</a></th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% blocktrans trimmed %}<a href="{{ mcp_url }}">MCP server</a> and <a href="{{ cli_url }}">CLI</a>{% endblocktrans %}</th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Natural language classifier credits" %}</th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "10 a month" %}</td>
+                    <td>{% trans "100 a month" %}</td>
+                    <td>{% trans "1,000 a month" %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item" id="archive-extra">
+                <h3>{% trans "Premium Archive Extra" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Premium Archive Extra is $159 a year and includes everything in Premium Archive with 10 hours a month of <a href="{{ listen_url }}">Listen</a>, 10 times the standard monthly allowance. If you listen even more, <a href="{{ pro_plan_url }}">Premium Pro</a> includes 10 hours a week.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "How the back-fill works" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Older stories often drop out of a site's feed. NewsBlur tries two ways to get them back: it pages through the feed's archive, which works for WordPress and a few other publishing systems, and it follows the next and previous page links that RFC 5005 feeds include. It tries both on every site you follow and emails you when it finishes to say how much your archive grew.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Premium Archive's limits" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Premium Archive follows up to 4,096 sites, answers up to 100 Ask AI questions a day and plays 1 hour of Listen a month. Its 100 credits a month are spent first, and usage billing keeps natural language classifiers and X feeds running past them at 1 cent a credit, with a monthly limit if you want one.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Moving up or down" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Upgrade to <a href="{{ pro_plan_url }}">Premium Pro</a> for 10,000 sites, every feed fetched every 5 to 15 minutes, regex training and 10 hours of Listen a week. If you downgrade, your sites and saved stories stay, your unread window returns to 30 days on Premium or 14 days on Free, date range filtering and back-fill pause, and archived stories stay available if you upgrade again.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2022/07/01/premium-archive-subscription/">{% trans "From the blog: NewsBlur Premium Archive subscription keeps all of your stories searchable, shareable, and unread forever" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "Compare all NewsBlur plans" %}</a></li>
+        <li><a href="{% url "pricing-premium" %}">{% trans "NewsBlur Premium" %}</a></li>
+        <li><a href="{% url "pricing-pro" %}">{% trans "NewsBlur Premium Pro" %}</a></li>
+        <li><a href="{% url "feature-archive" %}">{% trans "How the story archive works" %}</a></li>
+    </ul>
+</section>
+{% endblock %}
