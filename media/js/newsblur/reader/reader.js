@@ -145,7 +145,9 @@
                 FIND_NEXT_UNREAD_STORY_TRIES: 100,
                 RIVER_STORIES_FOR_STANDARD_ACCOUNT: 3,
                 MIN_FEED_LIST_SIZE: 225,
-                MIN_STORY_LIST_SIZE: 68
+                MIN_STORY_LIST_HEIGHT: 68,
+                MIN_STORY_LIST_WIDTH: 320,
+                MIN_STORY_WIDTH: 220
             };
 
             // ==================
@@ -503,10 +505,20 @@
             // side-by-side titles pane are east panes (see NEWSBLUR.utils.layout_edge).
             var story_anchor_edge = NEWSBLUR.utils.layout_edge(story_anchor);
             var feed_pane_edge = NEWSBLUR.utils.layout_edge('west');
+            var story_layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+            // reader.js builds the first layout before mobile_layout_view.js sets flags.mobile.
+            var side_pane = story_anchor == 'west' && !window.matchMedia(NEWSBLUR.mobile_utils.MEDIA_QUERY).matches;
+            var side_by_side = story_layout == 'split' && side_pane;
+            var divider = 1;
+            // reader.js: the feed divider must leave room for both panes inside it.
+            var reader_min = side_by_side ?
+                this.constants.MIN_STORY_LIST_WIDTH + divider + this.constants.MIN_STORY_WIDTH : 0;
 
             if (options.right_side) {
                 this.layout.contentLayout && this.layout.contentLayout.destroy();
                 this.layout.rightLayout && this.layout.rightLayout.destroy();
+                this.layout.contentLayout = null;
+                this.layout.rightLayout = null;
                 // this.layout.leftCenterLayout && this.layout.leftCenterLayout.destroy();
                 // this.layout.leftLayout && this.layout.leftLayout.destroy();
                 // this.layout.outerLayout && this.layout.outerLayout.destroy();
@@ -526,8 +538,7 @@
                     _.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')));
             // reader.js: a phone list (views/mobile_layout_view.js) borrows the compact rows of the
             // side-by-side titles pane, which are styled under NB-story-pane-west.
-            if (this.flags.mobile &&
-                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'list') {
+            if (this.flags.mobile && story_layout == 'list') {
                 $('.right-pane').addClass('NB-story-pane-west');
             }
             if (!options.right_side) {
@@ -536,6 +547,10 @@
                     fxName: "slideOffscreen",
                     fxSettings: { duration: 560, easing: "easeInOutQuint" },
                     center__paneSelector: ".right-pane",
+                    center__minWidth: reader_min,
+                    // mobile_layout_view.js gives each screen the full width and
+                    // calls resizeAll when the desktop panes are visible again.
+                    onresizeall_start: function () { return !NEWSBLUR.reader.flags.mobile; },
                     resizerDragOpacity: 0.6,
                     resizeWhileDragging: true,
                     enableCursorHotkey: false,
@@ -591,10 +606,12 @@
                     enableCursorHotkey: false,
                     togglerLength_open: 0
                 });
+            } else if (this.layout.outerLayout.options.center.minWidth != reader_min) {
+                this.layout.outerLayout.options.center.minWidth = reader_min;
+                this.layout.outerLayout.resizeAll();
             }
 
-            if (_.contains(['split', 'full'],
-                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
+            if (_.contains(['split', 'full'], story_layout)) {
                 var rightLayoutOptions = {
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-pane",
@@ -620,26 +637,27 @@
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-center",
                     center__onresize_end: this.resize_story_controls,
-                    spacing_open: story_anchor == 'west' ? 1 : 1,
+                    center__minWidth: side_by_side ? this.constants.MIN_STORY_WIDTH : 0,
+                    spacing_open: divider,
                     resizerDragOpacity: 0.6,
                     enableCursorHotkey: false,
                     togglerLength_open: 0
                 };
-                if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
+                if (story_layout == 'full') {
                     contentLayoutOptions[story_anchor_edge + '__initHidden'] = true;
                     this.flags['story_titles_closed'] = true;
                 } else {
                     this.flags['story_titles_closed'] = false;
                 }
                 contentLayoutOptions[story_anchor_edge + '__paneSelector'] = '.right-north';
-                contentLayoutOptions[story_anchor_edge + '__minSize'] = this.constants.MIN_STORY_LIST_SIZE;
+                contentLayoutOptions[story_anchor_edge + '__minSize'] = side_pane ?
+                    this.constants.MIN_STORY_LIST_WIDTH : this.constants.MIN_STORY_LIST_HEIGHT;
                 contentLayoutOptions[story_anchor_edge + '__size'] = this.model.preference('story_titles_pane_size');
-                contentLayoutOptions[story_anchor_edge + '__onresize_end'] = $.rescope(this.save_story_titles_pane_size, this);
+                contentLayoutOptions[story_anchor_edge + '__onresize_end'] = _.bind(this.save_story_titles_pane_size, this);
                 contentLayoutOptions[story_anchor_edge + '__onclose_start'] = $.rescope(this.toggle_story_titles_pane, this);
                 contentLayoutOptions[story_anchor_edge + '__onopen_start'] = $.rescope(this.toggle_story_titles_pane, this);
                 this.layout.contentLayout = this.$s.$content_pane.layout(contentLayoutOptions);
-            } else if (_.contains(['list', 'grid', 'magazine'],
-                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
+            } else if (_.contains(['list', 'grid', 'magazine'], story_layout)) {
                 var rightLayoutOptions = {
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-pane",
@@ -713,8 +731,19 @@
             }).tipsy('enable');
         },
 
+        remember_pane_size: function (state, options, preference) {
+            // jquery.layout.js disables autoResize on manual resizes. Save once on
+            // release, before a preset can rebuild the pane, and let it grow back
+            // to the chosen size after a temporary squeeze.
+            if (state.autoResize || state.isResizing) return;
+            options.size = state.size;
+            state.autoResize = true;
+            this.model.preference(preference, state.size);
+        },
+
         save_feed_pane_size: function (pane, $pane, state, options, name) {
             if (!this.layout.outerLayout) return;
+            this.remember_pane_size(state, options, 'feed_pane_size');
 
             // reader.js: the feed list is the east pane in RTL (NEWSBLUR.utils.layout_edge),
             // so the dashboard splash is offset from the right edge instead of the left.
@@ -722,31 +751,19 @@
 
             $('#NB-splash').css(NEWSBLUR.utils.is_rtl() ? 'right' : 'left', feed_pane_size);
             this.adjust_for_narrow_window();
-            this.flags.set_feed_pane_size = this.flags.set_feed_pane_size || _.debounce(_.bind(function () {
-                var feed_pane_size = this.layout.outerLayout.state[NEWSBLUR.utils.layout_edge('west')].size;
-                // console.log('debounced save_feed_pane_size', this, feed_pane_size);
-                this.model.preference('feed_pane_size', feed_pane_size);
-                this.flags.set_feed_pane_size = null;
-            }, this), 1000);
-            this.flags.set_feed_pane_size();
         },
 
         save_story_titles_pane_size: function (pane, $pane, state, options, name) {
             if (!this.layout.contentLayout) return;
+            this.remember_pane_size(state, options, 'story_titles_pane_size');
 
             this.flags.scrolling_by_selecting_story_title = true;
             clearTimeout(this.locks.scrolling);
             this.align_story_pane_to_current_view();
 
-            this.flags.set_story_titles_size = this.flags.set_story_titles_size || _.debounce(_.bind(function () {
-                var story_titles_size = this.layout.contentLayout.state[NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'))].size;
-                this.model.preference('story_titles_pane_size', story_titles_size);
-                this.flags.set_story_titles_size = null;
-                this.locks.scrolling = _.delay(_.bind(function () {
-                    this.flags.scrolling_by_selecting_story_title = false;
-                }, this), 100);
-            }, this), 1000);
-            this.flags.set_story_titles_size();
+            this.locks.scrolling = _.delay(_.bind(function () {
+                this.flags.scrolling_by_selecting_story_title = false;
+            }, this), 1100);
 
             this.flags.resize_window = this.flags.resize_window || _.debounce(_.bind(function () {
                 this.resize_window();
