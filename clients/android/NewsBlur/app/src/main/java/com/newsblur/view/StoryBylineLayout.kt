@@ -125,6 +125,19 @@ class StoryBylineLayout
                 lineWidths.add(x)
                 lineHeights.add(lineHeight)
             }
+            // In fragment_readingitem.xml the site opens the trainer. Expand its tap area only after
+            // the date has either claimed its space at the end or moved to its own line.
+            if (trailing != null && widthMode == MeasureSpec.EXACTLY && placed.isNotEmpty()) {
+                val site = placed.first().view
+                val spare = lineLimit - lineWidths.first()
+                if (site.layoutParams.width == LayoutParams.MATCH_PARENT && spare > 0) {
+                    site.measure(
+                        MeasureSpec.makeMeasureSpec(site.measuredWidth + spare, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(site.measuredHeight, MeasureSpec.EXACTLY),
+                    )
+                    lineWidths[0] = lineLimit
+                }
+            }
             var y = 0
             lineHeights.forEachIndexed { index, height ->
                 lineTops.add(y)

@@ -32,7 +32,7 @@
                 android:id="@+id/reading_feed_title"
                 android:textDirection="firstStrong"
                 android:textAlignment="viewStart"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:lines="1"
