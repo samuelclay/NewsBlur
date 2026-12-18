@@ -1742,13 +1742,12 @@ class StoryViewAdapter(
         val rowLayout = rowLayoutFor(story)
         val thumbnailStyle =
             when {
-                rowLayout.image != StoryRowImage.SIDE -> ThumbnailStyle.OFF
+                rowLayout.image != StoryRowImage.SIDE || story.thumbnailUrl.isNullOrEmpty() -> ThumbnailStyle.OFF
                 rowLayout != StoryRowLayout.DATELINE && rowLayout != StoryRowLayout.BLOCK -> this.thumbnailStyle
                 this.thumbnailStyle == ThumbnailStyle.LEFT_SMALL -> ThumbnailStyle.RIGHT_SMALL
                 this.thumbnailStyle == ThumbnailStyle.LEFT_LARGE -> ThumbnailStyle.RIGHT_LARGE
                 else -> this.thumbnailStyle
             }
-        val showRightThumbnail = thumbnailStyle.isRight() && !TextUtils.isEmpty(story.thumbnailUrl)
 
         if (storyContentPreviewStyle != StoryContentPreviewStyle.NONE) {
             vh.rowViews.title.maxLines = 3
@@ -1784,11 +1783,7 @@ class StoryViewAdapter(
         vh.storyAuthor.typeface = storyMediumTypeface
         vh.storySnippet.typeface = storyBookTypeface
 
-        val contentEndPadding =
-            spacingStyle.getStoryContentRightPadding(
-                context,
-                if (showRightThumbnail) thumbnailStyle else ThumbnailStyle.OFF,
-            )
+        val contentEndPadding = spacingStyle.getStoryContentRightPadding(context, thumbnailStyle)
         val titleVerticalPadding = spacingStyle.getStoryTitleVerticalPadding(context)
         vh.rowViews.title.setPaddingRelative(
             vh.rowViews.title.paddingStart,
@@ -1814,23 +1809,12 @@ class StoryViewAdapter(
         metadataLp.bottomMargin = verticalContainerMargin
 
         if (!thumbnailStyle.isOff() && vh.thumbViewRight != null && vh.thumbViewLeft != null) {
-            // the view will display a stale, recycled thumb before the new one loads if the old is not cleared
-            if (thumbnailStyle.isLeft()) {
-                val thumbSizeGuess = vh.thumbViewLeft.measuredHeight
-                bindThumbnail(vh, vh.thumbViewLeft, story.thumbnailUrl, thumbSizeGuess)
-                vh.thumbViewRight.visibility = View.GONE
-                vh.thumbViewLeft.visibility = View.VISIBLE
-            } else if (thumbnailStyle.isRight()) {
-                val thumbSizeGuess = vh.thumbViewRight.measuredHeight
-                vh.thumbViewLeft.visibility = View.GONE
-                if (showRightThumbnail) {
-                    bindThumbnail(vh, vh.thumbViewRight, story.thumbnailUrl, thumbSizeGuess)
-                    vh.thumbViewRight.visibility = View.VISIBLE
-                } else {
-                    vh.thumbLoader?.cancel = true
-                    vh.lastThumbView = null
-                    vh.thumbViewRight.visibility = View.GONE
-                }
+            val target = if (thumbnailStyle.isLeft()) vh.thumbViewLeft else vh.thumbViewRight
+            val other = if (thumbnailStyle.isLeft()) vh.thumbViewRight else vh.thumbViewLeft
+            other.visibility = View.GONE
+            // ImageLoader.java collapses a failed thumbnail. Only a new load should reveal it again.
+            if (bindThumbnail(vh, target, story.thumbnailUrl, target.measuredHeight)) {
+                target.visibility = View.VISIBLE
             }
         } else if (vh.thumbViewRight != null && vh.thumbViewLeft != null) {
             // StoryViewAdapter.kt: a layout that draws the image wide keeps its load running, below.

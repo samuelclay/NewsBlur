@@ -54,6 +54,9 @@ class StoryRowImageView
         /** What the view becomes when its image cannot be had: GONE to close the row up, INVISIBLE to show what is behind. */
         var missingVisibility: Int = View.GONE
 
+        /** StoryRowStyle.kt closes the gap around a failed image when the text moves into its place. */
+        var onImageCollapsed: (() -> Unit)? = null
+
         init {
             scaleType = ScaleType.CENTER_CROP
             outlineProvider =
@@ -85,5 +88,6 @@ class StoryRowImageView
         override fun setImageResource(resId: Int) {
             super.setImageDrawable(null)
             visibility = missingVisibility
+            if (missingVisibility == View.GONE) onImageCollapsed?.invoke()
         }
     }

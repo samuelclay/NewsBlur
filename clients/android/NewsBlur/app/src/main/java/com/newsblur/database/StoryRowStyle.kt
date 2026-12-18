@@ -234,7 +234,9 @@ class StoryRowStyle(
         val hasByline = bindByline(views, parts, typography, layout, hasLabel, layouts.isSiteInByline(layout, pieces))
         val edge = spacing.getStoryContainerMargin(context) + layouts.extraEdge(layout, spacing)
         // A layout that places the row's pieces itself decides where the byline goes.
-        arrange(views, if (hasByline) layout.place ?: appearance.value("st_place") else "", edge, layout)
+        val place = if (hasByline) layout.place ?: appearance.value("st_place") else ""
+        arrange(views, place, edge, layout)
+        views.image?.onImageCollapsed = { arrange(views, place, edge, layout) }
         layouts.placeClock(views)
         styleBars(views, feedColor, layout)
         layouts.decorate(views, layout, typography, theme, edge)
