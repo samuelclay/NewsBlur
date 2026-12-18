@@ -345,8 +345,13 @@ def run(ctx):
             ("titles", ".NB-appearance-trigger-titles"),
             ("style", ".NB-taskbar-options"),
         ):
-            ctx.page.locator(f"{selector} >> visible=true").first.click()
+            trigger = ctx.page.locator(f"{selector} >> visible=true").first
+            trigger.press("Space" if area == "titles" else "Enter")
             ctx.wait(900)
+            ctx.check(
+                f"the keyboard enters the {area} menu",
+                ctx.evaluate("!!document.activeElement.closest('.NB-appearance-popover')"),
+            )
             gap = ctx.evaluate("(() => { var p = $('.NB-popover:visible')[0].getBoundingClientRect(); var b = $('%s:visible')[0].getBoundingClientRect(); return Math.round(Math.min(Math.abs(p.top - b.bottom), Math.abs(b.top - p.bottom))); })()" % selector)
             ctx.check(f"the {area} menu hangs from its button", gap < 30, f"{gap}px away")
             wrapped = ctx.evaluate("(() => $('.NB-popover:visible .NB-appearance-control:not(.NB-appearance-control-wraps) .NB-appearance-options, .NB-popover:visible .NB-appearance-heading').filter(function () { var mids = $(this).children(':visible').map(function () { var r = this.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }).get(); return _.max(mids) - _.min(mids) > 6; }).map(function () { return $(this).prev().text() || 'heading'; }).get().join(', '))()")
@@ -357,6 +362,7 @@ def run(ctx):
             ctx.wait(300)
             shot(ctx, f"menu-{area}{suffix}-end")
             close_popover(ctx)
+            ctx.check(f"Escape returns focus to {area}", trigger.evaluate("el => el === document.activeElement"))
         # The tabs at the top of a menu move between the three.
         ctx.page.locator(".NB-appearance-trigger-feeds >> visible=true").first.click()
         ctx.wait(700)

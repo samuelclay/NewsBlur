@@ -1305,6 +1305,20 @@ NEWSBLUR.Appearance = {
         // appearance_popover.js: reader.js binds Enter and Space on the document for the story pane.
         e.stopImmediatePropagation();
         $(this).trigger('click');
+        if ($(this).is('.NB-appearance-trigger, .NB-taskbar-options')) {
+            NEWSBLUR.Appearance.focus_menu();
+        }
+    },
+
+    // reader_popover.js appends the menu at the end of the page and closes it on Escape.
+    // Start keyboard navigation inside it and return to its button before it goes away.
+    focus_menu: function () {
+        var menu = this.active_popover;
+        if (!menu) return;
+        menu.$('.NB-appearance-tab.NB-active').trigger('focus');
+        menu.$el.on('keydown', function (e) {
+            if (e.which == 27) menu.anchor().trigger('focus');
+        });
     },
 
     // appearance_popover.js: the button that opens an area's menu. It names the preset in use, so
@@ -1478,10 +1492,12 @@ NEWSBLUR.Appearance = {
         $tabs.on('keydown', '.NB-appearance-tab', this.press_on_key);
         $tabs.on('click', '.NB-appearance-tab:not(.NB-active)', function () {
             var name = $(this).attr('data-area');
+            var keyboard = this.matches(':focus-visible');
             // Where this menu hangs, for a menu whose own button isn't on screen.
             var here = _.pick(popover.options, 'anchor', 'placement', 'offset', 'overlay_top', 'overlay_bottom');
             popover.close(function () {
                 self.open_area(name, here);
+                if (keyboard) self.focus_menu();
             });
         });
         return $.make('div', { className: 'NB-appearance-heading' }, [
@@ -1558,8 +1574,8 @@ NEWSBLUR.Appearance = {
 
     initialize: function () {
         var self = this;
-        // The Feeds button is in the page's own markup (templates/reader/feeds_skeleton.xhtml).
-        $(document).on('keydown', '.NB-appearance-trigger-feeds', this.press_on_key);
+        // The Feeds and Style buttons are in templates/reader/feeds_skeleton.xhtml.
+        $(document).on('keydown', '.NB-appearance-trigger-feeds, .NB-taskbar-options', this.press_on_key);
         $(document).on('click', '.NB-appearance-trigger-feeds', function (e) {
             e.preventDefault();
             e.stopPropagation();
