@@ -88,7 +88,6 @@ struct StoryMagazineConfig: Equatable {
     var showsPreview: Bool { preview != "title" }
 
     var titleScale: CGFloat { StoryCardFonts.scaleFactor(for: titleSize) }
-    var metaScale: CGFloat { StoryCardFonts.scaleFactor(for: metaSize) }
     var previewScale: CGFloat { StoryCardFonts.scaleFactor(for: previewSize) }
 
     func previewLineLimit(defaultLines: Int) -> Int {

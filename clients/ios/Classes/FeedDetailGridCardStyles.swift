@@ -62,10 +62,8 @@ struct StyledGridStoryCard: View {
     private var baseSiteSize: CGFloat { (isCompact ? 10.0 : 11.5) * config.metaScale }
     private var baseMetaSize: CGFloat { metadataSize(11) }
 
-    // Start narrow bylines high enough for XS and S to remain distinct above the 8.5 pt
-    // minimum in StoryCardPalette.swift.
     private func metadataSize(_ regular: CGFloat) -> CGFloat {
-        (isCompact ? 9.8 : regular) * config.metaScale
+        StoryCardFonts.bylineSize(isCompact ? 9.8 : regular, choice: config.metaSize)
     }
 
     private var faviconSize: CGFloat { isCompact ? 12 : 14 }
@@ -1209,9 +1207,7 @@ struct StyledGridStoryCard: View {
             LinearGradient(
                 stops: [
                     .init(color: Color.black.opacity(0.30), location: 0.0),
-                    .init(color: Color.black.opacity(0.03), location: 0.34),
-                    .init(color: Color.black.opacity(0.46), location: 0.60),
-                    .init(color: Color.black.opacity(0.88), location: 1.0),
+                    .init(color: .clear, location: 0.34),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -1285,6 +1281,8 @@ struct StyledGridStoryCard: View {
                 }
                 .padding(.horizontal, padH)
                 .padding(.bottom, padV)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(StoryCardCoverFade())
             }
         }
         return Group {

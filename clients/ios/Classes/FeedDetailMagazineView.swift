@@ -468,7 +468,7 @@ private struct MagazineStoryRenderer: View {
 
     private func tSize(_ base: CGFloat) -> CGFloat { base * config.titleScale + fontOffset }
     private func pSize(_ base: CGFloat) -> CGFloat { base * config.previewScale + fontOffset * 0.6 }
-    private func mSize(_ base: CGFloat) -> CGFloat { base * config.metaScale }
+    private func mSize(_ base: CGFloat) -> CGFloat { StoryCardFonts.bylineSize(base, choice: config.metaSize) }
 
     /// Preserve the accents drawn inside the copy of these layouts. For other choices
     /// StoryCardPalette.swift adds the requested site bar beside the complete story.
@@ -1719,9 +1719,7 @@ private struct MagazineStoryRenderer: View {
                 LinearGradient(
                     stops: [
                         .init(color: Color.black.opacity(0.24), location: 0.0),
-                        .init(color: Color.black.opacity(0.02), location: 0.32),
-                        .init(color: Color.black.opacity(0.54), location: 0.66),
-                        .init(color: Color.black.opacity(0.90), location: 1.0),
+                        .init(color: .clear, location: 0.32),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -1805,6 +1803,8 @@ private struct MagazineStoryRenderer: View {
                     .frame(maxWidth: 720, alignment: .leading)
                     .padding(.horizontal, padH)
                     .padding(.bottom, padV)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(StoryCardCoverFade())
                 }
             }
         }

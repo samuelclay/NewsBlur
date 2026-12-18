@@ -512,6 +512,17 @@ enum StoryCardFonts {
         }
     }
 
+    /// Leave room for XS at the 8.5 pt font minimum. The smallest bylines in
+    /// FeedDetailGridCardStyles.swift and FeedDetailMagazineView.swift otherwise round S to 8.5 too.
+    static func bylineSize(_ base: CGFloat, choice: String) -> CGFloat {
+        let scaled = base * scaleFactor(for: choice)
+        switch choice {
+        case "s": return max(9, scaled)
+        case "m": return max(9.5, scaled)
+        default: return scaled
+        }
+    }
+
     /// Clean weight adjusted when `readStyle == "weight"` on a read story.
     static func effectiveTitleWeight(_ weight: String, isRead: Bool, readStyle: String) -> String {
         if isRead && readStyle == "weight" {
@@ -845,6 +856,22 @@ struct StoryCardImagePlate: View {
                     .strokeBorder(palette.imgOutline, lineWidth: 1)
             }
         }
+    }
+}
+
+/// FeedDetailGridCardStyles.swift and FeedDetailMagazineView.swift attach this fade to the
+/// text block so a long headline still starts on a dark background over a bright photo.
+struct StoryCardCoverFade: View {
+    private let headlineShade = Color.black.opacity(0.68)
+
+    var body: some View {
+        LinearGradient(colors: [headlineShade, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [.clear, headlineShade], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 60)
+                    .offset(y: -60)
+            }
+            .allowsHitTesting(false)
     }
 }
 
