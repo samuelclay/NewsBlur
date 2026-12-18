@@ -6995,7 +6995,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [params setObject:infrequent forKey:@"infrequent"];
     }
     
-    // FeedDetailObjCViewController.m owns one progress toast per request, including replies after navigation or account changes.
+    // FeedDetailObjCViewController.m tracks this request's presentation token so overlapping requests never dismiss a newer toast.
     ReaderToastCardView *progressToast = self.viewIfLoaded
         ? [ReaderToastCardView showInView:self.viewIfLoaded
                                     title:[NBLocalization text:@"Mark as read…"]
@@ -7007,8 +7007,9 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
                          autoDismissAfter:0
                              bottomOffset:[self readerToastBottomOffset]]
         : nil;
+    uint64_t progressToken = progressToast ? progressToast.currentGeneration : 0;
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionTask *task, id responseObject) {
-        [progressToast dismissWithAnimated:NO];
+        [progressToast dismissIfGenerationMatches:progressToken animated:NO];
         [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:account host:host];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
@@ -7024,7 +7025,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [self.appDelegate.feedsViewController refreshFeedList:feedIds.count == 1 ? feedIds.firstObject : nil];
         if (self.fetchRequestId == generation) [self reloadStories];
     } failure:^(NSURLSessionTask *operation, NSError *error) {
-        [progressToast dismissWithAnimated:NO];
+        [progressToast dismissIfGenerationMatches:progressToken animated:NO];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
         if (queueOffline && !infrequent) {

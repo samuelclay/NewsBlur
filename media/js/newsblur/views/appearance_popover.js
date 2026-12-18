@@ -2230,7 +2230,9 @@ NEWSBLUR.Appearance = {
         var position = start;
         if ($anchor.is('.NB-appearance-trigger-titles')) {
             position -= popover.options.offset.left + width;
-            popover.$popover.css('top', button.top + popover.options.offset.top);
+            var height = popover.$popover.outerHeight();
+            var top = button.top + popover.options.offset.top;
+            popover.$popover.css('top', Math.max(8, Math.min(document.documentElement.clientHeight - height - 8, top)));
         }
         var inset = Math.max(8, Math.min(viewport - width - 8, position));
         popover.$popover.css(rtl ? { right: inset, left: 'auto' } : { left: inset, right: 'auto' });
@@ -2430,6 +2432,12 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
                 NEWSBLUR.Appearance.settle_width(this);
             }
             this.check_height();
+            var self_pop = this;
+            _.defer(function () {
+                if (self_pop.$popover && self_pop.$popover.is(':visible')) {
+                    NEWSBLUR.Appearance.settle_width(self_pop);
+                }
+            });
         }
         this.$el.scrollTop(0);
         this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger, .NB-taskbar-options').addClass('NB-active');

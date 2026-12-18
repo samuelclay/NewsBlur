@@ -338,7 +338,16 @@ class FeedListLayoutStyle(
         if (layout.graysReadSites && !hasUnread) {
             name.alpha = GRAY_SITE * ReaderTextStyle.strength(appearance.value("fl_scolor"), "dark")
         }
-        if (layout == FeedListLayout.MAIL && !hasUnread) name.typeface = ReaderTextStyle.originalTypeface(name)
+        if (layout == FeedListLayout.MAIL) {
+            name.typeface =
+                if (!hasUnread) {
+                    ReaderTextStyle.originalTypeface(name)
+                } else if (!ReaderTextStyle.isHeavy(appearance.value("fl_sweight"))) {
+                    ReaderTextStyle.typeface(context, "semibold")
+                } else {
+                    name.typeface
+                }
+        }
         if (layout == FeedListLayout.TERMINAL) name.typeface = mono(appearance.value("fl_sweight"))
         if (layout == FeedListLayout.INDEX) {
             name.typeface = if (ReaderTextStyle.isHeavy(appearance.value("fl_sweight"))) serifBold else serifRegular

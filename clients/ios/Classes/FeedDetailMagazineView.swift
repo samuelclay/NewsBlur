@@ -924,7 +924,8 @@ private struct MagazineStoryRenderer: View {
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
             let author = subviews[1].sizeThatFits(.unspecified).width
-            let source = min(bounds.width, max(sourceMinimum, bounds.width - author))
+            let natural = subviews[0].sizeThatFits(.unspecified).width
+            let source = min(bounds.width, natural, max(sourceMinimum, bounds.width - author))
             let sourceProposal = ProposedViewSize(width: source, height: bounds.height)
             let used = min(bounds.width, subviews[0].sizeThatFits(sourceProposal).width)
             subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,

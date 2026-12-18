@@ -2316,7 +2316,8 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
 }
 
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine.read {
-    & .NB-sm-media .NB-storytitles-story-image {
+    & .NB-sm-media .NB-storytitles-story-image,
+    & :is(.NB-sm-bar, .NB-sm-rule-tick, .NB-sm-seam-pill, .NB-sm-index) {
         opacity: 1;
     }
 

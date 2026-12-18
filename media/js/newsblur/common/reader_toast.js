@@ -169,6 +169,7 @@
             }
             this.generation += 1;
             this.current_style = style;
+            this.current_owner = options.owner || null;
             this.on_cancel = shows_cancel ? options.on_cancel : null;
 
             var $el = this._ensure_element();
@@ -225,12 +226,16 @@
             if (options.only_if_loading && this.current_style !== 'loading') {
                 return;
             }
+            if (options.owner && this.current_owner && this.current_owner !== options.owner) {
+                return;
+            }
             if (this.dismiss_timer) {
                 clearTimeout(this.dismiss_timer);
                 this.dismiss_timer = null;
             }
             this.generation += 1;
             this.current_style = null;
+            this.current_owner = null;
             this.on_cancel = null;
             if (this.$el && this.$el.length) {
                 this.$el.removeClass('NB-visible');

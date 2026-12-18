@@ -148,6 +148,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
                 title: gettext("Fetching text"),
                 subtitle: NEWSBLUR.ReaderToast.host_subtitle(permalink, gettext("Text")),
                 style: 'loading',
+                owner: 'text',
                 accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this.story),
                 on_cancel: function () {
                     self.cancel_fetch();
@@ -163,7 +164,8 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
 
     hide_loading: function () {
         if (NEWSBLUR.ReaderToast) {
-            NEWSBLUR.ReaderToast.hide({ only_if_loading: true });
+            NEWSBLUR.ReaderToast.hide({ only_if_loading: true, owner: 'text' });
+            return;
         }
         if (NEWSBLUR.app && NEWSBLUR.app.taskbar_info && NEWSBLUR.app.taskbar_info.hide_stories_progress_bar) {
             NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();

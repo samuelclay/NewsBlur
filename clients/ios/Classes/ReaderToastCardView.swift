@@ -533,6 +533,16 @@ final class ReaderToastCardView: UIView {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
 
+    @objc var currentGeneration: UInt64 {
+        return presentationGeneration
+    }
+
+    @objc(dismissIfGenerationMatches:animated:)
+    func dismiss(ifGenerationMatches token: UInt64, animated: Bool) {
+        guard presentationGeneration == token else { return }
+        dismiss(animated: animated)
+    }
+
     func dismiss(animated: Bool) {
         dismissWorkItem?.cancel()
         dismissWorkItem = nil
@@ -689,6 +699,15 @@ final class ReaderToastCardView: UIView {
     static func hide(in container: UIView, animated: Bool) {
         for subview in container.subviews {
             if let toast = subview as? ReaderToastCardView {
+                toast.dismiss(animated: animated)
+            }
+        }
+    }
+
+    @objc(hideLoadingInView:animated:)
+    static func hideLoading(in container: UIView, animated: Bool) {
+        for subview in container.subviews {
+            if let toast = subview as? ReaderToastCardView, toast.style == .loading {
                 toast.dismiss(animated: animated)
             }
         }

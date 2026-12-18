@@ -34,6 +34,7 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
             NEWSBLUR.ReaderToast.show({
                 title: message,
                 style: 'loading',
+                owner: 'stories',
                 accent_color: accent,
                 auto_dismiss_ms: 0
             });
@@ -60,7 +61,7 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
 
     hide_stories_progress_bar: function (callback) {
         if (NEWSBLUR.ReaderToast) {
-            NEWSBLUR.ReaderToast.hide({ only_if_loading: true });
+            NEWSBLUR.ReaderToast.hide({ only_if_loading: true, owner: 'stories' });
         }
         var $progress = this.$('.NB-river-progress');
         if (!$progress.length) {
@@ -107,8 +108,9 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
             NEWSBLUR.ReaderToast.show({
                 title: message,
                 style: 'error',
+                owner: 'stories',
                 shows_dismiss: true,
-                auto_dismiss_ms: 4200
+                auto_dismiss_ms: 0
             });
             return;
         }

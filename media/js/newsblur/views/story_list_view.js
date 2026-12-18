@@ -102,6 +102,10 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             _.invoke(stories, 'attach_handlers');
         }
         this.stories = stories;
+        if (NEWSBLUR.assets.preference('feed_view_single_story') && !keep &&
+            NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get('selected')) {
+            this.show_only_selected_story(NEWSBLUR.reader.active_story);
+        }
         if (keep) this.show_no_more_stories();
         _.defer(this.check_feed_view_scrolled_to_bottom);
         this.end_loading();
