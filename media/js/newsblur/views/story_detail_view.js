@@ -47,7 +47,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
         "click .NB-feed-story-toggle-read": "toggle_story_read",
-        "keydown .NB-feed-story-toggle-read": "read_button_keydown",
+        "keydown .NB-feed-story-toggle-read, .NB-pill-view-classifier": "native_button_keydown",
         "click .NB-feed-story-save": "toggle_starred",
         "click .NB-story-comments-label": "scroll_to_comments",
         "click .NB-story-content-expander": "expand_story",
@@ -1512,7 +1512,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // = Actions =
     // ===========
 
-    read_button_keydown: function (e) {
+    native_button_keydown: function (e) {
         // reader.js binds Enter and Space on document. Let the focused button handle its native activation.
         if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
     },
