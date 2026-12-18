@@ -27,7 +27,8 @@ body .NB-feed-story .NB-feed-story-header {
     container-type: inline-size;
     --sd-site-dark: color-mix(in srgb, var(--sd-site) 72%, #000);
     --sd-site-ink: var(--sd-site-dark);
-    --sd-poster: var(--sd-site-dark);
+    /* Match the lightness cap below for white sites without relative color support. */
+    --sd-poster: color-mix(in srgb, var(--sd-site) 24%, #000);
     --sd-night: #1d1c1a;
 
     /* headers.css: cap lightness for pale icons without darkening already dark site colors. */
