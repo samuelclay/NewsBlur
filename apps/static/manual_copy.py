@@ -1129,4 +1129,290 @@ COPY = {
         "title": _("Terms of Service | NewsBlur"),
         "description": _("NewsBlur Terms of Service."),
     },
+    "features": {
+        "title": _("NewsBlur Features: Everything the RSS Reader Does"),
+        "description": _(
+            "Every NewsBlur feature: RSS, newsletter, YouTube, Reddit and X feeds, training, AI, search, the "
+            "story archive, and apps for iPhone, iPad, Mac and Android."
+        ),
+        "image": "features/training.png",
+        "faq": (
+            (
+                _("What can NewsBlur do?"),
+                _(
+                    "NewsBlur follows RSS feeds, websites without feeds, email newsletters, YouTube channels, "
+                    "Reddit and X, and puts them all in one place. You train it to highlight the stories you want "
+                    "and hide the rest, and it can search, save, archive and read stories aloud. It runs on the "
+                    "web, iPhone, iPad, Mac and Android."
+                ),
+            ),
+            (
+                _("Which NewsBlur features are free?"),
+                _(
+                    "The free plan follows 64 sites and includes RSS, Reddit and YouTube feeds, email newsletters, "
+                    "X feeds with usage billing, training with Like, Dislike and Hide, saved stories, blurblog "
+                    "sharing and every app. New accounts get a 30 day Premium trial with no credit card."
+                ),
+            ),
+            (
+                _("Does NewsBlur have keyboard shortcuts?"),
+                _(
+                    "Yes. Press ? on the web to see every shortcut: j and k move between stories, n and p jump to "
+                    "the next and previous unread story, s saves, shift+s shares and t trains. On Premium you can "
+                    "change any key, or switch to the keys of Google Reader, Feedly, Inoreader or Vim."
+                ),
+            ),
+            (
+                _("Does NewsBlur have a dark mode?"),
+                _(
+                    "Yes. The web has Light, Warm, Gray and Dark themes, plus Auto, which switches between a light "
+                    "and a dark theme you pick. Auto follows your system appearance on the web, iOS, Mac and "
+                    "Android."
+                ),
+            ),
+            (
+                _("Can NewsBlur notify me when a site posts a new story?"),
+                _(
+                    "Yes, on Premium and up. Turn on notifications for a site to hear about new stories in the "
+                    "browser, by email or on iOS, Mac and Android, for every story or only the ones your training "
+                    "likes. Premium Archive and Premium Pro can also notify you when a story matches one training "
+                    "rule."
+                ),
+            ),
+            (
+                _("Can I read the full article when a feed only shows a summary?"),
+                _(
+                    "Yes. Text view, on Premium and up, fetches the full story from the original website and shows "
+                    "it in NewsBlur with clean formatting. Original Site view, on every plan, shows the website "
+                    "itself inside NewsBlur."
+                ),
+            ),
+            (
+                _("Can I see what changed in an article after it was published?"),
+                _(
+                    "Yes. Track Changes shows how a story was revised after it was first published, with additions "
+                    "in green and removals in red. It helps with developing news stories, corrected articles and "
+                    "product announcements."
+                ),
+            ),
+            (
+                _("How do I share stories with friends in NewsBlur?"),
+                _(
+                    "Share a story, with your own comment if you like, and it goes on your blurblog, a public page "
+                    "anyone can follow on the web or by RSS. Follow friends to see what they share and comment on "
+                    "their stories. On Premium you can make your blurblog private."
+                ),
+            ),
+        ),
+    },
+    "what-is-rss": {
+        "title": _("What Is an RSS Feed? How RSS Readers Work | NewsBlur"),
+        "description": _(
+            "An RSS feed is a file a website updates every time it publishes. Learn how RSS readers work, how "
+            "to find a site's feed and how to follow a site without one."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Are RSS feeds free?"),
+                _(
+                    "Yes. RSS is an open web standard, and following a feed costs nothing. NewsBlur's free plan "
+                    "follows up to 64 sites, new accounts get a 30 day Premium trial, and Premium is $36 a year for "
+                    "up to 1,024 sites, full-text search and River of News."
+                ),
+            ),
+            (
+                _("Does every website have an RSS feed?"),
+                _(
+                    "Most blogs, news sites, podcasts, Substacks and YouTube channels publish an RSS or Atom feed, "
+                    "but some sites don't. On Premium Archive and Premium Pro, Web Feeds analyzes any public web "
+                    "page and finds 3 to 5 story patterns, so you can follow it like a feed."
+                ),
+            ),
+            (
+                _("How do I find a website's RSS feed URL?"),
+                _(
+                    "Usually you don't need to. Paste the site's regular address into Add Site in NewsBlur and it "
+                    "finds the RSS or Atom feed for you, or browse over 63,000 sites in Add + Discover Sites."
+                ),
+            ),
+            (
+                _("What is the difference between RSS and Atom?"),
+                _(
+                    "Both are formats a website uses to publish a feed of its new posts. NewsBlur reads both, so "
+                    "you can paste a site's address without checking which one it uses."
+                ),
+            ),
+            (
+                _("What is an RSS subscription or OPML file?"),
+                _(
+                    "Subscribing to a feed tells your reader to check that site for new posts. An OPML file is a "
+                    "list of all your subscriptions and folders that any reader can import, so you can move between "
+                    "readers. In NewsBlur, upload one from the Manage menu under Import or upload sites, and "
+                    "download yours with Download OPML in Account or Preferences."
+                ),
+            ),
+            (
+                _("Can I sync RSS feeds across web, mobile web, iPhone, iPad, Mac and Android?"),
+                _(
+                    "Yes. NewsBlur keeps your sites, unread counts, saved stories and training in sync on the web, "
+                    "the mobile web, the iPhone, iPad, Mac and Android apps, and third-party apps like Reeder, "
+                    "NetNewsWire, Unread and ReadKit."
+                ),
+            ),
+            (
+                _("Can I read email newsletters alongside RSS feeds?"),
+                _(
+                    "Yes. Every NewsBlur account, including Free, has its own @newsletters.newsblur.com address. "
+                    "Newsletters sent to it arrive as feeds beside your RSS feeds and stay out of your inbox."
+                ),
+            ),
+        ),
+    },
+    "faq": {
+        "title": _("NewsBlur FAQ: Feeds, Training, AI, Apps and Plans"),
+        "description": _(
+            "Answers to common NewsBlur questions: importing OPML, how often feeds update, training, Ask AI, "
+            "the apps, and how to change or cancel your subscription."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (),
+    },
+    "integrations": {
+        "title": _("NewsBlur Integrations: Reeder, IFTTT, Zapier, MCP and API"),
+        "description": _(
+            "Read NewsBlur in Reeder, NetNewsWire and other apps, send stories on with IFTTT and Zapier, and "
+            "connect AI agents and your code with the MCP server and API."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Which third-party RSS apps work with NewsBlur?"),
+                _(
+                    "Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire and other readers sync with NewsBlur "
+                    "through its open API, on every plan including Free. Your subscriptions, read stories, saved "
+                    "stories and training stay in sync between them and NewsBlur's own apps."
+                ),
+            ),
+            (
+                _("Does Reeder or NetNewsWire sync with NewsBlur?"),
+                _(
+                    "Yes. Both apps support NewsBlur's sync API, so you can read your NewsBlur sites in them on any "
+                    "plan, including Free, and what you read stays in sync with NewsBlur."
+                ),
+            ),
+            (
+                _("Does NewsBlur work with IFTTT and Zapier?"),
+                _(
+                    "Yes, on every plan. Connect NewsBlur to dozens of other services and send saved or focused "
+                    "stories to Readwise, Instapaper, Notion, Slack, email or a webhook when new stories arrive or "
+                    "match your training."
+                ),
+            ),
+            (
+                _("How do I send RSS stories to Slack?"),
+                _(
+                    "Use IFTTT or Zapier with NewsBlur. A trigger can watch a saved story tag, a blurblog, a folder "
+                    "or a site, or only your unread focus stories, and send each new story to Slack. Both work on "
+                    "every NewsBlur plan."
+                ),
+            ),
+            (
+                _("Does NewsBlur support OPML import and export?"),
+                _(
+                    "Yes, on every plan including Free. Open the Manage menu, choose Import or upload sites, then "
+                    "Upload OPML File to bring in a file from Feedly, Inoreader, Feedbin or any other reader. To "
+                    "export, click Download OPML in Account or Preferences."
+                ),
+            ),
+            (
+                _("Does NewsBlur have an API and self-serve OAuth?"),
+                _(
+                    "Yes. NewsBlur's REST API is free on every plan and documented at newsblur.com/api. Registering "
+                    "OAuth applications needs Premium Pro, and the people who connect their accounts to your app "
+                    "can be on any plan, including Free."
+                ),
+            ),
+            (
+                _("Can I connect NewsBlur to Claude or other AI agents?"),
+                _(
+                    "Yes. On Premium Archive and Premium Pro, NewsBlur runs a hosted MCP server at "
+                    "https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 sign-in for Claude, Cursor, Windsurf, "
+                    "Codex and other MCP clients, plus a standalone CLI."
+                ),
+            ),
+            (
+                _("Can I export RSS feeds from my saved stories or trained folders?"),
+                _(
+                    "Yes. Every saved story tag has its own RSS feed on Premium and up, and Premium Archive and "
+                    "Premium Pro can also export the trained stories of any folder as an RSS feed."
+                ),
+            ),
+        ),
+    },
+    "api": {
+        "title": _("NewsBlur API Documentation: REST API for RSS Feeds"),
+        "description": _(
+            "Documentation for NewsBlur's open source REST API: sites, stories, unread counts, saved stories "
+            "and classifiers. No API key needed, with self-serve OAuth apps."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Does NewsBlur have an API?"),
+                _(
+                    "Yes. NewsBlur has an open source REST API for a reader's sites, folders, unread counts, "
+                    "stories, saved stories and intelligence classifiers. NewsBlur's own apps use it, it works on "
+                    "every plan, and it needs no API key, though every request must be signed in."
+                ),
+            ),
+            (
+                _("How do I authenticate with the NewsBlur API?"),
+                _(
+                    "Either send a username and password to POST /api/login and pass the newsblur_sessionid "
+                    "cookie it sets with every request, or use OAuth: start at /oauth/authorize, get a token from "
+                    "/oauth/token, and send it in the Bearer HTTP header with every request."
+                ),
+            ),
+            (
+                _("How do I register a NewsBlur OAuth application?"),
+                _(
+                    "With Premium Pro, open Account on the web, choose OAuth applications and create a new one "
+                    "with your app's name, website and redirect URL. You get a client ID and secret right away; "
+                    "copy the secret, because NewsBlur shows it once. People who connect can use any plan."
+                ),
+            ),
+            (
+                _("How do I get unread stories from the NewsBlur API?"),
+                _(
+                    "Call GET /reader/unread_story_hashes for the story hashes of every unread story, then fetch "
+                    "the stories with GET /reader/river_stories, passing up to 100 hashes as h parameters. To read "
+                    "one site, call GET /reader/feed/:id with read_filter=unread."
+                ),
+            ),
+            (
+                _("Does the NewsBlur API have rate limits?"),
+                _(
+                    "The API guidelines ask you to be considerate and not hammer NewsBlur's servers. Poll "
+                    "/reader/refresh_feeds for unread counts no more than once a minute. Apps that break the "
+                    "spirit of the guidelines can be blocked without advance warning."
+                ),
+            ),
+            (
+                _("Can I use NewsBlur as the RSS reader API for my app?"),
+                _(
+                    "Yes. NewsBlur fetches every site for you, and your app reads the results through the API: "
+                    "sites and folders, unread counts, stories and the original text. Reeder, NetNewsWire and "
+                    "other readers sync with NewsBlur this way."
+                ),
+            ),
+            (
+                _("Can I use the NewsBlur API in a commercial app?"),
+                _(
+                    "Yes. You can charge for an app or service that uses the API, as long as it cites NewsBlur as "
+                    "the source of its data. You can't sell advertising against data from NewsBlur's API."
+                ),
+            ),
+        ),
+    },
 }
