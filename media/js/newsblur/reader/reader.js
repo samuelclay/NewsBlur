@@ -1576,6 +1576,9 @@
                 _.defer(_.bind(this.open_faq_modal, this), 100);
                 return;
             }
+            // reader_signup_intent.js: a new account opens what it signed up for (or ?test=intent_<name>),
+            // and the dialogs below wait while its note is up.
+            if (NEWSBLUR.SignupIntent.handle_load(options)) return;
             // Skip normal dialog logic for other test params (growth1, growth2, etc.)
             if (test_param) {
                 return;
