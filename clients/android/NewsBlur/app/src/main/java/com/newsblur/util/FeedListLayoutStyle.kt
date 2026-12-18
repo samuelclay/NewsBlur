@@ -424,7 +424,8 @@ class FeedListLayoutStyle(
         ink: Int,
     ) {
         val shape = appearance.value("fl_counts")
-        val siteInk = palette.siteInk(site, ink)
+        val strength = FeedListStyle.countStrength(appearance)
+        val siteInk = palette.plainCount(palette.siteInk(site, ink), strength)
         if (neutral.visibility == View.VISIBLE) {
             neutral.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             if (shape == "plain") {
@@ -433,7 +434,7 @@ class FeedListLayoutStyle(
                 val fill = neutral.getTag(R.id.feed_list_layout_background) as? GradientDrawable ?: GradientDrawable().also { neutral.setTag(R.id.feed_list_layout_background, it) }
                 // A deep color would vanish into a dark list, so there it is lifted toward white.
                 val mark = if (palette.isDark && !FeedListLayoutPalette.isLight(site)) palette.siteMark(site) else site
-                val color = palette.countFill(mark, FeedListStyle.countStrength(appearance))
+                val color = palette.countFill(mark, strength)
                 fill.cornerRadius = dp(if (shape == "round") 20f else 3f).toFloat()
                 fill.setColor(color)
                 neutral.background = fill
@@ -442,7 +443,6 @@ class FeedListLayoutStyle(
         }
         if (positive.visibility == View.VISIBLE) {
             positive.background = null
-            positive.alpha = FeedListStyle.countStrength(appearance)
             positive.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             positive.setTextColor(siteInk)
             positive.text = TextUtils.concat(positive.text, STAR)
@@ -596,7 +596,8 @@ class FeedListLayoutStyle(
                 view.typeface = mono(appearance.value("fl_cweight"))
                 view.text = TextUtils.concat("[", view.text, "]")
             }
-            layout == FeedListLayout.MAIL && !isFocus && !isSaved && appearance.value("fl_counts") == "plain" -> view.setTextColor(ink)
+            layout == FeedListLayout.MAIL && !isFocus && !isSaved && appearance.value("fl_counts") == "plain" ->
+                view.setTextColor(palette.plainCount(ink, FeedListStyle.countStrength(appearance)))
         }
     }
 

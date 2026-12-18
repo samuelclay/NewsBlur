@@ -47,6 +47,27 @@ object FeedListLayoutPalette {
             return ColorUtils.blendARGB(ground, opaque, strength)
         }
 
+        /** FeedListStyle.kt uses the same five tones for plain numbers on cards and directly on the list. */
+        fun plainCount(
+            color: Int,
+            strength: Float,
+        ): Int {
+            val background = if (isDark) paper else ground
+            val ink = if (isDark) Color.WHITE else Color.BLACK
+            val tint = ColorUtils.blendARGB(background, ColorUtils.compositeColors(color, background), strength)
+            // Keep the tones distinct even when the site's color needs extra contrast at every step.
+            val target = 4.5 + 4 * (strength - 0.5)
+            if (ColorUtils.calculateContrast(tint, background) >= target) return tint
+            var low = 0f
+            var high = 1f
+            repeat(8) {
+                val mid = (low + high) / 2
+                val candidate = ColorUtils.blendARGB(tint, ink, mid)
+                if (ColorUtils.calculateContrast(candidate, background) < target) low = mid else high = mid
+            }
+            return ColorUtils.blendARGB(tint, ink, high)
+        }
+
         /** What a pressed row of a card is washed with. */
         val pressed: Int = if (isDark) 0x1FFFFFFF else 0x12000000
     }

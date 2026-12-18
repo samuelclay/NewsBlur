@@ -43,6 +43,7 @@ object FeedListStyle {
         view.typeface = ReaderTextStyle.typeface(context, appearance.value("fl_cweight"))
         val shape = appearance.value("fl_counts")
         val strength = countStrength(appearance)
+        view.alpha = 1f
         view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         when (shape) {
             "hidden" -> {
@@ -51,8 +52,7 @@ object FeedListStyle {
             }
             "plain" -> {
                 view.background = null
-                view.alpha = strength
-                view.setTextColor(plainColor(context, count, palette.isDark))
+                view.setTextColor(palette.plainCount(plainColor(context, count, palette.isDark), strength))
                 view.setPaddingRelative(side, 0, side, 0)
                 return
             }
@@ -60,7 +60,6 @@ object FeedListStyle {
 
         // FeedListStyle.kt lightens the badge without fading the number into it.
         val fill = palette.countFill(ContextCompat.getColor(context, count.color), strength)
-        view.alpha = 1f
         view.setTextColor(FeedListLayoutPalette.countText(fill))
         if (shape == "round") {
             view.background =
