@@ -164,14 +164,10 @@ internal object StoryCardChrome {
         readChoice: String?,
         paletteReadOpacity: Float,
         isRead: Boolean,
-        minimumOpacity: Float = 0f,
     ): Float {
         if (!isRead) return 1f
         if (readChoice == "weight") return 0.90f
-        val opacity = StoryRowStyle.readOpacity(paletteReadOpacity, true, StoryRowStyle.readBlendFor(readChoice))
-        // StoryGridCardBinder.kt and StoryMagazineCardBinder.kt fade the whole Cover, including the
-        // shadow behind its text. Scale the fade above that floor so each choice remains distinct.
-        return minimumOpacity + (1f - minimumOpacity) * opacity
+        return StoryRowStyle.readOpacity(paletteReadOpacity, true, StoryRowStyle.readBlendFor(readChoice))
     }
 
     /** True when the title typeface should drop to regular weight for a read story. */

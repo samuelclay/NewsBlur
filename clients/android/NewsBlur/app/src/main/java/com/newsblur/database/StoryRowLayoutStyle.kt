@@ -20,6 +20,7 @@ import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
 import com.newsblur.R
+import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
@@ -660,26 +661,12 @@ class StoryRowLayoutStyle(
                         ends[1] = StoryRowLayoutPalette.coverFallbackEnd(site)
                         ground.orientation = GradientDrawable.Orientation.TL_BR
                         ground.colors = ends
+                        canvas.coverReadTint = StoryCardPalette.colors(theme).coverReadTint(appearance.value("st_read"), isRead)
                     }
                     StoryRowLayout.CARD -> ground.setColor(palette.cardPaper)
                     else -> ground.setColor(palette.paper)
                 }
-                // StoryRowLayoutStyle.kt fades a read Cover as a whole according to the selected st_read strength.
-                val strength =
-                    if (layout == StoryRowLayout.COVER) {
-                        StoryRowStyle.readOpacity(
-                            StoryRowLayoutPalette.COVER_READ_ALPHA,
-                            isRead,
-                            StoryRowStyle.readBlendFor(appearance.value("st_read")),
-                        )
-                    } else {
-                        1f
-                    }
-                ground.alpha = (255 * strength).roundToInt()
-                if (canvas.alpha != strength) canvas.alpha = strength
             }
-        } else if (canvas.alpha != 1f) {
-            canvas.alpha = 1f
         }
         canvas.invalidate()
     }

@@ -1,7 +1,6 @@
 package com.newsblur.database
 
 import com.newsblur.design.StoryCardPalette
-import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.StoryListStyle
@@ -11,13 +10,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Test_StoryRowStyle.kt verifies Cover read fades in StoryRowStyle.kt and StoryCardChrome.kt and
+ * Test_StoryRowStyle.kt verifies read fades in StoryRowStyle.kt and StoryCardPalette.kt and
  * Terminal mixed-feed domain prefetch scoping in StoryViewAdapter.kt.
  */
 class Test_StoryRowStyle {
     @Test
-    fun test_cover_read_opacity_scales_by_fade_choice_and_keeps_unread_opaque() {
-        val base = StoryRowLayoutPalette.COVER_READ_ALPHA
+    fun test_read_opacity_scales_by_fade_choice_and_keeps_unread_opaque() {
+        val base = StoryCardPalette.colors(ThemeValue.LIGHT).readOpacity
         for (choice in listOf("fade", "soft", "weight", "dim", "ghost")) {
             assertEquals(1f, StoryRowStyle.readOpacity(base, isRead = false, blend = StoryRowStyle.readBlendFor(choice)), 0.0001f)
         }
@@ -32,15 +31,19 @@ class Test_StoryRowStyle {
     }
 
     @Test
-    fun test_cover_cards_keep_dimmer_between_faded_and_faintest_in_each_theme() {
+    fun test_cover_fades_progressively_darken_the_photo_and_clear_on_rebind() {
+        val choices = listOf("weight", "soft", "fade", "dim", "ghost")
         for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
-            val base = StoryCardPalette.colors(theme).readOpacity
-            val minimum = 0.30f
-
-            fun opacity(choice: String) = StoryCardChrome.readContentAlpha(choice, base, isRead = true, minimumOpacity = minimum)
-
-            assertTrue("$theme", opacity("fade") > opacity("dim") && opacity("dim") > opacity("ghost"))
-            assertTrue(opacity("ghost") >= minimum)
+            val palette = StoryCardPalette.colors(theme)
+            val strengths = choices.map { palette.coverReadTint(it, isRead = true) ushr 24 }
+            assertEquals(0, strengths.first())
+            assertTrue("$theme $strengths", strengths.zipWithNext().all { (a, b) -> a < b })
+            assertTrue(strengths.last() < 255)
+            for (choice in choices) {
+                assertEquals(0, palette.coverReadTint(choice, isRead = false) ushr 24)
+            }
+            val opacity = choices.map { StoryCardChrome.readContentAlpha(it, palette.readOpacity, isRead = true) }
+            assertTrue("$theme $opacity", opacity.zipWithNext().all { (a, b) -> a > b })
         }
     }
 

@@ -173,12 +173,6 @@ class StoryRowStyle(
         return (faded * (2f - blend)).roundToInt().coerceAtLeast(13)
     }
 
-    /** Opacity (0 to 1) for a whole read row such as Cover, given its opacity when Faded. */
-    fun readOpacity(
-        faded: Float,
-        isRead: Boolean,
-    ): Float = readOpacity(faded, isRead, readBlend())
-
     /** The three colors a row draws with before any color is chosen: the byline's, the preview's and the title's. */
     class RowColors(
         val byline: Int,
@@ -601,7 +595,7 @@ class StoryRowStyle(
                 else -> 1f
             }
 
-        /** StoryRowStyle.kt scales a whole read Cover's opacity by [blend], keeping [faded] for Faded and 1f when unread. */
+        /** StoryCardChrome.kt scales read card content by [blend], keeping [faded] for Faded and 1f when unread. */
         internal fun readOpacity(
             faded: Float,
             isRead: Boolean,

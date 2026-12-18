@@ -61,12 +61,8 @@ object StoryRowLayoutPalette {
     /** The white tile Block stands the site's icon on, in every theme. */
     const val BLOCK_TILE: Int = Color.WHITE
 
-    /** Text on a Cover row, whose ground is dark in every theme, and how strongly a read Cover shows. */
-    const val COVER_READ_ALPHA: Float = 0.62f
-
-    /** The fade over a Cover's image, top to bottom: clear, then dark enough behind the title to read it. */
-    val COVER_FADES: IntArray = intArrayOf(0x00000000, 0xCC000000.toInt())
-    val COVER_FADE_STOPS: FloatArray = floatArrayOf(0.05f, 1f)
+    /** StoryRowCanvas.kt darkens Cover's photo by the first line of text, including long titles. */
+    val COVER_FADES: IntArray = intArrayOf(Color.TRANSPARENT, 0xB4000000.toInt(), 0xCC000000.toInt())
 
     /** The two ends of the site colored ground a Cover row has when its story has no image. */
     fun coverFallbackStart(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, site, 0.75f)

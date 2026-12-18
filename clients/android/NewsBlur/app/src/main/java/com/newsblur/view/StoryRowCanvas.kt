@@ -58,6 +58,7 @@ class StoryRowCanvas
          */
         var hasFade: Boolean = false
         var fadeOver: View? = null
+        var coverReadTint: Int = Color.TRANSPARENT
 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val textPaint =
@@ -67,6 +68,7 @@ class StoryRowCanvas
             }
         private val fadePaint = Paint()
         private var fadeHeight = 0
+        private var fadeTitleTop = -1
 
         init {
             setWillNotDraw(false)
@@ -79,6 +81,7 @@ class StoryRowCanvas
             rule = Rule.NONE
             hasFade = false
             fadeOver = null
+            coverReadTint = Color.TRANSPARENT
         }
 
         private val isRtl: Boolean get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -88,8 +91,11 @@ class StoryRowCanvas
 
         private fun drawFade(canvas: Canvas) {
             if (height <= 0) return
-            if (fadeHeight != height) {
+            val titleTop = titleView?.let { it.top + it.totalPaddingTop } ?: 0
+            if (fadeHeight != height || fadeTitleTop != titleTop) {
                 fadeHeight = height
+                fadeTitleTop = titleTop
+                val stop = (titleTop.toFloat() / height).coerceIn(0.01f, 0.99f)
                 fadePaint.shader =
                     LinearGradient(
                         0f,
@@ -97,11 +103,16 @@ class StoryRowCanvas
                         0f,
                         height.toFloat(),
                         StoryRowLayoutPalette.COVER_FADES,
-                        StoryRowLayoutPalette.COVER_FADE_STOPS,
+                        floatArrayOf(0f, stop, 1f),
                         Shader.TileMode.CLAMP,
                     )
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fadePaint)
+            if (coverReadTint != Color.TRANSPARENT) {
+                paint.style = Paint.Style.FILL
+                paint.color = coverReadTint
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+            }
         }
 
         override fun onDraw(canvas: Canvas) {

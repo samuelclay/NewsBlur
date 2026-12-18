@@ -52,6 +52,22 @@ object StoryCardPalette {
         val floatElevationDp: Float,
         val isDark: Boolean,
     ) {
+        /** StoryRowCanvas.kt and both Cover card binders dim the artwork behind the text, including the no-photo gradient. */
+        fun coverReadTint(
+            choice: String?,
+            isRead: Boolean,
+        ): Int {
+            if (!isRead || choice == "weight") return Color.TRANSPARENT
+            val strength =
+                when (choice) {
+                    "soft" -> 0.28f
+                    "dim" -> 0.68f
+                    "ghost" -> 0.80f
+                    else -> 1f - readOpacity
+                }
+            return ColorUtils.setAlphaComponent(0xFF101012.toInt(), (255f * strength).roundToInt())
+        }
+
         fun groundColor(ground: StoryCardGround): Int =
             when (ground) {
                 StoryCardGround.CANVAS -> canvas

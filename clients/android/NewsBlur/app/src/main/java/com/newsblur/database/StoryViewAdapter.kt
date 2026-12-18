@@ -1581,7 +1581,7 @@ class StoryViewAdapter(
             val unreadColors = StoryRowStyle.RowColors(unreadFeed, unreadMetadata, unreadHeading)
             val readColors = StoryRowStyle.RowColors(feedColor, metadataColor, headingColor)
             val rowLayout = vh.rowViews.layout
-            // StoryViewAdapter.kt: a Cover's text is white on its picture, read or not; the whole row fades instead.
+            // StoryRowCanvas.kt fades the picture behind Cover's text so its colors hold for every read setting.
             val isCover = rowLayout == StoryRowLayout.COVER
             val byline = rowStyle.textColor("st_mcolor", unreadColors, readColors, isRead, isCover)
             val title = rowStyle.textColor("st_color", unreadColors, readColors, isRead, isCover)
