@@ -39,6 +39,79 @@ enum TeamSourcesSection: String, CaseIterable, Identifiable, Equatable {
     }
 }
 
+/// Inline tab view rendered directly inside TeamDialogView.swift for `case .sources:` ("Sources").
+struct TeamSourcesInlineTab: View {
+    @ObservedObject var sources: TeamSourcesModel
+    @ObservedObject var folders: TeamFoldersModel
+    let team: TeamDialogTeam
+
+    @State private var section: TeamSourcesSection = .all
+    @State private var toastMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            sectionBar
+            if !team.isActive {
+                TeamNotice(
+                    kind: .warning,
+                    title: nil,
+                    text: NBLocalization.text("This team's plan has ended. Team sources are read-only until the team is active again.")
+                )
+            }
+            if let toastMessage {
+                TeamNotice(kind: .info, title: nil, text: toastMessage)
+            }
+            if section == .all || section == .library {
+                TeamLibrarySectionView(sources: sources, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .newsletters {
+                TeamNewslettersSectionView(sources: sources, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .watchers {
+                TeamWatchersSectionView(sources: sources, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .starters {
+                TeamStartersSectionView(sources: sources, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .imports {
+                TeamImportsSectionView(sources: sources, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .media {
+                TeamMediaTranscriptsSectionView(sources: sources, folders: folders, team: team, onToast: showToast)
+            }
+        }
+        .accessibilityIdentifier("team-sources-inline-tab")
+    }
+
+    private var sectionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TeamSourcesSection.allCases) { item in
+                    let selected = item == section
+                    Button { section = item } label: {
+                        Text(verbatim: item.title)
+                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityIdentifier("team-sources-inline-section-\(item.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func showToast(_ text: String) {
+        toastMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+            if toastMessage == text { toastMessage = nil }
+        }
+    }
+}
+
 /// Entry group shown inside TeamDialogView.swift (Members tab) leading to the full Sources sheet.
 struct TeamSourcesEntryGroup: View {
     @ObservedObject var dialog: TeamDialogModel

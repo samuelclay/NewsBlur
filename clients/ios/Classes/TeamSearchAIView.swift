@@ -41,6 +41,128 @@ enum TeamSearchAISection: String, CaseIterable, Identifiable, Equatable {
     }
 }
 
+/// Inline tab view rendered directly inside TeamDialogView.swift for `case .searchAI:` ("Search & AI").
+struct TeamSearchAIInlineTab: View {
+    @ObservedObject var searchAI: TeamSearchAIModel
+    @ObservedObject var folders: TeamFoldersModel
+    let team: TeamDialogTeam
+
+    @State private var section: TeamSearchAISection = .all
+    @State private var toastMessage: String?
+    @State private var translateStoryHash = ""
+    @State private var translateFeedId: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            sectionBar
+            if !team.isActive {
+                TeamNotice(
+                    kind: .warning,
+                    title: nil,
+                    text: NBLocalization.text("This team's plan has ended. Search & AI tools are read-only until the team is active again.")
+                )
+            }
+            if let toastMessage {
+                TeamNotice(kind: .info, title: nil, text: toastMessage)
+            }
+            if section == .all || section == .search {
+                TeamArchiveSearchSectionView(
+                    searchAI: searchAI,
+                    folders: folders,
+                    team: team,
+                    onTranslateStory: jumpToTranslate,
+                    onToast: showToast
+                )
+            }
+            if section == .all || section == .ask {
+                TeamFolderAskSectionView(
+                    searchAI: searchAI,
+                    folders: folders,
+                    team: team,
+                    onTranslateStory: jumpToTranslate,
+                    onToast: showToast
+                )
+            }
+            if section == .all || section == .trackers {
+                TeamEntityTrackersSectionView(
+                    searchAI: searchAI,
+                    folders: folders,
+                    team: team,
+                    onTranslateStory: jumpToTranslate,
+                    onToast: showToast
+                )
+            }
+            if section == .all || section == .prompts {
+                TeamPromptFiltersSectionView(
+                    searchAI: searchAI,
+                    folders: folders,
+                    team: team,
+                    onToast: showToast
+                )
+            }
+            if section == .all || section == .translate {
+                TeamStoryTranslateSectionView(
+                    searchAI: searchAI,
+                    team: team,
+                    storyHash: $translateStoryHash,
+                    feedId: $translateFeedId,
+                    onToast: showToast
+                )
+            }
+            if section == .all || section == .usage {
+                TeamUsageBreakdownSectionView(
+                    searchAI: searchAI,
+                    team: team
+                )
+            }
+            if section == .all || section == .keys {
+                TeamAIKeysSectionView(
+                    searchAI: searchAI,
+                    team: team,
+                    onToast: showToast
+                )
+            }
+        }
+        .accessibilityIdentifier("team-search-ai-inline-tab")
+    }
+
+    private var sectionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TeamSearchAISection.allCases) { item in
+                    let selected = item == section
+                    Button { section = item } label: {
+                        Text(verbatim: item.title)
+                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityIdentifier("team-search-ai-inline-section-\(item.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func jumpToTranslate(storyHash: String, feedId: Int?) {
+        translateStoryHash = storyHash
+        translateFeedId = feedId
+        section = .translate
+        searchAI.loadTranslations(teamId: team.id, storyHash: storyHash)
+        showToast(NBLocalization.text("Story loaded in Translate. Pick a language to translate."))
+    }
+
+    private func showToast(_ text: String) {
+        toastMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+            if toastMessage == text { toastMessage = nil }
+        }
+    }
+}
+
 /// Entry group shown inside TeamDialogView.swift (Members tab) leading to the full Search & AI sheet.
 struct TeamSearchAIEntryGroup: View {
     @ObservedObject var dialog: TeamDialogModel

@@ -38,6 +38,76 @@ enum TeamDigestsSection: String, CaseIterable, Identifiable, Equatable {
     }
 }
 
+/// Inline tab view rendered directly inside TeamDialogView.swift for `case .digests:` ("Digests & reports").
+struct TeamDigestsInlineTab: View {
+    @ObservedObject var digests: TeamDigestsModel
+    @ObservedObject var folders: TeamFoldersModel
+    let team: TeamDialogTeam
+
+    @State private var section: TeamDigestsSection = .all
+    @State private var toastMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            sectionBar
+            if !team.isActive {
+                TeamNotice(
+                    kind: .warning,
+                    title: nil,
+                    text: NBLocalization.text("This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again.")
+                )
+            }
+            if let toastMessage {
+                TeamNotice(kind: .info, title: nil, text: toastMessage)
+            }
+            if section == .all || section == .branding {
+                TeamBrandingSectionView(digests: digests, team: team, onToast: showToast)
+            }
+            if section == .all || section == .digests {
+                TeamEmailDigestsSectionView(digests: digests, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .briefing {
+                TeamBriefingSectionView(digests: digests, folders: folders, team: team, onToast: showToast)
+            }
+            if section == .all || section == .report {
+                TeamWeeklyReportSectionView(digests: digests, team: team)
+            }
+            if section == .all || section == .publishing {
+                TeamFolderPublishingSectionView(digests: digests, team: team, onToast: showToast)
+            }
+        }
+        .accessibilityIdentifier("team-digests-inline-tab")
+    }
+
+    private var sectionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TeamDigestsSection.allCases) { item in
+                    let selected = item == section
+                    Button { section = item } label: {
+                        Text(verbatim: item.title)
+                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityIdentifier("team-digests-inline-section-\(item.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func showToast(_ text: String) {
+        toastMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            if toastMessage == text { toastMessage = nil }
+        }
+    }
+}
+
 /// Entry group shown inside TeamDialogView.swift (Members tab) leading to the full Digests & reports sheet.
 struct TeamDigestsEntryGroup: View {
     @ObservedObject var dialog: TeamDialogModel

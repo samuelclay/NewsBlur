@@ -153,7 +153,9 @@ struct TeamBillingInvoicesSectionView: View {
         }
         .accessibilityIdentifier("team-billing-invoices-section")
         .task(id: team.id) {
-            model.load(teamId: team.id)
+            if model.teamId != team.id || (!model.loaded && !model.loading) {
+                model.load(teamId: team.id)
+            }
         }
         .onChange(of: model.profile) { _, fresh in
             syncProfileIfNeeded(fresh)

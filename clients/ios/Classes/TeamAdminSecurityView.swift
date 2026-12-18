@@ -69,6 +69,155 @@ enum TeamAdminSecurityTabSegment: String, CaseIterable, Identifiable, Equatable 
     }
 }
 
+/// Inline tab view shown in TeamDialogView.swift for `case .groups:` ("Groups & Workspaces").
+struct TeamGroupsInlineTab: View {
+    @ObservedObject var adminSecurity: TeamAdminSecurityModel
+    @ObservedObject var folders: TeamFoldersModel
+    @ObservedObject var notifications: TeamNotifyModel
+    let team: TeamDialogTeam
+
+    @State private var toastMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if !team.isActive {
+                TeamNotice(
+                    kind: .warning,
+                    title: nil,
+                    text: NBLocalization.text("This team's plan has ended. Groups and client workspaces are read-only until the team is active again.")
+                )
+            }
+            if let toastMessage {
+                TeamNotice(kind: .info, title: nil, text: toastMessage)
+            }
+            TeamGroupsWorkspacesSectionView(
+                adminSecurity: adminSecurity,
+                folders: folders,
+                notifications: notifications,
+                team: team,
+                onToast: showToast
+            )
+        }
+        .accessibilityIdentifier("team-groups-inline-tab")
+    }
+
+    private func showToast(_ text: String) {
+        toastMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+            if toastMessage == text { toastMessage = nil }
+        }
+    }
+}
+
+/// Inline tab view shown in TeamDialogView.swift for `case .usage:` ("Usage").
+struct TeamUsageInlineTab: View {
+    @ObservedObject var adminSecurity: TeamAdminSecurityModel
+    let team: TeamDialogTeam
+
+    var body: some View {
+        TeamUsageDashboardSectionView(
+            adminSecurity: adminSecurity,
+            team: team
+        )
+        .accessibilityIdentifier("team-usage-inline-tab")
+    }
+}
+
+/// Sub-section filter inside TeamDialogView.swift's `.security` tab: Sign-in & 2FA, Enterprise SSO & SCIM, Compliance.
+enum TeamSecurityInlineSegment: String, CaseIterable, Identifiable, Equatable {
+    case all
+    case auth
+    case sso
+    case compliance
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return NBLocalization.text("All")
+        case .auth: return NBLocalization.text("Sign-in & 2FA")
+        case .sso: return NBLocalization.text("SSO & SCIM")
+        case .compliance: return NBLocalization.text("Compliance")
+        }
+    }
+}
+
+/// Inline tab view shown in TeamDialogView.swift for `case .security:` ("Security").
+struct TeamSecurityInlineTab: View {
+    @ObservedObject var dialog: TeamDialogModel
+    @ObservedObject var adminSecurity: TeamAdminSecurityModel
+    @ObservedObject var security: TeamSecurityModel
+    let team: TeamDialogTeam
+
+    @State private var segment: TeamSecurityInlineSegment = .all
+    @State private var toastMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            segmentBar
+
+            if !team.isActive && segment != .sso {
+                TeamNotice(
+                    kind: .warning,
+                    title: nil,
+                    text: NBLocalization.text("This team's plan has ended. Security settings are read-only until the team is active again.")
+                )
+            }
+
+            if let toastMessage {
+                TeamNotice(kind: .info, title: nil, text: toastMessage)
+            }
+
+            if segment == .all || segment == .auth {
+                TeamAuthSecuritySectionView(
+                    adminSecurity: adminSecurity,
+                    team: team,
+                    onToast: showToast
+                )
+            }
+            if segment == .all || segment == .sso {
+                TeamSecurityTab(dialog: dialog, model: security, team: team)
+            }
+            if segment == .all || segment == .compliance {
+                TeamComplianceSectionView(
+                    adminSecurity: adminSecurity,
+                    team: team,
+                    onToast: showToast
+                )
+            }
+        }
+        .accessibilityIdentifier("team-security-inline-tab")
+    }
+
+    private var segmentBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TeamSecurityInlineSegment.allCases) { item in
+                    let selected = item == segment
+                    Button { segment = item } label: {
+                        Text(verbatim: item.title)
+                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityIdentifier("team-security-segment-\(item.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func showToast(_ text: String) {
+        toastMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+            if toastMessage == text { toastMessage = nil }
+        }
+    }
+}
+
 /// Embedded view shown in TeamDialogView.swift for `case .security:` ("Admin & Security").
 struct TeamAdminSecurityEmbeddedTab: View {
     @ObservedObject var dialog: TeamDialogModel
@@ -448,7 +597,7 @@ struct TeamInvitePreselectionsView: View {
                         if model.adminSecurity.groupsLoading && model.adminSecurity.groups.isEmpty {
                             ProgressView()
                         } else if model.adminSecurity.groups.isEmpty {
-                            TeamDetailLine(text: NBLocalization.text("No team groups yet. Create groups in Admin & Security."))
+                            TeamDetailLine(text: NBLocalization.text("No team groups yet. Create groups in Groups & Workspaces."))
                         } else {
                             TeamFlowLayout(spacing: 6) {
                                 ForEach(model.adminSecurity.groups) { group in

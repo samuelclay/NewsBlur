@@ -227,21 +227,129 @@ struct TeamSeatControls: Equatable {
     var leave = false
 }
 
-/// The tabs of the dialog, in the web's order (reader_team.js tabs).
-enum TeamDialogTab: String, CaseIterable, Identifiable {
-    case members, folders, coverage, notifications, security, activity, billing
+/// The semantic accent color for a team dialog tab's icon chip (TeamDialogView.swift).
+enum TeamDialogTabAccent: String, Equatable {
+    case blue
+    case indigo
+    case teal
+    case orange
+    case purple
+    case red
+    case green
+    case cyan
+    case pink
+}
+
+/// The 4 grouped sidebar sections of the team dialog (reader_team.js tab_sections).
+enum TeamDialogSection: String, CaseIterable, Identifiable, Equatable {
+    case team
+    case content
+    case monitoring
+    case settings
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .team: return NBLocalization.text("Team")
+        case .content: return NBLocalization.text("Content")
+        case .monitoring: return NBLocalization.text("Monitoring")
+        case .settings: return NBLocalization.text("Settings")
+        }
+    }
+
+    var tabs: [TeamDialogTab] {
+        switch self {
+        case .team: return [.members, .groups, .activity]
+        case .content: return [.folders, .sources, .searchAI, .digests]
+        case .monitoring: return [.coverage, .notifications, .usage]
+        case .settings: return [.integrations, .security, .billing]
+        }
+    }
+}
+
+/// The 13 first-class screens of the team dialog, in section order (reader_team.js tab_sections).
+enum TeamDialogTab: String, CaseIterable, Identifiable {
+    // Team
+    case members = "members"
+    case groups = "groups"
+    case activity = "activity"
+    // Content
+    case folders = "folders"
+    case sources = "sources"
+    case searchAI = "search_ai"
+    case digests = "digests"
+    // Monitoring
+    case coverage = "coverage"
+    case notifications = "notifications"
+    case usage = "usage"
+    // Settings
+    case integrations = "integrations"
+    case security = "security"
+    case billing = "billing"
+
+    var id: String { rawValue }
+
+    var section: TeamDialogSection {
+        switch self {
+        case .members, .groups, .activity: return .team
+        case .folders, .sources, .searchAI, .digests: return .content
+        case .coverage, .notifications, .usage: return .monitoring
+        case .integrations, .security, .billing: return .settings
+        }
+    }
+
+    var title: String {
+        switch self {
         case .members: return NBLocalization.text("Members")
+        case .groups: return NBLocalization.text("Groups & Workspaces")
+        case .activity: return NBLocalization.text("Activity")
         case .folders: return NBLocalization.text("Folders")
+        case .sources: return NBLocalization.text("Sources")
+        case .searchAI: return NBLocalization.text("Search & AI")
+        case .digests: return NBLocalization.text("Digests & reports")
         case .coverage: return NBLocalization.text("Coverage")
         case .notifications: return NBLocalization.text("Notifications")
-        case .security: return NBLocalization.text("Admin & Security")
-        case .activity: return NBLocalization.text("Activity")
+        case .usage: return NBLocalization.text("Usage")
+        case .integrations: return NBLocalization.text("Integrations")
+        case .security: return NBLocalization.text("Security")
         case .billing: return NBLocalization.text("Billing")
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .members: return "person.3.fill"
+        case .groups: return "building.2.fill"
+        case .activity: return "waveform.path.ecg"
+        case .folders: return "folder.fill"
+        case .sources: return "dot.radiowaves.up.forward"
+        case .searchAI: return "sparkles"
+        case .digests: return "newspaper.fill"
+        case .coverage: return "calendar"
+        case .notifications: return "bell.fill"
+        case .usage: return "chart.bar.fill"
+        case .integrations: return "link"
+        case .security: return "lock.shield.fill"
+        case .billing: return "creditcard.fill"
+        }
+    }
+
+    var accent: TeamDialogTabAccent {
+        switch self {
+        case .members: return .blue
+        case .groups: return .indigo
+        case .activity: return .teal
+        case .folders: return .orange
+        case .sources: return .purple
+        case .searchAI: return .red
+        case .digests: return .green
+        case .coverage: return .blue
+        case .notifications: return .orange
+        case .usage: return .teal
+        case .integrations: return .cyan
+        case .security: return .pink
+        case .billing: return .green
         }
     }
 }
@@ -303,21 +411,24 @@ enum TeamDialogRules {
                                    handOver: owner, leave: !owner, fullActivity: true)
     }
 
-    /// The tabs this viewer gets: Billing is the owner's alone, as only the owner's answers carry billing, and Security
-    /// the owner's and managers' (reader_team.js tabs). Before the team is read there is neither. Read from the role and
-    /// the payload, with nothing formatted, since the tab bar asks on every redraw.
+    /// Flat-team principle: every teammate (Owner and Member) sees all 13 screens in section order
+    /// (reader_team.js tab_sections). Before the team is read, no tabs are shown.
     static func tabs(_ team: TeamDialogTeam?) -> [TeamDialogTab] {
-        TeamDialogTab.allCases.filter { tab in
-            switch tab {
-            case .billing: return TeamBillingRules.isShown(team)
-            case .security: return TeamSecurityRules.visible(team)
-            default: return true
-            }
+        guard team != nil else { return [] }
+        return TeamDialogSection.allCases.flatMap(\.tabs)
+    }
+
+    /// The 4 grouped sidebar sections with their visible tabs for this team, or empty before the team is read.
+    static func sections(_ team: TeamDialogTeam?) -> [(section: TeamDialogSection, tabs: [TeamDialogTab])] {
+        let visible = Set(tabs(team))
+        guard !visible.isEmpty else { return [] }
+        return TeamDialogSection.allCases.compactMap { section in
+            let sectionTabs = section.tabs.filter { visible.contains($0) }
+            return sectionTabs.isEmpty ? nil : (section, sectionTabs)
         }
     }
 
-    /// The tab drawn: the one picked, or Members when the viewer doesn't get it, as a manager or member doesn't get
-    /// Billing.
+    /// The tab drawn: the one picked, or Members when the viewer doesn't get it.
     static func shownTab(_ picked: TeamDialogTab, team: TeamDialogTeam?) -> TeamDialogTab {
         tabs(team).contains(picked) ? picked : .members
     }
@@ -481,6 +592,21 @@ enum TeamDialogText {
         case "manager": return NBLocalization.text("Invites and removes members and sees the whole activity log")
         default: return nil
         }
+    }
+
+    /// Compact metadata line under the team name in the sidebar header ("4 teammates" or "4 teammates · Enterprise").
+    static func sidebarMeta(_ team: TeamDialogTeam) -> String {
+        let count = team.members.count
+        var parts: [String] = []
+        if count > 0 {
+            parts.append(count == 1
+                ? NBLocalization.text("1 teammate")
+                : String(format: NBLocalization.text("%d teammates"), count))
+        }
+        if team.plan == "team_enterprise" {
+            parts.append(NBLocalization.text("Enterprise"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// How many people are on the team out of its maximum size (reader_team.js make_team_group).

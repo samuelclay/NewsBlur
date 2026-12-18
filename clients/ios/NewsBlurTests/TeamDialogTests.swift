@@ -260,7 +260,10 @@ import XCTest
     /// Rule: Flat-team principle — every active teammate gets the Billing tab when billing is in the payload.
     func test_allTeammatesGetTheBillingTab() throws {
         XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")),
-                       [.members, .folders, .coverage, .notifications, .security, .activity, .billing])
+                       [.members, .groups, .activity,
+                        .folders, .sources, .searchAI, .digests,
+                        .coverage, .notifications, .usage,
+                        .integrations, .security, .billing])
         for role in ["manager", "member"] {
             var json = teamJSON("owner", provider: "stripe")
             json["role"] = role
@@ -273,6 +276,100 @@ import XCTest
         XCTAssertEqual(TeamBillingText.teammateLine(team("member")), "maya owns this team and pays for its plan.")
         XCTAssertEqual(TeamBillingText.teammateLine(team("member", status: "inactive")),
                        "The team's plan has ended. When maya pays for it again, the team comes straight back.")
+    }
+
+    /// Rule: the team dialog exposes 4 grouped sections (Team, Content, Monitoring, Settings) containing all 13
+    /// first-class screens in section order for every teammate (Owner and Member), each with a non-empty title,
+    /// a real SF Symbol, and matching section ownership.
+    func test_fourSectionsAndThirteenTabsInSectionOrderForEveryTeammate() throws {
+        let expectedSections: [(TeamDialogSection, String, [TeamDialogTab])] = [
+            (.team, "Team", [.members, .groups, .activity]),
+            (.content, "Content", [.folders, .sources, .searchAI, .digests]),
+            (.monitoring, "Monitoring", [.coverage, .notifications, .usage]),
+            (.settings, "Settings", [.integrations, .security, .billing]),
+        ]
+        XCTAssertEqual(TeamDialogSection.allCases, expectedSections.map(\.0))
+        for (section, title, tabs) in expectedSections {
+            XCTAssertEqual(section.title, title)
+            XCTAssertEqual(section.tabs, tabs)
+            for tab in tabs {
+                XCTAssertEqual(tab.section, section, "\(tab.rawValue) must belong to \(section.rawValue)")
+            }
+        }
+
+        let expectedTabs = expectedSections.flatMap(\.2)
+        XCTAssertEqual(expectedTabs.count, 13)
+        XCTAssertEqual(TeamDialogTab.allCases, expectedTabs)
+        XCTAssertEqual(expectedTabs.map(\.rawValue), [
+            "members", "groups", "activity",
+            "folders", "sources", "search_ai", "digests",
+            "coverage", "notifications", "usage",
+            "integrations", "security", "billing",
+        ])
+
+        for tab in TeamDialogTab.allCases {
+            XCTAssertFalse(tab.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, tab.rawValue)
+            XCTAssertFalse(tab.symbolName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, tab.rawValue)
+            XCTAssertNotNil(UIImage(systemName: tab.symbolName), "Missing SF Symbol '\(tab.symbolName)' for \(tab.rawValue)")
+        }
+
+        let ownerTeam = team("owner")
+        let memberTeam = team("member")
+        XCTAssertEqual(TeamDialogRules.tabs(ownerTeam), expectedTabs, "Owner sees all 13 tabs in section order")
+        XCTAssertEqual(TeamDialogRules.tabs(memberTeam), expectedTabs, "Member sees all 13 tabs in section order")
+        XCTAssertEqual(TeamDialogRules.sections(ownerTeam).map(\.section), TeamDialogSection.allCases)
+        XCTAssertEqual(TeamDialogRules.sections(memberTeam).map(\.section), TeamDialogSection.allCases)
+        XCTAssertTrue(TeamDialogRules.tabs(nil).isEmpty)
+        XCTAssertTrue(TeamDialogRules.sections(nil).isEmpty)
+        XCTAssertEqual(TeamDialogRules.shownTab(.groups, team: nil), .members)
+        XCTAssertEqual(TeamDialogRules.shownTab(.groups, team: memberTeam), .groups)
+    }
+
+    /// Rule: selecting any promoted first-class screen — or opening the dialog directly on it before GET /team/
+    /// returns — loads its backing model endpoints, and leaving Integrations clears transient raw API key secrets.
+    func test_selectingAndOpeningPromotedTabsLoadsTheirModelsAndClearsTransientSecrets() throws {
+        let requests = Requests()
+        let model = loadedModel("member", viewerId: 25, requests: requests)
+
+        let promotedExpectations: [(tab: TeamDialogTab, expectedPaths: [String])] = [
+            (.groups, ["/team/groups", "/team/workspaces"]),
+            (.sources, ["/team/library"]),
+            (.searchAI, ["/team/ai/prompts"]),
+            (.digests, ["/team/digests"]),
+            (.usage, ["/team/usage_dashboard"]),
+            (.integrations, ["/team/integrations"]),
+            (.security, ["/team/sso", "/team/security/auth", "/team/compliance"]),
+        ]
+        for (tab, expectedPaths) in promotedExpectations {
+            let before = requests.sent.count
+            model.select(tab)
+            let addedPaths = requests.sent.dropFirst(before).map(\.path)
+            for expectedPath in expectedPaths {
+                XCTAssertTrue(addedPaths.contains(expectedPath),
+                              "Selecting .\(tab.rawValue) should request \(expectedPath), got \(addedPaths)")
+            }
+        }
+
+        // Opening directly on a promoted tab triggers its load as soon as GET /team/ arrives.
+        let directRequests = Requests()
+        let direct = TeamDialogModel(tab: .digests, viewer: viewer(25), requests: directRequests)
+        direct.reload()
+        directRequests.sent.first?.done(["code": 1, "team": teamJSON("member")])
+        XCTAssertTrue(directRequests.sent.map(\.path).contains("/team/digests"),
+                      "Opening directly on .digests loads digests once GET /team/ completes")
+
+        // Secret hygiene: leaving Integrations clears any one-time raw Team API key immediately.
+        model.select(.integrations)
+        model.integrations.createAPIKey(name: "Bot", scopes: ["read"], folderIds: [])
+        let createReq = try XCTUnwrap(requests.sent.last { $0.path == "/team/integrations/api_keys/create" })
+        createReq.done([
+            "code": 1,
+            "raw_key": "nb_team_secret_once",
+            "api_key": ["id": 9, "name": "Bot", "key_prefix": "nb_team_secr", "scopes": ["read"], "folder_ids": [], "folders": [], "enabled": true],
+        ])
+        XCTAssertEqual(model.integrations.newlyCreatedRawKey, "nb_team_secret_once")
+        model.select(.members)
+        XCTAssertNil(model.integrations.newlyCreatedRawKey, "Switching away from Integrations clears transient raw API keys")
     }
 
     // MARK: - The link to the web's team plans

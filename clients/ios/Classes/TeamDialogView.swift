@@ -8,13 +8,11 @@
 import SwiftUI
 import UIKit
 
-/// TeamDialogView.swift: the team dialog, a sheet with the web dialog's five tabs (media/js/newsblur/reader/reader_team.js):
-/// Members, with roles, invites, the join link, handing the team over and leaving; Folders, with each folder's settings
-/// (TeamFoldersView.swift); Coverage (TeamCoverageView.swift); Activity, the team's log with Undo on a bulk mark for 7
-/// days; and Billing, which comes with the team plans in the App Store. It is drawn from GET /team/ (apps/team/views.py
-/// load_team), each control sends its own change and the dialog draws the team the server answers with. It reads the
-/// team again whenever the feed list loads (TeamFeedList.didUpdateNotification), which a teammate's change reaches
-/// through the realtime reload:feeds. The rules it follows are in TeamDialog.swift and TeamActivityLog.swift.
+/// TeamDialogView.swift: the team dialog, matching the web dialog's 4-section / 13-screen grouped navigation
+/// (media/js/newsblur/reader/reader_team.js): two-pane sidebar rail on iPad and macOS Catalyst, and a compact
+/// header + grouped section picker sheet on iPhone. Every screen renders directly inline from GET /team/
+/// (apps/team/views.py load_team) and its feature endpoint model. The rules are in TeamDialog.swift and
+/// TeamActivityLog.swift.
 
 /// What the dialog asks before a change that can't be taken back by the same person: removing a teammate, leaving,
 /// asking a teammate to take the team over, and undoing a bulk mark.
@@ -204,21 +202,54 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         if team != nil { folders.show(.folders) }
     }
 
-    /// The Notifications tab reads the team's rules, limits and checkup whenever it is shown for a team, and again each
-    /// time the team is read while it shows. An account on no team asks nothing.
-    private func showNotifications() {
-        guard tab == .notifications, let team else { return }
-        notifications.load(teamId: team.id)
-        alerts.load(teamId: team.id)
-    }
-
-    /// The Security tab reads GET /team/sso whenever it is shown to the team's owner or a manager, and again each time
-    /// the team is read while it shows. A member, and an account on no team, ask nothing; a reader who stops being the
-    /// owner or a manager while it shows leaves it.
-    private func showSecurity() {
-        guard tab == .security else { return }
-        guard let team, TeamSecurityRules.visible(team) else { return security.tabLeft() }
-        security.show(teamId: team.id, role: team.role)
+    /// Loads the active screen's model when GET /team/ arrives or when switching screens via select(_:).
+    /// An account on no team asks nothing and tears down Security's state.
+    private func loadActiveTab() {
+        guard let team else {
+            security.tabLeft()
+            return
+        }
+        folders.show(tab)
+        switch tab {
+        case .members:
+            break
+        case .groups:
+            adminSecurity.load(teamId: team.id)
+            if folders.listing == nil { folders.loadListing() }
+            if notifications.channels == nil { notifications.load(teamId: team.id) }
+        case .activity:
+            if activityStale { loadActivity(page: 1) }
+        case .folders, .coverage:
+            break
+        case .sources:
+            sources.load(teamId: team.id)
+            if folders.listing == nil { folders.loadListing() }
+        case .searchAI:
+            searchAI.load(teamId: team.id)
+            if folders.listing == nil { folders.loadListing() }
+        case .digests:
+            digests.load(teamId: team.id)
+            if folders.listing == nil { folders.loadListing() }
+        case .notifications:
+            notifications.load(teamId: team.id)
+            alerts.load(teamId: team.id)
+        case .usage:
+            adminSecurity.load(teamId: team.id)
+        case .integrations:
+            integrations.load(teamId: team.id)
+            if folders.listing == nil { folders.loadListing() }
+        case .security:
+            if TeamSecurityRules.visible(team) {
+                security.show(teamId: team.id, role: team.role)
+            } else {
+                security.tabLeft()
+            }
+            adminSecurity.load(teamId: team.id)
+        case .billing:
+            if billingInvoices.teamId != team.id || (!billingInvoices.loaded && !billingInvoices.loading) {
+                billingInvoices.load(teamId: team.id)
+            }
+        }
     }
 
     /// Members was drawn (TeamMembersTab): the personal email line reads GET /team/sso/personal_email the first time,
@@ -272,10 +303,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
                 return
             }
             self.take(TeamDialogTeam(json: answer["team"]))
-            if self.tab == .activity, self.activityStale { self.loadActivity(page: 1) }
-            if self.team != nil { self.folders.show(self.tab) }
-            self.showNotifications()
-            self.showSecurity()
+            self.loadActiveTab()
         }
     }
 
@@ -300,20 +328,19 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     func select(_ tab: TeamDialogTab) {
-        let left = self.tab == .notifications && tab != .notifications
+        let leftNotifications = self.tab == .notifications && tab != .notifications
         let leftSecurity = self.tab == .security && tab != .security
+        let leftIntegrations = self.tab == .integrations && tab != .integrations
         self.tab = tab
-        if tab == .activity, activityStale, team != nil { loadActivity(page: 1) }
-        if team != nil { folders.show(tab) }
-        // TeamDialogView.swift: leaving the Notifications tab closes a channel's sheet, and the signing secret it may
-        // show with it, and stops reading the channels again; coming back reads again for a test post on its way.
-        if left { channels.tabLeft() }
+        // TeamDialogView.swift: leaving Notifications closes a channel's sheet and signing secret; coming back reads
+        // again for any test post in flight.
+        if leftNotifications { channels.tabLeft() }
         if tab == .notifications { channels.tabShown() }
-        showNotifications()
-        // TeamDialogView.swift: leaving the Security tab empties the client secret's field and stops the test sign in's
-        // reading again; coming back reads the tab again.
+        // TeamDialogView.swift: leaving Security clears transient client secret / SCIM token state and stops polling.
         if leftSecurity { security.tabLeft() }
-        showSecurity()
+        // TeamDialogView.swift: leaving Integrations clears any one-time raw Team API key from memory immediately.
+        if leftIntegrations { integrations.sheetClosed() }
+        loadActiveTab()
     }
 
     /// "Add a channel" in a rule's "Also post to": the Notifications tab with the Channels group's "Add a channel"
@@ -634,34 +661,129 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 }
 
+// MARK: - Sidebar Appearance & Icon Chips
+
+/// Theme-aware surface tokens for the two-pane sidebar rail across Light, Sepia, Medium, and Dark themes.
+private enum TeamDialogSidebarLook {
+    static var railBackground: Color {
+        Color(ThemeManager.shared.color(fromLightRGB: 0xF4F5F3, sepiaRGB: 0xEFE5D3, mediumRGB: 0x2A2A2A, darkRGB: 0x181818))
+    }
+
+    static var activeRowBackground: Color {
+        Color(ThemeManager.shared.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFAF5ED, mediumRGB: 0x3F3F3F, darkRGB: 0x2A2A2A))
+    }
+
+    static var activeRowBorder: Color {
+        Color(ThemeManager.shared.color(fromLightRGB: 0xE2E2DE, sepiaRGB: 0xD4C8B8, mediumRGB: 0x525252, darkRGB: 0x3A3A3A))
+    }
+
+    static var activeRowShadow: Color {
+        ThemeManager.shared.isDarkTheme ? Color.black.opacity(0.28) : Color.black.opacity(0.06)
+    }
+
+    static var enterpriseBadge: Color {
+        Color(ThemeManager.shared.color(fromLightRGB: 0x7A4E9F, sepiaRGB: 0x6E428E, mediumRGB: 0xC6A2EE, darkRGB: 0xCEAEF4))
+    }
+}
+
+extension TeamDialogTabAccent {
+    var color: Color {
+        switch self {
+        case .blue:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0x2563EB, sepiaRGB: 0x2458BA, mediumRGB: 0x60A5FA, darkRGB: 0x60A5FA))
+        case .indigo:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0x4F46E5, sepiaRGB: 0x473FC4, mediumRGB: 0x818CF8, darkRGB: 0x818CF8))
+        case .teal:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0x0D9488, sepiaRGB: 0x0F7A70, mediumRGB: 0x2DD4BF, darkRGB: 0x2DD4BF))
+        case .orange:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0xD97706, sepiaRGB: 0xB86208, mediumRGB: 0xFBBF24, darkRGB: 0xFBBF24))
+        case .purple:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0x7C3AED, sepiaRGB: 0x6D32D4, mediumRGB: 0xA78BFA, darkRGB: 0xA78BFA))
+        case .red:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0xE11D48, sepiaRGB: 0xC41C3E, mediumRGB: 0xFB7185, darkRGB: 0xFB7185))
+        case .green:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0x16A34A, sepiaRGB: 0x1A8441, mediumRGB: 0x4ADE80, darkRGB: 0x4ADE80))
+        case .cyan:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0x0891B2, sepiaRGB: 0x097693, mediumRGB: 0x22D3EE, darkRGB: 0x22D3EE))
+        case .pink:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0xDB2777, sepiaRGB: 0xB82166, mediumRGB: 0xF472B6, darkRGB: 0xF472B6))
+        }
+    }
+
+    var chipBackground: Color {
+        color.opacity(ThemeManager.shared.isDarkTheme ? 0.20 : 0.13)
+    }
+}
+
+/// Soft-tinted rounded SF Symbol icon chip used across the sidebar rail, detail header, and iPhone section picker.
+struct TeamDialogTabIconChip: View {
+    let tab: TeamDialogTab
+    var size: CGFloat = 24
+    var iconSize: CGFloat = 12
+    var cornerRadius: CGFloat = 6
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(tab.accent.chipBackground)
+            Image(systemName: tab.symbolName)
+                .font(.system(size: iconSize, weight: .semibold))
+                .foregroundColor(tab.accent.color)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - The dialog
 
 struct TeamDialogView: View {
     @ObservedObject var model: TeamDialogModel
     var close: () -> Void
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var showingSectionPicker = false
+
+    private var activeTab: TeamDialogTab {
+        TeamDialogRules.shownTab(model.tab, team: model.team)
+    }
+
+    private func usesSidebarLayout(width: CGFloat) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        return width >= 540
+        #else
+        return horizontalSizeClass == .regular || width >= 660
+        #endif
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if model.team != nil {
-                tabBar
-            }
-            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    content
+        GeometryReader { proxy in
+            Group {
+                if let team = model.team {
+                    if usesSidebarLayout(width: proxy.size.width) {
+                        twoPaneLayout(team: team)
+                    } else {
+                        compactLayout(team: team)
+                    }
+                } else {
+                    singlePaneLayout
                 }
-                .padding(20)
-                .frame(maxWidth: 700, alignment: .leading)
-                .frame(maxWidth: .infinity)
             }
-            // TeamDialogView.swift: scrolling puts the keyboard away, since a multi-line field keeps it up otherwise.
-            .scrollDismissesKeyboard(.immediately)
-            // TeamDialogView.swift: each tab opens at its top, not where the last one was scrolled to.
-            .id(model.tab)
-            .modifier(TeamNotifyRefresh(model: model))
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .background(TeamSheetLook.background.ignoresSafeArea())
+        .sheet(isPresented: $showingSectionPicker) {
+            if let team = model.team {
+                TeamDialogSectionPickerSheet(team: team, activeTab: activeTab) { picked in
+                    model.select(picked)
+                    showingSectionPicker = false
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(TeamSheetLook.background)
+                .preferredColorScheme(ThemeManager.shared.isDarkTheme ? .dark : .light)
+            }
+        }
         .alert(Text(verbatim: model.question?.title ?? ""), isPresented: Binding(
             get: { model.question != nil }, set: { if !$0 { model.cancelQuestion() } }), presenting: model.question) { question in
             Button(NBLocalization.text("Cancel"), role: .cancel) { model.cancelQuestion() }
@@ -671,83 +793,313 @@ struct TeamDialogView: View {
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "person.3.fill")
-                .foregroundColor(TeamSheetLook.accent)
-                .padding(.top, 4)
+    // MARK: - Regular Width (iPad & macOS Catalyst): Two-Pane Sidebar
+
+    private func twoPaneLayout(team: TeamDialogTeam) -> some View {
+        HStack(spacing: 0) {
+            sidebarRail(team: team)
+                .frame(width: 224)
+                .background(TeamDialogSidebarLook.railBackground)
+            Rectangle()
+                .fill(TeamSheetLook.separator)
+                .frame(width: 0.5)
+            VStack(spacing: 0) {
+                detailTopBar
+                Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+                detailScrollView
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(TeamSheetLook.background)
+        }
+    }
+
+    private func sidebarRail(team: TeamDialogTeam) -> some View {
+        VStack(spacing: 0) {
+            // Compact team identity header
+            HStack(alignment: .center, spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(TeamDialogTabAccent.blue.chipBackground)
+                    Image(systemName: "person.3.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(TeamDialogTabAccent.blue.color)
+                }
+                .frame(width: 30, height: 30)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(NBLocalization.text("Team"))
-                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
-                    .foregroundColor(TeamSheetLook.detail)
-                if let team = model.team {
+
+                VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: team.name)
-                        .font(TeamSheetLook.font("WhitneySSm-Medium", 20, .title3))
+                        .font(TeamSheetLook.font("WhitneySSm-Semibold", 14, .headline))
                         .foregroundColor(TeamSheetLook.text)
-                        .lineLimit(2)
-                    HStack(spacing: 8) {
-                        Text(verbatim: TeamDialogText.planName(team.plan))
-                            .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
-                            .foregroundColor(TeamSheetLook.detail)
-                        // TeamDialogView.swift: the pill that says what a change is doing or did, beside the plan so
-                        // the team's name keeps its width.
-                        if let status = model.status {
-                            Text(verbatim: status)
-                                .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
-                                .foregroundColor(TeamSheetLook.accent)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(TeamSheetLook.rowBackground))
-                                .accessibilityAddTraits(.updatesFrequently)
+                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        let count = team.members.count
+                        if count > 0 {
+                            Text(verbatim: count == 1
+                                 ? NBLocalization.text("1 teammate")
+                                 : String(format: NBLocalization.text("%d teammates"), count))
+                                .font(TeamSheetLook.font("WhitneySSm-Book", 11.5, .caption2))
+                                .foregroundColor(TeamSheetLook.detail)
+                                .lineLimit(1)
+                        }
+                        if team.plan == "team_enterprise" {
+                            Text(NBLocalization.text("Enterprise"))
+                                .font(TeamSheetLook.font("WhitneySSm-Semibold", 9.5, .caption2))
+                                .foregroundColor(TeamDialogSidebarLook.enterpriseBadge)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(Capsule().fill(TeamDialogSidebarLook.enterpriseBadge.opacity(0.14)))
+                                .lineLimit(1)
                         }
                     }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 16)
+            .padding(.bottom, 12)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(TeamDialogRules.sections(team), id: \.section.id) { group in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: group.section.title.uppercased())
+                                    .font(TeamSheetLook.font("WhitneySSm-Semibold", 10, .caption2))
+                                    .tracking(0.8)
+                                    .foregroundColor(TeamSheetLook.detail)
+                                    .padding(.horizontal, 10)
+                                    .padding(.bottom, 3)
+                                    .accessibilityAddTraits(.isHeader)
+
+                                ForEach(group.tabs) { tab in
+                                    sidebarRow(tab: tab, selected: tab == activeTab)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 12)
+                }
+                .onAppear { proxy.scrollTo(activeTab, anchor: .center) }
+                .onChange(of: model.tab) { _, tab in
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        proxy.scrollTo(tab, anchor: .center)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("team-dialog-sidebar")
+    }
+
+    private func sidebarRow(tab: TeamDialogTab, selected: Bool) -> some View {
+        Button { model.select(tab) } label: {
+            HStack(spacing: 9) {
+                TeamDialogTabIconChip(tab: tab, size: 24, iconSize: 12, cornerRadius: 6)
+                Text(verbatim: tab.title)
+                    .font(TeamSheetLook.font(selected ? "WhitneySSm-Semibold" : "WhitneySSm-Book", 13.5, .subheadline))
+                    .foregroundColor(selected ? TeamSheetLook.text : TeamSheetLook.text.opacity(0.82))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(selected ? TeamDialogSidebarLook.activeRowBackground : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(selected ? TeamDialogSidebarLook.activeRowBorder : Color.clear, lineWidth: 0.75)
+            )
+            .shadow(color: selected ? TeamDialogSidebarLook.activeRowShadow : .clear, radius: 2, x: 0, y: 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier("team-tab-\(tab.rawValue)")
+        .id(tab)
+    }
+
+    private var detailTopBar: some View {
+        HStack(alignment: .center, spacing: 10) {
+            TeamDialogTabIconChip(tab: activeTab, size: 28, iconSize: 13.5, cornerRadius: 7)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: activeTab.section.title.uppercased())
+                    .font(TeamSheetLook.font("WhitneySSm-Semibold", 10, .caption2))
+                    .tracking(0.8)
+                    .foregroundColor(TeamSheetLook.detail)
+                Text(verbatim: activeTab.title)
+                    .font(TeamSheetLook.font("WhitneySSm-Semibold", 18, .title3))
+                    .foregroundColor(TeamSheetLook.text)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 8)
+
+            statusPill
+
+            Button(NBLocalization.text("Close"), action: close)
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                .foregroundColor(TeamSheetLook.accent)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 13)
+        .background(TeamSheetLook.background)
+    }
+
+    // MARK: - Compact Width (iPhone): Header + Grouped Section Picker
+
+    private func compactLayout(team: TeamDialogTeam) -> some View {
+        VStack(spacing: 0) {
+            compactHeader(team: team)
+            compactSectionSwitcher
+            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+            detailScrollView
+        }
+    }
+
+    private func compactHeader(team: TeamDialogTeam) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(TeamDialogTabAccent.blue.chipBackground)
+                Image(systemName: "person.3.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(TeamDialogTabAccent.blue.color)
+            }
+            .frame(width: 32, height: 32)
+            .padding(.top, 2)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: team.name)
+                    .font(TeamSheetLook.font("WhitneySSm-Semibold", 19, .title3))
+                    .foregroundColor(TeamSheetLook.text)
+                    .lineLimit(1)
+                HStack(spacing: 8) {
+                    let meta = TeamDialogText.sidebarMeta(team)
+                    Text(verbatim: meta.isEmpty ? TeamDialogText.planName(team.plan) : meta)
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                        .foregroundColor(TeamSheetLook.detail)
+                        .lineLimit(1)
+                    statusPill
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+
             Spacer(minLength: 8)
+
             Button(NBLocalization.text("Close"), action: close)
                 .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
                 .foregroundColor(TeamSheetLook.accent)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
     }
 
-    private var tabBar: some View {
-        // TeamDialogView.swift: the tab the dialog opens on, or is switched to from elsewhere, is scrolled into view.
-        ScrollViewReader { proxy in
-            tabChips
-                .onAppear { proxy.scrollTo(model.tab, anchor: .center) }
-                .onChange(of: model.tab) { _, tab in withAnimation { proxy.scrollTo(tab, anchor: .center) } }
-        }
-    }
-
-    private var tabChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                // TeamDialogView.swift: only the owner gets Billing (TeamDialogRules.tabs).
-                ForEach(TeamDialogRules.tabs(model.team)) { tab in
-                    let selected = tab == TeamDialogRules.shownTab(model.tab, team: model.team)
-                    Button { model.select(tab) } label: {
-                        Text(verbatim: tab.title)
-                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 15, .subheadline))
-                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
-                    .accessibilityIdentifier("team-tab-\(tab.rawValue)")
-                    .id(tab)
+    private var compactSectionSwitcher: some View {
+        Button {
+            showingSectionPicker = true
+        } label: {
+            HStack(spacing: 10) {
+                TeamDialogTabIconChip(tab: activeTab, size: 28, iconSize: 13.5, cornerRadius: 7)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: activeTab.section.title.uppercased())
+                        .font(TeamSheetLook.font("WhitneySSm-Semibold", 10, .caption2))
+                        .tracking(0.8)
+                        .foregroundColor(TeamSheetLook.detail)
+                    Text(verbatim: activeTab.title)
+                        .font(TeamSheetLook.font("WhitneySSm-Semibold", 15, .headline))
+                        .foregroundColor(TeamSheetLook.text)
+                        .lineLimit(1)
                 }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(TeamSheetLook.detail)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(TeamSheetLook.rowBackground)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(TeamSheetLook.separator, lineWidth: 0.75)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 12)
+        .accessibilityIdentifier("team-section-switcher")
+        .accessibilityLabel(Text(verbatim: "\(activeTab.section.title), \(activeTab.title)"))
+        .accessibilityHint(Text(NBLocalization.text("Choose a team section")))
+    }
+
+    // MARK: - Single-Pane State (Loading, Failed, or No Team)
+
+    private var singlePaneLayout: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "person.3.fill")
+                    .foregroundColor(TeamSheetLook.accent)
+                    .accessibilityHidden(true)
+                Text(NBLocalization.text("Team"))
+                    .font(TeamSheetLook.font("WhitneySSm-Semibold", 20, .title3))
+                    .foregroundColor(TeamSheetLook.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                statusPill
+                Button(NBLocalization.text("Close"), action: close)
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
+                    .foregroundColor(TeamSheetLook.accent)
             }
             .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 12)
+            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+            detailScrollView
         }
-        .padding(.bottom, 12)
+    }
+
+    @ViewBuilder private var statusPill: some View {
+        if let status = model.status {
+            Text(verbatim: status)
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                .foregroundColor(TeamSheetLook.accent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(TeamSheetLook.rowBackground))
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    private var detailScrollView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                content
+            }
+            .padding(20)
+            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        // TeamDialogView.swift: scrolling puts the keyboard away, since a multi-line field keeps it up otherwise.
+        .scrollDismissesKeyboard(.immediately)
+        // TeamDialogView.swift: each tab opens at its top, not where the last one was scrolled to.
+        .id(activeTab)
+        .modifier(TeamNotifyRefresh(model: model))
     }
 
     @ViewBuilder private var content: some View {
@@ -764,18 +1116,58 @@ struct TeamDialogView: View {
             noTeam
         case .loaded:
             if let team = model.team {
-                switch TeamDialogRules.shownTab(model.tab, team: team) {
-                case .members: TeamMembersTab(model: model, team: team)
-                case .activity: TeamActivityTab(model: model, team: team)
-                case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
-                case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
-                case .notifications: TeamNotificationsTab(dialog: model, model: model.notifications, team: team)
+                switch activeTab {
+                case .members:
+                    TeamMembersTab(model: model, team: team)
+                case .groups:
+                    TeamGroupsInlineTab(
+                        adminSecurity: model.adminSecurity,
+                        folders: model.folders,
+                        notifications: model.notifications,
+                        team: team
+                    )
+                case .activity:
+                    TeamActivityTab(model: model, team: team)
+                case .folders:
+                    TeamFoldersTab(dialog: model, model: model.folders, team: team)
+                case .sources:
+                    TeamSourcesInlineTab(
+                        sources: model.sources,
+                        folders: model.folders,
+                        team: team
+                    )
+                case .searchAI:
+                    TeamSearchAIInlineTab(
+                        searchAI: model.searchAI,
+                        folders: model.folders,
+                        team: team
+                    )
+                case .digests:
+                    TeamDigestsInlineTab(
+                        digests: model.digests,
+                        folders: model.folders,
+                        team: team
+                    )
+                case .coverage:
+                    TeamCoverageTab(dialog: model, model: model.folders, team: team)
+                case .notifications:
+                    TeamNotificationsTab(dialog: model, model: model.notifications, team: team)
+                case .usage:
+                    TeamUsageInlineTab(
+                        adminSecurity: model.adminSecurity,
+                        team: team
+                    )
+                case .integrations:
+                    TeamIntegrationsInlineTab(
+                        integrations: model.integrations,
+                        folders: model.folders,
+                        team: team
+                    )
                 case .security:
-                    TeamAdminSecurityEmbeddedTab(
+                    TeamSecurityInlineTab(
                         dialog: model,
                         adminSecurity: model.adminSecurity,
                         security: model.security,
-                        folders: model.folders,
                         team: team
                     )
                 case .billing:
@@ -809,15 +1201,147 @@ struct TeamDialogView: View {
     }
 }
 
-/// Pull to refresh on the Notifications tab alone, which reads its rules, limits and checkup again.
+/// Compact-width (iPhone) grouped section picker sheet showing all 4 sections and 13 icon-labeled screens.
+struct TeamDialogSectionPickerSheet: View {
+    let team: TeamDialogTeam
+    let activeTab: TeamDialogTab
+    let onSelect: (TeamDialogTab) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: team.name)
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 12, .caption))
+                        .foregroundColor(TeamSheetLook.detail)
+                        .lineLimit(1)
+                    Text(NBLocalization.text("Sections"))
+                        .font(TeamSheetLook.font("WhitneySSm-Semibold", 18, .title3))
+                        .foregroundColor(TeamSheetLook.text)
+                }
+                Spacer(minLength: 8)
+                Button(NBLocalization.text("Done")) { dismiss() }
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                    .foregroundColor(TeamSheetLook.accent)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 12)
+
+            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(TeamDialogRules.sections(team), id: \.section.id) { group in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(verbatim: group.section.title.uppercased())
+                                .font(TeamSheetLook.font("WhitneySSm-Semibold", 10, .caption2))
+                                .tracking(0.8)
+                                .foregroundColor(TeamSheetLook.detail)
+                                .padding(.horizontal, 4)
+                                .accessibilityAddTraits(.isHeader)
+
+                            VStack(spacing: 0) {
+                                ForEach(Array(group.tabs.enumerated()), id: \.element.id) { index, tab in
+                                    if index > 0 { TeamRowDivider() }
+                                    pickerRow(tab: tab, selected: tab == activeTab)
+                                }
+                            }
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(TeamSheetLook.rowBackground)
+                            )
+                        }
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+            }
+        }
+        .background(TeamSheetLook.background.ignoresSafeArea())
+        .accessibilityIdentifier("team-section-picker-sheet")
+    }
+
+    private func pickerRow(tab: TeamDialogTab, selected: Bool) -> some View {
+        Button {
+            onSelect(tab)
+        } label: {
+            HStack(spacing: 12) {
+                TeamDialogTabIconChip(tab: tab, size: 28, iconSize: 13.5, cornerRadius: 7)
+                Text(verbatim: tab.title)
+                    .font(TeamSheetLook.font(selected ? "WhitneySSm-Semibold" : "WhitneySSm-Book", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(TeamSheetLook.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(selected ? tab.accent.chipBackground.opacity(0.45) : Color.clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier("team-tab-\(tab.rawValue)")
+    }
+}
+
+/// Pull to refresh on Notifications and promoted team sections.
 private struct TeamNotifyRefresh: ViewModifier {
     @ObservedObject var model: TeamDialogModel
 
     func body(content: Content) -> some View {
-        if model.tab == .notifications, let team = model.team {
-            content.refreshable {
-                model.alerts.load(teamId: team.id)
-                await model.notifications.refresh()
+        if let team = model.team {
+            switch TeamDialogRules.shownTab(model.tab, team: team) {
+            case .notifications:
+                content.refreshable {
+                    model.alerts.load(teamId: team.id)
+                    await model.notifications.refresh()
+                }
+            case .groups:
+                content.refreshable {
+                    model.adminSecurity.load(teamId: team.id)
+                    model.folders.loadListing()
+                    model.notifications.load(teamId: team.id)
+                }
+            case .usage:
+                content.refreshable {
+                    model.adminSecurity.load(teamId: team.id)
+                }
+            case .sources:
+                content.refreshable {
+                    model.sources.load(teamId: team.id)
+                    model.folders.loadListing()
+                }
+            case .searchAI:
+                content.refreshable {
+                    model.searchAI.load(teamId: team.id)
+                    model.folders.loadListing()
+                }
+            case .digests:
+                content.refreshable {
+                    model.digests.load(teamId: team.id)
+                    model.folders.loadListing()
+                }
+            case .integrations:
+                content.refreshable {
+                    model.integrations.load(teamId: team.id)
+                    model.folders.loadListing()
+                }
+            case .security:
+                content.refreshable {
+                    model.security.show(teamId: team.id, role: team.role)
+                    model.adminSecurity.load(teamId: team.id)
+                }
+            default:
+                content
             }
         } else {
             content
@@ -863,16 +1387,6 @@ struct TeamMembersTab: View {
             .onAppear { model.membersShown() }
         // TeamDialogView.swift: Reading together places, presence opt-out (Q12) and While you were out threshold (Q13).
         TeamReadingSettingsGroup()
-        // TeamDialogView.swift: Step 20 Digests, daily AI team briefing, weekly reports, branding, and folder publishing.
-        TeamDigestsEntryGroup(dialog: model, team: team)
-        // TeamDialogView.swift: Step 21 Sources (library, suggestions, newsletters, watchers, starters, imports, media).
-        TeamSourcesEntryGroup(dialog: model, team: team)
-        // TeamDialogView.swift: Step 22 Search & AI (archive search, Ask AI, trackers, prompt filters, translation, usage, BYOK).
-        TeamSearchAIEntryGroup(dialog: model, team: team)
-        // TeamDialogView.swift: Step 23 Admin & Security (groups, workspaces, usage dashboard, OIDC, TOTP 2FA, Enterprise compliance).
-        TeamAdminSecurityEntryGroup(dialog: model, team: team)
-        // TeamDialogView.swift: Step 25 Integrations (API keys, MCP/CLI, 8-provider story connectors, hooks, MS Teams, .ics calendar).
-        TeamIntegrationsEntryGroup(dialog: model, team: team)
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }
@@ -1805,7 +2319,7 @@ struct TeamSeatsMeter: View {
         model.feedListChanged = { NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
         model.askStorefront(TeamStorefrontReader.app)
         let host = makeDialog(model: model, account: account)
-        prepareSheet(host)
+        prepareSheet(host, wide: true)
         TeamMarkRead.topPresenter()?.present(host, animated: true)
         current = host
         currentModel = model
@@ -1849,14 +2363,14 @@ struct TeamSeatsMeter: View {
     }
 
     /// A page sheet on a phone, and a form sheet sized for the dialog on an iPad and the Mac.
-    static func prepareSheet(_ controller: UIViewController) {
+    static func prepareSheet(_ controller: UIViewController, wide: Bool = false) {
         if UIDevice.current.userInterfaceIdiom == .phone {
             controller.modalPresentationStyle = .pageSheet
             controller.sheetPresentationController?.detents = [.large()]
             controller.sheetPresentationController?.prefersGrabberVisible = true
         } else {
             controller.modalPresentationStyle = .formSheet
-            controller.preferredContentSize = CGSize(width: 660, height: 780)
+            controller.preferredContentSize = CGSize(width: wide ? 900 : 660, height: 780)
         }
     }
 

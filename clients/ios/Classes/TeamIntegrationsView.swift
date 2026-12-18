@@ -110,6 +110,64 @@ enum TeamIntegrationsSection: String, CaseIterable, Identifiable, Equatable {
     }
 }
 
+/// Inline tab view rendered directly inside TeamDialogView.swift for `case .integrations:` ("Integrations").
+struct TeamIntegrationsInlineTab: View {
+    @ObservedObject var integrations: TeamIntegrationsModel
+    @ObservedObject var folders: TeamFoldersModel
+    let team: TeamDialogTeam
+
+    @State private var section: TeamIntegrationsSection = .all
+    @State private var toastMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            sectionBar
+            if let toastMessage {
+                TeamNotice(kind: .info, title: nil, text: toastMessage)
+            }
+            TeamIntegrationsSectionView(
+                model: integrations,
+                folders: folders,
+                team: team,
+                section: section,
+                onToast: showToast
+            )
+        }
+        .accessibilityIdentifier("team-integrations-inline-tab")
+        .onDisappear {
+            integrations.sheetClosed()
+        }
+    }
+
+    private var sectionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TeamIntegrationsSection.allCases) { item in
+                    let selected = item == section
+                    Button { section = item } label: {
+                        Text(verbatim: item.title)
+                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityIdentifier("team-integrations-inline-section-\(item.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func showToast(_ text: String) {
+        toastMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
+            if toastMessage == text { toastMessage = nil }
+        }
+    }
+}
+
 /// Entry group shown inside TeamDialogView.swift (Members tab) leading directly to the Integrations sheet.
 struct TeamIntegrationsEntryGroup: View {
     @ObservedObject var dialog: TeamDialogModel
