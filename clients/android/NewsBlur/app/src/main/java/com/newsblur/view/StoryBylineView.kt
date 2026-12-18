@@ -10,13 +10,14 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.appcompat.widget.AppCompatTextView
 
-/** Keep dates in StoryRowStyle.kt and StoryMagazineCardBinder.kt visible when the site or author runs out of room. */
+/** Keep each field visible in StoryRowStyle.kt, StoryGridCardBinder.kt and StoryMagazineCardBinder.kt. */
 class StoryBylineView(
     context: Context,
     attrs: AttributeSet?,
 ) : AppCompatTextView(context, attrs) {
     private var dateStart = -1
     private var hasSiteLabel = false
+    private var fields = emptyList<String>()
     private var lastWidthSpec = -1
     private var original: TransformationMethod? = null
 
@@ -26,12 +27,21 @@ class StoryBylineView(
         hasSiteLabel: Boolean,
         caps: Boolean,
     ) {
+        fields = emptyList()
         isAllCaps = caps
         original = transformationMethod
         this.dateStart = dateStart
         this.hasSiteLabel = hasSiteLabel
         lastWidthSpec = -1
         text = byline
+    }
+
+    /** Keep the full text for accessibility, including when a long first field would crowd out a later one. */
+    fun bindFields(vararg values: String?) {
+        val parts = values.mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
+        bind(parts.joinToString(" · "), dateStart = -1, hasSiteLabel = false, caps = false)
+        fields = parts
+        maxLines = if (parts.size > 1) 2 else 1
     }
 
     override fun onMeasure(
@@ -42,9 +52,14 @@ class StoryBylineView(
         if (resize && transformationMethod !== original) transformationMethod = original
         lastWidthSpec = widthMeasureSpec
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        if (!resize || dateStart !in 0 until text.length || layout.getEllipsisCount(0) == 0) return
-
-        val display = shorten(measuredWidth - compoundPaddingLeft - compoundPaddingRight)
+        if (!resize || layout.lineCount == 0) return
+        val space = measuredWidth - compoundPaddingLeft - compoundPaddingRight
+        val display =
+            when {
+                fields.size > 1 && (layout.lineCount > 1 || layout.getEllipsisCount(0) > 0) -> wrapFields(space)
+                dateStart in text.indices && layout.getEllipsisCount(0) > 0 -> shorten(space)
+                else -> return
+            }
         transformationMethod =
             object : SingleLineTransformationMethod() {
                 override fun getTransformation(
@@ -53,6 +68,24 @@ class StoryBylineView(
                 ): CharSequence = display
             }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /** Keep a short field intact and only shorten its neighbor. Quiet can have two pairs of labels. */
+    private fun wrapFields(space: Int): CharSequence {
+        fun fit(line: List<String>): String {
+            val full = line.joinToString(" · ")
+            if (paint.measureText(full) <= space) return full
+            if (line.size == 1) return TextUtils.ellipsize(full, paint, space.toFloat(), TextUtils.TruncateAt.END).toString()
+            val room = (space - paint.measureText(" · ") - 1f).coerceAtLeast(0f)
+            val first = line.first()
+            val second = line.last()
+            val left = minOf(paint.measureText(first), maxOf(room / 2, room - paint.measureText(second)))
+            val start = TextUtils.ellipsize(first, paint, left, TextUtils.TruncateAt.END)
+            val end = TextUtils.ellipsize(second, paint, room - left, TextUtils.TruncateAt.END)
+            return listOf(start, end).filter { it.isNotBlank() }.joinToString(" · ")
+        }
+        val split = if (fields.size == 3 && paint.measureText(fields.take(2).joinToString(" · ")) <= space) 2 else fields.size / 2
+        return fit(fields.take(split)) + "\n" + fit(fields.drop(split))
     }
 
     private fun shorten(space: Int): CharSequence {

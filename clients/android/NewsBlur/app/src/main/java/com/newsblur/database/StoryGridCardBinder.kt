@@ -21,6 +21,7 @@ import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.view.AspectFrameLayout
+import com.newsblur.view.StoryBylineView
 import com.newsblur.view.StoryCardImageView
 import kotlin.math.roundToInt
 
@@ -840,16 +841,13 @@ class StoryGridCardBinder(
                 }
             }
             StoryGridCardLayout.COVER -> {
-                val line =
-                    StoryCardChrome.joinMeta(
+                (cardView.footerLeftView as StoryBylineView).apply {
+                    bindFields(
                         if (showAuthor) data.author else null,
                         if (showTime) data.shortTime else null,
                         if (showTag) data.tag else null,
                     )
-                cardView.footerLeftView?.apply {
-                    maxLines = if (showAuthor && (showTime || showTag) || showTime && showTag) 2 else 1
-                    text = line
-                    visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
+                    visibility = if (text.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
                 }
             }
@@ -864,11 +862,9 @@ class StoryGridCardBinder(
                 cardView.footerRow?.visibility = if (visible) View.VISIBLE else View.GONE
             }
             StoryGridCardLayout.FOLIO -> {
-                val tagText = StoryCardChrome.joinMeta(if (showTag) data.tag.uppercase() else null, if (showAuthor) data.author else null)
-                cardView.footerLeftView?.apply {
-                    maxLines = if (showTag && showAuthor) 2 else 1
-                    text = tagText
-                    visibility = if (tagText.isNotBlank()) View.VISIBLE else View.INVISIBLE
+                (cardView.footerLeftView as StoryBylineView).apply {
+                    bindFields(if (showTag) data.tag.uppercase() else null, if (showAuthor) data.author else null)
+                    visibility = if (text.isNotBlank()) View.VISIBLE else View.INVISIBLE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.8f, sgMsize, data.textScale)
                 }
                 cardView.footerRightView?.apply {
@@ -1020,8 +1016,9 @@ class StoryGridCardBinder(
     private fun makeMetaText(
         tabular: Boolean = false,
         mono: Boolean = false,
+        byline: Boolean = false,
     ): TextView =
-        TextView(context).apply {
+        (if (byline) StoryBylineView(context, null) else TextView(context)).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
@@ -1673,9 +1670,10 @@ class StoryGridCardBinder(
                         topMargin = dp(if (isPhone) 6f else 9f)
                     }
             }
-        val tag = makeMetaText(mono = true).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
+        val tag =
+            makeMetaText(mono = true, byline = true).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(5f) }
         val clock = makeMetaText(tabular = true, mono = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
@@ -2171,12 +2169,13 @@ class StoryGridCardBinder(
                     topMargin = dp(4f)
                 }
         }
-        val meta = makeMetaText(tabular = true).apply {
-            layoutParams =
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(4.5f)
-                }
-        }
+        val meta =
+            makeMetaText(tabular = true, byline = true).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(4.5f)
+                    }
+            }
         overlay.addView(title)
         overlay.addView(preview)
         overlay.addView(meta)
