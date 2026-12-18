@@ -52,6 +52,8 @@ class AppIconManifestTest {
 
     @Test
     fun appIconAdaptiveIcons_useInsetForegrounds() {
+        val alphaInset = parseXml("app/src/main/res/drawable/app_icon_alpha_foreground.xml").getAttribute("android:inset")
+        assertEquals("18dp", alphaInset)
         AppIconManager.flavors.forEach { flavor ->
             AppIconAppearanceMode.entries.forEach { mode ->
                 val resourceName = resourceName(flavor, mode)
@@ -67,7 +69,8 @@ class AppIconManifestTest {
 
                 val foregroundDrawable = parseXml("app/src/main/res/drawable/app_icon_${foregroundName}_foreground.xml")
                 assertEquals("inset", foregroundDrawable.tagName)
-                assertEquals(if (isAlpha) "18dp" else "8dp", foregroundDrawable.getAttribute("android:inset"))
+                val expectedInset = if (isAlpha || flavor.id == "sunrise-gold") alphaInset else "8dp"
+                assertEquals(resourceName, expectedInset, foregroundDrawable.getAttribute("android:inset"))
                 assertEquals("@drawable/app_icon_${foregroundName}_rays", foregroundDrawable.getAttribute("android:drawable"))
             }
         }
