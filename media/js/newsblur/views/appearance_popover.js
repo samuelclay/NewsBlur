@@ -1106,9 +1106,12 @@ NEWSBLUR.Appearance = {
         return $root;
     },
 
-    // headers.css folds Margin's fixed tag column into the byline as the story pane narrows.
-    // reader.js also refreshes this row when a divider moves with the menu open.
-    mark_tag_position: function ($root, header) {
+    // reader.js also refreshes these rows when a divider moves with the menu open.
+    mark_story_positions: function ($root, header) {
+        // reader.css caps the aligned text at 700px. Measure its available space even in Full width.
+        var $content = $('.NB-feed-story .NB-story-content-wrapper:visible').first();
+        $root.find('.NB-appearance-control-story_position').toggle(!$content.length || $content.width() > 700);
+        // headers.css folds Margin's fixed tag column into the byline as the story pane narrows.
         var margin_column = header == 'margin' && $('.NB-feed-story-header-info:visible').first().css('display') == 'grid';
         $root.find('.NB-appearance-control-sd_tagsat').toggle(header != 'byline' && !margin_column);
     },
@@ -1227,7 +1230,7 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-sd_meta').toggle(can_order);
             $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
             $root.find('.NB-appearance-group-tags').toggle(values.sd_showtags == 'on');
-            this.mark_tag_position($root, values.sd_header);
+            this.mark_story_positions($root, values.sd_header);
             $root.find('.NB-appearance-group-layout-split').toggle(layout == 'split');
         } else if (area_name == 'feeds') {
             var dots = values.fl_list == 'dots' && values.fl_counts == 'square';

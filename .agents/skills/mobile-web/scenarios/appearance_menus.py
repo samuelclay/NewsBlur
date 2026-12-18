@@ -120,7 +120,7 @@ def check_story_actions(ctx, theme):
 
 
 def check_margin_tags(ctx, theme):
-    # headers.css folds the Margin column under the title when the reading pane gets narrow.
+    # headers.css folds Margin below the title where reader.css also fills the available story width.
     page = ctx.page
     original = page.viewport_size
     anchor = ctx.evaluate("NEWSBLUR.assets.preference('story_pane_anchor')")
@@ -137,12 +137,23 @@ def check_margin_tags(ctx, theme):
     page.set_viewport_size(dict(original, width=offset + 900))
     ctx.wait(900)
     ctx.check(f"the {theme} Margin column fixes tag placement", not inline.is_visible())
+    position = ctx.evaluate("NEWSBLUR.assets.preference('story_position')")
+    right = page.locator(".NB-appearance-detail [data-pref=story_position][data-value=right]")
+    right.click()
     page.set_viewport_size(dict(original, width=offset + 400))
     ctx.wait(900)
     ctx.check(
         f"narrowing {theme} Margin restores inline tags",
         inline.is_visible() and inline.get_attribute("aria-pressed") == "true",
     )
+    ctx.check(f"{theme} Position hides when every alignment fills the pane", not right.is_visible())
+    page.set_viewport_size(dict(original, width=offset + 900))
+    ctx.wait(900)
+    ctx.check(
+        f"widening the {theme} pane restores the selected story alignment",
+        right.is_visible() and right.get_attribute("aria-pressed") == "true",
+    )
+    page.evaluate("value => NEWSBLUR.Appearance.change('detail', 'story_position', value)", position)
     close_popover(ctx)
     page.set_viewport_size(original)
     if anchor != "west":

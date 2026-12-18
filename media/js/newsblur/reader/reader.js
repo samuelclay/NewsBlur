@@ -420,6 +420,15 @@
             this.adjust_for_narrow_window();
         },
 
+        // jquery.layout can finish sizing the story after the window and feed divider callbacks.
+        // appearance_popover.js needs the final width for Position and Margin's tag column.
+        resize_story_controls: function () {
+            var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
+            if (popover && popover._open && popover.options.area == 'detail') {
+                NEWSBLUR.Appearance.mark_story_positions(popover.$el, NEWSBLUR.assets.preference('sd_header'));
+            }
+        },
+
         adjust_for_narrow_window: function () {
             // Check if layout is ready or still being assembled
             if (!NEWSBLUR.reader.layout.contentLayout) return;
@@ -451,13 +460,10 @@
                 var extranarrow = center_width < 666;
                 $windows.toggleClass('NB-extra-narrow-content', extranarrow);
                 var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
-                if (popover && popover._open) {
-                    if (NEWSBLUR.Appearance.is_titles_area(popover.options.area)) {
-                        popover.resize_titles(center_width);
-                    } else if (popover.options.area == 'detail') {
-                        NEWSBLUR.Appearance.mark_tag_position(popover.$el, NEWSBLUR.assets.preference('sd_header'));
-                    }
+                if (popover && popover._open && NEWSBLUR.Appearance.is_titles_area(popover.options.area)) {
+                    popover.resize_titles(center_width);
                 }
+                if (this.flags.mobile) this.resize_story_controls();
                 var wide = center_width > 980;
                 $windows.toggleClass('NB-wide-content', wide);
                 var extrawide = center_width > 1180;
@@ -612,6 +618,7 @@
                     fxSettings_open: { duration: 0, easing: "easeInOutQuint" },
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-center",
+                    center__onresize_end: this.resize_story_controls,
                     spacing_open: story_anchor == 'west' ? 1 : 1,
                     resizerDragOpacity: 0.6,
                     enableCursorHotkey: false,
@@ -652,6 +659,7 @@
                 var contentLayoutOptions = {
                     resizeWhileDragging: true,
                     center__paneSelector: ".right-north",
+                    center__onresize_end: this.resize_story_controls,
                     spacing_open: 0,
                     resizerDragOpacity: 0.6,
                     enableCursorHotkey: false,
