@@ -32,6 +32,12 @@ class Test_Translation(unittest.TestCase):
         validate("Expected 'https://' in URL", "URL에 'https://'이(가) 필요합니다")
         validate("NewsBlur is a reader", "NewsBlurはリーダーです")
         validate("Visit https://newsblur.com", "https://newsblur.comを開く")
+        validate("%(label)s must be a public https:// URL.", "%(label)s debe ser una URL pública de https://.")
+        validate("%(label)s must be a public https:// URL.", "%(label)s muss eine öffentliche https://-URL sein.")
+        validate(
+            "It starts with https://, like https://acme.okta.com.",
+            "Deze begint met https://, zoals https://acme.okta.com.",
+        )
 
     def test_unnumbered_format_arguments_cannot_change_order(self):
         with self.assertRaises(ValueError):
@@ -156,4 +162,19 @@ class Test_Translation(unittest.TestCase):
         self.assertTrue(glossary_violation("id", source, good.replace("pengklasifikasi", "classifier")))
         self.assertIsNone(
             glossary_violation("id", "A classifier: %(a)s %(b)s", "Pengklasifikasi: %(a)s %(b)s")
+        )
+        # Email domain literals like @newsletters.newsblur.com must stay verbatim and not trigger glossary avoids.
+        newsletter_term = {
+            "concept": "newsletter",
+            "en": r"\bnewsletters?\b",
+            "use": "boletín",
+            "avoid": ["newsletter"],
+        }
+        glossary.return_value = ("", [(re.compile(newsletter_term["en"], re.I), newsletter_term)])
+        self.assertIsNone(
+            glossary_violation(
+                "es",
+                "Unique email address (@newsletters.newsblur.com)",
+                "Dirección de correo única (@newsletters.newsblur.com)",
+            )
         )

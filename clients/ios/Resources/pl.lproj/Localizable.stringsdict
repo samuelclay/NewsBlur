@@ -2,6 +2,46 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>%1$@ assignments end, because %2$@ wouldn't get folders they are assigned to any more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_assignments_end@</string>
+		<key>team_assignments_end</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przydziały %1$@ wygasną, ponieważ %2$@ nie będzie już otrzymywać przypisanych mu folderów.</string>
+			<key>many</key>
+			<string>Przypisania %1$@ zostaną zakończone, ponieważ %2$@ nie będzie już mieć dostępu do przypisanych folderów.</string>
+			<key>one</key>
+			<string>Kończy się przypisanie %1$@, ponieważ %2$@ nie będzie już mieć przypisanego folderu.</string>
+			<key>other</key>
+			<string>Przypisania do %1$@ zostaną zakończone, ponieważ %2$@ nie będzie już otrzymywać przypisanych folderów.</string>
+		</dict>
+	</dict>
+	<key>%1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@team_sso_session_days@</string>
+		<key>team_sso_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%1$@ dni</string>
+			<key>many</key>
+			<string>%1$@ dni</string>
+			<key>one</key>
+			<string>%1$@ dzień</string>
+			<key>other</key>
+			<string>%1$@ dni</string>
+		</dict>
+	</dict>
 	<key>%1$@ feeds couldn’t be added to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -22,6 +62,126 @@
 			<string>Nie udało się dodać %1$@ kanałów do %2$@.</string>
 		</dict>
 	</dict>
+	<key>%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate@</string>
+		<key>team_rule_estimate</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%1$@ powiadomień dziennie dla każdego członka zespołu na podstawie artykułów z ostatnich %2$@ dni.</string>
+			<key>many</key>
+			<string>%1$@ powiadomień dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
+			<key>one</key>
+			<string>%1$@ powiadomienie dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
+			<key>other</key>
+			<string>%1$@ powiadomień dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
+		</dict>
+	</dict>
+	<key>%1$@ people from your directory, %2$@ signed in.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_scim_people@</string>
+		<key>team_scim_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%1$@ osób z Twojego katalogu, %2$@ zalogowanych.</string>
+			<key>many</key>
+			<string>%1$@ osób z Twojego katalogu, %2$@ zalogowanych.</string>
+			<key>one</key>
+			<string>%1$@ osoba z Twojego katalogu, %2$@ zalogowana</string>
+			<key>other</key>
+			<string>%1$@ osób z Twojego katalogu, zalogowano %2$@.</string>
+		</dict>
+	</dict>
+	<key>%1$@ said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_1@</string>
+		<key>relevance_learned_1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%1$@ wybrał „Mniej takich” przy podobnych artykułach:</string>
+			<key>many</key>
+			<string>%1$@ oznaczył podobne artykuły jako „Mniej takich”:</string>
+			<key>one</key>
+			<string>%1$@ powiedział(a): Mniej takich artykułów</string>
+			<key>other</key>
+			<string>%1$@ wybrał(a) „Mniej takich” w przypadku podobnych artykułów:</string>
+		</dict>
+	</dict>
+	<key>%1$@ said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_0@</string>
+		<key>relevance_learned_0</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%1$@ wybrał „Więcej takich” w przypadku podobnych artykułów:</string>
+			<key>many</key>
+			<string>%1$@ wybrał „Więcej takich” w przypadku podobnych artykułów:</string>
+			<key>one</key>
+			<string>%1$@ wybrało „Więcej takich” przy podobnym artykule:</string>
+			<key>other</key>
+			<string>%1$@ powiedział(a): „Więcej takich” przy podobnych artykułach:</string>
+		</dict>
+	</dict>
+	<key>%2$@ are assigned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_assigned@</string>
+		<key>team_need_assigned</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przypisano %2$@.</string>
+			<key>many</key>
+			<string>%2$@ są przypisane.</string>
+			<key>one</key>
+			<string>Przypisano: %2$@.</string>
+			<key>other</key>
+			<string>Przypisano %2$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ are paused and get no posts until someone mends them. Their rows say how.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channels_paused@</string>
+		<key>team_channels_paused</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ są wstrzymane i nie otrzymują nowych artykułów, dopóki ktoś ich nie naprawi. Wiersze pokazują, dlaczego.</string>
+			<key>many</key>
+			<string>%2$@ są wstrzymane i nie otrzymują żadnych postów, dopóki ktoś ich nie naprawi. Wiersze wyjaśniają, na czym polega problem.</string>
+			<key>one</key>
+			<string>%2$@ jest wstrzymany i nie otrzymuje nowych wpisów, dopóki ktoś go nie naprawi. W wierszu podano sposób naprawy.</string>
+			<key>other</key>
+			<string>%2$@ są wstrzymane i nie otrzymują żadnych wpisów, dopóki ktoś ich nie naprawi. Wiersze wyjaśniają, co zrobić.</string>
+		</dict>
+	</dict>
 	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -40,6 +200,26 @@
 			<string>Plan %3$@ obejmuje %2$@. Pozostały %4$@ jest rozliczany po %5$@¢: %6$@.</string>
 			<key>other</key>
 			<string>%2$@ jest wliczonych w %3$@. Pozostałe %4$@ są rozliczane po %5$@¢ za sztukę: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ came with %3$@. The other %4$@ are billed to your team's owner at %5$@¢ each: %6$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_billed_to_team_owner@</string>
+		<key>usage_credits_billed_to_team_owner</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ było w pakiecie z %3$@. Pozostałe %4$@ są rozliczane właścicielowi zespołu po %5$@¢ za sztukę: %6$@.</string>
+			<key>many</key>
+			<string>%2$@ zawierało %3$@. Pozostałe %4$@ są rozliczane właścicielowi zespołu po %5$@¢ za sztukę: %6$@.</string>
+			<key>one</key>
+			<string>%2$@ było w pakiecie z %3$@. Pozostałe %4$@ są rozliczane właścicielowi Twojego zespołu po %5$@¢ za sztukę: %6$@.</string>
+			<key>other</key>
+			<string>%2$@ obejmował %3$@. Pozostałe %4$@ są rozliczane właścicielowi zespołu po %5$@¢ za sztukę: %6$@.</string>
 		</dict>
 	</dict>
 	<key>%2$@ credits</key>
@@ -102,6 +282,86 @@
 			<string>%2$@ kredytów w tym miesiącu</string>
 		</dict>
 	</dict>
+	<key>%2$@ deleted the folder %3$@ and everything in it, including %1$@ notification rules</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_folder_rules@</string>
+		<key>team_activity_folder_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ usunął folder %3$@ i całą jego zawartość, w tym %1$@ reguł powiadomień</string>
+			<key>many</key>
+			<string>%2$@ usunął folder %3$@ wraz z całą jego zawartością, w tym %1$@ regułami powiadomień</string>
+			<key>one</key>
+			<string>%2$@ usuwa folder %3$@ i całą jego zawartość, w tym %1$@ regułę powiadomień</string>
+			<key>other</key>
+			<string>%2$@ usunął folder %3$@ i całą jego zawartość, w tym %1$@ reguł powiadomień</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected@</string>
+		<key>team_slack_disconnected</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ odłączył(a) Slacka %3$@ i jego kanały %4$@</string>
+			<key>many</key>
+			<string>%2$@ odłącza Slacka %3$@ i jego kanały %4$@</string>
+			<key>one</key>
+			<string>%2$@ odłączył(a) %3$@ Slacka i jego kanał %4$@</string>
+			<key>other</key>
+			<string>%2$@ odłączył Slacka %3$@ i jego kanały %4$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there, and the notifications for %6$@ went with it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected_gone@</string>
+		<key>team_slack_disconnected_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ odłącza Slacka %3$@ i jego kanały %4$@. %5$@ przestaje tam publikować, a powiadomienia dla %6$@ również zostają wyłączone.</string>
+			<key>many</key>
+			<string>%2$@ odłączył(a) Slacka %3$@ i jego kanały %4$@. %5$@ przestał(a) tam publikować, a powiadomienia dla %6$@ również zostały wyłączone.</string>
+			<key>one</key>
+			<string>%2$@ odłączyło Slacka %3$@ i jego kanał %4$@. %5$@ przestało tam publikować, a powiadomienia dotyczące %6$@ również zostały wyłączone.</string>
+			<key>other</key>
+			<string>%2$@ odłączył(a) Slacka %3$@ i jego kanały %4$@. %5$@ przestał(a) tam publikować, a powiadomienia dotyczące %6$@ również zniknęły.</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected_stopped@</string>
+		<key>team_slack_disconnected_stopped</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ odłączył(a) Slacka %3$@ i jego kanały %4$@. %5$@ przestał(a) tam publikować.</string>
+			<key>many</key>
+			<string>%2$@ odłączyło Slacka %3$@ i jego kanały %4$@. %5$@ przestało tam publikować.</string>
+			<key>one</key>
+			<string>%2$@ odłączył(a) Slacka %3$@ i jego kanał %4$@. %5$@ przestał(a) tam publikować.</string>
+			<key>other</key>
+			<string>%2$@ odłączył Slacka %3$@ wraz z kanałami %4$@. %5$@ przestał tam publikować.</string>
+		</dict>
+	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -120,6 +380,86 @@
 			<string>%2$@ folder przekracza teraz limit %3$@:</string>
 			<key>other</key>
 			<string>Foldery: %2$@ znajdują się teraz ponad %3$@:</string>
+		</dict>
+	</dict>
+	<key>%2$@ has no one assigned, and nobody has read it in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_unassigned_days@</string>
+		<key>team_need_unassigned_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Do %2$@ nie przypisano nikogo i nikt nie przeczytał tego artykułu od %1$@ dni.</string>
+			<key>many</key>
+			<string>Do %2$@ nie przypisano nikogo i nikt go nie przeczytał od %1$@ dni.</string>
+			<key>one</key>
+			<string>Do %2$@ nie przypisano nikogo i nikt nie przeczytał go przez %1$@ dzień.</string>
+			<key>other</key>
+			<string>Nikt nie jest przypisany do %2$@, a nikt nie przeczytał go od %1$@ dni.</string>
+		</dict>
+	</dict>
+	<key>%2$@ hasn't read %3$@ in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_behind_days@</string>
+		<key>team_need_behind_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ nie czytało %3$@ od %1$@ dni.</string>
+			<key>many</key>
+			<string>%2$@ nie przeczytał(a) %3$@ przez %1$@ dni.</string>
+			<key>one</key>
+			<string>%2$@ nie przeczytał(a) %3$@ od %1$@ dnia.</string>
+			<key>other</key>
+			<string>%2$@ nie przeczytał(a) %3$@ od %1$@ dni.</string>
+		</dict>
+	</dict>
+	<key>%2$@ is also in %3$@, so the %1$@ teammates who get both read it with read receipts.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_more_shared_receipts@</string>
+		<key>team_more_shared_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ jest również w %3$@, więc %1$@ członków zespołu, którzy otrzymują oba, przeczytało je z potwierdzeniami przeczytania.</string>
+			<key>many</key>
+			<string>%2$@ jest też w %3$@, więc %1$@ członków zespołu, którzy dostają oba kanały, czyta artykuł z potwierdzeniem odczytu.</string>
+			<key>one</key>
+			<string>%2$@ jest też w %3$@, więc %1$@ osoba, która otrzymuje oba, czyta je z potwierdzeniami przeczytania.</string>
+			<key>other</key>
+			<string>%2$@ znajduje się również w %3$@, więc członkowie zespołu (%1$@), którzy otrzymują oba, przeczytają je z potwierdzeniami przeczytania.</string>
+		</dict>
+	</dict>
+	<key>%2$@ is also in %3$@, so the %1$@ teammates who get both read it with shared read status.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_more_shared_shared@</string>
+		<key>team_more_shared_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ jest też w %3$@, więc %1$@ członków zespołu, którzy otrzymują oba, widzi je z udostępnionym stanem przeczytania.</string>
+			<key>many</key>
+			<string>%2$@ znajduje się też w %3$@, więc członkowie zespołu %1$@, którzy mają dostęp do obu folderów, widzą artykuły ze wspólnym statusem przeczytania.</string>
+			<key>one</key>
+			<string>%2$@ należy również do %3$@, więc %1$@ członek zespołu, który otrzymuje oba kanały, widzi artykuły z udostępnionym statusem przeczytania.</string>
+			<key>other</key>
+			<string>%2$@ jest też w %3$@, więc %1$@ członków zespołu, którzy mają dostęp do obu, przeczytało go z tym samym statusem przeczytania.</string>
 		</dict>
 	</dict>
 	<key>%2$@ left until %3$@</key>
@@ -142,6 +482,146 @@
 			<string>Do %3$@ pozostało %2$@</string>
 		</dict>
 	</dict>
+	<key>%2$@ look after the team's folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folders_managers@</string>
+		<key>team_folders_managers</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ opiekuje się folderami zespołu. Możesz je zwijać, zmieniać sposób ich wyświetlania i trenować na ich podstawie, a Twoje własne foldery pozostaną prywatne.</string>
+			<key>many</key>
+			<string>%2$@ opiekują się folderami zespołu. Możesz je zwijać, zmieniać sposób ich wyświetlania i trenować na ich podstawie, a Twoje własne foldery pozostają prywatne.</string>
+			<key>one</key>
+			<string>%2$@ zarządza folderami zespołu. Możesz je zwijać, zmieniać sposób ich wyświetlania i trenować na ich podstawie, a Twoje własne foldery pozostaną prywatne.</string>
+			<key>other</key>
+			<string>%2$@ zarządzają folderami zespołu. Mogą je zwijać, zmieniać sposób ich wyświetlania i trenować na ich podstawie. Twoje własne foldery pozostają prywatne.</string>
+		</dict>
+	</dict>
+	<key>%2$@ look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folder_managed@</string>
+		<key>team_folder_managed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ opiekują się tym folderem i mogą go zmieniać. Nadal możesz go zwijać, zmieniać sposób wyświetlania i trenować na nim.</string>
+			<key>many</key>
+			<string>%2$@ opiekują się tym folderem i mogą go zmieniać. Nadal możesz go zwinąć, zmienić sposób wyświetlania i trenować na jego podstawie.</string>
+			<key>one</key>
+			<string>%2$@ zarządza tym folderem i może go zmieniać. Nadal możesz go zwinąć, zmienić sposób wyświetlania i trenować na jego podstawie.</string>
+			<key>other</key>
+			<string>%2$@ zarządza tym folderem i może go zmieniać. Nadal możesz go zwinąć, zmienić sposób wyświetlania i dalej go trenować.</string>
+		</dict>
+	</dict>
+	<key>%2$@ lost its verification after its DNS record was missing for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_domain_days@</string>
+		<key>team_activity_domain_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Weryfikacja %2$@ wygasła, ponieważ w DNS brakowało rekordu przez %1$@ dni</string>
+			<key>many</key>
+			<string>%2$@ utraciło weryfikację, ponieważ brakowało rekordu DNS przez %1$@ dni</string>
+			<key>one</key>
+			<string>%2$@ utraciła weryfikację, ponieważ jej rekord DNS nie był dostępny przez %1$@ dzień</string>
+			<key>other</key>
+			<string>%2$@ utracił weryfikację, ponieważ przez %1$@ dni brakowało jego rekordu DNS</string>
+		</dict>
+	</dict>
+	<key>%2$@ made teammates sign in again after %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_session_days@</string>
+		<key>team_activity_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ wymusił ponowne logowanie członków zespołu po %1$@ dniach</string>
+			<key>many</key>
+			<string>%2$@ wymaga ponownego logowania członków zespołu po %1$@ dniach</string>
+			<key>one</key>
+			<string>%2$@ wymaga ponownego logowania członków zespołu po %1$@ dniu</string>
+			<key>other</key>
+			<string>%2$@ wymagał ponownego zalogowania się członków zespołu po %1$@ dniach</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ stories in %3$@ as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_stories@</string>
+		<key>team_activity_marked_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ oznacza jako przeczytane %1$@ artykuły w %3$@</string>
+			<key>many</key>
+			<string>%2$@ oznacza jako przeczytane %1$@ artykułów w %3$@</string>
+			<key>one</key>
+			<string>%2$@ oznacza jako przeczytany artykuł %1$@ w %3$@</string>
+			<key>other</key>
+			<string>%2$@ oznaczono %1$@ artykułów w %3$@ jako przeczytane</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_sites@</string>
+		<key>team_activity_marked_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ oznaczył(a) %1$@ witryn zespołu jako przeczytane</string>
+			<key>many</key>
+			<string>%2$@ oznacza jako przeczytane %1$@ witryn zespołu</string>
+			<key>one</key>
+			<string>%2$@ oznaczył(a) jako przeczytaną witrynę zespołu %1$@</string>
+			<key>other</key>
+			<string>%2$@ oznaczył(a) %1$@ witryn zespołu jako przeczytane</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_unread_sites@</string>
+		<key>team_activity_unread_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ oznacza jako nieprzeczytane najnowsze artykuły z witryn zespołu %1$@</string>
+			<key>many</key>
+			<string>%2$@ oznaczono najnowsze artykuły w %1$@ witrynach zespołu jako nieprzeczytane</string>
+			<key>one</key>
+			<string>%2$@ oznacza jako nieprzeczytane najnowsze artykuły w %1$@ witrynie zespołu</string>
+			<key>other</key>
+			<string>%2$@ oznaczono jako nieprzeczytane najnowsze artykuły w %1$@ witrynach zespołu</string>
+		</dict>
+	</dict>
 	<key>%2$@ more credits</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -160,6 +640,86 @@
 			<string>Dodatkowy %2$@ kredyt</string>
 			<key>other</key>
 			<string>Dodatkowe kredyty: %2$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ muted %3$@ for the team for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_muted_days@</string>
+		<key>team_activity_muted_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ wycisza %3$@ dla zespołu na %1$@ dni</string>
+			<key>many</key>
+			<string>%2$@ wycisza %3$@ dla zespołu na %1$@ dni</string>
+			<key>one</key>
+			<string>%2$@ wyciszył(-a) %3$@ w zespole na %1$@ dzień</string>
+			<key>other</key>
+			<string>%2$@ wyciszyło %3$@ dla zespołu na %1$@ dni</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ caught up</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_caught_up@</string>
+		<key>team_caught_up</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ z %1$@ nadrobiło zaległości</string>
+			<key>many</key>
+			<string>%2$@ z %1$@ nadrobiło zaległości</string>
+			<key>one</key>
+			<string>%2$@ z %1$@ nadrobiło zaległości</string>
+			<key>other</key>
+			<string>%2$@ z %1$@ nadrobiło zaległości</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_receipts_read@</string>
+		<key>team_receipts_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ z %1$@ przeczytało</string>
+			<key>many</key>
+			<string>Przeczytano %2$@ z %1$@</string>
+			<key>one</key>
+			<string>Przeczytano %2$@ z %1$@</string>
+			<key>other</key>
+			<string>Przeczytano %2$@ z %1$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ of a maximum of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_size_used@</string>
+		<key>team_size_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ z maksymalnie %1$@ osób</string>
+			<key>many</key>
+			<string>%2$@ z maksymalnie %1$@ osób</string>
+			<key>one</key>
+			<string>%2$@ z maksymalnie %1$@ osób</string>
+			<key>other</key>
+			<string>%2$@ z maksymalnie %1$@ osób</string>
 		</dict>
 	</dict>
 	<key>%2$@ of your plan's %3$@ credits used</key>
@@ -182,6 +742,186 @@
 			<string>Wykorzystano %2$@ z %3$@ kredytów w Twoim planie</string>
 		</dict>
 	</dict>
+	<key>%2$@ post their stories there, and stop.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_places@</string>
+		<key>team_channel_remove_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ publikuje tam swoje artykuły i przestaje.</string>
+			<key>many</key>
+			<string>%2$@ publikują tam swoje artykuły, a potem przestają.</string>
+			<key>one</key>
+			<string>%2$@ publikuje tam swoje artykuły, a potem przestaje.</string>
+			<key>other</key>
+			<string>%2$@ publikuje tam swoje artykuły i przestaje.</string>
+		</dict>
+	</dict>
+	<key>%2$@ required single sign-on for %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_require_teammates@</string>
+		<key>team_activity_require_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ wymaga logowania jednokrotnego (SSO) od %1$@ członków zespołu</string>
+			<key>many</key>
+			<string>%2$@ wymaga logowania jednokrotnego od %1$@ członków zespołu</string>
+			<key>one</key>
+			<string>%2$@ wymaga logowania jednokrotnego dla %1$@ członka zespołu</string>
+			<key>other</key>
+			<string>%2$@ wymagało logowania jednokrotnego od %1$@ współpracowników</string>
+		</dict>
+	</dict>
+	<key>%2$@ set Coverage to call out folders nobody has read in %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_stale_days@</string>
+		<key>team_activity_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ ustawił(a) okres na %1$@ dni, po którym Coverage wskazuje foldery, których nikt nie przeczytał</string>
+			<key>many</key>
+			<string>%2$@ ustawił(a) zakres monitorowania tak, aby wskazywał foldery, których nikt nie przeczytał od %1$@ dni</string>
+			<key>one</key>
+			<string>%2$@ ustawia monitorowanie, aby wskazywać foldery, których nikt nie przeczytał od %1$@ dnia</string>
+			<key>other</key>
+			<string>%2$@ ustawia opcję „Zakres zastępstwa”, aby wskazywać foldery, których nikt nie przeczytał przez %1$@ dni</string>
+		</dict>
+	</dict>
+	<key>%2$@ suggested sites weren't added because %3$@ has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_suggested_no_room@</string>
+		<key>reorganize_team_suggested_no_room</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nie dodano %2$@ sugerowanych witryn, ponieważ w %3$@ nie ma już miejsca na kolejne witryny.</string>
+			<key>many</key>
+			<string>Nie dodano %2$@ sugerowanych witryn, ponieważ %3$@ nie ma miejsca na więcej witryn.</string>
+			<key>one</key>
+			<string>Nie dodano sugerowanej witryny %2$@, ponieważ %3$@ nie ma już miejsca na kolejne witryny.</string>
+			<key>other</key>
+			<string>Nie dodano %2$@ sugerowanych witryn, ponieważ w %3$@ brakuje miejsca na kolejne witryny.</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid a mark as read, but the %1$@ team sites you see were read again since, so they stayed read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read_left@</string>
+		<key>team_activity_undid_read_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ cofnął oznaczenie jako przeczytane, ale od tego czasu przeczytano ponownie witryny zespołu widoczne dla %1$@, więc pozostały oznaczone jako przeczytane</string>
+			<key>many</key>
+			<string>%2$@ cofnął(-ęła) oznaczenie jako przeczytane, ale od tego czasu artykuły w %1$@ widocznych witrynach zespołu zostały ponownie przeczytane, więc nadal są oznaczone jako przeczytane</string>
+			<key>one</key>
+			<string>%2$@ cofnął(a) oznaczenie jako przeczytane, ale widoczna przez Ciebie witryna zespołu została od tego czasu ponownie przeczytana, więc nadal jest oznaczona jako przeczytana</string>
+			<key>other</key>
+			<string>%2$@ cofnął oznaczenie jako przeczytane, ale %1$@ witryn zespołu, które widzisz, zostało od tego czasu ponownie przeczytanych, więc nadal są oznaczone jako przeczytane</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read@</string>
+		<key>team_activity_undid_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ cofnął oznaczenie %1$@ witryn zespołu jako przeczytanych</string>
+			<key>many</key>
+			<string>%2$@ cofnął oznaczenie %1$@ witryn zespołu jako przeczytanych</string>
+			<key>one</key>
+			<string>%2$@ cofnął oznaczenie %1$@ witryny zespołu jako przeczytanej</string>
+			<key>other</key>
+			<string>%2$@ cofnięto oznaczenie %1$@ witryn zespołu jako przeczytanych</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread@</string>
+		<key>team_activity_undid_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ cofnął oznaczenie ostatnich artykułów w %1$@ witrynach zespołu jako nieprzeczytanych</string>
+			<key>many</key>
+			<string>%2$@ cofnął oznaczenie najnowszych artykułów w %1$@ witrynach zespołu jako nieprzeczytanych</string>
+			<key>one</key>
+			<string>%2$@ cofnął oznaczenie najnowszych artykułów w witrynie zespołu %1$@ jako nieprzeczytanych</string>
+			<key>other</key>
+			<string>%2$@ cofnął oznaczenie najnowszych artykułów w witrynach zespołu %1$@ jako nieprzeczytanych</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories unread, but the %1$@ team sites you see had changed again since, so they stayed as they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread_left@</string>
+		<key>team_activity_undid_unread_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ cofnął oznaczenie ostatnich artykułów jako nieprzeczytanych, ale widoczne witryny zespołu (%1$@) zmieniły się w międzyczasie, więc ich stan pozostał bez zmian</string>
+			<key>many</key>
+			<string>%2$@ cofnął oznaczenie najnowszych artykułów jako nieprzeczytanych, ale witryny zespołu %1$@, które widzisz, zdążyły się ponownie zmienić, więc pozostały bez zmian</string>
+			<key>one</key>
+			<string>%2$@ cofnął oznaczenie ostatnich artykułów jako nieprzeczytanych, ale widoczna witryna zespołu zmieniła się w międzyczasie, więc jej stan pozostał bez zmian</string>
+			<key>other</key>
+			<string>%2$@ cofnął oznaczenie ostatnich artykułów jako nieprzeczytanych, ale witryny zespołu widoczne dla %1$@ zdążyły się ponownie zmienić, więc ich stan pozostał bez zmian</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking stories in %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_stories@</string>
+		<key>team_activity_undid_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ cofnął oznaczenie artykułów w %1$@ witrynach zespołu jako przeczytanych</string>
+			<key>many</key>
+			<string>%2$@ cofnął oznaczenie artykułów w witrynach zespołu %1$@ jako przeczytanych</string>
+			<key>one</key>
+			<string>%2$@ cofnął oznaczenie artykułów w witrynie zespołu %1$@ jako przeczytanych</string>
+			<key>other</key>
+			<string>%2$@ cofnął oznaczenie artykułów w witrynach zespołu %1$@ jako przeczytanych</string>
+		</dict>
+	</dict>
 	<key>%2$@ → %3$@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -202,6 +942,66 @@
 			<string>%2$@ → %3$@ witryn</string>
 		</dict>
 	</dict>
+	<key>%2$@, %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_chip_days@</string>
+		<key>team_chip_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@, %1$@ dni</string>
+			<key>many</key>
+			<string>%2$@, %1$@ dni</string>
+			<key>one</key>
+			<string>%2$@, %1$@ dzień</string>
+			<key>other</key>
+			<string>%2$@, %1$@ dni</string>
+		</dict>
+	</dict>
+	<key>%3$@ has room for %2$@ more sites. Some suggested sites may be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_room_for_more@</string>
+		<key>reorganize_team_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%3$@ ma miejsce na jeszcze %2$@ witryn. Niektóre sugerowane witryny mogą zostać pominięte.</string>
+			<key>many</key>
+			<string>%3$@ ma miejsce na jeszcze %2$@ witryn. Niektóre sugerowane witryny mogą zostać pominięte.</string>
+			<key>one</key>
+			<string>W %3$@ jest miejsce na jeszcze %2$@ witrynę. Niektóre sugerowane witryny mogą zostać pominięte.</string>
+			<key>other</key>
+			<string>%3$@ ma miejsce na jeszcze %2$@ witryn. Niektóre sugerowane witryny mogą zostać pominięte.</string>
+		</dict>
+	</dict>
+	<key>%3$@'s proposal from %4$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_their_proposal_expired@</string>
+		<key>reorganize_team_their_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Propozycja %3$@ od %4$@ wygasła po %2$@ dniach bez zastosowania.</string>
+			<key>many</key>
+			<string>Propozycja %3$@ z %4$@ wygasła po %2$@ dniach bez zastosowania.</string>
+			<key>one</key>
+			<string>Propozycja %3$@ z %4$@ wygasła po %2$@ dniu, zanim została zastosowana.</string>
+			<key>other</key>
+			<string>Propozycja %3$@ od %4$@ wygasła po %2$@ dniach bez zastosowania.</string>
+		</dict>
+	</dict>
 	<key>%@ Widget Sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -220,6 +1020,46 @@
 			<string>%@ witryna w widżecie</string>
 			<key>other</key>
 			<string>%@ witryny w widżecie</string>
+		</dict>
+	</dict>
+	<key>%@ a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_month@</string>
+		<key>team_site_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ miesięcznie</string>
+			<key>many</key>
+			<string>%@ miesiąc</string>
+			<key>one</key>
+			<string>%@ miesięcznie</string>
+			<key>other</key>
+			<string>%@ miesięcznie</string>
+		</dict>
+	</dict>
+	<key>%@ a week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_week@</string>
+		<key>team_site_week</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ tygodnie</string>
+			<key>many</key>
+			<string>%@ tygodnie</string>
+			<key>one</key>
+			<string>%@ na tydzień</string>
+			<key>other</key>
+			<string>%@ tygodniowo</string>
 		</dict>
 	</dict>
 	<key>%@ categories to choose from</key>
@@ -260,6 +1100,86 @@
 			<string>Nie udało się wprowadzić %@ zmiany.</string>
 			<key>other</key>
 			<string>Nie udało się wprowadzić %@ zmian.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be put back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_left@</string>
+		<key>team_reorganize_undone_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nie udało się przywrócić zmian %@.</string>
+			<key>many</key>
+			<string>Nie udało się przywrócić zmian wprowadzonych przez %@.</string>
+			<key>one</key>
+			<string>Nie udało się przywrócić zmiany %@.</string>
+			<key>other</key>
+			<string>Nie udało się przywrócić zmian %@.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be undone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_other@</string>
+		<key>team_reorganize_left_other</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nie udało się cofnąć %@ zmian</string>
+			<key>many</key>
+			<string>Nie udało się cofnąć zmian: %@.</string>
+			<key>one</key>
+			<string>Nie udało się cofnąć %@ zmian</string>
+			<key>other</key>
+			<string>Nie można cofnąć zmian %@</string>
+		</dict>
+	</dict>
+	<key>%@ channel posts an hour</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_channel_hourly@</string>
+		<key>team_limit_channel_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Kanał %@ publikuje artykuły na godzinę</string>
+			<key>many</key>
+			<string>%@ kanałów publikuje raz na godzinę</string>
+			<key>one</key>
+			<string>%@ post na kanale na godzinę</string>
+			<key>other</key>
+			<string>%@ wpisów na kanał na godzinę</string>
+		</dict>
+	</dict>
+	<key>%@ channel posts per site per check</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_channel_fetch@</string>
+		<key>team_limit_channel_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ wpisów na kanał w każdej witrynie podczas jednego sprawdzenia</string>
+			<key>many</key>
+			<string>%@ postów na kanał na witrynę podczas jednego sprawdzania</string>
+			<key>one</key>
+			<string>%@ postów na kanale na witrynę podczas każdego sprawdzania</string>
+			<key>other</key>
+			<string>%@ wpisów kanału na witrynę na sprawdzenie</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -342,6 +1262,26 @@
 			<string>%@ dni</string>
 		</dict>
 	</dict>
+	<key>%@ days ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_days_ago@</string>
+		<key>team_days_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ dni temu</string>
+			<key>many</key>
+			<string>%@ dni temu</string>
+			<key>one</key>
+			<string>%@ dzień temu</string>
+			<key>other</key>
+			<string>%@ dni temu</string>
+		</dict>
+	</dict>
 	<key>%@ dead sites are muted</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -380,6 +1320,26 @@
 			<string>Wyciszono %@ nieaktywną witrynę</string>
 			<key>other</key>
 			<string>Wyciszono %@ nieaktywnych witryn</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites no longer followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_unsubscribed@</string>
+		<key>team_reorganize_unsubscribed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przestano obserwować %@ nieaktywnych witryn</string>
+			<key>many</key>
+			<string>Nie obserwujesz już %@ nieaktywnych witryn</string>
+			<key>one</key>
+			<string>Nie obserwujesz już %@ nieaktywnej witryny</string>
+			<key>other</key>
+			<string>%@ nieaktywnych witryn przestało być obserwowanych</string>
 		</dict>
 	</dict>
 	<key>%@ empty folders are removed</key>
@@ -602,6 +1562,26 @@
 			<string>Dodano %@ folderów</string>
 		</dict>
 	</dict>
+	<key>%@ folders and sites went back to how they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_put_back@</string>
+		<key>team_reorganize_put_back</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przywrócono poprzedni stan %@ folderów i witryn</string>
+			<key>many</key>
+			<string>Przywrócono poprzedni stan %@ folderów i witryn</string>
+			<key>one</key>
+			<string>Folder lub witryna %@ zostały przywrócone do poprzedniego stanu</string>
+			<key>other</key>
+			<string>Foldery i witryny (%@) wróciły do poprzedniego stanu</string>
+		</dict>
+	</dict>
 	<key>%@ folders are added</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -742,6 +1722,26 @@
 			<string>%@ folderów zostanie przeniesionych do innych</string>
 		</dict>
 	</dict>
+	<key>%@ folders need someone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_needs_title@</string>
+		<key>team_needs_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Foldery wymagające opiekuna: %@</string>
+			<key>many</key>
+			<string>%@ foldery potrzebują opiekuna</string>
+			<key>one</key>
+			<string>Folder %@ wymaga opiekuna</string>
+			<key>other</key>
+			<string>%@ folderów potrzebuje kogoś</string>
+		</dict>
+	</dict>
 	<key>%@ folders renamed or moved</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -760,6 +1760,66 @@
 			<string>Zmieniono nazwę lub przeniesiono folder: %@</string>
 			<key>other</key>
 			<string>Zmieniono nazwy lub przeniesiono %@ folderów</string>
+		</dict>
+	</dict>
+	<key>%@ folders stay where they are, since the folders they were in are inside them now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_would_cycle@</string>
+		<key>team_reorganize_left_would_cycle</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ pozostaną na swoim miejscu, ponieważ foldery, w których się znajdowały, są teraz w nich</string>
+			<key>many</key>
+			<string>Foldery %@ pozostają na swoim miejscu, ponieważ foldery, w których się znajdowały, są teraz w nich</string>
+			<key>one</key>
+			<string>Folder %@ pozostaje na swoim miejscu, ponieważ folder, w którym się znajdował, jest teraz w nim</string>
+			<key>other</key>
+			<string>Foldery %@ pozostają na swoim miejscu, ponieważ foldery, w których się znajdowały, są teraz w nich</string>
+		</dict>
+	</dict>
+	<key>%@ folders the reorganization made stay, since they hold what teammates put there</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_kept_for_teammates@</string>
+		<key>team_reorganize_left_kept_for_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Pozostaną %@ foldery utworzone podczas reorganizacji, ponieważ zawierają elementy dodane przez członków zespołu</string>
+			<key>many</key>
+			<string>Foldery utworzone podczas reorganizacji przez %@ pozostaną, ponieważ zawierają materiały dodane przez członków zespołu</string>
+			<key>one</key>
+			<string>Folder %@ utworzony podczas reorganizacji pozostaje, ponieważ zawiera elementy dodane przez członka zespołu</string>
+			<key>other</key>
+			<string>Foldery %@ utworzone podczas reorganizacji pozostają, ponieważ zawierają elementy dodane tam przez członków zespołu</string>
+		</dict>
+	</dict>
+	<key>%@ former teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_former_teammates@</string>
+		<key>team_former_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ byłych członków zespołu</string>
+			<key>many</key>
+			<string>%@ byłych członków zespołu</string>
+			<key>one</key>
+			<string>%@ były członek zespołu</string>
+			<key>other</key>
+			<string>%@ byłych członków zespołu</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -782,6 +1842,86 @@
 			<string>Pozostało dziś %@ darmowych podglądów artykułów</string>
 		</dict>
 	</dict>
+	<key>%@ hidden by training</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_hidden@</string>
+		<key>relevance_hidden</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ ukrytych przez trenowanie</string>
+			<key>many</key>
+			<string>%@ ukryte przez trenowanie</string>
+			<key>one</key>
+			<string>%@ ukryte przez trenowanie</string>
+			<key>other</key>
+			<string>%@ ukryto w wyniku trenowania</string>
+		</dict>
+	</dict>
+	<key>%@ hidden stories still unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hidden_unread@</string>
+		<key>team_hidden_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ ukryte artykuły są nadal nieprzeczytane</string>
+			<key>many</key>
+			<string>%@ ukrytych artykułów nadal nieprzeczytanych</string>
+			<key>one</key>
+			<string>%@ ukryty artykuł jest nadal nieprzeczytany</string>
+			<key>other</key>
+			<string>%@ ukrytych artykułów pozostaje nieprzeczytanych</string>
+		</dict>
+	</dict>
+	<key>%@ hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_ago_hours@</string>
+		<key>team_ago_hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ godzin</string>
+			<key>many</key>
+			<string>%@ godzin</string>
+			<key>one</key>
+			<string>%@ godzinę</string>
+			<key>other</key>
+			<string>%@ godzin</string>
+		</dict>
+	</dict>
+	<key>%@ hours ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hours_ago@</string>
+		<key>team_hours_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ godzin temu</string>
+			<key>many</key>
+			<string>%@ godz. temu</string>
+			<key>one</key>
+			<string>%@ godzinę temu</string>
+			<key>other</key>
+			<string>%@ godzin temu</string>
+		</dict>
+	</dict>
 	<key>%@ image filters</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -802,6 +1942,26 @@
 			<string>Filtry obrazów: %@</string>
 		</dict>
 	</dict>
+	<key>%@ invites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invite_count@</string>
+		<key>team_invite_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ zaproszenia</string>
+			<key>many</key>
+			<string>%@ zaprasza</string>
+			<key>one</key>
+			<string>Zaproszenie od %@</string>
+			<key>other</key>
+			<string>%@ zaproszeń</string>
+		</dict>
+	</dict>
 	<key>%@ match</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -820,6 +1980,66 @@
 			<string>Dopasowanie: %@</string>
 			<key>other</key>
 			<string>%@ dopasowania</string>
+		</dict>
+	</dict>
+	<key>%@ members</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_members@</string>
+		<key>team_slack_members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%1$@ członków</string>
+			<key>many</key>
+			<string>%1$@ członków</string>
+			<key>one</key>
+			<string>%1$@ członek</string>
+			<key>other</key>
+			<string>%1$@ członków</string>
+		</dict>
+	</dict>
+	<key>%@ min</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_ago_min@</string>
+		<key>team_ago_min</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ min</string>
+			<key>many</key>
+			<string>%@ min</string>
+			<key>one</key>
+			<string>%@ min</string>
+			<key>other</key>
+			<string>%@ min</string>
+		</dict>
+	</dict>
+	<key>%@ minutes ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_minutes_ago@</string>
+		<key>team_minutes_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ minut temu</string>
+			<key>many</key>
+			<string>%@ minut temu</string>
+			<key>one</key>
+			<string>%@ minutę temu</string>
+			<key>other</key>
+			<string>%@ minut temu</string>
 		</dict>
 	</dict>
 	<key>%@ minutes left this month</key>
@@ -862,6 +2082,66 @@
 			<string>Jeszcze %@</string>
 		</dict>
 	</dict>
+	<key>%@ more stories are ranked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_51@</string>
+		<key>relevance_learned_51</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Dodatkowe %@ artykułów jest ocenianych.</string>
+			<key>many</key>
+			<string>%@ kolejnych artykułów ma ustaloną pozycję w rankingu.</string>
+			<key>one</key>
+			<string>Oceniono jeszcze %@ artykuł.</string>
+			<key>other</key>
+			<string>Uszeregowano jeszcze %@ artykułów.</string>
+		</dict>
+	</dict>
+	<key>%@ new folder icons</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_icons@</string>
+		<key>team_reorganize_icons</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ nowych ikon folderów</string>
+			<key>many</key>
+			<string>%@ nowe ikony folderów</string>
+			<key>one</key>
+			<string>Ikona nowego folderu %@</string>
+			<key>other</key>
+			<string>%@ nowych ikon folderów</string>
+		</dict>
+	</dict>
+	<key>%@ new sites followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_added@</string>
+		<key>team_reorganize_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ nowych obserwowanych witryn</string>
+			<key>many</key>
+			<string>Dodano %@ nowych obserwowanych witryn</string>
+			<key>one</key>
+			<string>Zaobserwowano %@ nową witrynę</string>
+			<key>other</key>
+			<string>Obserwowane nowe witryny: %@</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -880,6 +2160,86 @@
 			<string>%@ nowy artykuł</string>
 			<key>other</key>
 			<string>%@ nowych artykułów</string>
+		</dict>
+	</dict>
+	<key>%@ notification rules moved with their folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_rules_moved@</string>
+		<key>team_activity_rules_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Reguły powiadomień %@ przeniosły się wraz z folderami</string>
+			<key>many</key>
+			<string>%@ reguł powiadomień przeniesiono wraz z folderami</string>
+			<key>one</key>
+			<string>Reguła powiadomień %@ została przeniesiona razem z folderem</string>
+			<key>other</key>
+			<string>Reguły powiadomień %@ zostały przeniesione wraz z ich folderami</string>
+		</dict>
+	</dict>
+	<key>%@ notification rules removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_rules_removed@</string>
+		<key>team_activity_rules_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Usunięto %@ reguł powiadomień</string>
+			<key>many</key>
+			<string>Usunięto %@ reguł powiadomień</string>
+			<key>one</key>
+			<string>Usunięto regułę powiadomień %@</string>
+			<key>other</key>
+			<string>Usunięto %@ reguł powiadomień</string>
+		</dict>
+	</dict>
+	<key>%@ of them haven't signed in through this provider yet.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_unlinked@</string>
+		<key>team_sso_require_unlinked</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ z nich nie logowało się jeszcze za pośrednictwem tego dostawcy.</string>
+			<key>many</key>
+			<string>%@ z nich nie logowało się jeszcze przez tego dostawcę.</string>
+			<key>one</key>
+			<string>%@ z nich nie zalogował się jeszcze za pośrednictwem tego dostawcy.</string>
+			<key>other</key>
+			<string>%@ z nich nie logowało się jeszcze przez tego dostawcę.</string>
+		</dict>
+	</dict>
+	<key>%@ of them went back over changes teammates made since</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_replaced@</string>
+		<key>team_reorganize_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ z nich ponownie przejrzało zmiany wprowadzone od tego czasu przez członków zespołu</string>
+			<key>many</key>
+			<string>%@ z nich cofnęło zmiany wprowadzone od tego czasu przez członków zespołu</string>
+			<key>one</key>
+			<string>%@ z nich ponownie przejrzało zmianę wprowadzoną wcześniej przez członka zespołu</string>
+			<key>other</key>
+			<string>%@ ponownie przeanalizowano zmiany wprowadzone od tego czasu przez członków zespołu</string>
 		</dict>
 	</dict>
 	<key>%@ opens</key>
@@ -922,6 +2282,46 @@
 			<string>Pozostałe %@ witryn tutaj nie zostaną objęte żadnymi zmianami.</string>
 		</dict>
 	</dict>
+	<key>%@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_size_people@</string>
+		<key>team_size_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ osób</string>
+			<key>many</key>
+			<string>%@ osób</string>
+			<key>one</key>
+			<string>%@ osoba</string>
+			<key>other</key>
+			<string>%@ osób</string>
+		</dict>
+	</dict>
+	<key>%@ people are on the team now.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_join_people@</string>
+		<key>team_join_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Obecnie w zespole jest %@ osób.</string>
+			<key>many</key>
+			<string>W zespole jest teraz %@ osób.</string>
+			<key>one</key>
+			<string>%@ osoba jest już w zespole.</string>
+			<key>other</key>
+			<string>W zespole jest teraz %@ osób.</string>
+		</dict>
+	</dict>
 	<key>%@ per folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -942,6 +2342,66 @@
 			<string>%@ na folder</string>
 		</dict>
 	</dict>
+	<key>%@ places are open</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_open_places@</string>
+		<key>team_open_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Dostępnych jest %@ miejsc</string>
+			<key>many</key>
+			<string>Dostępnych jest %@ miejsc</string>
+			<key>one</key>
+			<string>Otwarte miejsce: %@</string>
+			<key>other</key>
+			<string>Pozostało %@ wolnych miejsc</string>
+		</dict>
+	</dict>
+	<key>%@ places you don't get</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_channel_places_hidden@</string>
+		<key>team_channel_places_hidden</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ miejsc, których nie otrzymujesz</string>
+			<key>many</key>
+			<string>Nie otrzymujesz %@ miejsc</string>
+			<key>one</key>
+			<string>%@ miejsce, do którego nie masz dostępu</string>
+			<key>other</key>
+			<string>%@ miejsc, których nie otrzymujesz</string>
+		</dict>
+	</dict>
+	<key>%@ presses</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_45@</string>
+		<key>relevance_learned_45</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ kliknięć</string>
+			<key>many</key>
+			<string>%@ naciska</string>
+			<key>one</key>
+			<string>%@ naciśnięcie</string>
+			<key>other</key>
+			<string>%@ naciśnięć</string>
+		</dict>
+	</dict>
 	<key>%@ public comments</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -960,6 +2420,26 @@
 			<string>%@ komentarz publiczny</string>
 			<key>other</key>
 			<string>%@ komentarzy publicznych</string>
+		</dict>
+	</dict>
+	<key>%@ saves and shares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_44@</string>
+		<key>relevance_learned_44</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ zapisuje i udostępnia</string>
+			<key>many</key>
+			<string>%@ zapisuje i udostępnia</string>
+			<key>one</key>
+			<string>%@ zapisuje lub udostępnia</string>
+			<key>other</key>
+			<string>%@ zapisuje i udostępnia</string>
 		</dict>
 	</dict>
 	<key>%@ searches</key>
@@ -1162,6 +2642,26 @@
 			<string>%@ witryn dodano do drugiego folderu</string>
 		</dict>
 	</dict>
+	<key>%@ sites go with it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_leaving@</string>
+		<key>team_delete_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Dołączonych jest do niej %@ witryn.</string>
+			<key>many</key>
+			<string>Wraz z nim odejdzie %@ witryn.</string>
+			<key>one</key>
+			<string>Dołączy do niej witryna %@.</string>
+			<key>other</key>
+			<string>Dołączonych witryn: %@.</string>
+		</dict>
+	</dict>
 	<key>%@ sites here, none part of any change.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1202,6 +2702,26 @@
 			<string>%@ witryn zostanie przeniesionych do innego folderu</string>
 		</dict>
 	</dict>
+	<key>%@ sites moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_moved@</string>
+		<key>team_reorganize_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przeniesiono %@ witryn</string>
+			<key>many</key>
+			<string>Przeniesiono %@ witryn</string>
+			<key>one</key>
+			<string>%@ witryna została przeniesiona</string>
+			<key>other</key>
+			<string>Przeniesiono %@ witryn</string>
+		</dict>
+	</dict>
 	<key>%@ sites moved to another folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1220,6 +2740,66 @@
 			<string>%@ witryna przeniesiona do innego folderu</string>
 			<key>other</key>
 			<string>Przeniesiono %@ witryn do innego folderu</string>
+		</dict>
+	</dict>
+	<key>%@ sites ranked by habit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_48@</string>
+		<key>relevance_learned_48</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ witryn uszeregowanych według nawyków</string>
+			<key>many</key>
+			<string>%@ witryn uszeregowanych według nawyków</string>
+			<key>one</key>
+			<string>%@ witryna uszeregowana według nawyków</string>
+			<key>other</key>
+			<string>%@ witryn uszeregowanych według przyzwyczajeń</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay muted, since the team has no room to make them active again</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_site_limit@</string>
+		<key>team_reorganize_left_site_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ witryny pozostają wyciszone, ponieważ w zespole brakuje miejsca, by je ponownie aktywować</string>
+			<key>many</key>
+			<string>%@ witryn pozostaje wyciszonych, ponieważ zespół nie ma miejsca, by ponownie je aktywować</string>
+			<key>one</key>
+			<string>Witryna %@ pozostaje wyciszona, ponieważ zespołowi brakuje miejsca, by ponownie ją aktywować</string>
+			<key>other</key>
+			<string>%@ witryn pozostanie wyciszonych, ponieważ zespół nie ma możliwości ponownie ich aktywować</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay, since other team folders have them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_staying@</string>
+		<key>team_delete_staying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Pozostawiono witryn: %@, ponieważ znajdują się również w innych folderach zespołu.</string>
+			<key>many</key>
+			<string>Pozostanie %@ witryn, ponieważ są też w innych folderach zespołu.</string>
+			<key>one</key>
+			<string>%@ witryna pozostanie, ponieważ znajduje się też w innym folderze zespołu.</string>
+			<key>other</key>
+			<string>%@ witryn pozostanie, ponieważ znajdują się też w innych folderach zespołu.</string>
 		</dict>
 	</dict>
 	<key>%@ sites still have no decision and stay as they are.</key>
@@ -1242,6 +2822,46 @@
 			<string>%@ witryn nadal nie ma podjętej decyzji i pozostanie bez zmian.</string>
 		</dict>
 	</dict>
+	<key>%@ sites weren't put back, since the team stopped following them or they are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_left_team@</string>
+		<key>team_reorganize_left_left_team</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nie przywrócono %@ witryn, ponieważ zespół przestał je obserwować lub już nie istnieją</string>
+			<key>many</key>
+			<string>Nie przywrócono %@ witryn, ponieważ zespół przestał je obserwować albo już nie istnieją</string>
+			<key>one</key>
+			<string>Nie przywrócono %@ witryny, ponieważ zespół przestał ją obserwować lub już nie istnieje</string>
+			<key>other</key>
+			<string>%@ witryn nie zostało przywróconych, ponieważ zespół przestał je obserwować lub już nie istnieją</string>
+		</dict>
+	</dict>
+	<key>%@ sites. A site added here is followed for everyone who gets the folder.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_sites_hint@</string>
+		<key>team_folder_sites_hint</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ witryny. Witryna dodana tutaj będzie obserwowana przez wszystkich, którzy mają ten folder.</string>
+			<key>many</key>
+			<string>%@ witryn. Witryna dodana tutaj będzie obserwowana przez wszystkich, którzy mają dostęp do folderu.</string>
+			<key>one</key>
+			<string>%@ witryna. Witryna dodana tutaj będzie obserwowana przez wszystkie osoby, które mają ten folder.</string>
+			<key>other</key>
+			<string>%@ witryn. Witryna dodana tutaj będzie obserwowana przez wszystkie osoby, które mają dostęp do folderu.</string>
+		</dict>
+	</dict>
 	<key>%@ sources</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1260,6 +2880,26 @@
 			<string>%@ źródło</string>
 			<key>other</key>
 			<string>%@ źródeł</string>
+		</dict>
+	</dict>
+	<key>%@ stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_not_covered@</string>
+		<key>team_reorganize_left_not_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ pozostało bez zmian, ponieważ ich foldery są udostępniane wybranym członkom zespołu albo są teraz czytane prywatnie lub z potwierdzeniami przeczytania</string>
+			<key>many</key>
+			<string>%@ pozostało bez zmian, ponieważ ich foldery są udostępnione wybranym członkom zespołu albo są czytane prywatnie lub z potwierdzeniami przeczytania</string>
+			<key>one</key>
+			<string>%@ pozostał bez zmian, ponieważ jego folder jest udostępniony wybranym członkom zespołu albo został przeczytany osobiście lub z potwierdzeniem przeczytania</string>
+			<key>other</key>
+			<string>%@ pozostało bez zmian, ponieważ ich foldery są udostępnione wybranym członkom zespołu albo są czytane prywatnie lub z włączonymi potwierdzeniami przeczytania</string>
 		</dict>
 	</dict>
 	<key>%@ still to decide. Anything left undecided stays as it is.</key>
@@ -1322,6 +2962,26 @@
 			<string>%@ artykułów miesięcznie</string>
 		</dict>
 	</dict>
+	<key>%@ stories an hour sent at once from each rule</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_source_hourly@</string>
+		<key>team_limit_source_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ artykułów wysyłanych jednocześnie na godzinę z każdej reguły</string>
+			<key>many</key>
+			<string>%@ artykułów na godzinę wysyłanych jednocześnie przez każdą regułę</string>
+			<key>one</key>
+			<string>%@ artykuł wysłany od razu na godzinę z każdej reguły</string>
+			<key>other</key>
+			<string>%@ artykułów na godzinę wysyłanych jednocześnie z każdej reguły</string>
+		</dict>
+	</dict>
 	<key>%@ stories left</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1340,6 +3000,86 @@
 			<string>Pozostał %@ artykuł</string>
 			<key>other</key>
 			<string>Pozostało %@ artykułów</string>
+		</dict>
+	</dict>
+	<key>%@ stories per site per check for each teammate</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_notify_fetch@</string>
+		<key>team_limit_notify_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ artykułów na witrynę podczas każdego sprawdzania dla każdego członka zespołu</string>
+			<key>many</key>
+			<string>%@ artykułów z każdej witryny na każde sprawdzenie dla każdego członka zespołu</string>
+			<key>one</key>
+			<string>%@ artykuł na witrynę podczas każdego sprawdzania dla każdego członka zespołu</string>
+			<key>other</key>
+			<string>%@ artykułów z witryny podczas każdego sprawdzania dla każdego członka zespołu</string>
+		</dict>
+	</dict>
+	<key>%@ stories the team read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_42@</string>
+		<key>relevance_learned_42</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ artykułów przeczytanych przez zespół</string>
+			<key>many</key>
+			<string>%@ artykułów przeczytanych przez zespół</string>
+			<key>one</key>
+			<string>%@ artykuł przeczytany przez zespół</string>
+			<key>other</key>
+			<string>%@ artykułów przeczytanych przez zespół</string>
+		</dict>
+	</dict>
+	<key>%@ stories to compare with</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_47@</string>
+		<key>relevance_learned_47</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ artykułów do porównania</string>
+			<key>many</key>
+			<string>%@ artykułów do porównania</string>
+			<key>one</key>
+			<string>%@ artykuł do porównania</string>
+			<key>other</key>
+			<string>%@ artykułów do porównania</string>
+		</dict>
+	</dict>
+	<key>%@ stories you read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_43@</string>
+		<key>relevance_learned_43</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ przeczytane artykuły</string>
+			<key>many</key>
+			<string>%@ przeczytanych przez Ciebie artykułów</string>
+			<key>one</key>
+			<string>%@ przeczytany przez Ciebie artykuł</string>
+			<key>other</key>
+			<string>%@ przeczytanych przez Ciebie artykułów</string>
 		</dict>
 	</dict>
 	<key>%@ stories/mo</key>
@@ -1462,6 +3202,26 @@
 			<string>Nie dodano %@ sugerowanych witryn, ponieważ nie można już ich subskrybować.</string>
 		</dict>
 	</dict>
+	<key>%@ suggested sites weren't added because they're already in the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_suggested_already_in@</string>
+		<key>reorganize_team_suggested_already_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nie dodano sugerowanych witryn (%@), ponieważ znajdują się już w folderach zespołu.</string>
+			<key>many</key>
+			<string>Zaproponowane witryny (%@) nie zostały dodane, ponieważ znajdują się już w folderach zespołu.</string>
+			<key>one</key>
+			<string>Sugerowana witryna %@ nie została dodana, ponieważ znajduje się już w jednym z folderów zespołu.</string>
+			<key>other</key>
+			<string>Nie dodano %@ sugerowanych witryn, ponieważ znajdują się już w folderach zespołu.</string>
+		</dict>
+	</dict>
 	<key>%@ suggested sites weren't added because you already follow them.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1522,6 +3282,146 @@
 			<string>%@ sugerowanych witryn zostanie pominiętych.</string>
 		</dict>
 	</dict>
+	<key>%@ team folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_count@</string>
+		<key>team_folder_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ foldery zespołu</string>
+			<key>many</key>
+			<string>Foldery zespołu: %@</string>
+			<key>one</key>
+			<string>%@ folder zespołu</string>
+			<key>other</key>
+			<string>Foldery zespołu: %@</string>
+		</dict>
+	</dict>
+	<key>%@ team notifications an hour for each teammate</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_notify_hourly@</string>
+		<key>team_limit_notify_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ powiadomień zespołu na godzinę dla każdego członka</string>
+			<key>many</key>
+			<string>%@ powiadomień zespołu na godzinę dla każdego członka zespołu</string>
+			<key>one</key>
+			<string>%@ powiadomienie zespołu na godzinę dla każdego członka zespołu</string>
+			<key>other</key>
+			<string>%@ powiadomień zespołu na godzinę dla każdej osoby</string>
+		</dict>
+	</dict>
+	<key>%@ team sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_count@</string>
+		<key>team_site_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ witryn zespołu</string>
+			<key>many</key>
+			<string>%@ witryn zespołu</string>
+			<key>one</key>
+			<string>Witryna zespołu %@</string>
+			<key>other</key>
+			<string>Witryny zespołu %@</string>
+		</dict>
+	</dict>
+	<key>%@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_teammates@</string>
+		<key>team_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ członków zespołu</string>
+			<key>many</key>
+			<string>%@ członków zespołu</string>
+			<key>one</key>
+			<string>%@ członek zespołu</string>
+			<key>other</key>
+			<string>%@ osób w zespole</string>
+		</dict>
+	</dict>
+	<key>%@ teammates stop getting them. Everyone's own notifications stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_remove_count@</string>
+		<key>team_rule_remove_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ członków zespołu przestanie je otrzymywać. Powiadomienia każdego z nich pozostaną bez zmian.</string>
+			<key>many</key>
+			<string>%@ współpracowników przestanie je otrzymywać. Powiadomienia każdej osoby pozostaną bez zmian.</string>
+			<key>one</key>
+			<string>%@ członek zespołu przestaje je otrzymywać. Powiadomienia pozostałych osób pozostają bez zmian.</string>
+			<key>other</key>
+			<string>%@ członków zespołu przestanie je otrzymywać. Powiadomienia każdej osoby pozostaną bez zmian.</string>
+		</dict>
+	</dict>
+	<key>%@ teammates won't get some team notifications</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_notify_callout@</string>
+		<key>team_notify_callout</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ współpracowników nie będzie otrzymywać niektórych powiadomień zespołu</string>
+			<key>many</key>
+			<string>Członkowie zespołu (%@) nie będą otrzymywać niektórych powiadomień zespołowych</string>
+			<key>one</key>
+			<string>Członek zespołu %@ nie będzie otrzymywać niektórych powiadomień zespołu</string>
+			<key>other</key>
+			<string>%@ członków zespołu nie będzie otrzymywać niektórych powiadomień zespołu</string>
+		</dict>
+	</dict>
+	<key>%@ unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_unread@</string>
+		<key>team_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ nieprzeczytane</string>
+			<key>many</key>
+			<string>%@ nieprzeczytanych</string>
+			<key>one</key>
+			<string>%@ nieprzeczytany</string>
+			<key>other</key>
+			<string>%@ nieprzeczytanych</string>
+		</dict>
+	</dict>
 	<key>%@ unread stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1560,6 +3460,26 @@
 			<string>Pozostał %@ podgląd głosowy</string>
 			<key>other</key>
 			<string>Pozostało %@ podglądów głosowych</string>
+		</dict>
+	</dict>
+	<key>%@ weren't put back, since the folders they were in are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_folder_gone@</string>
+		<key>team_reorganize_left_folder_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ nie zostały przywrócone, ponieważ foldery, w których się znajdowały, już nie istnieją</string>
+			<key>many</key>
+			<string>Nie przywrócono %@, ponieważ foldery, w których się znajdowały, już nie istnieją</string>
+			<key>one</key>
+			<string>%@ nie został przywrócony, ponieważ folder, w którym się znajdował, już nie istnieje</string>
+			<key>other</key>
+			<string>Nie przywrócono %@, ponieważ foldery, w których się znajdowały, już nie istnieją</string>
 		</dict>
 	</dict>
 	<key>+ %@ more sites</key>
@@ -1602,6 +3522,66 @@
 			<string>1 kredyt na %2$@ artykułów</string>
 		</dict>
 	</dict>
+	<key>A former teammate said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_3@</string>
+		<key>relevance_learned_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Były członek zespołu wybrał „Mniej takich” w przypadku podobnych artykułów:</string>
+			<key>many</key>
+			<string>Były członek zespołu wskazał „Mniej takich” przy podobnych artykułach:</string>
+			<key>one</key>
+			<string>Były członek zespołu powiedział „Mniej takich” w przypadku podobnego artykułu:</string>
+			<key>other</key>
+			<string>Były członek zespołu rzadziej lubił podobne artykuły:</string>
+		</dict>
+	</dict>
+	<key>A former teammate said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_2@</string>
+		<key>relevance_learned_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Były członek zespołu wskazał „Więcej takich” przy podobnych artykułach:</string>
+			<key>many</key>
+			<string>Były członek zespołu zaznaczył „Więcej takich” przy podobnych artykułach:</string>
+			<key>one</key>
+			<string>Były członek zespołu zasugerował „Więcej podobnych” na podstawie podobnego artykułu:</string>
+			<key>other</key>
+			<string>Były członek zespołu wskazał „Więcej takich” w podobnych artykułach:</string>
+		</dict>
+	</dict>
+	<key>A team can add up to %@ domains.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_domains_limit@</string>
+		<key>team_sso_domains_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zespół może dodać maksymalnie %@ domeny.</string>
+			<key>many</key>
+			<string>Zespół może dodać maksymalnie %@ domen.</string>
+			<key>one</key>
+			<string>Zespół może dodać maksymalnie %@ domenę.</string>
+			<key>other</key>
+			<string>Zespół może dodać maksymalnie %@ domen.</string>
+		</dict>
+	</dict>
 	<key>A text classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1620,6 +3600,26 @@
 			<string>Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytu miesięcznie.</string>
 			<key>other</key>
 			<string>Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytów miesięcznie.</string>
+		</dict>
+	</dict>
+	<key>About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate_about@</string>
+		<key>team_rule_estimate_about</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Około %1$@ powiadomień dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
+			<key>many</key>
+			<string>Około %1$@ powiadomień dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
+			<key>one</key>
+			<string>Około %1$@ powiadomień dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
+			<key>other</key>
+			<string>Około %1$@ powiadomień dziennie dla każdego członka zespołu, na podstawie artykułów z ostatnich %2$@ dni.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1702,6 +3702,46 @@
 			<string>Dodano %@ kanałów.</string>
 		</dict>
 	</dict>
+	<key>After %@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_stale_after@</string>
+		<key>team_stale_after</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Po %@ dniach</string>
+			<key>many</key>
+			<string>Po %@ dniach</string>
+			<key>one</key>
+			<string>Po %@ dniu</string>
+			<key>other</key>
+			<string>Po %@ dniach</string>
+		</dict>
+	</dict>
+	<key>All %@ in More and less</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_32@</string>
+		<key>relevance_learned_32</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wszystkie %@ w sekcji „Więcej” i „Mniej”</string>
+			<key>many</key>
+			<string>Wszystkie %@ w kategorii „Więcej” i „Mniej”</string>
+			<key>one</key>
+			<string>Wszystkie %@ w sekcji „Więcej i mniej”</string>
+			<key>other</key>
+			<string>Wszystkie %@ w sekcji „Więcej” i „Mniej”</string>
+		</dict>
+	</dict>
 	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1720,6 +3760,26 @@
 			<string>Wszystko mieści się w limicie %2$@ w ramach planu %3$@. Na razie nic nie naliczono.</string>
 			<key>other</key>
 			<string>Wszystko mieści się w limicie %2$@ w ramach planu %3$@. Na razie nic nie naliczono.</string>
+		</dict>
+	</dict>
+	<key>Also posted to the channels %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_also_posted@</string>
+		<key>team_rule_also_posted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Opublikowano również na kanałach %2$@.</string>
+			<key>many</key>
+			<string>Opublikowano również na kanałach %2$@.</string>
+			<key>one</key>
+			<string>Opublikowano również na kanale %2$@.</string>
+			<key>other</key>
+			<string>Opublikowano też w kanałach %2$@.</string>
 		</dict>
 	</dict>
 	<key>Also published by %@ sites</key>
@@ -1822,6 +3882,26 @@
 			<string>Pojawia się %@</string>
 		</dict>
 	</dict>
+	<key>At its maximum size of %1$@ people, the team costs at most %2$@ a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_transfer_most@</string>
+		<key>team_transfer_most</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przy maksymalnej liczbie %1$@ osób zespół kosztuje najwyżej %2$@ miesięcznie.</string>
+			<key>many</key>
+			<string>Przy maksymalnej liczbie %1$@ osób zespół kosztuje najwyżej %2$@ miesięcznie.</string>
+			<key>one</key>
+			<string>Przy maksymalnej liczbie %1$@ osób zespół kosztuje najwyżej %2$@ miesięcznie.</string>
+			<key>other</key>
+			<string>Przy maksymalnej liczbie %1$@ osób zespół kosztuje najwyżej %2$@ miesięcznie.</string>
+		</dict>
+	</dict>
 	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1862,6 +3942,46 @@
 			<string>Wstecz o %@ sekund</string>
 		</dict>
 	</dict>
+	<key>Cleared. %@ stories went back to their groups.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_cleared@</string>
+		<key>relevance_cleared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wyczyszczono. %@ artykuły wróciły do swoich grup.</string>
+			<key>many</key>
+			<string>Wyczyszczono. %@ artykułów wróciło do swoich grup.</string>
+			<key>one</key>
+			<string>Wyczyszczono. %@ artykuł wrócił do swojej grupy.</string>
+			<key>other</key>
+			<string>Gotowe. %@ artykułów wróciło do swoich grup.</string>
+		</dict>
+	</dict>
+	<key>Confirmed on a phone or browser by %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_notify_test_confirmed@</string>
+		<key>team_notify_test_confirmed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Potwierdzono na telefonie lub w przeglądarce przez %2$@ z %1$@ członków zespołu.</string>
+			<key>many</key>
+			<string>Potwierdzone na telefonie lub w przeglądarce przez %2$@ z %1$@ członków zespołu.</string>
+			<key>one</key>
+			<string>Potwierdzono na telefonie lub w przeglądarce przez %2$@ z %1$@ członków zespołu.</string>
+			<key>other</key>
+			<string>Potwierdzono na telefonie lub w przeglądarce przez %2$@ z %1$@ członków zespołu.</string>
+		</dict>
+	</dict>
 	<key>Delete %@ sites?</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1880,6 +4000,46 @@
 			<string>Usunąć %@ witrynę?</string>
 			<key>other</key>
 			<string>Usunąć %@ witryn?</string>
+		</dict>
+	</dict>
+	<key>Every folder has someone assigned, and none has gone unread for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_all_clear@</string>
+		<key>team_all_clear</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Każdy folder ma przypisaną osobę, a żaden nie pozostaje nieprzeczytany od %@ dni.</string>
+			<key>many</key>
+			<string>Każdy folder ma przypisaną osobę i żaden nie pozostawał nieprzeczytany przez %@ dni.</string>
+			<key>one</key>
+			<string>Do każdego folderu jest przypisana osoba, a żaden nie ma nieprzeczytanych artykułów od %@ dnia.</string>
+			<key>other</key>
+			<string>Każdy folder ma przypisaną osobę i żaden nie pozostaje nieprzeczytany przez %@ dni.</string>
+		</dict>
+	</dict>
+	<key>Every story from %2$@ and %1$@ more sites is in Focus, since the team likes those whole sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_liked_more@</string>
+		<key>team_rule_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Każdy artykuł z witryn %2$@ i %1$@ jest wyróżniony, ponieważ zespół lubi całe te witryny.</string>
+			<key>many</key>
+			<string>Każdy artykuł z witryn %2$@ i %1$@ kolejnych witryn jest wyróżniony, ponieważ zespół lubi te witryny.</string>
+			<key>one</key>
+			<string>Wszystkie artykuły z witryn %2$@ i jeszcze jednej witryny %1$@ są wyróżnione, ponieważ zespół lubi całe te witryny.</string>
+			<key>other</key>
+			<string>Każdy artykuł z %2$@ i kolejnych %1$@ witryn jest wyróżniony, ponieważ zespół lubi całe te witryny.</string>
 		</dict>
 	</dict>
 	<key>Failing to fetch %@</key>
@@ -1920,6 +4080,26 @@
 			<string>Obserwujący</string>
 			<key>other</key>
 			<string>Obserwujący</string>
+		</dict>
+	</dict>
+	<key>For %2$@, at a maximum size of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_agreed_size@</string>
+		<key>team_agreed_size</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Dla %2$@, maksymalnie %1$@ osób</string>
+			<key>many</key>
+			<string>Dla %2$@, przy maksymalnej liczebności %1$@ osób</string>
+			<key>one</key>
+			<string>Dla %2$@, przy maksymalnej liczebności %1$@ osoby</string>
+			<key>other</key>
+			<string>Dla %2$@, maksymalnie %1$@ osób</string>
 		</dict>
 	</dict>
 	<key>Forward %@ seconds</key>
@@ -1980,6 +4160,46 @@
 			<string>Uzyskaj propozycję zestawu folderów dla witryny %@, a następnie zaakceptuj lub odrzuć każdą zmianę.</string>
 			<key>other</key>
 			<string>Uzyskaj propozycję folderów dla swoich %@ witryn, a następnie zatwierdź lub odrzuć każdą zmianę.</string>
+		</dict>
+	</dict>
+	<key>Got it. %@ similar stories moved down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_moved_down@</string>
+		<key>relevance_moved_down</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Jasne. Podobne artykuły (%@) przesunięto niżej.</string>
+			<key>many</key>
+			<string>Gotowe. Podobne artykuły: %@ — niższa pozycja.</string>
+			<key>one</key>
+			<string>Rozumiem. %@ podobny artykuł przesunięto niżej.</string>
+			<key>other</key>
+			<string>Gotowe. %@ podobnych artykułów przesunięto niżej.</string>
+		</dict>
+	</dict>
+	<key>Got it. %@ similar stories moved up.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_moved_up@</string>
+		<key>relevance_moved_up</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Rozumiem. Podobne artykuły %@ przesunięto wyżej.</string>
+			<key>many</key>
+			<string>Jasne. Podobne artykuły (%@) przesunięto wyżej.</string>
+			<key>one</key>
+			<string>Rozumiem. Podobny artykuł %@ przesunięto wyżej.</string>
+			<key>other</key>
+			<string>Jasne. Przeniesiono wyżej %@ podobnych artykułów.</string>
 		</dict>
 	</dict>
 	<key>Hides %@ passages in this story</key>
@@ -2062,6 +4282,146 @@
 			<string>Zaimportowano %@ witryn</string>
 		</dict>
 	</dict>
+	<key>Invites sent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invites_sent@</string>
+		<key>team_invites_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wysłano zaproszenia</string>
+			<key>many</key>
+			<string>Wysłano zaproszenia</string>
+			<key>one</key>
+			<string>Zaproszenie wysłane</string>
+			<key>other</key>
+			<string>Wysłane zaproszenia</string>
+		</dict>
+	</dict>
+	<key>It covers %@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_covered@</string>
+		<key>team_sso_require_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Obejmuje %@ członków zespołu.</string>
+			<key>many</key>
+			<string>Obejmuje %@ członków zespołu.</string>
+			<key>one</key>
+			<string>Obejmuje %@ członka zespołu.</string>
+			<key>other</key>
+			<string>Obejmuje %@ członków zespołu.</string>
+		</dict>
+	</dict>
+	<key>It forgets the team's presses, %@ of them in folders you see, and what it learned from the team's reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_49@</string>
+		<key>relevance_learned_49</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zapomina o naciśnięciach klawiszy przez zespół — %@ z nich w widocznych folderach — oraz o tym, czego nauczył się na podstawie czytanych, zapisanych i udostępnianych przez zespół artykułów.</string>
+			<key>many</key>
+			<string>Zapomina o działaniach zespołu — %@ z nich w widocznych dla Ciebie folderach — oraz o tym, czego nauczył się na podstawie czytania, zapisywania i udostępniania przez zespół.</string>
+			<key>one</key>
+			<string>Zapomina o kliknięciach członków zespołu — %@ z nich w widocznych przez Ciebie folderach — oraz o tym, czego nauczył się na podstawie czytania, zapisywania i udostępniania artykułów przez zespół.</string>
+			<key>other</key>
+			<string>Zapomina o kliknięciach zespołu — %@ z nich w widocznych folderach — oraz o tym, czego nauczył się na podstawie czytania, zapisywania i udostępniania przez zespół.</string>
+		</dict>
+	</dict>
+	<key>It forgets your %@ presses and what it learned from your reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_50@</string>
+		<key>relevance_learned_50</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zapomina o Twoich naciśnięciach %@ oraz o tym, czego nauczył się na podstawie tego, co czytasz, zapisujesz i udostępniasz.</string>
+			<key>many</key>
+			<string>Zapomina o Twoich naciśnięciach (%@) oraz o tym, czego nauczyła się na podstawie czytanych, zapisywanych i udostępnianych przez Ciebie artykułów.</string>
+			<key>one</key>
+			<string>Zapomina Twoje naciśnięcia %@ oraz to, czego nauczył się na podstawie Twojego czytania, zapisów i udostępnień.</string>
+			<key>other</key>
+			<string>Zapomni o Twoich naciśnięciach %@ oraz o tym, czego nauczył się na podstawie tego, co czytasz, zapisujesz i udostępniasz.</string>
+		</dict>
+	</dict>
+	<key>It leaves everyone's feed list, and so do the %@ folders inside it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_inside@</string>
+		<key>team_delete_inside</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zniknie z listy kanałów wszystkich osób, podobnie jak znajdujące się w nim foldery %@.</string>
+			<key>many</key>
+			<string>Znika z listy kanałów wszystkich osób, podobnie jak foldery %@ w środku.</string>
+			<key>one</key>
+			<string>Zniknie z listy kanałów wszystkich użytkowników, podobnie jak znajdujący się w nim folder.</string>
+			<key>other</key>
+			<string>Znika z listy kanałów wszystkich, podobnie jak foldery %@ w jego wnętrzu.</string>
+		</dict>
+	</dict>
+	<key>It removed %@ notification rules teammates made since on sites it took out of the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_undo_rules_removed@</string>
+		<key>team_activity_undo_rules_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Usunięto %@ reguł powiadomień utworzonych przez członków zespołu dla witryn usuniętych z folderów zespołu.</string>
+			<key>many</key>
+			<string>Usunięto %@ reguł powiadomień utworzonych w międzyczasie przez członków zespołu dla witryn usuniętych z folderów zespołu.</string>
+			<key>one</key>
+			<string>Usunięto %@ regułę powiadomień utworzoną przez członka zespołu, ponieważ dotyczyła witryny usuniętej z folderów zespołu.</string>
+			<key>other</key>
+			<string>Usunięto %@ reguł powiadomień utworzonych przez członków zespołu dla witryn usuniętych z folderów zespołu.</string>
+		</dict>
+	</dict>
+	<key>It replaced %@ changes teammates made since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_replaced@</string>
+		<key>team_reorganize_undone_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zastąpiło to zmiany wprowadzone od tego czasu przez %@ członków zespołu.</string>
+			<key>many</key>
+			<string>Zastąpiło zmiany wprowadzone od tego czasu przez członków zespołu: %@.</string>
+			<key>one</key>
+			<string>Zastąpiło %@ zmianę wprowadzoną od tego czasu przez członka zespołu.</string>
+			<key>other</key>
+			<string>Zastąpiło zmiany wprowadzone od tego czasu przez %@.</string>
+		</dict>
+	</dict>
 	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2080,6 +4440,26 @@
 			<string>Minęło już ponad %@ dni, więc nie można cofnąć tej reorganizacji.</string>
 			<key>other</key>
 			<string>Minęło już ponad %@ dni, więc nie można już cofnąć tej reorganizacji.</string>
+		</dict>
+	</dict>
+	<key>Its %1$@ channels stop getting posts: %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_channels@</string>
+		<key>team_slack_disconnect_channels</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Kanały %1$@ przestają otrzymywać wpisy: %2$@.</string>
+			<key>many</key>
+			<string>Kanały %1$@ przestaną otrzymywać wpisy: %2$@.</string>
+			<key>one</key>
+			<string>Kanał %1$@ przestaje otrzymywać wpisy: %2$@.</string>
+			<key>other</key>
+			<string>Kanały %1$@ przestają otrzymywać artykuły: %2$@.</string>
 		</dict>
 	</dict>
 	<key>Leaving %@</key>
@@ -2102,6 +4482,66 @@
 			<string>Pozostawianie %@</string>
 		</dict>
 	</dict>
+	<key>Liked here: %2$@, and %1$@ more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_training_liked_more@</string>
+		<key>team_training_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Tutaj polubiono: %2$@ i jeszcze %1$@.</string>
+			<key>many</key>
+			<string>Polubiono tutaj: %2$@ i jeszcze %1$@</string>
+			<key>one</key>
+			<string>Polubiono tutaj: %2$@ i jeszcze jedną osobę.</string>
+			<key>other</key>
+			<string>Tutaj polubili: %2$@ i jeszcze %1$@.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read for you and the %1$@ teammates who read it? You can undo it for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled@</string>
+		<key>team_mark_titled</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczyć %2$@ jako przeczytany dla Ciebie i %1$@ członków zespołu, którzy też go przeczytali? Możesz to cofnąć przez %3$@ dni.</string>
+			<key>many</key>
+			<string>Oznaczyć %2$@ jako przeczytane dla Ciebie i %1$@ członków zespołu, którzy je przeczytali? Możesz to cofnąć przez %3$@ dni.</string>
+			<key>one</key>
+			<string>Oznaczyć %2$@ jako przeczytane dla Ciebie i %1$@ członka zespołu, który je czyta? Możesz cofnąć tę czynność przez %3$@ dni.</string>
+			<key>other</key>
+			<string>Oznaczyć %2$@ jako przeczytane dla Ciebie i %1$@ członków zespołu, którzy je przeczytali? Możesz cofnąć tę zmianę przez %3$@ dni.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read? Team sites in it are read for the %1$@ teammates who read them too, and you can undo that for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled_mixed@</string>
+		<key>team_mark_titled_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczyć %2$@ jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane u %1$@ współpracowników, którzy również je przeczytają. Możesz cofnąć tę czynność w ciągu %3$@ dni.</string>
+			<key>many</key>
+			<string>Oznaczyć %2$@ jako przeczytane? Witryny zespołu w tym folderze zostaną oznaczone jako przeczytane dla %1$@ członków zespołu, którzy również je przeczytali. Możesz cofnąć tę zmianę przez %3$@ dni.</string>
+			<key>one</key>
+			<string>Oznaczyć %2$@ jako przeczytane? Kanały zespołu w tym folderze zostaną oznaczone jako przeczytane dla %1$@ członka zespołu, który również je przeczyta, a przez %3$@ dni będzie można to cofnąć.</string>
+			<key>other</key>
+			<string>Oznaczyć %2$@ jako przeczytane? Artykuły z witryn zespołu w tym folderze zostaną oznaczone jako przeczytane dla %1$@ członków zespołu, którzy też je przeczytali. Możesz to cofnąć przez %3$@ dni.</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2122,6 +4562,146 @@
 			<string>Oznacz te %@ artykułów jako przeczytane</string>
 		</dict>
 	</dict>
+	<key>Mark these stories read for you and the %1$@ teammates who read them? You can undo it for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories@</string>
+		<key>team_mark_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i %1$@ członków zespołu, którzy je przeczytali? Możesz to cofnąć w ciągu %2$@ dni.</string>
+			<key>many</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i %1$@ członków zespołu, którzy je przeczytali? Możesz cofnąć tę zmianę przez %2$@ dni.</string>
+			<key>one</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i %1$@ członka zespołu, który je czyta? Możesz to cofnąć w ciągu %2$@ dni.</string>
+			<key>other</key>
+			<string>Oznaczyć te artykuły jako przeczytane przez Ciebie i %1$@ członków zespołu, którzy je przeczytali? Możesz to cofnąć przez %2$@ dni.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read for you and the %@ teammates who read them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen@</string>
+		<key>team_mark_chosen</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i %@ członków zespołu, którzy je przeczytali?</string>
+			<key>many</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i %@ członków zespołu, którzy je przeczytali?</string>
+			<key>one</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i %@ członka zespołu, który je przeczyta?</string>
+			<key>other</key>
+			<string>Oznaczyć te artykuły jako przeczytane dla Ciebie i współpracowników %@, którzy je przeczytali?</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %1$@ teammates who read them too, and you can undo that for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories_mixed@</string>
+		<key>team_mark_stories_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane dla %1$@ członków zespołu, którzy również je przeczytali. Możesz cofnąć tę czynność przez %2$@ dni.</string>
+			<key>many</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane także u członków zespołu %1$@, którzy również je przeczytali. Możesz cofnąć tę czynność przez %2$@ dni.</string>
+			<key>one</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane dla %1$@ członka zespołu, który również je czyta. Możesz cofnąć tę zmianę w ciągu %2$@ dni.</string>
+			<key>other</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Wśród witryn zespołu zostaną one oznaczone jako przeczytane dla %1$@ członków zespołu, którzy również je przeczytali. Możesz cofnąć tę zmianę przez %2$@ dni.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %@ teammates who read them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen_mixed@</string>
+		<key>team_mark_chosen_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Wśród nich znajdują się witryny zespołu, które są już przeczytane przez członków zespołu (%@) czytających te artykuły.</string>
+			<key>many</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane dla %@ członków zespołu, którzy również je przeczytali.</string>
+			<key>one</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane także dla %@ członka zespołu, który je czyta.</string>
+			<key>other</key>
+			<string>Oznaczyć te artykuły jako przeczytane? Artykuły z witryn zespołu zostaną oznaczone jako przeczytane dla %@ członków zespołu, którzy również je przeczytali.</string>
+		</dict>
+	</dict>
+	<key>Marked %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_title@</string>
+		<key>team_marked_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczono jako przeczytane dla Ciebie i %1$@ członków zespołu: %2$@</string>
+			<key>many</key>
+			<string>Oznaczono jako przeczytane dla Ciebie i %1$@ członków zespołu (%2$@).</string>
+			<key>one</key>
+			<string>Oznaczono jako przeczytane %2$@ artykułów dla Ciebie i %1$@ członka zespołu</string>
+			<key>other</key>
+			<string>Oznaczono %2$@ jako przeczytane dla Ciebie i %1$@ członków zespołu</string>
+		</dict>
+	</dict>
+	<key>Marked everything read for you and %@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_marked_everything@</string>
+		<key>team_marked_everything</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczono wszystko jako przeczytane dla Ciebie i %@ członków zespołu</string>
+			<key>many</key>
+			<string>Oznaczono wszystko jako przeczytane dla Ciebie i %@ członków zespołu</string>
+			<key>one</key>
+			<string>Oznaczono wszystko jako przeczytane dla Ciebie i %@ członka zespołu</string>
+			<key>other</key>
+			<string>Oznaczono wszystko jako przeczytane dla Ciebie i %@ członków zespołu</string>
+		</dict>
+	</dict>
+	<key>Marked stories in %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_stories_in@</string>
+		<key>team_marked_stories_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Oznaczono artykuły w %2$@ jako przeczytane dla Ciebie i %1$@ członków zespołu</string>
+			<key>many</key>
+			<string>Oznaczono artykuły w %2$@ jako przeczytane dla Ciebie i %1$@ członków zespołu</string>
+			<key>one</key>
+			<string>Oznaczono artykuły w %2$@ jako przeczytane dla Ciebie i %1$@ członka zespołu</string>
+			<key>other</key>
+			<string>Oznaczono artykuły w %2$@ jako przeczytane dla Ciebie i %1$@ współpracowników</string>
+		</dict>
+	</dict>
 	<key>Move these %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2140,6 +4720,126 @@
 			<string>Przenieś tę witrynę %@</string>
 			<key>other</key>
 			<string>Przenieś te %@ witryn</string>
+		</dict>
+	</dict>
+	<key>Moved down because %1$@ pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_19@</string>
+		<key>relevance_learned_19</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Obniżono po tym, jak %1$@ wybrał(a) „Mniej takich” przy podobnych artykułach:</string>
+			<key>many</key>
+			<string>Obniżono po tym, jak %1$@ wybrał(-a) „Mniej takich” w przypadku podobnych artykułów:</string>
+			<key>one</key>
+			<string>Obniżono po tym, jak %1$@ wybrał(a) „Mniej podobnych” przy podobnym artykule:</string>
+			<key>other</key>
+			<string>Przesunięto niżej, ponieważ %1$@ wybrał opcję „Mniej takich” przy podobnych artykułach:</string>
+		</dict>
+	</dict>
+	<key>Moved down because a former teammate pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_21@</string>
+		<key>relevance_learned_21</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Obniżono pozycję, ponieważ były członek zespołu wybrał „Mniej takich” w przypadku podobnych artykułów:</string>
+			<key>many</key>
+			<string>Obniżono pozycję, ponieważ były członek zespołu wybrał „Mniej podobnych” przy podobnych artykułach:</string>
+			<key>one</key>
+			<string>Pozycja została obniżona, ponieważ była osoba z zespołu wybrała „Mniej takich” przy podobnym artykule:</string>
+			<key>other</key>
+			<string>Obniżono po tym, jak były członek zespołu kliknął „Mniej takich” przy podobnych artykułach:</string>
+		</dict>
+	</dict>
+	<key>Moved down because you pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_23@</string>
+		<key>relevance_learned_23</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Obniżono pozycję, ponieważ wybrano „Mniej takich” przy podobnych artykułach:</string>
+			<key>many</key>
+			<string>Obniżono pozycję z powodu kliknięcia „Mniej takich” przy podobnych artykułach:</string>
+			<key>one</key>
+			<string>Pozycja spadła, ponieważ kliknięto „Mniej takich” przy podobnym artykule:</string>
+			<key>other</key>
+			<string>Niżej, ponieważ w przypadku podobnych artykułów wybrano „Mniej takich”:</string>
+		</dict>
+	</dict>
+	<key>Moved up because %1$@ pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_18@</string>
+		<key>relevance_learned_18</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przesunięto wyżej, ponieważ %1$@ wybrał „Więcej takich” przy podobnych artykułach:</string>
+			<key>many</key>
+			<string>Przesunięto wyżej, ponieważ %1$@ kliknął „Więcej takich” przy podobnych artykułach:</string>
+			<key>one</key>
+			<string>Artykuł przesunięto wyżej, ponieważ %1$@ kliknął „Więcej takich” przy podobnym artykule:</string>
+			<key>other</key>
+			<string>Przesunięto wyżej, ponieważ %1$@ wybrał(a) „Więcej takich” przy podobnych artykułach:</string>
+		</dict>
+	</dict>
+	<key>Moved up because a former teammate pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_20@</string>
+		<key>relevance_learned_20</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przesunięto w górę, ponieważ były członek zespołu wybrał „Więcej takich” w podobnych artykułach:</string>
+			<key>many</key>
+			<string>Przeniesiono wyżej, ponieważ były członek zespołu kliknął „Więcej takich” przy podobnych artykułach:</string>
+			<key>one</key>
+			<string>Awansowano w rankingu, ponieważ były członek zespołu wybrał „Więcej takich” przy podobnym artykule:</string>
+			<key>other</key>
+			<string>Przesunięto wyżej, ponieważ były członek zespołu kliknął „Więcej takich” przy podobnych artykułach:</string>
+		</dict>
+	</dict>
+	<key>Moved up because you pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_22@</string>
+		<key>relevance_learned_22</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Awansowano wyżej, ponieważ naciśnięto „Więcej takich” przy podobnych artykułach:</string>
+			<key>many</key>
+			<string>Przesunięto w górę, bo w przypadku podobnych artykułów wybrano „Więcej takich”:</string>
+			<key>one</key>
+			<string>Przesunięto w górę, bo przy podobnym artykule wybrano „Więcej takich”:</string>
+			<key>other</key>
+			<string>Artykuły z podobnych witryn zyskały wyższą pozycję, ponieważ wybrano „Więcej takich”:</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -2182,6 +4882,46 @@
 			<string>Klasyfikatory tekstu i obrazów oparte na języku naturalnym, %2$@ kredytów miesięcznie</string>
 		</dict>
 	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_35@</string>
+		<key>relevance_learned_35</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nie ma jeszcze żadnych zainteresowań. Po %@ kliknięciach opcji „Więcej takich” lub „Mniej takich” przy artykułach zespołu system nauczy się, co łączy te wybory.</string>
+			<key>many</key>
+			<string>Nie ma jeszcze zainteresowań. Po %@ kliknięciach „Więcej podobnych” lub „Mniej podobnych” przy artykułach zespołu funkcja trafności uczy się, co łączy wybory członków zespołu.</string>
+			<key>one</key>
+			<string>Brak zainteresowań. Po %@ naciśnięciu przycisku „Więcej takich” lub „Mniej takich” przy artykułach zespołu system uczy się, co łączy wybory zespołu.</string>
+			<key>other</key>
+			<string>Brak zainteresowań. Gdy członkowie zespołu %@ razy wybiorą „Więcej takich” lub „Mniej takich” przy artykułach zespołu, system nauczy się, co łączy ich wybory.</string>
+		</dict>
+	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this, relevance learns what your presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_36@</string>
+		<key>relevance_learned_36</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Brak zainteresowań. Po %@ naciśnięciach „Więcej takich” lub „Mniej takich” system trafności uczy się, co łączy wybierane przez Ciebie artykuły.</string>
+			<key>many</key>
+			<string>Nie masz jeszcze żadnych zainteresowań. Po %@ kliknięciach „Więcej takich” lub „Mniej takich” dopasowanie nauczy się, co łączy wybrane przez Ciebie artykuły.</string>
+			<key>one</key>
+			<string>Nie masz jeszcze żadnych zainteresowań. Po %@ kliknięciu „Więcej takich” lub „Mniej takich” trafność zacznie uwzględniać cechy wspólne wybranych artykułów.</string>
+			<key>other</key>
+			<string>Nie masz jeszcze żadnych zainteresowań. Po %@ użycia opcji „Więcej takich” lub „Mniej takich” trafność rozpozna, co łączy wybrane przez Ciebie artykuły.</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2200,6 +4940,66 @@
 			<string>Brak nowych artykułów %@</string>
 			<key>other</key>
 			<string>Brak nowych artykułów %@</string>
+		</dict>
+	</dict>
+	<key>Nobody has made a team folder yet. %2$@ can make them, and they show up in your feed list above your own folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folders_none_yet@</string>
+		<key>team_folders_none_yet</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nikt jeszcze nie utworzył folderu zespołu. %2$@ może je tworzyć. Pojawią się na Twojej liście kanałów, nad Twoimi folderami.</string>
+			<key>many</key>
+			<string>Nikt nie utworzył jeszcze folderu zespołu. %2$@ może je tworzyć; pojawią się na liście kanałów powyżej Twoich folderów.</string>
+			<key>one</key>
+			<string>Nikt nie utworzył jeszcze folderu zespołu. %2$@ może je utworzyć. Pojawią się na liście kanałów nad Twoimi folderami.</string>
+			<key>other</key>
+			<string>Nikt nie utworzył jeszcze folderu zespołu. %2$@ mogą je tworzyć. Pojawią się na liście kanałów powyżej Twoich własnych folderów.</string>
+		</dict>
+	</dict>
+	<key>Nobody has read %2$@ in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_stale_days@</string>
+		<key>team_need_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Nikt nie przeczytał %2$@ w ciągu %1$@ dni.</string>
+			<key>many</key>
+			<string>Nikt nie przeczytał %2$@ w ciągu %1$@ dni.</string>
+			<key>one</key>
+			<string>Nikt nie przeczytał %2$@ od %1$@ dnia.</string>
+			<key>other</key>
+			<string>Nikt nie przeczytał %2$@ w ciągu %1$@ dni.</string>
+		</dict>
+	</dict>
+	<key>None of the stories of the last %@ days would have sent a notification.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_estimate_none@</string>
+		<key>team_rule_estimate_none</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Żaden z artykułów z ostatnich %@ dni nie spowodowałby wysłania powiadomienia.</string>
+			<key>many</key>
+			<string>Żaden z artykułów z ostatnich %@ dni nie spowodowałby wysłania powiadomienia.</string>
+			<key>one</key>
+			<string>Żaden artykuł z ostatniego %@ dnia nie spowodowałby wysłania powiadomienia.</string>
+			<key>other</key>
+			<string>Żaden z artykułów z ostatnich %@ dni nie spowodowałby wysłania powiadomienia.</string>
 		</dict>
 	</dict>
 	<key>Offered elsewhere as copies %@</key>
@@ -2242,6 +5042,86 @@
 			<string>Starsze niż %@ dni</string>
 		</dict>
 	</dict>
+	<key>Only %2$@ change who is assigned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_only_editors@</string>
+		<key>team_only_editors</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Tylko %2$@ zmieniają osoby, którym przypisano zadania.</string>
+			<key>many</key>
+			<string>Tylko %2$@ mogą zmieniać przypisanie.</string>
+			<key>one</key>
+			<string>Tylko %2$@ może zmieniać przydziały.</string>
+			<key>other</key>
+			<string>Tylko %2$@ może zmienić osobę przypisaną.</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_31@</string>
+		<key>relevance_learned_31</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Otwarto przez %@ minut</string>
+			<key>many</key>
+			<string>Otwarto na %@ minut</string>
+			<key>one</key>
+			<string>Otwarto przez %@ minutę</string>
+			<key>other</key>
+			<string>Otwarto na %@ minut</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_29@</string>
+		<key>relevance_learned_29</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Otwarto na %@ sekund</string>
+			<key>many</key>
+			<string>Otwarto przez %@ sekund</string>
+			<key>one</key>
+			<string>Otwarto na %@ sekundę</string>
+			<key>other</key>
+			<string>Otwarto na %@ s</string>
+		</dict>
+	</dict>
+	<key>Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_personal_except@</string>
+		<key>team_personal_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Osobisty stan przeczytania. Każda osoba zachowuje własny stan przeczytania i nikt nie widzi, co czytasz, z wyjątkiem witryn %@, które znajdują się również w folderach udostępnionych lub z potwierdzeniami przeczytania.</string>
+			<key>many</key>
+			<string>Osobny status przeczytania. Każda osoba zachowuje własny status i nikt nie widzi, co czytasz, z wyjątkiem witryn %@ znajdujących się również w folderach udostępnionych lub potwierdzeń przeczytania.</string>
+			<key>one</key>
+			<string>Osobny status przeczytania. Każda osoba zachowuje własny status przeczytania i nikt nie widzi, co czytasz, z wyjątkiem witryny %@, która znajduje się również w folderze udostępnionym lub potwierdzeń przeczytania.</string>
+			<key>other</key>
+			<string>Prywatny status przeczytania. Każda osoba zachowuje własny status przeczytania i nikt nie widzi, co czytasz, z wyjątkiem witryn %@, które znajdują się również w folderach udostępnionych lub potwierdzeń przeczytania.</string>
+		</dict>
+	</dict>
 	<key>Plan: all %2$@ used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2260,6 +5140,206 @@
 			<string>Plan: wykorzystano cały %2$@</string>
 			<key>other</key>
 			<string>Plan: wykorzystano wszystkie %2$@</string>
+		</dict>
+	</dict>
+	<key>Posted only to the channels %2$@, and sent to no teammate.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_posted_only@</string>
+		<key>team_rule_posted_only</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Opublikowano tylko na kanałach %2$@ i nie wysłano tego żadnemu członkowi zespołu.</string>
+			<key>many</key>
+			<string>Opublikowano wyłącznie na kanałach %2$@, bez wysyłania do żadnego członka zespołu.</string>
+			<key>one</key>
+			<string>Opublikowano tylko na kanale %2$@, bez wysyłania do członków zespołu.</string>
+			<key>other</key>
+			<string>Opublikowano tylko na kanałach %2$@ i nie wysłano do żadnego członka zespołu.</string>
+		</dict>
+	</dict>
+	<key>Posts to %2$@ were paused after every post to it failed for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_broken_days@</string>
+		<key>team_channel_broken_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Publikowanie w %2$@ wstrzymano, ponieważ każda próba publikacji kończyła się niepowodzeniem przez %1$@ dni</string>
+			<key>many</key>
+			<string>Publikowanie w %2$@ wstrzymano, ponieważ każda próba publikacji kończyła się niepowodzeniem przez %1$@ dni</string>
+			<key>one</key>
+			<string>Publikowanie w %2$@ wstrzymano, ponieważ każda próba publikacji kończyła się niepowodzeniem przez %1$@ dzień</string>
+			<key>other</key>
+			<string>Wstrzymano publikowanie w %2$@, ponieważ każda próba publikacji kończyła się niepowodzeniem przez %1$@ dni</string>
+		</dict>
+	</dict>
+	<key>Ranking %@ more stories. They'll sort when you open this again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_52@</string>
+		<key>relevance_learned_52</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Uszeregowano jeszcze %@ artykułów. Ich kolejność zostanie zaktualizowana przy następnym otwarciu.</string>
+			<key>many</key>
+			<string>Ocenianie kolejnych %@ artykułów. Zostaną posortowane, gdy następnym razem otworzysz ten folder.</string>
+			<key>one</key>
+			<string>Ranking — jeszcze %@ artykuł. Artykuły zostaną uporządkowane po ponownym otwarciu.</string>
+			<key>other</key>
+			<string>Porządkowanie kolejnych %@ artykułów. Zostaną uporządkowane przy następnym otwarciu.</string>
+		</dict>
+	</dict>
+	<key>Reaching %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_reach@</string>
+		<key>team_rule_reach</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Docieranie do %2$@ z %1$@ członków zespołu.</string>
+			<key>many</key>
+			<string>Osiągnięto %2$@ z %1$@ członków zespołu.</string>
+			<key>one</key>
+			<string>Docierasz do %2$@ z %1$@ członka zespołu.</string>
+			<key>other</key>
+			<string>Docierasz do %2$@ z %1$@ członków zespołu.</string>
+		</dict>
+	</dict>
+	<key>Read %1$@ of its %2$@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_24@</string>
+		<key>relevance_learned_24</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przeczytano %1$@ z %2$@ artykułów</string>
+			<key>many</key>
+			<string>Przeczytano %1$@ z %2$@ artykułów</string>
+			<key>one</key>
+			<string>Przeczytano %1$@ z %2$@ artykułu</string>
+			<key>other</key>
+			<string>Przeczytano %1$@ z %2$@ artykułów</string>
+		</dict>
+	</dict>
+	<key>Read %@ for a while</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_25@</string>
+		<key>relevance_learned_25</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Czytaj %@ przez jakiś czas</string>
+			<key>many</key>
+			<string>Czytaj %@ przez jakiś czas</string>
+			<key>one</key>
+			<string>Czytaj %@ przez jakiś czas</string>
+			<key>other</key>
+			<string>Przez jakiś czas czytaj %@</string>
+		</dict>
+	</dict>
+	<key>Read by %2$@ and %1$@ others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_read_by_others@</string>
+		<key>team_read_by_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przeczytano przez %2$@ i %1$@ innych osób</string>
+			<key>many</key>
+			<string>Przeczytane przez %2$@ i %1$@ innych</string>
+			<key>one</key>
+			<string>Przeczytano przez %2$@ i jeszcze %1$@ osobę</string>
+			<key>other</key>
+			<string>Przeczytane przez %2$@ i jeszcze %1$@ osób</string>
+		</dict>
+	</dict>
+	<key>Read for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_30@</string>
+		<key>relevance_learned_30</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Czytano przez %@ minut</string>
+			<key>many</key>
+			<string>Przeczytano przez %@ minut</string>
+			<key>one</key>
+			<string>Czas czytania: %@ minutę</string>
+			<key>other</key>
+			<string>Czytano przez %@ min</string>
+		</dict>
+	</dict>
+	<key>Read for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_28@</string>
+		<key>relevance_learned_28</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Czytano przez %@ sekund</string>
+			<key>many</key>
+			<string>Czas czytania: %@ sekund</string>
+			<key>one</key>
+			<string>Przeczytano przez %@ sekundę</string>
+			<key>other</key>
+			<string>Czytano przez %@ sekund</string>
+		</dict>
+	</dict>
+	<key>Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_receipts_except@</string>
+		<key>team_receipts_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Potwierdzenia odczytu. Każdy zachowuje własny status przeczytania i widzi, kto przeczytał każdy artykuł, z wyjątkiem witryn %@, które znajdują się również we współdzielonych folderach.</string>
+			<key>many</key>
+			<string>Potwierdzenia przeczytania. Każda osoba zachowuje własny status przeczytania i widzi, kto przeczytał dany artykuł, z wyjątkiem %@ witryn znajdujących się również w folderach udostępnionych.</string>
+			<key>one</key>
+			<string>Potwierdzenia przeczytania. Każde z Was zachowuje własny status przeczytania i widzi, kto przeczytał dany artykuł, z wyjątkiem witryny %@, która znajduje się również we wspólnym folderze.</string>
+			<key>other</key>
+			<string>Potwierdzenia przeczytania. Każda osoba zachowuje własny status przeczytania i widzi, kto przeczytał dany artykuł, z wyjątkiem witryn %@, które znajdują się również we wspólnych folderach.</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -2282,6 +5362,66 @@
 			<string>Odczytywanie %@ witryn</string>
 		</dict>
 	</dict>
+	<key>Reads, training and saved stories here are the team's, so a story read by any of you is read for all %@ of you.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_people@</string>
+		<key>team_banner_shared_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Odczytane artykuły, trenowanie i zapisane artykuły należą tu do zespołu, więc artykuł przeczytany przez dowolną osobę z zespołu jest uznawany za przeczytany przez wszystkie %@ osoby.</string>
+			<key>many</key>
+			<string>Przeczytane artykuły, trenowanie i zapisane artykuły są wspólne dla zespołu, więc artykuł przeczytany przez dowolną osobę z zespołu jest uznawany za przeczytany przez wszystkie %@ osoby.</string>
+			<key>one</key>
+			<string>Przeczytane artykuły, trenowanie i zapisane artykuły są wspólne dla zespołu, więc artykuł przeczytany przez dowolną osobę jest przeczytany dla wszystkich %@ osób.</string>
+			<key>other</key>
+			<string>Odczyty, trenowanie i zapisane artykuły są tu wspólne dla zespołu, więc artykuł przeczytany przez dowolną osobę jest przeczytany przez wszystkie %@ osoby.</string>
+		</dict>
+	</dict>
+	<key>Saved %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_26@</string>
+		<key>relevance_learned_26</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zapisano %@ artykułów</string>
+			<key>many</key>
+			<string>Zapisano %@ artykułów</string>
+			<key>one</key>
+			<string>Zapisano %@ artykuł</string>
+			<key>other</key>
+			<string>Zapisano %@ artykułów</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until it's approved.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_sends_sites@</string>
+		<key>reorganize_team_sends_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wysyła nazwy, adresy i najnowsze nagłówki z %@ witryn do modelu AI. Nic się nie zmieni, dopóki tego nie zatwierdzisz.</string>
+			<key>many</key>
+			<string>Wysyła do modelu AI nazwy, adresy i najnowsze nagłówki %@ witryn. Nic się nie zmieni, dopóki nie zostanie to zatwierdzone.</string>
+			<key>one</key>
+			<string>Przesyła do modelu AI nazwy, adresy i ostatnie nagłówki %@ witryny. Nic się nie zmieni, dopóki nie zatwierdzisz zmian.</string>
+			<key>other</key>
+			<string>Do modelu AI zostaną wysłane nazwy, adresy i najnowsze nagłówki z %@ witryn. Nic się nie zmieni, dopóki nie zatwierdzisz tej operacji.</string>
+		</dict>
+	</dict>
 	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2302,6 +5442,46 @@
 			<string>Do modelu AI zostaną wysłane nazwy, adresy i najnowsze nagłówki z %@ witryn. Nic się nie zmieni, dopóki tego nie zatwierdzisz.</string>
 		</dict>
 	</dict>
+	<key>Sent to %@ teammates. Answers come in as each phone and browser confirms it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_notify_test_sent@</string>
+		<key>team_notify_test_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wysłano do %@ członków zespołu. Odpowiedzi będą napływać, gdy każdy telefon i przeglądarka potwierdzą odbiór.</string>
+			<key>many</key>
+			<string>Wysłano do %@ członków zespołu. Odpowiedzi napływają, gdy każdy telefon i przeglądarka potwierdzą odbiór.</string>
+			<key>one</key>
+			<string>Wysłano do %@ członka zespołu. Odpowiedzi będą napływać, gdy każdy telefon i każda przeglądarka potwierdzą odbiór.</string>
+			<key>other</key>
+			<string>Wysłano do %@ członków zespołu. Odpowiedzi pojawią się, gdy każdy telefon i każda przeglądarka potwierdzą odbiór.</string>
+		</dict>
+	</dict>
+	<key>Shared %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_27@</string>
+		<key>relevance_learned_27</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Udostępniono %@ artykuły</string>
+			<key>many</key>
+			<string>Udostępnione artykuły %@</string>
+			<key>one</key>
+			<string>Udostępniono %@ artykuł</string>
+			<key>other</key>
+			<string>Udostępnione artykuły %@</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2320,6 +5500,326 @@
 			<string>Udostępniony artykuł</string>
 			<key>other</key>
 			<string>Udostępnione artykuły</string>
+		</dict>
+	</dict>
+	<key>Show %@ removed interests</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_34@</string>
+		<key>relevance_learned_34</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Pokaż %@ usunięte zainteresowania</string>
+			<key>many</key>
+			<string>Pokaż %@ usuniętych zainteresowań</string>
+			<key>one</key>
+			<string>Pokaż zainteresowanie usunięte przez %@</string>
+			<key>other</key>
+			<string>Pokaż usunięte zainteresowania (%@)</string>
+		</dict>
+	</dict>
+	<key>Show %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_33@</string>
+		<key>relevance_learned_33</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Pokaż %@ artykułów</string>
+			<key>many</key>
+			<string>Pokaż %@ artykułów</string>
+			<key>one</key>
+			<string>Pokaż %@ artykuł</string>
+			<key>other</key>
+			<string>Pokaż %@ artykułów</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_12@</string>
+		<key>relevance_learned_12</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów otwieranych przez zespół:</string>
+			<key>many</key>
+			<string>Podobny do artykułów otwieranych przez zespół:</string>
+			<key>one</key>
+			<string>Podobny do artykułu otwartego przez zespół:</string>
+			<key>other</key>
+			<string>Podobne do artykułów otwieranych przez zespół:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_10@</string>
+		<key>relevance_learned_10</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów przeczytanych przez zespół:</string>
+			<key>many</key>
+			<string>Podobne do artykułów przeczytanych przez zespół:</string>
+			<key>one</key>
+			<string>Podobny do artykułu przeczytanego przez zespół:</string>
+			<key>other</key>
+			<string>Podobne do artykułów czytanych przez zespół:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_6@</string>
+		<key>relevance_learned_6</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów zapisanych przez zespół:</string>
+			<key>many</key>
+			<string>Podobne do artykułów zapisanych przez zespół:</string>
+			<key>one</key>
+			<string>Podobny do artykułu zapisanego przez zespół:</string>
+			<key>other</key>
+			<string>Podobne do artykułów zapisanych przez zespół:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_8@</string>
+		<key>relevance_learned_8</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów udostępnionych przez zespół:</string>
+			<key>many</key>
+			<string>Podobne do artykułów udostępnionych przez zespół:</string>
+			<key>one</key>
+			<string>Podobny do artykułu udostępnionego przez zespół:</string>
+			<key>other</key>
+			<string>Podobne do artykułów udostępnionych przez zespół:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_16@</string>
+		<key>relevance_learned_16</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów, których zespół nie lubi podczas trenowania:</string>
+			<key>many</key>
+			<string>Podobne do artykułów, których zespół nie lubi podczas trenowania:</string>
+			<key>one</key>
+			<string>Podobny do artykułu, którego nie lubi trenowanie zespołu:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, których zespół nie lubi podczas trenowania:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_14@</string>
+		<key>relevance_learned_14</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów, które zespół lubi podczas trenowania:</string>
+			<key>many</key>
+			<string>Podobne do artykułów lubianych przez trenowanie zespołu:</string>
+			<key>one</key>
+			<string>Podobne do artykułu, który lubi trenowanie zespołu:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, które polubił zespół podczas trenowania:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_13@</string>
+		<key>relevance_learned_13</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do otwartych przez Ciebie artykułów:</string>
+			<key>many</key>
+			<string>Podobne do otwartych przez Ciebie artykułów:</string>
+			<key>one</key>
+			<string>Podobny do otwartego przez Ciebie artykułu:</string>
+			<key>other</key>
+			<string>Podobne do otwartych przez Ciebie artykułów:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_11@</string>
+		<key>relevance_learned_11</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do przeczytanych przez Ciebie artykułów:</string>
+			<key>many</key>
+			<string>Podobne do czytanych przez Ciebie artykułów:</string>
+			<key>one</key>
+			<string>Podobny do przeczytanego przez Ciebie artykułu:</string>
+			<key>other</key>
+			<string>Podobne do przeczytanych przez Ciebie artykułów:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said Less like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_5@</string>
+		<key>relevance_learned_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów, przy których wybrano „Mniej takich”:</string>
+			<key>many</key>
+			<string>Podobne do artykułów, przy których wybrano „Mniej takich”:</string>
+			<key>one</key>
+			<string>Podobny do artykułu, przy którym wybrano „Mniej takich”:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, przy których zaznaczono „Mniej takich”:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said More like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_4@</string>
+		<key>relevance_learned_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów, przy których wybrano „Więcej takich”:</string>
+			<key>many</key>
+			<string>Podobne do artykułów, przy których wybrano „Więcej takich”:</string>
+			<key>one</key>
+			<string>Podobny do artykułu, przy którym wybrano „Więcej takich”:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, przy których wybrano „Więcej takich”:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_7@</string>
+		<key>relevance_learned_7</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do zapisanych przez Ciebie artykułów:</string>
+			<key>many</key>
+			<string>Podobne do zapisanych przez Ciebie artykułów:</string>
+			<key>one</key>
+			<string>Podobny do zapisanego przez Ciebie artykułu:</string>
+			<key>other</key>
+			<string>Podobne do zapisanych przez Ciebie artykułów:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_9@</string>
+		<key>relevance_learned_9</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do udostępnionych przez Ciebie artykułów:</string>
+			<key>many</key>
+			<string>Podobne do udostępnionych przez Ciebie artykułów:</string>
+			<key>one</key>
+			<string>Podobny do udostępnionego przez Ciebie artykułu:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, które udostępniasz:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_17@</string>
+		<key>relevance_learned_17</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów, których nie lubisz według trenowania:</string>
+			<key>many</key>
+			<string>Podobne do artykułów, których trenowanie nie lubi:</string>
+			<key>one</key>
+			<string>Podobny do artykułu, którego nie lubisz podczas trenowania:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, których nie lubi Twoje trenowanie:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_15@</string>
+		<key>relevance_learned_15</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Podobne do artykułów, które lubisz według trenowania:</string>
+			<key>many</key>
+			<string>Podobne do artykułów, które lubisz według trenowania:</string>
+			<key>one</key>
+			<string>Podobny do artykułu, który lubisz według trenowania:</string>
+			<key>other</key>
+			<string>Podobne do artykułów, które lubisz podczas trenowania:</string>
 		</dict>
 	</dict>
 	<key>Skip these %@ sites</key>
@@ -2462,6 +5962,146 @@
 			<string>Sugerowane: %@</string>
 		</dict>
 	</dict>
+	<key>Switch %2$@ back to shared read status? Any story one of the %1$@ teammates who get it has read becomes read for all of them, with nobody named as its reader.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_personal_shared@</string>
+		<key>team_mode_personal_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przywrócić %2$@ wspólny status przeczytania? Każdy artykuł przeczytany przez jednego z %1$@ członków zespołu, którzy go otrzymują, zostanie oznaczony jako przeczytany u wszystkich, bez wskazywania, kto go przeczytał.</string>
+			<key>many</key>
+			<string>Przywrócić %2$@ współdzielony status przeczytania? Każdy artykuł przeczytany przez jednego z %1$@ członków zespołu, których to obejmie, zostanie oznaczony jako przeczytany dla wszystkich, bez wskazywania, kto go przeczytał.</string>
+			<key>one</key>
+			<string>Przywrócić %2$@ wspólny status przeczytania? Artykuł przeczytany przez jedną osobę, która go otrzyma, będzie oznaczony jako przeczytany dla całego zespołu, bez wskazania, kto go przeczytał.</string>
+			<key>other</key>
+			<string>Przywrócić wspólny status przeczytania dla %2$@? Każdy artykuł przeczytany przez jednego z %1$@ członków zespołu, którzy go otrzymują, zostanie oznaczony jako przeczytany dla wszystkich, bez wskazywania, kto go przeczytał.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ back to shared read status? Any story one of the %1$@ teammates who get it has read becomes read for all of them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_receipts_shared@</string>
+		<key>team_mode_receipts_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przywrócić %2$@ współdzielony status przeczytania? Każdy artykuł przeczytany przez jednego z %1$@ członków zespołu, którzy go otrzymali, będzie oznaczony jako przeczytany u wszystkich.</string>
+			<key>many</key>
+			<string>Przywrócić %2$@ wspólny status przeczytania? Każdy artykuł przeczytany przez jednego z %1$@ członków zespołu, którzy go otrzymują, zostanie oznaczony jako przeczytany dla wszystkich.</string>
+			<key>one</key>
+			<string>Przywrócić wspólny status przeczytania dla %2$@? Artykuł przeczytany przez jedną osobę, która go otrzymała, będzie oznaczony jako przeczytany dla całego zespołu.</string>
+			<key>other</key>
+			<string>Przywrócić %2$@ wspólny status przeczytania? Każdy artykuł przeczytany przez jednego z %1$@ członków zespołu, którzy go otrzymują, będzie oznaczony jako przeczytany u wszystkich.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to personal read status? The %1$@ teammates who get it each start from the team's read status and read on their own from then on, and nobody sees what anyone reads.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_shared_personal@</string>
+		<key>team_mode_shared_personal</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przełączyć %2$@ na osobisty status przeczytania? Każdy z %1$@ członków zespołu, których to dotyczy, zacznie od statusu przeczytania zespołu, a potem będzie czytać na własną rękę. Nikt nie zobaczy, co czytają inni.</string>
+			<key>many</key>
+			<string>Przełączyć %2$@ na osobisty status przeczytania? Każdy z %1$@ członków zespołu, których to obejmie, zacznie od statusu przeczytania zespołu, a potem będzie czytać samodzielnie. Nikt nie zobaczy, co czytają inni.</string>
+			<key>one</key>
+			<string>Przełączyć %2$@ na osobisty status przeczytania? Ta osoba zacznie od statusu przeczytania zespołu, a potem będzie czytać samodzielnie. Nikt nie zobaczy, co czyta.</string>
+			<key>other</key>
+			<string>Przełączyć %2$@ na osobisty status przeczytania? Każda z %1$@ osób w zespole, które go otrzymają, zacznie od statusu przeczytania zespołu, a potem będzie czytać samodzielnie. Nikt nie zobaczy, co czytają inni.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to personal read status? The %1$@ teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_receipts_personal@</string>
+		<key>team_mode_receipts_personal</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przełączyć %2$@ na osobny status przeczytania? %1$@ współpracowników, którzy otrzymują te informacje, zachowa swój status przeczytania. Zmieni się tylko to, co widać: nikt nie będzie już widzieć, kto przeczytał dany artykuł.</string>
+			<key>many</key>
+			<string>Przełączyć %2$@ na osobisty status przeczytania? Członkowie zespołu (%1$@), których to dotyczy, zachowają obecny status przeczytania. Zmieni się tylko to, co jest wyświetlane: nikt nie będzie już widzieć, kto przeczytał każdy artykuł.</string>
+			<key>one</key>
+			<string>Przełączyć %2$@ na osobisty status przeczytania? Jedna osoba, której to dotyczy, zachowa swój status przeczytania. Zmieni się tylko to, co jest wyświetlane: nikt nie będzie już widzieć, kto przeczytał poszczególne artykuły.</string>
+			<key>other</key>
+			<string>Przełączyć na osobisty status przeczytania %2$@? %1$@ członków zespołu, którzy otrzymają tę zmianę, zachowa dotychczasowy status przeczytania. Zmieni się tylko to, co jest widoczne: nikt nie będzie już widzieć, kto przeczytał poszczególne artykuły.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to read receipts? The %1$@ teammates who get it each start from the team's read status and read on their own from then on, and see who has read each story.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_shared_receipts@</string>
+		<key>team_mode_shared_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przełączyć %2$@ na potwierdzenia przeczytania? %1$@ członków zespołu, którzy je otrzymają, zacznie od statusu przeczytania zespołu, a potem będzie czytać niezależnie. Będą też widzieć, kto przeczytał każdy artykuł.</string>
+			<key>many</key>
+			<string>Przełączyć %2$@ na potwierdzenia przeczytania? Każdy z %1$@ członków zespołu, którzy je otrzymują, zacznie od statusu przeczytania zespołu, a potem będzie czytać niezależnie i widzieć, kto przeczytał każdy artykuł.</string>
+			<key>one</key>
+			<string>Przełączyć na potwierdzenia przeczytania dla %2$@? Ta osoba zacznie od statusu przeczytania zespołu, a potem będzie oznaczać artykuły jako przeczytane samodzielnie i zobaczy, kto przeczytał każdy artykuł.</string>
+			<key>other</key>
+			<string>Przełączyć %2$@ na potwierdzenia przeczytania? Każdy z %1$@ członków zespołu, którym je włączysz, zacznie od statusu przeczytania zespołu, a potem będzie czytać niezależnie i widzieć, kto przeczytał każdy artykuł.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to read receipts? The %1$@ teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_personal_receipts@</string>
+		<key>team_mode_personal_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przełączyć %2$@ na potwierdzenia przeczytania? %1$@ członków zespołu, których to dotyczy, zachowa dotychczasowy status przeczytania. Zmieni się tylko to, co jest wyświetlane: od teraz wszyscy będą widzieć, kto przeczytał każdy artykuł.</string>
+			<key>many</key>
+			<string>Przełączyć na potwierdzenia przeczytania dla %2$@? %1$@ członków zespołu, których to dotyczy, zachowa dotychczasowy status przeczytania. Zmieni się tylko to, co jest widoczne: od teraz wszyscy będą widzieć, kto przeczytał każdy artykuł.</string>
+			<key>one</key>
+			<string>Przełączyć %2$@ na potwierdzenia przeczytania? Jedna osoba, której to dotyczy, zachowa dotychczasowy status przeczytania. Zmieni się tylko to, co jest widoczne: od teraz wszyscy będą widzieć, kto przeczytał każdy artykuł.</string>
+			<key>other</key>
+			<string>Przełączyć %2$@ na potwierdzenia przeczytania? %1$@ członków zespołu, których to dotyczy, zachowa obecny status przeczytania. Zmieni się tylko to, co jest wyświetlane: od teraz wszyscy będą widzieć, kto przeczytał każdy artykuł.</string>
+		</dict>
+	</dict>
+	<key>Teammates are signed out after %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_session_line@</string>
+		<key>team_sso_session_line</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Sesje członków zespołu kończą się po %@ dniach.</string>
+			<key>many</key>
+			<string>Członkowie zespołu zostaną wylogowani po %@ dniach.</string>
+			<key>one</key>
+			<string>Członkowie zespołu zostaną wylogowani po %@ dniu.</string>
+			<key>other</key>
+			<string>Członkowie zespołu zostaną wylogowani po %@ dniach.</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2520,6 +6160,326 @@
 			<string>Witryna %@ została wypisana z subskrypcji jako nieaktywna i nie zostanie przywrócona.</string>
 			<key>other</key>
 			<string>%@ nieaktywnych witryn, z których anulowano Twoją subskrypcję, nie zostanie przywróconych.</string>
+		</dict>
+	</dict>
+	<key>The proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_the_proposal_expired@</string>
+		<key>reorganize_team_the_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Propozycja od %3$@ wygasła po %2$@ dniach bez zastosowania.</string>
+			<key>many</key>
+			<string>Propozycja od %3$@ wygasła po %2$@ dniach bez zastosowania.</string>
+			<key>one</key>
+			<string>Propozycja od %3$@ wygasła po %2$@ dniu bez zastosowania.</string>
+			<key>other</key>
+			<string>Propozycja od %3$@ wygasła po %2$@ dniach bez zastosowania.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to %3$@, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_rules@</string>
+		<key>team_channel_remove_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Reguły %2$@ publikowały tylko w %3$@, więc one również zostaną usunięte.</string>
+			<key>many</key>
+			<string>Reguły z %2$@ dotyczyły tylko wpisów w %3$@, więc one też zostaną usunięte.</string>
+			<key>one</key>
+			<string>Reguła %2$@ publikowała tylko w %3$@, więc ta też zostanie przeniesiona.</string>
+			<key>other</key>
+			<string>Reguły %2$@ dotyczą tylko wpisów opublikowanych w %3$@, więc one też zostaną usunięte.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to Slack, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_rules@</string>
+		<key>team_slack_disconnect_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Reguły %2$@ publikowały tylko na Slacku, więc również zostaną usunięte.</string>
+			<key>many</key>
+			<string>Reguły %2$@ publikowały tylko na Slacku, więc one też zostaną usunięte.</string>
+			<key>one</key>
+			<string>Reguła %2$@ publikowała tylko w Slacku, więc również zostanie usunięta.</string>
+			<key>other</key>
+			<string>Reguły %2$@ publikowały tylko na Slacku, więc one też zostaną usunięte.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_37@</string>
+		<key>relevance_learned_37</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Od czasu ostatniego uczenia zespół wykonał %@.</string>
+			<key>many</key>
+			<string>Zespół wykonał %@ od ostatniego trenowania.</string>
+			<key>one</key>
+			<string>Od ostatniego trenowania zespół utworzył %@.</string>
+			<key>other</key>
+			<string>Zespół utworzył %@ od czasu ostatniego trenowania.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_38@</string>
+		<key>relevance_learned_38</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zespół uzyskał dotąd %@.</string>
+			<key>many</key>
+			<string>Zespół do tej pory utworzył %@.</string>
+			<key>one</key>
+			<string>Zespół utworzył dotąd %@.</string>
+			<key>other</key>
+			<string>Zespół uzyskał dotąd %@.</string>
+		</dict>
+	</dict>
+	<key>The team started following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_started_following@</string>
+		<key>reorganize_team_started_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zespół zaczął obserwować %@ nowe witryny</string>
+			<key>many</key>
+			<string>Zespół zaczął obserwować %@ nowych witryn</string>
+			<key>one</key>
+			<string>Zespół zaczął obserwować %@ nową witrynę</string>
+			<key>other</key>
+			<string>Zespół zaczął obserwować %@ nowych witryn</string>
+		</dict>
+	</dict>
+	<key>The team starts following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_starts_following@</string>
+		<key>reorganize_team_starts_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zespół zaczyna obserwować %@ nowe witryny</string>
+			<key>many</key>
+			<string>Zespół zaczyna obserwować %@ nowych witryn</string>
+			<key>one</key>
+			<string>Zespół zaczyna obserwować %@ nową witrynę</string>
+			<key>other</key>
+			<string>Zespół zaczyna obserwować %@ nowych witryn</string>
+		</dict>
+	</dict>
+	<key>The team stops following %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_stops_following@</string>
+		<key>reorganize_team_stops_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Zespół przestaje obserwować %@ nieaktywnych witryn</string>
+			<key>many</key>
+			<string>Zespół przestaje obserwować %@ nieaktywnych witryn</string>
+			<key>one</key>
+			<string>Zespół przestaje obserwować martwą witrynę %@</string>
+			<key>other</key>
+			<string>Zespół przestaje obserwować %@ nieaktywnych witryn</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_hourly@</string>
+		<key>team_rule_limit_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Limit %@ powiadomień na godzinę dla każdego członka zespołu pomaga ograniczyć ich liczbę. Pozostałe powiadomienia z danej godziny są wysyłane w podsumowaniu dla każdej witryny.</string>
+			<key>many</key>
+			<string>Limit zespołu wynoszący %@ powiadomień na godzinę dla każdego członka ogranicza ich liczbę. Pozostałe powiadomienia z każdej godziny trafiają do podsumowania dla każdej witryny.</string>
+			<key>one</key>
+			<string>Limit zespołu wynoszący %@ powiadomienie na godzinę dla każdego członka ogranicza ich liczbę. Pozostałe powiadomienia z każdej godziny są wysyłane w zestawieniu dla każdej witryny.</string>
+			<key>other</key>
+			<string>Limit zespołu wynoszący %@ powiadomień na godzinę dla każdego członka ogranicza ich liczbę. Pozostałe powiadomienia z każdej godziny trafiają do przeglądu dla każdej witryny.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_source@</string>
+		<key>team_rule_limit_source</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Limit zespołu wynoszący %@ artykułów na godzinę, wysyłanych jednocześnie przez każdą regułę, ogranicza liczbę powiadomień. Pozostałe artykuły z każdej godziny są dostarczane w podsumowaniu dla każdej witryny.</string>
+			<key>many</key>
+			<string>Limit zespołu wynoszący %@ artykułów na godzinę wysyłanych jednocześnie przez każdą regułę ogranicza ich liczbę. Pozostałe artykuły z każdej godziny są wysyłane w podsumowaniu dla każdej witryny.</string>
+			<key>one</key>
+			<string>Limit zespołu wynoszący %@ artykuł na godzinę wysyłany jednocześnie przez każdą regułę ogranicza liczbę powiadomień. Pozostałe artykuły z danej godziny są wysyłane w przeglądzie dla każdej witryny.</string>
+			<key>other</key>
+			<string>Limit zespołu wynoszący %@ artykułów na godzinę, wysyłanych jednocześnie przez każdą regułę, ogranicza ich liczbę. Pozostałe artykuły z każdej godziny otrzymasz w podsumowaniu dla każdej witryny.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories from a site each time it's checked keeps it down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_fetch@</string>
+		<key>team_rule_limit_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Limit zespołu wynoszący %@ artykułów z witryny przy każdym sprawdzeniu pomaga ograniczyć ich liczbę.</string>
+			<key>many</key>
+			<string>Limit zespołu wynoszący %@ artykułów z witryny przy każdym sprawdzeniu pozwala ograniczyć ich liczbę.</string>
+			<key>one</key>
+			<string>Limit zespołu wynoszący %@ artykuł z witryny przy każdym sprawdzeniu ogranicza liczbę pobieranych artykułów.</string>
+			<key>other</key>
+			<string>Limit zespołu wynoszący %@ artykułów z witryny przy każdym sprawdzeniu pozwala ograniczyć ich liczbę.</string>
+		</dict>
+	</dict>
+	<key>These changes apply for everyone on %3$@. You or any manager can undo them from the team's Activity for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_changes_apply_for_everyone@</string>
+		<key>reorganize_team_changes_apply_for_everyone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Te zmiany dotyczą wszystkich członków %3$@. Ty lub dowolny menedżer możecie je cofnąć w sekcji Aktywność zespołu przez %2$@ dni.</string>
+			<key>many</key>
+			<string>Te zmiany dotyczą wszystkich w %3$@. Ty lub dowolny menedżer możecie je cofnąć w sekcji Aktywność zespołu przez %2$@ dni.</string>
+			<key>one</key>
+			<string>Te zmiany dotyczą wszystkich osób w %3$@. Ty lub dowolny menedżer możecie cofnąć je w aktywności zespołu przez %2$@ dzień.</string>
+			<key>other</key>
+			<string>Te zmiany dotyczą wszystkich w %3$@. Ty lub dowolny menedżer możecie je cofnąć w sekcji Aktywność zespołu przez %2$@ dni.</string>
+		</dict>
+	</dict>
+	<key>This proposal expired after %@ days without being applied. Start a new one.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_proposal_expired@</string>
+		<key>reorganize_team_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ta propozycja wygasła po %@ dniach bez zastosowania. Utwórz nową.</string>
+			<key>many</key>
+			<string>Ta propozycja wygasła po %@ dniach bez zastosowania. Utwórz nową.</string>
+			<key>one</key>
+			<string>Ta propozycja wygasła po %@ dniu, zanim została wdrożona. Utwórz nową.</string>
+			<key>other</key>
+			<string>Ta propozycja wygasła po %@ dniach bez zastosowania. Utwórz nową.</string>
+		</dict>
+	</dict>
+	<key>Totals for all %@ of you, on team folders only. Nobody's private reading is counted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_46@</string>
+		<key>relevance_learned_46</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Łączne dane dla Was wszystkich (%@), tylko w folderach zespołu. Prywatne czytanie nikogo nie jest uwzględniane.</string>
+			<key>many</key>
+			<string>Łączne wyniki dla Was wszystkich (%@), tylko w folderach zespołu. Prywatne czytanie nikogo nie jest uwzględniane.</string>
+			<key>one</key>
+			<string>Łączne dane dla wszystkich %@ z Was, tylko w folderach zespołowych. Prywatne czytanie nikogo nie jest uwzględniane.</string>
+			<key>other</key>
+			<string>Łączne wyniki dla was wszystkich (%@), tylko w folderach zespołu. Prywatne czytanie nikogo nie jest uwzględniane.</string>
+		</dict>
+	</dict>
+	<key>Training, saved stories and settings here are the team's. Reads of %@ sites here are shared with the team, and you each keep your own read status for the rest.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_sites@</string>
+		<key>team_banner_shared_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Trenowanie, zapisane artykuły i ustawienia w tym miejscu należą do zespołu. Przeczytane artykuły z %@ witryn są udostępniane zespołowi, a każdy z Was zachowuje własny status przeczytania pozostałych.</string>
+			<key>many</key>
+			<string>Trenowanie, zapisane artykuły i ustawienia w tym miejscu należą do zespołu. Odczyty z %@ witryn są tu udostępniane zespołowi, a w przypadku pozostałych witryn każda osoba zachowuje własny status przeczytania.</string>
+			<key>one</key>
+			<string>Trenowanie, zapisane artykuły i ustawienia należą tutaj do zespołu. Przeczytane artykuły z tej witryny %@ są współdzielone z zespołem; w przypadku pozostałych każdy zachowuje własny status przeczytania.</string>
+			<key>other</key>
+			<string>Trenowanie, zapisane artykuły i ustawienia są tutaj wspólne dla zespołu. Odczytywanie witryn %@ jest współdzielone z zespołem, a każdy zachowuje własny status przeczytania pozostałych.</string>
+		</dict>
+	</dict>
+	<key>Undone, except on %@ sites someone read again since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_undone_except@</string>
+		<key>team_undone_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Cofnięto, z wyjątkiem %@ witryn, które ktoś od tego czasu ponownie oznaczył jako przeczytane.</string>
+			<key>many</key>
+			<string>Cofnięto, z wyjątkiem %@ witryn, w których ktoś od tego czasu ponownie oznaczył artykuły jako przeczytane.</string>
+			<key>one</key>
+			<string>Cofnięto, z wyjątkiem %@ witryny, na której ktoś od tego czasu ponownie przeczytał artykuł.</string>
+			<key>other</key>
+			<string>Cofnięto, z wyjątkiem %@ witryn, na których ktoś od tego czasu ponownie oznaczył artykuły jako przeczytane.</string>
 		</dict>
 	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
@@ -2822,6 +6782,46 @@
 			<string>W ciągu ostatniej doby wprowadzono %@ zmian.</string>
 		</dict>
 	</dict>
+	<key>You've made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_39@</string>
+		<key>relevance_learned_39</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Od czasu ostatniego trenowania wykonano %@.</string>
+			<key>many</key>
+			<string>Od czasu ostatniego uczenia utworzono %@.</string>
+			<key>one</key>
+			<string>Od ostatniego trenowania dodano %@.</string>
+			<key>other</key>
+			<string>Od czasu ostatniego uczenia wykonano %@.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_40@</string>
+		<key>relevance_learned_40</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Do tej pory udało Ci się %@.</string>
+			<key>many</key>
+			<string>Do tej pory udało się %@.</string>
+			<key>one</key>
+			<string>Do tej pory utworzono %@.</string>
+			<key>other</key>
+			<string>Do tej pory udało Ci się %@.</string>
+		</dict>
+	</dict>
 	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2860,6 +6860,26 @@
 			<string>Twój plan pozwala dodać jeszcze %@ witrynę.</string>
 			<key>other</key>
 			<string>Twój plan pozwala dodać jeszcze %@ witryn.</string>
+		</dict>
+	</dict>
+	<key>Your proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_your_proposal_expired@</string>
+		<key>reorganize_team_your_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Twoja propozycja z %3$@ wygasła po %2$@ dniach bez zastosowania.</string>
+			<key>many</key>
+			<string>Twoja propozycja z %3$@ wygasła po %2$@ dniach bez zastosowania.</string>
+			<key>one</key>
+			<string>Twoja propozycja od %3$@ wygasła po %2$@ dniu, zanim została zastosowana.</string>
+			<key>other</key>
+			<string>Twoja propozycja z dnia %3$@ wygasła po %2$@ dniach, ponieważ nie została zastosowana.</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>
