@@ -491,4 +491,47 @@ class Test_ReaderAppearance {
             assertEquals("sd_sticky visibility mismatch for ${style.name}", expected, hasSticky)
         }
     }
+
+    @Test
+    fun test_detail_tint_control_defaults_and_body_classes() {
+        val customizeKeys = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.map { it.key }
+        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"), customizeKeys)
+        val tintOptions = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.first { it.key == "sd_tint" }.options.map { it.value }
+        assertEquals(listOf("none", "light", "dark"), tintOptions)
+
+        val expectedDefaults =
+            mapOf(
+                "tinted" to "light",
+                "spine" to "light",
+                "poster" to "dark",
+                "terminal" to "dark",
+                "standard" to "none",
+                "reader" to "none",
+                "gazette" to "none",
+                "section" to "none",
+                "margin" to "none",
+                "dateline" to "none",
+                "dossier" to "none",
+                "cover" to "none",
+                "card" to "none",
+                "splithero" to "none",
+                "overlap" to "none",
+            )
+        expectedDefaults.forEach { (style, expected) ->
+            appearance.applyStyle(style, ReaderAppearanceArea.DETAIL)
+            assertEquals("$style default sd_tint", expected, appearance.value("sd_tint"))
+            assertTrue("NB-sd-tint-$expected" in appearance.storyBodyClasses().split(" "))
+        }
+
+        // Switching tint marks Modified without losing the active Style, and Reset restores it.
+        appearance.applyStyle("dateline", ReaderAppearanceArea.DETAIL)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        appearance.set("sd_tint", "dark")
+        assertEquals("dateline", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertTrue(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        assertTrue("NB-sd-tint-dark" in appearance.storyBodyClasses().split(" "))
+        appearance.resetStyle(ReaderAppearanceArea.DETAIL)
+        assertEquals("none", appearance.value("sd_tint"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+    }
 }

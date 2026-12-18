@@ -445,12 +445,12 @@ class StoryMagazineCardBinder(
         card.kickerView?.setTextColor(if (layout == StoryMagazineLayout.QUIET) meta else siteInk())
         card.topTimeView?.setTextColor(if (mastheadSolid) mastBandInk else meta)
         card.indexView?.setTextColor(
-            if (layout == StoryMagazineLayout.INDEX && variant != "muted-idx") siteInk() else p.ink.tone("lighter", read),
+            if (layout == StoryMagazineLayout.INDEX && variant == "tinted-idx") siteInk() else p.ink.tone("lighter", read),
         )
         card.footerLeftView?.setTextColor(meta)
         card.footerTagView?.setTextColor(
             when {
-                layout == StoryMagazineLayout.SWISS && variant != "black-badge" -> siteInk()
+                layout == StoryMagazineLayout.SWISS && variant == "accent-tag" -> siteInk()
                 darkMat -> ReaderTextStyle.overlayTone("gray")
                 else -> p.ink.tone("gray", read)
             },
@@ -795,7 +795,7 @@ class StoryMagazineCardBinder(
                 surface.setPadding(0, pv, 0, pv)
                 surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.ruleStrong, strokePx = h)
                 surface.elevation = 0f
-                if (variant != "muted-idx") {
+                if (variant == "tinted-idx") {
                     cardView.indexView?.setTextColor(p.siteInk(s1))
                 }
             }
@@ -1177,7 +1177,7 @@ class StoryMagazineCardBinder(
                 val smVariant = appearance.value("sm_variant")
                 cardView.footerTagView?.let { tv ->
                     if (tagAsPill && showTag) {
-                        val accentTag = layout == StoryMagazineLayout.SWISS && smVariant != "black-badge"
+                        val accentTag = layout == StoryMagazineLayout.SWISS && smVariant == "accent-tag"
                         val darkMat = layout == StoryMagazineLayout.LOOKBOOK && smVariant == "dark-mat"
                         val bg =
                             when {

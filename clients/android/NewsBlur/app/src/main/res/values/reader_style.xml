@@ -119,6 +119,10 @@
     <string name="reader_style_show">Show</string>
     <string name="reader_style_hide">Hide</string>
     <string name="reader_style_density">Density</string>
+    <string name="reader_style_tint">Tint</string>
+    <string name="reader_style_no_tint">No tint</string>
+    <string name="reader_style_light_tint">Light tint</string>
+    <string name="reader_style_dark_tint">Dark tint</string>
     <string name="reader_style_tight">Tight</string>
     <string name="reader_style_roomy">Roomy</string>
     <string name="reader_style_airy">Airy</string>

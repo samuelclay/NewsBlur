@@ -99,6 +99,7 @@ object ReaderStyleIcons {
             "sd_show" to R.drawable.ic_reader_style_show,
             "sd_tags_tier" to R.drawable.ic_reader_style_tags,
             "sd_spacing" to R.drawable.ic_reader_style_density_comfortable,
+            "sd_tint" to R.drawable.ic_reader_style_tint,
             "sd_meta" to R.drawable.ic_reader_style_byline,
             "sd_tags" to R.drawable.ic_reader_style_tags,
             "sd_actions" to R.drawable.ic_reader_style_actions,

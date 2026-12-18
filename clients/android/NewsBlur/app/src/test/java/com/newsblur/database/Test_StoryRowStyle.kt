@@ -66,19 +66,25 @@ class Test_StoryRowStyle {
                 for (site in listOf(0xFF00183F.toInt(), 0xFF467457.toInt(), 0xFFFFF5E7.toInt())) {
                     val cases =
                         listOf(
-                            Triple(StoryHeaderLayout.NIGHT, "default", palette.night),
-                            Triple(StoryHeaderLayout.SPINE, "default", palette.siteWash(site)),
-                            Triple(StoryHeaderLayout.SPINE, "untinted", palette.paper),
-                            Triple(StoryHeaderLayout.DATELINE, "default", palette.siteWash(site)),
-                            Triple(StoryHeaderLayout.DATELINE, "untinted", palette.paper),
-                            Triple(StoryHeaderLayout.TINTED, "default", palette.siteWash(site)),
+                            Triple(StoryHeaderLayout.NIGHT, "dark", palette.night),
+                            Triple(StoryHeaderLayout.SPINE, "light", palette.siteWash(site)),
+                            Triple(StoryHeaderLayout.SPINE, "none", palette.paper),
+                            Triple(StoryHeaderLayout.DATELINE, "none", palette.paper),
+                            Triple(StoryHeaderLayout.DATELINE, "light", palette.siteWash(site)),
+                            Triple(StoryHeaderLayout.DATELINE, "dark", StoryHeaderPalette.darkTintGradient(site)[0]),
+                            Triple(StoryHeaderLayout.TINTED, "light", palette.siteWash(site)),
+                            Triple(StoryHeaderLayout.POSTER, "dark", StoryHeaderPalette.darkTintGradient(site)[0]),
                         )
-                    for ((layout, variant, ground) in cases) {
-                        val rule = palette.siteRule(layout, site, variant)
+                    for ((layout, tint, ground) in cases) {
+                        val rule = palette.siteRule(layout, site, tint)
                         val contrast = ColorUtils.calculateContrast(rule, ground)
-                        assertTrue("$theme $layout/$variant $contrast", contrast >= 3.0)
-                        if (ColorUtils.calculateContrast(site, ground) >= 3.0) assertEquals("$theme $layout/$variant", site, rule)
+                        assertTrue("$theme $layout/$tint $contrast", contrast >= 3.0)
+                        if (ColorUtils.calculateContrast(site, ground) >= 3.0) assertEquals("$theme $layout/$tint", site, rule)
                     }
+                    // Dark tint gradient must keep both stops readable behind white ink across all site colors.
+                    val gradient = StoryHeaderPalette.darkTintGradient(site)
+                    assertTrue("$theme darkTint hi contrast", ColorUtils.calculateContrast(Color.WHITE, gradient[0]) >= 4.5)
+                    assertTrue("$theme darkTint lo contrast", ColorUtils.calculateContrast(Color.WHITE, gradient[1]) >= 4.5)
                 }
             }
         }

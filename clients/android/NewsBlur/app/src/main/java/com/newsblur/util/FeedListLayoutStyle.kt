@@ -252,7 +252,7 @@ class FeedListLayoutStyle(
                 isDrawn = true
             }
             FeedListLayout.SIDEBAR -> {
-                highlight(row, name, decor, palette, tinted = variant != "solid-accent")
+                highlight(row, name, decor, palette, tinted = variant == "tinted-pill")
                 isDrawn = true
             }
             else -> Unit
@@ -465,7 +465,7 @@ class FeedListLayoutStyle(
                 }
             }
             FeedListLayout.SIDEBAR -> {
-                highlight(row, name, decor, palette, tinted = variant != "solid-accent")
+                highlight(row, name, decor, palette, tinted = variant == "tinted-pill")
                 isDrawn = true
             }
             else -> Unit

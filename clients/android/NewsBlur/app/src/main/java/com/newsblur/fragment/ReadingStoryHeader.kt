@@ -148,22 +148,26 @@ class ReadingStoryHeader(
 
     val variant: String get() = appearance.value("sd_variant")
 
+    val tint: String get() = appearance.value("sd_tint")
+
+    private fun isOnDarkHeader(layout: StoryHeaderLayout): Boolean = palette.isDarkGround(layout, tint)
+
     /** Whether the header draws [leadImage] itself, so the story should not show it a second time. */
     fun drawsLead(leadImage: String?): Boolean = layout.lead != StoryHeaderLead.NONE && leadImage != null && leadImage !in failedLeads
 
-    fun textGround(siteColor: Int?): Int = palette.textGround(layout, siteColor ?: StoryHeaderPalette.SITE_FALLBACK, variant)
+    fun textGround(siteColor: Int?): Int = palette.textGround(layout, siteColor ?: StoryHeaderPalette.SITE_FALLBACK, tint)
 
     /** The ink, fill and edge of a tag on this layout's ground, or null where a tag keeps its own (ReadingStoryStyle.kt). */
     fun tagTint(siteColor: Int?): StoryHeaderPalette.TagTint? {
         val site = siteColor ?: StoryHeaderPalette.SITE_FALLBACK
         return when {
-            layout.isOnDark ->
+            isOnDarkHeader(layout) ->
                 StoryHeaderPalette.TagTint(
                     ReaderTextStyle.overlayTone(appearance.value("sd_gcolor")),
                     StoryHeaderPalette.overlayTagFill(textGround(site)),
                     StoryHeaderPalette.ON_DARK_TAG_LINE,
                 )
-            palette.usesSiteWash(layout, variant) -> palette.tintedTag(site, appearance.value("sd_tags"))
+            palette.usesLightTint(layout, tint) -> palette.tintedTag(site, appearance.value("sd_tags"))
             else -> null
         }
     }
@@ -190,15 +194,17 @@ class ReadingStoryHeader(
         val hasSite = !story.siteTitle.isNullOrEmpty()
 
         resetToStandard(story)
+        val isDark = isOnDarkHeader(layout)
+        val headerInk = if (isDark) StoryHeaderPalette.ON_DARK_TITLE else ink
         binding.readingItemTitle.setTextColor(textTone("sd_tcolor", layout, ground, ink))
         listOf(binding.readingStoryChanges, binding.readingHiddenText, binding.readingItemSavedTimestamp).forEach {
             val original = ReaderTextStyle.originalColor(it)
-            it.setTextColor(if (layout.isOnDark) StoryHeaderPalette.ON_DARK_META else StoryHeaderPalette.readable(original, ground))
+            it.setTextColor(if (isDark) StoryHeaderPalette.ON_DARK_META else StoryHeaderPalette.readable(original, ground))
         }
         styleSiteBar(layout, story, site)
-        stylePreface(layout, story, hasSite, site, siteInk, ink, meta)
-        styleByline(layout, story, hasSite, isWide, siteInk, ink, ground)
-        styleGround(layout, story, isWide, site, ink, meta)
+        stylePreface(layout, story, hasSite, site, siteInk, headerInk, if (isDark) StoryHeaderPalette.ON_DARK_META else meta, isDark)
+        styleByline(layout, story, hasSite, isWide, siteInk, ink, ground, isDark)
+        styleGround(layout, story, isWide, site, headerInk, if (isDark) StoryHeaderPalette.ON_DARK_META else meta, isDark)
         styleLead(layout, story, isWide)
     }
 
@@ -209,7 +215,7 @@ class ReadingStoryHeader(
         ink: Int,
     ): Int {
         val choice = appearance.value(key)
-        return if (layout.isOnDark) ReaderTextStyle.overlayTone(choice) else StoryHeaderPalette.tone(choice, ground, ink)
+        return if (isOnDarkHeader(layout)) ReaderTextStyle.overlayTone(choice) else StoryHeaderPalette.tone(choice, ground, ink)
     }
 
     // ---- Standard ----
@@ -231,8 +237,10 @@ class ReadingStoryHeader(
             topMargin = 0
             bottomMargin = 0
         }
-        // Restore normal header-above-lead order after Overlap.
+        // Restore normal header-above-lead order after Overlap / Split Hero photo-left.
         place(b.readingItemHeaderFrame, b.readingScrollContent, before = b.readingItemLeadBelow)
+        place(b.readingItemLeadInside, b.readingItemHeader)
+        b.readingItemLeadInside.updateLayoutParams<LinearLayout.LayoutParams> { marginStart = 0 }
         b.readingItemHeader.background = ownGround
         b.readingItemHeader.elevation = 0f
         b.readingItemHeader.clipToOutline = false
@@ -268,6 +276,8 @@ class ReadingStoryHeader(
         b.readingItemSiteIcon.visibility = View.VISIBLE
         b.readingItemSiteIcon.background = null
         b.readingItemSiteIcon.setPadding(0, 0, 0, 0)
+        b.readingItemBylineIcon.background = null
+        b.readingItemBylineIcon.setPadding(0, 0, 0, 0)
         sizeIcon(b.readingItemSiteIcon, 16, isRound = false, gapAfter = 7)
         b.readingItemSiteName.gravity = Gravity.START
         b.readingItemSiteName.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
@@ -415,6 +425,7 @@ class ReadingStoryHeader(
         siteInk: Int,
         ink: Int,
         meta: Int,
+        isDark: Boolean,
     ) {
         val b = binding
         val name = b.readingItemSiteName
@@ -427,22 +438,19 @@ class ReadingStoryHeader(
             b.readingItemKicker.visibility = View.VISIBLE
             b.readingItemKicker.text = label
             b.readingItemKicker.setTextColor(siteInk)
-            val isPill = variant != "square" && variant != "untinted"
+            val isPill = variant == "pill"
             if (isPill) {
                 b.readingItemKicker.setCompoundDrawablesRelative(null, null, null, null)
                 b.readingItemKicker.updateLayoutParams<LinearLayout.LayoutParams> {
                     width = ViewGroup.LayoutParams.WRAP_CONTENT
                 }
                 b.readingItemKicker.setPadding(dp(10), dp(4), dp(10), dp(4))
-                b.readingItemKicker.background =
-                    StoryCardChrome.roundedBox(
-                        palette.siteWash(site),
-                        dpf(999f),
-                        palette.siteRule(layout, site),
-                        dp(1),
-                    )
+                val pillFill = if (isDark) StoryHeaderPalette.ON_DARK_TAG_FILL else palette.siteWash(site)
+                val pillStroke = if (isDark) StoryHeaderPalette.ON_DARK_TAG_LINE else palette.siteRule(layout, site, tint)
+                b.readingItemKicker.background = StoryCardChrome.roundedBox(pillFill, dpf(999f), pillStroke, dp(1))
             } else {
-                val square = ColorDrawable(site).apply { setBounds(0, 0, dp(9), dp(9)) }
+                val squareColor = if (isDark) siteInk else site
+                val square = ColorDrawable(squareColor).apply { setBounds(0, 0, dp(9), dp(9)) }
                 b.readingItemKicker.setCompoundDrawablesRelative(square, null, null, null)
             }
             b.readingItemPreface.updateLayoutParams<LinearLayout.LayoutParams> { bottomMargin = dp(10) }
@@ -452,7 +460,14 @@ class ReadingStoryHeader(
         b.readingItemPreface.visibility = View.VISIBLE
         name.text = story.siteTitle
         b.readingItemSiteIcon.isVisible = layout.showsSiteIcon
-        if (layout.showsSiteIcon) story.loadSiteIcon(b.readingItemSiteIcon)
+        if (layout.showsSiteIcon) {
+            story.loadSiteIcon(b.readingItemSiteIcon)
+            if (isDark && layout != StoryHeaderLayout.COVER) {
+                // Keep a crisp white edge behind favicons on Dark tint so dark logos stay readable.
+                b.readingItemSiteIcon.setBackgroundColor(Color.WHITE)
+                b.readingItemSiteIcon.setPadding(dp(1), dp(1), dp(1), dp(1))
+            }
+        }
 
         // The site's name: in small capitals, or as the layout's own wordmark.
         var size = 12f
@@ -484,7 +499,11 @@ class ReadingStoryHeader(
                 b.readingItemSiteAgo.isVisible = appearance.isOn("sd_date")
                 b.readingItemSiteAgo.text = dates(story).ago
                 b.readingItemSiteAgo.setTextColor(meta)
-                b.readingItemPreface.background = ground { bottomWidth = dpf(1f); bottomColor = palette.rule }
+                b.readingItemPreface.background =
+                    ground {
+                        bottomWidth = dpf(1f)
+                        bottomColor = if (isDark) StoryHeaderPalette.ON_DARK_RULE else palette.rule
+                    }
                 b.readingItemPreface.updatePadding(bottom = dp(12))
             }
             StoryHeaderLayout.COVER -> color = StoryHeaderPalette.ON_DARK_SITE
@@ -496,11 +515,8 @@ class ReadingStoryHeader(
             StoryHeaderLayout.POSTER -> {
                 size = 13f
                 weight = "bold"
-                color = StoryHeaderPalette.ON_DARK_SITE
+                color = if (isDark) StoryHeaderPalette.ON_DARK_SITE else siteInk
                 below = 12
-                // The icon keeps a white edge, so a dark icon does not sink into the site's color.
-                b.readingItemSiteIcon.setBackgroundColor(Color.WHITE)
-                b.readingItemSiteIcon.setPadding(dp(1), dp(1), dp(1), dp(1))
             }
             StoryHeaderLayout.GAZETTE -> {
                 size = 10.5f
@@ -536,7 +552,7 @@ class ReadingStoryHeader(
                 tracking = 0.16f
                 below = 14
             }
-            StoryHeaderLayout.NIGHT -> color = StoryHeaderPalette.readable(StoryHeaderPalette.nightSite(site), palette.night)
+            StoryHeaderLayout.NIGHT -> color = if (isDark) StoryHeaderPalette.readable(StoryHeaderPalette.nightSite(site), palette.night) else siteInk
             StoryHeaderLayout.DOSSIER -> {
                 size = 10.5f
                 weight = "bold"
@@ -583,6 +599,7 @@ class ReadingStoryHeader(
         siteInk: Int,
         ink: Int,
         ground: Int,
+        isDark: Boolean,
     ) {
         val b = binding
         val line = b.readingItemByline
@@ -624,7 +641,13 @@ class ReadingStoryHeader(
         b.readingItemReadtime.isVisible = showReadTime
         // Margin's column has room to write the time on a line of its own under the date.
         b.readingItemTime.isVisible = isColumn && showDate
-        if (b.readingItemBylineIcon.isVisible) story.loadSiteIcon(b.readingItemBylineIcon)
+        if (b.readingItemBylineIcon.isVisible) {
+            story.loadSiteIcon(b.readingItemBylineIcon)
+            if (isDark && layout != StoryHeaderLayout.COVER) {
+                b.readingItemBylineIcon.setBackgroundColor(Color.WHITE)
+                b.readingItemBylineIcon.setPadding(dp(1), dp(1), dp(1), dp(1))
+            }
+        }
 
         // The order the pieces are written in. The site's icon leads its name.
         val sitePieces = listOf(b.readingItemBylineIcon, b.readingItemBylineSite)
@@ -665,7 +688,7 @@ class ReadingStoryHeader(
         }
         // The pieces a layout sets apart: who wrote it, or where it is from, in the title's own ink.
         val strong = if (isMono) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else ReaderTextStyle.typeface(context, "semibold")
-        val strongInk = if (layout.isOnDark) StoryHeaderPalette.ON_DARK_TITLE else ink
+        val strongInk = if (isDark) StoryHeaderPalette.ON_DARK_TITLE else ink
         if (layout in AUTHOR_IN_INK && !story.isAuthorTrained) {
             authors.typeface = strong
             authors.setTextColor(strongInk)
@@ -733,13 +756,34 @@ class ReadingStoryHeader(
     private fun updateCoverShade(height: Int) {
         val photo = binding.readingItemLeadBehind.isVisible
         val start = (binding.readingItemMain.top.toFloat() / height).coerceIn(0.01f, 0.5f)
+        val site = applied?.siteColor ?: StoryHeaderPalette.SITE_FALLBACK
+        val fades =
+            when (tint) {
+                "dark" -> {
+                    val grad = StoryHeaderPalette.darkTintGradient(site)
+                    intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(grad[0], if (photo) 0x8C else 0x00),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(grad[1], if (photo) 0xCC else 0x80),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(grad[1], 0xEB),
+                    )
+                }
+                "light" -> {
+                    val grad = StoryHeaderPalette.darkTintGradient(site)
+                    intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(grad[0], if (photo) 0x38 else 0x00),
+                        androidx.core.graphics.ColorUtils.blendARGB(if (photo) 0xAA000000.toInt() else 0x8C000000.toInt(), grad[1], 0.42f),
+                        androidx.core.graphics.ColorUtils.blendARGB(0xD9000000.toInt(), grad[1], 0.42f),
+                    )
+                }
+                else -> if (photo) StoryHeaderPalette.COVER_PHOTO_FADES else StoryHeaderPalette.COVER_FADES
+            }
         coverShade.paint.shader =
             LinearGradient(
                 0f,
                 0f,
                 0f,
                 height.toFloat(),
-                if (photo) StoryHeaderPalette.COVER_PHOTO_FADES else StoryHeaderPalette.COVER_FADES,
+                fades,
                 if (photo) floatArrayOf(0f, start, 1f) else null,
                 Shader.TileMode.CLAMP,
             )
@@ -754,19 +798,34 @@ class ReadingStoryHeader(
         site: Int,
         ink: Int,
         meta: Int,
+        isDark: Boolean,
     ) {
-        val usesWash = palette.usesSiteWash(layout, variant)
+        val tintMode = tint
+        val usesLightWash = palette.usesLightTint(layout, tintMode)
+        val usesDarkGrad = layout != StoryHeaderLayout.COVER && tintMode == "dark"
+        val headerRule = if (isDark) StoryHeaderPalette.ON_DARK_RULE else palette.rule
+        val headerRuleStrong = if (isDark) StoryHeaderPalette.ON_DARK_RULE_STRONG else palette.ruleStrong
         val densityScale = SpacingStyle.densityScaleFor(appearance.value("sd_spacing"))
         val b = binding
         val header = b.readingItemHeader
         if (layout == StoryHeaderLayout.STANDARD) {
-            if (usesWash) {
-                header.background =
-                    ground {
-                        fill = palette.siteWash(site)
-                        bottomWidth = dpf(1f)
-                        bottomColor = palette.rule
-                    }
+            when {
+                usesDarkGrad -> {
+                    header.background =
+                        ground {
+                            fillGradient = StoryHeaderPalette.darkTintGradient(site)
+                            bottomWidth = dpf(1f)
+                            bottomColor = headerRule
+                        }
+                }
+                usesLightWash -> {
+                    header.background =
+                        ground {
+                            fill = palette.siteWash(site)
+                            bottomWidth = dpf(1f)
+                            bottomColor = palette.rule
+                        }
+                }
             }
             if (densityScale != 1f) {
                 val topPad = ((6f * (densityScale - 1f)).coerceAtLeast(0f)).roundToInt()
@@ -786,7 +845,8 @@ class ReadingStoryHeader(
         // The room above the title is the header's own, so the title gives up its Standard margin.
         var top = DEFAULT_TOP_DP
         var bottom = 14
-        var groundBelow: StoryHeaderGround? = ground { bottomWidth = hairline; bottomColor = palette.rule }
+        var startPad = 6
+        var groundBelow: StoryHeaderGround? = ground { bottomWidth = hairline; bottomColor = headerRule }
         b.readingItemTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 0 }
 
         when (layout) {
@@ -798,7 +858,7 @@ class ReadingStoryHeader(
                 groundBelow =
                     ground {
                         bottomWidth = dpf(2f)
-                        bottomColor = palette.ruleStrong
+                        bottomColor = headerRuleStrong
                         bottomLength = dpf(44f)
                         ruleInsetStart = dpf(22f)
                     }
@@ -813,27 +873,37 @@ class ReadingStoryHeader(
                 bottom = 18
                 header.gravity = Gravity.BOTTOM
                 b.readingItemTitle.setShadowLayer(dpf(12f), 0f, dpf(1f), 0x59000000)
-                // The title stands at the foot of the image under a dark fade. A story with no image stands
-                // on the site's color instead.
-                b.readingItemHeaderFrame.background =
-                    GradientDrawable(GradientDrawable.Orientation.TL_BR, StoryHeaderPalette.coverFallback(site))
+                // The title stands at the foot of the image under a dark fade (tinted on Light/Dark tint).
+                val fallback =
+                    if (tintMode == "dark") StoryHeaderPalette.darkTintGradient(site) else StoryHeaderPalette.coverFallback(site)
+                b.readingItemHeaderFrame.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, fallback)
                 header.background = coverShade
+                if (header.height > 0) updateCoverShade(header.height)
                 groundBelow = null
             }
             StoryHeaderLayout.TINTED -> {
                 top = 16
                 header.background =
                     ground {
-                        fill = palette.siteWash(site)
+                        if (usesDarkGrad) {
+                            fillGradient = StoryHeaderPalette.darkTintGradient(site)
+                        } else if (usesLightWash) {
+                            fill = palette.siteWash(site)
+                        }
                         topWidth = dpf(if (variant == "strong-bar") 6f else 3f)
-                        topColor = palette.siteRule(layout, site)
+                        topColor = palette.siteRule(layout, site, tintMode)
                     }
                 groundBelow = null
             }
             StoryHeaderLayout.POSTER -> {
                 top = 24
                 bottom = 24
-                header.background = ColorDrawable(StoryHeaderPalette.poster(site))
+                header.background =
+                    when {
+                        usesDarkGrad -> ground { fillGradient = StoryHeaderPalette.darkTintGradient(site) }
+                        usesLightWash -> ground { fill = palette.siteWash(site) }
+                        else -> ground { bottomWidth = hairline; bottomColor = palette.rule }
+                    }
                 groundBelow = null
             }
             StoryHeaderLayout.GAZETTE -> {
@@ -864,7 +934,7 @@ class ReadingStoryHeader(
                 top = 16
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(7) }
             }
-            StoryHeaderLayout.MARGIN -> if (isWide) styleMarginColumn(showRule = variant != "no-rule")
+            StoryHeaderLayout.MARGIN -> if (isWide) styleMarginColumn(showRule = variant != "no-rule", ruleColor = headerRuleStrong)
             StoryHeaderLayout.SECTION -> {
                 bottom = 12
                 groundBelow = null
@@ -873,7 +943,7 @@ class ReadingStoryHeader(
                 b.readingItemByline.background =
                     ground {
                         topWidth = hairline
-                        topColor = palette.rule
+                        topColor = headerRule
                         if (!hasTags) {
                             bottomWidth = dpf(2f)
                             bottomColor = ink
@@ -892,13 +962,19 @@ class ReadingStoryHeader(
                 }
             }
             StoryHeaderLayout.CARD -> {
-                // A rounded card set in from the edges, site-tinted by default or neutral panel when Untinted.
+                // A rounded card set in from the edges, respecting Customize -> Tint (No tint / Light / Dark gradient).
                 b.readingItemHeaderFrame.setPadding(dp(16), dp(16), dp(16), 0)
                 header.background =
-                    if (usesWash) {
-                        StoryCardChrome.roundedBox(palette.siteWash(site), dpf(14f), palette.rule, dp(1))
-                    } else {
-                        cardGround()
+                    when {
+                        usesDarkGrad ->
+                            ground {
+                                fillGradient = StoryHeaderPalette.darkTintGradient(site)
+                                cornerRadius = dpf(14f)
+                                borderWidth = dpf(1f)
+                                borderColor = headerRule
+                            }
+                        usesLightWash -> StoryCardChrome.roundedBox(palette.siteWash(site), dpf(14f), palette.rule, dp(1))
+                        else -> cardGround()
                     }
                 bottom = 18
                 groundBelow = null
@@ -908,27 +984,44 @@ class ReadingStoryHeader(
                 bottom = 16
                 if (variant == "boxed") {
                     b.readingItemHeaderFrame.setPadding(dp(14), dp(14), dp(14), dp(4))
-                    val boxFill = if (usesWash) palette.siteWash(site) else palette.paper
-                    header.background = StoryCardChrome.dashedBox(boxFill, dpf(4f), palette.ruleStrong, dp(1), dpf(5f), dpf(3f))
+                    header.background =
+                        ground {
+                            if (usesDarkGrad) {
+                                fillGradient = StoryHeaderPalette.darkTintGradient(site)
+                            } else {
+                                fill = if (usesLightWash) palette.siteWash(site) else palette.paper
+                            }
+                            cornerRadius = dpf(6f)
+                            borderWidth = dpf(1f)
+                            borderColor = headerRuleStrong
+                            isBorderDashed = true
+                        }
                     groundBelow = null
                 } else {
                     groundBelow =
                         ground {
                             bottomWidth = hairline
-                            bottomColor = palette.ruleStrong
+                            bottomColor = headerRuleStrong
                             isBottomDashed = true
                         }
                 }
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(10) }
             }
             StoryHeaderLayout.SPINE -> {
-                // The story list's site color bar, standing beside the header as tall as it is.
+                val insetBar = variant == "inset"
+                if (insetBar) startPad = 20
+                // Full edge bar or rounded inset pill standing beside the header.
                 groundBelow =
                     ground {
                         bottomWidth = hairline
-                        bottomColor = palette.rule
-                        startWidth = dpf(6f)
-                        startColor = palette.siteRule(layout, site, variant)
+                        bottomColor = headerRule
+                        startWidth = dpf(if (insetBar) 5f else 6f)
+                        startColor = palette.siteRule(layout, site, tintMode)
+                        if (insetBar) {
+                            startInsetX = dpf(10f)
+                            startInsetY = dpf(12f)
+                            startCornerRadius = dpf(999f)
+                        }
                     }
             }
             StoryHeaderLayout.BYLINE -> {
@@ -943,9 +1036,9 @@ class ReadingStoryHeader(
                 b.readingItemSide.isVisible = appearance.isOn("sd_date")
                 b.readingItemSide.updateLayoutParams<LinearLayout.LayoutParams> { marginEnd = dp(10) }
                 b.readingItemLeaf.visibility = View.VISIBLE
-                val filledLeaf = variant != "untinted" && variant != "outlined-leaf"
-                if (filledLeaf) {
-                    val fill = palette.siteRule(layout, site, variant)
+                val filledLeaf = variant == "filled-leaf"
+                if (filledLeaf && !isDark) {
+                    val fill = palette.siteRule(layout, site, tintMode)
                     val leafInk = StoryCardPalette.foregroundOn(fill)
                     b.readingItemLeaf.background = StoryCardChrome.roundedBox(fill, dpf(9f))
                     b.readingItemLeafMonth.setTextColor(leafInk)
@@ -955,7 +1048,12 @@ class ReadingStoryHeader(
                     b.readingItemLeaf.background =
                         GradientDrawable().apply {
                             cornerRadius = dpf(9f)
-                            setStroke(dp(1), palette.ruleStrong)
+                            if (isDark) {
+                                setColor(if (filledLeaf) 0x38FFFFFF else 0x1EFFFFFF)
+                                setStroke(dp(1), if (filledLeaf) 0x6BFFFFFF else StoryHeaderPalette.ON_DARK_RULE_STRONG)
+                            } else {
+                                setStroke(dp(1), headerRuleStrong)
+                            }
                         }
                     b.readingItemLeafMonth.setTextColor(palette.siteInk(site, textGround(site)))
                     b.readingItemLeafDay.setTextColor(ink)
@@ -986,18 +1084,23 @@ class ReadingStoryHeader(
             StoryHeaderLayout.NIGHT -> {
                 top = 26
                 bottom = 24
-                header.background = ColorDrawable(palette.night)
+                header.background =
+                    when {
+                        usesDarkGrad -> ground { fillGradient = StoryHeaderPalette.nightAmbientGradient(palette.night, site) }
+                        usesLightWash -> ground { fill = palette.siteWash(site) }
+                        else -> ground { bottomWidth = hairline; bottomColor = palette.rule }
+                    }
                 groundBelow = null
                 // A short rule of the site's color under the title.
                 b.readingItemTitleRule.visibility = View.VISIBLE
-                b.readingItemTitleRule.setBackgroundColor(palette.siteRule(layout, site))
+                b.readingItemTitleRule.setBackgroundColor(palette.siteRule(layout, site, tintMode))
             }
             StoryHeaderLayout.DOSSIER -> {
                 top = 22
                 bottom = 16
                 groundBelow = null
                 b.readingItemByline.visibility = View.GONE
-                bindDossierSpecBar(story, isWide, ink, meta, site, usesWash)
+                bindDossierSpecBar(story, isWide, ink, meta, site, usesLightWash, isDark)
             }
             StoryHeaderLayout.SPLITHERO -> {
                 top = 24
@@ -1005,7 +1108,7 @@ class ReadingStoryHeader(
                 groundBelow =
                     ground {
                         bottomWidth = hairline
-                        bottomColor = if (usesWash) palette.siteRule(layout, site, variant) else palette.rule
+                        bottomColor = if (usesLightWash) palette.siteRule(layout, site, tintMode) else headerRule
                     }
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(12) }
             }
@@ -1014,7 +1117,6 @@ class ReadingStoryHeader(
                 bottom = 18
                 val hasLead = drawsLead(story.leadImage)
                 val r = dpf(14f)
-                val cardFill = if (usesWash) palette.siteWash(site) else palette.panel
                 if (hasLead) {
                     place(b.readingItemLeadBelow, b.readingScrollContent, before = b.readingItemHeaderFrame)
                     b.readingItemHeaderFrame.setPadding(dp(14), 0, dp(14), dp(4))
@@ -1022,10 +1124,34 @@ class ReadingStoryHeader(
                         topMargin = -dp(26)
                     }
                     b.readingItemHeaderFrame.translationZ = dpf(4f)
-                    header.background = StoryCardChrome.roundedBox(cardFill, r, palette.rule, dp(1))
+                    header.background =
+                        when {
+                            usesDarkGrad ->
+                                ground {
+                                    fillGradient = StoryHeaderPalette.darkTintGradient(site)
+                                    cornerRadius = r
+                                    borderWidth = dpf(1f)
+                                    borderColor = StoryHeaderPalette.ON_DARK_RULE
+                                }
+                            usesLightWash -> StoryCardChrome.roundedBox(palette.siteWash(site), r, palette.rule, dp(1))
+                            else -> StoryCardChrome.roundedBox(palette.panel, r, palette.rule, dp(1))
+                        }
                 } else {
                     b.readingItemHeaderFrame.setPadding(dp(14), dp(14), dp(14), dp(4))
-                    header.background = StoryCardChrome.topAccentCardDrawable(context, cardFill, palette.rule, site, r)
+                    header.background =
+                        if (usesDarkGrad) {
+                            ground {
+                                fillGradient = StoryHeaderPalette.darkTintGradient(site)
+                                cornerRadius = r
+                                topWidth = dpf(3f)
+                                topColor = palette.siteRule(layout, site, tintMode)
+                                borderWidth = dpf(1f)
+                                borderColor = StoryHeaderPalette.ON_DARK_RULE
+                            }
+                        } else {
+                            val cardFill = if (usesLightWash) palette.siteWash(site) else palette.panel
+                            StoryCardChrome.topAccentCardDrawable(context, cardFill, palette.rule, site, r)
+                        }
                 }
                 StoryCardChrome.applyCardOutline(header, r)
                 header.elevation = dpf(3f)
@@ -1033,19 +1159,19 @@ class ReadingStoryHeader(
             }
             else -> Unit
         }
-        // Paper-ground layouts carry a site-tinted wash by default and return to plain paper on Untinted.
+        // Apply Customize -> Tint (Light wash or Dark gradient) to all paper-ground layouts cleanly.
         if (!layout.hasGround && !(layout == StoryHeaderLayout.TERMINAL && variant == "boxed")) {
             header.background =
-                if (usesWash) {
-                    (groundBelow ?: ground {}).apply { fill = palette.siteWash(site) }
-                } else {
-                    groundBelow
+                when {
+                    usesDarkGrad -> (groundBelow ?: ground {}).apply { fillGradient = StoryHeaderPalette.darkTintGradient(site) }
+                    usesLightWash -> (groundBelow ?: ground {}).apply { fill = palette.siteWash(site) }
+                    else -> groundBelow
                 }
         }
         (header.background as? StoryHeaderGround)?.isRtl = header.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val scaledTop = (top * densityScale).roundToInt().coerceAtLeast(if (layout == StoryHeaderLayout.COVER) 24 else 8)
         val scaledBottom = (bottom * densityScale).roundToInt().coerceAtLeast(6)
-        header.setPaddingRelative(dp(6), dp(scaledTop), 0, dp(scaledBottom))
+        header.setPaddingRelative(dp(startPad), dp(scaledTop), 0, dp(scaledBottom))
     }
 
     /**
@@ -1059,6 +1185,7 @@ class ReadingStoryHeader(
         meta: Int,
         site: Int,
         usesWash: Boolean,
+        isDark: Boolean,
     ) {
         val cells = buildList {
             story.siteTitle?.takeIf { it.isNotBlank() }?.let { add("SOURCE" to it) }
@@ -1090,26 +1217,28 @@ class ReadingStoryHeader(
         place(grid, binding.readingItemMain, before = binding.readingStoryHeaderLinks)
         grid.visibility = View.VISIBLE
         grid.removeAllViews()
+        val ruleColor = if (isDark) StoryHeaderPalette.ON_DARK_RULE_STRONG else palette.ruleStrong
         val gridBg =
-            if (usesWash) {
-                androidx.core.graphics.ColorUtils.blendARGB(
-                    palette.paper,
-                    androidx.core.graphics.ColorUtils.compositeColors(site, palette.paper),
-                    0.16f,
-                )
-            } else {
-                palette.paper
+            when {
+                isDark -> 0x38000000
+                usesWash ->
+                    androidx.core.graphics.ColorUtils.blendARGB(
+                        palette.paper,
+                        androidx.core.graphics.ColorUtils.compositeColors(site, palette.paper),
+                        0.16f,
+                    )
+                else -> palette.paper
             }
-        grid.background = StoryCardChrome.roundedBox(gridBg, dpf(4f), palette.ruleStrong, dp(1))
+        grid.background = StoryCardChrome.roundedBox(gridBg, dpf(4f), ruleColor, dp(1))
         val use2x2 = variant == "grid-2x2" || (!isWide && cells.size > 2)
         val rows = if (use2x2) cells.chunked(2) else listOf(cells)
-        val siteInk = palette.siteInk(site)
+        val siteInk = palette.siteInk(site, textGround(site))
         rows.forEachIndexed { rowIndex, rowCells ->
             if (rowIndex > 0) {
                 grid.addView(
                     View(context).apply {
                         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-                        setBackgroundColor(palette.ruleStrong)
+                        setBackgroundColor(ruleColor)
                     },
                 )
             }
@@ -1123,7 +1252,7 @@ class ReadingStoryHeader(
                     rowView.addView(
                         View(context).apply {
                             layoutParams = LinearLayout.LayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT)
-                            setBackgroundColor(palette.ruleStrong)
+                            setBackgroundColor(ruleColor)
                         },
                     )
                 }
@@ -1183,7 +1312,10 @@ class ReadingStoryHeader(
      * Margin on a wide header: the site, date, author and reading time stacked in a narrow column beside the
      * title, set against a rule. The tags stay under the title, where a row of them has room to wrap.
      */
-    private fun styleMarginColumn(showRule: Boolean = true) {
+    private fun styleMarginColumn(
+        showRule: Boolean = true,
+        ruleColor: Int = palette.ruleStrong,
+    ) {
         val b = binding
         b.readingItemSide.visibility = View.VISIBLE
         b.readingItemSide.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -1195,7 +1327,7 @@ class ReadingStoryHeader(
             if (showRule) {
                 ground {
                     endWidth = dpf(1f)
-                    endColor = palette.ruleStrong
+                    endColor = ruleColor
                     isRtl = b.readingItemSide.layoutDirection == View.LAYOUT_DIRECTION_RTL
                 }
             } else {
@@ -1255,15 +1387,25 @@ class ReadingStoryHeader(
                 StoryHeaderLayout.OVERLAP -> shapeLead(view, ratio = 16f / 9f, radius = 0f, sideMargin = 0, bottomMargin = 0)
                 StoryHeaderLayout.SPLITHERO ->
                     if (isWide) {
+                        val photoLeft = variant == "photo-left"
+                        if (photoLeft) {
+                            place(view, b.readingItemHeader, before = b.readingItemMain)
+                        } else {
+                            place(view, b.readingItemHeader)
+                        }
                         view.aspectRatio = 0f
                         view.cornerRadius = dpf(12f)
                         view.updateLayoutParams<LinearLayout.LayoutParams> {
                             width = dp(220)
                             height = dp(164)
                             topMargin = 0
-                            marginEnd = dp(18)
+                            marginStart = dp(if (photoLeft) 16 else 0)
+                            marginEnd = dp(if (photoLeft) 4 else 18)
                         }
                     } else {
+                        if (variant == "photo-left") {
+                            place(b.readingItemLeadBelow, b.readingScrollContent, before = b.readingItemHeaderFrame)
+                        }
                         shapeLead(view, ratio = 16f / 9.5f, radius = 12f, sideMargin = 16, bottomMargin = 10)
                     }
                 StoryHeaderLayout.CARD -> {

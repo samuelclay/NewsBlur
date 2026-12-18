@@ -827,6 +827,15 @@ class ReaderAppearance(
                         ),
                         spectrum("sd_tweight", R.string.reader_style_group_title, weightOptions),
                         spectrum("sd_spacing", R.string.reader_style_density, densityOptions),
+                        spectrum(
+                            "sd_tint",
+                            R.string.reader_style_tint,
+                            listOf(
+                                ReaderAppearanceOption("none", R.string.reader_style_no_tint, isHide = true),
+                                option("light", R.string.reader_style_light_tint),
+                                option("dark", R.string.reader_style_dark_tint),
+                            ),
+                        ),
                     )
                 val actionRows = buildList {
                     if (hasStoryActions) {
@@ -1052,7 +1061,7 @@ class ReaderAppearance(
                 "st_psize" to "s", "st_pcolor" to "gray", "st_pweight" to "regular",
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
                 // Story detail
-                "sd_header" to "standard", "sd_variant" to "default", "sd_spacing" to "comfortable",
+                "sd_header" to "standard", "sd_variant" to "default", "sd_spacing" to "comfortable", "sd_tint" to "none",
                 "sd_sticky" to "on", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
                 "sd_showtags" to "on", "sd_tags" to "pill", "sd_tagsat" to "line",
                 "sd_actions" to "soft", "sd_actionsize" to "small", "sd_actionrest" to "faded",
@@ -1170,7 +1179,7 @@ class ReaderAppearance(
                         "fl_counts" to "plain", "fl_cweight" to "medium", FEED_SPACING to "comfortable",
                     ),
                     family = "structure",
-                    variants = listOf(v("default", "Soft tinted"), v("solid-accent", "Solid accent")),
+                    variants = listOf(v("default", "Solid accent"), v("tinted-pill", "Soft tinted")),
                 ),
                 ReaderAppearancePreset(
                     "cards",
@@ -1325,7 +1334,7 @@ class ReaderAppearance(
                         PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right", TITLE_SPACING to "comfortable",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Tinted pill"), v("square-kicker", "Square kicker")),
+                    variants = listOf(v("default", "Square kicker"), v("pill-kicker", "Pill kicker")),
                 ),
                 ReaderAppearancePreset(
                     "dateline",
@@ -1495,14 +1504,14 @@ class ReaderAppearance(
                     R.string.reader_style_mag_index,
                     mapOf("sm_layout" to "index", "sm_bar" to "none", "sm_spacing" to "comfortable"),
                     family = "print",
-                    variants = listOf(v("default", "Tinted index"), v("muted-idx", "Muted digits")),
+                    variants = listOf(v("default", "Muted digits"), v("tinted-idx", "Tinted index")),
                 ),
                 ReaderAppearancePreset(
                     "swiss",
                     R.string.reader_style_mag_swiss,
                     mapOf("sm_layout" to "swiss", "sm_image" to "top", "sm_bar" to "none", "sm_size" to "l", "sm_spacing" to "comfortable"),
                     family = "print",
-                    variants = listOf(v("default", "Accent tag"), v("black-badge", "Ink badge")),
+                    variants = listOf(v("default", "Ink badge"), v("accent-tag", "Accent tag")),
                 ),
                 ReaderAppearancePreset(
                     "masthead",
@@ -1618,14 +1627,14 @@ class ReaderAppearance(
                         "sg_aspect" to "4x3", "sg_author" to "off", "sg_tag" to "on", "sg_spacing" to "comfortable",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Tinted numbers"), v("muted-num", "Muted digits")),
+                    variants = listOf(v("default", "Muted digits"), v("tinted-num", "Tinted numbers")),
                 ),
                 ReaderAppearancePreset(
                     "ledger",
                     R.string.reader_style_header_ledger,
                     mapOf("sg_card" to "ledger", "sg_bar" to "none", "sg_aspect" to "16x9", "sg_author" to "off", "sg_spacing" to "comfortable"),
                     family = "print",
-                    variants = listOf(v("default", "Tinted band"), v("neutral-band", "Neutral header")),
+                    variants = listOf(v("default", "Neutral header"), v("tinted-band", "Tinted band")),
                 ),
                 ReaderAppearancePreset(
                     "terminal",
@@ -1701,13 +1710,12 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "standard",
                     R.string.reader_style_preset_standard,
-                    mapOf("sd_header" to "standard", "sd_spacing" to "comfortable"),
+                    mapOf("sd_header" to "standard", "sd_spacing" to "comfortable", "sd_tint" to "none"),
                     family = "newsblur",
                     variants =
                         listOf(
                             v("default", "Classic strip"),
                             v("band", "Band", mapOf("sd_tsize" to "l", "sd_meta" to "author")),
-                            v("tinted", "Tinted header"),
                         ),
                 ),
                 ReaderAppearancePreset(
@@ -1715,13 +1723,12 @@ class ReaderAppearance(
                     R.string.reader_style_header_reader,
                     mapOf(
                         "sd_header" to "reader", "sd_tsize" to "xl", "sd_tweight" to "bold",
-                        "sd_meta" to "author", "sd_tags" to "hash", "sd_spacing" to "comfortable",
+                        "sd_meta" to "author", "sd_tags" to "hash", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "plain",
                     variants =
                         listOf(
-                            v("default", "Tinted"),
-                            v("untinted", "Untinted"),
+                            v("default", "Clean hairline"),
                             v("ledger", "Ledger", mapOf("sd_tsize" to "s", "sd_msize" to "s", "sd_tags" to "hash", "sd_tagsat" to "inline")),
                         ),
                 ),
@@ -1730,13 +1737,12 @@ class ReaderAppearance(
                     R.string.reader_style_header_byline,
                     mapOf(
                         "sd_header" to "byline", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_tags" to "outline", "sd_spacing" to "comfortable",
+                        "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "plain",
                     variants =
                         listOf(
-                            v("default", "Tinted"),
-                            v("untinted", "Untinted"),
+                            v("default", "Author avatar"),
                             v("emblem", "Emblem", mapOf("sd_tsize" to "xl", "sd_meta" to "author")),
                         ),
                 ),
@@ -1746,104 +1752,104 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "quiet", "sd_tsize" to "xl", "sd_tweight" to "regular",
                         "sd_tcolor" to "dark", "sd_msize" to "s", "sd_mcolor" to "lighter",
-                        "sd_showtags" to "off", "sd_spacing" to "comfortable",
+                        "sd_showtags" to "off", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "plain",
-                    variants = listOf(v("default", "Tinted"), v("untinted", "Untinted"), v("left-aligned", "Left aligned")),
+                    variants = listOf(v("default", "Centered serif"), v("left-aligned", "Left aligned")),
                 ),
                 ReaderAppearancePreset(
                     "terminal",
                     R.string.reader_style_header_terminal,
                     mapOf(
                         "sd_header" to "terminal", "sd_tweight" to "medium", "sd_msize" to "s",
-                        "sd_tags" to "hash", "sd_spacing" to "comfortable",
+                        "sd_tags" to "hash", "sd_spacing" to "comfortable", "sd_tint" to "dark",
                     ),
                     family = "plain",
-                    variants = listOf(v("default", "Tinted"), v("untinted", "Untinted"), v("boxed", "Boxed")),
+                    variants = listOf(v("default", "Dashed rule"), v("boxed", "Boxed")),
                 ),
                 ReaderAppearancePreset(
                     "gazette",
                     R.string.reader_style_header_gazette,
                     mapOf(
                         "sd_header" to "gazette", "sd_tsize" to "xl", "sd_tweight" to "bold",
-                        "sd_meta" to "caps", "sd_tags" to "caps", "sd_spacing" to "comfortable",
+                        "sd_meta" to "caps", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Double rule"), v("untinted", "Untinted"), v("single-rule", "Single rule")),
+                    variants = listOf(v("default", "Double rule"), v("single-rule", "Single rule")),
                 ),
                 ReaderAppearancePreset(
                     "section",
                     R.string.reader_style_header_section,
                     mapOf(
                         "sd_header" to "section", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_tags" to "link", "sd_spacing" to "comfortable",
+                        "sd_tags" to "link", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Tinted pill"), v("untinted", "Untinted"), v("square", "Tag square")),
+                    variants = listOf(v("default", "Tag square"), v("pill", "Pill kicker")),
                 ),
                 ReaderAppearancePreset(
                     "margin",
                     R.string.reader_style_header_margin,
                     mapOf(
                         "sd_header" to "margin", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_msize" to "s", "sd_tags" to "caps", "sd_spacing" to "comfortable",
+                        "sd_msize" to "s", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Ruled"), v("untinted", "Untinted"), v("no-rule", "No rule")),
+                    variants = listOf(v("default", "Ruled"), v("no-rule", "No rule")),
                 ),
                 ReaderAppearancePreset(
                     "dateline",
                     R.string.reader_style_header_dateline,
                     mapOf(
                         "sd_header" to "dateline", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_tags" to "hash", "sd_spacing" to "comfortable",
+                        "sd_tags" to "hash", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Tinted"), v("untinted", "Untinted"), v("outlined-leaf", "Outlined leaf")),
+                    variants = listOf(v("default", "Outlined leaf"), v("filled-leaf", "Filled leaf")),
                 ),
                 ReaderAppearancePreset(
                     "dossier",
                     R.string.reader_style_header_dossier,
                     mapOf(
                         "sd_header" to "dossier", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_msize" to "s", "sd_tags" to "caps", "sd_spacing" to "comfortable",
+                        "sd_msize" to "s", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "print",
-                    variants = listOf(v("default", "Spec bar"), v("untinted", "Untinted"), v("grid-2x2", "2x2 grid")),
+                    variants = listOf(v("default", "Spec bar"), v("grid-2x2", "2x2 grid")),
                 ),
                 ReaderAppearancePreset(
                     "tinted",
                     R.string.reader_style_header_tinted,
-                    mapOf("sd_header" to "tinted", "sd_tsize" to "l", "sd_tags" to "outline", "sd_spacing" to "comfortable"),
+                    mapOf("sd_header" to "tinted", "sd_tsize" to "l", "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "light"),
                     family = "color",
-                    variants = listOf(v("default", "Soft wash"), v("strong-bar", "Strong bar")),
+                    variants = listOf(v("default", "Thin top bar"), v("strong-bar", "Bold top bar")),
                 ),
                 ReaderAppearancePreset(
                     "poster",
                     R.string.reader_style_header_poster,
                     mapOf(
                         "sd_header" to "poster", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_meta" to "author", "sd_spacing" to "comfortable",
+                        "sd_meta" to "author", "sd_spacing" to "comfortable", "sd_tint" to "dark",
                     ),
                     family = "color",
-                    variants = listOf(v("default", "Site color"), v("night", "Night", mapOf("sd_tags" to "outline"))),
+                    variants = listOf(v("default", "Site gradient"), v("night", "Night", mapOf("sd_tags" to "outline"))),
                 ),
                 ReaderAppearancePreset(
                     "spine",
                     R.string.reader_style_header_spine,
                     mapOf(
                         "sd_header" to "spine", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_tags" to "outline", "sd_spacing" to "comfortable",
+                        "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "light",
                     ),
                     family = "color",
-                    variants = listOf(v("default", "Tinted spine"), v("untinted", "Untinted")),
+                    variants = listOf(v("default", "Full edge bar"), v("inset", "Inset bar")),
                 ),
                 ReaderAppearancePreset(
                     "cover",
                     R.string.reader_style_header_cover,
                     mapOf(
                         "sd_header" to "cover", "sd_tsize" to "l", "sd_tweight" to "bold",
-                        "sd_meta" to "author", "sd_spacing" to "comfortable",
+                        "sd_meta" to "author", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "picture",
                     variants = listOf(v("default", "Cinema hero"), v("tall", "Tall hero")),
@@ -1851,29 +1857,29 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "card",
                     R.string.reader_style_header_card,
-                    mapOf("sd_header" to "card", "sd_spacing" to "comfortable"),
+                    mapOf("sd_header" to "card", "sd_spacing" to "comfortable", "sd_tint" to "none"),
                     family = "picture",
-                    variants = listOf(v("default", "Tinted card"), v("untinted", "Untinted"), v("wide-thumb", "Wide thumb")),
+                    variants = listOf(v("default", "Square thumb"), v("wide-thumb", "Wide thumb")),
                 ),
                 ReaderAppearancePreset(
                     "splithero",
                     R.string.reader_style_header_splithero,
                     mapOf(
                         "sd_header" to "splithero", "sd_tsize" to "xl", "sd_tweight" to "bold",
-                        "sd_meta" to "author", "sd_tags" to "caps", "sd_spacing" to "comfortable",
+                        "sd_meta" to "author", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "picture",
-                    variants = listOf(v("default", "Tinted split"), v("untinted", "Untinted")),
+                    variants = listOf(v("default", "Photo right"), v("photo-left", "Photo left")),
                 ),
                 ReaderAppearancePreset(
                     "overlap",
                     R.string.reader_style_header_overlap,
                     mapOf(
                         "sd_header" to "overlap", "sd_tsize" to "xl", "sd_tweight" to "bold",
-                        "sd_meta" to "author", "sd_tags" to "pill", "sd_spacing" to "comfortable",
+                        "sd_meta" to "author", "sd_tags" to "pill", "sd_spacing" to "comfortable", "sd_tint" to "none",
                     ),
                     family = "picture",
-                    variants = listOf(v("default", "Seam pill"), v("untinted", "Untinted"), v("no-pill", "No pill", mapOf("sd_showtags" to "off"))),
+                    variants = listOf(v("default", "Seam pill"), v("no-pill", "No pill", mapOf("sd_showtags" to "off"))),
                 ),
             )
 
@@ -2197,6 +2203,16 @@ class ReaderAppearance(
                                 ),
                                 ReaderAppearanceSetting("sd_tweight", R.string.reader_style_group_title, weightOptions, isSpectrum = true),
                                 ReaderAppearanceSetting("sd_spacing", R.string.reader_style_density, densityOptions, isSpectrum = true),
+                                ReaderAppearanceSetting(
+                                    "sd_tint",
+                                    R.string.reader_style_tint,
+                                    listOf(
+                                        ReaderAppearanceOption("none", R.string.reader_style_no_tint, isHide = true),
+                                        option("light", R.string.reader_style_light_tint),
+                                        option("dark", R.string.reader_style_dark_tint),
+                                    ),
+                                    isSpectrum = true,
+                                ),
                             ),
                         ),
                         ReaderAppearanceGroup(

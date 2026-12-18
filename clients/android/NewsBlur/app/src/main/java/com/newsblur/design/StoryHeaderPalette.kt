@@ -38,47 +38,52 @@ object StoryHeaderPalette {
         private val siteInkToward: Int,
         private val siteInkKeeps: Float,
     ) {
-        /** True when [layout] + [variant] washes the header ground in the site's color. */
-        fun usesSiteWash(
+        /** True when [layout] + [tint] renders crisp white-on-dark typography (Cover, Night+dark, or Dark tint). */
+        fun isDarkGround(
             layout: StoryHeaderLayout,
-            variant: String = "default",
-        ): Boolean =
-            when (layout) {
-                StoryHeaderLayout.TINTED -> true
-                StoryHeaderLayout.STANDARD -> variant == "tinted"
-                StoryHeaderLayout.COVER, StoryHeaderLayout.POSTER, StoryHeaderLayout.NIGHT -> false
-                else -> variant != "untinted"
-            }
+            tint: String = "none",
+        ): Boolean = layout == StoryHeaderLayout.COVER || tint == "dark"
+
+        /** True when [layout] + [tint] washes the header ground in a soft light site tint. */
+        fun usesLightTint(
+            layout: StoryHeaderLayout,
+            tint: String = "none",
+        ): Boolean = layout != StoryHeaderLayout.COVER && tint == "light"
 
         /** The background behind the text in ReadingStoryHeader.kt, including the lightest part of a shaded photo. */
         fun textGround(
             layout: StoryHeaderLayout,
             site: Int,
-            variant: String = "default",
+            tint: String = "none",
         ): Int =
             when {
-                usesSiteWash(layout, variant) -> siteWash(site)
-                layout == StoryHeaderLayout.STANDARD || layout == StoryHeaderLayout.CARD || layout == StoryHeaderLayout.OVERLAP -> panel
                 layout == StoryHeaderLayout.COVER -> ColorUtils.compositeColors(COVER_PHOTO_FADES[1], Color.WHITE)
-                layout == StoryHeaderLayout.POSTER -> poster(site)
-                layout == StoryHeaderLayout.NIGHT -> night
+                layout == StoryHeaderLayout.NIGHT && tint == "dark" -> night
+                tint == "dark" -> darkTintGradient(site)[0]
+                tint == "light" -> siteWash(site)
+                layout == StoryHeaderLayout.STANDARD || layout == StoryHeaderLayout.CARD || layout == StoryHeaderLayout.OVERLAP -> panel
                 else -> paper
             }
 
         fun siteInk(
             site: Int,
             ground: Int = paper,
-        ): Int = readable(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), ground)
+        ): Int {
+            val onDark = ColorUtils.calculateContrast(Color.WHITE, ground) > ColorUtils.calculateContrast(Color.BLACK, ground)
+            val toward = if (onDark) Color.WHITE else siteInkToward
+            val keeps = if (onDark) 0.55f else siteInkKeeps
+            return readable(ColorUtils.blendARGB(toward, site, keeps), ground)
+        }
 
-        /** The header's ground washed in the site's color (Tinted). */
+        /** The header's ground washed in the site's color (Light tint). */
         fun siteWash(site: Int): Int = ColorUtils.blendARGB(paper, ColorUtils.compositeColors(site, paper), 0.11f)
 
         /** The site rules in ReadingStoryHeader.kt need less contrast than the text on the same ground. */
         fun siteRule(
             layout: StoryHeaderLayout,
             site: Int,
-            variant: String = "default",
-        ): Int = readable(site, textGround(layout, site, variant), minimumContrast = 3.0)
+            tint: String = "none",
+        ): Int = readable(site, textGround(layout, site, tint), minimumContrast = 3.0)
 
         fun tintedTag(
             site: Int,
@@ -98,6 +103,8 @@ object StoryHeaderPalette {
     const val ON_DARK_TITLE: Int = Color.WHITE
     const val ON_DARK_META: Int = 0xCCFFFFFF.toInt()
     const val ON_DARK_SITE: Int = 0xEBFFFFFF.toInt()
+    const val ON_DARK_RULE: Int = 0x38FFFFFF
+    const val ON_DARK_RULE_STRONG: Int = 0x62FFFFFF
     const val ON_DARK_TAG_FILL: Int = 0x2EFFFFFF
     const val ON_DARK_TAG_LINE: Int = 0x52FFFFFF
 
@@ -148,8 +155,21 @@ object StoryHeaderPalette {
     val COVER_FADES: IntArray = intArrayOf(0x00000000, 0x8C000000.toInt(), 0xD9000000.toInt())
     val COVER_PHOTO_FADES: IntArray = intArrayOf(0x00000000, 0xAA000000.toInt(), 0xD9000000.toInt())
 
+    /** Poster-style diagonal site-color gradient for Dark tint (and Poster default), both stops dark enough for white text. */
+    fun darkTintGradient(site: Int): IntArray {
+        val hi = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(Color.BLACK, site, 0.80f))
+        val lo = ColorUtils.blendARGB(0xFF09090B.toInt(), hi, 0.56f)
+        return intArrayOf(hi, lo)
+    }
+
+    /** Ambient site-tinted obsidian gradient for Poster's Night variant on Dark tint. */
+    fun nightAmbientGradient(
+        night: Int,
+        site: Int,
+    ): IntArray = intArrayOf(ColorUtils.blendARGB(night, site, 0.24f), night)
+
     /** The solid block of the site's color a Poster header sits on, deep enough for white text. */
-    fun poster(site: Int): Int = ReaderTextStyle.overlayBackground(ColorUtils.blendARGB(Color.BLACK, site, 0.74f))
+    fun poster(site: Int): Int = darkTintGradient(site)[0]
 
     fun overlayTagFill(ground: Int): Int {
         val fill = ColorUtils.compositeColors(ON_DARK_TAG_FILL, ground)

@@ -541,7 +541,7 @@ class StoryGridCardBinder(
         card.kickerLeftView?.setTextColor(if (layout == StoryGridCardLayout.GAZETTE) meta else siteInk())
         card.kickerTagView?.setTextColor(meta)
         card.indexView?.setTextColor(
-            if (layout == StoryGridCardLayout.FOLIO && variant != "muted-num") siteInk() else p.ink.tone("lighter", read),
+            if (layout == StoryGridCardLayout.FOLIO && variant == "tinted-num") siteInk() else p.ink.tone("lighter", read),
         )
         card.footerLeftView?.setTextColor(footer)
         card.footerRightView?.setTextColor(footer)
@@ -664,8 +664,8 @@ class StoryGridCardBinder(
                 surface.background = StoryCardChrome.roundedBox(p.surface, r, p.borderStrong, h)
                 StoryCardChrome.applyCardOutline(surface, r)
                 surface.elevation = 0f
-                val bandFill = if (variant != "neutral-band") p.siteTint(s1) else p.surfaceSoft
-                val bandRule = if (variant != "neutral-band") p.siteTintBorder(s1) else p.border
+                val bandFill = if (variant == "tinted-band") p.siteTint(s1) else p.surfaceSoft
+                val bandRule = if (variant == "tinted-band") p.siteTintBorder(s1) else p.border
                 cardView.ledgerTopBand?.background =
                     StoryCardChrome.edgeRulesDrawable(fillColor = bandFill, bottomColor = bandRule, strokePx = h)
             }

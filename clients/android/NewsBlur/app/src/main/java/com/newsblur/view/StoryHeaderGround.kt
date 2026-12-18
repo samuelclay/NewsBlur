@@ -4,9 +4,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 
 /**
@@ -18,7 +20,13 @@ import android.graphics.drawable.Drawable
  */
 class StoryHeaderGround : Drawable() {
     var fill: Int = Color.TRANSPARENT
+    /** Optional diagonal (TL -> BR) gradient fill used for Dark tint / Poster headers. */
+    var fillGradient: IntArray? = null
     var cornerRadius: Float = 0f
+
+    var borderWidth: Float = 0f
+    var borderColor: Int = Color.TRANSPARENT
+    var isBorderDashed: Boolean = false
 
     var topWidth: Float = 0f
     var topColor: Int = Color.TRANSPARENT
@@ -37,6 +45,9 @@ class StoryHeaderGround : Drawable() {
 
     var startWidth: Float = 0f
     var startColor: Int = Color.TRANSPARENT
+    var startInsetX: Float = 0f
+    var startInsetY: Float = 0f
+    var startCornerRadius: Float = 0f
 
     var endWidth: Float = 0f
     var endColor: Int = Color.TRANSPARENT
@@ -45,12 +56,29 @@ class StoryHeaderGround : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
+    private val barRect = RectF()
 
     override fun draw(canvas: Canvas) {
         val bounds = bounds
         paint.pathEffect = null
+        paint.shader = null
         paint.style = Paint.Style.FILL
-        if (Color.alpha(fill) != 0) {
+        val grad = fillGradient
+        if (grad != null && grad.size >= 2 && bounds.width() > 0 && bounds.height() > 0) {
+            paint.shader =
+                LinearGradient(
+                    bounds.left.toFloat(),
+                    bounds.top.toFloat(),
+                    bounds.right.toFloat(),
+                    bounds.bottom.toFloat(),
+                    grad,
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            rect.set(bounds)
+            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+            paint.shader = null
+        } else if (Color.alpha(fill) != 0) {
             paint.color = fill
             rect.set(bounds)
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
@@ -86,13 +114,36 @@ class StoryHeaderGround : Drawable() {
         }
         if (startWidth > 0f) {
             paint.color = startColor
-            val x = if (isRtl) bounds.right - startWidth else bounds.left.toFloat()
-            canvas.drawRect(x, bounds.top.toFloat(), x + startWidth, bounds.bottom.toFloat(), paint)
+            val x =
+                if (isRtl) {
+                    bounds.right - startInsetX - startWidth
+                } else {
+                    bounds.left + startInsetX
+                }
+            barRect.set(x, bounds.top + startInsetY, x + startWidth, bounds.bottom - startInsetY)
+            if (startCornerRadius > 0f) {
+                canvas.drawRoundRect(barRect, startCornerRadius, startCornerRadius, paint)
+            } else {
+                canvas.drawRect(barRect, paint)
+            }
         }
         if (endWidth > 0f) {
             paint.color = endColor
             val x = if (isRtl) bounds.left.toFloat() else bounds.right - endWidth
             canvas.drawRect(x, bounds.top.toFloat(), x + endWidth, bounds.bottom.toFloat(), paint)
+        }
+        if (borderWidth > 0f && Color.alpha(borderColor) != 0) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = borderWidth
+            paint.color = borderColor
+            if (isBorderDashed) {
+                paint.pathEffect = DashPathEffect(floatArrayOf(borderWidth * 5f, borderWidth * 3f), 0f)
+            }
+            val half = borderWidth / 2f
+            rect.set(bounds.left + half, bounds.top + half, bounds.right - half, bounds.bottom - half)
+            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+            paint.pathEffect = null
+            paint.style = Paint.Style.FILL
         }
     }
 
