@@ -563,6 +563,27 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_widget_keeps_byline_options_when_the_list_places_the_site_or_time_elsewhere() {
+        fun choices(hasWidget: Boolean) =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES, hasWidget = hasWidget)
+                .flatMap { it.settings }
+                .filter { it.key == "st_meta" }
+                .flatMap { it.options }
+                .map { it.value }
+                .sorted()
+
+        val standard = choices(hasWidget = false)
+        for (row in listOf("front", "dateline", "terminal")) {
+            appearance.set("st_row", row)
+            assertNotEquals(standard, choices(hasWidget = false))
+            assertEquals(standard, choices(hasWidget = true))
+        }
+        appearance.set("st_site", "off")
+        assertEquals(false, "site" in choices(hasWidget = true))
+    }
+
+    @Test
     fun test_cover_keeps_widget_preview_controls_available_without_changing_the_list_layout() {
         fun controls(hasWidget: Boolean) =
             appearance

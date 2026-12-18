@@ -77,11 +77,12 @@ data class ReaderAppearanceSetting(
     val options: List<ReaderAppearanceOption>,
     val isToggle: Boolean = false,
     val switches: List<ReaderAppearanceSwitch> = emptyList(),
+    val isSupplemental: Boolean = false,
 ) {
     /** ReaderStyleSheet.kt shows the effective choice without replacing a value another layout can use. */
     fun selectedValue(stored: String): String =
         when {
-            options.any { it.value == stored } -> stored
+            isSupplemental || options.any { it.value == stored } -> stored
             key == "sg_cols" -> "2"
             stored == "semibold" && options.any { it.value == "bold" } -> "bold"
             else -> options.first().value
@@ -341,12 +342,18 @@ class ReaderAppearance(
         if (!hasWidget || area != ReaderAppearanceArea.TITLES) return visible
 
         // WidgetStoryRow.kt draws a standard row. Keep its controls under Widget when the list fixes them.
-        val shown = visible.flatMap { it.settings }.map { it.key }
+        val shown = visible.flatMap { it.settings }.associateBy { it.key }
         val widgetOnly =
             groups
                 .flatMap { it.settings }
-                .filter { it.key in WidgetStoryRow.STYLE_KEYS && it.key !in shown }
+                .filter { it.key in WidgetStoryRow.STYLE_KEYS && (it.key !in shown || it.key == "st_meta") }
                 .mapNotNull { rowSetting(it, singleFeed = false, row = StoryRowLayout.STANDARD) }
+                .mapNotNull { setting ->
+                    // ReaderStyleSheet.kt may already offer part of the widget's byline choices in the list.
+                    val listed = shown[setting.key] ?: return@mapNotNull setting
+                    val extra = setting.options - listed.options.toSet()
+                    if (extra.isEmpty()) null else setting.copy(options = extra, isSupplemental = true)
+                }
         return if (widgetOnly.isEmpty()) visible else visible + ReaderAppearanceGroup(R.string.widget, widgetOnly)
     }
 
