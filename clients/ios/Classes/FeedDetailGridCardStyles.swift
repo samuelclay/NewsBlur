@@ -698,7 +698,7 @@ struct StyledGridStoryCard: View {
                     Spacer(minLength: 4)
                     if !kicker.isEmpty {
                         Text(kicker.uppercased())
-                            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(9.8)))
+                            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(9.5)))
                             .kerning(0.75)
                             .foregroundColor(palette.siteInk(colors.primary))
                             .lineLimit(1)
