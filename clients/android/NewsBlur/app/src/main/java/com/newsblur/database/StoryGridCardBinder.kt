@@ -812,12 +812,17 @@ class StoryGridCardBinder(
                 val ink = StoryCardPalette.foregroundOn(if (hasImage) bg else s1)
                 val fg = ReaderTextStyle.overlayTone(appearance.value("sg_mcolor"), ink)
                 bar.setBackgroundColor(bg)
-                val leftText = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showAuthor) data.author else null)
+                val nameSize = StoryCardChrome.scaledSp(if (isPhone) 9.4f else 10.5f, sgMsize, data.textScale)
                 cardView.footerLeftView?.apply {
-                    maxLines = if (showSite && showAuthor) 2 else 1
-                    text = leftText
-                    visibility = if (leftText.isNotBlank()) View.VISIBLE else View.GONE
-                    textSize = StoryCardChrome.scaledSp(if (isPhone) 9.4f else 10.5f, sgMsize, data.textScale)
+                    text = data.siteTitle
+                    visibility = if (showSite) View.VISIBLE else View.GONE
+                    textSize = nameSize
+                    setTextColor(fg)
+                }
+                cardView.footerAuthorView?.apply {
+                    text = data.author
+                    visibility = if (showAuthor) View.VISIBLE else View.GONE
+                    textSize = nameSize
                     setTextColor(fg)
                 }
                 cardView.footerRightView?.apply {
@@ -835,6 +840,7 @@ class StoryGridCardBinder(
                         if (showTag) data.tag else null,
                     )
                 cardView.footerLeftView?.apply {
+                    maxLines = if (showAuthor && (showTime || showTag) || showTime && showTag) 2 else 1
                     text = line
                     visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
@@ -2032,13 +2038,33 @@ class StoryGridCardBinder(
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
-        val left =
-            TextView(context).apply {
-                typeface = typefaces.sansSemibold
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                includeFontPadding = false
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        val site = makeMetaText().apply { typeface = typefaces.sansSemibold }
+        val author = makeMetaText().apply { typeface = typefaces.sansSemibold }
+        val names =
+            object : LinearLayout(context) {
+                init {
+                    layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+                    addView(site)
+                    addView(author)
+                }
+
+                override fun onMeasure(
+                    widthMeasureSpec: Int,
+                    heightMeasureSpec: Int,
+                ) {
+                    // In StoryGridCardBinder.kt Poster can give each name its own line beside the time.
+                    if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+                        val credit = cardView.lastBindData?.author.orEmpty()
+                        val inline =
+                            site.visibility == VISIBLE &&
+                                author.visibility == VISIBLE &&
+                                site.paint.measureText("${site.text} · $credit") <= MeasureSpec.getSize(widthMeasureSpec)
+                        orientation = if (inline) HORIZONTAL else VERTICAL
+                        val label = if (inline) " · $credit" else credit
+                        if (author.text != label) author.text = label
+                    }
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
             }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 10.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
         val right = makeMetaText(tabular = true).apply {
@@ -2046,13 +2072,14 @@ class StoryGridCardBinder(
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
         }
         mast.addView(dot)
-        mast.addView(left)
+        mast.addView(names)
         mast.addView(saved)
         mast.addView(right)
         surface.addView(mast)
         cardView.mastheadBar = mast
         cardView.dotView = dot
-        cardView.footerLeftView = left
+        cardView.footerLeftView = site
+        cardView.footerAuthorView = author
         cardView.savedIcon = saved
         cardView.footerRightView = right
         cardView.extraFadeViews.add(mast)

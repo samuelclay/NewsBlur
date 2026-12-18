@@ -54,6 +54,7 @@ class StoryGridCardView(
     internal var footerDivider: View? = null
     internal var footerRow: LinearLayout? = null
     internal var footerLeftView: TextView? = null
+    internal var footerAuthorView: TextView? = null
     internal var footerRightView: TextView? = null
     internal var footerTagView: TextView? = null
     internal var mastheadBar: LinearLayout? = null
@@ -114,6 +115,7 @@ class StoryGridCardView(
         footerDivider = null
         footerRow = null
         footerLeftView = null
+        footerAuthorView = null
         footerRightView = null
         footerTagView = null
         mastheadBar = null
