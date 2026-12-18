@@ -818,6 +818,12 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             clearTimeout(state.cancel_timeout);
         }
 
+        // jquery.scrollTo.js won't run onAfter when interrupted. A wheel or touch
+        // during a correction must take over scrolling and release the selection lock.
+        if (state.correcting) {
+            NEWSBLUR.reader.$s.$feed_scroll.stop();
+            NEWSBLUR.reader.flags.scrolling_by_selecting_story_title = false;
+        }
         NEWSBLUR.reader.$s.$feed_scroll.off('.maintain_scroll');
         $(document).off('.maintain_scroll');
         this.flags['maintaining_scroll'] = null;
