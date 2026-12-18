@@ -119,6 +119,30 @@ def check_story_actions(ctx, theme):
     ctx.check(f"changing a {theme} story button preserves the open story, position and draft", retained)
 
 
+def check_story_modes(ctx, theme):
+    # story_list_view.js selects the story under the pointer on scroll. A mode change
+    # must not briefly scroll to and select the first article, even on a repeated click.
+    ctx.evaluate("void NEWSBLUR.assets.stories.at(1).set('selected', true)")
+    ctx.wait(600)
+    ctx.evaluate("NEWSBLUR.reader.$s.$feed_scroll[0].scrollTop = 180")
+    position = """(() => {
+        const {reader, assets} = NEWSBLUR;
+        const story = reader.active_story;
+        const top = reader.$s.$feed_scroll[0].getBoundingClientRect().top;
+        const offset = story.story_view.el.getBoundingClientRect().top - top;
+        return [story.get("story_hash"), assets.stories.previous_stories_stack.length, offset];
+    })()"""
+    start = ctx.evaluate(position)
+    for value, label in (("0", "All stories"), ("0", "All stories again"), ("1", "Single story")):
+        ctx.page.locator(f".NB-appearance-detail [data-pref=feed_view_single_story][data-value='{value}']").click()
+        ctx.wait(650)
+        current = ctx.evaluate(position)
+        ctx.check(
+            f"choosing {theme} {label} keeps the article, history and reading position",
+            current[:2] == start[:2] and abs(current[2] - start[2]) < 2,
+        )
+
+
 def check_margin_tags(ctx, theme):
     # headers.css folds Margin below the title where reader.css also fills the available story width.
     page = ctx.page
@@ -492,6 +516,7 @@ def run(ctx):
             ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
             ctx.wait(500)
         ctx.check("clicking a story option applies it", ctx.evaluate("$('body').hasClass('NB-sd-tags-hash')"))
+        check_story_modes(ctx, theme)
         close_popover(ctx)
         if "set" in options:
             for pair in options["set"]:
