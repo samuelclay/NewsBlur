@@ -675,13 +675,13 @@ body.NB-iphone {
     display: inline;
 }
 .NB-score-icon-like {
-    filter: brightness(0) saturate(100%) invert(39%) sepia(96%) saturate(520%) hue-rotate(80deg) brightness(95%) contrast(87%);
+    filter: brightness(0) saturate(100%) invert(39%) sepia(96%) saturate(520%) hue-rotate(80deg) brightness(95%) contrast(87%) var(--sd-score-adjustment, brightness(1));
 }
 .NB-score-icon-dislike {
-    filter: brightness(0) saturate(100%) invert(12%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(85%) contrast(120%);
+    filter: brightness(0) saturate(100%) invert(12%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(85%) contrast(120%) var(--sd-score-adjustment, brightness(1));
 }
 .NB-score-icon-super-dislike {
-    filter: brightness(0) saturate(100%) invert(8%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(75%) contrast(120%);
+    filter: brightness(0) saturate(100%) invert(8%) sepia(96%) saturate(5400%) hue-rotate(358deg) brightness(75%) contrast(120%) var(--sd-score-adjustment, brightness(1));
 }
 .NB-score-icon-double {
     display: inline-block;
@@ -699,6 +699,9 @@ body.NB-iphone {
     top: 0;
     left: 0;
     opacity: 0.5;
+}
+.NB-header .NB-score-icon-super-dislike-back {
+    opacity: 0.75;
 }
 .NB-score-icon-double .NB-score-icon:last-child {
     top: 3px;
@@ -719,12 +722,6 @@ body.NB-iphone {
 
 .NB-story .NB-score-icon-double img.NB-score-icon {
     margin-left: 0 !important;
-}
-
-.NB-story-tag-positive .NB-score-icon,
-.NB-story-tag-negative .NB-score-icon {
-    filter: brightness(0) invert(1);
-    opacity: 0.8;
 }
 
 .NB-story-tag.pressed .NB-highlight,
@@ -2497,33 +2494,35 @@ html[dir="rtl"] .NB-cluster-feed-border-inner {
  * (media/css/reader/story_detail/). Colors are variables so each theme file only restates them. */
 body {
     --sd-ink: #2b2b28;
-    --sd-meta: #818776;
+    --sd-tone-lighter: #595f51;
+    --sd-score-on-dark: contrast(0.3) brightness(2.1);
+    --sd-meta: #515648;
     --sd-fill: rgba(0, 0, 0, 0.06);
     --sd-fill-active: rgba(0, 0, 0, 0.12);
     --sd-rule: rgba(0, 0, 0, 0.16);
     --sd-action-ink: rgba(0, 0, 0, 0.6);
-    --sd-tag-ink: #6f6e68;
     --sd-tag-fill: #e9e8e2;
     --sd-tag-line: #d6d4cb;
-    --sd-tag-link: #8a6508;
-    --sd-tag-positive-ink: #2f7d2a;
+    --sd-tag-link: #5d3e0c;
+    --sd-tag-positive-ink: #216322;
     --sd-tag-positive-fill: #dcefd6;
     --sd-tag-positive-line: #a9d3a1;
-    --sd-tag-negative-ink: #a31d1f;
+    --sd-tag-negative-ink: #982327;
     --sd-tag-negative-fill: #f4dcdb;
     --sd-tag-negative-line: #e0aaa8;
 }
 
 /* ---- Title, byline and tags each have a size, a color and a weight (ReaderAppearance.swift), as on the web
  * (media/css/reader/story_detail/header.css). The five colors run lightest to darkest, mixed from the
- * story's own: Light is the byline's color and Black the title's. Resolve them on the header so the
- * palette can change when the text sits over a photo. ---- */
+ * story's own. Use an opaque lightest tone on paper and pills so it stays readable against both.
+ * Resolve the other tones on the header so the palette can change over a photo. ---- */
 .NB-header {
-    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 70%, transparent);
     --sd-tone-light: var(--sd-meta);
+    --sd-score-adjustment: var(--sd-score-on-paper, brightness(0.65));
     --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
     --sd-tone-dark: color-mix(in srgb, var(--sd-ink) 78%, var(--sd-meta));
     --sd-tone-black: var(--sd-ink);
+    --sd-tag-ink: var(--sd-tone-gray);
 }
 
 /* ---- Title: size, color, weight and tracking only; the typeface stays the reader's own. The sizes are
@@ -2669,8 +2668,16 @@ body[class*="NB-sd-tags-"] .NB-story-tag {
     text-shadow: none;
     color: var(--sd-tag-ink);
     line-height: 1.5;
-    --sd-tag-now-fill: var(--sd-tag-fill);
+    --sd-tag-now-fill: var(--sd-tinted-tag-fill, var(--sd-tag-fill));
     --sd-tag-now-line: var(--sd-tag-line);
+}
+body .NB-header .NB-header-inner :is(.NB-story-author-positive, .NB-story-title-positive) {
+    color: var(--sd-tag-positive-ink);
+    text-shadow: none;
+}
+body .NB-header .NB-header-inner :is(.NB-story-author-negative, .NB-story-title-negative) {
+    color: var(--sd-tag-negative-ink);
+    text-shadow: none;
 }
 body[class*="NB-sd-tags-"] .NB-story-tag-positive {
     color: var(--sd-tag-positive-ink);
@@ -2909,7 +2916,8 @@ body.NB-iphone {
 }
 
 .NB-header {
-    --sd-site-ink: color-mix(in srgb, var(--sd-site) 72%, #000);
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 15%, var(--sd-dark-site));
+    --sd-site-accent: color-mix(in srgb, var(--sd-site-ink) 72%, var(--sd-site));
     --sd-night: #1d1c1a;
 }
 
@@ -3082,11 +3090,18 @@ body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-hea
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header {
     --sd-ink: #fff;
     --sd-meta: rgba(255, 255, 255, 0.76);
-    --sd-tone-lighter: rgba(255, 255, 255, 0.62);
+    --sd-tone-lighter: rgba(255, 255, 255, 0.68);
     --sd-tag-ink: rgba(255, 255, 255, 0.88);
     --sd-tag-link: var(--sd-tag-ink);
     --sd-tag-fill: rgba(255, 255, 255, 0.18);
     --sd-tag-line: rgba(255, 255, 255, 0.32);
+    --sd-score-adjustment: var(--sd-score-on-dark);
+    --sd-tag-positive-ink: #b8eeb1;
+    --sd-tag-positive-fill: #24391f;
+    --sd-tag-positive-line: #61975c;
+    --sd-tag-negative-ink: #ffc5c1;
+    --sd-tag-negative-fill: #432220;
+    --sd-tag-negative-line: #b26864;
 }
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
     color: var(--sd-meta);
@@ -3192,7 +3207,7 @@ body.NB-sd-header-cover .NB-header-inner {
 body.NB-sd-header-cover .NB-has-lead .NB-header-inner {
     /* storyDetailView.css keeps the site label on the shaded part even when the headline wraps. */
     --sd-cover-top: 70px;
-    --sd-cover-fade: linear-gradient(transparent, rgba(0, 0, 0, 0.58) var(--sd-cover-top), rgba(0, 0, 0, 0.88));
+    --sd-cover-fade: linear-gradient(transparent, rgba(0, 0, 0, 0.68) var(--sd-cover-top), rgba(0, 0, 0, 0.88));
     min-height: var(--sd-cover-height);
     padding-top: var(--sd-cover-top);
 }
@@ -3235,12 +3250,12 @@ body.NB-sd-header-cover .NB-story-permalink {
 /* ---- Tinted: the header washed in the site's color under a solid rule of it. ---- */
 
 body.NB-sd-header-tinted .NB-header {
-    --sd-tag-ink: var(--sd-site-ink);
-    --sd-tag-fill: color-mix(in srgb, var(--sd-site) 16%, transparent);
-    --sd-tag-line: color-mix(in srgb, var(--sd-site) 40%, transparent);
+    --sd-tag-ink: color-mix(in srgb, var(--sd-site-ink) 8%, var(--sd-tone-gray));
+    --sd-tinted-tag-fill: color-mix(in srgb, var(--sd-site) 6%, var(--sd-tag-fill));
+    --sd-tag-line: color-mix(in srgb, var(--sd-site-ink) 45%, transparent);
 }
 body.NB-sd-header-tinted .NB-header-inner {
-    border-top: 3px solid var(--sd-site);
+    border-top: 3px solid var(--sd-site-accent);
     background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper));
 }
 body.NB-sd-header-tinted .NB-feed-story-preface {
@@ -3437,7 +3452,7 @@ body.NB-sd-header-section .NB-feed-story-kicker::before {
     flex: none;
     width: 9px;
     height: 9px;
-    background: var(--sd-site);
+    background: var(--sd-site-accent);
 }
 body.NB-sd-header-section .NB-feed-story-date-line {
     margin-top: 16px;
@@ -3522,7 +3537,7 @@ body.NB-sd-header-terminal .NB-story-tag {
 
 body.NB-sd-header-spine .NB-header-inner {
     border-bottom: 1px solid var(--sd-rule);
-    border-inline-start: 6px solid var(--sd-site);
+    border-inline-start: 6px solid var(--sd-site-accent);
 }
 body.NB-sd-header-spine .NB-feed-story-preface {
     margin-bottom: 8px;
@@ -3715,6 +3730,7 @@ body.NB-sd-header-longform .NB-has-lead .NB-feed-story-lead-below {
  * rule of it under the title. ---- */
 
 body.NB-sd-header-night .NB-header-inner {
+    --sd-site-accent: color-mix(in srgb, var(--sd-site) 42%, #fff);
     padding-top: 26px;
     padding-bottom: 24px;
     background-color: var(--sd-night);
@@ -3723,7 +3739,7 @@ body.NB-sd-header-night .NB-feed-story-preface {
     margin-bottom: 10px;
 }
 body.NB-sd-header-night .NB-feed-story-site {
-    color: color-mix(in srgb, var(--sd-site) 55%, #fff);
+    color: var(--sd-site-accent);
 }
 body.NB-sd-header-night .NB-story-title::after {
     content: "";
@@ -3731,5 +3747,5 @@ body.NB-sd-header-night .NB-story-title::after {
     width: 46px;
     height: 3px;
     margin-top: 16px;
-    background: var(--sd-site);
+    background: var(--sd-site-accent);
 }

@@ -432,19 +432,20 @@ span.NB-listen-run.NB-listen-highlight {
 /* storyDetailViewMedium.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
 body {
     --sd-ink: #ececec;
-    --sd-meta: #c6c6c6;
+    --sd-score-on-paper: var(--sd-score-on-dark);
+    --sd-tone-lighter: #d4d4d2;
+    --sd-meta: #dadad6;
     --sd-fill: rgba(255, 255, 255, 0.1);
     --sd-fill-active: rgba(255, 255, 255, 0.2);
     --sd-rule: rgba(255, 255, 255, 0.24);
     --sd-action-ink: rgba(230, 230, 230, 0.74);
-    --sd-tag-ink: #b5b3ac;
     --sd-tag-fill: #4a4a47;
     --sd-tag-line: #63625e;
-    --sd-tag-link: #d9b24a;
-    --sd-tag-positive-ink: #8fd487;
+    --sd-tag-link: #f9e28b;
+    --sd-tag-positive-ink: #b8eeb1;
     --sd-tag-positive-fill: #2f4a2a;
     --sd-tag-positive-line: #4b7a43;
-    --sd-tag-negative-ink: #f09a98;
+    --sd-tag-negative-ink: #ffc5c1;
     --sd-tag-negative-fill: #54302e;
     --sd-tag-negative-line: #8a4644;
 }
@@ -463,6 +464,6 @@ body {
     --sd-rule-strong: rgba(255, 255, 255, 0.4);
 }
 .NB-header {
-    --sd-site-ink: color-mix(in srgb, var(--sd-site) 45%, #fff);
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 18%, #fff);
     --sd-night: #1d1c1a;
 }
