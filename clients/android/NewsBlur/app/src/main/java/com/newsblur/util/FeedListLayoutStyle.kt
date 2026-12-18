@@ -1,6 +1,7 @@
 package com.newsblur.util
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -70,7 +71,14 @@ class FeedListLayoutStyle(
     // The row's background
 
     /** The row's drawing layer, made once and cleared for this bind. The row's own background is kept inside it. */
-    private fun decorFor(row: View): FeedRowDecor {
+    private fun decorFor(
+        row: View,
+        name: TextView,
+    ): FeedRowDecor {
+        (name.getTag(R.id.feed_list_layout_label_colors) as? ColorStateList)?.let {
+            name.setTextColor(it)
+            name.setTag(R.id.feed_list_layout_label_colors, null)
+        }
         val decor =
             row.getTag(R.id.feed_list_layout_decor) as? FeedRowDecor ?: FeedRowDecor(row.background).also {
                 row.setTag(R.id.feed_list_layout_background, row.background ?: NO_BACKGROUND)
@@ -129,12 +137,31 @@ class FeedListLayoutStyle(
     }
 
     private fun highlight(
+        row: View,
+        name: TextView,
         decor: FeedRowDecor,
         palette: FeedListLayoutPalette.Colors,
     ) {
         decor.highlight = palette.accent
         decor.highlightInset = dp(8f).toFloat()
         decor.highlightRadius = dp(7f).toFloat()
+
+        name.setTag(R.id.feed_list_layout_label_colors, name.textColors)
+        decor.highlightText(name, Color.WHITE)
+        if (appearance.value("fl_counts") != "plain") return
+        val strength = FeedListStyle.countStrength(appearance)
+
+        fun count(
+            id: Int,
+            tint: Int,
+        ) {
+            val view = row.findViewById<TextView>(id) ?: return
+            decor.highlightText(view, palette.highlightedCount(tint, strength))
+        }
+        val folder = name.id == R.id.row_foldername
+        count(if (folder) R.id.row_foldersumneu else R.id.row_feedneutral, Color.WHITE)
+        count(if (folder) R.id.row_foldersumpos else R.id.row_feedpositive, FeedListLayoutPalette.HIGHLIGHT_FOCUS)
+        if (!folder) count(R.id.row_feedsaved, FeedListLayoutPalette.HIGHLIGHT_SAVED)
     }
 
     // Folders
@@ -156,7 +183,7 @@ class FeedListLayoutStyle(
         val name = row.findViewById<TextView>(R.id.row_foldername)
         val icon = row.findViewById<ImageView>(R.id.row_folder_icon)
         val ink = ReaderTextStyle.originalColor(name)
-        val decor = decorFor(row)
+        val decor = decorFor(row, name)
 
         // The folder's icon: gone where folders are headings, an arrow where they disclose.
         icon.visibility = if (layout.hasHeadingFolders) View.GONE else View.VISIBLE
@@ -203,7 +230,7 @@ class FeedListLayoutStyle(
                     isDrawn = true
                 }
             FeedListLayout.SIDEBAR -> {
-                highlight(decor, palette)
+                highlight(row, name, decor, palette)
                 isDrawn = true
             }
             else -> Unit
@@ -270,7 +297,7 @@ class FeedListLayoutStyle(
         val ink = ReaderTextStyle.originalColor(name)
         val site = UIUtils.decodeColourValue(feed.faviconColor, palette.neutral)
         val showsIcon = appearance.isOn("fl_favicons")
-        val decor = decorFor(row)
+        val decor = decorFor(row, name)
         var isDrawn = false
 
         // Where the row starts: under its folder's name, or a step in from it.
@@ -339,7 +366,7 @@ class FeedListLayoutStyle(
                 isDrawn = true
             }
             FeedListLayout.SIDEBAR -> {
-                highlight(decor, palette)
+                highlight(row, name, decor, palette)
                 isDrawn = true
             }
             else -> Unit

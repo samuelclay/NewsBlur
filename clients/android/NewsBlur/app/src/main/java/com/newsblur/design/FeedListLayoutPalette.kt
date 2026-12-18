@@ -47,6 +47,12 @@ object FeedListLayoutPalette {
             return ColorUtils.blendARGB(ground, opaque, strength)
         }
 
+        /** FeedListLayoutStyle.kt uses the lightest ten percent of each tint on the blue Sidebar highlight. */
+        fun highlightedCount(
+            tint: Int,
+            strength: Float,
+        ): Int = ColorUtils.blendARGB(accent, tint, 0.8f + 0.2f * strength)
+
         /** FeedListStyle.kt uses the same five tones for plain numbers on cards and directly on the list. */
         fun plainCount(
             color: Int,
@@ -75,6 +81,9 @@ object FeedListLayoutPalette {
     /** Dots' dot for focus stories, the same green in every theme. */
     const val DOT_FOCUS: Int = 0xFF6EA74A.toInt()
 
+    const val HIGHLIGHT_FOCUS: Int = 0xFFDFFFD0.toInt()
+    const val HIGHLIGHT_SAVED: Int = 0xFFDFEFFF.toInt()
+
     fun countText(fill: Int): Int =
         if (ColorUtils.calculateContrast(Color.BLACK, fill) > ColorUtils.calculateContrast(Color.WHITE, fill)) Color.BLACK else Color.WHITE
 
@@ -95,7 +104,7 @@ object FeedListLayoutPalette {
                 Colors(
                     paper = 0xFFFBF4E8.toInt(),
                     ground = ContextCompat.getColor(context, R.color.folder_background_sepia),
-                    accent = 0xFF2F72D6.toInt(),
+                    accent = 0xFF2760B4.toInt(),
                     neutral = 0xFF8B8E86.toInt(),
                     isDark = false,
                 )
@@ -103,7 +112,7 @@ object FeedListLayoutPalette {
                 Colors(
                     paper = ContextCompat.getColor(context, R.color.feed_background_dark),
                     ground = 0xFF39393B.toInt(),
-                    accent = 0xFF3D84E6.toInt(),
+                    accent = 0xFF2D60A8.toInt(),
                     neutral = 0xFFA5A39C.toInt(),
                     isDark = true,
                 )
@@ -111,7 +120,7 @@ object FeedListLayoutPalette {
                 Colors(
                     paper = 0xFF1A1A1C.toInt(),
                     ground = Color.BLACK,
-                    accent = 0xFF3D84E6.toInt(),
+                    accent = 0xFF2D60A8.toInt(),
                     neutral = 0xFFA5A39C.toInt(),
                     isDark = true,
                 )
@@ -119,7 +128,7 @@ object FeedListLayoutPalette {
                 Colors(
                     paper = Color.WHITE,
                     ground = ContextCompat.getColor(context, R.color.feed_list_row_background),
-                    accent = 0xFF2F72D6.toInt(),
+                    accent = 0xFF2760B4.toInt(),
                     neutral = 0xFF8B8E86.toInt(),
                     isDark = false,
                 )

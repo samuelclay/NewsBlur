@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.widget.TextView
 import com.newsblur.util.FeedListLayout
 
 /**
@@ -15,7 +16,7 @@ import com.newsblur.util.FeedListLayout
  * (util/FeedListLayoutStyle.kt): the part of a folder's card the row is (Cards), the guide lines and tick of a
  * Tree, Spine's bar, a Color dot, the tile behind a Large icon, and the inset highlight of a pressed Sidebar row.
  * It wraps the row's own background ([base]) and draws it first, pressed state and all, unless the layout
- * replaces it. One is kept on each row and set again on every bind, so drawing and binding allocate nothing.
+ * replaces it. One is kept on each row and set again on every bind.
  */
 class FeedRowDecor(
     private val base: Drawable?,
@@ -68,6 +69,22 @@ class FeedRowDecor(
     private val path = Path()
     private val radii = FloatArray(8)
     private var isPressed = false
+    private val highlightedText = mutableListOf<(Boolean) -> Unit>()
+
+    /** A press on the disclosure in row_folder.xml also highlights the row, even when the labels are not pressed. */
+    fun highlightText(
+        label: TextView,
+        color: Int,
+    ) {
+        val colors = label.textColors
+        val alpha = label.alpha
+        val update: (Boolean) -> Unit = { pressed ->
+            if (pressed) label.setTextColor(color) else label.setTextColor(colors)
+            label.alpha = if (pressed) 1f else alpha
+        }
+        highlightedText.add(update)
+        if (isPressed) update(true)
+    }
 
     /** Clears everything a layout may have set, so a recycled row starts clean. */
     fun clear() {
@@ -79,6 +96,7 @@ class FeedRowDecor(
         dotRadius = 0f
         tileSize = 0f
         highlight = Color.TRANSPARENT
+        highlightedText.clear()
     }
 
     /** A distance from the leading edge as an x within the bounds. */
@@ -196,6 +214,7 @@ class FeedRowDecor(
         base?.state = if (Color.alpha(highlight) != 0) EMPTY_STATE else state
         val changed = pressed != isPressed
         isPressed = pressed
+        if (changed) highlightedText.forEach { it(pressed) }
         return changed || base?.isStateful == true
     }
 
