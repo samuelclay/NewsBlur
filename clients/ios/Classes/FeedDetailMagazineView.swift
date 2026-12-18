@@ -908,10 +908,21 @@ private struct MagazineStoryRenderer: View {
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
             let author = subviews[1].sizeThatFits(.unspecified).width
             let source = min(bounds.width, max(sourceMinimum, bounds.width - author))
+            let sourceProposal = ProposedViewSize(width: source, height: bounds.height)
+            let used = min(bounds.width, subviews[0].sizeThatFits(sourceProposal).width)
             subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
-                              proposal: ProposedViewSize(width: source, height: bounds.height))
-            subviews[1].place(at: CGPoint(x: bounds.minX + source, y: bounds.midY), anchor: .leading,
-                              proposal: ProposedViewSize(width: bounds.width - source, height: bounds.height))
+                              proposal: sourceProposal)
+            subviews[1].place(at: CGPoint(x: bounds.minX + used, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: bounds.width - used, height: bounds.height))
+        }
+    }
+
+    private func quietSources(site: String, minimumSiteWidth: CGFloat?) -> some View {
+        HStack(spacing: 0.5) {
+            if !site.isEmpty { Text(site).frame(minWidth: minimumSiteWidth, alignment: .leading) }
+            if !site.isEmpty && !tagText.isEmpty { Text("·") }
+            if !tagText.isEmpty { Text(tagText) }
+            Text("·")
         }
     }
 
@@ -920,11 +931,10 @@ private struct MagazineStoryRenderer: View {
         return HStack(spacing: 1) {
             if count > 0 && !authorText.isEmpty {
                 QuietCredits(sourceMinimum: CGFloat(count) * mSize(11.5) * 2.05) {
-                    HStack(spacing: 0.5) {
-                        if !site.isEmpty { Text(site).frame(minWidth: mSize(11.5) * 1.9, alignment: .leading) }
-                        if !site.isEmpty && !tagText.isEmpty { Text("·") }
-                        if !tagText.isEmpty { Text(tagText) }
-                        Text("·")
+                    ViewThatFits(in: .horizontal) {
+                        quietSources(site: site, minimumSiteWidth: nil)
+                            .fixedSize(horizontal: true, vertical: false)
+                        quietSources(site: site, minimumSiteWidth: mSize(11.5) * 1.9)
                     }
                     Text(authorText).padding(.leading, 0.5)
                 }
