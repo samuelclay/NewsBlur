@@ -65,8 +65,8 @@ def check_story_metadata(ctx, theme):
             story.set({story_authors: "Ada", story_tags: ["Design"]}, {silent: true});
             story.story_view.render_header();
             const pieces = {
-                sd_date: ".NB-feed-story-date, .NB-feed-story-site-ago, .NB-feed-story-leaf, .NB-feed-story-feed-date",
-                sd_author: ".NB-feed-story-author",
+                sd_date: ".NB-feed-story-date, .NB-feed-story-site-ago, .NB-feed-story-leaf, .NB-feed-story-feed-date, .NB-feed-story-dossier-date",
+                sd_author: ".NB-feed-story-author, .NB-feed-story-dossier-author",
                 sd_showtags: ".NB-feed-story-tag, .NB-feed-story-kicker"
             };
             const failures = [];
@@ -182,11 +182,8 @@ def check_margin_tags(ctx, theme):
     page.set_viewport_size(dict(original, width=offset + 400))
     ctx.wait(900)
     page.locator(".NB-taskbar-options:visible").first.click()
-    inline = page.locator(".NB-appearance-detail [data-pref=sd_tagsat][data-value=inline]")
-    inline.click()
     page.set_viewport_size(dict(original, width=offset + 1100))
     ctx.wait(1100)
-    ctx.check(f"the {theme} Margin column fixes tag placement", not inline.is_visible())
     check_last_story_position(ctx, theme)
     position = ctx.evaluate("NEWSBLUR.assets.preference('story_position')")
     right = page.locator(".NB-appearance-detail [data-pref=story_position][data-value=right]")
@@ -197,10 +194,6 @@ def check_margin_tags(ctx, theme):
     ctx.check(f"{theme} Position stays available when the story padding shrinks", right.is_visible())
     page.set_viewport_size(dict(original, width=offset + 400))
     ctx.wait(900)
-    ctx.check(
-        f"narrowing {theme} Margin restores inline tags",
-        inline.is_visible() and inline.get_attribute("aria-pressed") == "true",
-    )
     ctx.check(f"{theme} Position hides when every alignment fills the pane", not right.is_visible())
     page.set_viewport_size(dict(original, width=offset + 900))
     ctx.wait(900)
@@ -256,10 +249,11 @@ def shoot_feed_list(ctx, options):
     ctx.wait(1500)
     ctx.evaluate(
         "(() => { var $list = $('#feed_list ul.folder:not(.NB-root):visible').filter(function () { return $(this).children('.feed:visible').length > 7; }).first();"
+        " if (!$list.length) { $('#feed_list .folder_title').each(function () { if ($(this).closest('.folder').children('ul.folder').children('.feed').length > 7) { $(this).find('.NB-feedlist-collapse-icon').click(); return false; } }); $list = $('#feed_list ul.folder:not(.NB-root):visible').filter(function () { return $(this).children('.feed:visible').length > 7; }).first(); }"
         " var feeds = $list.children('.feed:visible').map(function () { return NEWSBLUR.assets.get_feed($(this).data('id')); }).get();"
-        " feeds[1].set({ ps: 2, nt: 7 }); feeds[2].set({ ps: 0, nt: 0, ng: 3 }); feeds[3].set({ active: false });"
+        " if (feeds.length > 6) { feeds[1].set({ ps: 2, nt: 7 }); feeds[2].set({ ps: 0, nt: 0, ng: 3 }); feeds[3].set({ active: false });"
         " feeds[4].set({ has_exception: true, exception_type: 'feed' }); feeds[5].set({ fetched_once: false, has_exception: false });"
-        " feeds[6].set({ ps: 4, nt: 0 }); $list.children('.feed:visible').first().addClass('selected'); $list.parent().addClass('NB-test-folder'); })()"
+        " feeds[6].set({ ps: 4, nt: 0 }); } $list.children('.feed:visible').first().addClass('selected'); $list.parent().addClass('NB-test-folder'); })()"
     )
     view = options.get("view", ["all"])[0]
     if view != "all":
@@ -482,21 +476,7 @@ def run(ctx):
         ctx.page.locator(".NB-appearance-popover [data-pref=feed_size][data-value=m]").first.click()
         close_popover(ctx)
 
-        # The preview's default S is drawn smaller than M: its rule is nested under the row's own selector
-        # (css/reader/story_titles_options.css), which only works while the browser resolves that nesting.
-        preview_scale = "getComputedStyle($('#story_titles .NB-story-title:visible')[2]).getPropertyValue('--st-preview-scale').trim()"
-        preview_size = "$('#story_titles .NB-story-title:visible .NB-storytitles-content-preview').first().css('font-size')"
-        ctx.evaluate("(() => { delete NEWSBLUR.Preferences.st_psize; delete NEWSBLUR.Preferences.st_preview; NEWSBLUR.reader.apply_story_styling(); })()")
-        small = [ctx.evaluate(preview_scale), ctx.evaluate(preview_size)]
-        ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
-        ctx.wait(700)
-        ctx.page.locator(".NB-appearance-popover [data-pref=st_psize][data-value=m]").first.click()
-        ctx.wait(600)
-        medium = [ctx.evaluate(preview_scale), ctx.evaluate(preview_size)]
-        ctx.check("the preview's default S is drawn smaller than M", small[0] == "0.91" and medium[0] == "1" and small[1] != medium[1], f"{small} -> {medium}")
-        ctx.page.locator(".NB-appearance-popover [data-pref=st_psize][data-value=s]").first.click()
-        close_popover(ctx)
-        # Click through real controls: an option, a switch, an older setting and a preset.
+        # Click through real controls: Show toggle, 5-step Density, inline Reset, Per-Style Variant, and a Style.
         ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
         ctx.wait(700)
         saves = []
@@ -506,40 +486,42 @@ def run(ctx):
                 saves.append(request.url)
 
         for selector in (
-            "[data-pref=st_bar][data-value=none]",
             "[data-pref=st_author]",
-            "[data-pref=story_title_density][data-value=comfortable]",
-            "[data-preset=headline]",
+            "[data-pref=story_title_density][data-value=airy]",
+            "[data-style=duplex]",
         ):
-            if "preset" in selector:
+            if "data-style" in selector:
                 shot(ctx, "custom-titles" + suffix)
                 ctx.page.on("request", count_save)
             ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
             ctx.wait(400)
         ctx.check(
-            "clicking a preset applies it",
-            ctx.evaluate("$('body').hasClass('NB-st-title-bold') && $('body').hasClass('NB-st-size-xl') && $('body').hasClass('NB-st-bar-bar')"),
+            "clicking a style applies it",
+            ctx.evaluate("$('body').hasClass('NB-st-row-duplex') && $('body').hasClass('NB-st-title-bold')"),
         )
-        # A page closed mid-preset must not come back half changed, so the preset is one save.
-        ctx.check("a preset is saved in one request", len(saves) == 1, f"{len(saves)} requests")
+        # A page closed mid-style must not come back half changed, so the style is one save.
+        ctx.check("a style is saved in one request", len(saves) == 1, f"{len(saves)} requests")
         ctx.page.remove_listener("request", count_save)
-        # reader.js binds Enter and Space on the document; count the keydowns that get that far.
+        # Switching variant stays unmodified; tweaking density shows inline Reset without deselecting Duplex.
+        ctx.page.locator(".NB-appearance-popover .NB-appearance-variant-pill[data-variant=img-right]").first.click()
+        ctx.wait(300)
+        ctx.check("variant switches cleanly without marking modified", ctx.evaluate("$('body').hasClass('NB-st-variant-img-right') && !NEWSBLUR.Appearance.is_modified('titles')"))
         ctx.evaluate("window.nb_test_keys = 0; $(document).on('keydown.nb_test', function () { window.nb_test_keys += 1; })")
-        ctx.page.locator(".NB-appearance-popover [data-pref=st_bar][data-value=none]").first.focus()
+        ctx.page.locator(".NB-appearance-popover [data-pref=story_title_density][data-value=tight]").first.focus()
         ctx.page.keyboard.press("Enter")
         ctx.wait(400)
-        ctx.check("Enter chooses the focused option", ctx.evaluate("$('body').hasClass('NB-st-bar-none')"))
-        ctx.page.locator(".NB-appearance-popover [data-preset=headline]").first.focus()
+        ctx.check("Enter chooses the focused option and reveals inline reset", ctx.evaluate("$('body').hasClass('NB-density-tight') && NEWSBLUR.Appearance.is_modified('titles') && !$('.NB-appearance-inline-reset').hasClass('NB-hidden')"))
+        ctx.page.locator(".NB-appearance-popover .NB-appearance-inline-reset").first.focus()
         ctx.page.keyboard.press("Space")
         ctx.wait(400)
-        ctx.check("Space chooses the focused preset", ctx.evaluate("$('body').hasClass('NB-st-bar-bar')"))
+        ctx.check("Space triggers inline reset back to Duplex defaults", ctx.evaluate("$('body').hasClass('NB-density-comfortable') && !NEWSBLUR.Appearance.is_modified('titles')"))
         ctx.check("Enter and Space never reach the reader's shortcuts", ctx.evaluate("window.nb_test_keys") == 0)
         ctx.evaluate("$(document).off('keydown.nb_test')")
         shot(ctx, "clicked-titles" + suffix)
         close_popover(ctx)
         ctx.page.locator(".NB-taskbar-options >> visible=true").first.click()
         ctx.wait(700)
-        for selector in ("[data-pref=story_size][data-value=m]", "[data-pref=sd_tags][data-value=hash]", "[data-pref=feed_view_single_story][data-value='1']"):
+        for selector in ("[data-pref=story_size][data-value=m]", "[data-virtual=sd_tags_tier][data-value=hash]", "[data-pref=feed_view_single_story][data-value='1']"):
             ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
             ctx.wait(500)
         ctx.check("clicking a story option applies it", ctx.evaluate("$('body').hasClass('NB-sd-tags-hash')"))

@@ -6,7 +6,7 @@
 .NB-appearance-popover {
     padding: 12px 14px 14px;
     /* Keep the popover compact so the feed list, story titles, and story stay visible underneath. */
-    max-height: min(50vh, 390px, 100vh - 112px);
+    max-height: min(62vh, 520px, 100vh - 112px);
     overflow-y: auto;
 }
 
@@ -105,11 +105,16 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
 .NB-appearance {
     --ap-ink: #33322e;
     --ap-rule: rgba(0, 0, 0, 0.08);
+    --ap-rule-strong: rgba(0, 0, 0, 0.16);
+    --ap-surface: #fff;
+    --ap-surface-soft: rgba(0, 0, 0, 0.03);
     --ap-chip: rgba(0, 0, 0, 0.045);
     --ap-chip-hover: rgba(0, 0, 0, 0.09);
     --ap-active: #3b6fb8;
     --ap-active-fill: var(--ap-active);
+    --ap-active-soft: rgba(59, 111, 184, 0.12);
     --ap-active-ink: #fff;
+    --ap-amber: #c77b16;
     font-size: 12px;
     line-height: 1.2;
     color: var(--ap-ink);
@@ -211,32 +216,106 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     color: var(--ap-meta);
 }
 
+.NB-appearance-show-chip:not(.NB-active) span {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--ap-meta) 55%, transparent);
+}
+
 .NB-appearance-toggle:not(.NB-active):is(:hover, :focus-visible) {
     color: var(--ap-ink);
 }
 
-.NB-appearance-custom {
-    display: none;
-    color: var(--ap-meta);
-    font-size: 11px;
-    font-style: italic;
-    font-weight: 500;
+/* appearance_popover.css: fixed-height Styles heading row with inline Reset (zero layout shift). */
+.NB-appearance-preset-groups .NB-appearance-styles-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 22px;
+    margin-bottom: 5px;
 }
 
-.NB-appearance-custom.NB-active {
+.NB-appearance-styles-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-appearance-mod-tag {
+    display: none;
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ap-amber);
+}
+
+.NB-appearance-mod-tag.NB-visible {
     display: inline;
 }
 
-/* Presets in families (the Story menu): a heading with Custom beside it, then a row for each family. */
-.NB-appearance-preset-groups .NB-appearance-group-title {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.NB-appearance-preset-groups .NB-appearance-custom {
+.NB-appearance-inline-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 9px;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ap-active-soft);
+    color: var(--ap-active);
+    font: 600 11px/1 inherit;
     letter-spacing: 0;
     text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 1;
+    transition: background-color 0.12s ease-out, opacity 0.14s ease-out;
+}
+
+.NB-appearance-inline-reset:hover {
+    background: color-mix(in srgb, var(--ap-active) 20%, transparent);
+}
+
+.NB-appearance-inline-reset:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+.NB-appearance-inline-reset.NB-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.NB-appearance-inline-reset .NB-appearance-icon {
+    width: 11px;
+    height: 11px;
+}
+
+/* Sticky active Style chip + trigger pill modified amber dot. */
+.NB-appearance-preset .NB-appearance-mod-dot {
+    display: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffd166;
+    box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.22);
+    flex: none;
+}
+
+.NB-appearance-preset.NB-modified .NB-appearance-mod-dot {
+    display: inline-block;
+}
+
+.NB-appearance-trigger-value .NB-appearance-mod-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-inline-start: 5px;
+    border-radius: 50%;
+    background: #d98e2b;
+    vertical-align: middle;
 }
 
 .NB-appearance-preset-group + .NB-appearance-preset-group {
@@ -247,6 +326,118 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
 
 .NB-appearance-preset-group .NB-appearance-label {
     color: var(--ap-meta);
+}
+
+/* Per-Style Variant selector row directly beneath Styles. */
+.NB-appearance-variant-box {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--ap-surface-soft);
+    border: 1px solid var(--ap-rule);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-appearance-variant-label {
+    flex: none;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ap-meta);
+    min-width: 52px;
+}
+
+.NB-appearance-variant-pills {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.NB-appearance-variant-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--ap-rule);
+    background: var(--ap-surface);
+    color: var(--ap-ink);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, border-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-variant-pill:hover {
+    border-color: var(--ap-rule-strong);
+}
+
+.NB-appearance-variant-pill:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+.NB-appearance-variant-pill.NB-active {
+    background: var(--ap-active-soft);
+    border-color: color-mix(in srgb, var(--ap-active) 48%, transparent);
+    color: var(--ap-active);
+}
+
+/* Evenly weighted spectrum controls (Hide / Lighter <- Default -> Intense). */
+.NB-appearance-spectrum {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--ap-chip);
+}
+
+.NB-appearance-spec-opt {
+    position: relative;
+    justify-content: center;
+    min-height: 24px;
+    min-width: 0;
+    padding: 0 4px;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.NB-appearance-spec-opt:hover {
+    background: var(--ap-chip-hover);
+}
+
+.NB-appearance-spec-opt.NB-appearance-is-hide:not(.NB-active) {
+    color: var(--ap-meta);
+}
+
+.NB-appearance-spec-opt.NB-active {
+    background: var(--ap-active-fill);
+    color: var(--ap-active-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.NB-appearance-spec-opt.NB-appearance-default:not(.NB-active)::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: var(--ap-meta);
+    opacity: 0.5;
 }
 
 .NB-appearance-note {
@@ -393,10 +584,26 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
 .NB-dark .NB-appearance {
     --ap-ink: #dedcd5;
     --ap-rule: rgba(255, 255, 255, 0.1);
+    --ap-rule-strong: rgba(255, 255, 255, 0.22);
+    --ap-surface: rgba(255, 255, 255, 0.08);
+    --ap-surface-soft: rgba(255, 255, 255, 0.045);
     --ap-chip: rgba(255, 255, 255, 0.07);
     --ap-chip-hover: rgba(255, 255, 255, 0.13);
-    --ap-active: #4f86d6;
+    --ap-active: #5e97ea;
     --ap-active-fill: #4677bc;
+    --ap-active-soft: rgba(94, 151, 234, 0.18);
+    --ap-amber: #f0ad4e;
+}
+
+.NB-sepia .NB-appearance {
+    --ap-surface: #fffaf2;
+    --ap-surface-soft: rgba(74, 54, 28, 0.055);
+    --ap-rule: rgba(74, 54, 28, 0.12);
+    --ap-rule-strong: rgba(74, 54, 28, 0.24);
+    --ap-active: #8b5e2a;
+    --ap-active-fill: #8b5e2a;
+    --ap-active-soft: rgba(139, 94, 42, 0.13);
+    --ap-amber: #b36610;
 }
 
 .NB-dark .NB-appearance-heading-title {
@@ -1015,6 +1222,24 @@ body.NB-mobile .NB-appearance-label {
 
 body.NB-mobile .NB-appearance-option {
     min-height: 30px;
+}
+
+/* Mobile spectrum tracks: wrap comfortably on narrow phones. */
+body.NB-mobile .NB-appearance-spectrum {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-mobile .NB-appearance-spec-opt {
+    min-height: 30px;
+    font-size: 11px;
+    padding: 0 3px;
+}
+
+body.NB-mobile .NB-appearance-variant-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
 }
 
 body.NB-mobile .NB-appearance-option[data-pref="sg_cols"][data-value="3"],

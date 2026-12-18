@@ -226,11 +226,11 @@ test('#3 story_detail_view escapes kicker and both site-name spans', () => {
     assert.ok(!html_with_tag.includes('<img src=x onerror=alert(1)>'), 'raw site title markup must be escaped');
     const escaped_title_re = new RegExp(context._.escape(xss_title).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
     const escaped_title_matches = html_with_tag.match(escaped_title_re) || [];
-    assert.equal(escaped_title_matches.length, 2, 'both site-name spans must escape feed_title');
+    assert.equal(escaped_title_matches.length, 3, 'all site-name spans (preface, inline, dossier) must escape feed_title');
 
     const html_with_site_kicker = tpl(make_params(undefined));
     const escaped_with_kicker = html_with_site_kicker.match(escaped_title_re) || [];
-    assert.equal(escaped_with_kicker.length, 3, 'kicker fallback to feed_title and both site-name spans must be escaped');
+    assert.equal(escaped_with_kicker.length, 4, 'kicker fallback to feed_title and all site-name spans must be escaped');
 });
 
 test('#11 story_title_view escapes kicker when tag or feed title contains markup', () => {

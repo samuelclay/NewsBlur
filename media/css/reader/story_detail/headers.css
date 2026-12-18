@@ -42,7 +42,7 @@ body .NB-feed-story .NB-feed-story-header {
 }
 
 .NB-dark .NB-feed-story .NB-feed-story-header,
-body.NB-sd-header-night .NB-feed-story .NB-feed-story-header {
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story .NB-feed-story-header {
     --sd-site-ink: color-mix(in srgb, var(--sd-site) 40%, #fff);
     @supports (color: oklch(from red l c h)) {
         --sd-site-ink: oklch(from color-mix(in srgb, var(--sd-site) 58%, #fff) max(l, 0.72) c h);
@@ -60,6 +60,7 @@ body.NB-sd-header-night .NB-feed-story .NB-feed-story-header {
 
 body .NB-feed-story :is(.NB-feed-story-preface,
     .NB-feed-story-preface > *,
+    .NB-feed-story-dossier,
     .NB-feed-story-site-ago,
     .NB-feed-story-site-inline,
     .NB-feed-story-site-domain,
@@ -71,6 +72,18 @@ body .NB-feed-story :is(.NB-feed-story-preface,
     .NB-feed-story-lead,
     .NB-feed-story-feed-date) {
     display: none;
+}
+
+/* 5-step Header Density scaling (Tight -> Airy) for Story Detail headers. */
+body .NB-feed-story { --sd-pad-scale: 1; }
+body.NB-sd-spacing-tight .NB-feed-story { --sd-pad-scale: 0.48; }
+body.NB-sd-spacing-compact .NB-feed-story { --sd-pad-scale: 0.74; }
+body.NB-sd-spacing-roomy .NB-feed-story { --sd-pad-scale: 1.45; }
+body.NB-sd-spacing-airy .NB-feed-story { --sd-pad-scale: 1.95; }
+
+body:is(.NB-sd-spacing-tight, .NB-sd-spacing-compact, .NB-sd-spacing-roomy, .NB-sd-spacing-airy):not(.NB-sd-header-dossier):not(.NB-sd-header-splithero):not(.NB-sd-header-overlap) .NB-feed-story .NB-feed-story-header-info {
+    padding-top: calc(20px * var(--sd-pad-scale)) !important;
+    padding-bottom: calc(18px * var(--sd-pad-scale)) !important;
 }
 
 /* The preface sits where the reader's Story position puts the title (reader.css
@@ -161,11 +174,12 @@ body.NB-sd-meta-caps .NB-feed-story .NB-feed-story-readtime {
     text-transform: uppercase;
 }
 
-/* Every layout but Standard and Band puts the site in the header, so the site bar goes. */
+/* Every layout but Standard (and Band variant) puts the site in the header, so the site bar goes. */
 body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
     .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-ledger, .NB-sd-header-margin, .NB-sd-header-section,
     .NB-sd-header-card, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline, .NB-sd-header-dateline,
-    .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header-feed {
+    .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night, .NB-sd-header-dossier, .NB-sd-header-splithero,
+    .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-header-feed {
     display: none;
 }
 
@@ -209,14 +223,16 @@ body.NB-sd-sticky-off .NB-feed-story .NB-feed-story-header-feed {
 /* The header on the story's own ground instead of a panel. */
 body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-gazette, .NB-sd-header-ledger,
     .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline,
-    .NB-sd-header-dateline, .NB-sd-header-quiet, .NB-sd-header-band, .NB-sd-header-longform) .NB-feed-story .NB-feed-story-header-info {
+    .NB-sd-header-dateline, .NB-sd-header-quiet, .NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band,
+    .NB-sd-header-longform, .NB-sd-header-dossier, .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-header-info {
     background-color: transparent !important;
 }
 
 /* The preface, shown. */
-body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
     .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-card,
-    .NB-sd-header-spine, .NB-sd-header-dateline, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-preface {
+    .NB-sd-header-spine, .NB-sd-header-dateline, .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night,
+    .NB-sd-header-dossier, .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-preface {
     display: block;
 }
 
@@ -227,31 +243,29 @@ body.NB-sd-header-section.NB-sd-showtags-off .NB-feed-story .NB-feed-story-prefa
 }
 
 /* The site above the title. */
-body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
     .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine,
-    .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-site {
+    .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night, .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-site {
     display: flex;
 }
 
 /* The site in capitals. */
-body:is(.NB-sd-header-reader, .NB-sd-header-cover, .NB-sd-header-gazette, .NB-sd-header-spine, .NB-sd-header-longform,
-    .NB-sd-header-night) .NB-feed-story .NB-feed-story-site,
-body.NB-sd-header-section .NB-feed-story .NB-feed-story-kicker {
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-cover, .NB-sd-header-gazette, .NB-sd-header-spine,
+    .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night, .NB-sd-header-splithero) .NB-feed-story .NB-feed-story-site,
+body:is(.NB-sd-header-section, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-kicker {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
 
-/* The site named without its icon: only the two plainest bylines. Everywhere else the site's icon
- * leads its name. */
-body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-site-inline .feed_favicon {
+/* The site named without its icon: only the plainest bylines. */
+body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story :is(.NB-feed-story-site-inline, .NB-feed-story-preface) .feed_favicon {
     display: none;
 }
 
-/* The site in the byline. It comes first, so the date after it takes a dot, and when the byline
- * leads with the author the site takes one too. */
-body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story {
+/* The site in the byline. */
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline) .NB-feed-story {
     & .NB-feed-story-site-inline {
         display: inline-flex;
     }
@@ -263,14 +277,14 @@ body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB
     }
 }
 
-body.NB-sd-meta-author.NB-sd-author-on:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-inline::before {
+body.NB-sd-meta-author.NB-sd-author-on:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-inline::before {
     content: "\00b7";
     padding: 0 0 0 7px;
     opacity: 0.6;
 }
 
 /* headers.css: a site on its own takes the byline settings. Ledger always has a reading time. */
-body.NB-sd-header-ledger .NB-feed-story .NB-feed-story-site-inline .NB-feed-story-site-name,
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger) .NB-feed-story .NB-feed-story-site-inline .NB-feed-story-site-name,
 body:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story
     .NB-feed-story-date-line:is(.NB-sd-date-on *, .NB-sd-author-on *:has(.NB-feed-story-author-wrapper))
     .NB-feed-story-site-inline .NB-feed-story-site-name {
@@ -280,8 +294,9 @@ body:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story
 }
 
 /* The date, short. */
-body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-margin,
-    .NB-sd-header-section, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story {
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-margin,
+    .NB-sd-header-section, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night,
+    .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story {
     & .NB-feed-story-date-long {
         display: none;
     }
@@ -292,7 +307,7 @@ body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-cover, .NB-sd-
 }
 
 /* The date as time ago. */
-body:is(.NB-sd-header-ledger, .NB-sd-header-card) .NB-feed-story {
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger, .NB-sd-header-card) .NB-feed-story {
     & .NB-feed-story-date-long {
         display: none;
     }
@@ -305,12 +320,13 @@ body:is(.NB-sd-header-ledger, .NB-sd-header-card) .NB-feed-story {
 /* Minutes to read. */
 body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-poster,
     .NB-sd-header-gazette, .NB-sd-header-ledger, .NB-sd-header-margin, .NB-sd-header-terminal, .NB-sd-header-byline,
-    .NB-sd-header-band, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-readtime {
+    .NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band, .NB-sd-header-longform, .NB-sd-header-night,
+    .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-readtime {
     display: block;
 }
 
 /* The story's own copy of the lead image, when the header draws it. */
-body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-header-longform) .NB-feed-story .NB-feed-story-lead-copy {
+body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-header-longform, .NB-sd-header-splithero, .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-lead-copy {
     display: none;
 }
 
@@ -442,6 +458,13 @@ body.NB-sd-header-cover .NB-feed-story {
         min-height: 300px;
         padding-top: 70px !important;
     }
+}
+
+body.NB-sd-header-cover.NB-sd-variant-tall .NB-feed-story .NB-has-lead .NB-feed-story-header-info {
+    min-height: 410px;
+}
+
+body.NB-sd-header-cover .NB-feed-story {
 
     & .NB-feed-story-header-info > * {
         width: 100%;
@@ -507,6 +530,13 @@ body.NB-sd-header-tinted .NB-feed-story {
         border-top: 3px solid var(--sd-site-rule);
         background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
     }
+}
+
+body.NB-sd-header-tinted.NB-sd-variant-strong-bar .NB-feed-story .NB-feed-story-header-info {
+    border-top-width: 6px;
+}
+
+body.NB-sd-header-tinted .NB-feed-story {
 
     & .NB-feed-story-preface {
         margin-bottom: 10px;
@@ -582,12 +612,16 @@ body.NB-sd-header-gazette .NB-feed-story {
     }
 }
 
-/* ---- Ledger: dense and plain. One line carries the site, author, age and tags over a hairline. ---- */
+body.NB-sd-header-gazette.NB-sd-variant-single-rule .NB-feed-story .NB-feed-story-preface {
+    border-top: 1.5px solid var(--sd-ink);
+}
 
-body.NB-sd-header-ledger .NB-feed-story {
+/* ---- Ledger: dense and plain (Reader: Compact ledger variant). ---- */
+
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger) .NB-feed-story {
     & .NB-feed-story-header-info {
-        padding-top: 16px !important;
-        padding-bottom: 14px !important;
+        padding-top: calc(16px * var(--sd-pad-scale)) !important;
+        padding-bottom: calc(14px * var(--sd-pad-scale)) !important;
         border-bottom: 1px solid var(--sd-rule);
     }
 
@@ -807,6 +841,13 @@ body.NB-sd-header-margin.NB-pref-story-position-stretch .NB-feed-story .NB-feed-
         }
     }
 
+    body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-feed-story .NB-feed-story-header {
+        & .NB-feed-story-title-container,
+        & .NB-feed-story-starred-date {
+            border-inline-start-width: 0;
+        }
+    }
+
     /* headers.css: .NB-feed-story-author and .NB-feed-story-tag use flex gap: 2px before the
      * hover-only .NB-pill-view-classifier button, so cancel that 2px gap while the button is
      * collapsed at 0 width to keep every right-aligned metadata row flush with the feed title. */
@@ -846,6 +887,20 @@ body.NB-sd-header-section .NB-feed-story {
         height: 9px;
         background: var(--sd-site-rule);
     }
+}
+
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story .NB-feed-story-kicker {
+    display: inline-flex;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sd-site) 14%, transparent);
+
+    &::before {
+        display: none;
+    }
+}
+
+body.NB-sd-header-section .NB-feed-story {
 
     & .NB-feed-story-date-line {
         margin-top: 16px !important;
@@ -884,6 +939,20 @@ body.NB-sd-header-card .NB-feed-story {
         height: 112px;
         border-radius: 10px;
     }
+}
+
+body.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-feed-story {
+    & .NB-has-lead .NB-feed-story-header-info {
+        padding-inline-end: 196px !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-lead-inside {
+        width: 156px;
+        height: 100px;
+    }
+}
+
+body.NB-sd-header-card .NB-feed-story {
 
     /* headers.css: stack the photo before the text when the square and insets
      * would leave the headline less than 144px. */
@@ -962,6 +1031,13 @@ body.NB-sd-header-terminal .NB-feed-story {
     }
 }
 
+body.NB-sd-header-terminal.NB-sd-variant-boxed .NB-feed-story .NB-feed-story-header-info {
+    margin: 12px 16px 0;
+    border: 1px dashed var(--sd-rule-strong);
+    border-radius: 7px;
+    background-color: var(--sd-fill) !important;
+}
+
 /* ---- Spine: the story list's site color bar standing beside the header, as tall as it is. ---- */
 
 body.NB-sd-header-spine .NB-feed-story {
@@ -974,6 +1050,10 @@ body.NB-sd-header-spine .NB-feed-story {
         margin-bottom: 8px;
         color: var(--sd-site-ink);
     }
+}
+
+body.NB-sd-header-spine.NB-sd-variant-tinted-spine .NB-feed-story .NB-feed-story-header-info {
+    background-color: color-mix(in srgb, var(--sd-site) 7%, var(--sd-paper)) !important;
 }
 
 /* ---- Byline: who wrote it comes first. A round site icon beside the author, with the site, date
@@ -1028,6 +1108,13 @@ body.NB-sd-header-byline .NB-feed-story {
         height: 36px;
         border-radius: 50%;
     }
+}
+
+body.NB-sd-header-byline.NB-sd-variant-emblem .NB-feed-story .NB-feed-story-site-inline .feed_favicon {
+    border-radius: 9px;
+}
+
+body.NB-sd-header-byline .NB-feed-story {
 
     & .NB-feed-story-author-wrapper {
         order: -1;
@@ -1158,6 +1245,25 @@ body.NB-sd-header-dateline .NB-feed-story {
         color: var(--sd-meta);
         font-size: 10.5px;
     }
+}
+
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story {
+    & .NB-feed-story-leaf {
+        background-color: var(--sd-site-rule);
+        border-color: transparent;
+    }
+
+    & .NB-feed-story-leaf-day {
+        color: #fff;
+    }
+
+    & .NB-feed-story-leaf-month,
+    & .NB-feed-story-leaf-weekday {
+        color: rgba(255, 255, 255, 0.85);
+    }
+}
+
+body.NB-sd-header-dateline .NB-feed-story {
 
     & .NB-feed-story-date-long {
         display: none;
@@ -1196,22 +1302,63 @@ body.NB-sd-header-dateline.NB-pref-story-position-stretch .NB-feed-story .NB-fee
     margin: 0;
 }
 
-/* ---- Quiet: a large light title with air above it and one faint line under it. ---- */
+/* ---- Quiet: serene centered literary display serif with hairline ornament (+ Left-aligned variant). ---- */
 
 body.NB-sd-header-quiet .NB-feed-story {
     & .NB-feed-story-header-info {
-        padding-top: 44px !important;
-        padding-bottom: 8px !important;
+        padding-top: calc(36px * var(--sd-pad-scale)) !important;
+        padding-bottom: calc(16px * var(--sd-pad-scale)) !important;
+        text-align: center;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 10px;
+        color: var(--sd-meta);
+    }
+
+    & .NB-feed-story-site {
+        justify-content: center;
+        letter-spacing: 0.16em;
+        font-size: 10.5px;
+    }
+
+    & .NB-feed-story-title {
+        font-family: var(--sd-serif);
     }
 
     & .NB-feed-story-date-line {
-        margin-top: 14px !important;
+        justify-content: center;
+        margin-top: 12px !important;
+    }
+
+    & .NB-feed-story-header-info::after {
+        content: "";
+        display: block;
+        width: 40px;
+        height: 1px;
+        margin: 18px auto 0;
+        background: var(--sd-rule-strong);
     }
 }
 
-/* ---- Band: the site bar grown into a flat band of the site's color that also carries the date. ---- */
+body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-feed-story {
+    & .NB-feed-story-header-info {
+        text-align: start;
+    }
 
-body.NB-sd-header-band .NB-feed-story {
+    & .NB-feed-story-site,
+    & .NB-feed-story-date-line {
+        justify-content: flex-start;
+    }
+
+    & .NB-feed-story-header-info::after {
+        margin-inline-start: 0;
+    }
+}
+
+/* ---- Band: Standard's flat site-color band variant carrying the date. ---- */
+
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story {
     & .NB-feed-story-header-feed {
         padding-top: 9px;
         padding-bottom: 9px;
@@ -1285,14 +1432,14 @@ body.NB-sd-header-longform .NB-feed-story {
     }
 }
 
-/* ---- Night: the header always dark, in every theme, with the site in a pale tone of its color
- * and a short rule of it under the title. ---- */
+/* ---- Night: Poster's always-dark variant with ambient site glow and accent bar. ---- */
 
-body.NB-sd-header-night .NB-feed-story {
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story {
     & .NB-feed-story-header-info {
-        padding-top: 26px !important;
-        padding-bottom: 24px !important;
+        padding-top: calc(26px * var(--sd-pad-scale)) !important;
+        padding-bottom: calc(24px * var(--sd-pad-scale)) !important;
         background-color: var(--sd-night) !important;
+        background-image: radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--sd-site) 30%, var(--sd-night)), var(--sd-night) 68%) !important;
     }
 
     & .NB-feed-story-preface {
@@ -1307,6 +1454,253 @@ body.NB-sd-header-night .NB-feed-story {
         margin-top: 16px;
         background: var(--sd-site-rule);
     }
+}
+
+/* ---- Dossier (NEW): architectural 4-cell spec bar above a monumental headline. ---- */
+
+body.NB-sd-header-dossier .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding: 0 0 calc(18px * var(--sd-pad-scale)) 0 !important;
+        border-bottom: 1.5px solid var(--sd-ink);
+    }
+
+    & .NB-feed-story-preface {
+        max-width: none;
+        margin: 0 0 calc(16px * var(--sd-pad-scale));
+    }
+
+    & .NB-feed-story-dossier {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 1px solid var(--sd-rule-strong);
+        border-bottom: 1px solid var(--sd-rule-strong);
+        background: var(--sd-fill);
+    }
+
+    & .NB-feed-story-dossier-cell {
+        padding: 8px 12px;
+        border-inline-end: 1px solid var(--sd-rule);
+        min-width: 0;
+    }
+
+    & .NB-feed-story-dossier-cell:last-child {
+        border-inline-end: 0;
+    }
+
+    & .NB-feed-story-dossier-key {
+        display: block;
+        font-family: var(--sd-mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--sd-meta);
+    }
+
+    & .NB-feed-story-dossier-val {
+        display: block;
+        margin-top: 2px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--sd-ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    & .NB-feed-story-dossier-source .NB-feed-story-dossier-val {
+        color: var(--sd-site-ink);
+        cursor: pointer;
+    }
+
+    & .NB-feed-story-title-container,
+    & .NB-feed-story-date-line,
+    & .NB-feed-story-starred-date {
+        padding-inline: 24px;
+    }
+
+    & .NB-feed-story-title {
+        letter-spacing: -0.025em;
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 10px !important;
+    }
+
+    & .NB-feed-story-date-line :is(.NB-feed-story-date, .NB-feed-story-author-wrapper, .NB-feed-story-readtime, .NB-middot) {
+        display: none;
+    }
+}
+
+body.NB-sd-header-dossier.NB-sd-variant-grid-2x2 .NB-feed-story .NB-feed-story-dossier {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.NB-sd-header-dossier.NB-sd-variant-grid-2x2 .NB-feed-story .NB-feed-story-dossier-cell {
+    border-bottom: 1px solid var(--sd-rule);
+}
+
+body.NB-sd-header-dossier.NB-sd-date-off .NB-feed-story .NB-feed-story-dossier-date,
+body.NB-sd-header-dossier.NB-sd-author-off .NB-feed-story .NB-feed-story-dossier-author {
+    display: none;
+}
+
+@container (width < 460px) {
+    body.NB-sd-header-dossier .NB-feed-story .NB-feed-story-dossier {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---- Split Hero (NEW): The Atlantic / Wired 50/50 editorial diptych. ---- */
+
+body.NB-sd-header-splithero .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding: calc(24px * var(--sd-pad-scale)) 24px !important;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-site-mark {
+        color: var(--sd-site-ink);
+    }
+
+    & .NB-feed-story-title {
+        font-family: var(--sd-serif);
+    }
+
+    & .NB-has-lead .NB-feed-story-header-info {
+        display: grid;
+        grid-template-columns: 1.12fr 0.95fr;
+        grid-template-rows: auto auto 1fr;
+        column-gap: 0;
+        padding: 0 !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-header-info > :not(.NB-feed-story-lead-inside) {
+        grid-column: 1;
+        padding-inline: 24px;
+    }
+
+    & .NB-has-lead .NB-feed-story-preface {
+        grid-row: 1;
+        padding-top: calc(24px * var(--sd-pad-scale));
+        margin-bottom: 10px;
+    }
+
+    & .NB-has-lead .NB-feed-story-title-container {
+        grid-row: 2;
+    }
+
+    & .NB-has-lead .NB-feed-story-date-line {
+        grid-row: 3;
+        align-self: start;
+        padding-bottom: calc(24px * var(--sd-pad-scale));
+        margin-top: 12px !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-lead-inside {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / 4;
+        min-height: 220px;
+        height: 100%;
+    }
+}
+
+body.NB-sd-header-splithero.NB-sd-variant-tinted-left .NB-feed-story .NB-feed-story-header-info {
+    background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+}
+
+@container (width < 520px) {
+    body.NB-sd-header-splithero .NB-feed-story .NB-has-lead {
+        & .NB-feed-story-header-info {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto auto auto auto;
+        }
+
+        & .NB-feed-story-lead-inside {
+            grid-column: 1;
+            grid-row: 1;
+            min-height: 170px;
+        }
+
+        & .NB-feed-story-preface { grid-row: 2; }
+        & .NB-feed-story-title-container { grid-row: 3; }
+        & .NB-feed-story-date-line { grid-row: 4; }
+    }
+}
+
+/* ---- Overlap (NEW): lifted paper headline card over a wide hero photograph. ---- */
+
+body.NB-sd-header-overlap .NB-feed-story {
+    & .NB-feed-story-header-info {
+        position: relative;
+        padding: calc(20px * var(--sd-pad-scale)) 24px !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-header-info {
+        display: flex;
+        flex-direction: column;
+        padding: 0 20px 12px !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-lead-inside {
+        display: block;
+        width: calc(100% + 40px);
+        margin: 0 -20px;
+        height: 210px;
+    }
+
+    & .NB-has-lead .NB-feed-story-preface {
+        position: relative;
+        z-index: 2;
+        margin: -34px 0 0;
+        padding: calc(18px * var(--sd-pad-scale)) 20px 8px;
+        background: var(--sd-paper);
+        border: 1px solid var(--sd-rule);
+        border-bottom: 0;
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    & .NB-has-lead .NB-feed-story-title-container,
+    & .NB-has-lead .NB-feed-story-date-line,
+    & .NB-has-lead .NB-feed-story-starred-date {
+        position: relative;
+        z-index: 2;
+        margin-top: 0 !important;
+        padding-inline: 20px;
+        background: var(--sd-paper);
+        border-inline: 1px solid var(--sd-rule);
+    }
+
+    & .NB-has-lead .NB-feed-story-date-line {
+        padding-top: 10px;
+        padding-bottom: calc(18px * var(--sd-pad-scale));
+        border-bottom: 1px solid var(--sd-rule);
+        border-radius: 0 0 14px 14px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    }
+
+    & .NB-feed-story-kicker {
+        display: inline-flex;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--sd-site-rule);
+        color: #fff;
+        font-size: 10px;
+        margin-bottom: 6px;
+    }
+
+    & .NB-has-lead .NB-feed-story-kicker {
+        position: absolute;
+        top: -11px;
+        inset-inline-start: 18px;
+        margin-bottom: 0;
+    }
+}
+
+body.NB-sd-header-overlap.NB-sd-variant-no-pill .NB-feed-story .NB-feed-story-kicker,
+body.NB-sd-header-overlap.NB-sd-showtags-off .NB-feed-story .NB-feed-story-kicker {
+    display: none;
 }
 
 /* ---- Lead-image photo lightbox (views/story_detail_view.js open_lead_image_lightbox) ---- */

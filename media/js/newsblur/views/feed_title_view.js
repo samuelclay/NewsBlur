@@ -65,6 +65,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             var counts = this.model.unread_counts();
             this.add_extra_classes(counts);
             this.$('.NB-feed-unread-line').html(this.unread_line(counts));
+            if (this.el && this.el.style) {
+                this.el.style.setProperty('--fl-meter', this.meter_pct(counts) + '%');
+            }
             if (!options.instant) this.flash_changes();
         } else if (only_selected_changed) {
             this.select_feed(options);
@@ -92,7 +95,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         var feed = this.model;
         var counts = feed.unread_counts();
         var extra_classes = this.extra_classes(counts);
-        var $feed = $(_.template('<<%= list_type %> class="feed <% if (selected) { %>selected<% } %> <%= extra_classes %> <% if (highlighted) { %>NB-highlighted<% } %> <% if (toplevel) { %>NB-toplevel<% } %> <% if (disable_hover) { %>NB-no-hover<% } %> <% if (site_color && site_is_light) { %>NB-fl-site-light<% } %>" data-id="<%= feed.id %>"<% if (site_color) { %> style="--fl-site: #<%= site_color %>"<% } %>>\
+        var $feed = $(_.template('<<%= list_type %> class="feed <% if (selected) { %>selected<% } %> <%= extra_classes %> <% if (highlighted) { %>NB-highlighted<% } %> <% if (toplevel) { %>NB-toplevel<% } %> <% if (disable_hover) { %>NB-no-hover<% } %> <% if (site_color && site_is_light) { %>NB-fl-site-light<% } %>" data-id="<%= feed.id %>" style="<% if (site_color) { %>--fl-site: #<%= site_color %>;<% } %>--fl-meter: <%= meter_pct %>%">\
           <div class="feed_counts">\
           </div>\
           <% if (type == "story") { %>\
@@ -191,6 +194,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             type: this.options.type,
             site_color: this.site_color(),
             site_is_light: !!(this.model.is_light && this.model.is_light()),
+            meter_pct: this.options.type == 'feed' ? this.meter_pct(counts) : 0,
             unread_line: this.options.type == 'feed' ? this.unread_line(counts) : '',
             disable_hover: this.options.disable_hover,
             extra_classes: extra_classes,
@@ -313,6 +317,14 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
     site_color: function () {
         var color = this.model.get('favicon_color');
         return (/^[0-9a-f]{6}$/i).test(color || '') ? color : '';
+    },
+
+    // feed_title_view.js: proportional unread volume percentage (0-100) for the Meter feed list style.
+    meter_pct: function (counts) {
+        counts = counts || this.model.unread_counts();
+        var total = (counts.ps || 0) + (counts.nt || 0);
+        if (!total) return 0;
+        return Math.min(100, Math.round(14 + (Math.log(total + 1) / Math.log(120)) * 86));
     },
 
     // feed_title_view.js: the unread count written out under the site's name, which only the Large

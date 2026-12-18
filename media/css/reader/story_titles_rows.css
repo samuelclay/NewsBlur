@@ -59,7 +59,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
 /* The layouts that place the row's pieces themselves start from the same clean row: every piece in
  * the area named after it and none of the margins the byline's Position gives them. */
-body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     & .NB-storytitles-byline { grid-area: byline; }
     & .NB-storytitles-title { grid-area: title; margin-top: 0 !important; }
     & .NB-storytitles-content-preview { grid-area: preview; margin-top: var(--st-preview-gap) !important; }
@@ -82,11 +82,120 @@ body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-b
 
 /* The layouts drawn as separate blocks (Tinted, Cover, Banner, Card) show the open story with a
  * ring in its site's color, since the block has its own ground. */
-body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list).NB-selected {
+body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list).NB-selected {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-site) 80%, var(--st-ink));
 }
 
 body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+
+    /* ================================ NewsBlur: Wire ================================ */
+
+    /* ---- Wire: high-velocity single-line scanner working in both Split and List.
+     * Unread dot + truncated headline + inline muted snippet + site & time on right. ---- */
+
+    body.NB-st-row-wire &:is(.NB-story-title-split, .NB-story-title-list) {
+        --st-cols: var(--st-dot-w) minmax(0, max-content) minmax(0, 1fr) auto;
+        --st-rows: none;
+        --st-areas: "dot title preview byline";
+        --st-pad-y: 8px;
+        --st-pad-left: 10px;
+        --st-pad-right: 12px;
+        --st-title-size: 0.98;
+        --st-title-leading: 1.3;
+        align-items: baseline;
+
+        body.NB-density-tight & { --st-pad-y: 4px; }
+        body.NB-density-compact & { --st-pad-y: 6px; }
+        body.NB-density-roomy & { --st-pad-y: 12px; }
+        body.NB-density-airy & { --st-pad-y: 16px; }
+
+        body:is(.NB-st-variant-titles-only, .NB-content-preview-title) & {
+            --st-cols: var(--st-dot-w) minmax(0, 1fr) auto;
+            --st-areas: "dot title byline";
+        }
+
+        & .NB-storytitles-story-image-container,
+        & .NB-story-feed .feed_favicon,
+        & .NB-storytitles-author,
+        & .NB-storytitles-byline .NB-middot {
+            display: none !important;
+        }
+
+        & .NB-storytitles-title {
+            grid-area: title;
+            margin-top: 0 !important;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        & .NB-storytitles-content-preview {
+            grid-area: preview;
+            margin: 0 8px 0 6px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block !important;
+            -webkit-line-clamp: 1;
+            font-size: 0.85em !important;
+            color: var(--st-meta-now) !important;
+
+            &::before {
+                content: "\2014  ";
+                opacity: 0.5;
+            }
+        }
+
+        body:is(.NB-st-variant-titles-only, .NB-content-preview-title) & .NB-storytitles-content-preview {
+            display: none !important;
+        }
+
+        & .NB-storytitles-byline {
+            grid-area: byline;
+            container-type: normal !important;
+            display: flex !important;
+            align-items: baseline;
+            justify-content: flex-end;
+            gap: 6px;
+            white-space: nowrap;
+            margin-inline-start: 10px;
+        }
+
+        & .NB-story-feed {
+            margin: 0 !important;
+            font-size: 0.78em !important;
+            font-weight: 700 !important;
+            color: var(--st-site-ink) !important;
+            max-width: 84px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        &.NB-story-title-list .NB-story-feed {
+            max-width: 130px;
+        }
+
+        & .story_date {
+            margin: 0 !important;
+            font-size: 0.78em !important;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        & .story_date::before {
+            content: none !important;
+        }
+
+        & .NB-storytitles-sentiment {
+            align-self: center;
+            margin-top: 0 !important;
+        }
+
+        &.NB-story-neutral:not(.read):not(:hover) .NB-storytitles-sentiment {
+            background-image: radial-gradient(circle at center, var(--st-site) 0, var(--st-site) 3.4px, transparent 4px) !important;
+        }
+    }
 
     /* ================================ Plain ================================ */
 
@@ -193,6 +302,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             aspect-ratio: 2 / 1;
         }
 
+        body.NB-st-variant-compact-media & .NB-storytitles-story-image {
+            aspect-ratio: 16 / 5;
+        }
+
         &.read .NB-storytitles-emblem {
             opacity: 0.6;
         }
@@ -222,6 +335,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     body.NB-st-row-terminal & {
         border-bottom: 1px dashed var(--st-rule-strong);
+
+        body.NB-st-variant-clean-mono & {
+            border-bottom: 1px solid var(--st-rule);
+        }
 
         & .NB-story-feed,
         & .NB-storytitles-author,
@@ -277,7 +394,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Front Page: the site as a wordmark in its color, a heavy tight headline, the preview,
      * the image full width under it, then the author and time. ---- */
 
-    body.NB-st-row-front &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body:is(.NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         & .NB-storytitles-byline { display: contents; }
 
         --st-cols: var(--st-dot-w) fit-content(60%) var(--st-date-track) var(--st-flags-track);
@@ -384,6 +501,17 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             }
         }
 
+        body.NB-st-variant-pill-kicker & .NB-storytitles-kicker {
+            width: fit-content;
+            padding: 0 7px;
+            border-radius: 999px;
+            background-color: color-mix(in srgb, var(--st-site) 14%, transparent);
+
+            &::before {
+                display: none;
+            }
+        }
+
         &.read .NB-storytitles-kicker {
             color: var(--st-meta-now);
 
@@ -487,6 +615,12 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             opacity: 1;
         }
 
+        body.NB-st-variant-minimal-rail & .NB-storytitles-feed-border-inner {
+            width: 0;
+            background-color: transparent !important;
+            border-left: 1.5px dashed var(--st-rule-strong);
+        }
+
         & .NB-storytitles-feed-border-outer {
             display: block;
             top: calc(var(--st-pad-y) + var(--st-title-size) * var(--st-title-scale) * var(--st-title-leading) * 0.5em - 0.33em);
@@ -528,6 +662,35 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         &.read::before {
             color: var(--st-meta-now);
         }
+
+        body.NB-st-variant-mono-bold &::before {
+            font-family: var(--st-mono);
+            font-weight: 700;
+            font-size: 1.3em;
+        }
+    }
+
+    /* ---- Pullquote: essay & newsletter forward — headline above an italic serif excerpt block
+     * framed by a crisp vertical site-color rail. ---- */
+
+    body.NB-st-row-pullquote &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+        & .NB-storytitles-content-preview {
+            margin: 7px 0 4px !important;
+            padding: 7px 11px;
+            border-inline-start: 3px solid var(--st-site);
+            border-radius: 0 7px 7px 0;
+            background-color: color-mix(in srgb, var(--st-site) 7%, var(--st-fill));
+            font-family: var(--st-serif) !important;
+            font-style: italic;
+            line-height: 1.48 !important;
+        }
+
+        body.NB-st-variant-clean-quote & .NB-storytitles-content-preview {
+            background-color: transparent;
+            border-radius: 0;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
     }
 
     /* ================================ Site color ================================ */
@@ -552,6 +715,11 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
         &.NB-selected {
             background-color: color-mix(in srgb, var(--st-site) 15%, transparent);
+        }
+
+        body.NB-st-variant-framed-tint & {
+            background-color: transparent;
+            border: 1.5px solid color-mix(in srgb, var(--st-site) 42%, transparent);
         }
     }
 
@@ -583,6 +751,12 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             background-color: color-mix(in srgb, var(--st-site) 10%, var(--nb-dark-canvas, var(--st-fill)));
             color: var(--st-tone-light) !important;
         }
+
+        body.NB-st-variant-outline-chip &:not(.read) .NB-story-feed {
+            background-color: color-mix(in srgb, var(--st-site) 12%, transparent) !important;
+            color: var(--st-site-ink) !important;
+            border: 1px solid color-mix(in srgb, var(--st-site) 40%, transparent);
+        }
     }
 
     /* ---- Block: the color bar on the edge grows into a block wide enough to hold the site's
@@ -608,8 +782,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
                 "emblem image dot byline";
         }
 
-        body.NB-st-site-off & {
-            --st-block-w: 6px;
+        body.NB-st-site-off &,
+        body.NB-st-variant-slim-stripe & {
+            --st-block-w: 8px;
+        }
+
+        body.NB-st-variant-slim-stripe & .NB-storytitles-emblem {
+            display: none !important;
         }
 
         & .NB-storytitles-feed-border-outer {
@@ -703,6 +882,12 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             pointer-events: none;
         }
 
+        body.NB-st-variant-duotone &::after {
+            inset: 0;
+            grid-row: 1 / -1;
+            background: linear-gradient(145deg, color-mix(in srgb, var(--st-site) 76%, transparent), rgba(10, 12, 16, 0.9));
+        }
+
         & .NB-storytitles-title,
         & .NB-storytitles-byline,
         & .NB-storytitles-sentiment,
@@ -744,7 +929,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Banner: a bordered card with a wide image across the top, then the site, title and
      * preview. A story with no image is the same card without the picture. ---- */
 
-    body.NB-st-row-banner &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body:is(.NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-cols: var(--st-dot-w) minmax(0, 1fr);
         --st-rows: none;
         --st-areas:
@@ -785,12 +970,120 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Card: each story is a raised card on a darker ground, with a rounder image. The card
      * keeps the row's own color, and the ground is a shade laid over the list's. ---- */
 
-    body.NB-st-row-card &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-card:not(.NB-st-variant-banner) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-image-radius: 9px;
         margin: 10px 12px;
         border: 0;
         border-radius: 12px;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 1px color-mix(in srgb, var(--st-rule-strong) 55%, transparent);
+    }
+
+    /* ---- Duplex: flush 50/50 split card with edge-to-edge photo on one half.
+     * Text-only cards draw a razor-straight vertical site bar via ::before clipped cleanly
+     * inside the card's rounded-rect overflow mask — never a curved CSS border-left. ---- */
+
+    body.NB-st-row-duplex &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-cols: 42% minmax(0, 1fr);
+        --st-rows: auto auto 1fr;
+        --st-areas:
+            "image byline"
+            "image title"
+            "image preview";
+        --st-image-w: 100%;
+        --st-image-h: 100%;
+        --st-image-radius: 0px;
+        --st-image-gap: 0px;
+        --st-row-meta-bottom: 3px;
+        position: relative;
+        margin: 9px 10px;
+        padding: 0 !important;
+        border: 1px solid var(--st-rule-strong);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+        body.NB-st-variant-img-right & {
+            --st-cols: minmax(0, 1fr) 42%;
+            --st-areas:
+                "byline image"
+                "title image"
+                "preview image";
+        }
+
+        & > a.story_title {
+            padding: 0 !important;
+            column-gap: 0 !important;
+            align-items: stretch;
+        }
+
+        & .NB-storytitles-story-image-container {
+            margin: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 112px;
+            align-self: stretch;
+        }
+
+        & .NB-storytitles-story-image {
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 112px;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }
+
+        & .NB-storytitles-byline {
+            padding: var(--st-pad-y) 14px 0 !important;
+        }
+
+        & .NB-storytitles-title {
+            padding: 2px 14px 0 !important;
+        }
+
+        & .NB-storytitles-content-preview {
+            padding: 0 14px var(--st-pad-y) !important;
+        }
+
+        &.NB-story-title-hide-preview .NB-storytitles-title,
+        body.NB-content-preview-title & .NB-storytitles-title {
+            padding-bottom: var(--st-pad-y) !important;
+        }
+
+        & .NB-story-feed {
+            color: var(--st-site-ink) !important;
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+
+        /* No-image / hidden-image Duplex card: straight vertical site bar clipped cleanly by rounded rect. */
+        &:not(.NB-has-image),
+        body.NB-image-preview-none & {
+            --st-cols: minmax(0, 1fr);
+            --st-areas:
+                "byline"
+                "title"
+                "preview";
+
+            &::before {
+                content: "";
+                position: absolute;
+                inset-inline-start: 0;
+                top: 0;
+                bottom: 0;
+                width: 4px;
+                background-color: var(--st-site);
+                pointer-events: none;
+                z-index: 2;
+            }
+
+            & .NB-storytitles-byline,
+            & .NB-storytitles-title,
+            & .NB-storytitles-content-preview {
+                padding-inline-start: 18px !important;
+            }
+        }
     }
 }
 
@@ -805,21 +1098,21 @@ body.NB-st-row-index :is(#story_titles, .NB-story-titles) {
     counter-reset: st-row;
 }
 
-/* Card's ground, under Split and List stacked rows only: Grid and Magazine own their canvases. */
-body.NB-st-row-card :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
+/* Card & Duplex ground, under Split and List stacked rows only: Grid and Magazine own their canvases. */
+body:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(40, 36, 20, 0.07);
     background-image: linear-gradient(var(--st-ground), var(--st-ground));
 }
 
-.NB-dark.NB-st-row-card :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
+.NB-dark:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(0, 0, 0, 0.28);
 }
 
-.NB-sepia.NB-st-row-card :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
+.NB-sepia:is(.NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(90, 70, 40, 0.1);
 }
 
-body.NB-st-row-card #story_titles:is(.NB-layout-grid, .NB-layout-magazine) > .NB-story-titles {
+body:is(.NB-st-row-card, .NB-st-row-duplex) #story_titles:is(.NB-layout-grid, .NB-layout-magazine) > .NB-story-titles {
     background-image: none;
 }
 

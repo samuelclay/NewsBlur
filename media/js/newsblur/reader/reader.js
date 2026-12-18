@@ -4879,7 +4879,7 @@
             _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
                 $body.toggleClass('NB-feedlist-size-' + size, size == NEWSBLUR.Preferences['feed_size']);
             });
-            _.each(['compact', 'comfortable'], function (density) {
+            _.each(['tight', 'compact', 'comfortable', 'roomy', 'airy'], function (density) {
                 $body.toggleClass('NB-feedlist-density-' + density, density == NEWSBLUR.Preferences['density']);
             });
             $body.removeClass('NB-theme-feed-font-whitney')
@@ -4894,9 +4894,9 @@
                 .removeClass('NB-line-spacing-xl');
             $body.addClass('NB-line-spacing-' + NEWSBLUR.Preferences['story_line_spacing']);
 
-            $body.removeClass('NB-density-compact')
-                .removeClass('NB-density-comfortable');
-            $body.addClass('NB-density-' + title_density);
+            _.each(['tight', 'compact', 'comfortable', 'roomy', 'airy'], function (density) {
+                $body.toggleClass('NB-density-' + density, density == title_density);
+            });
 
             // reader.js: List style (Stacked or Single line), drawn by css/reader/story_titles.css.
             $body.toggleClass('NB-list-style-single', NEWSBLUR.Preferences['list_style'] == 'single');

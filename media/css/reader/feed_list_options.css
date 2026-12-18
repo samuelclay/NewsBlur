@@ -81,8 +81,20 @@ body:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed {
     }
 }
 
+body.NB-feedlist-density-tight:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed .feed_counts {
+    margin-top: 0;
+}
+
 body.NB-feedlist-density-compact:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed .feed_counts {
     margin-top: 1px;
+}
+
+body.NB-feedlist-density-roomy:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed .feed_counts {
+    margin-top: 6px;
+}
+
+body.NB-feedlist-density-airy:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed .feed_counts {
+    margin-top: 9px;
 }
 
 .NB-sidebar .NB-feedlist .feed:not(.NB-feed-exception, .NB-feed-unfetched) .feed_title {
@@ -95,8 +107,63 @@ body.NB-feedlist-density-compact:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlis
     border-bottom: 4px solid transparent;
 }
 
+.NB-feedlist-density-tight .NB-sidebar .NB-feedlist .feed {
+    & .feed_title {
+        padding-top: 1px;
+        border-bottom-width: 1px;
+        line-height: 15px;
+    }
+
+    & .feed_favicon {
+        top: 2px;
+    }
+}
+
+.NB-feedlist-density-tight .NB-sidebar .NB-feedlist .folder_title {
+    padding-top: 1px;
+    padding-bottom: 1px;
+}
+
 .NB-feedlist-density-compact .NB-sidebar .NB-feedlist .feed .feed_title {
     border-bottom-width: 2px;
+}
+
+.NB-feedlist-density-roomy .NB-sidebar .NB-feedlist .feed {
+    & .feed_title {
+        padding-top: 7px;
+        border-bottom-width: 7px;
+    }
+
+    & .feed_favicon,
+    & .NB-feedlist-manage-icon,
+    & .NB-feed-exception-icon,
+    & .NB-feed-unfetched-icon {
+        margin-top: 3px;
+    }
+}
+
+.NB-feedlist-density-roomy .NB-sidebar .NB-feedlist .folder_title {
+    padding-top: 7px;
+    padding-bottom: 5px;
+}
+
+.NB-feedlist-density-airy .NB-sidebar .NB-feedlist .feed {
+    & .feed_title {
+        padding-top: 10px;
+        border-bottom-width: 10px;
+    }
+
+    & .feed_favicon,
+    & .NB-feedlist-manage-icon,
+    & .NB-feed-exception-icon,
+    & .NB-feed-unfetched-icon {
+        margin-top: 6px;
+    }
+}
+
+.NB-feedlist-density-airy .NB-sidebar .NB-feedlist .folder_title {
+    padding-top: 10px;
+    padding-bottom: 7px;
 }
 
 body.NB-fl-lines-two .NB-feedlist .feed .feed_title {

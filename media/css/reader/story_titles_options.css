@@ -195,7 +195,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     /* Align the date in its own column. The flags still need their own space when
      * a story is saved or shared. Fixed rows in story_titles_rows.css place the date. */
-    body.NB-st-meta-time:where(:not(.NB-st-time-off, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner)) &:where(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-meta-time:where(:not(.NB-st-time-off, .NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) &:where(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-date-track: 1fr;
         --st-flags-track: minmax(min-content, max-content);
 
@@ -284,7 +284,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     /* Match the row selector in story_titles.css so the shape wins over stretch and
      * the minimum height, while the selected side and thumbnail size still set the width. */
-    body:is(.NB-st-image-square, .NB-st-image-wide):where(:not(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-cover, .NB-st-row-banner)) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body:is(.NB-st-image-square, .NB-st-image-wide):where(:not(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-image-h: var(--st-image-w);
 
         body.NB-st-image-wide & {

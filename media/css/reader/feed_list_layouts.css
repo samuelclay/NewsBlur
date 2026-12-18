@@ -63,7 +63,7 @@ body.NB-dark .NB-sidebar .NB-feedlist .feed:not(.NB-fl-site-light) {
 
 /* ---- Shared: a site with nothing to read is gray, one with stories is dark ---- */
 
-body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title {
+body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal, .NB-fl-list-index, .NB-fl-list-meter) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title {
     /* Keep the contrast between read and unread sites at each tone. The default
      * dark setting still uses 50% and 92% of the theme's ink. */
     color: color-mix(in srgb, var(--fl-unread-ink, var(--fl-tone-black)) calc(54% + 46% * var(--fl-has)), transparent);
@@ -78,7 +78,7 @@ body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-termi
  * The arrow that opens a folder's menu takes the icon's place on hover in reader.css. With no icon
  * it sits on the right instead, beside the collapse button. */
 
-body:is(.NB-fl-list-airy, .NB-fl-list-ledger, .NB-fl-list-sidebar, .NB-fl-list-large) #feed_list {
+body:is(.NB-fl-list-airy, .NB-fl-list-mail, .NB-fl-list-ledger, .NB-fl-list-index, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-shelf, .NB-fl-list-meter) #feed_list {
     li.folder .NB-folder-icon {
         display: none;
     }
@@ -100,13 +100,13 @@ body:is(.NB-fl-list-airy, .NB-fl-list-ledger, .NB-fl-list-sidebar, .NB-fl-list-l
     }
 }
 
-body:is(.NB-fl-list-airy, .NB-fl-list-sidebar, .NB-fl-list-large) #feed_list ul.NB-root > li.folder {
+body:is(.NB-fl-list-airy, .NB-fl-list-mail, .NB-fl-list-index, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-shelf, .NB-fl-list-meter) #feed_list ul.NB-root > li.folder {
     margin-top: 5px;
 }
 
 /* ---- Shared: sites start under their folder's name instead of indented from it ---- */
 
-body:is(.NB-fl-list-airy, .NB-fl-list-ledger, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-cards) #feed_list {
+body:is(.NB-fl-list-airy, .NB-fl-list-mail, .NB-fl-list-ledger, .NB-fl-list-index, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-cards, .NB-fl-list-shelf, .NB-fl-list-meter) #feed_list {
     ul.NB-root > li.folder > ul.folder {
         padding-left: 0;
     }
@@ -120,7 +120,7 @@ body:is(.NB-fl-list-airy, .NB-fl-list-ledger, .NB-fl-list-sidebar, .NB-fl-list-l
  * reader.css puts it in the indent beside a site that is inside a folder. These layouts have no
  * indent to spare, so it takes the icon's place on hover, as it already does outside folders. */
 
-body:is(.NB-fl-list-airy, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-cards, .NB-fl-list-tree) #feed_list .feed {
+body:is(.NB-fl-list-airy, .NB-fl-list-mail, .NB-fl-list-index, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-cards, .NB-fl-list-tree, .NB-fl-list-meter) #feed_list .feed {
     .NB-feedlist-manage-icon {
         left: 3px;
         opacity: 1;
@@ -192,11 +192,40 @@ body.NB-fl-list-airy .NB-sidebar .NB-feedlist .feed {
 }
 
 /* ================ */
-/* = Plain: Mail  = */
+/* = NewsBlur: Mail = */
 /* ================ */
 
-/* Bold for a site with stories is reader.css's own; the gray for one with none is the shared rule
- * above. A plain count is as dark as the name beside it. */
+/* Apple Mail inspired sidebar: crisp blue unread dots, hairline row rules, bold unread sites. */
+body.NB-fl-list-mail .NB-sidebar .NB-feedlist .feed:not(.NB-empty) {
+    border-bottom: 1px solid var(--fl-rule);
+
+    &::before {
+        content: "";
+        position: absolute;
+        left: 7px;
+        top: 50%;
+        width: 7px;
+        height: 7px;
+        margin-top: -3.5px;
+        border-radius: 50%;
+        background-color: #2f7de1;
+        opacity: var(--fl-has);
+        pointer-events: none;
+    }
+
+    & .feed_favicon {
+        margin-left: 11px;
+    }
+
+    & .feed_title {
+        margin-left: 11px;
+    }
+}
+
+body.NB-fl-list-mail.NB-fl-variant-unread-only .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-empty) {
+    opacity: calc(0.42 + 0.58 * var(--fl-has));
+}
+
 body.NB-fl-list-mail.NB-fl-counts-plain .NB-sidebar .NB-feedlist .unread_count_neutral {
     --fl-plain: var(--fl-tone-gray);
 }
@@ -247,6 +276,11 @@ body.NB-fl-list-dots.NB-fl-counts-square .NB-sidebar .NB-feedlist:not(.NB-starre
     .unread_neutral .unread_count_negative {
         display: none !important;
     }
+}
+
+body.NB-fl-list-dots.NB-fl-variant-ring.NB-fl-counts-square .NB-sidebar .NB-feedlist:not(.NB-starred-feeds) .unread_count_neutral {
+    background-color: transparent !important;
+    border: 2px solid var(--fl-neutral) !important;
 }
 
 /* ================== */
@@ -380,6 +414,85 @@ body.NB-fl-list-terminal .NB-sidebar {
     }
 }
 
+body.NB-fl-list-terminal.NB-fl-variant-plain .NB-sidebar .NB-feedlist .unread_count_full::before,
+body.NB-fl-list-terminal.NB-fl-variant-plain .NB-sidebar .NB-feedlist .unread_count_full::after {
+    content: none;
+}
+
+/* ================= */
+/* = Plain: Index  = */
+/* ================= */
+
+/* Print table-of-contents: italic serif folder rules + dotted leader lines to the unread count. */
+body.NB-fl-list-index #feed_list {
+    & .folder_title {
+        margin: 8px 10px 2px;
+        padding: 6px 0 2px !important;
+        border-top: 3px double color-mix(in srgb, var(--fl-ink) 26%, transparent);
+        font-family: "Palatino Linotype", "Palatino", Georgia, serif;
+        font-style: italic;
+        color: var(--fl-ink);
+    }
+
+    & ul.NB-root > li.folder:first-child > .folder_title {
+        border-top-width: 1px;
+    }
+
+    & .feed:not(.NB-empty) {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        padding-inline: 10px;
+    }
+
+    & .feed:not(.NB-empty)::after {
+        content: "";
+        display: block !important;
+        order: 2;
+        flex: 1 0 14px;
+        height: 1px;
+        border-bottom: 1.5px dotted color-mix(in srgb, var(--fl-ink) 28%, transparent);
+        align-self: baseline;
+        transform: translateY(-2px);
+    }
+
+    & .feed:not(.NB-empty) .feed_favicon {
+        position: static;
+        order: 0;
+        flex: none;
+        width: 13px;
+        height: 13px;
+        align-self: center;
+        margin: 0;
+    }
+
+    & .feed:not(.NB-empty) .feed_title {
+        order: 1;
+        flex: 0 1 auto;
+        min-width: 0;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.NB-fl-lines-two & .feed:not(.NB-empty) .feed_title {
+        white-space: normal;
+    }
+
+    & .feed:not(.NB-empty) .feed_counts,
+    & .feed:not(.NB-empty) .NB-feed-exception-icon,
+    & .feed:not(.NB-empty) .NB-feed-unfetched-icon {
+        order: 3;
+        float: none;
+        flex: none;
+        position: static;
+        margin-top: 0;
+        font-family: "Palatino Linotype", "Palatino", Georgia, serif;
+    }
+}
+
 /* With no icons a site's name starts under its folder's, and one outside any folder lines up with
  * the folder names. */
 body.NB-fl-list-terminal.NB-fl-favicons-off #feed_list {
@@ -434,6 +547,21 @@ body.NB-fl-list-sidebar.NB-dark .NB-sidebar {
     --nb-sidebar-sticky-feedlist-selected-background: #2c62af;
 }
 
+body.NB-fl-list-sidebar.NB-fl-variant-tinted-pill .NB-sidebar {
+    --nb-sidebar-sticky-feedlist-selected-background: color-mix(in srgb, var(--fl-accent) 16%, transparent);
+
+    & .NB-feedlist .feed.selected .feed_title,
+    & .NB-feedlist .feed.NB-selected .feed_title,
+    & .NB-feedlist .folder.NB-selected > .folder_title,
+    & .NB-feeds-header.NB-selected .NB-feeds-header-title {
+        color: var(--fl-accent);
+    }
+
+    & .NB-feeds-header.NB-selected .NB-feeds-header-icon {
+        filter: none;
+    }
+}
+
 body.NB-fl-list-sidebar.NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
     /* Reserve the light end of the range for all five strengths in feed_list_options.css. */
     --fl-selected-ink: calc(68% + 0.32 * var(--fl-count-strength, 100%));
@@ -476,6 +604,13 @@ body.NB-fl-list-cards #feed_list {
     }
 }
 
+body.NB-fl-list-cards.NB-fl-variant-outlined #feed_list ul.NB-root > li.folder {
+    background-color: transparent;
+    border-color: color-mix(in srgb, var(--fl-ink) 24%, transparent);
+    box-shadow: none;
+    --nb-sidebar-sticky-feedlist-background: transparent;
+}
+
 /* =================== */
 /* = Structure: Tree = */
 /* =================== */
@@ -501,6 +636,17 @@ body.NB-fl-list-tree #feed_list {
     ul.folder:not(.NB-root) > li.folder > .folder_title::before {
         left: -8px;
         width: 14px;
+    }
+}
+
+body.NB-fl-list-tree.NB-fl-variant-dotted #feed_list {
+    & ul.folder:not(.NB-root) {
+        border-left-style: dotted;
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty)::before,
+    & ul.folder:not(.NB-root) > li.folder > .folder_title::before {
+        border-top-style: dotted;
     }
 }
 
@@ -614,6 +760,97 @@ body.NB-fl-list-large.NB-feedlist-density-compact .NB-sidebar .NB-feedlist:not(.
     }
 }
 
+body.NB-fl-list-large.NB-fl-variant-solid-icons .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) .feed_favicon:not(.NB-feed-icon-colored) {
+    background-color: var(--fl-site, var(--fl-neutral));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+/* ==================== */
+/* = Structure: Shelf = */
+/* ==================== */
+
+/* Visual tile shelf per folder: 2-column (or 3-column mini) app-like site tiles. */
+body.NB-fl-list-shelf #feed_list {
+    & ul.folder:not(.NB-root) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 4px 8px 8px !important;
+    }
+
+    & ul.folder:not(.NB-root) > li.folder {
+        grid-column: 1 / -1;
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty) {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 54px;
+        padding: 8px;
+        margin: 0;
+        border: 1px solid var(--fl-rule);
+        border-radius: 10px;
+        background-color: var(--fl-paper);
+        box-sizing: border-box;
+        opacity: calc(0.58 + 0.42 * var(--fl-has));
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty)::after {
+        display: none;
+    }
+
+    & ul.folder:not(.NB-root) > .feed.selected:not(.NB-empty) {
+        opacity: 1;
+        border-color: var(--fl-accent);
+        background-color: color-mix(in srgb, var(--fl-accent) 12%, var(--fl-paper));
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty) .feed_favicon {
+        position: static;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        border-radius: 5px;
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty) .feed_counts {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        float: none;
+        margin: 0;
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty) .feed_title {
+        padding: 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
+        font-size: 0.9em;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    & ul.folder:not(.NB-root) > .feed:not(.NB-empty) .NB-feedlist-manage-icon {
+        display: none;
+    }
+}
+
+body.NB-fl-list-shelf.NB-fl-variant-compact-3 #feed_list ul.folder:not(.NB-root) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+}
+
+body.NB-fl-list-shelf.NB-feedlist-density-tight #feed_list ul.folder:not(.NB-root) { gap: 4px; }
+body.NB-fl-list-shelf.NB-feedlist-density-tight #feed_list ul.folder:not(.NB-root) > .feed:not(.NB-empty) { padding: 5px 6px; min-height: 44px; }
+body.NB-fl-list-shelf.NB-feedlist-density-roomy #feed_list ul.folder:not(.NB-root) { gap: 9px; }
+body.NB-fl-list-shelf.NB-feedlist-density-roomy #feed_list ul.folder:not(.NB-root) > .feed:not(.NB-empty) { padding: 10px; min-height: 64px; }
+body.NB-fl-list-shelf.NB-feedlist-density-airy #feed_list ul.folder:not(.NB-root) { gap: 11px; }
+body.NB-fl-list-shelf.NB-feedlist-density-airy #feed_list ul.folder:not(.NB-root) > .feed:not(.NB-empty) { padding: 12px; min-height: 74px; }
+
 /* ========================== */
 /* = Site color: Color dots = */
 /* ========================== */
@@ -649,6 +886,16 @@ body.NB-fl-list-colordots:not(.NB-fl-favicons-off) #feed_list .feed:not(.NB-empt
 /* A dark site color would vanish into a dark feed list. */
 body.NB-dark.NB-fl-list-colordots:not(.NB-fl-favicons-off) #feed_list .feed:not(.NB-empty)::before {
     background-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 72%, #fff);
+}
+
+body.NB-fl-list-colordots.NB-fl-variant-rings:not(.NB-fl-favicons-off) #feed_list .feed:not(.NB-empty)::before {
+    box-sizing: border-box;
+    background-color: transparent !important;
+    border: 2.2px solid var(--fl-site, var(--fl-neutral));
+}
+
+body.NB-dark.NB-fl-list-colordots.NB-fl-variant-rings:not(.NB-fl-favicons-off) #feed_list .feed:not(.NB-empty)::before {
+    border-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 72%, #fff);
 }
 
 /* ============================= */
@@ -725,4 +972,56 @@ body.NB-fl-list-spine #feed_list .feed:not(.NB-empty) {
 
 body.NB-dark.NB-fl-list-spine #feed_list .feed:not(.NB-empty)::before {
     background-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 72%, #fff);
+}
+
+body.NB-fl-list-spine.NB-fl-variant-inset #feed_list .feed:not(.NB-empty)::before {
+    left: 4px;
+    top: 4px;
+    bottom: 4px;
+    border-radius: 99px;
+}
+
+/* ===================== */
+/* = Site color: Meter = */
+/* ===================== */
+
+/* Subtle proportional unread volume bar behind each feed row in the site's own hue. */
+body.NB-fl-list-meter #feed_list .feed:not(.NB-empty) {
+    position: relative;
+    margin: 2px 6px;
+    border-radius: 7px;
+    overflow: hidden;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: calc(var(--fl-meter, 0%) * var(--fl-has));
+        background-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 14%, transparent);
+        border-right: 2px solid color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 42%, transparent);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    & .feed_title,
+    & .feed_counts {
+        position: relative;
+        z-index: 1;
+    }
+
+    & .feed_favicon,
+    & .NB-feed-exception-icon,
+    & .NB-feed-unfetched-icon,
+    & .NB-feedlist-manage-icon {
+        z-index: 2;
+    }
+}
+
+body.NB-fl-list-meter.NB-fl-variant-underline #feed_list .feed:not(.NB-empty)::before {
+    inset: auto auto 1px 10px;
+    height: 2.5px;
+    border-right: 0;
+    border-radius: 2px;
+    background-color: var(--fl-site, var(--fl-neutral));
+    opacity: 0.65;
 }

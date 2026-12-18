@@ -797,6 +797,28 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         <span class="NB-feed-story-leaf-day"><%- header_dates.day %></span>\
                         <span class="NB-feed-story-leaf-weekday"><%- header_dates.weekday %></span>\
                     </div>\
+                    <div class="NB-feed-story-dossier">\
+                        <% if (site_feed) { %>\
+                            <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-source">\
+                                <span class="NB-feed-story-dossier-key"><%- gettext("Source") %></span>\
+                                <span class="NB-feed-story-dossier-val NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                            </div>\
+                        <% } %>\
+                        <% if (story.story_authors()) { %>\
+                            <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-author">\
+                                <span class="NB-feed-story-dossier-key"><%- gettext("Author") %></span>\
+                                <span class="NB-feed-story-dossier-val" dir="auto"><%= story.story_authors() %></span>\
+                            </div>\
+                        <% } %>\
+                        <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-date">\
+                            <span class="NB-feed-story-dossier-key"><%- gettext("Date") %></span>\
+                            <span class="NB-feed-story-dossier-val" dir="auto"><%- header_dates.short_date %></span>\
+                        </div>\
+                        <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-length">\
+                            <span class="NB-feed-story-dossier-key"><%- gettext("Length") %></span>\
+                            <span class="NB-feed-story-dossier-val"><%- interpolate(ngettext("%(count)s min read", "%(count)s min read", reading_minutes), { count: reading_minutes }, true) %></span>\
+                        </div>\
+                    </div>\
                 </div>\
                 <div class="NB-feed-story-title-container">\
                     <div class="NB-feed-story-sentiment"></div>\

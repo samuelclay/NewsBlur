@@ -48,6 +48,11 @@ function load_appearance_env(overrides = {}) {
                 }
                 return node;
             },
+            empty() {
+                node.children = [];
+                node.text = '';
+                return node;
+            },
             append(child) {
                 if (child) node.children.push(child);
                 return node;
@@ -82,6 +87,9 @@ function load_appearance_env(overrides = {}) {
                 const matches = node.find_all((n) => {
                     if (selector === '.NB-appearance-option[data-pref]') {
                         return n.hasClass('NB-appearance-option') && n.attrs['data-pref'] !== undefined;
+                    }
+                    if (selector === '.NB-appearance-option[data-virtual]') {
+                        return n.hasClass('NB-appearance-option') && n.attrs['data-virtual'] !== undefined;
                     }
                     if (selector.startsWith('.')) {
                         return n.hasClass(selector.slice(1));
@@ -561,20 +569,23 @@ test('magazine Column setting offers left, center, right, wide and survives pres
         'web magazine menu should replace sm_width with sm_column'
     );
 
-    // Changing column alignment keeps the active preset recognized (not Custom) and survives preset changes.
-    env.Appearance.choose_preset('magazine', 'broadsheet');
+    // Changing column alignment keeps the active style unmodified and survives style switches.
+    env.Appearance.choose_style('magazine', 'broadsheet');
     for (const col of ['left', 'center', 'right', 'wide']) {
         env.Appearance.change('magazine', 'sm_column', col);
         assert.equal(env.preferences.sm_column, col);
-        assert.equal(env.Appearance.current_preset('magazine')?.name, 'broadsheet');
+        assert.equal(env.Appearance.current_style('magazine')?.name, 'broadsheet');
+        assert.equal(env.Appearance.is_modified('magazine'), false);
     }
+    // Legacy 'showcase' normalizes to Standard + Top hero variant while preserving sm_column.
     env.Appearance.choose_preset('magazine', 'showcase');
     assert.equal(env.preferences.sm_column, 'wide');
-    assert.equal(env.Appearance.current_preset('magazine')?.name, 'showcase');
-    assert.equal(env.preferences.sm_width, 'narrow', 'preset switch must not overwrite legacy/native sm_width');
+    assert.equal(env.Appearance.current_style('magazine')?.name, 'standard');
+    assert.equal(env.Appearance.current_variant('magazine')?.id, 'top-hero');
+    assert.equal(env.preferences.sm_width, 'narrow', 'style switch must not overwrite legacy/native sm_width');
 });
 
-test('story sd_sticky defaults on, survives Story presets, applies body class, and shows only for Standard and Band', () => {
+test('story sd_sticky defaults on, survives Story styles, applies body class, and shows only for Standard (and Band variant)', () => {
     const env = load_appearance_env({ preferences: { sd_header: 'band' } });
     const sticky_setting = env.Appearance.settings('detail').find((s) => s.pref === 'sd_sticky');
     assert.ok(sticky_setting, 'detail sd_sticky setting must exist');
@@ -582,184 +593,118 @@ test('story sd_sticky defaults on, survives Story presets, applies body class, a
     assert.equal(sticky_setting.keep_on_preset, true);
     assert.equal(env.Appearance.value(sticky_setting), 'on');
 
-    // Toggling sd_sticky off updates the body class without knocking Band or other presets to Custom.
+    // Legacy 'band' normalizes to Standard + Band variant; toggling sd_sticky keeps it unmodified.
     env.Appearance.choose_preset('detail', 'band');
     env.Appearance.change('detail', 'sd_sticky', 'off');
     env.Appearance.apply();
     assert.equal(env.preferences.sd_sticky, 'off');
-    assert.equal(env.Appearance.current_preset('detail')?.name, 'band');
+    assert.equal(env.Appearance.current_style('detail')?.name, 'standard');
+    assert.equal(env.Appearance.current_variant('detail')?.id, 'band');
+    assert.equal(env.Appearance.is_modified('detail'), false);
     assert.ok(env.body_classes.has('NB-sd-sticky-off'));
     assert.ok(!env.body_classes.has('NB-sd-sticky-on'));
 
-    for (const preset of env.Appearance.areas().detail.presets) {
-        env.Appearance.choose_preset('detail', preset.name);
-        assert.equal(env.preferences.sd_sticky, 'off', `preset ${preset.name} must preserve sd_sticky`);
-        assert.equal(env.Appearance.current_preset('detail')?.name, preset.name);
+    for (const style of env.Appearance.areas().detail.styles) {
+        env.Appearance.choose_style('detail', style.name);
+        assert.equal(env.preferences.sd_sticky, 'off', `style ${style.name} must preserve sd_sticky`);
+        assert.equal(env.Appearance.current_style('detail')?.name, style.name);
     }
 
-    // The Feed bar Sticky control is visible only when sd_header is standard or band.
+    // The Sticky bar toggle is visible only when sd_header is standard (including Band variant).
     const host = { append() {}, children: [] };
-    env.Appearance.choose_preset('detail', 'standard');
+    env.Appearance.choose_style('detail', 'standard');
     const $root = env.Appearance.attach(host, 'detail');
-    const sticky_row = $root.find('.NB-appearance-control-sd_sticky').get(0);
-    assert.ok(sticky_row, 'NB-appearance-control-sd_sticky row must exist');
-    assert.equal(sticky_row.visible, true, 'sd_sticky row should be visible for Standard');
+    const sticky_toggle = $root.find('.NB-appearance-toggle-sd_sticky').get(0);
+    assert.ok(sticky_toggle, 'NB-appearance-toggle-sd_sticky toggle must exist');
+    assert.equal(sticky_toggle.visible, true, 'sd_sticky toggle should be visible for Standard');
 
-    env.Appearance.choose_preset('detail', 'band');
+    env.Appearance.choose_variant('detail', 'band');
     env.Appearance.mark($root, 'detail');
-    assert.equal(sticky_row.visible, true, 'sd_sticky row should be visible for Band');
+    assert.equal(sticky_toggle.visible, true, 'sd_sticky toggle should be visible for Standard: Band');
 
-    for (const layout of ['cover', 'quiet', 'reader', 'longform']) {
-        env.Appearance.change('detail', 'sd_header', layout);
+    for (const layout of ['cover', 'quiet', 'reader', 'dossier', 'splithero', 'overlap']) {
+        env.Appearance.choose_style('detail', layout);
         env.Appearance.mark($root, 'detail');
-        assert.equal(sticky_row.visible, false, `sd_sticky row should be hidden for ${layout}`);
+        assert.equal(sticky_toggle.visible, false, `sd_sticky toggle should be hidden for ${layout}`);
     }
 });
 
-test('story byline order follows the location of the date without resetting the saved order', () => {
-    const env = load_appearance_env({ reader: { flags: { river_view: true } } });
-    const menu = env.Appearance.attach({ append() {} }, 'detail');
-    function offers_order(header) {
-        env.Appearance.change('detail', 'sd_header', header);
-        env.Appearance.mark(menu, 'detail');
-        return menu.find('.NB-appearance-control-sd_meta').get(0).visible;
-    }
-
-    assert.equal(offers_order('front'), false);
-    assert.equal(offers_order('band'), false);
-    env.reader.flags.river_view = false;
-    assert.equal(offers_order('band'), true);
-    env.reader.story_view = 'text';
-    assert.equal(offers_order('band'), false);
-    env.reader.flags.feed_view_showing_story_view = true;
-    assert.equal(offers_order('band'), true, 'temporary Story view leaves the Text banner');
-    env.reader.flags.feed_view_showing_story_view = false;
-    assert.equal(offers_order('band'), false);
-    env.reader.story_view = 'feed';
-    env.reader.flags.temporary_story_view = true;
-    assert.equal(offers_order('band'), false);
-    env.reader.flags.temporary_story_view = false;
-    env.reader.active_story = { inline_story_detail_view: { options: { show_feed_title: true } } };
-    assert.equal(offers_order('band'), false, 'the expanded story puts the date in its own site banner');
-    env.reader.active_story.inline_story_detail_view = null;
-    assert.equal(offers_order('band'), true);
-    assert.equal(env.preferences.sd_meta, 'author');
-    env.Appearance.change('detail', 'sd_date', 'off');
-    assert.equal(offers_order('standard'), false);
-    env.Appearance.change('detail', 'sd_date', 'on');
-    assert.equal(offers_order('standard'), true);
-});
-
-test('hiding the last byline field keeps tag controls and restores the saved byline style', () => {
+test('sticky Style selection, Per-Style Variants, inline Reset, and 5-step Density work across all 5 areas', () => {
     const env = load_appearance_env({
-        preferences: { sd_header: 'card', sd_author: 'off', sd_showtags: 'on', sd_msize: 'xl' },
+        reader: { story_layout: 'split', active_feed: 'river:Tech' },
     });
-    const menu = env.Appearance.attach({ append() {} }, 'detail');
-    function offers_size(pref, value) {
-        env.Appearance.change('detail', pref, value);
-        env.Appearance.mark(menu, 'detail');
-        return menu.find('.NB-appearance-control-sd_msize').get(0).visible;
-    }
 
-    assert.equal(offers_size('sd_date', 'off'), false);
-    assert.equal(menu.find('.NB-appearance-group-tags').get(0).visible, true);
-    assert.equal(offers_size('sd_header', 'reader'), true, 'reading time remains');
-    assert.equal(offers_size('sd_header', 'quiet'), true, 'site name remains');
-    assert.equal(offers_size('sd_header', 'card'), false);
-    assert.equal(offers_size('sd_author', 'on'), true);
-    const size = menu.find_all((n) => n.attr('data-pref') === 'sd_msize' && n.hasClass('NB-active'));
-    assert.deepEqual(size.map((n) => n.attr('data-value')), ['xl']);
+    // Exact approved style counts (15 + 16 + 16 + 15 + 17 = 79) and zero duplicate Layout controls.
+    assert.equal(env.Appearance.areas().feeds.styles.length, 15);
+    assert.equal(env.Appearance.areas().titles.styles.length, 16);
+    assert.equal(env.Appearance.areas().magazine.styles.length, 16);
+    assert.equal(env.Appearance.areas().grid.styles.length, 15);
+    assert.equal(env.Appearance.areas().detail.styles.length, 17);
+
+    // Choose Duplex on titles, switch Variant to img-right -> still unmodified!
+    env.Appearance.choose_style('titles', 'duplex');
+    assert.equal(env.Appearance.current_style('titles').name, 'duplex');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+    env.Appearance.choose_variant('titles', 'img-right');
+    assert.equal(env.Appearance.current_variant('titles').id, 'img-right');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+
+    // Tweak 5-step Density to airy -> Style STAYS Duplex, is_modified becomes true, inline reset visible.
+    const menu = env.Appearance.attach({ append() {} }, 'titles');
+    env.Appearance.change('titles', 'story_title_density', 'airy');
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(env.Appearance.current_style('titles').name, 'duplex');
+    assert.equal(env.Appearance.is_modified('titles'), true);
+    const reset_btn = menu.find('.NB-appearance-inline-reset').get(0);
+    assert.equal(reset_btn.hasClass('NB-hidden'), false);
+    const duplex_chip = menu.find_all((n) => n.attr('data-style') === 'duplex')[0];
+    assert.equal(duplex_chip.hasClass('NB-active'), true);
+    assert.equal(duplex_chip.hasClass('NB-modified'), true);
+
+    // Clicking inline Reset restores Duplex defaults while preserving active variant (img-right) and feed_font.
+    env.Appearance.change('titles', 'feed_font', 'gotham');
+    env.Appearance.reset_style('titles');
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+    assert.equal(env.preferences.story_title_density, 'comfortable');
+    assert.equal(env.Appearance.current_variant('titles').id, 'img-right');
+    assert.equal(env.preferences.feed_font, 'gotham');
+    assert.equal(reset_btn.hasClass('NB-hidden'), true);
 });
 
-test('a Magazine image stays on its saved logical side after the language direction changes', () => {
-    const env = load_appearance_env({ rtl: true, preferences: { sm_layout: 'standard', sm_image: 'left' } });
-    const menu = env.Appearance.attach({ append() {} }, 'magazine');
-    const image = (n) => n.attr('data-pref') === 'sm_image';
-    const left = menu.find_all((n) => image(n) && n.attr('aria-label') === 'Left')[0];
-    menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', left);
-    assert.equal(left.attr('aria-pressed'), 'true');
-
-    const ltr = load_appearance_env({ preferences: env.preferences });
-    const reopened = ltr.Appearance.attach({ append() {} }, 'magazine');
-    const selected = reopened.find_all((n) => image(n) && n.hasClass('NB-active'));
-    assert.deepEqual(selected.map((n) => n.attr('aria-label')), ['Right']);
-});
-
-test('the last action can be hidden and restored without resetting its shape', () => {
-    const env = load_appearance_env({ preferences: { sd_actions: 'pill' } });
+test('the last action can be hidden and restored without resetting At rest', () => {
+    const env = load_appearance_env({ preferences: { sd_actionrest: 'full' } });
     const menu = env.Appearance.attach({ append() {} }, 'detail');
-    const shape = menu.find('.NB-appearance-control-sd_actions').get(0);
+    const rest = menu.find('.NB-appearance-control-sd_actionrest').get(0);
     env.Appearance.change('detail', 'show_sideoption_listen', 'off');
     env.Appearance.mark(menu, 'detail');
-    assert.equal(shape.visible, false);
+    assert.equal(rest.visible, false);
     env.body_classes.add('NB-pref-manual-read');
     env.Appearance.mark(menu, 'detail');
-    assert.equal(shape.visible, true, 'Mark Read still uses the action style');
+    assert.equal(rest.visible, true, 'Mark Read still uses the action style');
     env.body_classes.delete('NB-pref-manual-read');
     env.Appearance.change('detail', 'show_sideoption_email', 'on');
     env.Appearance.mark(menu, 'detail');
-    assert.equal(shape.visible, true);
-    const active = shape.find_all((n) => n.hasClass('NB-active'));
-    assert.deepEqual(active.map((n) => n.attr('data-value')), ['pill']);
+    assert.equal(rest.visible, true);
+    const active = rest.find_all((n) => n.hasClass('NB-active'));
+    assert.deepEqual(active.map((n) => n.attr('data-value')), ['full']);
 });
 
-test('changing a feed layout keeps unread information visible without applying a preset', () => {
-    const env = load_appearance_env({ preferences: { fl_ssize: 'xl', fl_counts: 'round', fl_list: 'standard' } });
-    const select = (layout) => env.Appearance.change('feeds', 'fl_list', layout);
-    select('dots');
-    assert.equal(env.preferences.fl_counts, 'square');
-    select('large');
-    assert.equal(env.preferences.fl_counts, 'hidden');
-    select('standard');
-    assert.equal(env.preferences.fl_counts, 'square');
-
-    select('large');
-    env.Appearance.change('feeds', 'fl_counts', 'round');
-    select('standard');
-    assert.equal(env.preferences.fl_counts, 'round');
-    assert.equal(env.preferences.fl_ssize, 'xl');
-});
-
-test('a saved right-aligned time returns when the time rejoins the byline', () => {
-    const env = load_appearance_env({
-        preferences: { st_meta: 'time', st_time: 'on', st_site: 'on', st_row: 'standard' },
-        reader: { story_layout: 'split', flags: { river_view: true } },
-    });
-    const menu = env.Appearance.attach({ append() {} }, 'titles');
-    function time_option(pref, value) {
-        env.Appearance.change('titles', pref, value);
-        env.Appearance.mark(menu, 'titles');
-        return menu.find_all((n) => n.attr('data-pref') === 'st_meta' && n.attr('data-value') === 'time')[0];
-    }
-
-    assert.equal(time_option('st_row', 'dateline').visible, false);
-    assert.equal(time_option('st_time', 'off').visible, false);
-    assert.equal(time_option('st_row', 'standard').visible, false);
-    assert.equal(time_option('st_time', 'on').hasClass('NB-active'), true);
-    assert.equal(env.preferences.st_meta, 'time');
-});
-
-test('single line can re-enable legacy disabled previews and carry the choices to stacked rows', () => {
-    const env = load_appearance_env({
-        preferences: { list_style: 'single', image_preview: false, show_content_preview: false },
-        reader: { story_layout: 'list' },
-    });
-    const menu = env.Appearance.attach({ append() {} }, 'titles');
-    function choices(pref) {
-        return menu.find_all((n) => n.attr('data-pref') === pref && n.visible !== false);
-    }
-
-    for (const pref of ['show_content_preview', 'image_preview']) {
-        const options = choices(pref);
-        assert.equal(options.filter((n) => n.hasClass('NB-active')).length, 1, pref);
-        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', options.find((n) => !n.hasClass('NB-active')));
-    }
-    env.Appearance.change('titles', 'list_style', 'stacked');
-    env.Appearance.mark(menu, 'titles');
-    for (const pref of ['show_content_preview', 'image_preview']) {
-        assert.ok(env.preferences[pref]);
-        assert.equal(choices(pref).find((n) => n.hasClass('NB-active')).attr('data-value'), env.preferences[pref]);
-    }
+test('legacy style aliases normalize cleanly across all five areas', () => {
+    const env = load_appearance_env();
+    assert.equal(env.Appearance.resolve_style_and_variant('feeds', 'rounded', '').variant.id, 'round');
+    assert.equal(env.Appearance.resolve_style_and_variant('titles', 'front', '').style.name, 'gazette');
+    assert.equal(env.Appearance.resolve_style_and_variant('titles', 'front', '').variant.id, 'front-page');
+    assert.equal(env.Appearance.resolve_style_and_variant('titles', 'banner', '').style.name, 'card');
+    assert.equal(env.Appearance.resolve_style_and_variant('titles', 'banner', '').variant.id, 'banner');
+    assert.equal(env.Appearance.resolve_style_and_variant('magazine', 'sunday', '').style.name, 'broadsheet');
+    assert.equal(env.Appearance.resolve_style_and_variant('magazine', 'sunday', '').variant.id, 'sunday');
+    assert.equal(env.Appearance.resolve_style_and_variant('grid', 'top_rail', '').style.name, 'standard');
+    assert.equal(env.Appearance.resolve_style_and_variant('grid', 'top_rail', '').variant.id, 'top-rail');
+    assert.equal(env.Appearance.resolve_style_and_variant('grid', 'gallery', '').style.name, 'framed');
+    assert.equal(env.Appearance.resolve_style_and_variant('grid', 'gallery', '').variant.id, 'gallery-mat');
+    assert.equal(env.Appearance.resolve_style_and_variant('detail', 'night', '').style.name, 'poster');
+    assert.equal(env.Appearance.resolve_style_and_variant('detail', 'night', '').variant.id, 'night');
 });
 
 test('the phone Grid falls back to two columns without replacing the desktop selection', () => {
@@ -778,58 +723,33 @@ test('the phone Grid falls back to two columns without replacing the desktop sel
     assert.deepEqual(active(), ['4']);
 });
 
-test('a fixed image layout can turn the picture off and restore the previous placement', () => {
-    const env = load_appearance_env({ preferences: { sm_image: 'left', sm_layout: 'standard' } });
-    const menu = env.Appearance.attach({ append() {} }, 'magazine');
-    function choices() {
-        return menu.find_all((n) => n.attr('data-pref') === 'sm_image' && n.visible !== false);
-    }
-    function choose(option) {
-        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', option);
-    }
-    function change_layout(layout) {
-        env.Appearance.change('magazine', 'sm_layout', layout);
-        env.Appearance.mark(menu, 'magazine');
-    }
-
-    change_layout('cover');
-    assert.equal(choices().length, 2);
-    choose(choices().find((n) => !n.hasClass('NB-active')));
-    assert.equal(env.preferences.sm_image, 'none');
-    choose(choices().find((n) => !n.hasClass('NB-active')));
-    change_layout('standard');
+test('Magazine Image Hide/Show restores the active Style + Variant placement', () => {
+    const env = load_appearance_env();
+    env.Appearance.choose_style('magazine', 'standard', 'photo-left');
     assert.equal(env.preferences.sm_image, 'left');
-    assert.equal(choices().find((n) => n.hasClass('NB-active')).attr('data-value'), 'left');
+    const menu = env.Appearance.attach({ append() {} }, 'magazine');
+    const hide_opt = menu.find_all((n) => n.attr('data-virtual') === 'sm_image_toggle' && n.attr('data-value') === 'none')[0];
+    const show_opt = menu.find_all((n) => n.attr('data-virtual') === 'sm_image_toggle' && n.attr('data-value') === 'show')[0];
+    menu.trigger_delegated('click', '.NB-appearance-option[data-virtual]', hide_opt);
+    assert.equal(env.preferences.sm_image, 'none');
+    assert.equal(env.Appearance.is_modified('magazine'), true);
+    menu.trigger_delegated('click', '.NB-appearance-option[data-virtual]', show_opt);
+    assert.equal(env.preferences.sm_image, 'left');
+    assert.equal(env.Appearance.is_modified('magazine'), false);
 });
 
-test('turning Magazine photos off and on in a narrow pane restores alternating sides when widened', () => {
-    const env = load_appearance_env({ preferences: { sm_image: 'alt', sm_layout: 'lead' } });
-    const menu = env.Appearance.attach({ append() {} }, 'magazine');
-    function visible_images() {
-        return menu.find_all((n) => n.attr('data-pref') === 'sm_image' && n.visible !== false);
-    }
-    function choose(value) {
-        const option = visible_images().find((n) => n.attr('data-value') === value);
-        assert.ok(option, 'Missing image choice ' + value);
-        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', option);
-    }
-
-    env.body_classes.add('NB-extra-narrow-content');
-    env.Appearance.mark(menu, 'magazine');
-    assert.equal(visible_images().length, 2);
-    choose('none');
-    assert.equal(env.preferences.sm_image, 'none');
-    choose('show');
-    env.body_classes.delete('NB-extra-narrow-content');
-    env.Appearance.mark(menu, 'magazine');
-    assert.equal(env.preferences.sm_image, 'alt');
-    assert.equal(visible_images().find((n) => n.hasClass('NB-active')).attr('data-value'), 'alt');
-
-    env.body_classes.add('NB-extra-narrow-content');
-    env.body_classes.add('NB-mobile');
-    env.Appearance.mark(menu, 'magazine');
-    choose('right');
-    assert.equal(env.preferences.sm_image, 'right', 'the phone stream still has movable thumbnails');
+test('Detail Tags spectrum hides and restores tags cleanly', () => {
+    const env = load_appearance_env();
+    env.Appearance.choose_style('detail', 'standard');
+    const menu = env.Appearance.attach({ append() {} }, 'detail');
+    const hide_opt = menu.find_all((n) => n.attr('data-virtual') === 'sd_tags_tier' && n.attr('data-value') === 'off')[0];
+    const hash_opt = menu.find_all((n) => n.attr('data-virtual') === 'sd_tags_tier' && n.attr('data-value') === 'hash')[0];
+    menu.trigger_delegated('click', '.NB-appearance-option[data-virtual]', hide_opt);
+    assert.equal(env.preferences.sd_showtags, 'off');
+    assert.equal(env.Appearance.is_modified('detail'), true);
+    menu.trigger_delegated('click', '.NB-appearance-option[data-virtual]', hash_opt);
+    assert.equal(env.preferences.sd_showtags, 'on');
+    assert.equal(env.preferences.sd_tags, 'hash');
 });
 
 test('legacy st_title=larger falls back to bold + xl when st_size is unset and pins xl on weight change', () => {

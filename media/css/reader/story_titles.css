@@ -280,10 +280,33 @@
     }
 }
 
+body.NB-density-tight :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+    --st-pad-y: 4px;
+    --st-preview-gap: 1px;
+    --st-meta-gap: 2px;
+    --st-title-leading: 1.2;
+}
+
 body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-pad-y: 7px;
     --st-preview-gap: 2px;
     --st-meta-gap: 3px;
+}
+
+body.NB-density-roomy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+    --st-pad-y: 22px;
+    --st-preview-gap: 7px;
+    --st-meta-gap: 9px;
+    --st-title-leading: 1.32;
+    --st-preview-leading: 1.54;
+}
+
+body.NB-density-airy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+    --st-pad-y: 30px;
+    --st-preview-gap: 10px;
+    --st-meta-gap: 12px;
+    --st-title-leading: 1.36;
+    --st-preview-leading: 1.62;
 }
 
 /* The arrangement: title, preview, then site, author and time. */
@@ -412,8 +435,8 @@ body.NB-content-preview-small :is(#story_titles, .NB-story-titles) .NB-story-tit
     &.NB-story-title-list { --st-preview-lines: 1; }
 }
 
-/* With compact spacing a short preview is a single line, so a compact row stays compact. */
-body.NB-content-preview-small.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-split {
+/* With tight or compact spacing a short preview is a single line. */
+body.NB-content-preview-small:is(.NB-density-tight, .NB-density-compact) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-split {
     --st-preview-lines: 1;
 }
 
@@ -449,6 +472,16 @@ body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_t
     }
 }
 
+body.NB-density-tight :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-pad-y: 5px;
+    --st-image-scale: 0.46;
+    --st-image-max: 50px;
+
+    &.NB-story-title-list {
+        --st-image-max: 72px;
+    }
+}
+
 body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-pad-y: 9px;
     --st-image-scale: 0.55;
@@ -457,6 +490,14 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
     &.NB-story-title-list {
         --st-image-max: 88px;
     }
+}
+
+body.NB-density-roomy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-pad-y: 22px;
+}
+
+body.NB-density-airy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-pad-y: 30px;
 }
 
 body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
