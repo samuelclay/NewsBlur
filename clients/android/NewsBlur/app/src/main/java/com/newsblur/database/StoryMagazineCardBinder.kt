@@ -1309,7 +1309,8 @@ class StoryMagazineCardBinder(
         isCompact: Boolean,
     ) {
         val horizontal = placement == "left" || placement == "right"
-        val isSplit50 = isWide && (layout == StoryMagazineLayout.ALTERNATING || role == StoryMagazineSlotRole.SUNDAY_SINGLE)
+        // StoryMagazineCardBinder.kt splits the width with weights only for side photos. Top photos need the full width.
+        val isSplit50 = horizontal && isWide && (layout == StoryMagazineLayout.ALTERNATING || role == StoryMagazineSlotRole.SUNDAY_SINGLE)
         val root =
             LinearLayout(context).apply {
                 orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
