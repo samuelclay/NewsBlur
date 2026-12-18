@@ -886,12 +886,49 @@ body.NB-static.NB-manual .NB-manual-prose ol {
         padding: 8px 16px;
     }
 
+    /* manual.css: on a phone the logo and sign-up button share the first row, the search takes the
+       second and the site links the third. The nav's children join the header's own flex row. */
     body.NB-static.NB-manual .NB-manual-toplinks {
-        margin-left: 0;
+        display: contents;
+    }
+
+    body.NB-static.NB-manual .NB-manual-logo {
+        order: 1;
+    }
+
+    body.NB-static.NB-manual .NB-manual-header a.NB-manual-cta {
+        order: 2;
+        margin-left: auto;
+        min-height: 44px;
+        padding: 0 16px;
+        font-size: 15px;
     }
 
     body.NB-static.NB-manual .NB-manual-search {
+        order: 3;
+        flex-basis: 100%;
         max-width: none;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink {
+        order: 4;
+        padding: 0 7px;
+        letter-spacing: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-header-inner {
+        column-gap: 4px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks .NB-theme-toggle {
+        order: 5;
+        margin: 0 0 0 auto;
+    }
+
+    body.NB-static.NB-manual .NB-manual-logo .NB-splash-blurred-logo {
+        display: block;
+        width: 132px;
+        height: 26px;
     }
 
     body.NB-static.NB-manual p.NB-manual-lede {
