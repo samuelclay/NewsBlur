@@ -316,4 +316,10 @@ body.NB-st-dot-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-
     & .NB-storytitles-sentiment {
         visibility: hidden;
     }
+
+    /* Fit the arrow from reader.css into the gutter without moving the title on hover. */
+    & .NB-story-manage-icon {
+        width: 14px !important;
+        justify-self: end;
+    }
 }

@@ -130,7 +130,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             font-weight: 500;
         }
 
-        &.NB-story-neutral:not(.read) .NB-storytitles-sentiment {
+        &.NB-story-neutral:not(.read):not(:hover) .NB-storytitles-sentiment {
             background-image: radial-gradient(circle at center, #2f7de1 0, #2f7de1 3.6px, transparent 4.2px) !important;
         }
     }
