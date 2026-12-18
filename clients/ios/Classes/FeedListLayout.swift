@@ -204,21 +204,19 @@ final class FeedListLayout: NSObject {
     /// UnreadCountView.m applies the chosen strength to the badge, leaving the digit fully legible.
     @objc(countBadgeForFillColor:background:)
     static func countBadge(fillColor: UIColor, background: UIColor) -> UIColor {
-        ReaderAppearance.mix(background, fillColor, amount: ReaderAppearance.countOpacity)
+        let opacity = ReaderAppearance.countOpacity
+        return opacity >= 0.99 ? fillColor : ReaderAppearance.mix(background, fillColor, amount: opacity)
     }
 
-    /// UnreadCountView.m picks the ink with the higher contrast against the finished badge.
+    /// UnreadCountView.m draws white digits on badges, switching to dark ink only on genuinely pale site colors.
     @objc(countInkForBadgeColor:)
     static func countInk(badgeColor: UIColor) -> UIColor {
-        let background = ReaderAppearance.luminance(badgeColor) + 0.05
-        let blackContrast = background / 0.05
-        let whiteContrast = 1.05 / background
-        return blackContrast > whiteContrast ? .black : .white
+        colorIsLight(badgeColor) ? UIColor(white: 0, alpha: 0.78) : .white
     }
 
-    /// UnreadCountView.m draws bare counts directly on a feed, folder, card or selected row. Fading the
-    /// digits themselves can make even the strongest choice illegible. Keep each color's hue and spread
-    /// the five strengths over its readable range, allowing for antialiasing of the small numerals.
+    /// UnreadCountView.m draws bare counts directly on a feed, folder, card or selected row. Preserve the
+    /// authentic count color (muted gray, green focus, blue saved, or site tint) while nudging only colors
+    /// that would otherwise fall below a readable floor against the row background.
     @objc(plainCountInkForColor:background:)
     static func plainCountInk(color: UIColor, background: UIColor) -> UIColor {
         let ground = ReaderAppearance.luminance(background) + 0.05
@@ -226,14 +224,12 @@ final class FeedListLayout: NSObject {
         let lightInk = white > black
         let original = ReaderAppearance.luminance(color) + 0.05
         let contrast = lightInk ? original / ground : ground / original
-        let strongest = min(max(black, white), max(8, contrast))
-        let strength = (ReaderAppearance.countOpacity - 0.5) * 2
-        let target = min(5.4, strongest) + max(0, strongest - 5.4) * strength
-        let desired = lightInk ? ground * target : ground / target
-        let lighten = desired > original
-        return ReaderAppearance.mix(color, toward: lighten ? .white : .black) { mixed in
+        let floor: CGFloat = 3.5
+        if contrast >= floor { return color }
+        let desired = lightInk ? ground * floor : ground / floor
+        return ReaderAppearance.mix(color, toward: lightInk ? .white : .black) { mixed in
             let adjusted = ReaderAppearance.luminance(mixed) + 0.05
-            return lighten ? adjusted >= desired : adjusted < desired
+            return lightInk ? adjusted >= desired : adjusted <= desired
         }
     }
 

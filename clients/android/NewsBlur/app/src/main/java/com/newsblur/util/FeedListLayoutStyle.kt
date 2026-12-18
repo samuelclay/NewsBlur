@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.design.FeedListLayoutPalette
 import com.newsblur.domain.Feed
@@ -736,7 +737,7 @@ class FeedListLayoutStyle(
                 view.typeface = serifRegular
             }
             layout == FeedListLayout.MAIL && !isFocus && !isSaved && appearance.value("fl_counts") == "plain" ->
-                view.setTextColor(palette.plainCount(ink, FeedListStyle.countStrength(appearance)))
+                view.setTextColor(palette.plainCount(ColorUtils.blendARGB(palette.ground, ink, 0.72f), FeedListStyle.countStrength(appearance)))
         }
     }
 

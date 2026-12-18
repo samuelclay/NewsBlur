@@ -22,10 +22,11 @@ object FeedListStyle {
     enum class Count(
         val background: Int,
         val color: Int,
+        val shadow: Int,
     ) {
-        NEUTRAL(R.drawable.neutral_count_rect, R.color.neutral),
-        POSITIVE(R.drawable.positive_count_rect, R.color.positive),
-        SAVED(R.drawable.saved_count_rect, R.color.saved),
+        NEUTRAL(R.drawable.neutral_count_rect, R.color.neutral, R.color.neutral_drop_shadow),
+        POSITIVE(R.drawable.positive_count_rect, R.color.positive, R.color.positive_drop_shadow),
+        SAVED(R.drawable.saved_count_rect, R.color.saved, R.color.saved_drop_shadow),
     }
 
     @JvmStatic
@@ -38,7 +39,7 @@ object FeedListStyle {
         view ?: return
         val context = view.context
         val scale = ReaderTextStyle.scale(appearance.value("fl_csize"))
-        val side = (UIUtils.dp2px(context, 3) * scale).roundToInt()
+        val side = (UIUtils.dp2px(context, 4) * scale).roundToInt()
         ReaderTextStyle.scaleTextSize(view, scale)
         view.typeface = ReaderTextStyle.typeface(context, appearance.value("fl_cweight"))
         val shape = appearance.value("fl_counts")
@@ -52,27 +53,36 @@ object FeedListStyle {
             }
             "plain" -> {
                 view.background = null
+                view.minWidth = 0
                 view.setTextColor(palette.plainCount(plainColor(context, count, palette.isDark), strength))
                 view.setPaddingRelative(side, 0, side, 0)
                 return
             }
         }
 
-        // FeedListStyle.kt lightens the badge without fading the number into it.
-        val fill = palette.countFill(ContextCompat.getColor(context, count.color), strength)
-        view.setTextColor(FeedListLayoutPalette.countText(fill))
+        // FeedListStyle.kt keeps NewsBlur's crisp white/light unread count digits and subtle square drop shadow.
+        val baseFill = if (count == Count.NEUTRAL) palette.neutralBadgeFill else ContextCompat.getColor(context, count.color)
+        val fill = palette.countFill(baseFill, strength)
+        val textColor = if (count == Count.NEUTRAL) palette.neutralBadgeText else Color.WHITE
+        val shadowColor = if (count == Count.NEUTRAL) palette.neutralBadgeShadow else ContextCompat.getColor(context, count.shadow)
+        view.setTextColor(textColor)
+        view.minWidth = (UIUtils.dp2px(context, 19) * scale).roundToInt()
         if (shape == "round") {
             view.background =
                 GradientDrawable().apply {
                     cornerRadius = UIUtils.dp2px(context, 20f)
                     setColor(fill)
                 }
-            val roundSide = (UIUtils.dp2px(context, 7) * scale).roundToInt()
+            val roundSide = (UIUtils.dp2px(context, 6) * scale).roundToInt()
             view.setPaddingRelative(roundSide, 0, roundSide, 0)
         } else {
             view.setBackgroundResource(count.background)
             val badge = view.background.mutate() as LayerDrawable
+            if (badge.numberOfLayers >= 2) {
+                (badge.getDrawable(0) as? GradientDrawable)?.setColor(shadowColor)
+            }
             (badge.getDrawable(badge.numberOfLayers - 1) as GradientDrawable).setColor(fill)
+            view.setShadowLayer(1f, 0f, 1f, shadowColor)
             view.setPaddingRelative(side, 0, side, 0)
         }
     }
@@ -84,9 +94,9 @@ object FeedListStyle {
         isDark: Boolean,
     ): Int =
         when (count) {
-            Count.POSITIVE -> ContextCompat.getColor(context, R.color.positive)
-            Count.SAVED -> if (isDark) 0xFF6F9BE0.toInt() else ContextCompat.getColor(context, R.color.saved)
-            Count.NEUTRAL -> if (isDark) 0xFFA0A39B.toInt() else 0xFF7F827A.toInt()
+            Count.POSITIVE -> if (isDark) 0xFF7FC75A.toInt() else 0xFF4F8A2C.toInt()
+            Count.SAVED -> if (isDark) 0xFF7FA6E0.toInt() else ContextCompat.getColor(context, R.color.saved)
+            Count.NEUTRAL -> if (isDark) 0xFFA5A39C.toInt() else 0xFF7B7E76.toInt()
         }
 
     private val COUNT_STRENGTHS = mapOf("lighter" to 0.5f, "light" to 0.64f, "gray" to 0.76f, "dark" to 0.88f, "black" to 1f)

@@ -5,6 +5,7 @@ import android.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
+import com.newsblur.design.FeedListLayoutPalette
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.design.StoryRowLayoutPalette
@@ -226,4 +227,25 @@ class Test_StoryRowStyle {
         assertTrue(uncachedTerminalFeedIds(StoryListStyle.GRID_M, singleFeed = false, StoryRowLayout.TERMINAL, stories, cached).isEmpty())
         assertTrue(uncachedTerminalFeedIds(StoryListStyle.LIST, singleFeed = false, StoryRowLayout.STANDARD, stories, cached).isEmpty())
     }
+
+    @Test
+    fun test_unread_count_badges_keep_white_digits_and_preserve_plain_hues() =
+        withAndroidColors { context ->
+            // Focus green, saved blue, neutral gray, and saturated site colors keep crisp white digits;
+            // only genuinely pale site colors switch to dark ink.
+            assertEquals(Color.WHITE, FeedListLayoutPalette.countText(0xFF6EA74A.toInt()))
+            assertEquals(Color.WHITE, FeedListLayoutPalette.countText(0xFF11448B.toInt()))
+            assertEquals(Color.WHITE, FeedListLayoutPalette.countText(0xFFB3B6AD.toInt()))
+            assertEquals(Color.WHITE, FeedListLayoutPalette.countText(0xFFE67E22.toInt()))
+            assertTrue(FeedListLayoutPalette.countText(0xFFFEF08A.toInt()) != Color.WHITE)
+            assertTrue(FeedListLayoutPalette.countText(Color.WHITE) != Color.WHITE)
+
+            // Every theme uses crisp light/white digits on neutral badges (never stark black) and keeps plain green vibrant.
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+                val palette = FeedListLayoutPalette.colors(context, theme)
+                assertTrue("Neutral badge digits must be light/white in $theme", ColorUtils.calculateLuminance(palette.neutralBadgeText) > 0.75)
+                val plainGreen = palette.plainCount(if (palette.isDark) 0xFF7FC75A.toInt() else 0xFF4F8A2C.toInt(), 1f)
+                assertTrue("Plain focus count must keep its green hue in $theme", Color.green(plainGreen) > Color.red(plainGreen) + 40)
+            }
+        }
 }

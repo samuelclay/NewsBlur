@@ -227,7 +227,7 @@ body.NB-fl-list-mail.NB-fl-variant-unread-only .NB-sidebar .NB-feedlist .feed:no
 }
 
 body.NB-fl-list-mail.NB-fl-counts-plain .NB-sidebar .NB-feedlist .unread_count_neutral {
-    --fl-plain: var(--fl-tone-gray);
+    color: var(--fl-tone-dark);
 }
 
 /* ================ */
@@ -911,24 +911,20 @@ body.NB-dark.NB-fl-list-colordots.NB-fl-variant-rings:not(.NB-fl-favicons-off) #
 /* The unread badge is filled with the site's color. Focus stories are a starred number in that
  * color, with no badge behind it. */
 body.NB-fl-list-tintcounts #feed_list .feed {
-    /* Even if the site matches the text color, the count strength must still change the number. */
-    --fl-count-site: color-mix(in srgb, var(--fl-site-ink) 60%, var(--fl-neutral));
-    --fl-count-site-ink: color-mix(in srgb, var(--fl-count-site), var(--fl-ink) calc(25% + var(--fl-count-mix) * 0.75));
-
     .unread_count_neutral {
         --nb-count-fill: var(--fl-site, #B3B6AD);
-        color: var(--fl-count-ink, #fff);
+        color: #fff;
         text-shadow: none;
     }
 
     &.NB-fl-site-light .unread_count_neutral {
-        color: var(--fl-count-ink, rgba(0, 0, 0, .78));
+        color: rgba(0, 0, 0, .78);
         box-shadow: inset 0 0 0 1px var(--fl-rule);
     }
 
     .unread_count_positive {
         background: none;
-        color: var(--fl-count-site-ink);
+        color: var(--fl-site-ink);
         opacity: 1;
         text-shadow: none;
     }
@@ -946,7 +942,7 @@ body.NB-dark.NB-fl-list-tintcounts #feed_list .feed:not(.NB-fl-site-light) .unre
 }
 
 body.NB-fl-list-tintcounts.NB-fl-counts-plain #feed_list .feed .unread_count_neutral {
-    color: var(--fl-count-site-ink);
+    color: var(--fl-site-ink);
     box-shadow: none;
 }
 

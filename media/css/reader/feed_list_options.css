@@ -12,48 +12,40 @@ body.NB-fl-counts-round .NB-feedlist .unread_count {
     border-radius: 999px;
 }
 
-/* A plain number has no fill to soften. Mix its color with the theme's text,
- * a little more on selected rows and the darker saved lists in sepiamode.css. */
-.NB-feedlist {
-    --fl-count-mix: calc(var(--fl-count-strength, 100%) / 2);
-}
-
-.NB-sepia .NB-feedlist:is(.NB-starred-feeds, .NB-searches-feeds),
-.NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) {
-    --fl-count-mix: calc(20% + var(--fl-count-strength, 100%) / 2);
-
-    /* graymode.css uses a lighter blue for the selected row. */
-    .NB-gray & {
-        --fl-count-mix: calc(70% + var(--fl-count-strength, 100%) / 4);
-    }
-}
-
+/* Plain digits keep each count's own color (muted gray, green focus, blue saved, red hidden). */
 body.NB-fl-counts-plain .NB-feedlist .unread_count {
-    --fl-plain: #74786f;
     background: none !important;
     text-shadow: none;
-    color: color-mix(in srgb, var(--fl-plain), var(--fl-ink) var(--fl-count-mix));
-    opacity: 1;
+    color: #7b7e76;
+    opacity: var(--fl-count-strength, 100%);
 }
 
 .NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count {
-    --fl-plain: #a5a39c;
+    color: #a5a39c;
 }
 
 body.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
-    --fl-plain: #4f8a2c;
+    color: #4f8a2c;
+}
+
+body.NB-fl-counts-plain .NB-feedlist .unread_count_starred {
+    color: #2f5e9e;
 }
 
 body.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
-    --fl-plain: #c2262b;
+    color: #c2262b;
 }
 
 .NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
-    --fl-plain: #7fc75a;
+    color: #7fc75a;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_starred {
+    color: #7fa6e0;
 }
 
 .NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
-    --fl-plain: #ff8680;
+    color: #ff8680;
 }
 
 body.NB-fl-counts-hidden .NB-feedlist .unread_count {
@@ -254,20 +246,6 @@ body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 600; }
 .NB-feedlist .unread_count {
     zoom: var(--fl-count-scale, 1);
     opacity: var(--fl-count-strength, 100%);
-}
-
-/* Soften the fill from reader.css without fading the digits into it.
- * Dots in feed_list_layouts.css still shows numbers for Saved Stories. */
-@supports (color: contrast-color(white)) {
-    body.NB-fl-list-dots.NB-fl-counts-square .NB-sidebar .NB-starred-feeds .unread_count,
-    body:is(.NB-fl-counts-round, .NB-fl-counts-square:not(.NB-fl-list-dots)) .NB-sidebar .NB-feedlist .unread_count {
-        --fl-count-fill: color-mix(in srgb, var(--nb-count-fill) var(--fl-count-strength, 100%), var(--fl-paper));
-        --fl-count-ink: contrast-color(var(--fl-count-fill));
-        background-color: var(--fl-count-fill);
-        color: var(--fl-count-ink);
-        text-shadow: none;
-        opacity: 1;
-    }
 }
 
 /* As in story_detail/header.css, separate adjacent weights when the font

@@ -134,6 +134,7 @@ const int COUNT_HEIGHT = 18;
         float y_pos = (rr.size.height - size.height) / 2;
         
         UIColor *numberColor;
+        UIColor *shadowColor = nil;
         if (plain || tintedFocus) {
             numberColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
                                     : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
@@ -142,7 +143,17 @@ const int COUNT_HEIGHT = 18;
                                                     background:background];
         } else {
             UIColor *fill = blueCount ? UIColorFromFixedRGB(0x11448B) : UIColorFromFixedRGB(0x6EA74A);
-            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill background:background];
+            UIColor *badge = [FeedListLayout countBadgeForFillColor:fill background:background];
+            [badge set];
+            [UIView drawRoundRectangleInRect:rr withRadius:radius];
+            numberColor = UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR);
+            if (![style isEqualToString:@"round"]) {
+                shadowColor = blueCount ? [UIColor colorWithWhite:0 alpha:0.45] : UIColorFromFixedRGB(0x4E872A);
+            }
+        }
+        if (shadowColor) {
+            [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
+                withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: shadowColor}];
         }
         [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
             withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
@@ -175,16 +186,29 @@ const int COUNT_HEIGHT = 18;
         float y_pos = (rr.size.height - size.height) / 2;
         
         UIColor *numberColor;
+        UIColor *shadowColor = nil;
         if (plain) {
-            numberColor = FeedListLayout.neutralColor;
-            if (darkName) numberColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+            numberColor = UIColorFromLightSepiaMediumDarkRGB(0x7B7E76, 0x7E7062, 0xA8AAA2, 0xA5A39C);
+            if (darkName) numberColor = UIColorFromLightSepiaMediumDarkRGB(0x555852, 0x5A4D40, 0xC8CAC2, 0xD0CEC8);
             if (tinted) numberColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
             numberColor = [FeedListLayout plainCountInkForColor:self.onAccent ? UIColor.whiteColor : numberColor
                                                     background:background];
-        } else {
-            UIColor *fill = tinted && self.siteColor ? [FeedListLayout markColorForSiteColor:self.siteColor]
-                                                     : UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
+        } else if (tinted && self.siteColor) {
+            UIColor *fill = [FeedListLayout markColorForSiteColor:self.siteColor];
             numberColor = [self drawBadgeInRect:rr radius:radius fill:fill background:background];
+        } else {
+            UIColor *fill = UIColorFromLightSepiaMediumDarkRGB(0xB3B6AD, 0xB3B6AD, 0x6C6E69, 0x525550);
+            UIColor *badge = [FeedListLayout countBadgeForFillColor:fill background:background];
+            [badge set];
+            [UIView drawRoundRectangleInRect:rr withRadius:radius];
+            numberColor = UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0xF4F4F4, 0xF0F0EC);
+            if (![style isEqualToString:@"round"]) {
+                shadowColor = UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x4E504B, 0x363834);
+            }
+        }
+        if (shadowColor) {
+            [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
+                withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: shadowColor}];
         }
         [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
             withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];

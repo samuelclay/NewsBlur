@@ -23,6 +23,10 @@ object FeedListLayoutPalette {
         val accent: Int,
         /** The color of a site that has none of its own, and of Dots' dot for unread stories. */
         val neutral: Int,
+        /** Standard neutral unread badge fill, shadow, and digit colors for this theme. */
+        val neutralBadgeFill: Int,
+        val neutralBadgeShadow: Int,
+        val neutralBadgeText: Int,
         val isDark: Boolean,
     ) {
         /** A hairline in the list's own text color [ink]: a card's edge, Tree's guide lines. */
@@ -45,7 +49,7 @@ object FeedListLayoutPalette {
             strength: Float,
         ): Int {
             val opaque = if (Color.alpha(color) == 255) color else ColorUtils.compositeColors(color, neutral)
-            return ColorUtils.blendARGB(ground, opaque, strength)
+            return if (strength >= 0.99f) opaque else ColorUtils.blendARGB(ground, opaque, strength)
         }
 
         /** FeedListLayoutStyle.kt uses the lightest ten percent of each tint on the blue Sidebar highlight. */
@@ -54,17 +58,20 @@ object FeedListLayoutPalette {
             strength: Float,
         ): Int = ColorUtils.blendARGB(accent, tint, 0.8f + 0.2f * strength)
 
-        /** FeedListStyle.kt uses the same five tones for plain numbers on cards and directly on the list. */
+        /**
+         * FeedListStyle.kt draws plain numbers in their authentic hue (muted gray, green focus, blue saved,
+         * or site tint), nudging only colors that fall below a readable floor against the list background.
+         */
         fun plainCount(
             color: Int,
             strength: Float,
         ): Int {
             val background = if (isDark) paper else ground
             val ink = if (isDark) Color.WHITE else Color.BLACK
-            val tint = ColorUtils.blendARGB(background, ColorUtils.compositeColors(color, background), strength)
-            // Keep the tones distinct even when the site's color needs extra contrast at every step.
-            val target = 4.5 + 4 * (strength - 0.5)
-            return ReaderTextStyle.blendForContrast(tint, ink) { ColorUtils.calculateContrast(it, background) >= target }
+            val opaque = ColorUtils.compositeColors(color, background)
+            val tint = if (strength >= 0.99f) opaque else ColorUtils.blendARGB(background, opaque, strength)
+            if (ColorUtils.calculateContrast(tint, background) >= 3.5) return tint
+            return ReaderTextStyle.blendForContrast(tint, ink) { ColorUtils.calculateContrast(it, background) >= 3.5 }
         }
 
         /** What a pressed row of a card is washed with. */
@@ -77,8 +84,8 @@ object FeedListLayoutPalette {
     const val HIGHLIGHT_FOCUS: Int = 0xFFDFFFD0.toInt()
     const val HIGHLIGHT_SAVED: Int = 0xFFDFEFFF.toInt()
 
-    fun countText(fill: Int): Int =
-        if (ColorUtils.calculateContrast(Color.BLACK, fill) > ColorUtils.calculateContrast(Color.WHITE, fill)) Color.BLACK else Color.WHITE
+    /** Filled badges use crisp white digits, switching to dark ink only on genuinely pale site colors. */
+    fun countText(fill: Int): Int = if (isLight(fill)) 0xC7000000.toInt() else Color.WHITE
 
     /** How much of the site's color fills the tile behind its icon (Large). */
     const val TILE_WASH: Float = 0.16f
@@ -99,6 +106,9 @@ object FeedListLayoutPalette {
                     ground = ContextCompat.getColor(context, R.color.folder_background_sepia),
                     accent = 0xFF2760B4.toInt(),
                     neutral = 0xFF8B8E86.toInt(),
+                    neutralBadgeFill = ContextCompat.getColor(context, R.color.neutral),
+                    neutralBadgeShadow = ContextCompat.getColor(context, R.color.neutral_drop_shadow),
+                    neutralBadgeText = ContextCompat.getColor(context, R.color.item_background_sepia),
                     isDark = false,
                 )
             ThemeValue.DARK ->
@@ -107,6 +117,9 @@ object FeedListLayoutPalette {
                     ground = 0xFF39393B.toInt(),
                     accent = 0xFF2D60A8.toInt(),
                     neutral = 0xFFA5A39C.toInt(),
+                    neutralBadgeFill = 0xFF565854.toInt(),
+                    neutralBadgeShadow = 0xFF3A3C38.toInt(),
+                    neutralBadgeText = 0xFFF0F0EC.toInt(),
                     isDark = true,
                 )
             ThemeValue.BLACK ->
@@ -115,6 +128,9 @@ object FeedListLayoutPalette {
                     ground = Color.BLACK,
                     accent = 0xFF2D60A8.toInt(),
                     neutral = 0xFFA5A39C.toInt(),
+                    neutralBadgeFill = 0xFF4C4E4A.toInt(),
+                    neutralBadgeShadow = 0xFF30322E.toInt(),
+                    neutralBadgeText = 0xFFF0F0EC.toInt(),
                     isDark = true,
                 )
             else ->
@@ -123,6 +139,9 @@ object FeedListLayoutPalette {
                     ground = ContextCompat.getColor(context, R.color.feed_list_row_background),
                     accent = 0xFF2760B4.toInt(),
                     neutral = 0xFF8B8E86.toInt(),
+                    neutralBadgeFill = ContextCompat.getColor(context, R.color.neutral),
+                    neutralBadgeShadow = ContextCompat.getColor(context, R.color.neutral_drop_shadow),
+                    neutralBadgeText = Color.WHITE,
                     isDark = false,
                 )
         }
