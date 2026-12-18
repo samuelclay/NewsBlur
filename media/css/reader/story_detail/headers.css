@@ -884,6 +884,7 @@ body.NB-sd-header-terminal .NB-feed-story {
 
     & .NB-feed-story-site-domain {
         display: inline;
+        -webkit-text-stroke-width: 0;
     }
 
     & .NB-feed-story-date-long {
@@ -986,6 +987,7 @@ body.NB-sd-header-byline .NB-feed-story {
         color: var(--sd-ink);
         font-size: 14.5px;
         font-weight: 600;
+        -webkit-text-stroke-width: 0;
     }
 
     & .NB-feed-story-tags {
