@@ -1255,7 +1255,23 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         }
 
         let controller = GridBottomBarLayoutStub()
+        #if targetEnvironment(macCatalyst)
         controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        #else
+        // StoryTitlesHeaderBar.swift anchors the floating toolbar to the window's keyboard layout guide.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let owner = UIViewController()
+        window.rootViewController = owner
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previousWindow?.makeKey()
+        }
+        controller.view = UIView(frame: owner.view.bounds)
+        owner.view.addSubview(controller.view)
+        #endif
         let table = UITableView(frame: controller.view.bounds)
         controller.storyTitlesTable = table
         controller.view.addSubview(table)
@@ -1298,6 +1314,10 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         #else
         XCTAssertTrue(offersPosition)
         XCTAssertGreaterThan(expectedInset, 40, "ReaderAppearanceTests.swift: bottomBarInset must reserve room for the floating bottom bar")
+        let toolbar = headerBar.headerContainer.frame
+        XCTAssertGreaterThanOrEqual(toolbar.minY, gridView.frame.minY)
+        XCTAssertLessThanOrEqual(toolbar.maxY, controller.view.keyboardLayoutGuide.layoutFrame.minY)
+        XCTAssertEqual(expectedInset, gridView.frame.maxY - toolbar.minY, accuracy: 0.5)
         #endif
 
         // Deltas <= 0.5pt must not publish updates (prevents SwiftUI layout loops).
@@ -1310,10 +1330,10 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertEqual(publishCount, 1)
         cancellable.cancel()
 
-        // Hiding the floating bar resets inset back to safe area (0 in this un-inset container).
+        // FeedDetailViewController.swift keeps only the safe area inset when the toolbar is hidden.
         headerBar.headerContainer.isHidden = true
         controller.updateGridBottomBarInset()
-        XCTAssertEqual(controller.storyCache.bottomBarInset, 0, accuracy: 0.5)
+        XCTAssertEqual(controller.storyCache.bottomBarInset, controller.view.safeAreaInsets.bottom, accuracy: 0.5)
     }
 
     @MainActor
