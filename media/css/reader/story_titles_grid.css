@@ -155,7 +155,7 @@ body.NB-dark.NB-gray #story_titles.NB-layout-grid {
     --sg-img-outline: rgba(255, 255, 255, 0.09);
     --sg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 16px rgba(0, 0, 0, 0.22);
     --sg-shadow-float: 0 3px 8px rgba(0, 0, 0, 0.34), 0 14px 30px rgba(0, 0, 0, 0.32);
-    --sg-glass: rgba(34, 34, 38, 0.80);
+    --sg-glass: rgba(34, 34, 38, 0.85);
     --sg-glass-text: #F2F2F4;
     --sg-glass-sub: #C4C4CB;
     --sg-glass-border: rgba(255, 255, 255, 0.14);
@@ -1887,14 +1887,15 @@ body.NB-sg-card-spine #story_titles.NB-layout-grid .NB-story-title-grid.NB-no-im
     --sg-title-base: 17px;
 }
 
-/* story_titles_grid.css: keep white type readable even when the site's favicon is pale. */
+/* As in story_titles_magazine.css, lower chroma with lightness to keep saturated
+ * site colors in gamut. Dark colors keep their original lightness and chroma. */
 body:is(.NB-sg-card-poster, .NB-sg-card-glass) #story_titles.NB-layout-grid .NB-story-title-grid {
-    --sg-panel: color-mix(in srgb, var(--st-site) 45%, #000);
-    --sg-panel-fade: color-mix(in srgb, var(--st-site-fade) 45%, #000);
+    --sg-panel: color-mix(in srgb, var(--st-site) 30%, #000);
+    --sg-panel-fade: color-mix(in srgb, var(--st-site-fade) 30%, #000);
 
     @supports (color: oklch(from red l c h)) {
-        --sg-panel: oklch(from var(--st-site) min(l, 0.5) c h);
-        --sg-panel-fade: oklch(from var(--st-site-fade) min(l, 0.5) c h);
+        --sg-panel: oklch(from var(--st-site) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
+        --sg-panel-fade: oklch(from var(--st-site-fade) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
     }
 }
 
@@ -2153,7 +2154,7 @@ body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > .NB-st
 
 /* G15 — Split Glass (Picture · concentric frosted bottom drawer; clean clamped quote on no-image) */
 body.NB-sg-card-glass #story_titles.NB-layout-grid {
-    --sg-tone-lighter: color-mix(in srgb, var(--sg-glass-sub) 84%, transparent);
+    --sg-tone-lighter: color-mix(in srgb, var(--sg-glass-sub) 92%, transparent);
     --sg-tone-light: var(--sg-glass-sub);
     --sg-tone-gray: color-mix(in srgb, var(--sg-glass-sub) 60%, var(--sg-glass-text));
     --sg-tone-dark: color-mix(in srgb, var(--sg-glass-sub) 28%, var(--sg-glass-text));
@@ -2263,6 +2264,10 @@ body.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-t
 body.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
     color: var(--sg-meta-color);
     font-size: calc(10.5px * var(--sg-meta-scale)) !important;
+}
+
+body.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag {
+    color: var(--sg-tone-gray);
 }
 
 body.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid .story_date {

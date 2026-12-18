@@ -2074,14 +2074,14 @@ body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine > .NB-story-titles {
     gap: 15px;
 }
 
-/* story_titles_magazine.css: keep white text legible over pale site colors. */
+/* Match the site-color limit in story_titles_grid.css for white text on Pull Card and Overlap. */
 body:is(.NB-sm-layout-pullcard, .NB-sm-layout-overlap) #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    --sm-panel: color-mix(in srgb, var(--st-site) 45%, #000);
-    --sm-panel-fade: color-mix(in srgb, var(--st-site-fade) 45%, #000);
+    --sm-panel: color-mix(in srgb, var(--st-site) 30%, #000);
+    --sm-panel-fade: color-mix(in srgb, var(--st-site-fade) 30%, #000);
 
     @supports (color: oklch(from red l c h)) {
-        --sm-panel: oklch(from var(--st-site) min(l, 0.5) c h);
-        --sm-panel-fade: oklch(from var(--st-site-fade) min(l, 0.5) c h);
+        --sm-panel: oklch(from var(--st-site) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
+        --sm-panel-fade: oklch(from var(--st-site-fade) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
     }
 }
 
