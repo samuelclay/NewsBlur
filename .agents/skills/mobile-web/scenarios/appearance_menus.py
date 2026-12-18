@@ -26,6 +26,8 @@ DESKTOP_UA = (
 VIEWPORT = {"width": 1440, "height": 900, "mobile": False, "touch": False, "user_agent": DESKTOP_UA}
 STUBBED = [
     "**/profile/set_view_setting**",
+    "**/profile/clear_view_setting**",
+    "**/profile/set_collapsed_folders**",
     "**/profile/set_preference**",
     "**/reader/mark_story_hashes_as_read**",
     "**/reader/mark_feed_stories_as_read**",
