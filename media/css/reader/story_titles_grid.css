@@ -634,6 +634,11 @@ body.NB-sg-aspect-none #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-
     display: none !important;
 }
 
+/* story_title_view.js groups the site and tag so Gazette can wrap them together. */
+body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-kicker {
+    display: contents;
+}
+
 /* Top metadata row: unread dot, site favicon + title, saved/shared marks. */
 body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
     grid-area: top;
@@ -658,7 +663,7 @@ body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid.read:hove
 
 /* story_title_view.js puts Terminal's site in the footer. On other cards the top row can
  * get much narrower than the card when it shares a line with a tag or date. */
-body:not(.NB-sg-card-terminal) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
+body:not(.NB-sg-card-terminal, .NB-sg-card-gazette) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
     container: sg-top / inline-size;
 }
 
@@ -1403,19 +1408,31 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid.read:h
 
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 10px 0 12px !important;
-    grid-template-columns: minmax(0, 1fr) fit-content(28%) fit-content(35%);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto var(--sg-photo-row, auto) var(--sg-preview-row, minmax(0, 1fr)) auto;
     grid-template-areas:
-        "top     tag     date"
-        "title   title   title"
-        "media   media   media"
-        "preview preview preview"
-        "foot    foot    foot";
+        "top     date"
+        "title   title"
+        "media   media"
+        "preview preview"
+        "foot    foot";
+}
+
+/* Let the site take the available width if its tag needs a second line. */
+body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-kicker {
+    grid-area: top;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+    position: relative;
+    overflow-x: clip;
 }
 
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
     margin-top: 0;
     gap: 5px;
+    width: max-content;
     max-width: 100%;
 }
 
@@ -1432,9 +1449,8 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-st
 }
 
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag {
-    justify-self: start;
-    max-width: calc(100% - 8px);
-    margin: 0 4px 0 4px;
+    max-width: 100%;
+    margin: 0;
     padding: 0;
     background: transparent;
     color: var(--sg-text-muted);
@@ -1443,11 +1459,14 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-st
 }
 
 body.NB-sg-card-gazette:not(.NB-sg-site-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-storytitles-tag::before {
-    content: "\00B7\00A0";
+    /* The separator sits in the gap and is clipped when the tag starts a line. */
+    content: "\00B7";
+    position: absolute;
+    margin-inline-start: -8px;
 }
 
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .story_date {
-    align-self: center;
+    align-self: start;
     margin: 0 !important;
     padding: 0 0 0 6px !important;
     border-top: none;
@@ -2393,11 +2412,6 @@ body.NB-mobile.NB-sg-card-gazette #story_titles.NB-layout-grid {
     body.NB-mobile.NB-sg-card-gazette:not(.NB-sg-cols-1) #story_titles.NB-layout-grid .NB-story-title-grid {
         & .NB-story-feed, & .NB-storytitles-tag, & .story_date {
             letter-spacing: normal;
-        }
-
-        & .NB-storytitles-tag {
-            max-width: calc(100% - 4px);
-            margin-inline: 2px;
         }
 
         & .story_date {

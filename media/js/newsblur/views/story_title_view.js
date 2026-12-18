@@ -303,23 +303,25 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <div class="NB-sg-glass-bg" aria-hidden="true"></div>\
                 <div class="NB-sg-head-bar" aria-hidden="true"></div>\
                 <div class="NB-sg-spine" aria-hidden="true"></div>\
-                <div class="NB-sg-top">\
-                    <span class="NB-sg-index" aria-hidden="true"></span>\
-                    <div class="NB-storytitles-sentiment" role="button"></div>\
-                    <div class="NB-story-manage-icon" role="button"></div>\
-                    <% if (feed) { %>\
-                        <div class="NB-story-feed">\
-                            <%= $.favicon_html(feed) %>\
-                            <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
-                            <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
-                        </div>\
+                <div class="NB-sg-kicker">\
+                    <div class="NB-sg-top">\
+                        <span class="NB-sg-index" aria-hidden="true"></span>\
+                        <div class="NB-storytitles-sentiment" role="button"></div>\
+                        <div class="NB-story-manage-icon" role="button"></div>\
+                        <% if (feed) { %>\
+                            <div class="NB-story-feed">\
+                                <%= $.favicon_html(feed) %>\
+                                <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
+                            </div>\
+                        <% } %>\
+                        <div class="NB-storytitles-star"></div>\
+                        <div class="NB-storytitles-share"></div>\
+                    </div>\
+                    <% if (row.tag) { %>\
+                        <span class="NB-storytitles-tag" dir="auto"><%- row.tag %></span>\
                     <% } %>\
-                    <div class="NB-storytitles-star"></div>\
-                    <div class="NB-storytitles-share"></div>\
                 </div>\
-                <% if (row.tag) { %>\
-                    <span class="NB-storytitles-tag" dir="auto"><%- row.tag %></span>\
-                <% } %>\
                 <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
                 <% if (show_content_preview) { %>\
                     <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
