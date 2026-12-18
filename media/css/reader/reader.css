@@ -3289,6 +3289,7 @@ body.NB-reduce-motion .NB-new-stories-indicator {
 
 /* Story clustering - always-expanded cluster sources */
 .NB-story-cluster-sources {
+    container: cluster-sources / inline-size;
     padding: 2px 0 4px 12px;
     margin: 2px 0 4px 12px;
     overflow: hidden;
@@ -3649,10 +3650,80 @@ body.NB-reduce-motion .NB-new-stories-indicator {
     margin-top: 2px;
 }
 
-/* reader.css: Read cluster rows dim like regular story titles — the generic
-   .NB-story-title.read rules (faded feed borders, gray title/date/preview,
-   dimmed favicon) cascade here, matching the parent story and the
-   single-line .NB-story-cluster-source.read fade. */
+/* story_title_view.js renders a title, optional photo, match badge and date.
+   In narrow columns the badge and date need their own line. */
+@container cluster-sources (width < 336px) {
+    .NB-story-cluster-sources .NB-cluster-tier-badge {
+        margin: 0;
+        padding-inline: 4px;
+        max-inline-size: 100%;
+        box-sizing: border-box;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    #story_titles .NB-story-cluster-source {
+        flex-wrap: wrap;
+        gap: 3px;
+        padding-inline: 12px 5px;
+
+        & .NB-cluster-sentiment {
+            width: 10px;
+        }
+
+        /* reader.css reserves 60px for the dot, favicon, thumbnail and gaps. */
+        & .NB-cluster-story-title {
+            flex-basis: max(46px, 100% - 60px);
+        }
+
+        & .NB-cluster-tier-badge {
+            order: 3;
+        }
+
+        & .NB-cluster-date {
+            order: 4;
+            margin-inline-start: auto;
+        }
+    }
+
+    #story_titles .NB-story-title-cluster .NB-story-title-split-bottom {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 3px 8px;
+
+        & .NB-middot {
+            display: none;
+        }
+
+        & .story_date {
+            white-space: nowrap;
+        }
+    }
+}
+
+/* Use the space beneath the favicon in reader.css for long translated badges. */
+@container cluster-sources (width < 232px) {
+    #story_titles .NB-story-title-cluster .NB-story-title-split-bottom {
+        margin-inline-start: -30px;
+    }
+}
+
+@container cluster-sources (width < 192px) {
+    #story_titles .NB-story-title.NB-story-title-cluster {
+        padding-inline: 40px 2px;
+
+        & .NB-storytitles-story-image-container {
+            display: none;
+        }
+    }
+}
+
+@container cluster-sources (width < 124px) {
+    #story_titles .NB-story-cluster-source .NB-cluster-story-image {
+        display: none;
+    }
+}
 
 /* Hover state - subtle, no transform */
 .NB-story-title.NB-story-title-cluster:hover {
@@ -3685,9 +3756,7 @@ body.NB-reduce-motion .NB-new-stories-indicator {
     background-color: rgba(255, 255, 255, 0.04);
 }
 
-/* reader.css: Dark-mode read cluster rows also inherit the standard read
-   dimming from darkmode.css (.NB-dark .read .NB-storytitles-title, author,
-   date, content preview) — no cluster-specific overrides needed. */
+/* story_titles_options.css applies the chosen read style to both row formats. */
 
 /* Story detail cluster section (uses StoryTitleView) */
 .NB-story-cluster-detail {

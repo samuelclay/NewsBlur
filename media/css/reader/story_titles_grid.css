@@ -238,7 +238,8 @@ body.NB-sg-spacing-compact #story_titles.NB-layout-grid {
 }
 
 #story_titles.NB-layout-grid .NB-story-cluster-sources {
-    margin-top: 6px;
+    margin: 6px 0 4px;
+    padding: 2px 0 4px;
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid var(--sg-border);
