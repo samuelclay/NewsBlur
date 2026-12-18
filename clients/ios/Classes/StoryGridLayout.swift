@@ -87,14 +87,10 @@ struct StoryGridConfig: Equatable {
     func imageAspectRatio(presetDefault: CGFloat) -> CGFloat {
         switch aspect {
         case "16x9":
-            if card == .compact { return 16.0 / 8.5 }
-            if card == .spine || card == .poster { return 16.0 / 9.5 }
             return 16.0 / 9.0
         case "16x10":
             return 16.0 / 10.0
         case "4x3":
-            if card == .folio { return 4.0 / 2.7 }
-            if card == .gallery { return 4.0 / 3.2 }
             return 4.0 / 3.0
         case "square":
             return 1.0
