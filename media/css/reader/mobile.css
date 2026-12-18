@@ -242,9 +242,11 @@ body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-cente
     z-index: 49 !important;
 }
 
-/* The new stories pill (views/new_stories_indicator_view.js) sticks under those bars while the page
-   scrolls in the story list's place, and clear of the floating player at the bottom. */
-body.NB-mobile.NB-mobile-page-scroll .NB-new-stories-indicator-anchor.NB-top {
+/* The new stories pill (views/new_stories_indicator_view.js) and sticky feed bars in inline
+   and full-screen stories sit below the two bars measured by mobile_layout_view.js. */
+body.NB-mobile.NB-mobile-page-scroll .NB-new-stories-indicator-anchor.NB-top,
+body.NB-mobile.NB-mobile-page-scroll.NB-sd-sticky-on .NB-mobile-pos-center
+    :is(.NB-story-detail, .NB-mobile-story-page-current) .NB-feed-story-header-feed {
     top: var(--nb-mobile-page-bars-height, 96px);
 }
 
@@ -278,9 +280,11 @@ body.NB-mobile.NB-mobile-page-scroll .left-pane.NB-mobile-pos-center > .left-cen
 
 /* The open story is in the page's flow. Its neighbors stay parked either side of it, out of
    sight until a swipe, which goes back to the fixed layout first (mobile_story_pager_view.js
-   is_paging). The pager grows to catch swipes below a short story and clips its neighbors. */
+   is_paging). Clip the neighbors without making the pager a scroll container, so the feed
+   bar sticks to the page. The pager grows to catch swipes below a short story. */
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center > .NB-mobile-story-pager {
     flex: 1 0 auto;
+    overflow: clip;
 }
 
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center .NB-mobile-story-track {
