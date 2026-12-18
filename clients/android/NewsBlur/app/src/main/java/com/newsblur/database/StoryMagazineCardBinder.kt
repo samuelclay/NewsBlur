@@ -2401,11 +2401,10 @@ class StoryMagazineCardBinder(
         }
         pill.addView(fav)
         pill.addView(site)
-        topRow.addView(pill)
-        topRow.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })
+        topRow.addView(StoryCardChrome.coverSiteSlot(pill))
         val dot = makeDotView(7f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 12f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
-        val topTag = StoryCardChrome.makeTagPill(context, typefaces)
+        val topTag = StoryCardChrome.makeTagPill(context, typefaces).apply { maxWidth = dp(if (isHero && isWide) 260f else 130f) }
         topRow.addView(dot)
         topRow.addView(saved)
         topRow.addView(topTag)

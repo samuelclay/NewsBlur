@@ -2095,8 +2095,7 @@ class StoryGridCardBinder(
         }
         pill.addView(fav)
         pill.addView(site)
-        topRow.addView(pill)
-        topRow.addView(makeSpacer(1f))
+        topRow.addView(StoryCardChrome.coverSiteSlot(pill))
         val dot = makeDotView(if (isPhone) 6.5f else 7f)
         val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 11f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 11f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }

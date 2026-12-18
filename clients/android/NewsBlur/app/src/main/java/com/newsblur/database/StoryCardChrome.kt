@@ -492,6 +492,16 @@ internal object StoryCardChrome {
         }
     }
 
+    /** StoryGridCardBinder.kt and StoryMagazineCardBinder.kt reserve room for Cover's trailing icons before measuring the site. */
+    fun coverSiteSlot(chip: LinearLayout): FrameLayout =
+        FrameLayout(chip.context).apply {
+            layoutParams =
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(chip.context, 5f)
+                }
+            addView(chip)
+        }
+
     fun makeTagPill(
         context: Context,
         typefaces: StoryCardTypefaces,
