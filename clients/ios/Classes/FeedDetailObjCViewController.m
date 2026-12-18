@@ -4777,7 +4777,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
     // FeedDetailObjCViewController.m: the text is prepared at the width and beside the image the row layout
     // (StoryRowLayout.swift) gives it, as fittedHeightForStory measures it and FeedDetailTableCell.m draws it.
-    NSString *imageStyle = [StoryRowLayout sideImageStyle:[preferences stringForKey:@"story_list_preview_images_size"] ?: @""];
     BOOL hidesPreview = [StoryRowLayout hidesPreview];
     CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
     BOOL river = storiesCollection.isRiverView || storiesCollection.isSavedView ||
@@ -4786,8 +4785,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     // FeedDetailObjCViewController.m matches FeedDetailTableCell.m: only a byline above the title pads the top.
     CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    CGFloat textBoundsWidth = [StoryRowLayout textBoundsWidthForBoundsWidth:CGRectGetWidth(tableView.bounds)
-                                                                  fontSize:fontDescriptor.pointSize];
+    NSString *rawStyle = [preferences stringForKey:@"story_list_preview_images_size"] ?: @"";
+    CGFloat boundsWidth = CGRectGetWidth(tableView.bounds);
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
     paragraphStyle.alignment = NSTextAlignmentLeft;
@@ -4817,12 +4816,15 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                     continue;
                 }
             }
+            StoryRowLayout *row = [[StoryRowLayout alloc] initWithBoundsWidth:boundsWidth fontSize:fontDescriptor.pointSize
+                                                                  imageStyle:rawStyle river:river timestamp:[story[@"story_timestamp"] integerValue]];
+            NSString *imageStyle = row.previewStyle;
             NSMutableArray<StoryTextLayoutRequest *> *requests = [NSMutableArray arrayWithCapacity:2];
             // FeedDetailObjCViewController.m prepares both widths so thumbnail arrival cannot delay or change the text.
             NSInteger variants = [imageStyle isEqualToString:@"none"] ? 1 : 2;
             for (NSInteger variant = 0; variant < variants; variant++) {
                 BOOL hasImage = variant == 1;
-                CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:textBoundsWidth
+                CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:row.textWidth
                                                                        imageStyle:imageStyle hasImage:hasImage];
                 [requests addObject:[[StoryTextLayoutRequest alloc]
                     initWithTitle:title preview:preview ?: @"" contentWidth:width
@@ -5716,7 +5718,9 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     // the text. A row layout (StoryRowLayout.swift) can put it under the text, across the row's top or behind it,
     // where it adds to the row's height without narrowing the text.
     BOOL expectsImage = showsImages && [self storyIsExpectedToShowImage:story];
-    imageStyle = [StoryRowLayout sideImageStyle:imageStyle];
+    StoryRowLayout *row = [[StoryRowLayout alloc] initWithBoundsWidth:boundsWidth fontSize:fontDescriptor.pointSize
+                                                          imageStyle:imageStyle river:river timestamp:[story[@"story_timestamp"] integerValue]];
+    imageStyle = row.previewStyle;
     BOOL hasImage = expectsImage && ![imageStyle isEqualToString:@"none"];
     CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
     CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
@@ -5728,8 +5732,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         [story[@"story_title"] stringByDecodingHTMLEntities] : @"";
     NSString *preview = (self.textSize == FeedDetailTextSizeTitleOnly || [StoryRowLayout hidesPreview]) ? @"" :
         ([self cachedPreviewTextForStory:story location:location] ?: @"");
-    CGFloat textBoundsWidth = [StoryRowLayout textBoundsWidthForBoundsWidth:boundsWidth fontSize:fontDescriptor.pointSize];
-    CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:textBoundsWidth imageStyle:imageStyle hasImage:hasImage];
+    CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:row.textWidth imageStyle:imageStyle hasImage:hasImage];
     // The same request FeedDetailTableCell.m draws from, so a row prepared off the main thread
     // (prepareStoryTextLayoutsForRows) is neither measured here nor measured twice.
     StoryTextLayoutRequest *request = [[StoryTextLayoutRequest alloc]
@@ -5750,15 +5753,15 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         CGFloat shapedHeight = [ReaderAppearance storyImageHeightForStyle:imageStyle];
         height = MAX(height, shapedHeight > 0 ? shapedHeight + 16 : 84);
     }
-    if (![[StoryRowLayout name] isEqualToString:@"standard"]) {
+    if (row.addsToTextHeight) {
         // What the row layout adds around the text: its margins, a line over the title, an image under the text
         // or across the top. FeedDetailTableCell.m draws the row from the same numbers.
         NSDictionary *feed = [StoryRowLayout kickerIsSiteForStory:story] ?
             [appDelegate feedMetadataForStory:story
                             preferActiveFeeds:(storiesCollection.isSocialView || storiesCollection.isSocialRiverView)] : nil;
         NSString *kicker = [StoryRowLayout kickerForStory:story siteTitle:feed[@"feed_title"] river:river];
-        height = [StoryRowLayout rowHeightForFittedHeight:height contentWidth:width boundsWidth:boundsWidth
-                                                 hasImage:expectsImage hasKicker:kicker.length > 0];
+        height = [row rowHeightForFittedHeight:height contentWidth:width boundsWidth:boundsWidth
+                                      hasImage:expectsImage hasKicker:kicker.length > 0];
     }
     return height;
 }

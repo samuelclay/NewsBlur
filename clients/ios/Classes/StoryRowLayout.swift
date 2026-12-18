@@ -100,6 +100,50 @@ final class StoryRowLayout: NSObject {
         return style
     }
 
+    // FeedDetailTableCell.m and both row measurers need the same photo placement before fitting text.
+    let previewMode: String
+    let previewStyle: String
+    let textWidth: CGFloat
+    var addsToTextHeight: Bool { Self.name != "standard" || previewMode == "below" }
+
+    @objc(initWithBoundsWidth:fontSize:imageStyle:river:timestamp:)
+    init(boundsWidth: CGFloat, fontSize: CGFloat, imageStyle: String, river: Bool, timestamp: Int) {
+        textWidth = Self.textBoundsWidth(boundsWidth: boundsWidth, fontSize: fontSize)
+        let style = Self.sideImageStyle(imageStyle)
+        #if targetEnvironment(macCatalyst)
+        if !style.isEmpty && style != "none" {
+            let width = StoryTextLayoutRequest.contentWidth(boundsWidth: textWidth, imageStyle: style, hasImage: true)
+            // Keep enough room for a short phrase and, in mixed feeds, more than two ellipses.
+            let titleWidth = 6.5 * (fontSize + 1) * ReaderAppearance.titleScale
+            var bylineWidth: CGFloat = 0
+            let site = river && ReaderAppearance.isOn("st_site")
+            let author = ReaderAppearance.isOn("st_author")
+            let clock = ReaderAppearance.isOn("st_time") && !Self.timeLeavesByline
+            if site || author {
+                // FeedDetailTableCell.m reserves an inset or a saved-story icon, then the favicon and names.
+                let font = ReaderAppearance.bylineFont(strong: false)
+                let padding: CGFloat = ReaderAppearance.storyMetaPlace(river: river) == "below" ? 12 : 22
+                let icon: CGFloat = site && !Self.hidesBylineFavicon ? 20 : 0
+                let names: CGFloat = site && author ? 2 : 1
+                if Self.usesMonoByline && clock && timestamp > 0 {
+                    // Terminal's sortable stamp includes the whole calendar date for older stories.
+                    let stamp = Self.stamp(timestamp: timestamp) as NSString
+                    bylineWidth = padding + ceil(stamp.size(withAttributes: [.font: font]).width) + 3 * names * font.pointSize
+                } else {
+                    bylineWidth = padding + icon + font.pointSize * (2 * names + (clock ? 2.5 : 0))
+                }
+            }
+            if width < max(titleWidth, bylineWidth) {
+                previewMode = "below"
+                previewStyle = "none"
+                return
+            }
+        }
+        #endif
+        previewMode = Self.imageMode
+        previewStyle = style
+    }
+
     /// Reader rounds even the tall, full-height preview in FeedDetailTableCell.m.
     @objc(sideImageRadius:)
     static func sideImageRadius(_ standard: CGFloat) -> CGFloat {
@@ -194,22 +238,22 @@ final class StoryRowLayout: NSObject {
     /// any side image already allowed for). `contentWidth` is the text column's width, `hasImage` whether the
     /// story is expected to show an image, and `hasKicker` whether it has a line over its title.
     @objc(rowHeightForFittedHeight:contentWidth:boundsWidth:hasImage:hasKicker:)
-    static func rowHeight(fittedHeight: CGFloat, contentWidth: CGFloat, boundsWidth: CGFloat,
-                          hasImage: Bool, hasKicker: Bool) -> CGFloat {
-        let insets = outerInsets
+    func rowHeight(fittedHeight: CGFloat, contentWidth: CGFloat, boundsWidth: CGFloat,
+                   hasImage: Bool, hasKicker: Bool) -> CGFloat {
+        let insets = Self.outerInsets
         var height = fittedHeight
-        if hasKicker { height += kickerHeight }
-        switch imageMode {
+        if hasKicker { height += Self.kickerHeight }
+        switch previewMode {
         case "below":
-            if hasImage { height += bandHeight(width: contentWidth) + bandGap }
+            if hasImage { height += Self.bandHeight(width: contentWidth) + Self.bandGap }
         case "top":
-            if hasImage { height += topBandHeight(width: boundsWidth - insets.left - insets.right) }
+            if hasImage { height += Self.topBandHeight(width: boundsWidth - insets.left - insets.right) }
         case "cover":
-            height = max(height + coverTopRoom, coverMinimumHeight)
+            height = max(height + Self.coverTopRoom, Self.coverMinimumHeight)
         default:
             break
         }
-        switch name {
+        switch Self.name {
         case "timeline": height = max(height, 56)
         case "dateline": height = max(height, 52)
         default: break

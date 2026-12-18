@@ -343,10 +343,11 @@ struct StoryTitleRowConfiguration {
         guard boundsWidth.isFinite, boundsWidth > 0 else { return minHeight }
 
         let rawImageStyle = defaults.string(forKey: ReaderAppearance.previewImageKey) ?? ""
-        let imageStyle = StoryRowLayout.sideImageStyle(rawImageStyle)
-        let hasSideImage = expectsImage && !imageStyle.isEmpty && imageStyle != "none"
-
         let fontDescriptor = ReaderAppearance.titleFontDescriptor(textStyle: UIFont.TextStyle.caption1.rawValue)
+        let row = StoryRowLayout(boundsWidth: boundsWidth, fontSize: fontDescriptor.pointSize,
+                                 imageStyle: rawImageStyle, river: isRiver, timestamp: timestamp)
+        let imageStyle = row.previewStyle
+        let hasSideImage = expectsImage && !imageStyle.isEmpty && imageStyle != "none"
         let comfortMargin: CGFloat = ReaderAppearance.titleSpacingIsCompact ? 0 : 10
         let riverPadding = ReaderAppearance.storyRowTopPadding(river: isRiver, comfortMargin: comfortMargin)
 
@@ -355,9 +356,8 @@ struct StoryTitleRowConfiguration {
         paragraphStyle.alignment = .left
         paragraphStyle.lineHeightMultiple = 0.95
 
-        let textBoundsWidth = StoryRowLayout.textBoundsWidth(boundsWidth: boundsWidth, fontSize: fontDescriptor.pointSize)
         let contentWidth = max(40, StoryTextLayoutRequest.contentWidth(
-            boundsWidth: textBoundsWidth,
+            boundsWidth: row.textWidth,
             imageStyle: imageStyle,
             hasImage: hasSideImage
         ))
@@ -390,9 +390,9 @@ struct StoryTitleRowConfiguration {
             let shapedHeight = ReaderAppearance.storyImageHeight(style: imageStyle)
             height = max(height, shapedHeight > 0 ? shapedHeight + 16 : 84)
         }
-        if StoryRowLayout.name != "standard" {
+        if row.addsToTextHeight {
             let kicker = StoryRowLayout.kicker(story: storyDictionaryForKicker, siteTitle: siteTitle, river: isRiver)
-            height = StoryRowLayout.rowHeight(
+            height = row.rowHeight(
                 fittedHeight: height,
                 contentWidth: contentWidth,
                 boundsWidth: boundsWidth,

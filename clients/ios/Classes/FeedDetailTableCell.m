@@ -642,7 +642,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSString *rowLayout = layoutActive ? [StoryRowLayout name] : @"standard";
     self.activeRowLayout = rowLayout;
     BOOL rowStandard = [rowLayout isEqualToString:@"standard"];
-    NSString *imageMode = layoutActive ? [StoryRowLayout imageMode] : @"side";
+    UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
     BOOL drawsBlock = layoutActive && [StoryRowLayout drawsBlock];
     BOOL isCover = [rowLayout isEqualToString:@"cover"];
     BOOL hasCoverImage = NO;
@@ -659,8 +659,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 
     NSString *preview = [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"];
     BOOL prefersImages = preview.length && ![preview isEqualToString:@"none"];
-    // A layout that puts the image somewhere else has no image beside the text.
-    if (layoutActive && preview) preview = [StoryRowLayout sideImageStyle:preview];
+    NSString *imageMode = @"side";
+    if (layoutActive) {
+        StoryRowLayout *layout = [[StoryRowLayout alloc] initWithBoundsWidth:r.size.width fontSize:fontDescriptor.pointSize
+                                                                 imageStyle:preview ?: @"" river:isRiver timestamp:cell.storyTimestamp];
+        preview = layout.previewStyle;
+        imageMode = layout.previewMode;
+    }
     BOOL isPreviewShown = ![preview isEqualToString:@"none"];
     BOOL isSmall = [preview isEqualToString:@"small"] || [preview isEqualToString:@"small_left"] || [preview isEqualToString:@"small_right"];
     BOOL isLeft = [preview isEqualToString:@"small_left"] || [preview isEqualToString:@"large_left"];
@@ -702,7 +707,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                           alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.34f] : 1.0f)];
             }
         }
-        leading = [StoryRowLayout leadingWidthForFontSize:[cell fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1].pointSize];
+        leading = [StoryRowLayout leadingWidthForFontSize:fontDescriptor.pointSize];
         // A right-to-left row mirrors within `r`, so its leading column is the space left over on the right.
         CGContextTranslateCTM(context, blockRect.origin.x + (rightToLeftRow ? 0 : leading), blockRect.origin.y + topBand);
         r = CGRectMake(0, 0, blockRect.size.width - leading, blockRect.size.height - topBand);
@@ -850,7 +855,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     
     UIColor *textColor;
     UIFont *font;
-    UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
     
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
@@ -953,7 +957,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                                     NSParagraphStyleAttributeName: contentParagraphStyle}
                           context:nil];
     if (titleDrawStarted > 0) [ReaderPerformance finish:@"story.title.draw" since:titleDrawStarted];
-    CGFloat textBottom = storyTitleY + theSize.height;
+    // StoryTextLayoutCache.swift reserves a between-title byline even when the preview text is off.
+    CGFloat textBottom = storyTitleY + theSize.height + betweenReserve;
     if (leading > 0) {
         [self drawLeadingColumnWithRect:leadingRect height:r.size.height titleY:storyTitleY titleFont:font
                               siteColor:siteColor siteInk:siteInk titleColor:textColor metaColor:metaColor];
@@ -990,8 +995,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     }
     
     if (bandSize.height > 0) {
-        // Timeline and Front Page: the image runs under the text at the text's width, or holds its place
-        // until it arrives.
+        // StoryRowLayout.swift reserves this band until a below-text photo arrives.
         CGRect bandRect = [self nb_directionalRect:CGRectMake(leftMargin, textBottom + StoryRowLayout.bandGap,
                                                               bandSize.width, bandSize.height) within:r];
         UIImage *bandImage = NBResolvedStoryImage(cell, appDelegate);
