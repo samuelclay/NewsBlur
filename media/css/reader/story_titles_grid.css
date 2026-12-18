@@ -2000,6 +2000,8 @@ body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid > .NB-s
 
 /* G14 — Cover (Picture · full-bleed 4:4.6 dark scrim + frosted site pill) */
 body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid {
+    /* story_titles_grid.css: fade the photo and text independently so the scrims stay dark. */
+    --sg-read-opacity: 0.64;
     aspect-ratio: 4 / 4.6;
     border-radius: 15px;
     border: none !important;
@@ -2024,14 +2026,19 @@ body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.stor
     align-items: end;
 }
 
-/* story_titles_grid.css: start the fade above the title, wherever the preview puts it. */
-body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title::before {
+body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title::before,
+body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title::after {
     content: "";
     position: absolute;
-    grid-row-start: title;
-    inset: -100px 0 0;
+    inset: 0;
     z-index: 1;
     pointer-events: none;
+}
+
+/* story_titles_grid.css: start the fade above the title, wherever the preview puts it. */
+body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title::before {
+    grid-row-start: title;
+    top: -100px;
     background: linear-gradient(
         180deg,
         transparent,
@@ -2040,7 +2047,12 @@ body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.stor
     );
 }
 
+body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title::after {
+    background: linear-gradient(rgba(0, 0, 0, 0.6) 32px, transparent 96px);
+}
+
 body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-media {
+    background-color: #101012;
     grid-area: auto !important;
     position: absolute !important;
     inset: 0 !important;
@@ -2117,16 +2129,6 @@ body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > .NB-st
     padding: 0 !important;
     margin: 0 !important;
     z-index: 4;
-}
-
-body.NB-sg-card-cover.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read,
-body.NB-sg-card-cover:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read {
-    opacity: 0.62;
-}
-
-body.NB-sg-card-cover.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-top, .NB-storytitles-title, .NB-storytitles-content-preview, .NB-sg-foot, .story_date, .NB-storytitles-tag, .NB-sg-media .NB-storytitles-story-image),
-body.NB-sg-card-cover:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-top, .NB-storytitles-title, .NB-storytitles-content-preview, .NB-sg-foot, .story_date, .NB-storytitles-tag, .NB-sg-media .NB-storytitles-story-image) {
-    opacity: 1;
 }
 
 /* G15 — Split Glass (Picture · concentric frosted bottom drawer; clean clamped quote on no-image) */
