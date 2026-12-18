@@ -179,28 +179,24 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             font-weight: 500;
         }
     }
-}
 
-/* ---- Image shape, where the image sits beside the story (Split and List) ---- */
+    /* Match the row selector in story_titles.css so the shape wins over stretch and
+     * the minimum height, while the selected side and thumbnail size still set the width. */
+    body:is(.NB-st-image-square, .NB-st-image-wide):where(:not(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-cover, .NB-st-row-banner)) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-image-h: var(--st-image-w);
 
-body:is(.NB-st-image-square, .NB-st-image-wide) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list) {
-    --st-image-h: var(--st-image-w);
+        body.NB-st-image-wide & {
+            --st-image-h: calc(var(--st-image-w) * 0.66);
+        }
 
-    & .NB-storytitles-story-image-container {
-        align-self: start;
+        & .NB-storytitles-story-image-container {
+            align-self: start;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 0;
+        }
     }
-
-    & .NB-storytitles-story-image {
-        min-height: 0;
-    }
-}
-
-body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list) {
-    --st-image-h: calc(var(--st-image-w) * 0.66);
-}
-
-body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list) {
-    --st-image-w: 108px;
 }
 
 /* ---- Where the byline sits ----

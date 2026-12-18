@@ -445,6 +445,14 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         border-top-color: transparent;
         border-bottom-color: transparent;
 
+        body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) & {
+            --st-cols: var(--st-clock-w) var(--st-rail-gap) auto var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-flags-track);
+            --st-areas:
+                "clock . image dot title   title   title"
+                "clock . image dot preview preview preview"
+                "clock . image dot feed    author  flags";
+        }
+
         body.NB-st-time-off & {
             --st-clock-w: 0px;
         }
@@ -609,6 +617,14 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             "emblem dot preview preview preview preview image"
             "emblem dot feed    author  date    flags   image";
         --st-row-meta-top: 6px;
+
+        body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) & {
+            --st-cols: calc(var(--st-block-w) + 8px) auto var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+            --st-areas:
+                "emblem image dot title   title   title   title"
+                "emblem image dot preview preview preview preview"
+                "emblem image dot feed    author  date    flags";
+        }
 
         body.NB-st-site-off & {
             --st-block-w: 6px;
