@@ -491,7 +491,6 @@ struct StyledGridStoryCard: View {
                             .foregroundColor(text.on(palette.softUI).tone(config.previewColor))
                             .lineSpacing(isCompact ? 1.5 : 2.2)
                             .lineLimit(pLines)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(isCompact ? 9 : 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1431,7 +1430,6 @@ struct StyledGridStoryCard: View {
                         .foregroundColor(text.on(background).tone(config.previewColor))
                         .lineSpacing(isCompact ? 1.5 : 2.3)
                         .lineLimit(lines)
-                        .fixedSize(horizontal: false, vertical: true)
                         .padding(isCompact ? 8 : 14)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                         .background(Color(background))
