@@ -356,6 +356,17 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             "story_content": "<p>Words</p>",
         ])
 
+        let detail = DetailViewController()
+        detail.appDelegate = app
+        detail.isCompact = true
+        let pages = StoryPagesViewController(nibName: nil, bundle: nil)
+        pages.appDelegate = app
+        detail.storyPagesViewController = pages
+        pages.currentPage = page
+        pages.toolbarScrollHandler = StoryToolbarScrollHandler()
+        let toolbar = StoryToolbar(frame: CGRect(x: 0, y: 0, width: webView.bounds.width, height: StoryToolbar.toolbarHeight))
+        pages.storyToolbar = toolbar
+
         for layout in ["band", "standard"] {
             ReaderAppearance.set(layout, for: "sd_header")
             ReaderAppearance.set("off", for: "sd_sticky")
@@ -379,6 +390,16 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             let pinnedBar = try XCTUnwrap(page.feedTitleGradient)
             XCTAssertGreaterThanOrEqual(pinnedBar.frame.minY, -1.0,
                                         "Re-enabling sd_sticky mid-scroll must pin \(layout) feed bar back at the top")
+
+            // StoryDetailObjCViewController.m must keep the site visible when the toolbar slides back
+            // over a story that is already scrolled, even in landscape with no top safe area.
+            app.detailViewController = detail
+            defer { app.detailViewController = nil }
+            for offset in [toolbar.bounds.height, toolbar.bounds.height / 2, 0] {
+                pages.setToolbarOffset(offset)
+                XCTAssertEqual(pinnedBar.frame.minY, toolbar.frame.maxY, accuracy: 0.5,
+                               "The sticky \(layout) bar must follow the visible toolbar edge")
+            }
         }
     }
 

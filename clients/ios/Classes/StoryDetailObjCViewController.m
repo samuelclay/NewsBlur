@@ -1293,18 +1293,11 @@
     CGFloat targetY;
 
     if (pagesVC.isCustomToolbarActive) {
-        // Custom toolbar: gradient follows the toolbar's bottom edge
+        // StoryToolbar.swift slides over the article. Keep the sticky bar below its visible edge
+        // even when the top of the document has scrolled offscreen.
         CGFloat toolbarHeight = pagesVC.toolbarScrollHandler.toolbarHeight;
         CGFloat toolbarOffset = pagesVC.toolbarScrollHandler.toolbarOffset;
-        CGFloat toolbarBottom = safeAreaTop + (toolbarHeight - toolbarOffset);
-        targetY = toolbarBottom;
-
-        // If scrolled past the gradient's natural position, let it scroll away
-        CGFloat basePosition = safeAreaTop + toolbarHeight;
-        CGFloat naturalPositionWhenScrolled = basePosition - scrolledAmount;
-        if (naturalPositionWhenScrolled < targetY) {
-            targetY = naturalPositionWhenScrolled;
-        }
+        targetY = safeAreaTop + toolbarHeight - toolbarOffset;
     } else {
         // Legacy alpha-fade path
         UINavigationBar *navBar = pagesVC.navigationController.navigationBar;
