@@ -163,17 +163,25 @@ class ReadingStoryStyle(
                 }
         val shape = appearance.value("sd_actions")
         val rest = appearance.value("sd_actionrest")
-        val clear = ColorStateList.valueOf(Color.TRANSPARENT)
-        if (shape == "ios") {
-            button.cornerRadius = original.radius
-            button.strokeWidth = original.strokeWidth
-            button.backgroundTintList = original.background
-        } else {
-            button.cornerRadius = if (shape == "soft") dp(9) else dp(999)
-            val isGhost = rest == "ghost"
-            button.strokeWidth = if (shape == "pill" && !isGhost) dp(1) else 0
-            button.backgroundTintList = if (shape == "pill" || isGhost) clear else original.background
-        }
+        button.cornerRadius =
+            when (shape) {
+                "ios" -> original.radius
+                "soft" -> dp(9)
+                else -> dp(999)
+            }
+        button.strokeWidth =
+            when {
+                rest == "ghost" -> 0
+                shape == "ios" -> original.strokeWidth
+                shape == "pill" -> dp(1)
+                else -> 0
+            }
+        button.backgroundTintList =
+            if (shape == "pill" || rest == "ghost") {
+                ColorStateList.valueOf(Color.TRANSPARENT)
+            } else {
+                original.background
+            }
         button.alpha = if (rest == "faded") 0.6f else 1f
         button.textSize = if (appearance.value("sd_actionsize") == "regular") 14f else 13f
     }
