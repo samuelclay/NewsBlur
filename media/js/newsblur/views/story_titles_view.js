@@ -232,9 +232,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         // story_titles_view.js: Add new stories to the collection for split view
         var new_stories = this._collect_briefing_stories(briefings);
         if (new_stories.length) {
+            var previous_count = this.collection.length;
             this.collection.add(new_stories, { silent: true });
-            if (NEWSBLUR.app.story_list) {
-                NEWSBLUR.app.story_list.render();
+            // story_list_view.js keeps the selected story and its editors open when appending a page.
+            if (NEWSBLUR.app.story_list && this.collection.length > previous_count) {
+                NEWSBLUR.app.story_list.add({ added: this.collection.length - previous_count });
                 NEWSBLUR.app.story_list.reset_story_positions();
             }
         }
