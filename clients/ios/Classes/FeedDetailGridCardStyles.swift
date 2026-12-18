@@ -52,6 +52,9 @@ struct StyledGridStoryCard: View {
 
     private var metaColor: Color { palette.tone(config.metaColor) }
     private var previewColor: Color { palette.tone(config.previewColor) }
+    private var overlayTitle: Color { Color(ReaderAppearance.overlayColor(config.titleColor)) }
+    private var overlayMeta: Color { Color(ReaderAppearance.overlayColor(config.metaColor)) }
+    private var overlayPreview: Color { Color(ReaderAppearance.overlayColor(config.previewColor)) }
     private var fontOffset: CGFloat { cache.settings.fontSize.offset * 0.7 }
 
     private var baseTitleSize: CGFloat { (isCompact ? 13.0 : 15.0) * config.titleScale + fontOffset }
@@ -87,6 +90,13 @@ struct StyledGridStoryCard: View {
         config.fixedHeight.map { ($0 * 0.62).rounded(.down) }
     }
 
+    private var outerBar: String {
+        switch config.card {
+        case .gazette, .folio, .terminal, .poster, .cover, .glass, .gallery: return config.bar
+        default: return "none"
+        }
+    }
+
     var body: some View {
         if story.isClusterStory {
             StoryCardClusterRow(story: story, palette: palette, cache: cache, isCompact: isCompact)
@@ -94,6 +104,7 @@ struct StyledGridStoryCard: View {
             cardContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: cardRadius)
+                .storySiteBar(outerBar, colors: colors)
         }
     }
 
@@ -1003,9 +1014,8 @@ struct StyledGridStoryCard: View {
                                     isRead: story.isRead, maxHeight: imageMaxHeight)
             }
             HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
-                if config.bar != "none" && config.bar != "rail" {
-                    spineBar
-                }
+                if config.bar == "inset" { insetBar }
+                if config.bar == "spine" { spineBar }
                 VStack(alignment: .leading, spacing: (isCompact ? 4 : 6) * compactFactor) {
                     if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
                         HStack(spacing: 5) {
@@ -1109,14 +1119,14 @@ struct StyledGridStoryCard: View {
                 }
                 Text(story.title)
                     .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
-                    .foregroundColor(isColorPoster ? .white : titleColor)
+                    .foregroundColor(isColorPoster ? overlayTitle : titleColor)
                     .lineSpacing(1.5)
                     .lineLimit(isColorPoster ? 4 : 3)
                     .fixedSize(horizontal: false, vertical: true)
                 if pLines > 0, !previewText.isEmpty {
                     Text(previewText)
                         .font(StoryCardFonts.sans(weight: "regular", size: basePreviewSize))
-                        .foregroundColor(isColorPoster ? Color.white.opacity(0.84) : previewColor)
+                        .foregroundColor(isColorPoster ? overlayPreview : previewColor)
                         .lineSpacing(2.0)
                         .lineLimit(pLines)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1124,7 +1134,7 @@ struct StyledGridStoryCard: View {
                 if config.showAuthor && !story.author.isEmpty {
                     Text(story.author)
                         .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
-                        .foregroundColor(isColorPoster ? Color.white.opacity(0.75) : metaColor)
+                        .foregroundColor(isColorPoster ? overlayMeta : metaColor)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -1151,7 +1161,7 @@ struct StyledGridStoryCard: View {
                     Text(story.dateString)
                         .font(StoryCardFonts.sans(weight: "medium", size: (isCompact ? 9.2 : 10.2) * config.metaScale))
                         .monospacedDigit()
-                        .foregroundColor(Color.white.opacity(0.86))
+                        .foregroundColor(overlayMeta)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
@@ -1241,7 +1251,7 @@ struct StyledGridStoryCard: View {
                 VStack(alignment: .leading, spacing: isCompact ? 3.5 : 5) {
                     Text(story.title)
                         .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
-                        .foregroundColor(.white)
+                        .foregroundColor(overlayTitle)
                         .lineSpacing(1.2)
                         .lineLimit(3)
                         .shadow(color: Color.black.opacity(0.38), radius: 4, x: 0, y: 1)
@@ -1251,7 +1261,7 @@ struct StyledGridStoryCard: View {
                         if lines > 0 {
                             Text(previewText)
                                 .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 10.2 : 12.0) * config.previewScale))
-                                .foregroundColor(Color.white.opacity(0.80))
+                                .foregroundColor(overlayPreview)
                                 .lineSpacing(1.5)
                                 .lineLimit(lines)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1261,7 +1271,7 @@ struct StyledGridStoryCard: View {
                         Text(metaItems.joined(separator: " · "))
                             .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 9.2 : 10.5) * config.metaScale))
                             .monospacedDigit()
-                            .foregroundColor(Color.white.opacity(0.76))
+                            .foregroundColor(overlayMeta)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
@@ -1297,13 +1307,14 @@ struct StyledGridStoryCard: View {
         let cardSurface = ZStack(alignment: .bottom) {
             palette.glassNoImageGradient(primary: colors.primary, secondary: colors.secondary)
             if let img {
-                StoryCardFillImage(image: img, isRead: story.isRead, readOpacity: 0.45, readSaturation: 0.5)
+                StoryCardFillImage(image: img, isRead: story.isRead, readOpacity: fadeOpacity, readSaturation: 0.5)
             }
             VStack(alignment: .leading, spacing: 0) {
                 if img == nil, pLines > 0, !previewText.isEmpty {
                     Text("“\(quote)”")
                         .font(StoryCardFonts.serif(weight: "regular", italic: true, size: (isCompact ? 9.8 : 13.0) * config.previewScale))
-                        .foregroundColor(Color.white.opacity(story.isRead ? 0.52 : 0.88))
+                        .foregroundColor(overlayPreview)
+                        .opacity(fadeOpacity)
                         .lineSpacing(isCompact ? 1.5 : 2.3)
                         .lineLimit(pLines)
                         .truncationMode(.tail)
@@ -1318,27 +1329,25 @@ struct StyledGridStoryCard: View {
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: isCompact ? 11 : 13,
                                      siteFontSize: (isCompact ? 9.2 : 10.5) * config.metaScale,
-                                     siteColor: palette.glassSub,
+                                     siteColor: palette.glassTone(config.metaColor),
                                      timeFontSize: (isCompact ? 8.8 : 10.0) * config.metaScale,
-                                     timeColor: palette.glassSub)
+                                     timeColor: palette.glassTone(config.metaColor))
                     Text(story.title)
                         .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
-                        .foregroundColor(palette.glassText)
+                        .foregroundColor(palette.glassTone(config.titleColor))
                         .lineSpacing(1.2)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .opacity(story.isRead ? 0.58 : 1)
                     if img != nil, pLines > 0, !previewText.isEmpty {
                         Text(previewText)
                             .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 9.8 : 11.0) * config.previewScale))
-                            .foregroundColor(palette.glassSub)
+                            .foregroundColor(palette.glassTone(config.previewColor))
                             .lineLimit(pLines)
                             .fixedSize(horizontal: false, vertical: true)
-                            .opacity(story.isRead ? 0.58 : 1)
                     }
                     footerAuthorTime(trailingTag: true)
-                        .opacity(story.isRead ? 0.58 : 1)
                 }
+                .opacity(fadeOpacity)
                 .padding(.horizontal, isCompact ? 8 : 12)
                 .padding(.vertical, isCompact ? 7 : 10)
                 .frame(maxWidth: .infinity, alignment: .leading)

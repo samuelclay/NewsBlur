@@ -226,13 +226,8 @@ struct StoryCardPalette {
         }
     }
 
-    var glassSub: Color {
-        switch kind {
-        case .light: return Color(Self.rgb(0x44433E))
-        case .sepia: return Color(Self.rgb(0x544434))
-        case .dark: return Color(Self.rgb(0xC4C4CB))
-        case .black: return Color(Self.rgb(0xC2C2C9))
-        }
+    func glassTone(_ name: String) -> Color {
+        glassText.opacity(Double(ReaderAppearance.overlayColor(name).cgColor.alpha))
     }
 
     var glassBorder: Color {
@@ -459,11 +454,16 @@ enum StoryCardFonts {
 
     static func serif(weight: String, italic: Bool = false, size: CGFloat) -> Font {
         let clamped = max(8.5, (size * 2).rounded() / 2)
+        // StoryCardPalette.swift uses the system serif for the weight Chronicle lacks.
+        if weight == "semibold" {
+            let font = Font.system(size: clamped, weight: .semibold, design: .serif)
+            return italic ? font.italic() : font
+        }
         let candidates: [String]
         let fallbackWeight: Font.Weight
         if italic {
             switch weight {
-            case "semibold", "bold":
+            case "bold":
                 candidates = ["ChronicleSSm-BoldItalic", "ChronicleSSm-MediumItalic", "ChronicleSSm-BookItalic", "Georgia-BoldItalic"]
                 fallbackWeight = .bold
             case "medium":
@@ -475,7 +475,7 @@ enum StoryCardFonts {
             }
         } else {
             switch weight {
-            case "semibold", "bold":
+            case "bold":
                 candidates = ["ChronicleSSm-Bold", "ChronicleSSm-Medium", "Georgia-Bold", "Palatino-Bold"]
                 fallbackWeight = .bold
             case "medium":
@@ -547,6 +547,36 @@ enum StoryCardFonts {
 // MARK: - Shadow & Inset Outline Helpers
 
 extension View {
+    /// For cards without built-in site accents, reserve room beside the card so the color
+    /// doesn't cover a headline or photo (FeedDetailGridCardStyles.swift, FeedDetailMagazineView.swift).
+    @ViewBuilder
+    func storySiteBar(_ style: String, colors: (primary: UIColor, secondary: UIColor)) -> some View {
+        let primary = Color(colors.primary)
+        let secondary = Color(colors.secondary)
+        switch style {
+        case "inset":
+            padding(.leading, 8).overlay(alignment: .leading) {
+                Capsule().fill(primary).frame(width: 3).padding(.vertical, 5)
+            }
+        case "spine":
+            padding(.leading, 10).overlay(alignment: .leading) {
+                LinearGradient(colors: [primary, secondary], startPoint: .top, endPoint: .bottom)
+                    .frame(width: 5)
+            }
+        case "rail":
+            padding(.top, 6).overlay(alignment: .top) {
+                LinearGradient(colors: [primary, secondary], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 3.5)
+            }
+        case "rule":
+            padding(.top, 7).overlay(alignment: .topLeading) {
+                Capsule().fill(primary).frame(width: 28, height: 3)
+            }
+        default:
+            self
+        }
+    }
+
     func storyCardShadow(_ palette: StoryCardPalette, floating: Bool = false) -> some View {
         let p = palette.cardShadowPrimary
         let a = floating ? palette.floatShadowAmbient : palette.cardShadowAmbient

@@ -470,6 +470,20 @@ private struct MagazineStoryRenderer: View {
     private func pSize(_ base: CGFloat) -> CGFloat { base * config.previewScale + fontOffset * 0.6 }
     private func mSize(_ base: CGFloat) -> CGFloat { base * config.metaScale }
 
+    /// Preserve the accents drawn inside the copy of these layouts. For other choices
+    /// StoryCardPalette.swift adds the requested site bar beside the complete story.
+    private var outerBar: String {
+        switch config.layout {
+        case .standard: return "none"
+        case .lead where role == .hero: return "none"
+        case .alternating, .showcase, .masthead: return config.bar == "rule" ? "none" : config.bar
+        case .sunday where isWide && (role == .sundayFeature || role == .sundayFlipped):
+            return config.bar == "rule" ? "none" : config.bar
+        case .pullcard: return config.bar == "spine" ? "none" : config.bar
+        default: return config.bar
+        }
+    }
+
     var body: some View {
         Group {
             switch config.layout {
@@ -492,6 +506,7 @@ private struct MagazineStoryRenderer: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .storySiteBar(outerBar, colors: colors)
     }
 
     // MARK: - Shared sub-bars & metadata
@@ -741,7 +756,7 @@ private struct MagazineStoryRenderer: View {
         let pLines = config.previewLineLimit(defaultLines: 3)
         let flip = config.imagePlacement == "right" || (config.imagePlacement == "alt" && ordinal % 2 == 0)
         let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
-            if config.bar != "none" { accentTick(width: 28, height: 3) }
+            if config.bar == "rule" { accentTick(width: 28, height: 3) }
             StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
@@ -1120,7 +1135,7 @@ private struct MagazineStoryRenderer: View {
                         .lineLimit(1)
                 }
                 Text(story.title)
-                    .font(StoryCardFonts.serif(weight: effectiveWeight == "bold" ? "medium" : effectiveWeight,
+                    .font(StoryCardFonts.serif(weight: effectiveWeight,
                                                italic: true, size: tSize(isWide ? 24 : 18.5)))
                     .foregroundColor(titleColor)
                     .multilineTextAlignment(.center)
@@ -1178,7 +1193,7 @@ private struct MagazineStoryRenderer: View {
         if isFeature && isWide {
             let pLines = config.previewLineLimit(defaultLines: 4)
             let copy = VStack(alignment: .leading, spacing: (10 * compactFactor).rounded()) {
-                if config.bar != "none" { accentTick(width: 32, height: 2.5, rounded: false) }
+                if config.bar == "rule" { accentTick(width: 32, height: 2.5, rounded: false) }
                 StoryCardSiteRow(story: story, palette: palette, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
@@ -1397,7 +1412,7 @@ private struct MagazineStoryRenderer: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
         return VStack(alignment: .leading, spacing: (12 * compactFactor).rounded()) {
-            if config.bar != "none" {
+            if config.bar == "rule" {
                 Color(colors.primary).frame(height: 3)
             }
             HStack(spacing: 8) {
@@ -1573,7 +1588,7 @@ private struct MagazineStoryRenderer: View {
         let quote = StoryCardFonts.pullQuote(from: previewText)
         let showQuote = img == nil && config.showsImages && pLines > 0 && !quote.isEmpty
         let leftPanel = HStack(alignment: .top, spacing: isWide ? 14 : 10) {
-            if config.bar != "none" { spineBar }
+            if config.bar == "spine" { spineBar }
             VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
                 if !badge.isEmpty {
                     Text(badge)
@@ -1765,7 +1780,7 @@ private struct MagazineStoryRenderer: View {
                         Text(story.title)
                             .font(StoryCardFonts.sans(weight: effectiveWeight,
                                                       size: tSize(isHero ? (isWide ? 28 : 19) : (isWide ? 18.5 : 16))))
-                            .foregroundColor(.white)
+                            .foregroundColor(Color(ReaderAppearance.overlayColor(config.titleColor)))
                             .lineSpacing(isHero ? 1.5 : 1.3)
                             .lineLimit(isHero ? 3 : 3)
                             .shadow(color: Color.black.opacity(0.35), radius: 5, x: 0, y: 1)
@@ -1774,7 +1789,7 @@ private struct MagazineStoryRenderer: View {
                             Text(previewText)
                                 .font(StoryCardFonts.sans(weight: "regular",
                                                           size: pSize(isHero ? (isWide ? 14 : 12) : 12.2)))
-                                .foregroundColor(Color.white.opacity(isHero ? 0.85 : 0.78))
+                                .foregroundColor(Color(ReaderAppearance.overlayColor(config.previewColor)))
                                 .lineSpacing(1.8)
                                 .lineLimit(pLines)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1783,7 +1798,7 @@ private struct MagazineStoryRenderer: View {
                             Text(metaItems.joined(separator: " · "))
                                 .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
                                 .monospacedDigit()
-                                .foregroundColor(Color.white.opacity(0.75))
+                                .foregroundColor(Color(ReaderAppearance.overlayColor(config.metaColor)))
                                 .lineLimit(1)
                         }
                     }
