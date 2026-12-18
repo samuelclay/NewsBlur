@@ -45,8 +45,9 @@ object StoryHeaderPalette {
     const val ON_DARK_TAG_LINE: Int = 0x52FFFFFF
 
 
-    /** The fade over a Cover's image, top to bottom: clear, then dark enough behind the title and byline to read them. */
+    /** ReadingStoryHeader.kt shades a photo more than the site's already dark fallback. */
     val COVER_FADES: IntArray = intArrayOf(0x00000000, 0x8C000000.toInt(), 0xD9000000.toInt())
+    val COVER_PHOTO_FADES: IntArray = intArrayOf(0x00000000, 0xAA000000.toInt(), 0xD9000000.toInt())
 
     /** The solid block of the site's color a Poster header sits on, deep enough for white text. */
     fun poster(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, site, 0.74f)

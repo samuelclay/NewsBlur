@@ -3,10 +3,14 @@ package com.newsblur.fragment
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.RectShape
 import android.icu.text.RelativeDateTimeFormatter
 import android.text.format.DateFormat
 import android.util.TypedValue
@@ -637,6 +641,31 @@ class ReadingStoryHeader(
 
     // ---- What the header sits on ----
 
+    /** In fragment_readingitem.xml the first line can start well above the middle of a Cover photo. */
+    private fun coverShade(): Drawable =
+        ShapeDrawable(RectShape()).apply {
+            shaderFactory =
+                object : ShapeDrawable.ShaderFactory() {
+                    override fun resize(
+                        width: Int,
+                        height: Int,
+                    ): Shader? {
+                        if (height == 0) return null
+                        val photo = binding.readingItemLeadBehind.isVisible
+                        val start = (binding.readingItemMain.top.toFloat() / height).coerceIn(0.01f, 0.5f)
+                        return LinearGradient(
+                            0f,
+                            0f,
+                            0f,
+                            height.toFloat(),
+                            if (photo) StoryHeaderPalette.COVER_PHOTO_FADES else StoryHeaderPalette.COVER_FADES,
+                            if (photo) floatArrayOf(0f, start, 1f) else null,
+                            Shader.TileMode.CLAMP,
+                        )
+                    }
+                }
+        }
+
     /** The header's ground, its rules, the room around it and where the title stands in it. */
     private fun styleGround(
         layout: StoryHeaderLayout,
@@ -694,8 +723,7 @@ class ReadingStoryHeader(
                 // on the site's color instead.
                 b.readingItemHeaderFrame.background =
                     GradientDrawable(GradientDrawable.Orientation.TL_BR, StoryHeaderPalette.coverFallback(site))
-                header.background =
-                    GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, StoryHeaderPalette.COVER_FADES)
+                header.background = coverShade()
                 groundBelow = null
             }
             StoryHeaderLayout.TINTED -> {
