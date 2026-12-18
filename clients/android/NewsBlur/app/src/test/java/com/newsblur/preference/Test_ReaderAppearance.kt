@@ -401,6 +401,8 @@ class Test_ReaderAppearance {
         for (area in listOf(ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE)) {
             val prefix = area.prefix
             val byline = setOf(prefix + "msize", prefix + "mcolor")
+            val grid = area == ReaderAppearanceArea.GRID
+            val layout = if (grid) "sg_card" else "sm_layout"
 
             fun controls(singleFeed: Boolean = false) =
                 appearance
@@ -419,11 +421,13 @@ class Test_ReaderAppearance {
             appearance.set(prefix + "site", "off")
             assertEquals(emptySet<String>(), controls())
             appearance.set(prefix + "tag", "on")
+            assertEquals(emptySet<String>(), controls(singleFeed = true))
+            appearance.set(layout, if (grid) "gazette" else "quiet")
             assertEquals(byline, controls(singleFeed = true))
             assertEquals("xl", appearance.value(prefix + "msize"))
             assertEquals("dark", appearance.value(prefix + "mcolor"))
             appearance.set(prefix + "tag", "off")
-            if (area == ReaderAppearanceArea.GRID) appearance.set("sg_card", "folio") else appearance.set("sm_layout", "index")
+            appearance.set(layout, if (grid) "folio" else "index")
             assertEquals(setOf(prefix + "msize"), controls())
         }
     }
@@ -512,6 +516,25 @@ class Test_ReaderAppearance {
         assertEquals("wide", appearance.value("st_image"))
         appearance.set(ReaderAppearance.PREVIEW_IMAGE, "none")
         assertEquals(false, "st_image" in settings())
+    }
+
+    @Test
+    fun test_site_only_rows_leave_their_label_adjustable_without_offering_fixed_choices() {
+        fun controls() = appearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.map { it.key }
+
+        appearance.set("st_time", "off")
+        appearance.set("st_author", "off")
+        appearance.set("st_site", "on")
+        appearance.set("st_row", "front")
+        assertEquals(true, "st_msize" in controls())
+        assertEquals(false, "st_meta" in controls())
+        appearance.set("st_row", "chip")
+        assertEquals(true, "st_msize" in controls())
+        assertEquals(false, "st_mweight" in controls())
+        assertEquals(false, "st_mcolor" in controls())
+        appearance.set("st_time", "on")
+        assertEquals(true, "st_mweight" in controls())
+        assertEquals(true, "st_mcolor" in controls())
     }
 
     @Test

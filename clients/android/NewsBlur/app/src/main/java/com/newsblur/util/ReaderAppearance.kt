@@ -398,10 +398,14 @@ class ReaderAppearance(
         singleFeed: Boolean,
         row: StoryRowLayout = StoryRowLayout.of(value("st_row")),
     ): ReaderAppearanceSetting? {
-        val site = !singleFeed && isOn("st_site") && row.site != StoryRowSite.WORDMARK
-        val time = isOn("st_time") && row != StoryRowLayout.DATELINE
+        val showSite = !singleFeed && isOn("st_site")
+        val site = showSite && row.site != StoryRowSite.WORDMARK
+        val showTime = isOn("st_time")
+        val time = showTime && row != StoryRowLayout.DATELINE
         val author = isOn("st_author")
         val hasByline = site || time || author
+        val hasLabel = showSite || showTime || author
+        val chipOnly = row == StoryRowLayout.CHIP && !time && !author
         val fixedEdge = row == StoryRowLayout.BLOCK || row == StoryRowLayout.DATELINE
         val preview = row != StoryRowLayout.COVER && value(PREVIEW_TEXT) != "title"
         return when (setting.key) {
@@ -425,8 +429,9 @@ class ReaderAppearance(
                 setting.copy(options = choices)
             }
             "st_title" -> setting.fontWeights(row == StoryRowLayout.GAZETTE)
-            "st_mweight" -> setting.takeIf { hasByline && row != StoryRowLayout.TERMINAL }
-            "st_msize", "st_mcolor" -> setting.takeIf { hasByline || (row == StoryRowLayout.DATELINE && isOn("st_time")) }
+            "st_mweight" -> setting.takeIf { hasByline && row != StoryRowLayout.TERMINAL && !chipOnly }
+            "st_msize" -> setting.takeIf { hasLabel }
+            "st_mcolor" -> setting.takeIf { hasLabel && !chipOnly }
             "st_bar" -> setting.takeUnless { fixedEdge }
             PREVIEW_TEXT -> setting.takeUnless { row == StoryRowLayout.COVER }
             "st_psize", "st_pcolor" -> setting.takeIf { preview }
@@ -460,18 +465,8 @@ class ReaderAppearance(
     ): ReaderAppearanceSetting? =
         when (setting.key) {
             "sg_site", "sm_site" -> setting.takeUnless { singleFeed }
-            "sg_msize", "sg_mcolor", "sm_msize", "sm_mcolor" -> {
-                val prefix = area.prefix
-                val hasByline =
-                    (!singleFeed && isOn(prefix + "site")) || isOn(prefix + "author") || isOn(prefix + "time") || isOn(prefix + "tag")
-                val sizesIndex =
-                    when (setting.key) {
-                        "sg_msize" -> value("sg_card") == StoryGridCardLayout.FOLIO.value
-                        "sm_msize" -> value("sm_layout") == StoryMagazineLayout.INDEX.value
-                        else -> false
-                    }
-                setting.takeIf { hasByline || sizesIndex }
-            }
+            "sg_msize", "sm_msize" -> setting.takeIf { canStyleCardByline(area, singleFeed, sizing = true) }
+            "sg_mcolor", "sm_mcolor" -> setting.takeIf { canStyleCardByline(area, singleFeed, sizing = false) }
             "sg_title" -> setting.fontWeights(StoryGridCardLayout.of(value("sg_card")) == StoryGridCardLayout.GAZETTE)
             "sm_title" -> setting.fontWeights(StoryMagazineLayout.of(value("sm_layout")).hasSerifTitle)
             "sg_psize", "sg_pcolor", "sm_psize", "sm_pcolor" -> setting.takeUnless { value(area.prefix + "preview") == "title" }
@@ -490,6 +485,38 @@ class ReaderAppearance(
             "sm_image" -> magazineImage(setting, wide = widthDp == null || widthDp >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP)
             else -> setting
         }
+
+    /** StoryGridCardBinder.kt and StoryMagazineCardBinder.kt keep some pills and site colors fixed. */
+    private fun canStyleCardByline(
+        area: ReaderAppearanceArea,
+        singleFeed: Boolean,
+        sizing: Boolean,
+    ): Boolean {
+        val prefix = area.prefix
+        if (isOn(prefix + "time")) return true
+        val site = !singleFeed && isOn(prefix + "site")
+        val author = isOn(prefix + "author")
+        val tag = isOn(prefix + "tag")
+        if (area == ReaderAppearanceArea.GRID) {
+            return when (StoryGridCardLayout.of(value("sg_card"))) {
+                StoryGridCardLayout.GAZETTE, StoryGridCardLayout.COVER -> site || author || tag
+                StoryGridCardLayout.FOLIO -> sizing || author || tag
+                StoryGridCardLayout.TERMINAL -> sizing && (site || author || tag)
+                StoryGridCardLayout.TINTED -> author || (sizing && (site || tag))
+                StoryGridCardLayout.SPINE -> author || (sizing && site)
+                else -> site || author
+            }
+        }
+        if (author) return true
+        return when (StoryMagazineLayout.of(value("sm_layout"))) {
+            StoryMagazineLayout.STANDARD, StoryMagazineLayout.DIGEST, StoryMagazineLayout.COVER, StoryMagazineLayout.OVERLAP -> site
+            StoryMagazineLayout.MASTHEAD -> sizing && site
+            StoryMagazineLayout.TINTED -> tag || (sizing && site)
+            StoryMagazineLayout.INDEX -> sizing
+            StoryMagazineLayout.BROADSHEET, StoryMagazineLayout.REVIEW, StoryMagazineLayout.PULLCARD -> sizing && (site || tag)
+            else -> site || tag
+        }
+    }
 
     fun magazineImagePosition(
         layout: StoryMagazineLayout,
