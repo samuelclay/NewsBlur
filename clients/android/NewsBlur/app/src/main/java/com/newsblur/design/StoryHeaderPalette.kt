@@ -88,14 +88,20 @@ object StoryHeaderPalette {
             Color.BLACK
         }
 
-    /** ReadingStoryHeader.kt keeps a site's or classifier's hue as long as the label reads on its panel. */
+    /** The site rules in ReadingStoryHeader.kt need less contrast than the text on the same ground. */
+    fun siteRule(
+        site: Int,
+        ground: Int,
+    ): Int = readable(site, ground, minimumContrast = 3.0)
+
+    /** Leave room for Material's rounding when chip_view_bare.xml paints a translucent Tinted pill. */
     fun readable(
         color: Int,
         ground: Int,
+        minimumContrast: Double = 4.8,
     ): Int =
         ReaderTextStyle.blendForContrast(ColorUtils.compositeColors(color, ground), strongest(ground)) {
-            // Leave room for Material's rounding when chip_view_bare.xml paints a translucent Tinted pill.
-            ColorUtils.calculateContrast(it, ground) >= 4.8
+            ColorUtils.calculateContrast(it, ground) >= minimumContrast
         }
 
     /** Start at the faintest readable shade, without multiplying the alpha already on the XML date color. */

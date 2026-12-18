@@ -736,7 +736,7 @@ class ReadingStoryHeader(
                     ground {
                         fill = palette.siteWash(site)
                         topWidth = dpf(3f)
-                        topColor = site
+                        topColor = StoryHeaderPalette.siteRule(site, fill)
                     }
                 groundBelow = null
             }
@@ -826,7 +826,7 @@ class ReadingStoryHeader(
                         bottomWidth = hairline
                         bottomColor = palette.rule
                         startWidth = dpf(6f)
-                        startColor = site
+                        startColor = StoryHeaderPalette.siteRule(site, palette.paper)
                     }
             StoryHeaderLayout.BYLINE -> {
                 // Who wrote it comes before the title.
@@ -873,7 +873,7 @@ class ReadingStoryHeader(
                 groundBelow = null
                 // A short rule of the site's color under the title.
                 b.readingItemTitleRule.visibility = View.VISIBLE
-                b.readingItemTitleRule.setBackgroundColor(site)
+                b.readingItemTitleRule.setBackgroundColor(StoryHeaderPalette.siteRule(site, palette.night))
             }
             else -> Unit
         }
