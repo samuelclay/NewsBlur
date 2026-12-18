@@ -96,6 +96,7 @@ def check_story_actions(ctx, theme):
             const email = Preferences.show_sideoption_email;
             Appearance.change("detail", "show_sideoption_share", "on");
             const story = reader.active_story, view = story.story_view;
+            view.$(".NB-feed-story-share").click();
             const pane = reader.$s.$feed_scroll[0], start = pane.scrollTop;
             pane.scrollTop += 100;
             const position = pane.scrollTop;
@@ -105,8 +106,10 @@ def check_story_actions(ctx, theme):
             Appearance.change("detail", "show_sideoption_email", email ? "off" : "on");
             const retained = reader.active_story === story && story.story_view === view && view.el.isConnected &&
                 pane.scrollTop === position && view.$(".NB-sideoption-share-comments").val() === "Unsent comment" &&
+                view.$(".NB-feed-story-share").hasClass("NB-active") &&
                 Boolean(view.$(".NB-feed-story-email").length) !== Boolean(email);
             draft.val(previous);
+            view.$(".NB-feed-story-share").click();
             Appearance.change("detail", "show_sideoption_email", email ? "on" : "off");
             Appearance.change("detail", "show_sideoption_share", share ? "on" : "off");
             pane.scrollTop = start;

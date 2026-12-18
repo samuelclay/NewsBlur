@@ -204,11 +204,20 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         params.story_share_view = params.show_sideoption_share && !$share.length ? this.share_editor_html() : '';
         $bar.children('.NB-sideoption').not(this.$read_button).remove();
         $bar.append(this.sideoptions_template(params));
-        if (!params.show_sideoption_save) $save.remove();
-        else if ($save.length) $save.insertAfter($bar.children('.NB-feed-story-save'));
-        else this.render_starred_tags();
-        if (!params.show_sideoption_share) $share.remove();
-        else $share.insertAfter($bar.children('.NB-feed-story-share'));
+        if (!params.show_sideoption_save) {
+            this.save_view.is_open = false;
+            $save.remove();
+        } else if ($save.length) {
+            $save.insertAfter($bar.children('.NB-feed-story-save').toggleClass('NB-active', !!this.save_view.is_open));
+        } else {
+            this.render_starred_tags();
+        }
+        if (!params.show_sideoption_share) {
+            this.share_view.is_open = false;
+            $share.remove();
+        } else if ($share.length) {
+            $share.insertAfter($bar.children('.NB-feed-story-share').toggleClass('NB-active', !!this.share_view.is_open));
+        }
     },
 
     render_starred_tags: function () {
