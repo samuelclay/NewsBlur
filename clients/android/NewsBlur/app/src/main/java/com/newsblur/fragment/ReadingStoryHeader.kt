@@ -656,7 +656,7 @@ class ReadingStoryHeader(
         val hasTags = b.readingItemTags.isVisible
         val hairline = dpf(1f)
         // The room above the title is the header's own, so the title gives up its Standard margin.
-        var top = 18
+        var top = DEFAULT_TOP_DP
         var bottom = 14
         var groundBelow: StoryHeaderGround? = ground { bottomWidth = hairline; bottomColor = palette.rule }
         b.readingItemTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 0 }
@@ -682,9 +682,11 @@ class ReadingStoryHeader(
             }
             StoryHeaderLayout.FRONT -> groundBelow = null
             StoryHeaderLayout.COVER -> {
-                top = if (isWide) 70 else 48
+                if (drawsLead(story.leadImage)) {
+                    top = if (isWide) 70 else 48
+                    header.minimumHeight = dp(if (isWide) 300 else 240)
+                }
                 bottom = 18
-                header.minimumHeight = dp(if (isWide) 300 else 240)
                 header.gravity = Gravity.BOTTOM
                 b.readingItemTitle.setShadowLayer(dpf(12f), 0f, dpf(1f), 0x59000000)
                 // The title stands at the foot of the image under a dark fade. A story with no image stands
@@ -1059,6 +1061,10 @@ class ReadingStoryHeader(
         // The story keeps its own copy of an image the header could not draw.
         if (failedLeads.add(url)) {
             hideLeadView(view)
+            if (view === binding.readingItemLeadBehind && layout == StoryHeaderLayout.COVER) {
+                binding.readingItemHeader.minimumHeight = 0
+                binding.readingItemHeader.updatePadding(top = dp(DEFAULT_TOP_DP))
+            }
             onLeadChanged?.invoke()
         }
     }
@@ -1127,6 +1133,8 @@ class ReadingStoryHeader(
     }
 
     companion object {
+        private const val DEFAULT_TOP_DP = 18
+
         /** A header at least this wide has room for Margin's column and Cover's full height (the web's 560px container). */
         private const val WIDE_HEADER_DP = 560
         private const val MARGIN_COLUMN_DP = 150
