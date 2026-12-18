@@ -1,5 +1,6 @@
 package com.newsblur.database
 
+import android.graphics.Color
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
@@ -44,6 +45,20 @@ class Test_StoryRowStyle {
             }
             val opacity = choices.map { StoryCardChrome.readContentAlpha(it, palette.readOpacity, isRead = true) }
             assertTrue("$theme $opacity", opacity.zipWithNext().all { (a, b) -> a > b })
+        }
+    }
+
+    @Test
+    fun test_poster_fade_preserves_the_same_strength_but_changes_direction_with_the_ink() {
+        val palette = StoryCardPalette.colors(ThemeValue.LIGHT)
+        for (choice in listOf("soft", "fade", "dim", "ghost")) {
+            val dark = palette.photoReadTint(choice, isRead = true, ink = Color.WHITE)
+            val light = palette.photoReadTint(choice, isRead = true, ink = Color.BLACK)
+            assertEquals(dark ushr 24, light ushr 24)
+            for (shift in listOf(0, 8, 16)) {
+                assertTrue((dark ushr shift and 255) < 128)
+                assertTrue((light ushr shift and 255) > 128)
+            }
         }
     }
 

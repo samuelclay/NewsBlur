@@ -52,10 +52,11 @@ object StoryCardPalette {
         val floatElevationDp: Float,
         val isDark: Boolean,
     ) {
-        /** StoryRowCanvas.kt and the Cover and Glass cards dim the artwork behind the text, including the no-photo gradient. */
+        /** StoryRowCanvas.kt and the card binders fade the artwork away from the text color, including Poster’s dark ink. */
         fun photoReadTint(
             choice: String?,
             isRead: Boolean,
+            ink: Int = Color.WHITE,
         ): Int {
             if (!isRead || choice == "weight") return Color.TRANSPARENT
             val strength =
@@ -65,7 +66,8 @@ object StoryCardPalette {
                     "ghost" -> 0.80f
                     else -> 1f - readOpacity
                 }
-            return ColorUtils.setAlphaComponent(0xFF101012.toInt(), (255f * strength).roundToInt())
+            val tint = if (ink == Color.WHITE) 0xFF101012.toInt() else Color.WHITE
+            return ColorUtils.setAlphaComponent(tint, (255f * strength).roundToInt())
         }
 
         fun groundColor(ground: StoryCardGround): Int =

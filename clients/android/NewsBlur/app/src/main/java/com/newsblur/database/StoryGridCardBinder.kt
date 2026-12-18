@@ -2,6 +2,8 @@ package com.newsblur.database
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.GradientDrawable
 import android.text.Layout
 import android.text.TextUtils
@@ -427,7 +429,7 @@ class StoryGridCardBinder(
                 cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
             }
             else -> {
-                cardView.bodyFadeContainer?.alpha = alpha
+                cardView.bodyFadeContainer?.alpha = if (layout == StoryGridCardLayout.POSTER && !hasImage) 1f else alpha
                 cardView.extraFadeViews.forEach { it.alpha = alpha }
                 cardView.noImgPlate?.alpha = alpha
                 cardView.imageView?.alpha = if (isRead) (alpha + 0.16f).coerceIn(0.28f, 0.95f) else 1f
@@ -441,22 +443,20 @@ class StoryGridCardBinder(
             }
         }
 
-        // Refresh dot visibility on read-state toggle.
-        cardView.dotView?.let { dot ->
-            val enabled = appearance.isOn("sg_dot")
-            if (layout == StoryGridCardLayout.POSTER) {
-                val ink = p.posterInk(data.siteColor, hasImage)
-                StoryCardChrome.bindDot(dot, data, enabled, p.posterUnreadDot(ink), p.posterFocusDot(ink))
-            } else {
-                StoryCardChrome.bindDot(dot, data, enabled)
-            }
+        val enabled = appearance.isOn("sg_dot")
+        if (layout == StoryGridCardLayout.POSTER) {
+            // StoryGridCardBinder.kt uses the site's color on the masthead with a photo and across the card without one.
+            val ink = p.posterInk(data.siteColor, hasImage)
+            val tint = p.photoReadTint(readChoice, isRead, ink)
+            val filter = if (tint == Color.TRANSPARENT) null else PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_ATOP)
+            cardView.mastheadBar?.background?.colorFilter = if (hasImage) filter else null
+            cardView.surface?.background?.colorFilter = if (hasImage) null else filter
+            cardView.dotView?.let { StoryCardChrome.bindDot(it, data, enabled, p.posterUnreadDot(ink), p.posterFocusDot(ink)) }
+        } else {
+            cardView.dotView?.let { StoryCardChrome.bindDot(it, data, enabled) }
         }
         if (layout != StoryGridCardLayout.COVER) {
             StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
-        }
-        // Poster no-image stays rich even when read, fading text cleanly inside bodyFadeContainer/mastheadBar.
-        if (layout == StoryGridCardLayout.POSTER && !hasImage) {
-            cardView.mastheadBar?.alpha = alpha
         }
     }
 
@@ -2098,7 +2098,6 @@ class StoryGridCardBinder(
         cardView.footerAuthorView = author
         cardView.savedIcon = saved
         cardView.footerRightView = right
-        cardView.extraFadeViews.add(mast)
     }
 
     /** G14 Cover — full-bleed 4:4.6 photography with eased dark scrim & frosted site pill. */
