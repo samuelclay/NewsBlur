@@ -1779,12 +1779,12 @@
                 <div class="NB-welcome-faq-item NB-welcome-faq-item-compare">
                     <h3>{% trans "How does NewsBlur compare to Feedly?" %}</h3>
                     <p>{% trans "NewsBlur offers intelligence training, full-text search, Ask AI, Web Feeds, native apps, and is fully open source. No ads, no tracking, no algorithmic feeds." %}</p>
-                    <a href="{% url "compare-feedly" %}" class="NB-welcome-faq-compare-link">{% trans "See the full comparison" %} <span class="NB-banner-arrow">&rarr;</span></a>
+                    <a href="{% url "alt-feedly" %}" class="NB-welcome-faq-compare-link">{% trans "See the full comparison" %} <span class="NB-banner-arrow">&rarr;</span></a>
                 </div>
                 <div class="NB-welcome-faq-item NB-welcome-faq-item-compare">
                     <h3>{% trans "How does NewsBlur compare to Inoreader?" %}</h3>
                     <p>{% trans "NewsBlur gives you personal training instead of rules, built-in AI features, story clustering, and a fully open source codebase you can self-host." %}</p>
-                    <a href="{% url "compare-inoreader" %}" class="NB-welcome-faq-compare-link">{% trans "See the full comparison" %} <span class="NB-banner-arrow">&rarr;</span></a>
+                    <a href="{% url "alt-inoreader" %}" class="NB-welcome-faq-compare-link">{% trans "See the full comparison" %} <span class="NB-banner-arrow">&rarr;</span></a>
                 </div>
             </div>
             <div class="NB-welcome-banner-button-wrap">
@@ -1798,14 +1798,6 @@
                 <div class="NB-welcome-compare-rule"></div>
             </div>
             <div class="NB-welcome-compare-versus">
-                <a href="{% url "compare-feedly" %}" class="NB-compare-vs-link">
-                    <span class="NB-compare-vs-tag">{% trans "vs" context "versus, comparing NewsBlur with another reader" %}</span>
-                    <span class="NB-compare-vs-name">Feedly</span>
-                </a>
-                <a href="{% url "compare-inoreader" %}" class="NB-compare-vs-link">
-                    <span class="NB-compare-vs-tag">{% trans "vs" context "versus, comparing NewsBlur with another reader" %}</span>
-                    <span class="NB-compare-vs-name">Inoreader</span>
-                </a>
                 <a href="{% url "compare-readwise" %}" class="NB-compare-vs-link">
                     <span class="NB-compare-vs-tag">{% trans "vs" context "versus, comparing NewsBlur with another reader" %}</span>
                     <span class="NB-compare-vs-name">Readwise Reader</span>

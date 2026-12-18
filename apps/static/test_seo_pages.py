@@ -67,6 +67,18 @@ class Test_StaticSeoPages(TestCase):
             self.assertNotIn("<p>", answer_text)
             self.assertNotIn("</p>", answer_text)
 
+    def test_pages_folded_into_another_redirect_permanently_to_it(self):
+        """A merged page must answer 301 with the page that replaced it, so the links and search standing
+        it earned carry over instead of ending at a 404."""
+        merged = {
+            "/compare/feedly": reverse("alt-feedly"),
+            "/compare/inoreader": reverse("alt-inoreader"),
+        }
+        for old_path, new_path in merged.items():
+            response = self.client.get(old_path)
+            self.assertEqual(response.status_code, 301, f"{old_path} returned {response.status_code}")
+            self.assertEqual(response["Location"], new_path)
+
     def test_sitemap_pages_render_with_valid_json_ld_headings_and_existing_media(self):
         """Every page in StaticSitemap must appear in /sitemap.xml, render HTTP 200, emit valid JSON-LD
         whose FAQPage questions appear visibly in the HTML, and reference existing local media assets

@@ -9,7 +9,7 @@ import redis
 import yaml
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils.html import strip_tags
 
 from apps.rss_feeds.models import Feed, MStory
@@ -34,11 +34,13 @@ def features(request):
 
 
 def compare_feedly(request):
-    return render(request, "static/compare_feedly.xhtml")
+    # views.py: /compare/feedly was folded into /alternative/feedly, which carries the side-by-side table.
+    return redirect("alt-feedly", permanent=True)
 
 
 def compare_inoreader(request):
-    return render(request, "static/compare_inoreader.xhtml")
+    # views.py: /compare/inoreader was folded into /alternative/inoreader in the same way.
+    return redirect("alt-inoreader", permanent=True)
 
 
 def compare_readwise(request):
@@ -118,8 +120,6 @@ def feature_cli(request):
 
 
 def feature_mcp_cli_redirect(request):
-    from django.shortcuts import redirect
-
     return redirect("feature-mcp", permanent=True)
 
 

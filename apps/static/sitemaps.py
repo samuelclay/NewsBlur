@@ -19,8 +19,6 @@ class StaticSitemap(Sitemap):
             "what-is-rss",
             "integrations",
             "api",
-            "compare-feedly",
-            "compare-inoreader",
             "compare-readwise",
             "compare-the-old-reader",
             "alt-open-source",
