@@ -26,6 +26,32 @@ body.NB-sm-read-weight .NB-story-title-magazine.read .NB-storytitles-title {
     -webkit-text-stroke-width: 0;
 }
 
+/* The Cover layouts in story_titles_rows.css, story_titles_grid.css and
+ * story_titles_magazine.css shade the picture behind the text. */
+body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-weight .NB-story-title-grid,
+body.NB-sm-read-weight .NB-story-title-magazine {
+    --st-cover-shade: 0;
+}
+
+body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-soft .NB-story-title-grid,
+body.NB-sm-read-soft .NB-story-title-magazine {
+    --st-cover-shade: 0.28;
+}
+
+body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-dim .NB-story-title-grid,
+body.NB-sm-read-dim .NB-story-title-magazine {
+    --st-cover-shade: 0.68;
+}
+
+body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-ghost .NB-story-title-grid,
+body.NB-sm-read-ghost .NB-story-title-magazine {
+    --st-cover-shade: 0.8;
+}
+
 body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
 
     /* ---- Title: only weight, size and tracking; the typeface is the reader's own. ---- */

@@ -2242,8 +2242,6 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 {
 }
 
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    /* story_titles_magazine.css: fade the photo and text independently so the scrims stay dark. */
-    --sm-read-opacity: 0.64;
     --sm-title-color: var(--sm-title-on-dark);
     --sm-meta-color: var(--sm-meta-on-dark);
     --sm-preview-color: var(--sm-preview-on-dark);
@@ -2289,6 +2287,17 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
     z-index: 1;
     pointer-events: none;
     background: linear-gradient(rgba(0, 0, 0, 0.8) 42px, transparent 112px);
+}
+
+body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine.read {
+    & :is(.NB-sm-top, .NB-storytitles-title, .NB-storytitles-content-preview, .NB-sm-foot),
+    & .NB-sm-media .NB-storytitles-story-image {
+        opacity: 1;
+    }
+
+    & > a.story_title::before {
+        background-color: rgba(16, 16, 18, var(--st-cover-shade, 0.48));
+    }
 }
 
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-media {
