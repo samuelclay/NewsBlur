@@ -9,11 +9,12 @@
 /* The story's title, byline and tags each have a size, a color and a weight (appearance_popover.js
  * text_controls). The five colors run lightest to darkest, mixed from the story's own. */
 body .NB-feed-story .NB-feed-story-header {
-    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 86%, transparent);
+    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 92%, transparent);
     --sd-tone-light: var(--sd-meta);
     --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
     --sd-tone-dark: color-mix(in srgb, var(--sd-ink) 78%, var(--sd-meta));
     --sd-tone-black: var(--sd-ink);
+    --sd-strong-dislike: color-mix(in srgb, var(--sd-tag-dislike-ink) 68%, var(--sd-ink));
 }
 
 body .NB-feed-story {
@@ -173,10 +174,10 @@ body.NB-sd-tagsat-inline:not(.NB-sd-header-byline) .NB-feed-story {
 
 /* The three colors a tag can take: plain, liked and disliked. Each theme names its own below. */
 body .NB-feed-story {
-    --sd-tag-plain-ink: #6f6e68;
+    --sd-tag-plain-ink: #4b4a45;
     --sd-tag-plain-fill: #e9e8e2;
     --sd-tag-plain-line: #d6d4cb;
-    --sd-tag-like-ink: #2f7d2a;
+    --sd-tag-like-ink: #296b26;
     --sd-tag-like-fill: #dcefd6;
     --sd-tag-like-line: #a9d3a1;
     --sd-tag-dislike-ink: #a31d1f;
@@ -220,44 +221,78 @@ body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag { font-weight: 500; 
 body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag { font-weight: 600; }
 body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag { font-weight: 700; }
 
-/* header.css: authors preview the next training state on hover. */
+/* reader.css uses the light theme's colors for matched title words and freshly
+ * trained authors. Keep the header palette until the pointer leaves. */
+body .NB-feed-story .NB-feed-story-header a.NB-feed-story-title .NB-score-1,
+body .NB-feed-story .NB-feed-story-author.NB-score-now-1.NB-score-1:hover,
 body .NB-feed-story .NB-feed-story-author.NB-score-1:not(:hover),
 body .NB-feed-story .NB-feed-story-author:hover {
     color: var(--sd-tag-like-ink);
 }
 
+body .NB-feed-story .NB-feed-story-header a.NB-feed-story-title .NB-score--1,
+body .NB-feed-story .NB-feed-story-author.NB-score-now--1.NB-score--1:hover,
 body .NB-feed-story .NB-feed-story-author:is(.NB-score--1, .NB-score--2):not(:hover),
 body .NB-feed-story .NB-feed-story-author.NB-score-1:hover {
     color: var(--sd-tag-dislike-ink);
 }
 
+body .NB-feed-story .NB-feed-story-author.NB-score-now-0:hover,
 body .NB-feed-story .NB-feed-story-author:is(.NB-score--1, .NB-score--2):hover {
-    color: var(--sd-meta);
+    color: inherit;
 }
 
-body .NB-feed-story :is(.NB-feed-story-tag, .NB-feed-story-url).NB-score-1 {
+body .NB-feed-story .NB-feed-story-header a.NB-feed-story-title .NB-score--2 {
+    color: var(--sd-strong-dislike);
+}
+
+/* Move the image from story_detail_view.js outside its 10px box so only the
+ * text color shows through the SVG mask. WebKit ignores gradient content on images. */
+body .NB-feed-story .NB-feed-story-header .NB-score-icon {
+    filter: none;
+    opacity: 1;
+    object-position: 100px 100px;
+    background-color: currentColor;
+    mask: url('/media/embed/icons/nouns/thumbs-down.svg') center / contain no-repeat;
+
+    &.NB-score-icon-like {
+        mask-image: url('/media/embed/icons/nouns/thumbs-up.svg');
+    }
+
+    &.NB-score-icon-super-dislike-back {
+        opacity: 0.85;
+    }
+}
+
+body .NB-feed-story :is(.NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier).NB-score-1 {
     --sd-tag-ink: var(--sd-tag-like-ink);
     --sd-tag-fill: var(--sd-tag-like-fill);
     --sd-tag-line: var(--sd-tag-like-line);
 }
 
-body .NB-feed-story :is(.NB-feed-story-tag, .NB-feed-story-url):is(.NB-score--1, .NB-score--2) {
+body .NB-feed-story :is(.NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier):is(.NB-score--1, .NB-score--2) {
     --sd-tag-ink: var(--sd-tag-dislike-ink);
     --sd-tag-fill: var(--sd-tag-dislike-fill);
     --sd-tag-line: var(--sd-tag-dislike-line);
 }
 
-/* reader.css uses light backgrounds for URL matches even on Cover, Night and Poster. */
-body .NB-feed-story .NB-feed-story-date-line .NB-feed-story-url:is(.NB-score-1, .NB-score--1, .NB-score--2) {
+/* story_detail_view.js: URL and AI matches open the trainer. Keep the current
+ * score on hover instead of previewing the next score like a tag. */
+body .NB-feed-story .NB-feed-story-header .NB-feed-story-date-line
+    :is(.NB-feed-story-url, .NB-feed-story-ai-classifier):is(.NB-score-1, .NB-score--1, .NB-score--2) {
     color: var(--sd-tag-ink);
     background-color: var(--sd-tag-fill);
+    text-shadow: none;
 
-    /* story_detail_view.js shows URL scores without the double thumbs-down used on tags. */
     &.NB-score--2 {
-        --sd-tag-ink: color-mix(in srgb, var(--sd-tag-dislike-ink) 68%, var(--sd-ink));
+        --sd-tag-ink: var(--sd-strong-dislike);
     }
 
-    & .NB-feed-story-url-matched {
+    &:hover {
+        box-shadow: inset 0 0 0 1px var(--sd-tag-line);
+    }
+
+    & :is(.NB-feed-story-url-label, .NB-feed-story-url-matched) {
         color: inherit;
     }
 }
@@ -338,7 +373,7 @@ body.NB-sd-tags-caps .NB-feed-story {
 body.NB-sd-tags-link .NB-feed-story {
     --sd-tag-gap: 4px 12px;
 
-    --sd-tag-plain-ink: #8a6508;
+    --sd-tag-plain-ink: #805908;
 
     & .NB-feed-story-tag {
         font-size: 13px;
@@ -445,7 +480,7 @@ body.NB-sd-showtags-off .NB-feed-story .NB-feed-story-tags {
 }
 
 .NB-dark .NB-feed-story {
-    --sd-tag-plain-ink: #a5a39c;
+    --sd-tag-plain-ink: #ceccc6;
     --sd-tag-plain-fill: #33322f;
     --sd-tag-plain-line: #4a4945;
 }
@@ -453,10 +488,10 @@ body.NB-sd-showtags-off .NB-feed-story .NB-feed-story-tags {
 /* headers.css: these layouts put the byline on a dark surface in either theme. */
 .NB-dark .NB-feed-story,
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
-    --sd-tag-like-ink: #7fc777;
+    --sd-tag-like-ink: #8cd584;
     --sd-tag-like-fill: #24391f;
     --sd-tag-like-line: #3d6a36;
-    --sd-tag-dislike-ink: #e58886;
+    --sd-tag-dislike-ink: #ffa5a2;
     --sd-tag-dislike-fill: #432220;
     --sd-tag-dislike-line: #7a3a38;
 }

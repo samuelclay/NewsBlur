@@ -14,7 +14,7 @@
 body .NB-feed-story {
     --sd-ink: #1b1a18;
     --sd-body: #2c2b28;
-    --sd-meta: #7d7c76;
+    --sd-meta: #5e5d58;
     --sd-rule: #e2e0d8;
     --sd-rule-strong: #c9c6bb;
     --sd-paper: #fff;
@@ -109,6 +109,11 @@ body .NB-feed-story {
         flex-basis: 100%;
     }
 
+    & .NB-feed-story-ai-classifiers {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
     & .NB-feed-story-content {
         color: var(--sd-body);
     }
@@ -118,7 +123,7 @@ body .NB-feed-story {
 .NB-dark .NB-feed-story {
     --sd-ink: #eceae3;
     --sd-body: #cfcdc6;
-    --sd-meta: #8f8d86;
+    --sd-meta: #bdbbb5;
     --sd-rule: #3a3936;
     --sd-rule-strong: #55534e;
     --sd-paper: #262523;
@@ -132,7 +137,7 @@ body .NB-feed-story {
 .NB-sepia .NB-feed-story {
     --sd-ink: #2b2318;
     --sd-body: #3a3024;
-    --sd-meta: #8f8371;
+    --sd-meta: #605240;
     --sd-rule: #ddd2bd;
     --sd-rule-strong: #c4b79f;
     --sd-paper: #fbf5e8;
@@ -143,7 +148,7 @@ body .NB-feed-story {
 }
 
 .NB-sepia .NB-feed-story {
-    --sd-tag-plain-ink: #7a6d5a;
+    --sd-tag-plain-ink: #504432;
     --sd-tag-plain-fill: #e9dfca;
     --sd-tag-plain-line: #d5c9b1;
 }
