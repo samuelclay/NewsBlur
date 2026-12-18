@@ -40,6 +40,7 @@
     --sm-pad-x: 24px;
     --sm-pad-y: 18px;
     --sm-row-pad-y: 20px;
+    --sm-row-scale: 1;
     --sm-preview-lines: 3;
     --sm-title-scale: 1;
     --sm-title-weight: 700;
@@ -156,7 +157,9 @@ body:is(.NB-sm-layout-broadsheet, .NB-sm-layout-sunday, .NB-sm-layout-tinted, .N
 
 body.NB-sm-spacing-compact #story_titles.NB-layout-magazine {
     --sm-pad-y: 12px;
-    --sm-row-pad-y: 13px;
+    /* story_titles_magazine.css: scale the space between stories, including layouts
+     * with their own row gaps or shared dividers and the narrower phone rows. */
+    --sm-row-scale: 0.65;
 }
 
 body.NB-sm-preview-small #story_titles.NB-layout-magazine { --sm-preview-lines: 1; }
@@ -373,7 +376,7 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
     width: 100% !important;
     min-width: 0;
     float: none !important;
-    padding: var(--sm-row-pad-y) 0 !important;
+    padding: calc(var(--sm-row-pad-y) * var(--sm-row-scale)) 0 !important;
     margin: 0 !important;
     box-sizing: border-box;
     color: inherit !important;
@@ -992,7 +995,7 @@ body.NB-sm-read-weight #story_titles.NB-layout-magazine .NB-story-title-magazine
 
 /* M2 — Lead + Stream (NewsBlur · adaptive spread: hero #1 + compact stream rows below) */
 body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-mag-first .NB-story-title-magazine {
-    margin-bottom: 14px !important;
+    margin-bottom: calc(14px * var(--sm-row-scale)) !important;
     background-color: var(--sm-surface) !important;
     border: 1px solid var(--sm-border) !important;
     border-radius: 16px;
@@ -1054,7 +1057,7 @@ body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-story-title-containe
 
 body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-story-title-container:not(.NB-mag-first) .NB-story-title-magazine > a.story_title {
     align-items: center;
-    padding: 16px 0 !important;
+    padding: calc(16px * var(--sm-row-scale)) 0 !important;
 }
 
 body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-story-title-container:not(.NB-mag-first) .NB-story-title-magazine .NB-storytitles-content-preview {
@@ -1063,7 +1066,7 @@ body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-story-title-containe
 
 /* M3 — Alternating (NewsBlur · 50/50 zigzag left/right editorial rows) */
 body.NB-sm-layout-alternating #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 24px;
+    gap: calc(24px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-alternating #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
@@ -1157,7 +1160,7 @@ body.NB-sm-layout-alternating #story_titles.NB-layout-magazine .NB-story-title-m
 
 /* M4 — Showcase (Plain · narrow 16:9 photo-first stream) */
 body.NB-sm-layout-showcase #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 26px;
+    gap: calc(26px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-showcase #story_titles.NB-layout-magazine .NB-story-title-magazine {
@@ -1199,7 +1202,7 @@ body.NB-sm-layout-quiet #story_titles.NB-layout-magazine .NB-story-title-magazin
 }
 
 body.NB-sm-layout-quiet #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
-    padding: 22px 0 !important;
+    padding: calc(22px * var(--sm-row-scale)) 0 !important;
 }
 
 body.NB-sm-layout-quiet #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-media {
@@ -1266,7 +1269,7 @@ body.NB-sm-layout-quiet #story_titles.NB-layout-magazine .NB-story-title-magazin
 
 /* M6 — Digest Stack (Plain · elevated concentric dossier cards, 16px outer / 10px image) */
 body.NB-sm-layout-digest #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 14px;
+    gap: calc(14px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazine,
@@ -1479,7 +1482,7 @@ body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-0 {
     padding: 0 20px 18px 0;
     border-right: 1px solid var(--sm-rule-strong);
     border-bottom: 1px solid var(--sm-rule-strong);
-    margin-bottom: 18px;
+    margin-bottom: calc(18px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-0 .NB-storytitles-title {
@@ -1501,7 +1504,7 @@ body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-2 {
     grid-column: 5 / 7;
     padding: 12px 0 18px 20px;
     border-bottom: 1px solid var(--sm-rule-strong);
-    margin-bottom: 18px;
+    margin-bottom: calc(18px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-storytitles-title {
@@ -1521,7 +1524,7 @@ body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-3 {
     padding: 0 16px 20px 0;
     border-right: 1px solid var(--sm-rule);
     border-bottom: 1px solid var(--sm-rule-strong);
-    margin-bottom: 18px;
+    margin-bottom: calc(18px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-4 {
@@ -1529,14 +1532,14 @@ body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-4 {
     padding: 0 16px 20px 16px;
     border-right: 1px solid var(--sm-rule);
     border-bottom: 1px solid var(--sm-rule-strong);
-    margin-bottom: 18px;
+    margin-bottom: calc(18px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine .NB-mag-mod6-5 {
     grid-column: 5 / 7;
     padding: 0 0 20px 16px;
     border-bottom: 1px solid var(--sm-rule-strong);
-    margin-bottom: 18px;
+    margin-bottom: calc(18px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine :is(.NB-mag-mod6-3, .NB-mag-mod6-4, .NB-mag-mod6-5) .NB-storytitles-title {
@@ -1557,7 +1560,7 @@ body.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine :is(.NB-mag-mod6-3
 
 /* M8 — Literary Review (Print · centered italic serif + hairline ornament) */
 body.NB-sm-layout-review #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 30px;
+    gap: calc(30px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-review #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
@@ -1672,7 +1675,7 @@ body.NB-sm-layout-sunday #story_titles.NB-layout-magazine > .NB-story-titles {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
-    row-gap: 22px;
+    row-gap: calc(22px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-sunday #story_titles.NB-layout-magazine .NB-story-title-magazine {
@@ -1797,7 +1800,7 @@ body.NB-sm-layout-index #story_titles.NB-layout-magazine .NB-story-title-magazin
 }
 
 body.NB-sm-layout-index #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
-    padding: 18px 0 !important;
+    padding: calc(18px * var(--sm-row-scale)) 0 !important;
     align-items: flex-start;
 }
 
@@ -1846,7 +1849,7 @@ body.NB-sm-layout-index #story_titles.NB-layout-magazine .NB-story-title-magazin
 
 /* M11 — Masthead (Site color · 3px colored publication top rule + bold uppercase wordmark) */
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 22px;
+    gap: calc(22px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine {
@@ -1946,7 +1949,7 @@ body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-maga
 body.NB-sm-layout-tinted #story_titles.NB-layout-magazine > .NB-story-titles {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: calc(14px * var(--sm-row-scale)) 14px;
 }
 
 body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-magazine,
@@ -2039,7 +2042,7 @@ body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-contai
 
 /* M13 — Color Pull-Card (Site color · flush full-height photo OR saturated pull-quote panel) */
 body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 15px;
+    gap: calc(15px * var(--sm-row-scale));
 }
 
 /* Match the site-color limit in story_titles_grid.css for white text on Pull Card and Overlap. */
@@ -2204,7 +2207,7 @@ body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-maga
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine > .NB-story-titles {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: calc(14px * var(--sm-row-scale)) 14px;
 }
 
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 {
@@ -2382,7 +2385,7 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine > .NB-story-titles {
     display: grid !important;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 14px;
+    gap: calc(14px * var(--sm-row-scale)) 14px;
 }
 
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-story-title-magazine,
@@ -2514,7 +2517,7 @@ body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-3, .N
 
 /* M16 — Overlapping Card (Picture · editorial Chronicle sheet lifting -34px into photo) */
 body.NB-sm-layout-overlap #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 24px;
+    gap: calc(24px * var(--sm-row-scale));
 }
 
 body.NB-sm-layout-overlap #story_titles.NB-layout-magazine .NB-story-title-magazine {
@@ -2599,7 +2602,7 @@ body.NB-sm-layout-overlap #story_titles.NB-layout-magazine .NB-story-title-magaz
 /* = Narrow Desktop Panes & Mobile Web (Phone) = */
 /* ============================================= */
 
-#story_titles.NB-layout-magazine.NB-extra-narrow-content,
+body #story_titles.NB-layout-magazine.NB-extra-narrow-content,
 body.NB-mobile #story_titles.NB-layout-magazine {
     --sm-pad-x: 12px;
     --sm-pad-y: 10px;
@@ -2673,7 +2676,7 @@ body.NB-mobile.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-story-titl
     flex-direction: row;
     align-items: flex-start;
     gap: 0;
-    padding: 12px 2px !important;
+    padding: calc(12px * var(--sm-row-scale)) 2px !important;
 }
 
 body.NB-mobile.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-story-title-container:not(.NB-mag-first) .NB-storytitles-title {
@@ -2807,7 +2810,7 @@ body.NB-sm-layout-tinted #story_titles.NB-layout-magazine.NB-extra-narrow-conten
 body.NB-mobile.NB-sm-layout-cover #story_titles.NB-layout-magazine > .NB-story-titles,
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine.NB-extra-narrow-content > .NB-story-titles {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: calc(12px * var(--sm-row-scale)) 12px;
 }
 
 body.NB-mobile.NB-sm-layout-broadsheet #story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container,
@@ -2904,7 +2907,7 @@ body.NB-mobile.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine > .NB-story-titles,
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine.NB-extra-narrow-content > .NB-story-titles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: calc(9px * var(--sm-row-scale)) 9px;
 }
 
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-mag-mod6-0 .NB-story-title-magazine > a.story_title,
@@ -2968,7 +2971,7 @@ body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-
 
 /* M16 Overlapping Card on phone. */
 body.NB-mobile.NB-sm-layout-overlap #story_titles.NB-layout-magazine > .NB-story-titles {
-    gap: 16px;
+    gap: calc(16px * var(--sm-row-scale));
 }
 
 body.NB-mobile.NB-sm-layout-overlap #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {

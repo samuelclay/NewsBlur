@@ -173,7 +173,7 @@ body.NB-sg-card-folio #story_titles.NB-layout-grid {
     display: grid !important;
     grid-template-columns: repeat(auto-fill, minmax(var(--sg-column-min), 1fr)) !important;
     column-gap: var(--sg-gap-x);
-    row-gap: var(--sg-gap-y);
+    row-gap: calc(var(--sg-gap-y) * var(--sg-row-scale, 1));
     padding: var(--sg-pad) !important;
     align-items: stretch;
     counter-reset: nb-story;
@@ -198,10 +198,10 @@ body.NB-sg-cols-2 #story_titles.NB-layout-grid { --sg-cols: 2; }
 body.NB-sg-cols-3 #story_titles.NB-layout-grid { --sg-cols: 3; }
 body.NB-sg-cols-4 #story_titles.NB-layout-grid { --sg-cols: 4; }
 
+/* story_titles_grid.css: widening the cards makes fixed-ratio photos taller.
+ * Tighten rows without changing column widths, including on phones. */
 body.NB-sg-spacing-compact #story_titles.NB-layout-grid {
-    --sg-gap-x: 11px;
-    --sg-gap-y: 11px;
-    --sg-pad: 12px;
+    --sg-row-scale: 0.65;
 }
 
 #story_titles.NB-layout-grid > .NB-story-titles > .NB-story-title-container {
@@ -1504,7 +1504,7 @@ body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid {
 }
 
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
-    padding: 14px 16px !important;
+    padding: calc(14px * var(--sg-row-scale, 1)) 16px !important;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto var(--sg-photo-row, auto) auto var(--sg-preview-row, minmax(0, 1fr)) auto auto;
     grid-template-areas:
@@ -2476,7 +2476,7 @@ body.NB-mobile.NB-sg-card-bento #story_titles.NB-layout-grid .NB-story-title-gri
 }
 
 body.NB-mobile.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
-    padding: 9px !important;
+    padding: calc(9px * var(--sg-row-scale, 1)) 9px !important;
 }
 
 body.NB-mobile.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-index {
