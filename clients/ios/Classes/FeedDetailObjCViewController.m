@@ -5950,7 +5950,8 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
             storiesCollection.isSocialView ||
             storiesCollection.isSocialRiverView;
         NSInteger height = kTableViewRowHeight;
-        height += (NSInteger)[ReaderAppearance storyRowHeightAdjustmentWithRiver:riverRows];
+        height += (NSInteger)[ReaderAppearance storyRowHeightAdjustmentWithRiver:riverRows
+                                                                    layoutActive:!storiesCollection.isDailyBriefing];
         if ([self isShortTitles]) {
             height = height - kTableViewShortRowDifference;
         }

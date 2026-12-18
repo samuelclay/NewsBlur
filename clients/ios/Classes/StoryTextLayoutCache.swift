@@ -61,9 +61,10 @@ import UIKit
         // StoryTextLayoutCache.swift measures with the font FeedDetailTableCell.m draws: a read story can use a lighter one.
         titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read)
         previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1)
-        topLine = ReaderAppearance.storyMetaPlace(river: river) == "above"
-        bottomReserve = ReaderAppearance.storyRowBottomReserve(river: river)
-        betweenReserve = ReaderAppearance.storyRowBetweenReserve(river: river)
+        let metaPlace = ReaderAppearance.storyMetaPlace(river: river)
+        topLine = metaPlace == "above"
+        bottomReserve = ReaderAppearance.storyRowBottomReserve(place: metaPlace)
+        betweenReserve = ReaderAppearance.storyRowBetweenReserve(place: metaPlace)
         compact = ReaderAppearance.titleSpacingIsCompact
         self.textSize = textSize
         self.shortTitles = shortTitles

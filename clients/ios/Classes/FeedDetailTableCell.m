@@ -434,7 +434,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     // FeedDetailTableCell.m: the byline leads the row only when the Story titles choices (ReaderAppearance.swift)
     // put it above the title; otherwise the title starts the row.
     BOOL isRiver = cell.isRiverOrSocial;
-    NSString *metaPlace = [ReaderAppearance storyMetaPlaceWithRiver:isRiver];
+    BOOL layoutActive = cell.storyTextLayoutCache != nil;
+    NSString *metaPlace = [ReaderAppearance storyMetaPlaceWithRiver:isRiver layoutActive:layoutActive];
     BOOL metaAbove = [metaPlace isEqualToString:@"above"];
     BOOL metaBetween = [metaPlace isEqualToString:@"between"];
     CGFloat riverPadding = metaAbove ? 20 : -10;
@@ -658,7 +659,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     
     // FeedDetailTableCell.m: the row layouts (StoryRowLayout.swift) apply to the rows whose height
     // FeedDetailObjCViewController.m measures with them: every story row but the Daily Briefing's.
-    BOOL layoutActive = cell.storyTextLayoutCache != nil;
     NSString *rowLayout = layoutActive ? [StoryRowLayout name] : @"standard";
     self.activeRowLayout = rowLayout;
     BOOL rowStandard = [rowLayout isEqualToString:@"standard"];
@@ -894,8 +894,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                                                withColor:readTextColor amount:readBlend] : headingTextColor;
 #endif
     if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"]];
-    CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveWithRiver:isRiver];
-    CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveWithRiver:isRiver];
+    CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace];
+    CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveForPlace:metaPlace];
     // FeedDetailTableCell.m: what a row layout adds around the text (StoryRowLayout.swift): a line over the title
     // and an image under the text. The text is placed in the height that is left, which is the height
     // StoryTextLayoutCache.swift fitted it to.
@@ -1375,12 +1375,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     BOOL capsThrough = [style isEqualToString:@"caps"] &&
         ([rowLayout isEqualToString:@"reader"] || [rowLayout isEqualToString:@"gazette"]);
     BOOL showSite = cell.isRiverOrSocial && [ReaderAppearance isOn:@"st_site"] && cell.siteTitle.length > 0 && !siteIsKicker;
-    BOOL showAuthor = [ReaderAppearance isOn:@"st_author"] && cell.storyAuthor.length > 0;
+    BOOL authorEnabled = [ReaderAppearance isOn:@"st_author"];
+    BOOL showAuthor = authorEnabled && cell.storyAuthor.length > 0;
     BOOL showTime = [ReaderAppearance isOn:@"st_time"] && ![rowLayout isEqualToString:@"dateline"];
     BOOL showIcon = showSite && ([rowLayout isEqualToString:@"standard"] || ![StoryRowLayout hidesBylineFavicon]);
     BOOL timeTrailing = showTime && [style isEqualToString:@"time"];
     BOOL rightToLeft = self.nb_isRightToLeft;
-    BOOL siteOnly = showSite && ![ReaderAppearance bylineHasAuthorOrTime];
+    BOOL siteOnly = showSite && !authorEnabled && !showTime;
     UIFont *regularFont = [ReaderAppearance bylineFontStrong:NO];
     UIFont *strongFont = siteOnly ? regularFont : [ReaderAppearance bylineFontStrong:YES];
     CGFloat lineHeight = MAX(15.0, ceil(regularFont.lineHeight));

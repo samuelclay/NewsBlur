@@ -621,6 +621,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 /// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
 @MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
     private let keys = ["st_row", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
+                        "st_meta", "st_mcolor", "st_mweight",
                         "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
     private var saved: [String: Any] = [:]
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
@@ -668,7 +669,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
     }
 
-    private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000) -> (image: UIImage, leading: Int) {
+    private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000,
+                                briefing: Bool = false) -> (image: UIImage, leading: Int) {
         let size = CGSize(width: 340, height: 72)
         let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
         cell.frame = CGRect(origin: .zero, size: size)
@@ -678,7 +680,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         cell.siteTitle = "Example"
         cell.feedColorBar = .systemBlue
         cell.feedColorBarTopBorder = .systemBlue
-        cell.storyTextLayoutCache = StoryTextLayoutCache()
+        if !briefing { cell.storyTextLayoutCache = StoryTextLayoutCache() }
         cell.isRead = false
         if let icon {
             cell.isRiverOrSocial = true
@@ -699,6 +701,22 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             cell.layer.render(in: ctx.cgContext)
         }
         return (image, Int(StoryRowLayout.leadingWidth(fontSize: fontSize)))
+    }
+
+    func test_briefingKeepsTheSiteAndTimeInlineWhenListRowsMoveThemElsewhere() {
+        ReaderAppearance.set("off", for: "st_author")
+        ReaderAppearance.set("site", for: "st_meta")
+        for (layout, site, time) in [("dateline", "on", "on"), ("dateline", "off", "on"), ("front", "on", "off")] {
+            ReaderAppearance.set(site, for: "st_site")
+            ReaderAppearance.set(time, for: "st_time")
+            ReaderAppearance.set("standard", for: "st_row")
+            let standard = renderStoryRow(icon: .systemGreen, briefing: true)
+            let height = ReaderAppearance.storyRowHeightAdjustment(river: true)
+            ReaderAppearance.set(layout, for: "st_row")
+            let briefing = renderStoryRow(icon: .systemGreen, briefing: true)
+            XCTAssertEqual(briefing.image.pngData(), standard.image.pngData(), layout)
+            XCTAssertEqual(ReaderAppearance.storyRowHeightAdjustment(river: true, layoutActive: false), height)
+        }
     }
 
     func test_siteEmblemsLeaveNoIconOrEmptyColumnWhenSiteIsOff() {

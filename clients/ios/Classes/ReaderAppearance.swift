@@ -598,16 +598,15 @@ class ReaderAppearance: NSObject {
     }
 
     /// FeedDetailTableCell.m gives the site its own emphasis only alongside an author or time.
-    @objc static var bylineHasAuthorOrTime: Bool {
-        isOn("st_author") || (isOn("st_time") && !StoryRowLayout.timeLeavesByline)
+    private static func bylineHasAuthorOrTime(layoutActive: Bool = true) -> Bool {
+        isOn("st_author") || (isOn("st_time") && (!layoutActive || !StoryRowLayout.timeLeavesByline))
     }
 
     /// The site shows in the byline only where stories from several sites are mixed.
-    @objc(storyMetaVisibleWithRiver:)
-    static func storyMetaVisible(river: Bool) -> Bool {
+    static func storyMetaVisible(river: Bool, layoutActive: Bool = true) -> Bool {
         // Front Page lifts the site out of the byline and Dateline the time (StoryRowLayout.swift).
-        let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline
-        return site || bylineHasAuthorOrTime
+        let site = river && isOn("st_site") && (!layoutActive || !StoryRowLayout.siteLeavesByline)
+        return site || bylineHasAuthorOrTime(layoutActive: layoutActive)
     }
 
     /// FeedDetailGridCardStyles.swift gives some site labels and tag pills their own size or color.
@@ -637,10 +636,12 @@ class ReaderAppearance: NSObject {
     }
 
     /// Where the byline sits: "below" the preview, "between" the title and preview, "above" the title, or "" for none.
-    @objc(storyMetaPlaceWithRiver:)
-    static func storyMetaPlace(river: Bool) -> String {
-        // A row layout that places the pieces itself (StoryRowLayout.swift) decides where the byline goes.
-        storyMetaVisible(river: river) ? (StoryRowLayout.forcedMetaPlace ?? value("st_place")) : ""
+    @objc(storyMetaPlaceWithRiver:layoutActive:)
+    static func storyMetaPlace(river: Bool, layoutActive: Bool = true) -> String {
+        // Daily Briefing uses a standard row even when StoryRowLayout.swift moves fields elsewhere.
+        guard storyMetaVisible(river: river, layoutActive: layoutActive) else { return "" }
+        if layoutActive, let place = StoryRowLayout.forcedMetaPlace { return place }
+        return value("st_place")
     }
 
     /// Space above the title: room for the byline when it leads the row.
@@ -650,21 +651,21 @@ class ReaderAppearance: NSObject {
     }
 
     /// Space kept under the preview: the byline's line when it closes the row, otherwise a small margin.
-    @objc(storyRowBottomReserveWithRiver:)
-    static func storyRowBottomReserve(river: Bool) -> CGFloat {
-        storyMetaPlace(river: river) == "below" ? 18 : 4
+    @objc(storyRowBottomReserveForPlace:)
+    static func storyRowBottomReserve(place: String) -> CGFloat {
+        place == "below" ? 18 : 4
     }
 
     /// Space kept between the title and the preview for a byline that sits there.
-    @objc(storyRowBetweenReserveWithRiver:)
-    static func storyRowBetweenReserve(river: Bool) -> CGFloat {
-        storyMetaPlace(river: river) == "between" ? 18 : 0
+    @objc(storyRowBetweenReserveForPlace:)
+    static func storyRowBetweenReserve(place: String) -> CGFloat {
+        place == "between" ? 18 : 0
     }
 
     /// How much taller or shorter a row is than one with its byline below the preview.
-    @objc(storyRowHeightAdjustmentWithRiver:)
-    static func storyRowHeightAdjustment(river: Bool) -> CGFloat {
-        switch storyMetaPlace(river: river) {
+    @objc(storyRowHeightAdjustmentWithRiver:layoutActive:)
+    static func storyRowHeightAdjustment(river: Bool, layoutActive: Bool = true) -> CGFloat {
+        switch storyMetaPlace(river: river, layoutActive: layoutActive) {
         case "above": return 16
         case "between": return 4
         case "below": return 0
@@ -1277,7 +1278,7 @@ class ReaderAppearance: NSObject {
         let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline && !["chip", "terminal"].contains(layout)
         // At Bold, FeedDetailTableCell.m can still emphasize the site with its own color.
         let distinctSiteColor = layout == "tinted" || (layout != "cover" && !bylineColorIsStrong)
-        let bold = site && bylineHasAuthorOrTime && layout != "inbox"
+        let bold = site && bylineHasAuthorOrTime() && layout != "inbox"
             && (value("st_mweight") != "bold" || distinctSiteColor)
         let time = isOn("st_time") && !StoryRowLayout.timeLeavesByline
         var styles = [ReaderAppearanceOption]()
@@ -1401,7 +1402,7 @@ class ReaderAppearance: NSObject {
                 case "st_meta":
                     return setting.options.count > 1 && storyMetaVisible(river: river)
                 case "st_msize", "st_mcolor", "st_mweight":
-                    if bylineHasAuthorOrTime { return true }
+                    if bylineHasAuthorOrTime() { return true }
                     guard storyMetaVisible(river: river) else { return false }
                     // FeedDetailTableCell.m preserves the site's ink and Chip's fixed bold face.
                     if setting.key == "st_mcolor" { return !["chip", "tinted", "terminal"].contains(StoryRowLayout.name) }
