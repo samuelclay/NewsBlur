@@ -665,6 +665,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSString *imageMode = layoutActive ? [StoryRowLayout imageMode] : @"side";
     BOOL drawsBlock = layoutActive && [StoryRowLayout drawsBlock];
     BOOL isCover = [rowLayout isEqualToString:@"cover"];
+    BOOL hasCoverImage = NO;
     // A block shows it is open with a ring in its site's color, so its contents keep their own colors.
     BOOL isSelectedRow = isHighlighted;
     if (drawsBlock) isHighlighted = NO;
@@ -707,16 +708,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             [blockPath addClip];
             UIImage *blockImage = prefersImages ? NBResolvedStoryImage(cell, appDelegate) : nil;
             if (isCover) {
-                // Cover: the story's picture fills the block under a dark fade that carries the title.
+                hasCoverImage = blockImage != nil;
                 [self drawImage:blockImage covering:blockRect radius:0 alpha:1];
-                CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-                NSArray *fade = @[(id)[UIColor colorWithWhite:0 alpha:(blockImage ? 0.05 : 0.0)].CGColor,
-                                  (id)[UIColor colorWithWhite:0 alpha:(blockImage ? 0.8 : 0.45)].CGColor];
-                CGGradientRef gradient = CGGradientCreateWithColors(colorSpace, (__bridge CFArrayRef)fade, NULL);
-                CGContextDrawLinearGradient(context, gradient, CGPointMake(0, CGRectGetMinY(blockRect)),
-                                            CGPointMake(0, CGRectGetMaxY(blockRect)), 0);
-                CGGradientRelease(gradient);
-                CGColorSpaceRelease(colorSpace);
             } else if ([imageMode isEqualToString:@"top"] && cell.expectsImage) {
                 // Banner: a wide picture across the top of the card, or its place until the picture arrives.
                 topBand = [StoryRowLayout topBandHeightForWidth:blockRect.size.width];
@@ -937,9 +930,23 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat centeredY = riverPadding + (dateY - riverPadding - theSize.height) / 2;
         storyTitleY = (int)MAX(centeredY, riverPadding);
     }
-    // Cover stands its title and byline at the foot of the picture.
-    if (isCover && self.cachedRegularLayout) {
-        storyTitleY += (int)MAX(0, textHeight - self.cachedRegularLayout.fittedHeight);
+    if (isCover) {
+        if (self.cachedRegularLayout) {
+            storyTitleY += (int)MAX(0, textHeight - self.cachedRegularLayout.fittedHeight);
+        }
+        // FeedDetailTableCell.m shades the photo down to the first line measured by StoryTextLayoutCache.swift.
+        CGFloat firstLine = MIN(1, MAX(0, storyTitleY / MAX(1.0, textHeight)));
+        CGFloat stops[] = {0, firstLine, 1};
+        NSArray *fade = hasCoverImage
+            ? @[(id)[UIColor colorWithWhite:0 alpha:0.05].CGColor,
+                (id)[UIColor colorWithWhite:0 alpha:0.68].CGColor,
+                (id)[UIColor colorWithWhite:0 alpha:0.88].CGColor]
+            : @[(id)UIColor.clearColor.CGColor, (id)[UIColor colorWithWhite:0 alpha:0.45].CGColor];
+        CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+        CGGradientRef gradient = CGGradientCreateWithColors(colorSpace, (__bridge CFArrayRef)fade, hasCoverImage ? stops : NULL);
+        CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0, r.size.height), 0);
+        CGGradientRelease(gradient);
+        CGColorSpaceRelease(colorSpace);
     }
     if (kickerHeight > 0) {
         [self drawKicker:kicker at:CGPointMake(leftMargin, storyTitleY) width:rect.size.width within:r
