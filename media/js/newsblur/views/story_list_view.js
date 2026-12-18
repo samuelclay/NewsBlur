@@ -59,7 +59,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     // = Render =
     // ==========
 
-    render: function () {
+    render: function (options) {
         // story_list_view.js: When triggered by a collection reset event in
         // briefing view, skip re-rendering to avoid resetting scroll position.
         // Backbone passes the collection as the first arg on reset events.
@@ -70,10 +70,14 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         // console.log(["Rendering story list", NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')]);
         if (!_.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) return;
 
+        // story_options_popover.js switches between one and all stories around the open article.
+        var keep = options && options.keep_view;
+        if (keep) this.stories = _.without(this.stories, keep);
         // reader.js can redraw the current layout without resetting the collection or its paging state.
         this.destroy_story_views();
         var collection = this.collection;
         var stories = _.compact(this.collection.map(function (story) {
+            if (keep && keep.model === story) return keep;
             var view = new NEWSBLUR.Views.StoryDetailView({
                 model: story,
                 collection: collection
@@ -87,11 +91,18 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         if (NEWSBLUR.assets.preference('feed_view_single_story')) {
             this.show_correct_explainer();
+            if (keep && keep._truncated) keep.expand_story({ instant: true });
+        } else if (keep) {
+            var elements = _.pluck(stories, 'el');
+            var index = _.indexOf(elements, keep.el);
+            keep.$el.before(elements.slice(0, index)).after(elements.slice(index + 1));
+            _.invoke(_.without(stories, keep), 'attach_handlers');
         } else {
             this.$el.html(_.pluck(stories, 'el'));
             _.invoke(stories, 'attach_handlers');
         }
         this.stories = stories;
+        if (keep) this.show_no_more_stories();
         _.defer(this.check_feed_view_scrolled_to_bottom);
         this.end_loading();
     },

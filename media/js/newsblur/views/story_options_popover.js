@@ -130,14 +130,20 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
     },
 
     update_single_story: function (setting) {
+        if (NEWSBLUR.assets.preference('feed_view_single_story') == setting) return;
+        var reader = NEWSBLUR.reader;
+        var list = NEWSBLUR.app.story_list;
+        var story = reader.active_story;
+        var view = story && story.get('selected') && story.story_view;
+        if (view && view.el.parentNode !== list.el) view = null;
+        var offset = view && reader.$s.$feed_scroll[0].getBoundingClientRect().top - view.el.getBoundingClientRect().top;
+
+        // Keep the current article in story_list_view.js. Deferring resize lets the
+        // scroll event from rebuilding the list select and mark another story read.
         NEWSBLUR.assets.preference('feed_view_single_story', setting);
-        NEWSBLUR.app.story_list.render();
-        _.defer(function () {
-            NEWSBLUR.reader.resize_window();
-            if (NEWSBLUR.reader.active_story) {
-                NEWSBLUR.reader.active_story.set('selected', false).set('selected', true);
-            }
-        });
+        list.render({ keep_view: view });
+        reader.resize_window();
+        if (view) list.scroll_to_selected_story(story, { immediate: true, scroll_offset: Math.max(0, offset) });
     },
 
     open_premium_modal: function (e) {
