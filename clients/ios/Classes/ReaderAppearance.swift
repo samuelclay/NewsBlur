@@ -1369,6 +1369,10 @@ class ReaderAppearance: NSObject {
                     return setting.options.count > 1 && storyMetaVisible(river: river)
                 case "st_msize", "st_mcolor", "st_mweight":
                     return storyMetaVisible(river: river)
+                case "sg_msize", "sg_mcolor", "sm_msize", "sm_mcolor":
+                    let prefix = area == .grid ? "sg_" : "sm_"
+                    return (river && isOn(prefix + "site")) || isOn(prefix + "author")
+                        || isOn(prefix + "time") || isOn(prefix + "tag")
                 case previewTextKey:
                     return !StoryRowLayout.hidesPreview
                 case "st_psize", "st_pcolor", "st_pweight":
@@ -1383,6 +1387,10 @@ class ReaderAppearance: NSObject {
                     return value("sm_preview") != "title"
                 case "sm_width":
                     return !compactPhone
+                case "sd_msize", "sd_mcolor", "sd_mweight":
+                    // Other headers keep a site or reading time in the byline (storyDetailView.css).
+                    return isOn("sd_date") || isOn("sd_author")
+                        || !["standard", "tinted", "card", "spine"].contains(value("sd_header"))
                 case "sd_meta":
                     // StoryHeaderLayout.swift moves the date into the site line for Front Page and a named
                     // Band. Byline always leads with the author.
