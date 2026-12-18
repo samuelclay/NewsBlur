@@ -2548,6 +2548,11 @@ body.NB-sd-tweight-bold .NB-story-title { font-weight: 700; }
 /* ---- Byline: the date, author, site and reading time sit in .NB-feed-story-date-line
  * (StoryDetailObjCViewController.m getHeader), with the tags after them. Its size scales those pieces
  * together. Its color is theirs too, except an author a reader has liked or disliked. ---- */
+/* On Catalyst, the 100% text adjustment on body in storyDetailView.css cancels the zoom on
+ * byline and tag text, so only the surrounding padding changes. */
+body.NB-mac .NB-feed-story-date-line {
+    -webkit-text-size-adjust: none;
+}
 body.NB-sd-msize-xs .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 0.82; }
 body.NB-sd-msize-s .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 0.91; }
 body.NB-sd-msize-l .NB-feed-story-date-line > :is(.NB-story-date, .NB-feed-story-author-wrapper, .NB-middot, .NB-feed-story-site-inline, .NB-feed-story-readtime) { zoom: 1.1; }
