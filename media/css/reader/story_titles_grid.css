@@ -2813,14 +2813,14 @@ body.NB-sg-card-gazette.NB-sg-variant-boxed #story_titles.NB-layout-grid .NB-sto
     padding: 0 10px !important;
 }
 
-/* Folio: site-tinted digits by default; muted-num variant restores neutral digits. */
-body.NB-sg-card-folio:not(.NB-sg-variant-muted-num) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-index {
+/* Folio: Site-tinted digits variant */
+body.NB-sg-card-folio.NB-sg-variant-tinted-num #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-index {
     color: var(--st-site) !important;
     opacity: 0.92;
 }
 
-/* Ledger: site-tinted header band by default; neutral-band variant restores neutral header. */
-body.NB-sg-card-ledger:not(.NB-sg-variant-neutral-band) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
+/* Ledger: Site-tinted header band variant */
+body.NB-sg-card-ledger.NB-sg-variant-tinted-band #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
     background-color: var(--sg-site-tint) !important;
 }
 

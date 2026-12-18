@@ -3107,17 +3107,17 @@ body.NB-sm-layout-swiss #story_titles.NB-layout-magazine :is(.NB-mag-mod6-0, .NB
 
 body.NB-sm-layout-swiss #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
     padding: 2px 7px;
-    background-color: var(--st-site);
-    color: #fff !important;
+    background-color: var(--sm-text);
+    color: var(--sm-surface) !important;
     font-size: calc(10px * var(--sm-meta-scale)) !important;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
-body.NB-sm-layout-swiss.NB-sm-variant-black-badge #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
-    background-color: var(--sm-text);
-    color: var(--sm-surface) !important;
+body.NB-sm-layout-swiss.NB-sm-variant-accent-tag #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
+    background-color: var(--st-site);
+    color: #fff !important;
 }
 
 body.NB-sm-layout-swiss #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed .feed_favicon {
@@ -3335,8 +3335,8 @@ body.NB-sm-layout-review.NB-sm-variant-upright #story_titles.NB-layout-magazine 
     font-weight: 600 !important;
 }
 
-/* Editorial Index: site-tinted digits by default; muted digits variant restores neutral numerals. */
-body.NB-sm-layout-index:not(.NB-sm-variant-muted-idx) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-index {
+/* Editorial Index: Site-tinted digits variant */
+body.NB-sm-layout-index.NB-sm-variant-tinted-idx #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-index {
     color: var(--st-site) !important;
     opacity: 0.92;
 }

@@ -481,11 +481,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             display: flex;
             align-items: center;
             gap: 0.7em;
-            width: fit-content;
             min-width: 0;
-            padding: 0 7px;
-            border-radius: 999px;
-            background-color: color-mix(in srgb, var(--st-site) 14%, transparent);
             overflow: hidden;
             font-size: 0.7em;
             line-height: 1.6;
@@ -498,7 +494,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
             &::before {
                 content: "";
-                display: none;
                 flex: none;
                 width: 0.8em;
                 height: 0.8em;
@@ -506,14 +501,14 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             }
         }
 
-        body.NB-st-variant-square-kicker & .NB-storytitles-kicker {
-            width: auto;
-            padding: 0;
-            border-radius: 0;
-            background-color: transparent;
+        body.NB-st-variant-pill-kicker & .NB-storytitles-kicker {
+            width: fit-content;
+            padding: 0 7px;
+            border-radius: 999px;
+            background-color: color-mix(in srgb, var(--st-site) 14%, transparent);
 
             &::before {
-                display: block;
+                display: none;
             }
         }
 

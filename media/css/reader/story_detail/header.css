@@ -485,9 +485,9 @@ body.NB-sd-showtags-off .NB-feed-story .NB-feed-story-tags {
     --sd-tag-plain-line: #4a4945;
 }
 
-/* headers.css: these layouts put the byline on a dark surface in either theme. */
+/* headers.css: these layouts and Dark tint put the byline on a dark surface in either theme. */
 .NB-dark .NB-feed-story,
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story .NB-feed-story-header {
     --sd-tag-like-ink: #8cd584;
     --sd-tag-like-fill: #24391f;
     --sd-tag-like-line: #3d6a36;
@@ -496,6 +496,7 @@ body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed
     --sd-tag-dislike-line: #7a3a38;
 }
 
-.NB-dark.NB-sd-tags-link .NB-feed-story {
+.NB-dark.NB-sd-tags-link .NB-feed-story,
+body.NB-sd-tint-dark.NB-sd-tags-link .NB-feed-story .NB-feed-story-header {
     --sd-tag-plain-ink: #d9b24a;
 }

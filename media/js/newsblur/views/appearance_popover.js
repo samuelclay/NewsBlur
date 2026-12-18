@@ -67,6 +67,7 @@ NEWSBLUR.Appearance = {
             grid: this.shapes([[2, 2, 5.2, 5.2, 1], [8.8, 2, 5.2, 5.2, 1], [2, 8.8, 5.2, 5.2, 1], [8.8, 8.8, 5.2, 5.2, 1]]),
             sticky: this.svg('<path d="M5.5 2.5h5l-.8 4 2.3 2v1.2H4V8.5l2.3-2zM8 9.7v4.3" ' + line + '/>'),
             reset: this.svg('<path d="M3.5 7.5A4.8 4.8 0 1 1 5 11.4M3.5 3.6v3.9h3.9" ' + line + '/>'),
+            tint: this.svg('<path d="M8 2.2C8 2.2 3.5 7.2 3.5 10.1a4.5 4.5 0 0 0 9 0C12.5 7.2 8 2.2 8 2.2z" ' + line + '/><path d="M8 3.6v10.8a3.8 3.8 0 0 0 3.8-4.1C11.8 8 8 3.6 8 3.6z" opacity="0.45"/>'),
             sliders: this.svg('<path d="M2 4.5h12M2 8h12M2 11.5h12" ' + line + '/><circle cx="5.5" cy="4.5" r="1.7"/><circle cx="10.5" cy="8" r="1.7"/><circle cx="6.5" cy="11.5" r="1.7"/>')
         };
         return icons[name] || '';
@@ -206,8 +207,8 @@ NEWSBLUR.Appearance = {
             {
                 name: 'sidebar', label: gettext('Sidebar'), group: 'structure',
                 variants: [
-                    { id: 'default', label: gettext('Soft tinted') },
-                    { id: 'solid-accent', label: gettext('Solid accent') }
+                    { id: 'default', label: gettext('Solid accent') },
+                    { id: 'tinted-pill', label: gettext('Soft tinted') }
                 ],
                 set: { fl_list: 'sidebar', fl_scolor: 'black', fl_sweight: 'medium', fl_fsize: 's', fl_fcolor: 'light', fl_fweight: 'semibold', fl_counts: 'plain', fl_cweight: 'medium' }
             },
@@ -330,8 +331,8 @@ NEWSBLUR.Appearance = {
             {
                 name: 'section', label: gettext('Section'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Tinted pill') },
-                    { id: 'square-kicker', label: gettext('Square kicker') }
+                    { id: 'default', label: gettext('Square kicker') },
+                    { id: 'pill-kicker', label: gettext('Pill kicker') }
                 ],
                 set: { st_row: 'section', st_title: 'bold', st_bar: 'none', st_dot: 'off', st_author: 'off', st_image: 'square', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' }
             },
@@ -471,16 +472,16 @@ NEWSBLUR.Appearance = {
             {
                 name: 'index', label: gettext('Editorial Index'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Site-tinted digits') },
-                    { id: 'muted-idx', label: gettext('Muted digits') }
+                    { id: 'default', label: gettext('Monocle 01–06') },
+                    { id: 'tinted-idx', label: gettext('Site-tinted digits') }
                 ],
                 set: { sm_layout: 'index', sm_bar: 'none' }
             },
             {
                 name: 'swiss', label: gettext('Swiss Issue'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Site-color badge') },
-                    { id: 'black-badge', label: gettext('Black ink badge') }
+                    { id: 'default', label: gettext('Black ink badge') },
+                    { id: 'accent-tag', label: gettext('Site-color badge') }
                 ],
                 set: { sm_layout: 'swiss', sm_image: 'top', sm_bar: 'none', sm_title: 'bold', sm_size: 'l', sm_dot: 'off' }
             },
@@ -595,16 +596,16 @@ NEWSBLUR.Appearance = {
             {
                 name: 'folio', label: gettext('Folio'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Site-tinted digits') },
-                    { id: 'muted-num', label: gettext('Muted digits') }
+                    { id: 'default', label: gettext('Muted digits') },
+                    { id: 'tinted-num', label: gettext('Site-tinted digits') }
                 ],
                 set: { sg_card: 'folio', sg_bar: 'none', sg_title: 'bold', sg_aspect: '4x3', sg_author: 'off', sg_tag: 'on' }
             },
             {
                 name: 'ledger', label: gettext('Ledger'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Site-tinted header') },
-                    { id: 'neutral-band', label: gettext('Neutral header') }
+                    { id: 'default', label: gettext('Neutral header') },
+                    { id: 'tinted-band', label: gettext('Site-tinted header') }
                 ],
                 set: { sg_card: 'ledger', sg_bar: 'none', sg_aspect: '16x9', sg_author: 'off' }
             },
@@ -672,115 +673,105 @@ NEWSBLUR.Appearance = {
                 name: 'standard', label: gettext('Standard'), group: 'newsblur',
                 variants: [
                     { id: 'default', label: gettext('Classic strip'), set: { sd_tsize: 'm', sd_meta: 'inline' } },
-                    { id: 'band', label: gettext('Flat Band + date'), set: { sd_tsize: 'l', sd_meta: 'author' } },
-                    { id: 'tinted', label: gettext('Tinted header'), set: { sd_tsize: 'm', sd_meta: 'inline' } }
+                    { id: 'band', label: gettext('Flat Band + date'), set: { sd_tsize: 'l', sd_meta: 'author' } }
                 ],
-                set: { sd_header: 'standard', sd_tweight: 'semibold', sd_tags: 'pill' }
+                set: { sd_header: 'standard', sd_tweight: 'semibold', sd_tags: 'pill', sd_tint: 'none' }
             },
             {
                 name: 'reader', label: gettext('Reader'), group: 'plain',
                 variants: [
-                    { id: 'default', label: gettext('Tinted hairline'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_msize: 'm', sd_tagsat: 'line' } },
-                    { id: 'untinted', label: gettext('Untinted'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_msize: 'm', sd_tagsat: 'line' } },
+                    { id: 'default', label: gettext('Clean hairline'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_msize: 'm', sd_tagsat: 'line' } },
                     { id: 'ledger', label: gettext('Compact ledger'), set: { sd_tsize: 's', sd_tweight: 'semibold', sd_msize: 's', sd_tagsat: 'inline' } }
                 ],
-                set: { sd_header: 'reader', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash' }
+                set: { sd_header: 'reader', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_tint: 'none' }
             },
             {
                 name: 'byline', label: gettext('Byline'), group: 'plain',
                 variants: [
                     { id: 'default', label: gettext('Round avatar') },
-                    { id: 'untinted', label: gettext('Untinted') },
                     { id: 'emblem', label: gettext('Squircle emblem') }
                 ],
-                set: { sd_header: 'byline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline' }
+                set: { sd_header: 'byline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'none' }
             },
             {
                 name: 'quiet', label: gettext('Quiet'), group: 'plain',
                 variants: [
                     { id: 'default', label: gettext('Centered essay') },
-                    { id: 'untinted', label: gettext('Untinted') },
                     { id: 'left-aligned', label: gettext('Left-aligned') }
                 ],
-                set: { sd_header: 'quiet', sd_tsize: 'xl', sd_tweight: 'regular', sd_tcolor: 'dark', sd_msize: 's', sd_mcolor: 'lighter', sd_showtags: 'off', sd_tags: 'hash' }
+                set: { sd_header: 'quiet', sd_tsize: 'xl', sd_tweight: 'regular', sd_tcolor: 'dark', sd_msize: 's', sd_mcolor: 'lighter', sd_showtags: 'off', sd_tags: 'hash', sd_tint: 'none' }
             },
             {
                 name: 'terminal', label: gettext('Terminal'), group: 'plain',
                 variants: [
                     { id: 'default', label: gettext('Dashed rule') },
-                    { id: 'untinted', label: gettext('Untinted') },
                     { id: 'boxed', label: gettext('Inset spec box') }
                 ],
-                set: { sd_header: 'terminal', sd_tweight: 'medium', sd_msize: 's', sd_tags: 'hash' }
+                set: { sd_header: 'terminal', sd_tweight: 'medium', sd_msize: 's', sd_tags: 'hash', sd_tint: 'dark' }
             },
             {
                 name: 'gazette', label: gettext('Gazette'), group: 'print',
                 variants: [
                     { id: 'default', label: gettext('Double rule') },
-                    { id: 'untinted', label: gettext('Untinted') },
                     { id: 'single-rule', label: gettext('Hairline rule') }
                 ],
-                set: { sd_header: 'gazette', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold' }
+                set: { sd_header: 'gazette', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none' }
             },
             {
                 name: 'section', label: gettext('Section'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Tinted pill') },
-                    { id: 'untinted', label: gettext('Untinted') },
-                    { id: 'square', label: gettext('Tag square') }
+                    { id: 'default', label: gettext('Tag square') },
+                    { id: 'pill', label: gettext('Pill kicker') }
                 ],
-                set: { sd_header: 'section', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'caps' }
+                set: { sd_header: 'section', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'caps', sd_tint: 'none' }
             },
             {
                 name: 'margin', label: gettext('Margin'), group: 'print',
                 variants: [
                     { id: 'default', label: gettext('Vertical divider') },
-                    { id: 'untinted', label: gettext('Untinted') },
                     { id: 'no-rule', label: gettext('Open margin') }
                 ],
-                set: { sd_header: 'margin', sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps', sd_gweight: 'bold' }
+                set: { sd_header: 'margin', sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none' }
             },
             {
                 name: 'dateline', label: gettext('Dateline'), group: 'print',
                 variants: [
-                    { id: 'default', label: gettext('Tinted') },
-                    { id: 'untinted', label: gettext('Untinted') },
-                    { id: 'outlined-leaf', label: gettext('Outlined leaf') }
+                    { id: 'default', label: gettext('Outlined leaf') },
+                    { id: 'filled-leaf', label: gettext('Filled leaf') }
                 ],
-                set: { sd_header: 'dateline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'hash' }
+                set: { sd_header: 'dateline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'hash', sd_tint: 'none' }
             },
             {
                 name: 'dossier', label: gettext('Dossier'), group: 'print',
                 variants: [
                     { id: 'default', label: gettext('4-cell spec bar') },
-                    { id: 'untinted', label: gettext('Untinted') },
                     { id: 'grid-2x2', label: gettext('2×2 grid') }
                 ],
-                set: { sd_header: 'dossier', sd_tsize: 'xl', sd_tweight: 'bold', sd_tags: 'caps', sd_gweight: 'semibold' }
+                set: { sd_header: 'dossier', sd_tsize: 'xl', sd_tweight: 'bold', sd_tags: 'caps', sd_gweight: 'semibold', sd_tint: 'none' }
             },
             {
                 name: 'tinted', label: gettext('Tinted'), group: 'color',
                 variants: [
-                    { id: 'default', label: gettext('Soft wash') },
+                    { id: 'default', label: gettext('Thin top bar') },
                     { id: 'strong-bar', label: gettext('Bold top bar') }
                 ],
-                set: { sd_header: 'tinted', sd_tsize: 'l', sd_tweight: 'semibold', sd_tags: 'outline' }
+                set: { sd_header: 'tinted', sd_tsize: 'l', sd_tweight: 'semibold', sd_tags: 'outline', sd_tint: 'light' }
             },
             {
                 name: 'poster', label: gettext('Poster'), group: 'color',
                 variants: [
-                    { id: 'default', label: gettext('Site color'), set: { sd_tags: 'pill' } },
-                    { id: 'night', label: gettext('Night (always dark)'), set: { sd_tags: 'outline' } }
+                    { id: 'default', label: gettext('Site gradient'), set: { sd_tags: 'pill' } },
+                    { id: 'night', label: gettext('Night'), set: { sd_tags: 'outline' } }
                 ],
-                set: { sd_header: 'poster', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill' }
+                set: { sd_header: 'poster', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill', sd_tint: 'dark' }
             },
             {
                 name: 'spine', label: gettext('Spine'), group: 'color',
                 variants: [
-                    { id: 'default', label: gettext('Tinted spine') },
-                    { id: 'untinted', label: gettext('Untinted') }
+                    { id: 'default', label: gettext('Full edge bar') },
+                    { id: 'inset', label: gettext('Inset bar') }
                 ],
-                set: { sd_header: 'spine', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline' }
+                set: { sd_header: 'spine', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'light' }
             },
             {
                 name: 'cover', label: gettext('Cover'), group: 'picture',
@@ -788,33 +779,31 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Full-bleed photo') },
                     { id: 'tall', label: gettext('Tall cinema') }
                 ],
-                set: { sd_header: 'cover', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill' }
+                set: { sd_header: 'cover', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill', sd_tint: 'none' }
             },
             {
                 name: 'card', label: gettext('Card'), group: 'picture',
                 variants: [
-                    { id: 'default', label: gettext('Tinted card') },
-                    { id: 'untinted', label: gettext('Untinted') },
+                    { id: 'default', label: gettext('Square thumb') },
                     { id: 'wide-thumb', label: gettext('Landscape thumb') }
                 ],
-                set: { sd_header: 'card', sd_tweight: 'semibold', sd_tags: 'pill' }
+                set: { sd_header: 'card', sd_tweight: 'semibold', sd_tags: 'pill', sd_tint: 'none' }
             },
             {
                 name: 'splithero', label: gettext('Split Hero'), group: 'picture',
                 variants: [
-                    { id: 'default', label: gettext('Tinted split') },
-                    { id: 'untinted', label: gettext('Untinted') }
+                    { id: 'default', label: gettext('Photo right') },
+                    { id: 'photo-left', label: gettext('Photo left') }
                 ],
-                set: { sd_header: 'splithero', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps' }
+                set: { sd_header: 'splithero', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps', sd_tint: 'none' }
             },
             {
                 name: 'overlap', label: gettext('Overlap'), group: 'picture',
                 variants: [
                     { id: 'default', label: gettext('With seam pill'), set: { sd_showtags: 'on' } },
-                    { id: 'untinted', label: gettext('Untinted'), set: { sd_showtags: 'on' } },
                     { id: 'no-pill', label: gettext('Clean sheet') }
                 ],
-                set: { sd_header: 'overlap', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline' }
+                set: { sd_header: 'overlap', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline', sd_tint: 'none' }
             }
         ];
 
@@ -1108,6 +1097,11 @@ NEWSBLUR.Appearance = {
                             ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
                         ] },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Header pad'), icon: 'density', options: densities },
+                        { key: 'tint', def: 'none', spectrum: true, label: gettext('Tint'), icon: 'tint', options: [
+                            ['none', gettext('No tint'), null, false, null, true],
+                            ['light', gettext('Light tint')],
+                            ['dark', gettext('Dark tint')]
+                        ] },
                         { pref: 'story_styling', keep_on_preset: true, update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [
                             ['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true],
                             ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]

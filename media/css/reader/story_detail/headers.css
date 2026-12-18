@@ -30,6 +30,8 @@ body .NB-feed-story .NB-feed-story-header {
     --sd-site-rule: var(--sd-site-ink);
     /* Match the lightness cap below for white sites without relative color support. */
     --sd-poster: color-mix(in srgb, var(--sd-site) 24%, #000);
+    --sd-poster-hi: color-mix(in srgb, var(--sd-site) 40%, #000);
+    --sd-poster-lo: color-mix(in srgb, var(--sd-poster-hi) 62%, #09090b);
     --sd-night: #1d1c1a;
 
     /* headers.css: the small site labels need stronger contrast than the decorative rules.
@@ -38,11 +40,13 @@ body .NB-feed-story .NB-feed-story-header {
         --sd-site-ink: oklch(from var(--sd-site-dark) min(l, 0.48) c h);
         --sd-site-rule: oklch(from var(--sd-site) min(l, 0.57) c h);
         --sd-poster: oklch(from var(--sd-site-dark) min(l, 0.36) c h);
+        --sd-poster-hi: oklch(from var(--sd-site-dark) min(l, 0.42) c h);
+        --sd-poster-lo: color-mix(in srgb, var(--sd-poster-hi) 62%, #09090b);
     }
 }
 
 .NB-dark .NB-feed-story .NB-feed-story-header,
-body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story .NB-feed-story-header {
+body:is(.NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story .NB-feed-story-header {
     --sd-site-ink: color-mix(in srgb, var(--sd-site) 40%, #fff);
     @supports (color: oklch(from red l c h)) {
         --sd-site-ink: oklch(from color-mix(in srgb, var(--sd-site) 58%, #fff) max(l, 0.72) c h);
@@ -336,14 +340,16 @@ body.NB-sd-header-cover .NB-feed-story .NB-has-lead .NB-feed-story-header-info {
     cursor: zoom-in;
 }
 
-/* headers.css: keep header.css's five tones on dark panels and photos. */
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
+/* headers.css: keep header.css's five tones on dark panels, photos, and Dark tint. */
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story .NB-feed-story-header {
     --sd-ink: #fff;
     --sd-meta: rgba(255, 255, 255, 0.81);
     --sd-tone-lighter: rgba(255, 255, 255, 0.74);
+    --sd-rule: rgba(255, 255, 255, 0.22);
+    --sd-rule-strong: rgba(255, 255, 255, 0.38);
     --sd-tag-plain-ink: var(--sd-tone-gray);
-    --sd-tag-plain-fill: rgba(255, 255, 255, 0.12);
-    --sd-tag-plain-line: rgba(255, 255, 255, 0.32);
+    --sd-tag-plain-fill: rgba(255, 255, 255, 0.14);
+    --sd-tag-plain-line: rgba(255, 255, 255, 0.34);
 
     & .NB-feed-story-site {
         color: rgba(255, 255, 255, 0.92);
@@ -464,6 +470,17 @@ body.NB-sd-header-cover.NB-sd-variant-tall .NB-feed-story .NB-has-lead .NB-feed-
     min-height: 410px;
 }
 
+/* Cover stays readable white-on-photo while letting Light/Dark tint color the scrim & fallback. */
+body.NB-sd-header-cover.NB-sd-tint-light .NB-feed-story .NB-feed-story-header-info {
+    background-image: linear-gradient(color-mix(in srgb, var(--sd-poster-hi) 26%, transparent), color-mix(in srgb, var(--sd-poster-lo) 72%, rgba(0, 0, 0, 0.72)) 70px, color-mix(in srgb, var(--sd-poster-lo) 84%, rgba(0, 0, 0, 0.84))),
+        var(--sd-lead, linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)));
+}
+
+body.NB-sd-header-cover.NB-sd-tint-dark .NB-feed-story .NB-feed-story-header-info {
+    background-image: linear-gradient(135deg, color-mix(in srgb, var(--sd-poster-hi) 64%, transparent), color-mix(in srgb, var(--sd-poster-lo) 90%, #09090b)),
+        var(--sd-lead, linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)));
+}
+
 body.NB-sd-header-cover .NB-feed-story {
 
     & .NB-feed-story-header-info > * {
@@ -515,20 +532,12 @@ body.NB-sd-header-cover .NB-feed-story {
     }
 }
 
-/* ---- Tinted: the header washed in the site's color under a solid rule of it. ---- */
+/* ---- Tinted: top site-color bar; header wash is controlled by Customize -> Tint (default Light tint). ---- */
 
 body.NB-sd-header-tinted .NB-feed-story {
-    & .NB-feed-story-header {
-        --sd-tone-lighter: color-mix(in srgb, var(--sd-ink) 74%, var(--sd-paper));
-        --sd-meta: color-mix(in srgb, var(--sd-ink) 80%, var(--sd-paper));
-        --sd-tag-plain-ink: color-mix(in srgb, var(--sd-site-ink) 20%, var(--sd-tone-gray));
-        --sd-tag-plain-fill: color-mix(in srgb, var(--sd-site) 6%, transparent);
-        --sd-tag-plain-line: color-mix(in srgb, var(--sd-site) 40%, transparent);
-    }
-
     & .NB-feed-story-header-info {
         border-top: 3px solid var(--sd-site-rule);
-        background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
+        background-color: transparent !important;
     }
 }
 
@@ -549,13 +558,13 @@ body.NB-sd-header-tinted .NB-feed-story {
     }
 }
 
-/* ---- Poster: the whole header in white on a solid block of the site's color. ---- */
+/* ---- Poster: bold header stage with site-color gradient controlled by Customize -> Tint (default Dark tint). ---- */
 
 body.NB-sd-header-poster .NB-feed-story {
     & .NB-feed-story-header-info {
         padding-top: 24px !important;
         padding-bottom: 24px !important;
-        background-color: var(--sd-poster) !important;
+        background-color: transparent !important;
     }
 
     & .NB-feed-story-preface {
@@ -565,11 +574,6 @@ body.NB-sd-header-poster .NB-feed-story {
     & .NB-feed-story-site-mark {
         font-size: 13px;
         font-weight: 700;
-    }
-
-    & .NB-feed-story-preface .feed_favicon {
-        padding: 1px;
-        background: #fff;
     }
 }
 
@@ -892,7 +896,7 @@ body.NB-sd-header-section .NB-feed-story {
     }
 }
 
-body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-kicker {
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story .NB-feed-story-kicker {
     display: inline-flex;
     padding: 2px 9px;
     border-radius: 999px;
@@ -901,6 +905,10 @@ body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted
     &::before {
         display: none;
     }
+}
+
+body.NB-sd-header-section.NB-sd-variant-pill.NB-sd-tint-dark .NB-feed-story .NB-feed-story-kicker {
+    background: rgba(255, 255, 255, 0.16);
 }
 
 body.NB-sd-header-section .NB-feed-story {
@@ -1055,7 +1063,22 @@ body.NB-sd-header-spine .NB-feed-story {
     }
 }
 
-/* Spine defaults to tinted header wash via the common tinted header rule below; Untinted removes it. */
+/* Spine Inset bar variant: rounded inset accent pill along the leading edge. */
+body.NB-sd-header-spine.NB-sd-variant-inset .NB-feed-story .NB-feed-story-header-info {
+    position: relative;
+    border-inline-start-width: 0 !important;
+    padding-inline-start: 38px !important;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block: 16px;
+        inset-inline-start: 18px;
+        width: 5px;
+        border-radius: 999px;
+        background: var(--sd-site-rule);
+    }
+}
 
 /* ---- Byline: who wrote it comes first. A round site icon beside the author, with the site, date
  * and reading time under the name, then the title. ---- */
@@ -1248,8 +1271,8 @@ body.NB-sd-header-dateline .NB-feed-story {
     }
 }
 
-/* Dateline defaults to a tinted header + site-filled leaf; Untinted and Outlined leaf keep the leaf outlined. */
-body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story {
+/* Dateline defaults to an outlined calendar leaf; Filled leaf variant fills the leaf with site color. */
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story {
     & .NB-feed-story-leaf {
         background-color: var(--sd-site-rule);
         border-color: transparent;
@@ -1263,6 +1286,16 @@ body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outli
     & .NB-feed-story-leaf-weekday {
         color: rgba(255, 255, 255, 0.85);
     }
+}
+
+body.NB-sd-header-dateline.NB-sd-tint-dark .NB-feed-story .NB-feed-story-leaf {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.34);
+}
+
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf.NB-sd-tint-dark .NB-feed-story .NB-feed-story-leaf {
+    background-color: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.42);
 }
 
 body.NB-sd-header-dateline .NB-feed-story {
@@ -1434,14 +1467,12 @@ body.NB-sd-header-longform .NB-feed-story {
     }
 }
 
-/* ---- Night: Poster's always-dark variant with ambient site glow and accent bar. ---- */
+/* ---- Night: Poster's Night variant with accent bar (plus obsidian ambient glow on Dark tint). ---- */
 
 body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story {
     & .NB-feed-story-header-info {
         padding-top: calc(26px * var(--sd-pad-scale)) !important;
         padding-bottom: calc(24px * var(--sd-pad-scale)) !important;
-        background-color: var(--sd-night) !important;
-        background-image: radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--sd-site) 30%, var(--sd-night)), var(--sd-night) 68%) !important;
     }
 
     & .NB-feed-story-preface {
@@ -1456,6 +1487,11 @@ body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-
         margin-top: 16px;
         background: var(--sd-site-rule);
     }
+}
+
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night.NB-sd-tint-dark) .NB-feed-story .NB-feed-story-header-info {
+    background-color: var(--sd-night) !important;
+    background-image: radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--sd-site) 30%, var(--sd-night)), var(--sd-night) 68%) !important;
 }
 
 /* ---- Dossier (NEW): architectural 4-cell spec bar above a monumental headline. ---- */
@@ -1607,13 +1643,31 @@ body.NB-sd-header-splithero .NB-feed-story {
     }
 }
 
-/* Split Hero defaults to tinted text half via the common tinted header rule below; Untinted removes it. */
+/* Split Hero Photo left variant: flips the hero photograph to the leading column. */
+body.NB-sd-header-splithero.NB-sd-variant-photo-left .NB-feed-story .NB-has-lead {
+    & .NB-feed-story-header-info {
+        grid-template-columns: 0.95fr 1.12fr;
+    }
+
+    & .NB-feed-story-header-info > :not(.NB-feed-story-lead-inside) {
+        grid-column: 2;
+    }
+
+    & .NB-feed-story-lead-inside {
+        grid-column: 1;
+    }
+}
 
 @container (width < 520px) {
-    body.NB-sd-header-splithero .NB-feed-story .NB-has-lead {
+    body.NB-sd-header-splithero .NB-feed-story .NB-has-lead,
+    body.NB-sd-header-splithero.NB-sd-variant-photo-left .NB-feed-story .NB-has-lead {
         & .NB-feed-story-header-info {
             grid-template-columns: minmax(0, 1fr);
             grid-template-rows: auto auto auto auto;
+        }
+
+        & .NB-feed-story-header-info > :not(.NB-feed-story-lead-inside) {
+            grid-column: 1;
         }
 
         & .NB-feed-story-lead-inside {
@@ -1703,14 +1757,10 @@ body.NB-sd-header-overlap.NB-sd-showtags-off .NB-feed-story .NB-feed-story-kicke
     display: none;
 }
 
-/* ---- Common tinted header wash: default across all paper-ground Story Detail styles unless Untinted,
- * plus Standard's Tinted header variant. ---- */
+/* ---- Story Detail Header Tint (Customize -> Tint: No tint / Light tint / Dark tint) ---- */
 
-body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
-        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-margin, .NB-sd-header-dateline,
-        .NB-sd-header-dossier, .NB-sd-header-spine, .NB-sd-header-card, .NB-sd-header-splithero,
-        .NB-sd-header-overlap):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-header,
-body.NB-sd-header-standard.NB-sd-variant-tinted .NB-feed-story .NB-feed-story-header {
+/* Light tint: soft site-color wash with site-tinted metadata and tag tokens. */
+body.NB-sd-tint-light:not(.NB-sd-header-cover):not(.NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
     --sd-tone-lighter: color-mix(in srgb, var(--sd-ink) 74%, var(--sd-paper));
     --sd-meta: color-mix(in srgb, var(--sd-ink) 80%, var(--sd-paper));
     --sd-tag-plain-ink: color-mix(in srgb, var(--sd-site-ink) 20%, var(--sd-tone-gray));
@@ -1718,26 +1768,63 @@ body.NB-sd-header-standard.NB-sd-variant-tinted .NB-feed-story .NB-feed-story-he
     --sd-tag-plain-line: color-mix(in srgb, var(--sd-site) 40%, transparent);
 }
 
-/* Full-width tinted wash on .NB-feed-story-header-info (or .NB-feed-story-header for Margin & Dateline). */
-body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
-        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-dossier, .NB-sd-header-spine,
-        .NB-sd-header-card, .NB-sd-header-splithero):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-header-info,
-body.NB-sd-header-standard.NB-sd-variant-tinted .NB-feed-story .NB-feed-story-header-info,
-body:is(.NB-sd-header-margin, .NB-sd-header-dateline):not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-header {
-    background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+body.NB-sd-tint-light:not(.NB-sd-header-cover):not(.NB-sd-header-night):not(.NB-sd-header-margin):not(.NB-sd-header-dateline):not(.NB-sd-header-overlap) .NB-feed-story .NB-feed-story-header-info,
+body.NB-sd-tint-light:is(.NB-sd-header-margin, .NB-sd-header-dateline) .NB-feed-story .NB-feed-story-header {
+    background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
 }
 
-body.NB-sd-header-dossier:not(.NB-sd-variant-untinted) .NB-feed-story .NB-feed-story-dossier {
-    background-color: color-mix(in srgb, var(--sd-site) 15%, var(--sd-paper));
+body.NB-sd-tint-light.NB-sd-header-dossier .NB-feed-story .NB-feed-story-dossier {
+    background-color: color-mix(in srgb, var(--sd-site) 16%, var(--sd-paper));
 }
 
-body.NB-sd-header-overlap:not(.NB-sd-variant-untinted) .NB-feed-story {
+body.NB-sd-tint-light.NB-sd-header-overlap .NB-feed-story {
     & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info,
     & .NB-has-lead .NB-feed-story-preface,
     & .NB-has-lead .NB-feed-story-title-container,
     & .NB-has-lead .NB-feed-story-date-line,
     & .NB-has-lead .NB-feed-story-starred-date {
-        background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+        background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
+    }
+}
+
+/* Dark tint: rich Poster-style diagonal site-color gradient with white typography and white-backed favicons. */
+body.NB-sd-tint-dark:not(.NB-sd-header-cover):not(.NB-sd-header-night):not(.NB-sd-header-poster.NB-sd-variant-night):not(.NB-sd-header-margin):not(.NB-sd-header-dateline):not(.NB-sd-header-overlap) .NB-feed-story .NB-feed-story-header-info,
+body.NB-sd-tint-dark:is(.NB-sd-header-margin, .NB-sd-header-dateline) .NB-feed-story .NB-feed-story-header {
+    background-color: var(--sd-poster) !important;
+    background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
+}
+
+body.NB-sd-tint-dark:not(.NB-sd-header-cover) .NB-feed-story :is(.NB-feed-story-preface, .NB-feed-story-site-inline) .feed_favicon {
+    padding: 1px;
+    background: #fff;
+    border-radius: 3px;
+}
+
+body.NB-sd-tint-dark.NB-sd-header-byline .NB-feed-story .NB-feed-story-site-inline .feed_favicon {
+    border-radius: 50%;
+}
+
+body.NB-sd-tint-dark.NB-sd-header-byline.NB-sd-variant-emblem .NB-feed-story .NB-feed-story-site-inline .feed_favicon {
+    border-radius: 9px;
+}
+
+body.NB-sd-tint-dark.NB-sd-header-dossier .NB-feed-story .NB-feed-story-dossier {
+    background-color: rgba(0, 0, 0, 0.22);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+body.NB-sd-tint-dark.NB-sd-header-overlap .NB-feed-story {
+    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info {
+        background-color: var(--sd-poster) !important;
+        background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-preface,
+    & .NB-has-lead .NB-feed-story-title-container,
+    & .NB-has-lead .NB-feed-story-date-line,
+    & .NB-has-lead .NB-feed-story-starred-date {
+        background-color: var(--sd-poster) !important;
+        border-color: rgba(255, 255, 255, 0.22);
     }
 }
 
