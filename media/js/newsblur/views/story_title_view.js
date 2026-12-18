@@ -698,7 +698,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
     toggle_intelligence: function () {
         var score = this.model.score();
-        this.$st.removeClass('NB-story-negative NB-story-neutral NB-story-postiive')
+        this.$st.removeClass('NB-story-negative NB-story-neutral NB-story-positive')
             .addClass('NB-story-' + this.model.score_name(score));
     },
 
