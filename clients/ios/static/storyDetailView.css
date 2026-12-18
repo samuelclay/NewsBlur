@@ -3165,13 +3165,20 @@ body.NB-sd-header-cover .NB-header-inner {
     flex-direction: column;
     justify-content: flex-end;
     box-sizing: border-box;
-    min-height: var(--sd-cover-height);
-    padding-top: 70px;
+    padding-top: 48px;
     background-color: #222;
     background-image: linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8)),
         var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-site) 70%, #000), color-mix(in srgb, var(--sd-site) 35%, #000)));
     background-position: center;
     background-size: cover;
+}
+body.NB-sd-header-cover .NB-has-lead .NB-header-inner {
+    min-height: var(--sd-cover-height);
+    padding-top: 70px;
+}
+/* storyDetailView.js clears NB-has-lead if the photo fails. Use the same site gradient as a text story. */
+body.NB-sd-header-cover .NB-header:not(.NB-has-lead) .NB-header-inner {
+    --sd-lead: initial;
 }
 body.NB-sd-header-cover .NB-header-inner > * {
     width: 100%;

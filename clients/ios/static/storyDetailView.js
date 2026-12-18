@@ -277,6 +277,20 @@ $('.NB-button').live('touchend', function (e) {
 // image's alt/title text (or localized fallback from StoryHeaderLayout.swift) and enclosing link reference.
 function newsblurSyncLeadControls(header, copy) {
     if (!header || !header.querySelectorAll) return;
+    if (copy) {
+        copy.addEventListener('load', newsblurLeadImageChanged);
+        copy.addEventListener('error', newsblurLeadImageChanged);
+        var source = copy.getAttribute('src') || '';
+        var local = /^(data|file):/.test(source);
+        if (local) {
+            header.style.setProperty('--sd-lead', 'url("' + source.replace(/["\\\n\r]/g, '') + '")');
+        }
+        // The header may be drawing a secure proxy URL even when the story's own image failed.
+        var lead = header.getAttribute('data-lead');
+        if (local || source === lead || copy.src === lead) {
+            header.classList.toggle('NB-has-lead', !copy.complete || copy.naturalWidth > 0);
+        }
+    }
     var controls = header.querySelectorAll('.NB-feed-story-lead');
     var active = copy ? newsblurVisibleLeadControl(header) : null;
     var alt = copy ? (copy.getAttribute('alt') || copy.getAttribute('title') || '').trim() : '';
@@ -319,6 +333,13 @@ function newsblurSyncLeadControls(header, copy) {
     }
 }
 
+// storyDetailView.css reserves space for a lead only while its image is available. Recheck on a retry
+// and when a downloaded copy replaces a remote image, including after the header has been rebuilt.
+function newsblurLeadImageChanged(event) {
+    var header = document.querySelector('.NB-header[data-lead]');
+    if (header && event.target.isConnected) newsblurSyncLeadControls(header, event.target);
+}
+
 function newsblurMarkLeadImage() {
     var header = document.querySelector('.NB-header[data-lead]');
     if (!header) return;
@@ -332,9 +353,6 @@ function newsblurMarkLeadImage() {
         var addresses = [source, original, image.src];
         if (addresses.indexOf(lead) == -1 && addresses.indexOf(named) == -1) continue;
         image.setAttribute('data-nb-lead-copy', '1');
-        if (/^(data|file):/.test(source)) {
-            header.style.setProperty('--sd-lead', 'url("' + source.replace(/["\\\n\r]/g, '') + '")');
-        }
         newsblurSyncLeadControls(header, image);
         return;
     }
