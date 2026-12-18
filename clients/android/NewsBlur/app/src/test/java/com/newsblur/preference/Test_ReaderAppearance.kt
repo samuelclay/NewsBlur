@@ -382,6 +382,21 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_compact_cards_can_use_comfortable_spacing_without_changing_the_layout() {
+        appearance.applyPreset("compact", ReaderAppearanceArea.GRID)
+        val layout = StoryGridCardLayout.of(appearance.value("sg_card"))
+        val initial = appearance.value("sg_spacing")
+        appearance.set("sg_spacing", "comfortable")
+
+        for (phone in listOf(true, false)) {
+            val before = StoryGridCardLayout.gutterDp(layout, initial, phone)
+            val after = StoryGridCardLayout.gutterDp(layout, appearance.value("sg_spacing"), phone)
+            assertEquals(true, after.first > before.first && after.second > before.second)
+        }
+        assertEquals(layout.value, appearance.value("sg_card"))
+    }
+
+    @Test
     fun test_grid_presets_preserve_columns_and_card_height() {
         appearance.set("sg_cols", "3")
         appearance.set("sg_height", "tall")

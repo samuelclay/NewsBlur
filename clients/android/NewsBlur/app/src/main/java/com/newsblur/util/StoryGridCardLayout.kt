@@ -108,13 +108,13 @@ enum class StoryGridCardLayout(
             val isCompact = sgSpacing == "compact"
             if (isPhone) {
                 return when {
-                    card == COMPACT || isCompact -> Triple(8, 8, 8)
+                    isCompact -> Triple(8, 8, 8)
                     card == BORDERLESS || card == GAZETTE -> Triple(12, 14, 10)
                     else -> Triple(10, 10, 10)
                 }
             }
             return when {
-                card == COMPACT || isCompact -> Triple(11, 11, 14)
+                isCompact -> Triple(11, 11, 14)
                 card == BORDERLESS -> Triple(18, 22, 18)
                 card == GAZETTE -> Triple(22, 22, 18)
                 card == TERMINAL -> Triple(12, 12, 16)
