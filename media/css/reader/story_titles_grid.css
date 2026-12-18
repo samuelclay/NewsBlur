@@ -655,7 +655,15 @@ body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid.read:hove
     opacity: 1;
 }
 
+/* story_title_view.js puts Terminal's site in the footer. On other cards the top row can
+ * get much narrower than the card when it shares a line with a tag or date. */
+body:not(.NB-mobile, .NB-sg-card-terminal) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
+    container: sg-top / inline-size;
+    --sg-site-width: 50px;
+}
+
 /* Leave room for the action when the indicators in story_title_view.js need a second line. */
+body:not(.NB-mobile, .NB-sg-card-terminal) #story_titles.NB-layout-grid .NB-story-title-grid,
 body:is(.NB-sg-card-gazette, .NB-sg-card-spine) #story_titles.NB-layout-grid .NB-story-title-grid,
 body #story_titles.NB-layout-grid .NB-story-title-grid:is(.NB-story-shared, .NB-story-starred) {
     & .NB-sg-top {
@@ -664,13 +672,27 @@ body #story_titles.NB-layout-grid .NB-story-title-grid:is(.NB-story-shared, .NB-
     }
 
     & .NB-story-feed {
-        flex: 1 1 24px;
+        flex: 1 1 var(--sg-site-width, 24px);
         max-width: max-content;
     }
 
     &:not(:hover) .NB-story-manage-icon {
         display: block;
         visibility: hidden;
+    }
+}
+
+@container sg-top (width < 86px) {
+    body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
+        --sg-site-width: 30px;
+
+        & .feed_favicon {
+            display: none !important;
+        }
+    }
+
+    body.NB-sg-card-spine:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
+        padding-inline: 3px !important;
     }
 }
 
