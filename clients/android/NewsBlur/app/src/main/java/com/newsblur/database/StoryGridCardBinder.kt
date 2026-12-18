@@ -96,7 +96,7 @@ class StoryGridCardBinder(
         fun textTone(choice: String): Int =
             when {
                 layout == StoryGridCardLayout.COVER -> ReaderTextStyle.overlayTone(choice)
-                layout == StoryGridCardLayout.GLASS -> ReaderTextStyle.headerTone(choice, p.glassSub, p.glassText)
+                layout == StoryGridCardLayout.GLASS -> p.glassTone(choice)
                 layout == StoryGridCardLayout.POSTER && !hasImage -> ReaderTextStyle.overlayTone(choice, StoryCardPalette.foregroundOn(s1))
                 else -> p.textTone(choice)
             }
@@ -418,23 +418,15 @@ class StoryGridCardBinder(
                 serif = isSerif,
             )
 
+        cardView.surface?.alpha = 1f
         when (layout) {
-            StoryGridCardLayout.COVER -> {
-                cardView.surface?.alpha = 1f
-                (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(p.coverReadTint(readChoice, isRead))
+            StoryGridCardLayout.COVER, StoryGridCardLayout.GLASS -> {
+                val tint = p.photoReadTint(readChoice, isRead)
+                (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(tint)
+                cardView.glassOverlay?.setBackgroundColor(tint)
                 cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
             }
-            StoryGridCardLayout.GLASS -> {
-                cardView.surface?.alpha = 1f
-                cardView.imageView?.alpha = if (isRead) (0.45f * (alpha / p.readOpacity).coerceIn(0.45f, 1.35f)).coerceIn(0.2f, 0.85f) else 1f
-                cardView.imageView?.tone = if (isRead) StoryCardImageView.Tone.GLASS_READ else StoryCardImageView.Tone.NORMAL
-                val textAlpha = if (isRead) (alpha + 0.08f).coerceIn(0.25f, 0.92f) else 1f
-                cardView.titleView?.alpha = textAlpha
-                cardView.previewView?.alpha = textAlpha
-                cardView.glassQuoteView?.alpha = textAlpha
-            }
             else -> {
-                cardView.surface?.alpha = 1f
                 cardView.bodyFadeContainer?.alpha = alpha
                 cardView.extraFadeViews.forEach { it.alpha = alpha }
                 cardView.noImgPlate?.alpha = alpha
@@ -617,7 +609,8 @@ class StoryGridCardBinder(
                 host?.minimumHeight = cardMinHeightPx
                 // With the photo gone, FrameLayout.java skips remeasuring the lone overlay at the card height.
                 cardView.glassOverlay?.minimumHeight = cardMinHeightPx
-                surface.background = StoryCardChrome.gradientBox(p.glassGradient(s1, s2), GradientDrawable.Orientation.TL_BR, r, p.border, h)
+                val gradient = p.glassGradient(s1, s2, hasImage)
+                surface.background = StoryCardChrome.gradientBox(gradient, GradientDrawable.Orientation.TL_BR, r, p.border, h)
                 surface.elevation = elevFloat
             }
             StoryGridCardLayout.GALLERY -> {

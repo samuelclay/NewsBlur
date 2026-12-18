@@ -387,7 +387,7 @@ class StoryMagazineCardBinder(
 
         cardView.surface?.alpha = 1f
         if (layout == StoryMagazineLayout.COVER) {
-            (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(p.coverReadTint(readChoice, isRead))
+            (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(p.photoReadTint(readChoice, isRead))
             cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
         } else {
             val alpha = StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead)

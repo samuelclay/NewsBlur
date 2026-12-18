@@ -52,8 +52,8 @@ object StoryCardPalette {
         val floatElevationDp: Float,
         val isDark: Boolean,
     ) {
-        /** StoryRowCanvas.kt and both Cover card binders dim the artwork behind the text, including the no-photo gradient. */
-        fun coverReadTint(
+        /** StoryRowCanvas.kt and the Cover and Glass cards dim the artwork behind the text, including the no-photo gradient. */
+        fun photoReadTint(
             choice: String?,
             isRead: Boolean,
         ): Int {
@@ -146,14 +146,20 @@ object StoryCardPalette {
                 0xFF121216.toInt(),
             )
 
+        /** StoryGridCardBinder.kt draws the caption on translucent paper, even on pure white and black photos. */
+        fun glassTone(choice: String): Int =
+            if (choice == "lighter") ReaderTextStyle.fade(glassSub, 0.88f) else ReaderTextStyle.headerTone(choice, glassSub, glassText)
+
         fun glassGradient(
             site1: Int,
             site2: Int,
-        ): IntArray =
-            intArrayOf(
-                ColorUtils.blendARGB(0xFF202226.toInt(), site1, 0.65f),
-                ColorUtils.blendARGB(0xFF0E1012.toInt(), site2, 0.85f),
-            )
+            hasImage: Boolean,
+        ): IntArray {
+            val start = ColorUtils.blendARGB(0xFF202226.toInt(), site1, 0.65f)
+            val end = ColorUtils.blendARGB(0xFF0E1012.toInt(), site2, 0.85f)
+            if (hasImage) return intArrayOf(start, end)
+            return intArrayOf(ReaderTextStyle.overlayBackground(start), ReaderTextStyle.overlayBackground(end))
+        }
 
         fun spineNoImgGradient(site1: Int): IntArray =
             intArrayOf(
@@ -255,7 +261,7 @@ object StoryCardPalette {
             hiddenDot = 0xFFB04338.toInt(),
             savedTint = 0xFF257584.toInt(),
             sharedTint = 0xFF4C7C3B.toInt(),
-            glassBg = 0xD6FAF1E4.toInt(),
+            glassBg = 0xDEFAF1E4.toInt(),
             glassText = 0xFF2A2016.toInt(),
             glassSub = 0xFF544434.toInt(),
             glassBorder = 0x8CFFF8EE.toInt(),
@@ -291,7 +297,7 @@ object StoryCardPalette {
             hiddenDot = 0xFFE06C62.toInt(),
             savedTint = 0xFF40AEC2.toInt(),
             sharedTint = 0xFF72B35B.toInt(),
-            glassBg = 0xCC222226.toInt(),
+            glassBg = 0xDB222226.toInt(),
             glassText = 0xFFF2F2F4.toInt(),
             glassSub = 0xFFC4C4CB.toInt(),
             glassBorder = 0x24FFFFFF,

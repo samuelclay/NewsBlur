@@ -661,7 +661,7 @@ class StoryRowLayoutStyle(
                         ends[1] = StoryRowLayoutPalette.coverFallbackEnd(site)
                         ground.orientation = GradientDrawable.Orientation.TL_BR
                         ground.colors = ends
-                        canvas.coverReadTint = StoryCardPalette.colors(theme).coverReadTint(appearance.value("st_read"), isRead)
+                        canvas.coverReadTint = StoryCardPalette.colors(theme).photoReadTint(appearance.value("st_read"), isRead)
                     }
                     StoryRowLayout.CARD -> ground.setColor(palette.cardPaper)
                     else -> ground.setColor(palette.paper)

@@ -34,7 +34,6 @@ class StoryCardImageView
             READ,
             TERMINAL,
             TERMINAL_READ,
-            GLASS_READ,
         }
 
         /** Width over height, or 0f to take the layout's own measured height. */
@@ -87,7 +86,6 @@ class StoryCardImageView
                         Tone.READ -> FILTER_READ
                         Tone.TERMINAL -> FILTER_TERMINAL
                         Tone.TERMINAL_READ -> FILTER_TERMINAL_READ
-                        Tone.GLASS_READ -> FILTER_GLASS_READ
                     }
             }
 
@@ -224,7 +222,6 @@ class StoryCardImageView
             private val FILTER_READ = saturationFilter(0.75f)
             private val FILTER_TERMINAL = saturationFilter(0.84f, 1.04f)
             private val FILTER_TERMINAL_READ = saturationFilter(0.60f, 1.02f)
-            private val FILTER_GLASS_READ = saturationFilter(0.50f)
         }
     }
 

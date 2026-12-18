@@ -31,16 +31,16 @@ class Test_StoryRowStyle {
     }
 
     @Test
-    fun test_cover_fades_progressively_darken_the_photo_and_clear_on_rebind() {
+    fun test_cover_and_glass_fades_progressively_darken_read_photos_and_leave_unread_photos_untinted() {
         val choices = listOf("weight", "soft", "fade", "dim", "ghost")
         for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
             val palette = StoryCardPalette.colors(theme)
-            val strengths = choices.map { palette.coverReadTint(it, isRead = true) ushr 24 }
+            val strengths = choices.map { palette.photoReadTint(it, isRead = true) ushr 24 }
             assertEquals(0, strengths.first())
             assertTrue("$theme $strengths", strengths.zipWithNext().all { (a, b) -> a < b })
             assertTrue(strengths.last() < 255)
             for (choice in choices) {
-                assertEquals(0, palette.coverReadTint(choice, isRead = false) ushr 24)
+                assertEquals(0, palette.photoReadTint(choice, isRead = false) ushr 24)
             }
             val opacity = choices.map { StoryCardChrome.readContentAlpha(it, palette.readOpacity, isRead = true) }
             assertTrue("$theme $opacity", opacity.zipWithNext().all { (a, b) -> a > b })
