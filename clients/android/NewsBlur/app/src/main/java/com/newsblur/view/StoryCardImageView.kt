@@ -229,8 +229,8 @@ class StoryCardImageView
     }
 
 /**
- * AspectFrameLayout locks its height to `width / aspectRatio` when [aspectRatio] > 0 while respecting
- * `minimumHeight` and `EXACTLY` parent specs (used for full-bleed Cover/Glass cards and no-image plates).
+ * AspectFrameLayout sizes a card to `width / aspectRatio` when [aspectRatio] > 0, respecting its
+ * minimum height, the space needed by a Cover overlay and an exact height set by the parent.
  */
 class AspectFrameLayout
     @JvmOverloads
@@ -238,6 +238,13 @@ class AspectFrameLayout
         context: Context,
         attrs: AttributeSet? = null,
     ) : FrameLayout(context, attrs) {
+        private var coverOverlay: View? = null
+
+        fun addCoverOverlay(overlay: View) {
+            coverOverlay = overlay
+            addView(overlay)
+        }
+
         var aspectRatio: Float = 0f
             set(value) {
                 if (field == value) return
@@ -277,14 +284,19 @@ class AspectFrameLayout
             if (aspectRatio > 0f && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
                 val width = MeasureSpec.getSize(widthMeasureSpec)
                 if (width > 0) {
+                    val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
                     val targetHeight =
                         if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
                             MeasureSpec.getSize(heightMeasureSpec)
                         } else {
-                            (width / aspectRatio).roundToInt().coerceAtLeast(suggestedMinimumHeight).coerceAtLeast(1)
+                            // The weighted spacer in StoryGridCardBinder.kt and StoryMagazineCardBinder.kt
+                            // can shrink to zero, but the title, preview and byline must still fit.
+                            coverOverlay?.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                            val aspectHeight = (width / aspectRatio).roundToInt().coerceAtLeast(1)
+                            maxOf(aspectHeight, suggestedMinimumHeight, coverOverlay?.measuredHeight ?: 0)
                         }
                     super.onMeasure(
-                        MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                        exactWidth,
                         MeasureSpec.makeMeasureSpec(targetHeight, MeasureSpec.EXACTLY),
                     )
                     return

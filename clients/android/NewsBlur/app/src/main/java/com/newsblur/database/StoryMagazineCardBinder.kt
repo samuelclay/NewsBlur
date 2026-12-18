@@ -2378,7 +2378,7 @@ class StoryMagazineCardBinder(
                 setPadding(padH, padV, padH, padV)
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
-        host.addView(overlay)
+        host.addCoverOverlay(overlay)
 
         val topRow =
             LinearLayout(context).apply {
