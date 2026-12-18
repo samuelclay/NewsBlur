@@ -60,11 +60,44 @@ body.NB-fl-counts-hidden .NB-feedlist .unread_count {
     display: none !important;
 }
 
-body.NB-fl-counts-hidden .NB-feedlist .feed .feed_title {
+/* ---- Site names and icons ---- */
+
+/* The name in feed_title_view.js follows the counts. Its overflow box fits beside a float,
+ * even with all three counts showing. Keep the float in its own row at large badge sizes.
+ * Ledger reserves a column on the other side in feed_list_layouts.css. */
+body:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed {
+    .feed_counts {
+        position: relative;
+        float: right;
+        right: 2px;
+        top: 0;
+        margin-top: 3px;
+    }
+
+    &::after {
+        content: "";
+        display: block;
+        clear: both;
+    }
+}
+
+body.NB-feedlist-density-compact:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlist .feed .feed_counts {
+    margin-top: 1px;
+}
+
+.NB-sidebar .NB-feedlist .feed:not(.NB-feed-exception, .NB-feed-unfetched) .feed_title {
     padding-right: 8px;
 }
 
-/* ---- Site names and icons ---- */
+/* Bottom padding exposes part of the next line under the clamp in reader.css. */
+.NB-sidebar .NB-feedlist .feed .feed_title {
+    padding-bottom: 0;
+    border-bottom: 4px solid transparent;
+}
+
+.NB-feedlist-density-compact .NB-sidebar .NB-feedlist .feed .feed_title {
+    border-bottom-width: 2px;
+}
 
 body.NB-fl-lines-two .NB-feedlist .feed .feed_title {
     -webkit-line-clamp: 2;
@@ -137,10 +170,10 @@ body.NB-fl-fweight-medium .NB-feedlist .folder_title { font-weight: 500; letter-
 body.NB-fl-fweight-semibold .NB-feedlist .folder_title { font-weight: 600; letter-spacing: 0; }
 
 /* A count is a badge, so its size scales the whole badge and its color is how strongly it shows. */
-body.NB-fl-csize-xs .NB-feedlist .unread_count { zoom: 0.82; }
-body.NB-fl-csize-s .NB-feedlist .unread_count { zoom: 0.91; }
-body.NB-fl-csize-l .NB-feedlist .unread_count { zoom: 1.1; }
-body.NB-fl-csize-xl .NB-feedlist .unread_count { zoom: 1.22; }
+body.NB-fl-csize-xs { --fl-count-scale: 0.82; }
+body.NB-fl-csize-s { --fl-count-scale: 0.91; }
+body.NB-fl-csize-l { --fl-count-scale: 1.1; }
+body.NB-fl-csize-xl { --fl-count-scale: 1.22; }
 body.NB-fl-ccolor-lighter { --fl-count-strength: 50%; }
 body.NB-fl-ccolor-light { --fl-count-strength: 64%; }
 body.NB-fl-ccolor-gray { --fl-count-strength: 76%; }
@@ -150,6 +183,7 @@ body.NB-fl-cweight-medium .NB-feedlist .unread_count { font-weight: 500; }
 body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 600; }
 
 .NB-feedlist .unread_count {
+    zoom: var(--fl-count-scale, 1);
     opacity: var(--fl-count-strength, 100%);
 }
 

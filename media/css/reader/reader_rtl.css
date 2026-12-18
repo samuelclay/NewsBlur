@@ -229,15 +229,3 @@ html[dir="rtl"] body.NB-dark .NB-theme-toggle-thumb {
         transform: translateX(-12px);
     }
 }
-
-/* reader_rtl.css: an English feed title starts on the unread-count side in RTL, so rows
-   with two or three counts reserve room for all of them instead of hiding the title's
-   first letters under the counts. */
-html[dir="rtl"] .NB-feedlist .feed.unread_positive.unread_neutral .feed_title,
-html[dir="rtl"] .NB-feedlist .feed.unread_positive.unread_negative .feed_title,
-html[dir="rtl"] .NB-feedlist .feed.unread_neutral.unread_negative .feed_title {
-    padding-left: 66px;
-}
-html[dir="rtl"] .NB-feedlist .feed.unread_positive.unread_neutral.unread_negative .feed_title {
-    padding-left: 92px;
-}

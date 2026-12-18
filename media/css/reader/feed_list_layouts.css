@@ -184,7 +184,6 @@ body.NB-fl-list-airy .NB-sidebar .NB-feedlist .feed {
     }
 
     .feed_favicon,
-    .feed_counts,
     .NB-feedlist-manage-icon,
     .NB-feed-exception-icon,
     .NB-feed-unfetched-icon {
@@ -257,19 +256,29 @@ body.NB-fl-list-dots.NB-fl-counts-square .NB-sidebar .NB-feedlist:not(.NB-starre
 /* Counts in a column before the names, lined up on their right edge. One number a site: its unread
  * count, or its focus count under the Focus filter or when focus stories are all it has. */
 body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) .NB-sidebar .NB-feedlist {
+    --fl-column: calc(52px * var(--fl-count-scale, 1));
+
+    body:is(.NB-feedlist-size-l, .NB-feedlist-size-xl) & {
+        --fl-column: calc(60px * var(--fl-count-scale, 1));
+    }
+
+    /* Ledger's absolute column needs space for the badge scale in feed_list_options.css. */
+    .feed {
+        min-height: calc(20px * var(--fl-count-scale, 1));
+    }
+
     .feed .feed_counts {
         right: auto;
         left: 2px;
-        width: 40px;
+        width: var(--fl-column);
     }
 
     .feed .feed_title {
-        padding-left: 50px;
-        padding-right: 24px;
+        padding-left: calc(var(--fl-column) + 10px);
     }
 
     .feed .feed_favicon {
-        left: 50px;
+        left: calc(var(--fl-column) + 10px);
     }
 
     .feed .NB-feedlist-manage-icon {
@@ -304,7 +313,7 @@ body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) .NB-sidebar .NB-feedlist {
 
 body.NB-fl-list-ledger:not(.NB-fl-counts-hidden, .NB-fl-favicons-off) .NB-sidebar .NB-feedlist .feed {
     .feed_title {
-        padding-left: 72px;
+        padding-left: calc(var(--fl-column) + 32px);
     }
 
     &.NB-toplevel:hover .feed_favicon {
@@ -315,14 +324,14 @@ body.NB-fl-list-ledger:not(.NB-fl-counts-hidden, .NB-fl-favicons-off) .NB-sideba
 /* A collapsed folder's count joins the same column. */
 body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) #feed_list {
     .folder_title {
-        padding-left: 60px;
+        padding-left: calc(var(--fl-column) + 20px);
     }
 
     .folder .folder_title .feed_counts_floater,
     .folder .folder_title:hover .feed_counts_floater {
         position: absolute;
         left: 6px;
-        width: 40px;
+        width: var(--fl-column);
         margin: 0;
     }
 }
@@ -365,8 +374,9 @@ body.NB-fl-list-terminal .NB-sidebar {
         margin-left: -1ch;
     }
 
-    .NB-feedlist .feed .feed_title {
-        padding-right: calc(40px + 22px * var(--fl-has));
+    /* Trim the padding from feed_list_options.css when three counts also have brackets. */
+    body.NB-fl-counts-round & .NB-feedlist .feed.unread_positive.unread_neutral.unread_negative .unread_count {
+        padding-inline: 2px;
     }
 }
 
@@ -519,7 +529,9 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
     }
 
     .feed_title {
-        padding: 6px 30px 0 46px;
+        padding-top: 6px;
+        padding-left: 46px;
+        border-bottom-width: 0;
     }
 
     body.NB-fl-counts-hidden & .NB-feed-unread-line:not(:empty) {
@@ -556,18 +568,16 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
     .feed_title:has(+ .NB-feed-unread-line:empty),
     .feed_title:not(:has(+ .NB-feed-unread-line)) {
         padding-top: 9px;
-        padding-bottom: 9px;
+        border-bottom-width: 9px;
     }
 
-    .feed_counts,
+    .feed_counts {
+        margin-top: 8px;
+    }
+
     .NB-feed-exception-icon,
     .NB-feed-unfetched-icon {
         top: 50%;
-        margin-top: -11px;
-    }
-
-    .NB-feed-exception-icon,
-    .NB-feed-unfetched-icon {
         margin-top: -8px;
     }
 
@@ -672,11 +682,6 @@ body.NB-fl-list-tintcounts #feed_list .feed {
         margin-left: 2px;
         font-size: .8em;
     }
-}
-
-/* A focus count and its star are wider than a badge, so the name stops short of them. */
-body.NB-fl-list-tintcounts #feed_list .feed.unread_positive .feed_title {
-    padding-right: 72px;
 }
 
 /* A deep site color would vanish into a dark feed list. */
