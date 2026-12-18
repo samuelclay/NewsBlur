@@ -644,6 +644,27 @@ test('story byline order follows the location of the date without resetting the 
     assert.equal(offers_order('standard'), true);
 });
 
+test('hiding the last byline field keeps tag controls and restores the saved byline style', () => {
+    const env = load_appearance_env({
+        preferences: { sd_header: 'card', sd_author: 'off', sd_showtags: 'on', sd_msize: 'xl' },
+    });
+    const menu = env.Appearance.attach({ append() {} }, 'detail');
+    function offers_size(pref, value) {
+        env.Appearance.change('detail', pref, value);
+        env.Appearance.mark(menu, 'detail');
+        return menu.find('.NB-appearance-control-sd_msize').get(0).visible;
+    }
+
+    assert.equal(offers_size('sd_date', 'off'), false);
+    assert.equal(menu.find('.NB-appearance-group-tags').get(0).visible, true);
+    assert.equal(offers_size('sd_header', 'reader'), true, 'reading time remains');
+    assert.equal(offers_size('sd_header', 'quiet'), true, 'site name remains');
+    assert.equal(offers_size('sd_header', 'card'), false);
+    assert.equal(offers_size('sd_author', 'on'), true);
+    const size = menu.find_all((n) => n.attr('data-pref') === 'sd_msize' && n.hasClass('NB-active'));
+    assert.deepEqual(size.map((n) => n.attr('data-value')), ['xl']);
+});
+
 test('changing a feed layout keeps unread information visible without applying a preset', () => {
     const env = load_appearance_env({ preferences: { fl_ssize: 'xl', fl_counts: 'round', fl_list: 'standard' } });
     const select = (layout) => env.Appearance.change('feeds', 'fl_list', layout);

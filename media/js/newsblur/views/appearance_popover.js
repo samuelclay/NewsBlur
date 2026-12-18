@@ -1199,6 +1199,12 @@ NEWSBLUR.Appearance = {
             var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view || text_view);
             var can_order = values.sd_date == 'on' && values.sd_author == 'on' &&
                 !named_band && !_.contains(['front', 'byline'], values.sd_header);
+            // headers.css keeps a site name or reading time in the other bylines. Tags have their own style.
+            var byline_text = values.sd_date == 'on' || values.sd_author == 'on' ||
+                !_.contains(['standard', 'tinted', 'card', 'spine'], values.sd_header);
+            _.each(['msize', 'mcolor', 'mweight'], function (key) {
+                $root.find('.NB-appearance-control-sd_' + key).toggle(byline_text);
+            });
             $root.find('.NB-appearance-control-sd_meta').toggle(can_order);
             $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
             $root.find('.NB-appearance-group-tags').toggle(values.sd_showtags == 'on');
