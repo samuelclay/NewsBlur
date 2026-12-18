@@ -43,6 +43,9 @@ class FeedListLayoutStyle(
     private var colorsTheme: ThemeValue? = null
     private lateinit var colors: FeedListLayoutPalette.Colors
     private val monoBold by lazy { Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
+    private val serifRegular by lazy { Typeface.SERIF }
+    private val serifItalic by lazy { Typeface.create(Typeface.SERIF, Typeface.ITALIC) }
+    private val serifBold by lazy { Typeface.create(Typeface.SERIF, Typeface.BOLD) }
 
     private fun dp(value: Float): Int = (value * density).roundToInt()
 
@@ -209,8 +212,11 @@ class FeedListLayoutStyle(
             // A folder is a path.
             name.text = TextUtils.concat(folderName, "/")
             name.typeface = mono(appearance.value("fl_fweight"))
+        } else if (layout == FeedListLayout.INDEX) {
+            name.typeface = serifItalic
         }
 
+        val variant = appearance.value("fl_variant")
         var start = dp(INDENT) * depth
         var top = 0
         var end = 0
@@ -218,6 +224,9 @@ class FeedListLayoutStyle(
         when (layout) {
             FeedListLayout.CARDS -> {
                 card(decor, cardPart, palette, ink)
+                if (variant == "outlined") {
+                    decor.cardRule = ReaderTextStyle.fade(ink, 0.34f)
+                }
                 decor.hasCardDivider = cardPart == FeedListLayout.CARD_TOP && isExpanded
                 start += dp(8f)
                 end = dp(8f)
@@ -227,10 +236,20 @@ class FeedListLayoutStyle(
             FeedListLayout.TREE ->
                 if (depth > 0) {
                     guides(decor, depth, palette, ink)
+                    decor.isGuideDotted = variant == "dotted"
                     isDrawn = true
                 }
+            FeedListLayout.INDEX -> {
+                decor.hasIndexDoubleRule = true
+                decor.indexRuleColor = ReaderTextStyle.fade(ink, 0.30f)
+                top = dp(4f)
+                isDrawn = true
+            }
             FeedListLayout.SIDEBAR -> {
                 highlight(row, name, decor, palette)
+                if (variant == "tinted-pill") {
+                    decor.highlight = ReaderTextStyle.fade(palette.accent, 0.22f)
+                }
                 isDrawn = true
             }
             else -> Unit
@@ -298,13 +317,20 @@ class FeedListLayoutStyle(
         val site = UIUtils.decodeColourValue(feed.faviconColor, palette.neutral)
         val showsIcon = appearance.isOn("fl_favicons")
         val decor = decorFor(row, name)
+        val variant = appearance.value("fl_variant")
         var isDrawn = false
 
         // Where the row starts: under its folder's name, or a step in from it.
         var indent = if (folderDepth < 0) 0 else dp(INDENT) * (folderDepth + if (layout.hasFlushSites) 0 else 1)
-        if (layout == FeedListLayout.SPINE) indent += dp(5f)
+        if (layout == FeedListLayout.SPINE) indent += dp(if (variant == "inset") 9f else 5f)
+        if (layout == FeedListLayout.MAIL && variant != "unread-only") indent += dp(8f)
         // A site in a card stands inside the card's edge, and one outside any folder in line with the cards' sites.
-        val inset = if (layout == FeedListLayout.CARDS) dp(if (folderDepth < 0) 6f else 8f) else 0
+        val inset =
+            when (layout) {
+                FeedListLayout.CARDS -> dp(if (folderDepth < 0) 6f else 8f)
+                FeedListLayout.SHELF -> dp(8f)
+                else -> 0
+            }
         if (row.paddingStart != inset || row.paddingEnd != inset) row.setPaddingRelative(inset, 0, inset, 0)
         ledgerFeed(row, title, layout == FeedListLayout.LEDGER, indent)
 
@@ -314,11 +340,15 @@ class FeedListLayoutStyle(
         }
         if (layout == FeedListLayout.MAIL && !hasUnread) name.typeface = ReaderTextStyle.originalTypeface(name)
         if (layout == FeedListLayout.TERMINAL) name.typeface = mono(appearance.value("fl_sweight"))
-        if (layout == FeedListLayout.AIRY) {
-            name.setPaddingRelative(name.paddingStart, titlePadding + dp(3f), name.paddingEnd, titlePadding + dp(3f))
+        if (layout == FeedListLayout.INDEX) {
+            name.typeface = if (ReaderTextStyle.isHeavy(appearance.value("fl_sweight"))) serifBold else serifRegular
+        }
+        if (layout == FeedListLayout.SHELF) {
+            val extraY = dp(if (variant == "compact-3") 3f else 6f)
+            name.setPaddingRelative(name.paddingStart, titlePadding + extraY, name.paddingEnd, titlePadding + extraY)
         }
 
-        // The icon: on a tile of the site's color, or a dot of it in the icon's place.
+        // The icon: on a tile of the site's color, or a dot/ring of it in the icon's place.
         val isLarge = layout == FeedListLayout.LARGE
         val iconParams = icon.layoutParams as FrameLayout.LayoutParams
         val iconStart = dp(if (isLarge) 14f else 12f)
@@ -336,7 +366,12 @@ class FeedListLayoutStyle(
             decor.tileSize = dp(31f).toFloat()
             decor.tileRadius = dp(7f).toFloat()
             decor.tileCenter = rowStart + iconStart + dp(9.5f).toFloat()
-            decor.tileColor = ReaderTextStyle.fade(palette.siteMark(site), FeedListLayoutPalette.TILE_WASH)
+            decor.tileColor =
+                if (variant == "solid-icons") {
+                    palette.siteMark(site)
+                } else {
+                    ReaderTextStyle.fade(palette.siteMark(site), FeedListLayoutPalette.TILE_WASH)
+                }
             isDrawn = true
         }
         if (layout == FeedListLayout.COLORDOTS && showsIcon) {
@@ -344,29 +379,84 @@ class FeedListLayoutStyle(
             decor.dotRadius = dp(4.5f).toFloat()
             decor.dotCenter = rowStart + iconStart + dp(9.5f).toFloat()
             decor.dotColor = if (feed.fetchPending) ReaderTextStyle.fade(palette.siteMark(site), 0.5f) else palette.siteMark(site)
+            decor.isDotRing = variant == "rings"
             isDrawn = true
         }
         unreadLine(row, name, isLarge, feed, isCounted, hasUnread, unreadCount, titlePadding, palette, site, ink)
 
         when (layout) {
+            FeedListLayout.MAIL -> {
+                if (hasUnread && variant != "unread-only") {
+                    decor.mailDotColor = palette.accent
+                    decor.mailDotCenter = (rowStart - dp(1f)).coerceAtLeast(dp(8f)).toFloat()
+                    decor.mailDotRadius = dp(3.5f).toFloat()
+                }
+                decor.mailRuleColor = palette.rule(ink)
+                isDrawn = true
+            }
+            FeedListLayout.INDEX -> {
+                decor.hasIndexLeader = true
+                decor.indexLeaderStart = (rowStart + dp(if (showsIcon) 140f else 118f)).toFloat()
+                decor.indexLeaderEnd = (row.width.takeIf { it > 0 } ?: dp(280f)) - dp(44f).toFloat()
+                decor.indexRuleColor = ReaderTextStyle.fade(ink, 0.25f)
+                isDrawn = true
+            }
             FeedListLayout.CARDS -> {
                 card(decor, if (folderDepth < 0) FeedListLayout.CARD_NONE else cardPart, palette, ink)
+                if (variant == "outlined") {
+                    decor.cardRule = ReaderTextStyle.fade(ink, 0.34f)
+                }
+                isDrawn = true
+            }
+            FeedListLayout.SHELF -> {
+                decor.isShelfTile = true
+                decor.shelfFill = palette.paper
+                decor.shelfBorder = palette.rule(ink)
+                decor.shelfRadius = dp(10f).toFloat()
+                decor.shelfInsetX = dp(8f).toFloat()
+                decor.shelfInsetY = dp(if (variant == "compact-3") 2f else 3.5f).toFloat()
+                decor.pressedWash = palette.pressed
                 isDrawn = true
             }
             FeedListLayout.TREE ->
                 if (folderDepth >= 0) {
                     guides(decor, folderDepth + 1, palette, ink)
+                    decor.isGuideDotted = variant == "dotted"
                     isDrawn = true
                 }
             FeedListLayout.SPINE -> {
-                decor.spineWidth = dp(3f).toFloat()
-                decor.spineInset = dp(3f).toFloat()
+                decor.spineWidth = dp(if (variant == "inset") 3.5f else 3f).toFloat()
+                decor.spineInset = dp(if (variant == "inset") 6f else 3f).toFloat()
+                decor.spineStartOffset = dp(if (variant == "inset") 4f else 0f).toFloat()
                 val mark = palette.siteMark(site)
                 decor.spineColor = if (hasUnread) mark else ReaderTextStyle.fade(mark, FeedListLayoutPalette.SPINE_READ_ALPHA)
                 isDrawn = true
             }
+            FeedListLayout.METER -> {
+                val fraction =
+                    if (isCounted && unreadCount > 0) {
+                        (kotlin.math.ln(1.0 + unreadCount.toDouble()) / kotlin.math.ln(60.0)).toFloat().coerceIn(0.08f, 1f)
+                    } else {
+                        0f
+                    }
+                if (fraction > 0f) {
+                    val mark = palette.siteMark(site)
+                    decor.meterFraction = fraction
+                    decor.isMeterUnderline = variant == "underline"
+                    decor.meterColor =
+                        if (variant == "underline") {
+                            ReaderTextStyle.fade(mark, 0.72f)
+                        } else {
+                            ReaderTextStyle.fade(mark, if (palette.isDark) 0.18f else 0.13f)
+                        }
+                    isDrawn = true
+                }
+            }
             FeedListLayout.SIDEBAR -> {
                 highlight(row, name, decor, palette)
+                if (variant == "tinted-pill") {
+                    decor.highlight = ReaderTextStyle.fade(palette.accent, 0.22f)
+                }
                 isDrawn = true
             }
             else -> Unit
@@ -610,18 +700,31 @@ class FeedListLayoutStyle(
             view.layoutParams = params
         }
         if (view.visibility != View.VISIBLE) return
+        val variant = appearance.value("fl_variant")
         when {
             isDot -> {
                 view.alpha = FeedListStyle.countStrength(appearance)
                 val dot = view.getTag(R.id.feed_list_layout_decor) as? GradientDrawable ?: GradientDrawable().apply { shape = GradientDrawable.OVAL }.also { view.setTag(R.id.feed_list_layout_decor, it) }
-                dot.setColor(if (isFocus) FeedListLayoutPalette.DOT_FOCUS else palette.neutral)
+                val dotColor = if (isFocus) FeedListLayoutPalette.DOT_FOCUS else palette.neutral
+                if (variant == "ring") {
+                    dot.setColor(Color.TRANSPARENT)
+                    dot.setStroke(dp(1.8f).coerceAtLeast(2), dotColor)
+                } else {
+                    dot.setStroke(0, Color.TRANSPARENT)
+                    dot.setColor(dotColor)
+                }
                 view.background = dot
                 view.text = ""
                 view.setPadding(0, 0, 0, 0)
             }
             layout == FeedListLayout.TERMINAL -> {
                 view.typeface = mono(appearance.value("fl_cweight"))
-                view.text = TextUtils.concat("[", view.text, "]")
+                if (variant != "plain") {
+                    view.text = TextUtils.concat("[", view.text, "]")
+                }
+            }
+            layout == FeedListLayout.INDEX -> {
+                view.typeface = serifRegular
             }
             layout == FeedListLayout.MAIL && !isFocus && !isSaved && appearance.value("fl_counts") == "plain" ->
                 view.setTextColor(palette.plainCount(ink, FeedListStyle.countStrength(appearance)))

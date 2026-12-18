@@ -22,21 +22,28 @@ enum class FeedListLayout(
     DOTS(graysReadSites = true),
     LEDGER(hasHeadingFolders = true, hasFlushSites = true),
     TERMINAL(hasDisclosure = true, graysReadSites = true),
+    INDEX(hasHeadingFolders = true, hasFlushSites = true),
     SIDEBAR(hasHeadingFolders = true, hasFlushSites = true),
     CARDS(hasFlushSites = true),
     TREE(hasDisclosure = true),
     LARGE(hasHeadingFolders = true, hasFlushSites = true),
+    SHELF(hasHeadingFolders = true, hasFlushSites = true),
     COLORDOTS,
     TINTCOUNTS,
     SPINE(graysReadSites = true),
+    METER,
     ;
 
     /** The stored value of the fl_list setting, which is also the web's name for the layout. */
     val value: String = name.lowercase()
 
     companion object {
-        /** The layout a stored fl_list value names. A value this build does not know draws as Standard. */
-        fun of(value: String?): FeedListLayout = entries.firstOrNull { it.value == value } ?: STANDARD
+        /** The layout a stored fl_list value names. Legacy "airy" maps to STANDARD. */
+        fun of(value: String?): FeedListLayout =
+            when (value) {
+                "airy" -> STANDARD
+                else -> entries.firstOrNull { it.value == value } ?: STANDARD
+            }
 
         /**
          * Which part of a folder's card a row is, for Cards. A top folder starts a card ([CARD_TOP], or

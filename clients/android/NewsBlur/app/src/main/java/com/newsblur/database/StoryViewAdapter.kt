@@ -1744,24 +1744,44 @@ class StoryViewAdapter(
         // StoryViewAdapter.kt: a row layout may draw the image wide instead of at the side, where no side image
         // is shown, and Dateline and Block keep their leading edge for themselves, so their image stands at the end.
         val rowLayout = rowLayoutFor(story)
+        val rowVariant = appearance.value("st_variant")
+        val effectiveImage = rowLayout.effectiveImage(rowVariant)
         val thumbnailStyle =
             when {
-                rowLayout.image != StoryRowImage.SIDE || story.thumbnailUrl.isNullOrEmpty() -> ThumbnailStyle.OFF
+                effectiveImage != StoryRowImage.SIDE || story.thumbnailUrl.isNullOrEmpty() || rowLayout == StoryRowLayout.WIRE -> ThumbnailStyle.OFF
+                rowLayout == StoryRowLayout.DUPLEX ->
+                    if (this.thumbnailStyle.isOff()) {
+                        ThumbnailStyle.OFF
+                    } else if (rowVariant == "img-right") {
+                        ThumbnailStyle.RIGHT_LARGE
+                    } else {
+                        ThumbnailStyle.LEFT_LARGE
+                    }
                 rowLayout != StoryRowLayout.DATELINE && rowLayout != StoryRowLayout.BLOCK -> this.thumbnailStyle
                 this.thumbnailStyle == ThumbnailStyle.LEFT_SMALL -> ThumbnailStyle.RIGHT_SMALL
                 this.thumbnailStyle == ThumbnailStyle.LEFT_LARGE -> ThumbnailStyle.RIGHT_LARGE
                 else -> this.thumbnailStyle
             }
 
-        if (storyContentPreviewStyle != StoryContentPreviewStyle.NONE) {
+        if (rowLayout == StoryRowLayout.WIRE) {
+            vh.rowViews.title.maxLines = 1
+            val showWireSnippet = storyContentPreviewStyle != StoryContentPreviewStyle.NONE && rowVariant != "titles-only" && !TextUtils.isEmpty(story.shortContent)
+            if (showWireSnippet) {
+                vh.storySnippet.maxLines = 1
+                vh.storySnippet.visibility = View.VISIBLE
+                vh.storySnippet.text = story.shortContent
+            } else {
+                vh.storySnippet.visibility = View.GONE
+            }
+        } else if (storyContentPreviewStyle != StoryContentPreviewStyle.NONE) {
             vh.rowViews.title.maxLines = 3
             if (storyContentPreviewStyle == StoryContentPreviewStyle.LARGE) {
                 vh.storySnippet.maxLines = 6
             } else if (storyContentPreviewStyle == StoryContentPreviewStyle.MEDIUM) {
                 vh.storySnippet.maxLines = 4
             } else if (storyContentPreviewStyle == StoryContentPreviewStyle.SMALL) {
-                // StoryViewAdapter.kt: a short preview in a compact list is a single line.
-                vh.storySnippet.maxLines = if (spacingStyle == SpacingStyle.COMPACT) 1 else 2
+                // StoryViewAdapter.kt: a short preview in a compact or tight list is a single line.
+                vh.storySnippet.maxLines = if (spacingStyle.isCompactOrTighter) 1 else 2
             }
             if (!TextUtils.isEmpty(story.shortContent)) {
                 vh.storySnippet.visibility = View.VISIBLE
@@ -1805,7 +1825,7 @@ class StoryViewAdapter(
             }
         } else if (vh.thumbViewRight != null && vh.thumbViewLeft != null) {
             // StoryViewAdapter.kt: a layout that draws the image wide keeps its load running, below.
-            if (rowLayout.image == StoryRowImage.SIDE) {
+            if (effectiveImage == StoryRowImage.SIDE) {
                 vh.thumbLoader?.cancel = true
                 vh.rowViews.image?.let(thumbnailLoader::cancel)
                 vh.lastThumbView = null
@@ -1842,8 +1862,16 @@ class StoryViewAdapter(
             params.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
             params.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
 
-            val hasSetShape = thumbView != null && rowStyle.applyImageShape(thumbView, params, thumbnailStyle.isSmall(), layout.widthPx)
-            if (!hasSetShape) when (layout.verticalMode) {
+            val isDuplexFlush = rowLayout == StoryRowLayout.DUPLEX
+            val hasSetShape =
+                !isDuplexFlush && thumbView != null && rowStyle.applyImageShape(thumbView, params, thumbnailStyle.isSmall(), layout.widthPx)
+            if (isDuplexFlush) {
+                // Duplex: flush-cropped full-height photo panel clipped cleanly by outer rounded card outline.
+                params.addRule(RelativeLayout.ALIGN_PARENT_TOP)
+                params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
+                val duplexWidth = UIUtils.dp2px(context, 128)
+                thumbView?.setExpandedLayout(duplexWidth, 0, 0, 0, 0, 0)
+            } else if (!hasSetShape) when (layout.verticalMode) {
                 StoryRowThumbnailVerticalMode.CENTERED -> {
                     params.addRule(RelativeLayout.CENTER_VERTICAL)
                     val targetThumbView = thumbView
@@ -2088,7 +2116,7 @@ class StoryViewAdapter(
 
         val theme = prefsRepo.getResolvedTheme(context)
         val palette = StoryClusterThemeStyle.palette(theme)
-        val isComfortable = spacingStyle == SpacingStyle.COMFORTABLE
+        val isComfortable = !spacingStyle.isCompactOrTighter
         val isRead = clusterStory.read
         val feed = feedUtils.getFeed(clusterStory.feedId)
         val rowHeight = UIUtils.dp2px(context, if (isComfortable) 42 else 36)

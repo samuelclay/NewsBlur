@@ -57,6 +57,7 @@ enum class StoryRowLayout(
     val showsEmblem: Boolean = false,
 ) {
     STANDARD,
+    WIRE(place = "above", showsSiteIcon = false),
     READER,
     INBOX(site = StoryRowSite.LABEL, showsSiteIcon = false),
     TIMELINE(place = "above", image = StoryRowImage.BELOW, showsSiteIcon = false, showsEmblem = true),
@@ -67,20 +68,49 @@ enum class StoryRowLayout(
     SECTION,
     DATELINE(place = "below"),
     INDEX,
+    PULLQUOTE(place = "below", isBlock = true, showsSiteIcon = true),
     TINTED(site = StoryRowSite.LABEL, isBlock = true),
     CHIP(site = StoryRowSite.LABEL, showsSiteIcon = false),
     BLOCK(place = "below", showsSiteIcon = false, showsEmblem = true),
     COVER(place = "between", image = StoryRowImage.BEHIND, isBlock = true),
     BANNER(place = "above", image = StoryRowImage.TOP, isBlock = true),
     CARD(isBlock = true),
+    DUPLEX(place = "above", isBlock = true, showsSiteIcon = false),
     ;
 
     /** The stored value of the st_row setting, which is also the web's name for the layout. */
     val value: String = name.lowercase()
 
+    fun effectiveImage(variant: String): StoryRowImage =
+        when {
+            this == GAZETTE && variant == "front-page" -> StoryRowImage.BELOW
+            this == CARD && variant == "banner" -> StoryRowImage.TOP
+            else -> image
+        }
+
+    fun effectivePlace(variant: String): String? =
+        when {
+            this == GAZETTE && variant == "front-page" -> "below"
+            this == CARD && variant == "banner" -> "above"
+            else -> place
+        }
+
+    fun effectiveSite(variant: String): StoryRowSite =
+        when {
+            this == GAZETTE && variant == "front-page" -> StoryRowSite.WORDMARK
+            else -> site
+        }
+
+    fun effectiveShowsSiteIcon(variant: String): Boolean =
+        if (this == GAZETTE && variant == "front-page") false else showsSiteIcon
+
     companion object {
-        /** The layout a stored st_row value names. A value this build does not know draws as Standard. */
-        fun of(value: String?): StoryRowLayout = entries.firstOrNull { it.value == value } ?: STANDARD
+        /** The layout a stored st_row value names. Legacy aliases normalize cleanly. */
+        fun of(value: String?): StoryRowLayout =
+            when (value) {
+                "minimal" -> WIRE
+                else -> entries.firstOrNull { it.value == value } ?: STANDARD
+            }
     }
 }
 

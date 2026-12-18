@@ -39,16 +39,45 @@ class FeedRowDecor(
     var guideStep: Float = 0f
     var guideTick: Float = 0f
     var guideColor: Int = Color.TRANSPARENT
+    var isGuideDotted: Boolean = false
 
     /** A bar down the leading edge, or 0 wide for none. */
     var spineWidth: Float = 0f
     var spineInset: Float = 0f
+    var spineStartOffset: Float = 0f
     var spineColor: Int = Color.TRANSPARENT
 
-    /** A dot centered this far from the leading edge, or 0 across for none. */
+    /** A dot (or hollow ring) centered this far from the leading edge, or 0 across for none. */
     var dotRadius: Float = 0f
     var dotCenter: Float = 0f
     var dotColor: Int = Color.TRANSPARENT
+    var isDotRing: Boolean = false
+
+    /** Mail style blue unread dot + subtle hairline separator. */
+    var mailDotColor: Int = Color.TRANSPARENT
+    var mailDotCenter: Float = 0f
+    var mailDotRadius: Float = 0f
+    var mailRuleColor: Int = Color.TRANSPARENT
+
+    /** Index style double top folder rule + dotted leader line between name and count. */
+    var hasIndexDoubleRule: Boolean = false
+    var indexRuleColor: Int = Color.TRANSPARENT
+    var hasIndexLeader: Boolean = false
+    var indexLeaderStart: Float = 0f
+    var indexLeaderEnd: Float = 0f
+
+    /** Shelf individual tile surface per site row. */
+    var isShelfTile: Boolean = false
+    var shelfFill: Int = Color.TRANSPARENT
+    var shelfBorder: Int = Color.TRANSPARENT
+    var shelfRadius: Float = 0f
+    var shelfInsetX: Float = 0f
+    var shelfInsetY: Float = 0f
+
+    /** Meter logarithmic heat wash (or bottom underline variant). */
+    var meterFraction: Float = 0f
+    var meterColor: Int = Color.TRANSPARENT
+    var isMeterUnderline: Boolean = false
 
     /** A rounded tile centered this far from the leading edge, or 0 across for none. */
     var tileSize: Float = 0f
@@ -92,8 +121,19 @@ class FeedRowDecor(
         isOnCardGround = false
         hasCardDivider = false
         guideCount = 0
+        isGuideDotted = false
         spineWidth = 0f
+        spineStartOffset = 0f
         dotRadius = 0f
+        isDotRing = false
+        mailDotColor = Color.TRANSPARENT
+        mailDotRadius = 0f
+        mailRuleColor = Color.TRANSPARENT
+        hasIndexDoubleRule = false
+        hasIndexLeader = false
+        isShelfTile = false
+        meterFraction = 0f
+        isMeterUnderline = false
         tileSize = 0f
         highlight = Color.TRANSPARENT
         highlightedText.clear()
@@ -109,7 +149,22 @@ class FeedRowDecor(
         val middle = (top + bottom) / 2f
         paint.style = Paint.Style.FILL
 
-        if (cardPart != FeedListLayout.CARD_NONE) {
+        if (isShelfTile) {
+            base?.draw(canvas)
+            rect.set(bounds.left + shelfInsetX, top + shelfInsetY, bounds.right - shelfInsetX, bottom - shelfInsetY)
+            paint.style = Paint.Style.FILL
+            paint.color = shelfFill
+            canvas.drawRoundRect(rect, shelfRadius, shelfRadius, paint)
+            if (isPressed) {
+                paint.color = pressedWash
+                canvas.drawRoundRect(rect, shelfRadius, shelfRadius, paint)
+            }
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = hairline
+            paint.color = shelfBorder
+            canvas.drawRoundRect(rect, shelfRadius, shelfRadius, paint)
+            paint.style = Paint.Style.FILL
+        } else if (cardPart != FeedListLayout.CARD_NONE) {
             drawCard(canvas)
         } else if (isOnCardGround) {
             paint.color = cardGround
@@ -122,6 +177,58 @@ class FeedRowDecor(
             base?.draw(canvas)
         }
 
+        if (meterFraction > 0f && Color.alpha(meterColor) != 0) {
+            paint.style = Paint.Style.FILL
+            paint.color = meterColor
+            val barWidth = (bounds.width() * meterFraction.coerceIn(0f, 1f))
+            if (isMeterUnderline) {
+                val h = hairline * 2.5f
+                if (isRtl) {
+                    canvas.drawRect(bounds.right - barWidth, bottom - h, bounds.right.toFloat(), bottom, paint)
+                } else {
+                    canvas.drawRect(bounds.left.toFloat(), bottom - h, bounds.left + barWidth, bottom, paint)
+                }
+            } else {
+                if (isRtl) {
+                    canvas.drawRect(bounds.right - barWidth, top, bounds.right.toFloat(), bottom, paint)
+                } else {
+                    canvas.drawRect(bounds.left.toFloat(), top, bounds.left + barWidth, bottom, paint)
+                }
+            }
+        }
+
+        if (hasIndexDoubleRule) {
+            paint.style = Paint.Style.FILL
+            paint.color = indexRuleColor
+            val inset = hairline * 12f
+            canvas.drawRect(bounds.left + inset, top + hairline * 2f, bounds.right - inset, top + hairline * 3.5f, paint)
+            canvas.drawRect(bounds.left + inset, top + hairline * 5f, bounds.right - inset, top + hairline * 6f, paint)
+        }
+
+        if (hasIndexLeader && indexLeaderEnd > indexLeaderStart) {
+            paint.style = Paint.Style.FILL
+            paint.color = indexRuleColor
+            val dotStep = hairline * 5f
+            val dotR = hairline * 0.85f
+            var cur = if (isRtl) bounds.right - indexLeaderEnd else bounds.left + indexLeaderStart
+            val limit = if (isRtl) bounds.right - indexLeaderStart else bounds.left + indexLeaderEnd
+            while (cur < limit) {
+                canvas.drawCircle(cur, middle + hairline * 3f, dotR, paint)
+                cur += dotStep
+            }
+        }
+
+        if (Color.alpha(mailRuleColor) != 0) {
+            paint.style = Paint.Style.FILL
+            paint.color = mailRuleColor
+            canvas.drawRect(bounds.left + hairline * 14f, bottom - hairline, bounds.right.toFloat(), bottom, paint)
+        }
+        if (mailDotRadius > 0f && Color.alpha(mailDotColor) != 0) {
+            paint.style = Paint.Style.FILL
+            paint.color = mailDotColor
+            canvas.drawCircle(x(mailDotCenter), middle, mailDotRadius, paint)
+        }
+
         if (Color.alpha(highlight) != 0 && isPressed) {
             paint.color = highlight
             rect.set(bounds.left + highlightInset, top + hairline, bounds.right - highlightInset, bottom - hairline)
@@ -129,20 +236,41 @@ class FeedRowDecor(
         }
         if (guideCount > 0) {
             paint.color = guideColor
-            for (index in 0 until guideCount) {
-                val at = x(guideStart + guideStep * index)
-                canvas.drawRect(at - hairline / 2f, top, at + hairline / 2f, bottom, paint)
-            }
-            if (guideTick > 0f) {
-                val from = x(guideStart + guideStep * (guideCount - 1))
-                val to = x(guideStart + guideStep * (guideCount - 1) + guideTick)
-                canvas.drawRect(minOf(from, to), middle - hairline / 2f, maxOf(from, to), middle + hairline / 2f, paint)
+            if (isGuideDotted) {
+                val step = hairline * 4f
+                for (index in 0 until guideCount) {
+                    val at = x(guideStart + guideStep * index)
+                    var y = top + hairline
+                    while (y < bottom) {
+                        canvas.drawCircle(at, y, hairline * 0.8f, paint)
+                        y += step
+                    }
+                }
+                if (guideTick > 0f) {
+                    val from = minOf(x(guideStart + guideStep * (guideCount - 1)), x(guideStart + guideStep * (guideCount - 1) + guideTick))
+                    val to = maxOf(x(guideStart + guideStep * (guideCount - 1)), x(guideStart + guideStep * (guideCount - 1) + guideTick))
+                    var cur = from
+                    while (cur <= to) {
+                        canvas.drawCircle(cur, middle, hairline * 0.8f, paint)
+                        cur += step
+                    }
+                }
+            } else {
+                for (index in 0 until guideCount) {
+                    val at = x(guideStart + guideStep * index)
+                    canvas.drawRect(at - hairline / 2f, top, at + hairline / 2f, bottom, paint)
+                }
+                if (guideTick > 0f) {
+                    val from = x(guideStart + guideStep * (guideCount - 1))
+                    val to = x(guideStart + guideStep * (guideCount - 1) + guideTick)
+                    canvas.drawRect(minOf(from, to), middle - hairline / 2f, maxOf(from, to), middle + hairline / 2f, paint)
+                }
             }
         }
         if (spineWidth > 0f) {
             paint.color = spineColor
-            val near = x(0f)
-            val far = x(spineWidth)
+            val near = x(spineStartOffset)
+            val far = x(spineStartOffset + spineWidth)
             rect.set(minOf(near, far), top + spineInset, maxOf(near, far), bottom - spineInset)
             canvas.drawRoundRect(rect, spineWidth / 2f, spineWidth / 2f, paint)
         }
@@ -154,7 +282,14 @@ class FeedRowDecor(
         }
         if (dotRadius > 0f) {
             paint.color = dotColor
-            canvas.drawCircle(x(dotCenter), middle, dotRadius, paint)
+            if (isDotRing) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = hairline * 1.8f
+                canvas.drawCircle(x(dotCenter), middle, dotRadius - hairline * 0.6f, paint)
+                paint.style = Paint.Style.FILL
+            } else {
+                canvas.drawCircle(x(dotCenter), middle, dotRadius, paint)
+            }
         }
     }
 

@@ -193,9 +193,9 @@ class StoryRowStyle(
 
         val hasLabel = layouts.bindPieces(views, layout, pieces, typography, bylineSp(typography), siteTypeface(), System.currentTimeMillis())
         val hasByline = bindByline(views, parts, typography, layout, hasLabel, layouts.isSiteInByline(layout, pieces), pieces.textWidth)
-        val edge = spacing.getStoryContainerMargin(context) + layouts.extraEdge(layout, spacing)
+        val edge = (spacing.getStoryContainerMargin(context) + layouts.extraEdge(layout, spacing)).coerceAtLeast(UIUtils.dp2px(context, 2))
         // A layout that places the row's pieces itself decides where the byline goes.
-        val place = if (hasByline) layout.place ?: appearance.value("st_place") else ""
+        val place = if (hasByline) layout.effectivePlace(layouts.variant()) ?: appearance.value("st_place") else ""
         arrange(views, place, edge, layout)
         views.image?.onImageCollapsed = { arrange(views, place, edge, layout) }
         layouts.placeClock(views)
@@ -257,7 +257,7 @@ class StoryRowStyle(
 
         // With the site in a label of its own, the byline is there for the label to stand beside even when it says nothing.
         val visible = text.isNotEmpty() || hasLabel
-        val showsIcon = visible && layout.showsSiteIcon && (site != null || hasLabel)
+        val showsIcon = visible && layout.effectiveShowsSiteIcon(layouts.variant()) && (site != null || hasLabel)
         val authorSeparator = if (site != null && author != null) site.length until site.length + separator.length else null
         views.byline.bind(text, dateStart, hasLabel, isCaps, authorSeparator)
         views.byline.visibility = if (visible) View.VISIBLE else View.GONE
@@ -364,16 +364,17 @@ class StoryRowStyle(
         val label = views.label?.takeIf { it.visibility == View.VISIBLE }
         // The byline's line is anchored by the site's label when it has one, and by the byline when not.
         val line: View? = if (place.isEmpty()) null else label ?: views.byline
-        val image = views.image?.takeIf { it.visibility != View.GONE && layout.image != StoryRowImage.BEHIND }
+        val activeImage = layout.effectiveImage(layouts.variant())
+        val image = views.image?.takeIf { it.visibility != View.GONE && activeImage != StoryRowImage.BEHIND }
 
         chainSize = 0
-        if (layout.image == StoryRowImage.TOP) link(image, IMAGE_TOP)
+        if (activeImage == StoryRowImage.TOP) link(image, IMAGE_TOP)
         if (place == "above") link(line, LINE)
         link(views.kicker, KICKER)
         link(views.title, TITLE)
         if (place == "between") link(line, LINE)
         link(views.preview, PREVIEW)
-        if (layout.image == StoryRowImage.BELOW) link(image, IMAGE)
+        if (activeImage == StoryRowImage.BELOW) link(image, IMAGE)
         if (place == "below") link(line, LINE)
 
         var lineAbove = 0
@@ -451,7 +452,7 @@ class StoryRowStyle(
         }
         views.kicker?.takeIf { it.visibility == View.GONE }?.let { position(it, 0, 0, 0) }
         if (!hasPreview) position(views.preview, 0, 0, 0)
-        views.image?.takeIf { it.visibility == View.GONE || layout.image == StoryRowImage.BEHIND }?.let { hidden ->
+        views.image?.takeIf { it.visibility == View.GONE || activeImage == StoryRowImage.BEHIND }?.let { hidden ->
             val params = hidden.layoutParams as RelativeLayout.LayoutParams
             if (params.getRule(RelativeLayout.BELOW) != 0) {
                 params.removeRule(RelativeLayout.BELOW)
@@ -483,8 +484,15 @@ class StoryRowStyle(
         feedColor: Int,
         layout: StoryRowLayout,
     ) {
-        // Block grows the bar into its block and Dateline redraws it as a bead on a rail, so neither keeps the bar.
-        val style = if (layout == StoryRowLayout.BLOCK || layout == StoryRowLayout.DATELINE) "none" else appearance.value("st_bar")
+        // Block, Dateline, Pullquote, Duplex, and Wire own or omit the standard left site bar.
+        val style =
+            if (layout == StoryRowLayout.BLOCK || layout == StoryRowLayout.DATELINE ||
+                layout == StoryRowLayout.PULLQUOTE || layout == StoryRowLayout.DUPLEX || layout == StoryRowLayout.WIRE
+            ) {
+                "none"
+            } else {
+                appearance.value("st_bar")
+            }
         val one = views.barOne.layoutParams as RelativeLayout.LayoutParams
         when (style) {
             "bar" -> {

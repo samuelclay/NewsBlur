@@ -35,6 +35,7 @@ class StoryRowCanvas
         /** A rail down the row this far from the leading edge with a bead on it beside the title, or a negative number for none. */
         var railX: Float = -1f
         var railColor: Int = Color.TRANSPARENT
+        var isRailDashed: Boolean = false
         var beadColor: Int = Color.TRANSPARENT
         var beadRadius: Float = 0f
 
@@ -43,6 +44,7 @@ class StoryRowCanvas
         var numeralEnd: Float = 0f
         var numeralColor: Int = Color.TRANSPARENT
         var numeralSize: Float = 0f
+        var isNumeralMonoBold: Boolean = false
 
         /** The view the bead and the numeral line up with: the row's title. */
         var titleView: TextView? = null
@@ -59,11 +61,14 @@ class StoryRowCanvas
         var hasFade: Boolean = false
         var fadeOver: View? = null
         var coverReadTint: Int = Color.TRANSPARENT
+        var coverDuotoneTint: Int = Color.TRANSPARENT
 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val lightNumeralTypeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        private val monoBoldNumeralTypeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         private val textPaint =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                typeface = lightNumeralTypeface
                 textAlign = Paint.Align.RIGHT
             }
         private val fadePaint = Paint()
@@ -78,10 +83,13 @@ class StoryRowCanvas
         fun clearDecor() {
             blockWidth = 0
             railX = -1f
+            isRailDashed = false
+            isNumeralMonoBold = false
             rule = Rule.NONE
             hasFade = false
             fadeOver = null
             coverReadTint = Color.TRANSPARENT
+            coverDuotoneTint = Color.TRANSPARENT
         }
 
         private val isRtl: Boolean get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -106,6 +114,11 @@ class StoryRowCanvas
                         floatArrayOf(0f, stop, 1f),
                         Shader.TileMode.CLAMP,
                     )
+            }
+            if (coverDuotoneTint != Color.TRANSPARENT) {
+                paint.style = Paint.Style.FILL
+                paint.color = coverDuotoneTint
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fadePaint)
             if (coverReadTint != Color.TRANSPARENT) {
@@ -132,7 +145,16 @@ class StoryRowCanvas
             if (railX >= 0f) {
                 val center = x(railX)
                 paint.color = railColor
-                canvas.drawRect(center - ruleStroke, 0f, center + ruleStroke, height.toFloat(), paint)
+                if (isRailDashed) {
+                    val dash = ruleStroke * 3.5f
+                    var y = 0f
+                    while (y < height) {
+                        canvas.drawRect(center - ruleStroke, y, center + ruleStroke, minOf(y + dash, height.toFloat()), paint)
+                        y += dash * 2f
+                    }
+                } else {
+                    canvas.drawRect(center - ruleStroke, 0f, center + ruleStroke, height.toFloat(), paint)
+                }
                 if (title != null && firstLine >= 0) {
                     paint.color = beadColor
                     canvas.drawCircle(center, firstLine - title.textSize * 0.34f, beadRadius, paint)
@@ -140,6 +162,7 @@ class StoryRowCanvas
             }
             val number = numeral
             if (number != null && firstLine >= 0) {
+                textPaint.typeface = if (isNumeralMonoBold) monoBoldNumeralTypeface else lightNumeralTypeface
                 textPaint.color = numeralColor
                 textPaint.textSize = numeralSize
                 // The numeral is right aligned in its column, whichever way the row reads.

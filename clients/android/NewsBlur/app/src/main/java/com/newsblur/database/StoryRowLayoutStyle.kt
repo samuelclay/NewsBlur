@@ -86,6 +86,7 @@ class StoryRowLayoutStyle(
     private var metrics = Metrics(1f, 0f)
 
     private val serif = Typeface.SERIF
+    private val serifItalic by lazy { Typeface.create(Typeface.SERIF, Typeface.ITALIC) }
     private val serifBold by lazy { Typeface.create(Typeface.SERIF, Typeface.BOLD) }
     private val monoBold by lazy { Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
 
@@ -153,17 +154,30 @@ class StoryRowLayoutStyle(
         return colors
     }
 
-    /** The color the list is given behind a layout's rows (Card's darker ground), or null for the list's own. */
+    fun variant(): String = appearance.value("st_variant")
+
+    fun isFrontPage(layout: StoryRowLayout): Boolean =
+        layout == StoryRowLayout.FRONT || (layout == StoryRowLayout.GAZETTE && variant() == "front-page")
+
+    fun isBanner(layout: StoryRowLayout): Boolean =
+        layout == StoryRowLayout.BANNER || (layout == StoryRowLayout.CARD && variant() == "banner")
+
+    /** The color the list is given behind a layout's rows (Card/Duplex darker ground), or null for the list's own. */
     fun listGround(
         layout: StoryRowLayout,
         theme: ThemeValue,
-    ): Int? = if (layout == StoryRowLayout.CARD) colors(theme).cardGround else null
+    ): Int? = if (layout == StoryRowLayout.CARD || layout == StoryRowLayout.DUPLEX) colors(theme).cardGround else null
 
-    /** How much taller a layout makes the row above and below its text. Quiet gives its titles air unless the list is compact. */
+    /** How much taller a layout makes the row above and below its text. */
     fun extraEdge(
         layout: StoryRowLayout,
         spacing: SpacingStyle,
-    ): Int = if (layout == StoryRowLayout.QUIET && spacing != SpacingStyle.COMPACT) dp(8f) else 0
+    ): Int =
+        when {
+            layout == StoryRowLayout.WIRE -> -dp(4f)
+            layout == StoryRowLayout.QUIET && !spacing.isCompactOrTighter -> dp(8f)
+            else -> 0
+        }
 
     // Type
 
@@ -171,12 +185,21 @@ class StoryRowLayoutStyle(
     fun titleTypeface(
         layout: StoryRowLayout,
         isHeavy: Boolean,
-    ): Typeface? = if (layout == StoryRowLayout.GAZETTE) (if (isHeavy) serifBold else serif) else null
+    ): Typeface? =
+        when (layout) {
+            StoryRowLayout.GAZETTE -> if (isHeavy) serifBold else serif
+            StoryRowLayout.PULLQUOTE -> if (isHeavy) serifBold else serif
+            else -> null
+        }
 
     fun previewTypeface(
         layout: StoryRowLayout,
         isHeavy: Boolean,
-    ): Typeface? = titleTypeface(layout, isHeavy)
+    ): Typeface? =
+        when (layout) {
+            StoryRowLayout.PULLQUOTE -> serifItalic
+            else -> titleTypeface(layout, isHeavy)
+        }
 
     /** The byline's typeface where the layout decides it: Terminal's fixed width. */
     fun bylineTypeface(layout: StoryRowLayout): Typeface? = if (layout == StoryRowLayout.TERMINAL) Typeface.MONOSPACE else null
@@ -217,7 +240,7 @@ class StoryRowLayoutStyle(
         pieces: StoryRowPieces,
     ): Boolean =
         when {
-            layout.site != StoryRowSite.BYLINE -> false
+            layout.effectiveSite(variant()) != StoryRowSite.BYLINE -> false
             layout == StoryRowLayout.SECTION -> !StoryRowFacts.isKickerSite(pieces.tags)
             else -> true
         }
@@ -241,9 +264,10 @@ class StoryRowLayoutStyle(
         val site = pieces.siteTitle?.takeIf { appearance.isOn("st_site") && it.isNotBlank() }
 
         // The site in a label of its own.
+        val activeVariant = variant()
         val labelText =
             when {
-                site == null || layout.site != StoryRowSite.LABEL -> null
+                site == null || layout.effectiveSite(activeVariant) != StoryRowSite.LABEL -> null
                 layout == StoryRowLayout.TERMINAL -> pieces.siteDomain?.takeIf { it.isNotEmpty() } ?: site
                 else -> site
             }
@@ -281,11 +305,11 @@ class StoryRowLayoutStyle(
             views.label?.visibility = View.GONE
         }
 
-        // The label over the title: Section's first tag, or Front Page's wordmark.
+        // The label over the title: Section's first tag, or Gazette: Front Page's wordmark.
         val kickerText =
-            when (layout) {
-                StoryRowLayout.SECTION -> StoryRowFacts.kicker(pieces.tags, site)
-                StoryRowLayout.FRONT -> site
+            when {
+                layout == StoryRowLayout.SECTION -> StoryRowFacts.kicker(pieces.tags, site)
+                isFrontPage(layout) -> site
                 else -> null
             }
         if (kickerText != null) {
@@ -297,15 +321,28 @@ class StoryRowLayoutStyle(
                 kicker.letterSpacing = 0.09f
                 kicker.textSize = typography.feedSp * 0.74f
                 kicker.typeface = ReaderTextStyle.typeface(context, "bold")
-                val mark = views.kickerMark ?: GradientDrawable().also { views.kickerMark = it }
-                mark.setBounds(0, 0, m.kickerMark, m.kickerMark)
-                kicker.compoundDrawablePadding = (m.em * 0.5f).roundToInt()
-                kicker.setCompoundDrawablesRelative(mark, null, null, null)
+                if (activeVariant == "pill-kicker") {
+                    kicker.setCompoundDrawablesRelative(null, null, null, null)
+                    kicker.setPaddingRelative(dp(7f), dp(2f), dp(7f), dp(2f))
+                    val pillBg = views.kickerMark ?: GradientDrawable().also { views.kickerMark = it }
+                    pillBg.cornerRadius = dp(99f).toFloat()
+                    kicker.background = pillBg
+                } else {
+                    kicker.setPaddingRelative(0, 0, 0, 0)
+                    kicker.background = null
+                    val mark = views.kickerMark ?: GradientDrawable().also { views.kickerMark = it }
+                    mark.cornerRadius = 0f
+                    mark.setBounds(0, 0, m.kickerMark, m.kickerMark)
+                    kicker.compoundDrawablePadding = (m.em * 0.5f).roundToInt()
+                    kicker.setCompoundDrawablesRelative(mark, null, null, null)
+                }
             } else {
                 kicker.isAllCaps = false
                 kicker.letterSpacing = 0f
                 kicker.textSize = bylineSp * 1.05f
                 kicker.typeface = ReaderTextStyle.typeface(context, "bold")
+                kicker.setPaddingRelative(0, 0, 0, 0)
+                kicker.background = null
                 kicker.setCompoundDrawablesRelative(null, null, null, null)
             }
         } else {
@@ -344,7 +381,7 @@ class StoryRowLayoutStyle(
         typography: StoryRowTypography,
         topMargin: Int,
     ): ImageView? {
-        if (!layout.showsEmblem || !appearance.isOn("st_site")) {
+        if (!layout.showsEmblem || !appearance.isOn("st_site") || (layout == StoryRowLayout.BLOCK && variant() == "slim-stripe")) {
             views.emblem?.visibility = View.GONE
             return null
         }
@@ -389,20 +426,22 @@ class StoryRowLayoutStyle(
         layout: StoryRowLayout,
         typography: StoryRowTypography,
     ): StoryRowImageView? {
-        if (layout.image == StoryRowImage.SIDE) {
+        val activeVariant = variant()
+        val effectiveImg = layout.effectiveImage(activeVariant)
+        if (effectiveImg == StoryRowImage.SIDE) {
             views.image?.visibility = View.GONE
             return null
         }
         val m = metricsFor(typography)
         val image = views.image ?: makeImage(views)
         val params = image.layoutParams as RelativeLayout.LayoutParams
-        if (views.imageMode != layout.image) {
-            views.imageMode = layout.image
+        if (views.imageMode != effectiveImg) {
+            views.imageMode = effectiveImg
             listOf(
                 RelativeLayout.END_OF, RelativeLayout.START_OF, RelativeLayout.ALIGN_PARENT_START, RelativeLayout.ALIGN_PARENT_END,
                 RelativeLayout.ALIGN_PARENT_TOP, RelativeLayout.ALIGN_PARENT_BOTTOM, RelativeLayout.BELOW,
             ).forEach(params::removeRule)
-            when (layout.image) {
+            when (effectiveImg) {
                 StoryRowImage.BELOW -> {
                     params.addRule(RelativeLayout.END_OF, views.dotContainer.id)
                     params.addRule(RelativeLayout.START_OF, R.id.story_item_thumbnail_right)
@@ -425,14 +464,15 @@ class StoryRowLayoutStyle(
             }
             image.layoutParams = params
         }
-        when (layout) {
-            StoryRowLayout.TIMELINE -> shape(image, ratio = 2f, radius = 12f, maxWidth = m.belowMaxWidth)
-            StoryRowLayout.FRONT -> shape(image, ratio = 16f / 7f, radius = 4f, maxWidth = m.belowMaxWidth)
-            StoryRowLayout.BANNER -> shape(image, ratio = 16f / 6f, radius = 0f, maxHeight = m.bannerMaxHeight)
+        when {
+            layout == StoryRowLayout.TIMELINE ->
+                shape(image, ratio = if (activeVariant == "compact-media") 2.8f else 2f, radius = 12f, maxWidth = m.belowMaxWidth)
+            isFrontPage(layout) -> shape(image, ratio = 16f / 7f, radius = 4f, maxWidth = m.belowMaxWidth)
+            isBanner(layout) -> shape(image, ratio = 16f / 6f, radius = 0f, maxHeight = m.bannerMaxHeight)
             else -> shape(image, ratio = 0f, radius = 0f)
         }
         // A Cover with no picture shows its site's color, so its image only steps out of sight.
-        image.missingVisibility = if (layout.image == StoryRowImage.BEHIND) View.INVISIBLE else View.GONE
+        image.missingVisibility = if (effectiveImg == StoryRowImage.BEHIND) View.INVISIBLE else View.GONE
         return image
     }
 
@@ -473,6 +513,7 @@ class StoryRowLayoutStyle(
         canvas.ruleColor = palette.ruleStrong
 
         // Room at the leading edge for what stands there, before the unread mark and the text.
+        val activeVariant = variant()
         var start = dp(8f)
         when (layout) {
             StoryRowLayout.TIMELINE -> if (views.emblem?.visibility == View.VISIBLE) start = dp(10f) + m.avatar + dp(2f)
@@ -481,16 +522,33 @@ class StoryRowLayoutStyle(
                 start = clockWidth + m.railGap
                 canvas.railX = dp(8f) + clockWidth + m.railGap / 2f
                 canvas.railColor = palette.ruleStrong
+                canvas.isRailDashed = activeVariant == "minimal-rail"
                 canvas.beadRadius = m.beadRadius
             }
             StoryRowLayout.BLOCK -> {
-                canvas.blockWidth = if (views.emblem?.visibility == View.VISIBLE) m.blockWidth else dp(5f)
+                canvas.blockWidth = if (views.emblem?.visibility == View.VISIBLE) m.blockWidth else dp(6f)
                 start = canvas.blockWidth + dp(4f)
+            }
+            StoryRowLayout.PULLQUOTE -> {
+                canvas.blockWidth = dp(4f)
+                start = dp(12f)
+            }
+            StoryRowLayout.DUPLEX -> {
+                val hasSideImage =
+                    views.thumbLeft?.visibility == View.VISIBLE || views.thumbRight?.visibility == View.VISIBLE
+                if (!hasSideImage) {
+                    // Duplex no-image card: straight vertical site bar clipped ONLY on outer corners by row.clipToOutline (zero inner curve).
+                    canvas.blockWidth = dp(5f)
+                    start = dp(12f)
+                } else {
+                    start = dp(10f)
+                }
             }
             StoryRowLayout.INDEX -> {
                 start = dp(4f) + m.numeralColumn
                 canvas.numeralEnd = (dp(4f) + m.numeralColumn).toFloat()
                 canvas.numeralSize = m.numeralSize
+                canvas.isNumeralMonoBold = activeVariant == "mono-bold"
             }
             StoryRowLayout.TERMINAL -> canvas.rule = StoryRowCanvas.Rule.DASHED
             StoryRowLayout.GAZETTE -> canvas.rule = StoryRowCanvas.Rule.DOUBLE
@@ -516,8 +574,22 @@ class StoryRowLayoutStyle(
         // A block has room around it, round corners and a ground of its own.
         val row = views.row
         val rowParams = row.layoutParams as? ViewGroup.MarginLayoutParams
-        val side = if (!layout.isBlock) 0 else if (layout == StoryRowLayout.CARD) dp(12f) else dp(10f)
-        val gap = if (!layout.isBlock) 0 else if (layout == StoryRowLayout.TINTED || layout == StoryRowLayout.COVER) dp(4f) else dp(5f)
+        val side =
+            if (!layout.isBlock) {
+                0
+            } else if (layout == StoryRowLayout.CARD || layout == StoryRowLayout.DUPLEX) {
+                dp(12f)
+            } else {
+                dp(10f)
+            }
+        val gap =
+            if (!layout.isBlock) {
+                0
+            } else if (layout == StoryRowLayout.TINTED || layout == StoryRowLayout.COVER || layout == StoryRowLayout.PULLQUOTE) {
+                dp(4f)
+            } else {
+                dp(5f)
+            }
         if (rowParams != null && (rowParams.marginStart != side || rowParams.topMargin != gap)) {
             rowParams.marginStart = side
             rowParams.marginEnd = side
@@ -527,10 +599,13 @@ class StoryRowLayoutStyle(
         }
         if (layout.isBlock) {
             val ground = views.blockGround ?: makeBlockGround(views)
-            ground.cornerRadius = dp(if (layout == StoryRowLayout.TINTED) 10f else 12f).toFloat()
-            when (layout) {
-                StoryRowLayout.BANNER -> ground.setStroke(dp(1f), palette.ruleStrong)
-                StoryRowLayout.CARD -> ground.setStroke(dp(1f), palette.cardEdge)
+            val cornerDp = if (layout == StoryRowLayout.TINTED || layout == StoryRowLayout.PULLQUOTE) 10f else 12f
+            ground.cornerRadius = dp(cornerDp).toFloat()
+            when {
+                isBanner(layout) -> ground.setStroke(dp(1f), palette.ruleStrong)
+                layout == StoryRowLayout.CARD || layout == StoryRowLayout.DUPLEX -> ground.setStroke(dp(1f), palette.cardEdge)
+                layout == StoryRowLayout.TINTED && activeVariant == "framed-tint" -> ground.setStroke(dp(1f), palette.ruleStrong)
+                layout == StoryRowLayout.PULLQUOTE && activeVariant == "clean-quote" -> ground.setStroke(dp(1f), palette.cardEdge)
                 else -> ground.setStroke(0, Color.TRANSPARENT)
             }
             if (views.blockPressed != palette.pressed) {
@@ -538,11 +613,10 @@ class StoryRowLayoutStyle(
                 views.blockRipple!!.setColor(ColorStateList.valueOf(palette.pressed))
             }
             if (row.background !== views.blockRipple) row.background = views.blockRipple
-            row.outlineProvider = if (layout == StoryRowLayout.TINTED) blockOutline10 else blockOutline12
+            row.outlineProvider = if (cornerDp == 10f) blockOutline10 else blockOutline12
             row.clipToOutline = true
-            // A shadow cannot be seen on a dark list, where the card's edge stands in for it.
             val isLight = theme != ThemeValue.DARK && theme != ThemeValue.BLACK
-            row.elevation = if (layout == StoryRowLayout.CARD && isLight) dp(1.5f).toFloat() else 0f
+            row.elevation = if ((layout == StoryRowLayout.CARD || layout == StoryRowLayout.DUPLEX) && isLight) dp(1.5f).toFloat() else 0f
         } else {
             if (row.clipToOutline) {
                 row.outlineProvider = ViewOutlineProvider.BACKGROUND
@@ -577,17 +651,18 @@ class StoryRowLayoutStyle(
         }
 
         // Front Page sets its headline tight.
-        val tracking = if (layout == StoryRowLayout.FRONT) -0.02f else views.titleLetterSpacing
+        val tracking = if (isFrontPage(layout)) -0.02f else views.titleLetterSpacing
         if (title.letterSpacing != tracking) title.letterSpacing = tracking
-        val leading = if (layout == StoryRowLayout.FRONT) views.titleLineSpacing * 0.94f else views.titleLineSpacing
+        val leading = if (isFrontPage(layout)) views.titleLineSpacing * 0.94f else views.titleLineSpacing
         if (title.lineSpacingMultiplier != leading) title.setLineSpacing(title.lineSpacingExtra, leading)
 
-        // The side image's corners.
+        // The side image's corners (Duplex uses 0px inner corners so photo is flush inside the clipped rounded card).
         val radius =
             when (layout) {
                 StoryRowLayout.READER -> dp(8f).toFloat()
                 StoryRowLayout.SECTION -> dp(4f).toFloat()
                 StoryRowLayout.CARD -> dp(9f).toFloat()
+                StoryRowLayout.DUPLEX -> 0f
                 else -> -1f
             }
         views.thumbLeft?.cornerRadius = radius
@@ -613,12 +688,21 @@ class StoryRowLayoutStyle(
         val read = if (isRead) appearance.value("st_read") else null
         val canvas = views.canvas
 
+        val activeVariant = variant()
         views.label?.takeIf { it.visibility == View.VISIBLE }?.let { label ->
             when (layout) {
                 StoryRowLayout.CHIP -> {
-                    val ground = if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site)
-                    views.labelGround?.setColor(ground)
-                    label.setTextColor(StoryRowLayoutPalette.chipText(ground, if (isRead) palette.siteInk(site, read) else Color.WHITE))
+                    if (activeVariant == "outline-chip") {
+                        val ink = palette.siteInk(site, read)
+                        views.labelGround?.setColor(Color.TRANSPARENT)
+                        views.labelGround?.setStroke(dp(1.2f).coerceAtLeast(2), ink)
+                        label.setTextColor(ink)
+                    } else {
+                        val ground = if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site)
+                        views.labelGround?.setStroke(0, Color.TRANSPARENT)
+                        views.labelGround?.setColor(ground)
+                        label.setTextColor(StoryRowLayoutPalette.chipText(ground, if (isRead) palette.siteInk(site, read) else Color.WHITE))
+                    }
                 }
                 StoryRowLayout.INBOX -> {
                     // Who it is from is as dark as the subject until the story is read, when it steps back.
@@ -630,10 +714,17 @@ class StoryRowLayoutStyle(
             }
         }
         views.kicker?.takeIf { it.visibility == View.VISIBLE }?.let { kicker ->
-            kicker.setTextColor(palette.siteInk(site, read))
-            views.kickerMark?.let { mark ->
-                mark.setColor(site)
-                mark.alpha = if (isRead) 102 else 255
+            if (layout == StoryRowLayout.SECTION && activeVariant == "pill-kicker") {
+                val pillFill = palette.wash(site, if (isRead) 0.06f else 0.14f)
+                views.kickerMark?.setColor(pillFill)
+                views.kickerMark?.alpha = 255
+                kicker.setTextColor(palette.siteInk(site, read))
+            } else {
+                kicker.setTextColor(palette.siteInk(site, read))
+                views.kickerMark?.let { mark ->
+                    mark.setColor(site)
+                    mark.alpha = if (isRead) 102 else 255
+                }
             }
         }
         views.clockLead?.takeIf { it.visibility == View.VISIBLE }?.setTextColor(titleColor)
@@ -655,8 +746,18 @@ class StoryRowLayoutStyle(
             val ground = views.blockGround
             if (ground != null) {
                 when (layout) {
-                    StoryRowLayout.TINTED ->
+                    StoryRowLayout.TINTED -> {
                         ground.setColor(palette.wash(site, if (isRead) StoryRowLayoutPalette.TINT_READ else StoryRowLayoutPalette.TINT_UNREAD))
+                        if (activeVariant == "framed-tint") {
+                            ground.setStroke(dp(1f), ReaderTextStyle.fade(site, if (isRead) 0.18f else 0.35f))
+                        }
+                    }
+                    StoryRowLayout.PULLQUOTE ->
+                        if (activeVariant == "clean-quote") {
+                            ground.setColor(palette.paper)
+                        } else {
+                            ground.setColor(palette.wash(site, if (isRead) 0.03f else 0.07f))
+                        }
                     StoryRowLayout.COVER -> {
                         val ends = views.coverColors
                         ends[0] = StoryRowLayoutPalette.coverFallbackStart(site)
@@ -664,8 +765,9 @@ class StoryRowLayoutStyle(
                         ground.orientation = GradientDrawable.Orientation.TL_BR
                         ground.colors = ends
                         canvas.coverReadTint = StoryCardPalette.colors(theme).photoReadTint(appearance.value("st_read"), isRead)
+                        canvas.coverDuotoneTint = if (activeVariant == "duotone") ReaderTextStyle.fade(site, 0.42f) else Color.TRANSPARENT
                     }
-                    StoryRowLayout.CARD -> ground.setColor(palette.cardPaper)
+                    StoryRowLayout.CARD, StoryRowLayout.DUPLEX -> ground.setColor(palette.cardPaper)
                     else -> ground.setColor(palette.paper)
                 }
             }
