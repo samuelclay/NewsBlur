@@ -211,6 +211,12 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         NSNumber *weight = weights[[ReaderAppearance choiceForKey:@"fl_fweight"]];
         font = [UIFont monospacedSystemFontOfSize:round(font.pointSize * 0.94 * 2) / 2
                                            weight:(weight ? weight.doubleValue : UIFontWeightRegular)];
+    } else if ([FeedListLayout isIndex] && isUserFolder) {
+        // Index: italic serif folder headings with double top rule (FeedListLayout.swift).
+        UIFont *base = [UIFont systemFontOfSize:font.pointSize + 1 weight:UIFontWeightSemibold];
+        UIFontDescriptor *serif = [base.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignSerif] ?: base.fontDescriptor;
+        UIFontDescriptor *italic = [serif fontDescriptorWithSymbolicTraits:(serif.symbolicTraits | UIFontDescriptorTraitItalic)] ?: serif;
+        font = [UIFont fontWithDescriptor:italic size:font.pointSize + 1];
     }
     NSInteger titleOffsetY = ((rect.size.height - font.pointSize) / 2) - 1;
     NSString *folderTitle;
@@ -293,6 +299,12 @@ static NSString *NBAccessibilitySlug(NSString *value) {
             CGContextFillRect(context, CGRectMake(card.origin.x, CGRectGetMaxY(headerBounds) - 1, card.size.width, 1));
         }
         CGContextRestoreGState(context);
+    }
+    if (isUserFolder && [FeedListLayout isIndex]) {
+        // Index: editorial double top rule above each folder heading.
+        [[FeedListLayout.ruleColor colorWithAlphaComponent:0.9] setFill];
+        CGContextFillRect(context, CGRectMake(12, 1.5, MAX(0, outerRect.size.width - 24), 1));
+        CGContextFillRect(context, CGRectMake(12, 3.5, MAX(0, outerRect.size.width - 24), 1));
     }
     if (isUserFolder && [FeedListLayout isTree] && folderDepth > 0) {
         // FolderTitleView.m: Tree (FeedListLayout.swift). The guide lines of the folders this one is inside run

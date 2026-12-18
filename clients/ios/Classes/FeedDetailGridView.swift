@@ -178,9 +178,11 @@ struct FeedDetailGridView: View {
     private func makeStyledGridLayout(reader: GeometryProxy,
                                       config: StoryGridConfig,
                                       palette: StoryCardPalette) -> some View {
-        let colCount = StoryGridLayout.columnCount(preference: config.columnsPref,
-                                                   width: reader.size.width,
-                                                   isPhoneOrCompact: cache.isPhoneOrCompact)
+        let rawCols = StoryGridLayout.columnCount(preference: config.columnsPref,
+                                                  width: reader.size.width,
+                                                  isPhoneOrCompact: cache.isPhoneOrCompact)
+        let colCount = (config.card == .sidecar && config.variant == "2-col" && config.columnsPref == "auto" && !cache.isPhoneOrCompact)
+            ? min(2, rawCols) : rawCols
         let spacing = StoryGridLayout.spacing(for: config, isPhoneOrCompact: cache.isPhoneOrCompact)
         let padding = StoryGridLayout.outerPadding(for: config, isPhoneOrCompact: cache.isPhoneOrCompact)
         let innerWidth = max(120, reader.size.width - padding.leading - padding.trailing)
@@ -340,7 +342,7 @@ struct FeedDetailGridView: View {
 
     private func gridShadowStyle(for style: StoryGridCardStyle) -> StoryCardShadowStyle {
         switch style {
-        case .standard, .topRail, .spine, .poster, .gallery:
+        case .standard, .sidecar, .poster, .colorhead, .polaroid:
             return .card
         case .framed, .cover, .glass:
             return .floating

@@ -13,24 +13,24 @@ enum StoryMagazineStyle: String, CaseIterable {
     case standard
     case lead
     case alternating
-    case showcase
     case quiet
     case digest
     case broadsheet
     case review
-    case sunday
     case index
+    case swiss
     case masthead
     case tinted
     case pullcard
     case cover
     case mosaic
     case overlap
+    case lookbook
 
     /// True for styles that arrange stories into multi-story adaptive spreads on wide screens (`>= 680pt`).
     var isAdaptiveSpread: Bool {
         switch self {
-        case .lead, .broadsheet, .sunday, .tinted, .cover, .mosaic:
+        case .lead, .broadsheet, .swiss, .tinted, .cover, .mosaic:
             return true
         default:
             return false
@@ -41,6 +41,7 @@ enum StoryMagazineStyle: String, CaseIterable {
 /// Snapshot of every `sm_*` preference read once per layout pass.
 struct StoryMagazineConfig: Equatable {
     let layout: StoryMagazineStyle
+    let variant: String
     let widthPref: String
     let imagePlacement: String
     let preview: String
@@ -58,11 +59,12 @@ struct StoryMagazineConfig: Equatable {
     let previewSize: String
     let previewColor: String
     let readStyle: String
-    let isCompactSpacing: Bool
+    let spacingPref: String
 
     static func current() -> StoryMagazineConfig {
         StoryMagazineConfig(
             layout: StoryMagazineStyle(rawValue: ReaderAppearance.value("sm_layout")) ?? .standard,
+            variant: ReaderAppearance.value("sm_variant"),
             widthPref: ReaderAppearance.value("sm_width"),
             imagePlacement: ReaderAppearance.value("sm_image"),
             preview: ReaderAppearance.value("sm_preview"),
@@ -80,9 +82,12 @@ struct StoryMagazineConfig: Equatable {
             previewSize: ReaderAppearance.value("sm_psize"),
             previewColor: ReaderAppearance.value("sm_pcolor"),
             readStyle: ReaderAppearance.value("sm_read"),
-            isCompactSpacing: ReaderAppearance.value("sm_spacing") == "compact"
+            spacingPref: ReaderAppearance.value("sm_spacing")
         )
     }
+
+    var isCompactSpacing: Bool { spacingPref == "tight" || spacingPref == "compact" }
+    var spacingScale: CGFloat { ReaderAppearance.densityScale(for: spacingPref) }
 
     var showsImages: Bool { imagePlacement != "none" }
     var showsPreview: Bool { preview != "title" }
@@ -163,29 +168,21 @@ enum StoryMagazineLayout {
         availableWidth < wideBreakpoint ? 12 : 24
     }
 
-    /// Outer canvas background color matching `build_grid_magazine_gallery.py` `wrapClass`.
+    /// Outer canvas background color matching `story_titles_magazine.css`.
     static func canvasColor(for style: StoryMagazineStyle, palette: StoryCardPalette) -> Color {
         switch style {
-        case .digest, .pullcard, .mosaic, .overlap:
+        case .digest, .masthead, .pullcard, .mosaic, .overlap:
             return palette.gridCanvas
         default:
             return palette.canvas
         }
     }
 
-    /// Partitions `items` into layout chunks while emitting cluster rows as full-width `.cluster` items
-    /// without disrupting 1-based non-cluster ordinals or adaptive spread slot indices.
-    ///
-    /// - Parameters:
-    ///   - items: Ordered items for a section (`before` or `after` an inline selected story).
-    ///   - isCluster: Predicate returning `true` for related/cluster rows.
-    ///   - style: Active `sm_layout` preset style.
-    ///   - isWide: True when `availableWidth >= wideBreakpoint`.
-    ///   - startingOrdinal: 0-based count of main stories appearing before this section.
     static func chunks<Item: Identifiable>(
         for items: [Item],
         isCluster: (Item) -> Bool,
         style: StoryMagazineStyle,
+        variant: String = "default",
         isWide: Bool,
         startingOrdinal: Int = 0
     ) -> [StoryMagazineChunk<Item>] where Item.ID == String {
@@ -198,7 +195,7 @@ enum StoryMagazineLayout {
 
         func flushBuffer() {
             guard !buffer.isEmpty else { return }
-            result.append(contentsOf: chunkMainEntries(buffer, style: style, isWide: isWide, isFirstBlock: startingOrdinal == 0 && result.isEmpty))
+            result.append(contentsOf: chunkMainEntries(buffer, style: style, variant: variant, isWide: isWide, isFirstBlock: startingOrdinal == 0 && result.isEmpty))
             buffer.removeAll(keepingCapacity: true)
         }
 
@@ -218,6 +215,7 @@ enum StoryMagazineLayout {
     private static func chunkMainEntries<Item: Identifiable>(
         _ entries: [StoryMagazineChunk<Item>.Entry],
         style: StoryMagazineStyle,
+        variant: String,
         isWide: Bool,
         isFirstBlock: Bool
     ) -> [StoryMagazineChunk<Item>] where Item.ID == String {
@@ -230,6 +228,32 @@ enum StoryMagazineLayout {
                 } else {
                     out.append(.single(entry))
                 }
+            }
+
+        case .broadsheet where variant == "sunday":
+            if !isWide {
+                return entries.map { .single($0) }
+            }
+            var i = 0
+            var step = 0
+            while i < entries.count {
+                switch step % 4 {
+                case 0:
+                    out.append(.sundayFeature(entries[i], flipped: false))
+                    i += 1
+                case 2:
+                    out.append(.sundayFeature(entries[i], flipped: true))
+                    i += 1
+                default:
+                    if i + 1 < entries.count {
+                        out.append(.pair(entries[i], entries[i + 1]))
+                        i += 2
+                    } else {
+                        out.append(.sundayFeature(entries[i], flipped: step % 4 == 3))
+                        i += 1
+                    }
+                }
+                step += 1
             }
 
         case .broadsheet:
@@ -256,37 +280,32 @@ enum StoryMagazineLayout {
                 }
             }
 
-        case .sunday:
+        case .swiss:
             if !isWide {
                 return entries.map { .single($0) }
             }
-            // Repeating 1-2-1-2 cycle (6 stories per cycle)
             var i = 0
             var step = 0
             while i < entries.count {
-                switch step % 4 {
-                case 0:
-                    out.append(.sundayFeature(entries[i], flipped: false))
+                if step % 2 == 0 {
+                    out.append(.hero(entries[i]))
                     i += 1
-                case 2:
-                    out.append(.sundayFeature(entries[i], flipped: true))
+                } else if i + 1 < entries.count {
+                    out.append(.pair(entries[i], entries[i + 1]))
+                    i += 2
+                } else {
+                    out.append(.hero(entries[i]))
                     i += 1
-                default:
-                    if i + 1 < entries.count {
-                        out.append(.pair(entries[i], entries[i + 1]))
-                        i += 2
-                    } else {
-                        out.append(.sundayFeature(entries[i], flipped: step % 4 == 3))
-                        i += 1
-                    }
                 }
                 step += 1
             }
 
         case .tinted, .cover:
-            if !isWide {
+            let evenPairs = (style == .tinted && variant == "even-2")
+            let cinemaStack = (style == .cover && variant == "even-cinema")
+            if !isWide || cinemaStack {
                 for (idx, entry) in entries.enumerated() {
-                    if isFirstBlock && idx == 0 {
+                    if cinemaStack || (isFirstBlock && idx == 0) {
                         out.append(.hero(entry))
                     } else {
                         out.append(.single(entry))
@@ -294,7 +313,7 @@ enum StoryMagazineLayout {
                 }
             } else {
                 var i = 0
-                if isFirstBlock && !entries.isEmpty {
+                if !evenPairs && isFirstBlock && !entries.isEmpty {
                     out.append(.hero(entries[0]))
                     i = 1
                 }
@@ -310,7 +329,6 @@ enum StoryMagazineLayout {
             }
 
         case .mosaic:
-            // Repeating 1-2-3 cycle on both wide and phone (phone keeps the 2-up visual pair and renders 3..5 as compact horizontal rows).
             var i = 0
             while i < entries.count {
                 let sliceEnd = min(i + 6, entries.count)

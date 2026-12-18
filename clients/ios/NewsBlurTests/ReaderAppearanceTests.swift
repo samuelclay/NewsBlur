@@ -68,8 +68,9 @@ final class Test_ReaderAppearance: XCTestCase {
         XCTAssertEqual(ReaderAppearance.value("fl_fweight"), weight)
     }
 
-    // ReaderAppearanceTests.swift: switching out of text-only minimal restores an image preview on every stacked story-title preset.
-    func test_everyStackedStoryTitlePresetShowsAnImagePreview() {
+    // ReaderAppearanceTests.swift: switching out of text-only Wire restores an image preview on every
+    // image-bearing story-title style, and legacy "minimal" resolves to Wire.
+    func test_everyImageStoryTitleStyleRestoresAnImagePreview() {
         let defaults = UserDefaults.standard
         let titleKeys = ReaderAppearance.presetKeys(for: .titles)
         let savedTitles = Dictionary(uniqueKeysWithValues: titleKeys.compactMap { key in
@@ -81,19 +82,90 @@ final class Test_ReaderAppearance: XCTestCase {
             }
         }
 
-        for preset in ReaderAppearance.presets(for: .titles) {
-            ReaderAppearance.applyPreset(named: "minimal", area: .titles)
+        // Legacy alias check: "minimal" -> "wire".
+        ReaderAppearance.applyPreset(named: "minimal", area: .titles)
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "wire")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+
+        let textOnlyStyles: Set<String> = ["wire", "pullquote"]
+        for style in ReaderAppearance.presets(for: .titles) {
+            ReaderAppearance.applyPreset(named: "wire", area: .titles)
             XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
 
-            ReaderAppearance.applyPreset(named: preset.name, area: .titles)
-            XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, preset.name)
-            if preset.name == "minimal" {
+            ReaderAppearance.applyPreset(named: style.name, area: .titles)
+            XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, style.name)
+            XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+            if textOnlyStyles.contains(style.name) {
                 XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
             } else {
                 XCTAssertNotEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none",
-                                  "\(preset.name) should show an image preview")
+                                  "\(style.name) should show an image preview")
             }
         }
+    }
+
+    // ReaderAppearanceTests.swift: sticky Style, per-style variants, inline reset, and 5-step density.
+    func test_stickyStyleVariantsInlineResetAndFiveStepDensityAcrossAllAreas() {
+        let defaults = UserDefaults.standard
+        let allKeys = ReaderAppearanceArea.allCases.flatMap { ReaderAppearance.presetKeys(for: $0) }
+            + ["sd_sticky", "sg_cols", "sg_height", "sm_width",
+               ReaderAppearance.feedFontSizeKey, ReaderAppearance.titleFontSizeKey]
+        let savedAll = Dictionary(uniqueKeysWithValues: allKeys.compactMap { key in
+            defaults.object(forKey: key).map { (key, $0) }
+        })
+        defer {
+            for key in allKeys {
+                if let value = savedAll[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        // All 5 areas expose the 79 curated styles with 2-3 variants each and no duplicate layout rows.
+        let expectedCounts: [(ReaderAppearanceArea, Int, String)] = [
+            (.feeds, 15, "fl_list"),
+            (.titles, 16, "st_row"),
+            (.magazine, 16, "sm_layout"),
+            (.grid, 15, "sg_card"),
+            (.detail, 17, "sd_header"),
+        ]
+        var total = 0
+        for (area, expectedCount, layoutKey) in expectedCounts {
+            let styles = ReaderAppearance.presets(for: area)
+            total += styles.count
+            XCTAssertEqual(styles.count, expectedCount, "Expected \(expectedCount) styles for \(area)")
+            let familyNames = ReaderAppearance.presetFamilies(for: area).flatMap { $0.presets.map(\.name) }
+            XCTAssertEqual(familyNames.sorted(), styles.map(\.name).sorted(), "Every style in \(area) must belong to one family")
+            for style in styles {
+                XCTAssertGreaterThanOrEqual(style.variants.count, 2, "\(area).\(style.name) should offer at least 2 variants")
+            }
+            let settingKeys = ReaderAppearance.groups(for: area).flatMap(\.settings).map(\.key)
+            XCTAssertFalse(settingKeys.contains(layoutKey), "Duplicate layout row \(layoutKey) must not appear in Customize for \(area)")
+        }
+        XCTAssertEqual(total, 79)
+
+        // Switching variants never marks the style as modified; customizing keeps the style sticky + modified;
+        // resetStyle restores the active style + variant defaults.
+        ReaderAppearance.applyPreset(named: "duplex", area: .titles)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "duplex")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+
+        ReaderAppearance.applyVariant("img-right", area: .titles)
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "img-right")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles), "Selecting a per-style variant must not mark modified")
+
+        ReaderAppearance.set("tight", for: ReaderAppearance.titleSpacingKey)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "duplex", "Customizing must keep Style sticky")
+        XCTAssertTrue(ReaderAppearance.isModified(for: .titles))
+
+        ReaderAppearance.resetStyle(for: .titles)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "duplex")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "img-right", "Reset preserves active variant")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.titleSpacingKey), "comfortable")
+
+        // 5-step density scales monotonically from tight -> airy.
+        let densities = ["tight", "compact", "comfortable", "roomy", "airy"]
+        let scales = densities.map { ReaderAppearance.densityScale(for: $0) }
+        XCTAssertTrue(zip(scales, scales.dropFirst()).allSatisfy(<), "Density scale must increase strictly across 5 steps")
     }
 }
 
@@ -126,32 +198,31 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         super.tearDown()
     }
 
-    func test_movingTheDateOutOfTheBylineSuspendsTheSavedOrder() {
-        func offersOrder(river: Bool = false) -> Bool {
-            ReaderAppearance.groups(for: .detail, river: river).flatMap(\.settings).contains { $0.key == "sd_meta" }
-        }
-
-        ReaderAppearance.set("author", for: "sd_meta")
+    func test_streamlinedDetailCustomizeMenuShowsExpectedRowsAndNormalizesLegacyAliases() throws {
+        // Legacy "front" normalizes to "splithero"; legacy "band" normalizes to "standard" + variant "band".
         ReaderAppearance.set("front", for: "sd_header")
-        XCTAssertFalse(offersOrder())
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "splithero")
+        XCTAssertTrue(ReaderAppearance.storyHeaderDrawsSite)
+
         ReaderAppearance.set("band", for: "sd_header")
-        XCTAssertFalse(offersOrder(river: true))
-        XCTAssertTrue(offersOrder())
-        ReaderAppearance.set("standard", for: "sd_header")
-        XCTAssertTrue(offersOrder())
-        XCTAssertEqual(ReaderAppearance.value("sd_meta"), "author")
-        ReaderAppearance.set("off", for: "sd_date")
-        XCTAssertFalse(offersOrder())
-        ReaderAppearance.set("on", for: "sd_date")
-        ReaderAppearance.set("off", for: "sd_author")
-        XCTAssertFalse(offersOrder())
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "band")
+        XCTAssertTrue(ReaderAppearance.storyHeaderUsesBandBar)
+        XCTAssertFalse(ReaderAppearance.storyHeaderDrawsSite)
+
+        let customizeKeys = ReaderAppearance.groups(for: .detail).first?.settings.map(\.key) ?? []
+        XCTAssertEqual(customizeKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing"])
+        let densityValues = ReaderAppearance.groups(for: .detail).first?.settings
+            .first(where: { $0.key == "sd_spacing" })?.options.map(\.value)
+        XCTAssertEqual(densityValues, ["tight", "compact", "comfortable", "roomy", "airy"])
     }
 
     @MainActor
     func test_headerTogglesAlsoHideDatesAndTagsOutsideTheByline() async throws {
         let webView = try await loadHeader()
         for (header, key, selector) in [
-            ("front", "sd_date", ".NB-feed-story-site-ago"),
+            ("splithero", "sd_date", ".NB-story-date"),
+            ("dossier", "sd_date", ".NB-feed-story-dossier-date"),
             ("dateline", "sd_date", ".NB-feed-story-leaf"),
             ("section", "sd_showtags", ".NB-feed-story-kicker"),
         ] {
@@ -302,26 +373,30 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertTrue(ReaderAppearance.storyHeaderFeedBarIsSticky)
         XCTAssertEqual(ReaderAppearance.value("sd_sticky"), "on")
 
-        // Turning Sticky feed bar off keeps the active preset and survives switching to any Story preset.
+        // Turning Sticky feed bar off keeps the active Style unmodified and survives switching to any Story style.
         ReaderAppearance.applyPreset(named: "band", area: .detail)
         ReaderAppearance.set("off", for: "sd_sticky")
-        XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, "band",
-                       "Toggling sd_sticky must not flip the active Story preset to Custom")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, "standard",
+                       "Legacy band resolves to standard style + band variant")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "band")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail),
+                       "Toggling user-scoped sd_sticky must not mark the active Story style as modified")
         XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-sticky-off"))
 
         for preset in ReaderAppearance.presets(for: .detail) {
             ReaderAppearance.applyPreset(named: preset.name, area: .detail)
             XCTAssertEqual(ReaderAppearance.value("sd_sticky"), "off",
-                           "Applying Story preset \(preset.name) must preserve sd_sticky")
+                           "Applying Story style \(preset.name) must preserve sd_sticky")
             XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, preset.name)
         }
 
-        // Only Standard and Band expose the Sticky feed bar toggle under Header.
+        // Only Standard (including its Band variant) exposes the Sticky bar chip in Show.
         for layout in ReaderAppearance.headerLayouts {
             ReaderAppearance.set(layout.value, for: "sd_header")
-            let headerGroup = try XCTUnwrap(ReaderAppearance.groups(for: .detail).first)
-            let hasSticky = headerGroup.settings.contains { $0.key == "sd_sticky" }
-            XCTAssertEqual(hasSticky, layout.value == "standard" || layout.value == "band",
+            let customizeGroup = try XCTUnwrap(ReaderAppearance.groups(for: .detail).first)
+            let showSetting = try XCTUnwrap(customizeGroup.settings.first(where: { $0.key == "sd_show" }))
+            let hasSticky = showSetting.options.contains { $0.value == "sd_sticky" }
+            XCTAssertEqual(hasSticky, layout.value == "standard",
                            "sd_sticky visibility mismatch for header layout \(layout.value)")
         }
 
@@ -689,24 +764,16 @@ final class Test_StoryHeaderLayouts: XCTestCase {
     }
 
     func test_fixedAndEmptyBylinesSuspendTheReadersPositionChoice() {
-        func canMoveByline() -> Bool {
-            ReaderAppearance.groups(for: .titles, river: true).flatMap(\.settings).contains { $0.key == "st_place" }
-        }
-
         ReaderAppearance.set("between", for: "st_place")
         ReaderAppearance.set("timeline", for: "st_row")
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "above")
-        XCTAssertFalse(canMoveByline())
 
         ReaderAppearance.set("standard", for: "st_row")
-        XCTAssertTrue(canMoveByline())
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
 
         for key in ["st_site", "st_time", "st_author"] { ReaderAppearance.set("off", for: key) }
-        XCTAssertFalse(canMoveByline())
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "")
         ReaderAppearance.set("on", for: "st_author")
-        XCTAssertTrue(canMoveByline())
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
     }
 
@@ -974,40 +1041,50 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertFalse(ReaderAppearanceArea.detail.isStoryTitles)
     }
 
-    func test_allSixteenGridAndMagazinePresetsAreListedInFamiliesAndRoundTripUniquely() {
-        for (area, expectedCount) in [(ReaderAppearanceArea.grid, 16), (ReaderAppearanceArea.magazine, 16)] {
+    func test_allGridAndMagazineStylesAreListedInFamiliesAndRoundTripUniquely() {
+        for (area, expectedCount) in [(ReaderAppearanceArea.grid, 15), (ReaderAppearanceArea.magazine, 16)] {
             let presets = ReaderAppearance.presets(for: area)
-            XCTAssertEqual(presets.count, expectedCount, "Expected \(expectedCount) presets for \(area)")
+            XCTAssertEqual(presets.count, expectedCount, "Expected \(expectedCount) styles for \(area)")
             let families = ReaderAppearance.presetFamilies(for: area)
-            XCTAssertEqual(families.count, 5, "Expected 5 preset families for \(area)")
+            XCTAssertEqual(families.count, 5, "Expected 5 style families for \(area)")
             let listed = families.flatMap { $0.presets.map(\.name) }
-            XCTAssertEqual(listed.sorted(), presets.map(\.name).sorted(), "Every preset must appear in one family for \(area)")
+            XCTAssertEqual(listed.sorted(), presets.map(\.name).sorted(), "Every style must appear in one family for \(area)")
 
             for preset in presets {
                 ReaderAppearance.applyPreset(named: preset.name, area: area)
                 XCTAssertEqual(ReaderAppearance.currentPreset(for: area)?.name, preset.name,
-                               "Applying \(preset.name) in \(area) must make it the active preset")
+                               "Applying \(preset.name) in \(area) must make it the active style")
+                XCTAssertFalse(ReaderAppearance.isModified(for: area))
             }
         }
     }
 
     func test_titlesMagazineAndGridPresetsRemainCompletelyIndependent() {
-        ReaderAppearance.applyPreset(named: "minimal", area: .titles)
+        ReaderAppearance.applyPreset(named: "wire", area: .titles)
         ReaderAppearance.applyPreset(named: "broadsheet", area: .magazine)
         ReaderAppearance.applyPreset(named: "glass", area: .grid)
 
-        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "minimal")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "wire")
         XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
         XCTAssertEqual(ReaderAppearance.currentPreset(for: .magazine)?.name, "broadsheet")
         XCTAssertEqual(ReaderAppearance.value("sm_image"), "top")
         XCTAssertEqual(ReaderAppearance.currentPreset(for: .grid)?.name, "glass")
         XCTAssertEqual(ReaderAppearance.value("sg_aspect"), "16x10")
 
-        // Changing a single Magazine key must not turn Grid or List into Custom.
-        ReaderAppearance.set("narrow", for: "sm_width")
-        XCTAssertNil(ReaderAppearance.currentPreset(for: .magazine))
+        // Changing a Magazine style setting marks Magazine modified while keeping Broadsheet sticky,
+        // and leaves Grid and List untouched and unmodified.
+        ReaderAppearance.set("tight", for: "sm_spacing")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .magazine)?.name, "broadsheet")
+        XCTAssertTrue(ReaderAppearance.isModified(for: .magazine))
         XCTAssertEqual(ReaderAppearance.currentPreset(for: .grid)?.name, "glass")
-        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "minimal")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .grid))
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "wire")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+
+        // Resetting Magazine restores Broadsheet defaults without affecting Grid or List.
+        ReaderAppearance.resetStyle(for: .magazine)
+        XCTAssertFalse(ReaderAppearance.isModified(for: .magazine))
+        XCTAssertEqual(ReaderAppearance.value("sm_spacing"), "comfortable")
     }
 
     func test_gridColumnsAndHeightArePreservedAcrossPresetSwitchesAndNeverTriggerCustom() {
@@ -1105,13 +1182,20 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
             XCTAssertFalse(showRule)
         } else { XCTFail("Expected second chunk to be a partial broadsheet tail") }
 
-        // Sunday wide: 1-2-1-2 repeating cycle (8 stories -> feature, pair, flipped, pair, feature, single-tail feature)
-        let sun = StoryMagazineLayout.chunks(for: Array(eight.prefix(6)), isCluster: \.isCluster, style: .sunday, isWide: true)
+        // Broadsheet Sunday variant wide: 1-2-1-2 repeating cycle (6 stories -> feature, pair, flipped, pair)
+        let sun = StoryMagazineLayout.chunks(for: Array(eight.prefix(6)), isCluster: \.isCluster, style: .broadsheet, variant: "sunday", isWide: true)
         XCTAssertEqual(sun.count, 4)
         if case .sundayFeature(let e, let flipped) = sun[0] { XCTAssertEqual(e.ordinal, 1); XCTAssertFalse(flipped) } else { XCTFail() }
         if case .pair(let a, let b) = sun[1] { XCTAssertEqual([a.ordinal, b.ordinal], [2, 3]) } else { XCTFail() }
         if case .sundayFeature(let e, let flipped) = sun[2] { XCTAssertEqual(e.ordinal, 4); XCTAssertTrue(flipped) } else { XCTFail() }
         if case .pair(let a, let b) = sun[3] { XCTAssertEqual([a.ordinal, b.ordinal], [5, 6]) } else { XCTFail() }
+
+        // Swiss Issue wide: alternating full-width architectural hero and 2-column grid pair
+        let swiss = StoryMagazineLayout.chunks(for: Array(eight.prefix(4)), isCluster: \.isCluster, style: .swiss, isWide: true)
+        XCTAssertEqual(swiss.count, 3)
+        if case .hero(let e) = swiss[0] { XCTAssertEqual(e.ordinal, 1) } else { XCTFail() }
+        if case .pair(let a, let b) = swiss[1] { XCTAssertEqual([a.ordinal, b.ordinal], [2, 3]) } else { XCTFail() }
+        if case .hero(let e) = swiss[2] { XCTAssertEqual(e.ordinal, 4) } else { XCTFail() }
 
         // Mosaic phone keeps the 2-up visual pair and collapses stories 4..6 into compact horizontal rows.
         let mosaicPhone = StoryMagazineLayout.chunks(for: Array(eight.prefix(6)), isCluster: \.isCluster, style: .mosaic, isWide: false)

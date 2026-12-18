@@ -8,11 +8,10 @@
 
 import SwiftUI
 
-/// The 16 Grid card layouts matching `sg_card` in `ReaderAppearance.swift`.
+/// The 15 Grid card styles matching `sg_card` in `ReaderAppearance.swift`.
 enum StoryGridCardStyle: String, CaseIterable {
     case standard
-    case topRail = "top_rail"
-    case compact
+    case sidecar
     case framed
     case borderless
     case bento
@@ -21,16 +20,17 @@ enum StoryGridCardStyle: String, CaseIterable {
     case ledger
     case terminal
     case tinted
-    case spine
     case poster
+    case colorhead
     case cover
     case glass
-    case gallery
+    case polaroid
 }
 
 /// Snapshot of every `sg_*` preference read once per layout pass.
 struct StoryGridConfig: Equatable {
     let card: StoryGridCardStyle
+    let variant: String
     let columnsPref: String
     let heightPref: String
     let aspect: String
@@ -49,11 +49,12 @@ struct StoryGridConfig: Equatable {
     let previewSize: String
     let previewColor: String
     let readStyle: String
-    let isCompactSpacing: Bool
+    let spacingPref: String
 
     static func current() -> StoryGridConfig {
         StoryGridConfig(
             card: StoryGridCardStyle(rawValue: ReaderAppearance.value("sg_card")) ?? .standard,
+            variant: ReaderAppearance.value("sg_variant"),
             columnsPref: ReaderAppearance.value("sg_cols"),
             heightPref: ReaderAppearance.value("sg_height"),
             aspect: ReaderAppearance.value("sg_aspect"),
@@ -72,9 +73,12 @@ struct StoryGridConfig: Equatable {
             previewSize: ReaderAppearance.value("sg_psize"),
             previewColor: ReaderAppearance.value("sg_pcolor"),
             readStyle: ReaderAppearance.value("sg_read"),
-            isCompactSpacing: ReaderAppearance.value("sg_spacing") == "compact"
+            spacingPref: ReaderAppearance.value("sg_spacing")
         )
     }
+
+    var isCompactSpacing: Bool { spacingPref == "tight" || spacingPref == "compact" }
+    var spacingScale: CGFloat { ReaderAppearance.densityScale(for: spacingPref) }
 
     var showsImages: Bool { aspect != "none" }
     var showsPreview: Bool { preview != "title" }
@@ -153,27 +157,25 @@ enum StoryGridLayout {
         }
     }
 
-    /// Inter-card gutter spacing (horizontal and vertical).
+    /// Inter-card gutter spacing (horizontal and vertical), scaled across all 5 densities.
     static func spacing(for config: StoryGridConfig, isPhoneOrCompact: Bool) -> (horizontal: CGFloat, vertical: CGFloat) {
         if config.card == .folio {
             return (0, 0)
         }
+        let scale = config.spacingScale
         if isPhoneOrCompact {
-            let dense = config.isCompactSpacing
-            if config.card == .borderless || config.card == .gazette {
-                return (dense ? 8 : 11, dense ? 11 : 14)
-            }
-            return (dense ? 8 : 10, dense ? 8 : 10)
+            let baseH: CGFloat = (config.card == .borderless || config.card == .gazette) ? 11 : 10
+            let baseV: CGFloat = (config.card == .borderless || config.card == .gazette) ? 14 : 10
+            return (max(5, (baseH * scale).rounded()), max(5, (baseV * scale).rounded()))
         }
-        if config.isCompactSpacing {
-            return (11, 11)
-        }
+        let base: (CGFloat, CGFloat)
         switch config.card {
-        case .borderless: return (18, 22)
-        case .gazette: return (24, 22)
-        case .terminal: return (12, 12)
-        default: return (16, 16)
+        case .borderless: base = (18, 22)
+        case .gazette: base = (24, 22)
+        case .terminal: base = (12, 12)
+        default: base = (16, 16)
         }
+        return (max(6, (base.0 * scale).rounded()), max(6, (base.1 * scale).rounded()))
     }
 
     /// Outer padding around the Grid container.
@@ -207,17 +209,18 @@ enum StoryGridLayout {
     /// Card corner radius used for clipping swipe reveals cleanly.
     static func cornerRadius(for style: StoryGridCardStyle, compact: Bool) -> CGFloat {
         switch style {
-        case .standard, .spine, .poster: return 12
-        case .topRail: return 11
-        case .compact: return 9
+        case .standard, .poster: return 12
+        case .sidecar: return 11
+        case .colorhead: return 13
         case .framed: return compact ? 14 : 16
         case .borderless: return 0
-        case .bento, .tinted, .gallery: return compact ? 12 : 14
+        case .bento, .tinted: return compact ? 12 : 14
         case .gazette, .folio: return 0
         case .ledger: return 10
         case .terminal: return 4
         case .cover: return 15
         case .glass: return 16
+        case .polaroid: return 5
         }
     }
 }

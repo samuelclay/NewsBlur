@@ -23,21 +23,66 @@ final class StoryRowLayout: NSObject {
     /// The reader's row layout, by the web's name. "standard" is the row the app has always drawn.
     static var name: String { ReaderAppearance.value("st_row") }
 
+    /// The active per-style variant for story titles (`st_variant`).
+    static var variant: String { ReaderAppearance.value("st_variant") }
+
     private static func isOne(of names: String...) -> Bool {
         names.contains(name)
     }
 
+    static var isWire: Bool { name == "wire" }
+    static var isPullquote: Bool { name == "pullquote" }
+    static var isDuplex: Bool { name == "duplex" }
+    static var isFrontPage: Bool { name == "gazette" && variant == "front-page" }
+    static var isBannerCard: Bool { name == "card" && variant == "banner" }
+    static var usesFixedImageFrame: Bool { isOne(of: "cover", "duplex") || isBannerCard }
+    static var usesItalicPullquotePreview: Bool { isPullquote }
+    static var pullquoteIsClean: Bool { isPullquote && variant == "clean-quote" }
+    static var duplexPhotoRight: Bool { isDuplex && variant == "img-right" }
+    static var coverIsDuotone: Bool { name == "cover" && variant == "duotone" }
+    static var chipIsOutline: Bool { name == "chip" && variant == "outline-chip" }
+    static var tintedIsFramed: Bool { name == "tinted" && variant == "framed-tint" }
+    static var sectionIsPill: Bool { name == "section" && variant == "pill-kicker" }
+    static var datelineIsDashed: Bool { name == "dateline" && variant == "minimal-rail" }
+    static var blockIsSlim: Bool { name == "block" && variant == "slim-stripe" }
+    static var indexIsMono: Bool { name == "index" && variant == "mono-bold" }
+    static var timelineIsCompactMedia: Bool { name == "timeline" && variant == "compact-media" }
+    static var terminalIsClean: Bool { name == "terminal" && variant == "clean-mono" }
+    static var wireTitlesOnly: Bool { isWire && (variant == "titles-only" || ReaderAppearance.value(ReaderAppearance.previewTextKey) == "title") }
+
+    /// Single-line row height for Wire across all 5 density steps.
+    @objc(wireRowHeightForFontSize:)
+    static func wireRowHeight(fontSize: CGFloat) -> CGFloat {
+        let padV: CGFloat
+        switch ReaderAppearance.value(ReaderAppearance.titleSpacingKey) {
+        case "tight": padV = 5
+        case "compact": padV = 7
+        case "roomy": padV = 13
+        case "airy": padV = 17
+        default: padV = 10
+        }
+        return ceil(max(30, fontSize * 1.35 + padV * 2))
+    }
+
+    /// Duplex image column width for a card of width `blockWidth`.
+    @objc(duplexImageWidthForBlockWidth:)
+    static func duplexImageWidth(blockWidth: CGFloat) -> CGFloat {
+        max(96, min(176, (blockWidth * 0.42).rounded()))
+    }
+
     /// Where a layout that places the pieces itself puts the byline, or nil when the reader's Position stands.
     static var forcedMetaPlace: String? {
+        if isFrontPage { return "below" }
+        if isBannerCard || isDuplex { return "above" }
         switch name {
-        case "timeline", "banner": return "above"
-        case "front", "dateline", "block", "cover": return "below"
+        case "timeline": return "above"
+        case "dateline", "block", "cover": return "below"
         default: return nil
         }
     }
 
-    /// Front Page writes the site as a wordmark over the headline, so the byline starts with the author.
-    static var siteLeavesByline: Bool { name == "front" }
+    /// Gazette: Front Page writes the site as a wordmark over the headline, so the byline starts with the author.
+    static var siteLeavesByline: Bool { isFrontPage }
 
     /// Dateline stands the time in its own column, so the byline has none.
     static var timeLeavesByline: Bool { name == "dateline" }
@@ -48,26 +93,26 @@ final class StoryRowLayout: NSObject {
     /// Terminal sets the byline in a fixed width face.
     static var usesMonoByline: Bool { name == "terminal" }
 
-    /// Quiet drops a read story's title to the regular weight.
-    static var readDropsTitleWeight: Bool { name == "quiet" }
+    /// Wire drops a read story's title to regular weight.
+    static var readDropsTitleWeight: Bool { isWire }
 
     /// Cover is a picture with a title on it, and has no preview.
     static var hidesPreview: Bool { name == "cover" }
 
     /// The layouts whose byline names the site without its icon, or that draw the icon somewhere else.
     static var hidesBylineFavicon: Bool {
-        isOne(of: "inbox", "quiet", "terminal", "chip", "timeline", "block")
+        isOne(of: "wire", "inbox", "terminal", "chip", "timeline", "block", "duplex")
     }
 
-    /// Dateline's rail and Block's block are the row's own color bar, redrawn, so the bar itself is left out.
-    static var drawsOwnColorBar: Bool { isOne(of: "dateline", "block") }
+    /// Dateline's rail, Block's block, Pullquote's rail, Duplex's straight clipped bar, and Wire's dot replace the row bar.
+    static var drawsOwnColorBar: Bool { isOne(of: "dateline", "block", "pullquote", "duplex", "wire") }
 
     /// The rule under a row: the table's own "rule", "none", Terminal's "dashed" or Gazette's "double".
     static var separator: String {
         switch name {
-        case "terminal": return "dashed"
+        case "terminal": return terminalIsClean ? "rule" : "dashed"
         case "gazette": return "double"
-        case "quiet", "dateline", "tinted", "card", "cover", "banner": return "none"
+        case "dateline", "tinted", "card", "cover", "duplex": return "none"
         default: return "rule"
         }
     }
@@ -77,13 +122,15 @@ final class StoryRowLayout: NSObject {
 
     // MARK: - The image
 
-    /// Where the story's image goes: "side" of the text as the Image choices place it, "below" the text at
-    /// its full width (Timeline, Front Page), across the "top" of the card (Banner), or under everything as
-    /// the row's "cover".
+    /// Where the story's image goes: "side", "below" (Timeline, Gazette: Front Page), "top" (Card: Banner),
+    /// "cover", "duplex" (flush 50/50 split card), or "none" (Wire).
     static var imageMode: String {
+        if isWire { return "none" }
+        if isFrontPage { return "below" }
+        if isBannerCard { return "top" }
+        if isDuplex { return "duplex" }
         switch name {
-        case "timeline", "front": return "below"
-        case "banner": return "top"
+        case "timeline": return "below"
         case "cover": return "cover"
         default: return "side"
         }
@@ -165,13 +212,15 @@ final class StoryRowLayout: NSObject {
 
     @objc(bandSizeForWidth:)
     static func bandSize(width: CGFloat) -> CGSize {
-        let front = name == "front"
-        let bandWidth = max(40, min(width, front ? 500 : 450))
-        return CGSize(width: bandWidth, height: (bandWidth * (front ? 7.0 / 16.0 : 0.5)).rounded())
+        let front = isFrontPage
+        let compactMedia = timelineIsCompactMedia
+        let bandWidth = max(40, min(width, front ? 500 : (compactMedia ? 340 : 450)))
+        let aspect: CGFloat = front ? (7.0 / 16.0) : (compactMedia ? 0.36 : 0.5)
+        return CGSize(width: bandWidth, height: (bandWidth * aspect).rounded())
     }
 
     /// The corner radius of the image under the text.
-    static var bandRadius: CGFloat { name == "front" ? 4 : 12 }
+    static var bandRadius: CGFloat { isFrontPage ? 4 : 12 }
 
     /// The space between the text and the image under it.
     static let bandGap: CGFloat = 8
@@ -185,17 +234,17 @@ final class StoryRowLayout: NSObject {
 
     // MARK: - Geometry
 
-    /// Whether the row is its own rounded block on the list (Tinted, Cover, Banner, Card).
-    static var drawsBlock: Bool { isOne(of: "tinted", "card", "cover", "banner") }
+    /// Whether the row is its own rounded block on the list (Tinted, Cover, Card, Duplex).
+    static var drawsBlock: Bool { isOne(of: "tinted", "card", "cover", "duplex") }
 
-    /// The margin around the row's content. Blocks sit apart from each other and from the list's edges; Quiet
-    /// only gives a comfortable row more air above and below.
+    /// The margin around the row's content. Blocks sit apart from each other and from the list's edges.
     static var outerInsets: UIEdgeInsets {
         switch name {
         case "tinted", "cover": return UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10)
-        case "banner": return UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
-        case "card": return UIEdgeInsets(top: 5, left: 12, bottom: 5, right: 12)
-        case "quiet": return ReaderAppearance.titleSpacingIsCompact ? .zero : UIEdgeInsets(top: 7, left: 0, bottom: 7, right: 0)
+        case "duplex": return UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
+        case "card": return isBannerCard
+            ? UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
+            : UIEdgeInsets(top: 5, left: 12, bottom: 5, right: 12)
         default: return .zero
         }
     }
@@ -207,14 +256,14 @@ final class StoryRowLayout: NSObject {
     }
 
     /// The width of the column a layout stands in front of the row: Timeline's avatar, Dateline's clock and
-    /// rail, Block's block and Index's numeral. The standard row is drawn beside it.
+    /// rail, Block's block (or slim stripe variant) and Index's numeral.
     @objc(leadingWidthForFontSize:)
     static func leadingWidth(fontSize: CGFloat) -> CGFloat {
         let scale = scale(fontSize: fontSize)
         switch name {
         case "timeline": return ReaderAppearance.isOn("st_site") ? 38 : 0
         case "dateline": return ReaderAppearance.isOn("st_time") ? (62 * scale).rounded() : 8
-        case "block": return ReaderAppearance.isOn("st_site") ? 34 : 6
+        case "block": return blockIsSlim ? 10 : (ReaderAppearance.isOn("st_site") ? 34 : 6)
         case "index": return (32 * scale).rounded()
         default: return 0
         }
@@ -224,7 +273,16 @@ final class StoryRowLayout: NSObject {
     @objc(textBoundsWidthForBoundsWidth:fontSize:)
     static func textBoundsWidth(boundsWidth: CGFloat, fontSize: CGFloat) -> CGFloat {
         let insets = outerInsets
-        return max(80, boundsWidth - insets.left - insets.right - leadingWidth(fontSize: fontSize))
+        let inner = boundsWidth - insets.left - insets.right - leadingWidth(fontSize: fontSize)
+        if isDuplex {
+            let preview = ReaderAppearance.value(ReaderAppearance.previewImageKey)
+            let prefersImages = !preview.isEmpty && preview != "none"
+            if prefersImages {
+                return max(80, inner - duplexImageWidth(blockWidth: boundsWidth - insets.left - insets.right))
+            }
+            return max(80, inner - 10)
+        }
+        return max(80, inner)
     }
 
     /// The height of the line a kicker takes over the title (Section's label, Front Page's wordmark).
@@ -240,6 +298,9 @@ final class StoryRowLayout: NSObject {
     @objc(rowHeightForFittedHeight:contentWidth:boundsWidth:hasImage:hasKicker:)
     func rowHeight(fittedHeight: CGFloat, contentWidth: CGFloat, boundsWidth: CGFloat,
                    hasImage: Bool, hasKicker: Bool) -> CGFloat {
+        if Self.isWire {
+            return Self.wireRowHeight(fontSize: 14)
+        }
         let insets = Self.outerInsets
         var height = fittedHeight
         if hasKicker { height += Self.kickerHeight }
@@ -250,12 +311,15 @@ final class StoryRowLayout: NSObject {
             if hasImage { height += Self.topBandHeight(width: boundsWidth - insets.left - insets.right) }
         case "cover":
             height = max(height + Self.coverTopRoom, Self.coverMinimumHeight)
+        case "duplex":
+            if hasImage { height = max(height, 128) }
         default:
             break
         }
         switch Self.name {
         case "timeline": height = max(height, 56)
         case "dateline": height = max(height, 52)
+        case "pullquote": height += 14
         default: break
         }
         return ceil(height + insets.top + insets.bottom)
@@ -268,9 +332,8 @@ final class StoryRowLayout: NSObject {
     @objc(kickerForStory:siteTitle:river:)
     static func kicker(story: NSDictionary?, siteTitle: String?, river: Bool) -> String {
         let site = river && ReaderAppearance.isOn("st_site") ? (siteTitle ?? "") : ""
+        if isFrontPage { return site }
         switch name {
-        case "front":
-            return site
         case "section":
             return firstTag(of: story) ?? site
         default:
@@ -281,7 +344,7 @@ final class StoryRowLayout: NSObject {
     /// Whether the kicker is the story's site, which then leaves the byline.
     @objc(kickerIsSiteForStory:)
     static func kickerIsSite(story: NSDictionary?) -> Bool {
-        name == "front" || (name == "section" && firstTag(of: story) == nil)
+        isFrontPage || (name == "section" && firstTag(of: story) == nil)
     }
 
     private static func firstTag(of story: NSDictionary?) -> String? {
@@ -410,7 +473,7 @@ final class StoryRowLayout: NSObject {
     /// What the rows lie on. Card lays a shade over the list so its cards, which keep the list's own color,
     /// stand off it.
     static var groundColor: UIColor {
-        guard name == "card" else { return listColor }
+        guard name == "card" || name == "duplex" else { return listColor }
         if isDark { return ReaderAppearance.mix(listColor, themed(0x000000, 0x000000, 0x000000, 0x1A1A1A), amount: 0.28) }
         if isSepia { return ReaderAppearance.mix(listColor, UIColor(red: 90 / 255.0, green: 70 / 255.0, blue: 40 / 255.0, alpha: 1), amount: 0.1) }
         return ReaderAppearance.mix(listColor, UIColor(red: 40 / 255.0, green: 36 / 255.0, blue: 20 / 255.0, alpha: 1), amount: 0.07)
@@ -419,7 +482,7 @@ final class StoryRowLayout: NSObject {
     /// StoryRowLayout.swift: ground shade for rows embedded on a custom card surface (DiscoverStoryTitleRowView.swift).
     @objc(groundColorForSurface:)
     static func groundColor(for surface: UIColor) -> UIColor {
-        guard name == "card" else { return surface }
+        guard name == "card" || name == "duplex" else { return surface }
         if isDark {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
             if surface.getRed(&r, green: &g, blue: &b, alpha: nil), max(r, g, b) < 0.02 {

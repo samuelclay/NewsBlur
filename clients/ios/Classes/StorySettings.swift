@@ -99,8 +99,11 @@ import Foundation
     }
     
     enum Spacing: String, RawRepresentable {
+        case tight
         case compact
         case comfortable
+        case roomy
+        case airy
     }
     
     var spacing: Spacing {

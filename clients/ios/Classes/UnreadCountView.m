@@ -66,12 +66,20 @@ const int COUNT_HEIGHT = 18;
         CGContextRef dotContext = UIGraphicsGetCurrentContext();
         CGContextSaveGState(dotContext);
         CGContextSetAlpha(dotContext, [ReaderAppearance countOpacity]);
-        [(ps > 0 ? UIColorFromFixedRGB(0x6EA74A) : FeedListLayout.neutralColor) setFill];
-        [[UIBezierPath bezierPathWithOvalInRect:dot] fill];
+        UIColor *dotColor = ps > 0 ? UIColorFromFixedRGB(0x6EA74A) : FeedListLayout.neutralColor;
+        UIBezierPath *dotPath = [UIBezierPath bezierPathWithOvalInRect:dot];
+        if ([FeedListLayout dotsAreRings]) {
+            [dotColor setStroke];
+            dotPath.lineWidth = 1.75;
+            [dotPath stroke];
+        } else {
+            [dotColor setFill];
+            [dotPath fill];
+        }
         CGContextRestoreGState(dotContext);
         return;
     }
-    BOOL brackets = [FeedListLayout usesMono];
+    BOOL brackets = [FeedListLayout usesTerminalBrackets];
     BOOL tinted = self.tintsWithSiteColor && !savedCounts && listType != NBFeedListFolder;
     BOOL darkName = [[FeedListLayout name] isEqualToString:@"mail"];
     // UnreadCountView.m: a count's size scales the whole badge, its color is how strongly the badge shows and

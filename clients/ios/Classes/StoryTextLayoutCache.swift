@@ -50,18 +50,28 @@ import UIKit
     private let requestHash: Int
     let byteCost: Int
 
+    convenience init(title: NSString, preview: NSString, contentWidth: CGFloat,
+                     fontPointSize: CGFloat, textSize: Int, shortTitles: Bool, river: Bool,
+                     comfortMargin: CGFloat, riverPadding: CGFloat, hasImage: Bool, read: Bool = false,
+                     paragraphStyle: NSParagraphStyle) {
+        self.init(title: title, preview: preview, contentWidth: contentWidth,
+                  fontPointSize: fontPointSize, textSize: textSize, shortTitles: shortTitles, river: river,
+                  comfortMargin: comfortMargin, riverPadding: riverPadding, hasImage: hasImage, read: read,
+                  paragraphStyle: paragraphStyle, layoutActive: true)
+    }
+
     init(title: NSString, preview: NSString, contentWidth: CGFloat,
          fontPointSize: CGFloat, textSize: Int, shortTitles: Bool, river: Bool,
          comfortMargin: CGFloat, riverPadding: CGFloat, hasImage: Bool, read: Bool = false,
-         paragraphStyle: NSParagraphStyle) {
+         paragraphStyle: NSParagraphStyle, layoutActive: Bool) {
         // StoryTextLayoutCache.swift keeps NSString's exact UTF-16, including a preview cut at its 500-unit limit.
         self.title = title.copy() as! NSString
         self.preview = preview.copy() as! NSString
         self.contentWidth = contentWidth
         // StoryTextLayoutCache.swift measures with the font FeedDetailTableCell.m draws: a read story can use a lighter one.
-        titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read)
-        previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1)
-        let metaPlace = ReaderAppearance.storyMetaPlace(river: river)
+        titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read, layoutActive: layoutActive)
+        previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1, layoutActive: layoutActive)
+        let metaPlace = ReaderAppearance.storyMetaPlace(river: river, layoutActive: layoutActive)
         topLine = metaPlace == "above"
         bottomReserve = ReaderAppearance.storyRowBottomReserve(place: metaPlace)
         betweenReserve = ReaderAppearance.storyRowBetweenReserve(place: metaPlace)

@@ -28,6 +28,36 @@ private enum AppearanceColors {
     static var rule: Color { WindowLightSheetPalette.separator }
     static var tabTrack: Color { WindowLightSheetPalette.recessed }
     static var tabActive: Color { WindowLightSheetPalette.surface }
+    static var amberDot: Color { Color(red: 0.96, green: 0.62, blue: 0.04) }
+    static var amberText: Color {
+        WindowLightSheetPalette.isDark
+            ? Color(red: 0.98, green: 0.75, blue: 0.14)
+            : Color(red: 0.71, green: 0.33, blue: 0.04)
+    }
+    static var variantBoxBg: Color {
+        WindowLightSheetPalette.isDark ? Color.white.opacity(0.05) : Color.black.opacity(0.03)
+    }
+    static var variantActiveBg: Color {
+        WindowLightSheetPalette.isDark
+            ? Color(red: 0.27, green: 0.47, blue: 0.74).opacity(0.30)
+            : Color(red: 0.145, green: 0.388, blue: 0.922).opacity(0.11)
+    }
+    static var variantActiveBorder: Color {
+        WindowLightSheetPalette.isDark
+            ? Color(red: 0.45, green: 0.66, blue: 0.96).opacity(0.6)
+            : Color(red: 0.145, green: 0.388, blue: 0.922).opacity(0.36)
+    }
+    static var variantActiveText: Color {
+        WindowLightSheetPalette.isDark
+            ? Color(red: 0.78, green: 0.89, blue: 1.0)
+            : Color(red: 0.11, green: 0.30, blue: 0.85)
+    }
+    static var hideSelectedFill: Color {
+        WindowLightSheetPalette.isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.09)
+    }
+    static var defaultDot: Color {
+        WindowLightSheetPalette.isDark ? Color.white.opacity(0.36) : Color.black.opacity(0.28)
+    }
 
     private static func themed(_ light: Int, _ sepia: Int, _ medium: Int, _ dark: Int) -> Color {
         let theme = ThemeManager.shared?.effectiveTheme
@@ -324,6 +354,8 @@ private struct AppearanceChip: View {
     var showsTitle = true
     let isSelected: Bool
     var dimsWhenOff = false
+    var strikeWhenOff = false
+    var showModifiedDot = false
     let action: () -> Void
 
     var body: some View {
@@ -340,14 +372,21 @@ private struct AppearanceChip: View {
                         .accessibilityHidden(true)
                 } else if let icon {
                     ReaderAppearanceGlyph(name: icon)
-                        .opacity(isSelected ? 1 : 0.8)
+                        .opacity(isSelected ? 1 : (dimsWhenOff ? 0.55 : 0.8))
                 }
                 if showsTitle {
                     Text(title)
                         .font(.system(size: AppearanceMetrics.sizeChipFontSizes[title] ?? 13,
                                       weight: AppearanceMetrics.sizeChipFontSizes[title] == nil ? .medium : .semibold))
+                        .strikethrough(strikeWhenOff && !isSelected, color: AppearanceColors.secondaryText.opacity(0.65))
                         .lineLimit(1)
                         .fixedSize()
+                }
+                if showModifiedDot {
+                    Circle()
+                        .fill(AppearanceColors.amberDot)
+                        .frame(width: 5.5, height: 5.5)
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 8)
@@ -360,6 +399,61 @@ private struct AppearanceChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Evenly-weighted segmented spectrum track (`Hide` leftmost where hideable, active Style's default marked by a subtle bottom dot).
+@available(iOS 16.0, *)
+private struct AppearanceSpectrumTrack: View {
+    let setting: ReaderAppearanceSetting
+    let selectedValue: String
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(setting.options) { option in
+                let isSelected = selectedValue == option.value
+                let isDefault = setting.defaultOptionValue == option.value
+                let isHideSelected = isSelected && option.isHide
+                let sizePt = AppearanceMetrics.sizeChipFontSizes[option.title] ?? (setting.options.count >= 5 ? 11.5 : 12.5)
+                Button {
+                    onSelect(option.value)
+                } label: {
+                    ZStack(alignment: .bottom) {
+                        Text(option.title)
+                            .font(.system(size: sizePt,
+                                          weight: isSelected ? .semibold : (AppearanceMetrics.sizeChipFontSizes[option.title] != nil ? .semibold : .medium)))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .padding(.horizontal, 4)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: AppearanceMetrics.pillHeight - 2)
+                        if isDefault && !isSelected {
+                            Circle()
+                                .fill(AppearanceColors.defaultDot)
+                                .frame(width: 3.5, height: 3.5)
+                                .padding(.bottom, 2)
+                        }
+                    }
+                    .foregroundColor(
+                        isHideSelected ? AppearanceColors.text :
+                        (isSelected ? .white : (option.isHide ? AppearanceColors.secondaryText : AppearanceColors.text))
+                    )
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isHideSelected ? AppearanceColors.hideSelectedFill :
+                                  (isSelected ? AppearanceColors.selectedChip : Color.clear))
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier("appearance-\(setting.key)-\(option.value)")
+            }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(AppearanceColors.tabTrack))
     }
 }
 
@@ -444,10 +538,35 @@ private struct AppearanceRowView: View {
     var body: some View {
         switch row {
         case .choices(let setting):
-            line(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key)) {
-                ForEach(setting.options) { option in
-                    chip(setting: setting, option: option)
-                        .accessibilityIdentifier("appearance-\(setting.key)-\(option.value)")
+            if setting.isShowRow {
+                line(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key)) {
+                    ForEach(setting.options) { option in
+                        let isOn = ReaderAppearance.value(option.value) == option.onValue
+                        AppearanceChip(title: option.title, icon: option.iconName,
+                                       isSelected: isOn, dimsWhenOff: true, strikeWhenOff: true) {
+                            ReaderAppearance.set(isOn ? option.offValue : option.onValue, for: option.value)
+                        }
+                        .accessibilityIdentifier("appearance-\(option.value)")
+                    }
+                }
+            } else if setting.isSpectrum {
+                HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
+                    AppearanceLabel(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key))
+                        .frame(width: labelWidth, alignment: .leading)
+                    let currentValue = setting.isVirtual
+                        ? ReaderAppearance.virtualValue(for: setting.key)
+                        : (setting.displayedValue ?? ReaderAppearance.value(setting.key))
+                    AppearanceSpectrumTrack(setting: setting, selectedValue: currentValue) { picked in
+                        ReaderAppearance.set(picked, for: setting.key)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            } else {
+                line(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key)) {
+                    ForEach(setting.options) { option in
+                        chip(setting: setting, option: option)
+                            .accessibilityIdentifier("appearance-\(setting.key)-\(option.value)")
+                    }
                 }
             }
         case .show(let settings):
@@ -706,35 +825,62 @@ struct ReaderAppearanceView: View {
         }
     }
 
-    /// The presets of all three areas in families, as the web menus list them (appearance_popover.js
-    /// `preset_groups`): a Presets heading with Custom beside it, then one row for each family under its own name.
+    /// The styles of all five areas in families, with fixed-height inline Reset next to STYLES and a
+    /// 1-line Per-Style Variant bar directly underneath.
     private func presetFamilies(_ families: [(title: String, presets: [ReaderAppearancePreset])],
                                 labelWidth: CGFloat) -> some View {
-        // ReaderAppearanceView.swift: reading the revision makes the preset rows follow every change.
+        // ReaderAppearanceView.swift: reading the revision makes the style & variant rows follow every change.
         _ = model.revision
-        let current = ReaderAppearance.currentPreset(for: model.area)?.name
+        let activeStyle = ReaderAppearance.currentStyle(for: model.area)
+        let activeVariant = ReaderAppearance.currentVariant(for: model.area)
+        let modified = ReaderAppearance.isModified(for: model.area)
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(NBLocalization.text("Presets").uppercased())
+            // Fixed-height STYLES header row: inline Reset fades in/out with zero vertical layout shift.
+            HStack(alignment: .center, spacing: 6) {
+                Text(NBLocalization.text("Styles").uppercased())
                     .font(.system(size: 10.5, weight: .bold))
                     .kerning(0.9)
                     .foregroundColor(AppearanceColors.secondaryText)
-                if current == nil {
-                    Text(ReaderAppearance.currentPresetTitle(for: model.area))
-                        .font(.system(size: 12, weight: .medium).italic())
-                        .foregroundColor(AppearanceColors.secondaryText)
-                        .lineLimit(1)
+                Text("· \(NBLocalization.text("Modified"))")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(AppearanceColors.amberText)
+                    .opacity(modified ? 1 : 0)
+                    .accessibilityHidden(!modified)
+                Spacer(minLength: 4)
+                Button {
+                    ReaderAppearance.resetStyle(for: model.area)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 10, weight: .bold))
+                        Text(String(format: NBLocalization.text("Reset to %@"), activeStyle.title))
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3.5)
+                    .foregroundColor(AppearanceColors.variantActiveText)
+                    .background(Capsule().fill(AppearanceColors.variantActiveBg))
                 }
+                .buttonStyle(.plain)
+                .opacity(modified ? 1 : 0)
+                .allowsHitTesting(modified)
+                .accessibilityHidden(!modified)
+                .accessibilityIdentifier("appearance-reset-style")
             }
-            .padding(.top, 6)
+            .frame(height: 24)
+            .padding(.top, 4)
             .padding(.bottom, 3)
+
             ForEach(families, id: \.title) { family in
                 HStack(alignment: .top, spacing: AppearanceMetrics.labelGap) {
                     AppearanceLabel(title: family.title, icon: "preset")
                         .frame(width: labelWidth, alignment: .leading)
                     AppearanceFlow() {
                         ForEach(family.presets) { preset in
-                            AppearanceChip(title: preset.title, isSelected: preset.name == current) {
+                            let isSelected = preset.name == activeStyle.name
+                            AppearanceChip(title: preset.title, isSelected: isSelected,
+                                           showModifiedDot: isSelected && modified) {
                                 ReaderAppearance.applyPreset(named: preset.name, area: model.area)
                             }
                             .accessibilityIdentifier("appearance-preset-\(preset.name)")
@@ -743,6 +889,54 @@ struct ReaderAppearanceView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.vertical, 2.5)
+            }
+
+            if activeStyle.variants.count > 1 {
+                HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
+                    Text(NBLocalization.text("Variant"))
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(AppearanceColors.secondaryText)
+                        .frame(width: labelWidth, alignment: .leading)
+                    AppearanceFlow(spacing: 5) {
+                        ForEach(activeStyle.variants) { variant in
+                            let isSelected = variant.id == activeVariant.id
+                            Button {
+                                ReaderAppearance.applyVariant(variant.id, area: model.area)
+                            } label: {
+                                Text(variant.title)
+                                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 9)
+                                    .frame(height: 26)
+                                    .foregroundColor(isSelected ? AppearanceColors.variantActiveText : AppearanceColors.text)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .fill(isSelected ? AppearanceColors.variantActiveBg : AppearanceColors.chip)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .strokeBorder(isSelected ? AppearanceColors.variantActiveBorder : AppearanceColors.rule, lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            .accessibilityIdentifier("appearance-variant-\(variant.id)")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(AppearanceColors.variantBoxBg)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(AppearanceColors.rule.opacity(0.7), lineWidth: 1)
+                )
+                .padding(.top, 6)
+                .accessibilityIdentifier("appearance-variant-box")
             }
         }
         .padding(.horizontal, AppearanceMetrics.margin)

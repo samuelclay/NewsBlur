@@ -20,49 +20,86 @@ final class FeedListLayout: NSObject {
     /// The reader's feed list layout, by the web's name. "standard" is the list the app has always drawn.
     static var name: String { ReaderAppearance.value("fl_list") }
 
+    /// The active per-style variant for the feed list.
+    static var variant: String { ReaderAppearance.value("fl_variant") }
+
     private static func isOne(of names: String...) -> Bool {
         names.contains(name)
     }
 
-    /// Mail, Dots, Spine and Terminal gray out a site with nothing to read and darken one with stories.
-    static var graysReadSites: Bool { isOne(of: "mail", "dots", "spine", "terminal") }
+    /// Mail, Dots, Spine, Terminal, Index and Meter gray out a site with nothing to read and darken one with stories.
+    static var graysReadSites: Bool { isOne(of: "mail", "dots", "spine", "terminal", "index", "meter") }
 
-    /// Airy, Ledger, Sidebar and Large draw folders as headings, with no folder icon.
-    static var hidesFolderIcon: Bool { isOne(of: "airy", "ledger", "sidebar", "large") }
+    /// Mail, Ledger, Index, Sidebar, Large, Shelf and Meter draw folders as headings, with no folder icon.
+    static var hidesFolderIcon: Bool { isOne(of: "mail", "ledger", "index", "sidebar", "large", "shelf", "meter") }
 
     /// Terminal and Tree put a disclosure arrow where the folder icon was.
     static var foldersUseDisclosure: Bool { isOne(of: "terminal", "tree") }
 
-    /// Terminal is set in a fixed width face, with folders as paths and counts in brackets.
+    /// Terminal is set in a fixed width face, with folders as paths and optional counts in brackets.
     static var usesMono: Bool { name == "terminal" }
+    static var usesTerminalBrackets: Bool { name == "terminal" && variant != "plain" }
 
-    /// The Dots preset uses a dot for its default shape. The reader can still choose a numeric badge.
+    /// Index uses serif typography, italic double-ruled folder headings, and dotted leader lines.
+    static var isIndex: Bool { name == "index" }
+    static var usesSerif: Bool { name == "index" }
+
+    /// Mail draws a blue unread dot and hairline separators.
+    static var isMail: Bool { name == "mail" }
+    static var mailUnreadOnlyFade: Bool { name == "mail" && variant == "unread-only" }
+    static var mailUnreadDotColor: UIColor { UIColor(red: 0x2F / 255.0, green: 0x7D / 255.0, blue: 0xE1 / 255.0, alpha: 1) }
+
+    /// Shelf draws compact rounded tile cards per feed.
+    static var isShelf: Bool { name == "shelf" }
+    static var shelfIsCompact: Bool { name == "shelf" && variant == "compact-3" }
+
+    /// Meter fills a proportional logarithmic site-colored wash (or bottom bar) behind each unread feed.
+    static var isMeter: Bool { name == "meter" }
+    static var meterIsUnderline: Bool { name == "meter" && variant == "underline" }
+
+    /// Logarithmic unread volume fraction (0..1) matching feed_title_view.js meter_pct().
+    @objc(meterFractionForUnreadCount:)
+    static func meterFraction(unreadCount: Int) -> CGFloat {
+        guard unreadCount > 0 else { return 0 }
+        let frac = log10(Double(unreadCount) + 1.0) / 2.6
+        return CGFloat(min(1.0, max(0.14, frac)))
+    }
+
+    /// The Dots style uses a dot (or ring variant) for its default shape.
     static var countsAreDots: Bool { name == "dots" && ReaderAppearance.countsStyle == "square" }
+    static var dotsAreRings: Bool { countsAreDots && variant == "ring" }
 
     /// Ledger stands the counts in a column before the names.
     static var countsLead: Bool { name == "ledger" && ReaderAppearance.countsStyle != "hidden" }
 
-    /// Tinted counts fills a site's unread badge with the site's color.
+    /// Tinted counts fills a site's unread badge with the site's color (or row wash variant).
     static var tintsCounts: Bool { name == "tintcounts" }
+    static var tintCountsIsWash: Bool { name == "tintcounts" && variant == "tinted-text" }
 
-    /// Color dots draws a dot of the site's color where its icon was.
+    /// Color dots draws a dot (or ring variant) of the site's color where its icon was.
     static var iconsAreColorDots: Bool { name == "colordots" }
+    static var colorDotsAreRings: Bool { name == "colordots" && variant == "rings" }
 
-    /// Spine runs the story list's color bar down the edge of each site.
+    /// Spine runs the story list's color bar down the edge of each site (or inset pill variant).
     static var drawsSpine: Bool { name == "spine" }
+    static var spineIsInset: Bool { name == "spine" && variant == "inset" }
 
     /// Large replaces a hidden badge with an unread caption instead (FeedTableCell.m).
     static var isLarge: Bool { name == "large" }
+    static var largeTilesBold: Bool { name == "large" && variant == "solid-icons" }
     static var showsUnreadLine: Bool { isLarge && ReaderAppearance.countsStyle == "hidden" }
 
-    /// Sidebar shows what is open as an inset, rounded highlight in the accent color.
+    /// Sidebar shows what is open as an inset, rounded highlight in the accent color (or soft tint variant).
     static var isSidebar: Bool { name == "sidebar" }
+    static var sidebarIsTinted: Bool { name == "sidebar" && variant == "tinted-pill" }
 
-    /// Cards makes each top folder a rounded card with its sites inside.
+    /// Cards makes each top folder a rounded card with its sites inside (or outlined variant).
     static var isCards: Bool { name == "cards" }
+    static var cardsAreOutlined: Bool { name == "cards" && variant == "outlined" }
 
     /// Tree runs a guide line down from each folder, with a tick out to everything inside it.
     static var isTree: Bool { name == "tree" }
+    static var treeIsDotted: Bool { name == "tree" && variant == "dotted" }
 
     /// Whether a row draws in its own indent (Tree's guides, Cards' edges), so its content view covers the
     /// whole row and FeedTableCell.m moves the content over itself.
@@ -70,8 +107,8 @@ final class FeedListLayout: NSObject {
 
     // MARK: - Geometry
 
-    /// Sites start under their folder's name instead of indented from it (Airy, Ledger, Sidebar, Large, Cards).
-    private static var flattensIndent: Bool { isOne(of: "airy", "ledger", "sidebar", "large", "cards") }
+    /// Sites start under their folder's name instead of indented from it.
+    private static var flattensIndent: Bool { isOne(of: "mail", "ledger", "index", "sidebar", "large", "cards", "shelf", "meter") }
 
     /// How far a site's row is indented. `level` is how deep its folder is, one for a top folder.
     @objc(indentForLevel:width:)
@@ -85,11 +122,11 @@ final class FeedListLayout: NSObject {
         CGFloat(max(0, depth)) * (flattensIndent ? 14 : 28)
     }
 
-    /// How much taller a site's row is than the standard row: Airy's air, and Large's second line.
+    /// How much taller a site's row is than the standard row: Shelf's tile card, and Large's second line.
     @objc(extraRowHeightForFontSize:compact:)
     static func extraRowHeight(fontSize: CGFloat, compact: Bool) -> CGFloat {
         switch name {
-        case "airy": return 6
+        case "shelf": return shelfIsCompact ? 4 : 10
         case "large" where showsUnreadLine: return ceil(fontSize * 1.16) + (compact ? 2 : 6)
         default: return 0
         }
@@ -221,7 +258,7 @@ final class FeedListLayout: NSObject {
     /// The tint of Large's tile behind a site's icon.
     @objc(tileColorForSiteColor:)
     static func tileColor(siteColor: UIColor?) -> UIColor {
-        (siteColor ?? neutralColor).withAlphaComponent(0.16)
+        (siteColor ?? neutralColor).withAlphaComponent(largeTilesBold ? 0.28 : 0.16)
     }
 
     // MARK: - Large's second line

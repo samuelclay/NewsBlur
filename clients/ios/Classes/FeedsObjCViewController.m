@@ -3257,8 +3257,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     // as FeedTableCell.m draws them.
     UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium"
                                    size:round(fontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_ssize"] * 2) / 2];
-    NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
-    NSInteger offset = [spacing isEqualToString:@"compact"] ? 6 : 0;
+    CGFloat spacingDelta = [ReaderAppearance feedSpacingAdjustment];
     
     // FeedsObjCViewController.m: with two-line site names (ReaderAppearance.swift) a row whose name does not fit on
     // one line gets room for the second. The width allows for the icon and a typical pair of counts.
@@ -3272,14 +3271,14 @@ static BOOL NBBoolPreferenceValue(id value) {
         }
     }
     
-    // FeedsObjCViewController.m: Airy's rows are taller and Large's have a second line (FeedListLayout.swift).
+    // FeedsObjCViewController.m: Shelf tiles and Large's second line add extra row height (FeedListLayout.swift).
     // The friends rows above the folders have a height of their own.
     CGFloat layoutExtra = 0;
     if (![folderName isEqualToString:@"river_blurblogs"] && ![folderName isEqualToString:@"river_global"]) {
-        layoutExtra = [FeedListLayout extraRowHeightForFontSize:font.pointSize compact:[spacing isEqualToString:@"compact"]];
+        layoutExtra = [FeedListLayout extraRowHeightForFontSize:font.pointSize compact:[ReaderAppearance feedSpacingIsCompact]];
     }
     
-    return height + (font.pointSize * 2) - offset + secondLine + layoutExtra;
+    return MAX(26, height + (font.pointSize * 2) + spacingDelta + secondLine + layoutExtra);
 }
 
 // FeedsObjCViewController.m: Cards (FeedListLayout.swift). A top folder and the folders inside it are one card,

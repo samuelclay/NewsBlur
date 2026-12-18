@@ -4778,7 +4778,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     // FeedDetailObjCViewController.m: the text is prepared at the width and beside the image the row layout
     // (StoryRowLayout.swift) gives it, as fittedHeightForStory measures it and FeedDetailTableCell.m draws it.
     BOOL hidesPreview = [StoryRowLayout hidesPreview];
-    CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
+    CGFloat comfortMargin = [ReaderAppearance titleComfortMargin];
     BOOL river = storiesCollection.isRiverView || storiesCollection.isSavedView ||
         storiesCollection.isReadView || storiesCollection.isWidgetView || storiesCollection.isSocialView ||
         storiesCollection.isSocialRiverView;
@@ -5722,7 +5722,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
                                                           imageStyle:imageStyle river:river timestamp:[story[@"story_timestamp"] integerValue]];
     imageStyle = row.previewStyle;
     BOOL hasImage = expectsImage && ![imageStyle isEqualToString:@"none"];
-    CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
+    CGFloat comfortMargin = [ReaderAppearance titleComfortMargin];
     CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
@@ -5897,7 +5897,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         default: estimate = 114; break;
     }
     if ([self isShortTitles]) estimate = MIN(estimate, 92);
-    if ([ReaderAppearance titleSpacingIsCompact]) estimate -= 14;
+    estimate += [ReaderAppearance titleRowSpacingDelta];
     return estimate;
 }
 
@@ -5958,12 +5958,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         if ([self isShortTitles]) {
             height = height - kTableViewShortRowDifference;
         }
-        NSString *spacing = [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey];
-        if ([spacing isEqualToString:@"compact"]) {
-            height -= kTableViewShortRowDifference;
-        } else {
-            height += kTableViewShortRowDifference;
-        }
+        height += (NSInteger)[ReaderAppearance titleRowSpacingDelta];
         
         UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
         NSDictionary *story = location < storyCount ? [self getStoryAtLocation:location] : nil;

@@ -28,23 +28,24 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
         StoryMagazineLayout.resolvedColumnWidth(availableWidth: availableWidth, widthPref: config.widthPref)
     }
     private var hPad: CGFloat { StoryMagazineLayout.horizontalPadding(for: availableWidth) }
-    private var compactFactor: CGFloat { config.isCompactSpacing ? 0.72 : 1.0 }
+    private var compactFactor: CGFloat { config.spacingScale }
+    private var isSundayVariant: Bool { config.layout == .broadsheet && config.variant == "sunday" }
 
     private var sectionGap: CGFloat {
         let base: CGFloat
         switch config.layout {
-        case .standard, .index: base = 0
+        case .standard: base = config.variant == "top-hero" ? (isWide ? 28 : 18) : 0
+        case .index, .swiss: base = 0
         case .lead: base = isWide ? 18 : 12
         case .alternating: base = isWide ? 24 : 16
-        case .showcase: base = isWide ? 28 : 18
         case .quiet: base = 6
         case .digest, .tinted, .cover, .mosaic: base = isWide ? 14 : 11
-        case .broadsheet: base = isWide ? 22 : 0
+        case .broadsheet: base = isSundayVariant ? (isWide ? 22 : 14) : (isWide ? 22 : 0)
         case .review: base = isWide ? 30 : 20
-        case .sunday: base = isWide ? 22 : 14
-        case .masthead: base = isWide ? 22 : 16
+        case .masthead: base = isWide ? 16 : 12
         case .pullcard: base = isWide ? 15 : 12
         case .overlap: base = isWide ? 24 : 16
+        case .lookbook: base = isWide ? 28 : 18
         }
         return (base * compactFactor).rounded()
     }
@@ -56,11 +57,12 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                 let chunks = StoryMagazineLayout.chunks(for: allStories,
                                                         isCluster: \.isClusterStory,
                                                         style: config.layout,
+                                                        variant: config.variant,
                                                         isWide: isWide,
                                                         startingOrdinal: 0)
                 makeNewStoriesRow(false)
                 LazyVStack(alignment: .leading, spacing: sectionGap) {
-                    if config.layout == .broadsheet && !isWide && !chunks.isEmpty {
+                    if config.layout == .broadsheet && !isSundayVariant && !isWide && !chunks.isEmpty {
                         broadsheetMastheadRule
                     }
                     ForEach(Array(chunks.enumerated()), id: \.element.id) { idx, chunk in
@@ -77,6 +79,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                 let beforeChunks = StoryMagazineLayout.chunks(for: cache.before,
                                                               isCluster: \.isClusterStory,
                                                               style: config.layout,
+                                                              variant: config.variant,
                                                               isWide: isWide,
                                                               startingOrdinal: 0)
                 let beforeMainCount = cache.before.filter { !$0.isClusterStory }.count
@@ -84,6 +87,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                 let afterChunks = StoryMagazineLayout.chunks(for: cache.after,
                                                              isCluster: \.isClusterStory,
                                                              style: config.layout,
+                                                             variant: config.variant,
                                                              isWide: isWide,
                                                              startingOrdinal: afterStartOrdinal)
 
@@ -91,7 +95,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
 
                 if !beforeChunks.isEmpty {
                     LazyVStack(alignment: .leading, spacing: sectionGap) {
-                        if config.layout == .broadsheet && !isWide {
+                        if config.layout == .broadsheet && !isSundayVariant && !isWide {
                             broadsheetMastheadRule
                         }
                         ForEach(Array(beforeChunks.enumerated()), id: \.element.id) { idx, chunk in
@@ -232,7 +236,8 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
         let radius = clipRadius(for: config.layout, isWide: isWide)
         let shadow: StoryCardShadowStyle = {
             switch config.layout {
-            case .digest, .pullcard: return .card
+            case .digest: return config.variant == "flat" ? .none : .card
+            case .masthead, .pullcard: return .card
             case .cover: return .floating
             default: return .none
             }
@@ -265,10 +270,10 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
     private func renderPair(left: StoryMagazineChunk<Story>.Entry,
                             right: StoryMagazineChunk<Story>.Entry,
                             isLast: Bool) -> some View {
-        let gap: CGFloat = config.layout == .sunday ? 24 : 14
+        let gap: CGFloat = config.layout == .swiss ? 0 : (isSundayVariant ? 24 : 14)
         let radius: CGFloat = config.layout == .tinted ? 16 : (config.layout == .cover ? 15 : 0)
         let shadow: StoryCardShadowStyle = config.layout == .cover ? .floating : .none
-        let role: MagazineStoryRole = config.layout == .sunday ? .sundayPair : .pair
+        let role: MagazineStoryRole = isSundayVariant ? .sundayPair : .pair
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: gap) {
                 shell(for: left.item, clipRadius: radius, shadow: shadow, fillHeight: true) {
@@ -278,6 +283,9 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                                           role: role, isFirst: false, isLast: false)
                 }
                 .frame(maxWidth: .infinity)
+                if config.layout == .swiss {
+                    palette.text.frame(width: 1.5)
+                }
                 shell(for: right.item, clipRadius: radius, shadow: shadow, fillHeight: true) {
                     MagazineStoryRenderer(story: right.item, cache: cache, config: config, palette: palette,
                                           ordinal: right.ordinal, isWide: isWide,
@@ -287,7 +295,13 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                 .frame(maxWidth: .infinity)
             }
             .fixedSize(horizontal: false, vertical: true)
-            if config.layout == .sunday && !isLast {
+            .if(config.layout == .swiss) { view in
+                view
+                    .overlay(alignment: .leading) { palette.text.frame(width: 1.5) }
+                    .overlay(alignment: .trailing) { palette.text.frame(width: 1.5) }
+                    .overlay(alignment: .bottom) { palette.text.frame(height: 1.5) }
+            }
+            if isSundayVariant && !isLast {
                 palette.ruleStrong.frame(height: 1).padding(.top, (22 * compactFactor).rounded())
             }
         }
@@ -377,6 +391,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
     private func clipRadius(for layout: StoryMagazineStyle, isWide: Bool) -> CGFloat {
         switch layout {
         case .digest: return isWide ? 16 : 14
+        case .masthead: return 13
         case .tinted: return 16
         case .pullcard: return 14
         case .cover: return 15
@@ -445,9 +460,9 @@ private struct MagazineStoryRenderer: View {
         let surface: UIColor
         switch config.layout {
         case .lead where role == .hero, .alternating where previewImage == nil,
-             .digest, .pullcard, .mosaic, .overlap:
+             .digest, .masthead, .pullcard, .mosaic, .overlap:
             surface = palette.cardUI
-        case .sunday where role != .sundayPair && previewImage == nil:
+        case .broadsheet where config.variant == "sunday" && role != .sundayPair && previewImage == nil:
             surface = palette.softUI
         case .tinted:
             surface = palette.siteTintUI(colors.primary)
@@ -461,7 +476,7 @@ private struct MagazineStoryRenderer: View {
     private var metaColor: Color { text.tone(config.metaColor) }
     private var previewColor: Color { text.tone(config.previewColor) }
     private var fontOffset: CGFloat { cache.settings.fontSize.offset * 0.8 }
-    private var compactFactor: CGFloat { config.isCompactSpacing ? 0.72 : 1.0 }
+    private var compactFactor: CGFloat { config.spacingScale }
     private var previewText: String {
         let raw = story.longContent.isEmpty ? story.shortContent : story.longContent
         return raw.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -491,8 +506,8 @@ private struct MagazineStoryRenderer: View {
         switch config.layout {
         case .standard: return "none"
         case .lead where role == .hero: return "none"
-        case .alternating, .showcase, .masthead: return config.bar == "rule" ? "none" : config.bar
-        case .sunday where isWide && (role == .sundayFeature || role == .sundayFlipped):
+        case .alternating, .masthead: return config.bar == "rule" ? "none" : config.bar
+        case .broadsheet where config.variant == "sunday" && isWide && (role == .sundayFeature || role == .sundayFlipped):
             return config.bar == "rule" ? "none" : config.bar
         case .pullcard: return config.bar == "spine" ? "none" : config.bar
         default: return config.bar
@@ -502,22 +517,24 @@ private struct MagazineStoryRenderer: View {
     var body: some View {
         Group {
             switch config.layout {
-            case .standard: m1Standard
+            case .standard:
+                if config.variant == "top-hero" { m4Showcase } else { m1Standard }
             case .lead: role == .hero ? AnyView(m2Hero) : AnyView(m2Stream)
             case .alternating: m3Alternating
-            case .showcase: m4Showcase
             case .quiet: m5Quiet
             case .digest: m6Digest
-            case .broadsheet: m7Broadsheet
+            case .broadsheet:
+                if config.variant == "sunday" { m9Sunday } else { m7Broadsheet }
             case .review: m8Review
-            case .sunday: m9Sunday
             case .index: m10Index
+            case .swiss: mSwiss
             case .masthead: m11Masthead
             case .tinted: role == .hero ? AnyView(m12Hero) : AnyView(m12PairOrSingle)
             case .pullcard: m13PullCard
             case .cover: m14Cover
             case .mosaic: m15Mosaic
             case .overlap: m16Overlap
+            case .lookbook: mLookbook
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -959,9 +976,9 @@ private struct MagazineStoryRenderer: View {
         let quietTitleWeight = story.isRead ? "regular" : effectiveWeight
         let copy = VStack(alignment: .leading, spacing: (8 * compactFactor).rounded()) {
             Text(story.title)
-                .font(StoryCardFonts.sans(weight: quietTitleWeight, size: tSize(isWide ? 20 : 17)))
+                .font(StoryCardFonts.serif(weight: quietTitleWeight, size: tSize(isWide ? 22 : 18)))
                 .foregroundColor(titleColor)
-                .lineSpacing(2.8)
+                .lineSpacing(3.0)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
             if !metaParts.isEmpty || story.isSaved || story.isShared || (config.showDot && !story.isRead) {
@@ -1229,7 +1246,7 @@ private struct MagazineStoryRenderer: View {
                 }
                 Text(story.title)
                     .font(StoryCardFonts.serif(weight: effectiveWeight,
-                                               italic: true, size: tSize(isWide ? 24 : 18.5)))
+                                               italic: config.variant != "upright", size: tSize(isWide ? 24 : 18.5)))
                     .foregroundColor(titleColor)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2.6)
@@ -1448,7 +1465,7 @@ private struct MagazineStoryRenderer: View {
                 Text(String(format: "%02d", ordinal))
                     .font(StoryCardFonts.mono(bold: true, size: isWide ? 26 : 16))
                     .monospacedDigit()
-                    .foregroundColor(text.tone("lighter"))
+                    .foregroundColor(config.variant == "tinted-idx" ? ink : text.tone("lighter"))
                     .frame(width: gutterW, alignment: .leading)
                     .padding(.top, 1)
                 copy
@@ -1466,15 +1483,17 @@ private struct MagazineStoryRenderer: View {
         }
     }
 
-    // MARK: - M11 Masthead (Site color · 3pt top site rule + uppercase wordmark)
+    // MARK: - M11 Masthead (Site color · pushed full-width saturated colored header band card)
 
     private var m11Masthead: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: isWide ? 3 : 2)
         let wordmark = (isRiver && config.showSite) ? (story.feed?.name ?? "") : tagText
+        let softTint = config.variant == "tinted-band"
+        let bandInk: Color = softTint ? ink : .white
         let copy = VStack(alignment: .leading, spacing: (8 * compactFactor).rounded()) {
             Text(story.title)
-                .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 21 : 16.5)))
+                .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 20 : 16.5)))
                 .foregroundColor(titleColor)
                 .lineSpacing(1.8)
                 .lineLimit(3)
@@ -1487,83 +1506,232 @@ private struct MagazineStoryRenderer: View {
                     .lineLimit(pLines)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            let byline = StoryCardFonts.byAuthor(authorText)
-            if !byline.isEmpty || story.isSaved || story.isShared {
-                HStack(spacing: 6) {
-                    if !byline.isEmpty {
-                        Text(byline)
-                            .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
-                            .foregroundColor(metaColor)
-                            .lineLimit(1)
-                    }
-                    StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                        .opacity(fadeOpacity)
-                }
-            }
+            authorAndTagLine(pillTag: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        return VStack(alignment: .leading, spacing: (12 * compactFactor).rounded()) {
-            if config.bar == "rule" {
-                Color(colors.primary).frame(height: 3)
-            }
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 HStack(spacing: 7) {
-                    if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7) }
+                    if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7, lightOnColor: !softTint) }
                     if isRiver && config.showSite {
-                        StoryCardFavicon(story: story, primaryColor: colors.primary, size: 18)
+                        StoryCardFavicon(story: story, primaryColor: colors.primary, size: 16)
+                            .padding(1)
+                            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white))
                             .opacity(fadeOpacity)
                     }
                     if !wordmark.isEmpty {
                         Text(wordmark.uppercased())
-                            .font(StoryCardFonts.sans(weight: "bold", size: mSize(isWide ? 12.5 : 11.2)))
-                            .kerning(0.5)
-                            .foregroundColor(ink)
+                            .font(StoryCardFonts.sans(weight: "bold", size: mSize(isWide ? 11.5 : 10.5)))
+                            .kerning(0.7)
+                            .foregroundColor(bandInk)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
                 }
                 Spacer(minLength: 4)
-                if !tagText.isEmpty && (isRiver && config.showSite) {
-                    StoryCardTagPill(text: tagText,
-                                     background: palette.siteTint(colors.primary),
-                                     foreground: text.on(palette.siteTintUI(colors.primary)).site(colors.primary),
-                                     border: palette.siteTintBorder(colors.primary),
-                                     fontSize: mSize(9.5))
-                }
                 if config.showTime && !story.dateString.isEmpty {
                     Text(story.dateString)
-                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
+                        .font(StoryCardFonts.sans(weight: "medium", size: mSize(11)))
                         .monospacedDigit()
-                        .foregroundColor(metaColor)
+                        .foregroundColor(softTint ? metaColor : Color.white.opacity(0.86))
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
             }
+            .padding(.horizontal, isWide ? 16 : 12)
+            .padding(.vertical, 8)
+            .background(softTint ? palette.siteTint(colors.primary) : palette.mastheadFill(colors.primary))
+            .overlay(alignment: .bottom) {
+                if softTint { palette.siteTintBorder(colors.primary).frame(height: 1) }
+            }
 
-            if isWide && config.imagePlacement != "top" {
-                let left = resolvedSideIsLeft(defaultLeft: false)
+            Group {
+                if isWide && config.imagePlacement != "top" {
+                    let left = resolvedSideIsLeft(defaultLeft: false)
+                    HStack(alignment: .center, spacing: 18) {
+                        if left, let img {
+                            StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 8,
+                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                .frame(width: min(210, columnWidth * 0.30))
+                        }
+                        copy
+                        if !left, let img {
+                            StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 8,
+                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                .frame(width: min(210, columnWidth * 0.30))
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if let img {
+                            StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 8,
+                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                        }
+                        copy
+                    }
+                }
+            }
+            .padding(.horizontal, isWide ? 16 : 12)
+            .padding(.vertical, (14 * compactFactor).rounded())
+        }
+        .background(palette.card)
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 13)
+    }
+
+    // MARK: - Swiss Issue (Print · 1.5pt solid editorial grid + inverted high-contrast badge)
+
+    private var mSwiss: some View {
+        let img = previewImage
+        let pLines = config.previewLineLimit(defaultLines: role == .hero ? 3 : 2)
+        let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
+        let accentBadge = config.variant == "accent-tag"
+        let badgeBg = accentBadge ? Color(ReaderAppearance.overlayBackground(colors.primary)) : palette.text
+        let badgeFg: Color = accentBadge ? .white : palette.canvas
+        let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
+            HStack(spacing: 6) {
+                if !site.isEmpty {
+                    Text(site.uppercased())
+                        .font(StoryCardFonts.sans(weight: "bold", size: mSize(9.5)))
+                        .kerning(0.8)
+                        .foregroundColor(badgeFg)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2.5)
+                        .background(Rectangle().fill(badgeBg))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6) }
+                if config.showTime && !story.dateString.isEmpty {
+                    Text(story.dateString)
+                        .font(StoryCardFonts.mono(size: mSize(10)))
+                        .monospacedDigit()
+                        .foregroundColor(metaColor)
+                        .lineLimit(1)
+                }
+            }
+            Text(story.title)
+                .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(role == .hero ? (isWide ? 26 : 19) : 18)))
+                .kerning(-0.3)
+                .foregroundColor(titleColor)
+                .lineSpacing(1.6)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            if pLines > 0, !previewText.isEmpty {
+                Text(previewText)
+                    .font(StoryCardFonts.sans(weight: "regular", size: pSize(role == .hero ? 13.8 : 12.6)))
+                    .foregroundColor(previewColor)
+                    .lineSpacing(2.6)
+                    .lineLimit(pLines)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            authorAndTagLine(pillTag: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        return Group {
+            if role == .hero && isWide, let img {
                 HStack(alignment: .top, spacing: 22) {
-                    if left, let img {
-                        StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 6,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            .frame(width: min(224, columnWidth * 0.30))
-                    }
                     copy
-                    if !left, let img {
-                        StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 6,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            .frame(width: min(224, columnWidth * 0.30))
-                    }
+                    StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.0, cornerRadius: 0,
+                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                        .frame(width: (columnWidth * 0.42).rounded())
                 }
             } else {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
+                    copy
                     if let img {
-                        StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 6,
+                        StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 0,
                                             palette: palette, primaryColor: colors.primary, isRead: story.isRead)
                     }
-                    copy
+                    Spacer(minLength: 0)
                 }
+            }
+        }
+        .padding(isWide ? 18 : 13)
+        .frame(maxWidth: .infinity, maxHeight: role == .pair ? .infinity : nil, alignment: .topLeading)
+        .background(palette.canvas)
+        .if(role != .pair) { view in
+            view
+                .overlay(alignment: .top) { if isFirst { palette.text.frame(height: 1.5) } }
+                .overlay(alignment: .leading) { palette.text.frame(width: 1.5) }
+                .overlay(alignment: .trailing) { palette.text.frame(width: 1.5) }
+                .overlay(alignment: .bottom) { palette.text.frame(height: 1.5) }
+        }
+    }
+
+    // MARK: - Lookbook (Picture · Kinfolk 60/40 tall portrait editorial spread)
+
+    private var mLookbook: some View {
+        let img = previewImage
+        let pLines = config.previewLineLimit(defaultLines: 3)
+        let darkMat = config.variant == "dark-mat"
+        let bg = darkMat ? Color(red: 0.09, green: 0.09, blue: 0.10) : Color.clear
+        let headInk: Color = darkMat ? .white : titleColor
+        let bodyInk: Color = darkMat ? Color.white.opacity(0.76) : previewColor
+        let subInk: Color = darkMat ? Color.white.opacity(0.62) : metaColor
+        let copy = VStack(alignment: .leading, spacing: (10 * compactFactor).rounded()) {
+            HStack(spacing: 6) {
+                if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
+                    Text((story.feed?.name ?? "").uppercased())
+                        .font(StoryCardFonts.sans(weight: "bold", size: mSize(10)))
+                        .kerning(1.2)
+                        .foregroundColor(subInk)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if config.showTime && !story.dateString.isEmpty {
+                    Text(story.dateString)
+                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(10.5)))
+                        .foregroundColor(subInk)
+                        .lineLimit(1)
+                }
+            }
+            Text(story.title)
+                .font(StoryCardFonts.serif(weight: effectiveWeight, size: tSize(isWide ? 26 : 19)))
+                .foregroundColor(headInk)
+                .lineSpacing(2.6)
+                .lineLimit(4)
+                .fixedSize(horizontal: false, vertical: true)
+            if pLines > 0, !previewText.isEmpty {
+                Text(previewText)
+                    .font(StoryCardFonts.sans(weight: "regular", size: pSize(13.5)))
+                    .foregroundColor(bodyInk)
+                    .lineSpacing(3.2)
+                    .lineLimit(pLines)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            authorAndTagLine(pillTag: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if isWide, let img {
+                    HStack(alignment: .center, spacing: 28) {
+                        copy
+                        StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.4, cornerRadius: 3,
+                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                            .frame(width: (columnWidth * 0.54).rounded())
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let img {
+                            StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.2, cornerRadius: 3,
+                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                        }
+                        copy
+                    }
+                }
+            }
+            .padding(darkMat ? (isWide ? 24 : 16) : 0)
+            .background(bg)
+            .clipShape(RoundedRectangle(cornerRadius: darkMat ? 8 : 0, style: .continuous))
+            if !darkMat && !isLast {
+                palette.rule.frame(height: 1)
+                    .padding(.top, ((isWide ? 26 : 18) * compactFactor).rounded())
             }
         }
     }
@@ -1758,16 +1926,29 @@ private struct MagazineStoryRenderer: View {
         return Group {
             if isWide {
                 let rightW = (columnWidth * (0.95 / 2.1)).rounded()
+                let photoLeft = config.variant == "left-photo"
                 HStack(alignment: .top, spacing: 0) {
+                    if photoLeft {
+                        if let img {
+                            StoryCardFillImage(image: img, isRead: story.isRead)
+                                .frame(width: rightW)
+                                .frame(minHeight: 184, maxHeight: .infinity)
+                                .clipped()
+                        } else if showQuote {
+                            quotePanel.frame(width: rightW)
+                        }
+                    }
                     leftPanel
                         .frame(maxWidth: .infinity, minHeight: 184, maxHeight: .infinity, alignment: .topLeading)
-                    if let img {
-                        StoryCardFillImage(image: img, isRead: story.isRead)
-                            .frame(width: rightW)
-                            .frame(minHeight: 184, maxHeight: .infinity)
-                            .clipped()
-                    } else if showQuote {
-                        quotePanel.frame(width: rightW)
+                    if !photoLeft {
+                        if let img {
+                            StoryCardFillImage(image: img, isRead: story.isRead)
+                                .frame(width: rightW)
+                                .frame(minHeight: 184, maxHeight: .infinity)
+                                .clipped()
+                        } else if showQuote {
+                            quotePanel.frame(width: rightW)
+                        }
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -2093,7 +2274,7 @@ private struct MagazineStoryRenderer: View {
         let overlapOffset: CGFloat = isWide ? -34 : -24
         let sheetInset: CGFloat = isWide ? 18 : 10
         let sheetRadius: CGFloat = isWide ? 14 : 12
-        let pillLabel = tagText
+        let pillLabel = config.variant == "no-pill" ? "" : tagText
         let sheet = VStack(alignment: .leading, spacing: (isWide ? 8 : 6) * compactFactor) {
             if img == nil, !pillLabel.isEmpty {
                 StoryCardTagPill(text: pillLabel,

@@ -49,7 +49,6 @@ struct StyledGridStoryCard: View {
         case .borderless, .gazette: surface = palette.canvasUI
         case .terminal: surface = palette.softUI
         case .tinted: surface = palette.siteTintUI(colors.primary)
-        case .spine where previewImage == nil: surface = palette.spineTintUI(colors.primary)
         default: surface = palette.cardUI
         }
         return StoryCardText(palette: palette, background: surface, opacity: config.card == .glass ? 1 : fadeOpacity)
@@ -75,7 +74,7 @@ struct StyledGridStoryCard: View {
     }
 
     private var faviconSize: CGFloat { isCompact ? 12 : 14 }
-    private var compactFactor: CGFloat { config.isCompactSpacing ? 0.78 : 1.0 }
+    private var compactFactor: CGFloat { config.spacingScale }
 
     private var cardRadius: CGFloat {
         StoryGridLayout.cornerRadius(for: config.card, compact: isCompact)
@@ -105,7 +104,7 @@ struct StyledGridStoryCard: View {
 
     private var outerBar: String {
         switch config.card {
-        case .gazette, .folio, .terminal, .poster, .cover, .glass, .gallery: return config.bar
+        case .gazette, .folio, .terminal, .poster, .cover, .glass, .polaroid: return config.bar
         default: return "none"
         }
     }
@@ -125,10 +124,11 @@ struct StyledGridStoryCard: View {
     @ViewBuilder
     private var cardContent: some View {
         switch config.card {
-        case .standard: standardCard
-        case .topRail: topRailCard
-        case .compact: compactCard
-        case .framed: framedCard
+        case .standard:
+            if config.variant == "top-rail" { topRailCard } else { standardCard }
+        case .sidecar: sidecarCard
+        case .framed:
+            if config.variant == "gallery-mat" { galleryCard } else { framedCard }
         case .borderless: borderlessCard
         case .bento: bentoCard
         case .gazette: gazetteCard
@@ -136,11 +136,11 @@ struct StyledGridStoryCard: View {
         case .ledger: ledgerCard
         case .terminal: terminalCard
         case .tinted: tintedCard
-        case .spine: spineCard
         case .poster: posterCard
+        case .colorhead: colorheadCard
         case .cover: coverCard
         case .glass: glassCard
-        case .gallery: galleryCard
+        case .polaroid: polaroidCard
         }
     }
 
@@ -343,69 +343,164 @@ struct StyledGridStoryCard: View {
         .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
     }
 
-    // MARK: - G3 Compact (NewsBlur)
+    // MARK: - Sidecar (NewsBlur · horizontal split card, straight clipped left bar on no-image cards)
 
-    private var compactCard: some View {
+    private var sidecarCard: some View {
         let img = previewImage
-        let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, noImageDefault: 4)
-        let titlePt = (isCompact ? 12.0 : 13.5) * config.titleScale + fontOffset * 0.6
+        let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 4)
+        let radius: CGFloat = 11
+        let padH: CGFloat = (isCompact ? 9 : 12) * min(1.3, compactFactor)
+        let padV: CGFloat = (isCompact ? 8 : 11) * min(1.3, compactFactor)
+        return HStack(alignment: .top, spacing: 0) {
+            if let img {
+                StoryCardFillImage(image: img, isRead: story.isRead)
+                    .frame(width: isCompact ? 68 : 108)
+                    .frame(minHeight: isCompact ? 98 : 126, maxHeight: .infinity)
+                    .clipped()
+            } else {
+                // Straight vertical site bar clipped cleanly on the outer rounded corners only (zero inner curve).
+                Color(colors.primary)
+                    .opacity(fadeOpacity)
+                    .frame(width: 4.5)
+                    .frame(maxHeight: .infinity)
+            }
+            VStack(alignment: .leading, spacing: (isCompact ? 4 : 6) * min(1.3, compactFactor)) {
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
+                                 isRiver: isRiver, showSite: config.showSite,
+                                 showDot: config.showDot, showTime: false,
+                                 faviconSize: faviconSize, siteFontSize: baseSiteSize,
+                                 timeFontSize: baseMetaSize, timeColor: metaColor)
+                Text(story.title)
+                    .font(StoryCardFonts.sans(weight: effectiveWeight, size: (isCompact ? 12.2 : 14.2) * config.titleScale + fontOffset * 0.7))
+                    .foregroundColor(titleColor)
+                    .lineSpacing(1.4)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if pLines > 0, !previewText.isEmpty {
+                    Text(previewText)
+                        .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 10.6 : 12.0) * config.previewScale))
+                        .foregroundColor(previewColor)
+                        .lineSpacing(1.8)
+                        .lineLimit(pLines)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 2)
+                footerAuthorTime(showRule: false)
+            }
+            .padding(.horizontal, padH)
+            .padding(.vertical, padV)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: isCompact ? 102 : 132)
+        .background(palette.card)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+    }
+
+    // MARK: - Color Header (Site color · saturated brand header banner above photo)
+
+    private var colorheadCard: some View {
+        let img = previewImage
+        let softTint = config.variant == "soft-tint"
+        let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 5)
+        let padH: CGFloat = (isCompact ? 10 : 14) * min(1.3, compactFactor)
+        let padV: CGFloat = (isCompact ? 8 : 11) * min(1.3, compactFactor)
+        let headerBg: AnyView = softTint
+            ? AnyView(palette.siteTint(colors.primary))
+            : AnyView(palette.posterGradient(primary: colors.primary, secondary: colors.secondary))
         return VStack(alignment: .leading, spacing: 0) {
-            optionalOuterRail()
+            VStack(alignment: .leading, spacing: 5) {
+                StoryCardSiteRow(story: story, text: softTint ? text : text, primaryColor: colors.primary,
+                                 isRiver: isRiver, showSite: config.showSite,
+                                 showDot: config.showDot, showTime: config.showTime,
+                                 faviconSize: faviconSize, siteFontSize: baseSiteSize,
+                                 siteWeight: "bold", siteColor: softTint ? text.site(colors.primary) : Color.white.opacity(0.9),
+                                 timeFontSize: baseMetaSize, timeColor: softTint ? metaColor : Color.white.opacity(0.84))
+                Text(story.title)
+                    .font(StoryCardFonts.sans(weight: effectiveWeight, size: baseTitleSize))
+                    .foregroundColor(softTint ? titleColor : .white)
+                    .lineSpacing(1.5)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, padH)
+            .padding(.vertical, padV)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(headerBg)
+            .overlay(alignment: .bottom) {
+                if softTint { palette.siteTintBorder(colors.primary).frame(height: 1) }
+            }
+
             if let img {
                 StoryCardImagePlate(image: img,
-                                    aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 8.5),
+                                    aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
                                     isRead: story.isRead, maxHeight: imageMaxHeight)
             }
-            HStack(alignment: .top, spacing: 6) {
-                if config.bar == "inset" { insetBar }
-                if config.bar == "spine" { spineBar }
-                VStack(alignment: .leading, spacing: 4) {
-                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
-                                     isRiver: isRiver, showSite: config.showSite,
-                                     showDot: config.showDot, showTime: config.showTime,
-                                     showFavicon: false, faviconSize: 10,
-                                     siteFontSize: metadataSize(10.0),
-                                     siteWeight: "semibold", siteColor: metaColor,
-                                     uppercaseSite: true,
-                                     timeFontSize: metadataSize(10.0),
-                                     timeColor: metaColor)
-                    Text(story.title)
-                        .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
-                        .foregroundColor(titleColor)
-                        .lineSpacing(1.0)
-                        .lineLimit(2)
+
+            VStack(alignment: .leading, spacing: 6) {
+                if pLines > 0, !previewText.isEmpty {
+                    Text(previewText)
+                        .font(StoryCardFonts.sans(weight: "regular", size: basePreviewSize))
+                        .foregroundColor(previewColor)
+                        .lineSpacing(2.0)
+                        .lineLimit(pLines)
                         .fixedSize(horizontal: false, vertical: true)
-                    if pLines > 0, !previewText.isEmpty {
-                        Text(previewText)
-                            .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 10.5 : 11.5) * config.previewScale))
-                            .foregroundColor(previewColor)
-                            .lineSpacing(1.4)
-                            .lineLimit(pLines)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if config.showAuthor && !story.author.isEmpty {
-                        Spacer(minLength: 0)
-                        Text(story.author)
-                            .font(StoryCardFonts.sans(weight: "regular", size: metadataSize(9.8)))
-                            .foregroundColor(metaColor)
-                            .lineLimit(1)
-                    }
-                    if !tagText.isEmpty {
-                        StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity),
-                                         foreground: text.secondary, fontSize: 8.5)
-                    }
-                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Spacer(minLength: 0)
+                footerAuthorTime(showRule: true)
             }
-            .padding(.horizontal, isCompact ? 8 : 10)
-            .padding(.top, 8)
-            .padding(.bottom, 9)
+            .padding(.horizontal, padH)
+            .padding(.vertical, padV)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(palette.card)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+    }
+
+    // MARK: - Polaroid (Picture · instant exhibition print + thick serif caption chin)
+
+    private var polaroidCard: some View {
+        let img = previewImage
+        let ratio = config.imageAspectRatio(presetDefault: 4.0 / 3.4)
+        let titlePt = (isCompact ? 12.6 : 15.0) * config.titleScale + fontOffset * 0.7
+        let tiltDegrees: Double = config.variant == "tilted" ? (ordinal % 2 == 0 ? 0.8 : -0.8) : 0
+        return VStack(alignment: .leading, spacing: 0) {
+            if let img {
+                StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: 2,
+                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead,
+                                    maxHeight: galleryPlateMaxHeight)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(story.title)
+                    .font(StoryCardFonts.serif(weight: effectiveWeight, size: titlePt))
+                    .foregroundColor(titleColor)
+                    .lineSpacing(1.5)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
+                                 isRiver: isRiver, showSite: config.showSite,
+                                 showDot: config.showDot, showTime: config.showTime,
+                                 faviconSize: isCompact ? 11 : 13,
+                                 siteFontSize: metadataSize(10.6),
+                                 timeFontSize: metadataSize(9.8),
+                                 timeColor: metaColor)
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 11)
+            .padding(.bottom, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .padding(.top, 8)
+        .padding(.horizontal, 8)
+        .padding(.bottom, 12)
+        .background(palette.card)
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(palette.borderStrong, lineWidth: 1))
+        .rotationEffect(.degrees(tiltDegrees))
     }
 
     // MARK: - G4 Framed (Plain · concentric outer 16 / pad 8 / inner 8)
@@ -479,7 +574,7 @@ struct StyledGridStoryCard: View {
         let quote = StoryCardFonts.pullQuote(from: previewText.isEmpty ? story.title : previewText)
         return VStack(alignment: .leading, spacing: isCompact ? 6 : 8) {
             if let img {
-                StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: 10,
+                StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: config.variant == "square" ? 0 : 10,
                                     palette: palette, primaryColor: colors.primary, isRead: story.isRead,
                                     maxHeight: imageMaxHeight)
             } else if config.showsImages, pLines > 0, !previewText.isEmpty {
@@ -494,7 +589,7 @@ struct StyledGridStoryCard: View {
                     }
                     .padding(isCompact ? 9 : 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(palette.soft.opacity(fadeOpacity))
+                    .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.border.opacity(fadeOpacity), lineWidth: 1))
@@ -576,8 +671,9 @@ struct StyledGridStoryCard: View {
                         .opacity(fadeOpacity)
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
+                            if config.variant == "left-thumb" { thumbnail }
                             heading
-                            thumbnail
+                            if config.variant != "left-thumb" { thumbnail }
                         }
                         .frame(idealWidth: thumbSide + 90)
                         VStack(alignment: .leading, spacing: 5) {
@@ -714,6 +810,13 @@ struct StyledGridStoryCard: View {
 
             palette.rule.frame(height: 1)
         }
+        .if(config.variant == "boxed") { view in
+            view
+                .padding(isCompact ? 9 : 12)
+                .background(palette.card)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(palette.borderStrong, lineWidth: 1))
+        }
     }
 
     // MARK: - G8 Folio (Print · Swiss zero-gap shared hairline table + numerals)
@@ -729,7 +832,7 @@ struct StyledGridStoryCard: View {
                     Text(String(format: "%02d", ordinal))
                         .font(StoryCardFonts.mono(bold: true, size: isCompact ? 14 : 18))
                         .monospacedDigit()
-                        .foregroundColor(text.tone("lighter"))
+                        .foregroundColor(config.variant == "tinted-num" ? text.site(colors.primary) : text.tone("lighter"))
                     Spacer(minLength: 4)
                     if !kicker.isEmpty {
                         Text(kicker.uppercased())
@@ -820,7 +923,7 @@ struct StyledGridStoryCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, isCompact ? 8 : 12)
                 .padding(.vertical, isCompact ? 6 : 8)
-                .background(palette.soft.opacity(fadeOpacity))
+                .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
                 .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
 
             HStack(alignment: .top, spacing: 7) {
@@ -956,7 +1059,7 @@ struct StyledGridStoryCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .stroke(palette.ruleStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .stroke(palette.ruleStrong, style: StrokeStyle(lineWidth: 1, dash: config.variant == "solid" ? [] : [4, 3]))
         )
     }
 
@@ -1036,7 +1139,8 @@ struct StyledGridStoryCard: View {
         .clipShape(RoundedRectangle(cornerRadius: outerR, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: outerR, style: .continuous)
-                .strokeBorder(palette.siteTintBorder(colors.primary), lineWidth: 1)
+                .strokeBorder(config.variant == "accent-border" ? Color(colors.primary).opacity(0.65) : palette.siteTintBorder(colors.primary),
+                              lineWidth: config.variant == "accent-border" ? 1.5 : 1)
         )
     }
 
@@ -1139,7 +1243,7 @@ struct StyledGridStoryCard: View {
 
     private var posterCard: some View {
         let img = previewImage
-        let isColorPoster = img == nil
+        let isColorPoster = img == nil || config.variant == "full-poster"
         let pLines = config.previewLineLimit(hasImage: !isColorPoster, compact: isCompact, withImageDefault: 2, noImageDefault: 4)
         let titlePt = isColorPoster
             ? (isCompact ? 14.0 : 18.0) * config.titleScale + fontOffset
@@ -1235,6 +1339,9 @@ struct StyledGridStoryCard: View {
             palette.coverGradient(primary: colors.primary)
             if let img {
                 StoryCardFillImage(image: img, isRead: story.isRead)
+                if config.variant == "duotone" {
+                    Color(colors.primary).opacity(0.45)
+                }
             }
             Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
             LinearGradient(
@@ -1397,7 +1504,7 @@ struct StyledGridStoryCard: View {
                         RoundedRectangle(cornerRadius: drawerRadius, style: .continuous)
                             .fill(.ultraThinMaterial)
                         RoundedRectangle(cornerRadius: drawerRadius, style: .continuous)
-                            .fill(palette.glassBg)
+                            .fill(config.variant == "dark-glass" ? Color(StoryCardPalette.rgb(0x101014, alpha: 0.78)) : palette.glassBg)
                     }
                 )
                 .overlay(

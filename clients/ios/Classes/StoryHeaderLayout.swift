@@ -85,6 +85,11 @@ final class StoryHeaderLayout: NSObject {
             band = ""
         }
 
+        let minutes = StoryHeaderLayout.readingMinutes(html: story["story_content"] as? String)
+        let readTimeText = NBLocalization.plural("%@ min read", count: NSNumber(value: minutes))
+        readTime = "<span class=\"NB-feed-story-readtime\">"
+            + escape(readTimeText) + "</span>"
+
         var above = "<div class=\"NB-feed-story-preface\">"
         if hasSite {
             above += "<div class=\"NB-feed-story-site\"><span class=\"NB-feed-story-site-mark\">\(icon)\(siteName)</span>"
@@ -95,6 +100,22 @@ final class StoryHeaderLayout: NSObject {
         if !kicker.isEmpty {
             above += "<div class=\"NB-feed-story-kicker\"\(dirAuto)><bdi>\(escape(kicker))</bdi></div>"
         }
+        let rawAuthor = ((story["story_authors"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let dossierAuthor = rawAuthor.isEmpty ? "—" : rawAuthor
+        above += "<div class=\"NB-feed-story-dossier\">"
+            + "<div class=\"NB-feed-story-dossier-cell NB-feed-story-dossier-source\">"
+            + "<span class=\"NB-feed-story-dossier-k\">\(escape(NBLocalization.text("Source")))</span>"
+            + "<span class=\"NB-feed-story-dossier-v\"\(dirAuto)>\(hasSite ? siteTitleMarkup : "—")</span></div>"
+            + "<div class=\"NB-feed-story-dossier-cell NB-feed-story-dossier-author\">"
+            + "<span class=\"NB-feed-story-dossier-k\">\(escape(NBLocalization.text("Author")))</span>"
+            + "<span class=\"NB-feed-story-dossier-v\"\(dirAuto)>\(escape(dossierAuthor))</span></div>"
+            + "<div class=\"NB-feed-story-dossier-cell NB-feed-story-dossier-date\">"
+            + "<span class=\"NB-feed-story-dossier-k\">\(escape(NBLocalization.text("Date")))</span>"
+            + "<span class=\"NB-feed-story-dossier-v\"\(dirAuto)>\(escape(forms.short))</span></div>"
+            + "<div class=\"NB-feed-story-dossier-cell NB-feed-story-dossier-length\">"
+            + "<span class=\"NB-feed-story-dossier-k\">\(escape(NBLocalization.text("Length")))</span>"
+            + "<span class=\"NB-feed-story-dossier-v\">\(escape(readTimeText))</span></div>"
+            + "</div>"
         above += "<div class=\"NB-feed-story-leaf\"\(dirAuto)>"
             + "<span class=\"NB-feed-story-leaf-month\">\(escape(forms.month))</span>"
             + "<span class=\"NB-feed-story-leaf-day\">\(escape(forms.day))</span>"
@@ -114,10 +135,6 @@ final class StoryHeaderLayout: NSObject {
             + "<span class=\"NB-feed-story-date-ago\">\(escape(forms.ago))</span>"
             + "<span class=\"NB-feed-story-date-sortable\">\(escape(forms.sortable))</span>"
             + "<span class=\"NB-feed-story-date-time\">\(escape(forms.time))</span>"
-
-        let minutes = StoryHeaderLayout.readingMinutes(html: story["story_content"] as? String)
-        readTime = "<span class=\"NB-feed-story-readtime\">"
-            + escape(NBLocalization.plural("%@ min read", count: NSNumber(value: minutes))) + "</span>"
         super.init()
     }
 

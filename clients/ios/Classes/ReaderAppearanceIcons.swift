@@ -109,6 +109,7 @@ enum ReaderAppearanceIcon {
 
     private static let settingIcons: [String: String] = [
         // Feeds
+        "fl_show": "show",
         "fl_list": "list",
         "fl_lines": "title",
         "fl_favicons": "favicon",
@@ -117,6 +118,8 @@ enum ReaderAppearanceIcon {
         ReaderAppearance.feedFontSizeKey: "size",
         ReaderAppearance.feedSpacingKey: "density",
         // Story titles. Weight is st_title there, which does not end in "weight".
+        "st_show": "show",
+        "st_image_tier": "image",
         "st_row": "list-stacked",
         "st_title": "weight",
         "st_place": "place",
@@ -133,6 +136,7 @@ enum ReaderAppearanceIcon {
         ReaderAppearance.titleSpacingKey: "density",
         ReaderAppearance.titleFontSizeKey: "size",
         // Grid (sg_*)
+        "sg_show": "show",
         "sg_card": "grid",
         "sg_cols": "columns",
         "sg_height": "height",
@@ -148,6 +152,8 @@ enum ReaderAppearanceIcon {
         "sg_bar": "bar",
         "sg_read": "read",
         // Magazine (sm_*)
+        "sm_show": "show",
+        "sm_image_toggle": "image",
         "sm_layout": "magazine",
         "sm_width": "width",
         "sm_spacing": "density",
@@ -162,6 +168,9 @@ enum ReaderAppearanceIcon {
         "sm_bar": "bar",
         "sm_read": "read",
         // Story
+        "sd_show": "show",
+        "sd_tags_tier": "tags",
+        "sd_spacing": "density",
         "sd_lede": "lede",
         "sd_header": "title",
         "sd_sticky": "sticky",

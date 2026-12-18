@@ -286,16 +286,33 @@ static UIFont *textFont = nil;
         trailInset += FeedListLayout.cardMargin;
     }
     if ([FeedListLayout isTree] && cell.indentationLevel > 0 && cell.contentIndent > 0) {
-        [FeedListLayout.ruleColor setFill];
-        for (NSInteger level = 0; level < cell.indentationLevel; level++) {
-            CGRect guide = CGRectMake(level * cell.indentationWidth + 19, rowRect.origin.y, 1, rowRect.size.height);
-            CGContextFillRect(context, [self nb_directionalRect:guide within:rowRect]);
+        if ([FeedListLayout treeIsDotted]) {
+            CGContextSaveGState(context);
+            CGContextSetStrokeColorWithColor(context, FeedListLayout.ruleColor.CGColor);
+            CGContextSetLineWidth(context, 1.0);
+            CGFloat dashes[] = {2.0, 2.0};
+            CGContextSetLineDash(context, 0, dashes, 2);
+            for (NSInteger level = 0; level < cell.indentationLevel; level++) {
+                CGRect guide = [self nb_directionalRect:CGRectMake(level * cell.indentationWidth + 19, rowRect.origin.y, 1, rowRect.size.height) within:rowRect];
+                CGContextMoveToPoint(context, CGRectGetMidX(guide), CGRectGetMinY(guide));
+                CGContextAddLineToPoint(context, CGRectGetMidX(guide), CGRectGetMaxY(guide));
+            }
+            CGRect tick = [self nb_directionalRect:CGRectMake((cell.indentationLevel - 1) * cell.indentationWidth + 19, CGRectGetMidY(rowRect), 11, 1) within:rowRect];
+            CGContextMoveToPoint(context, CGRectGetMinX(tick), CGRectGetMidY(tick));
+            CGContextAddLineToPoint(context, CGRectGetMaxX(tick), CGRectGetMidY(tick));
+            CGContextStrokePath(context);
+            CGContextRestoreGState(context);
+        } else {
+            [FeedListLayout.ruleColor setFill];
+            for (NSInteger level = 0; level < cell.indentationLevel; level++) {
+                CGRect guide = CGRectMake(level * cell.indentationWidth + 19, rowRect.origin.y, 1, rowRect.size.height);
+                CGContextFillRect(context, [self nb_directionalRect:guide within:rowRect]);
+            }
+            CGRect tick = CGRectMake((cell.indentationLevel - 1) * cell.indentationWidth + 19, CGRectGetMidY(rowRect), 11, 1);
+            CGContextFillRect(context, [self nb_directionalRect:tick within:rowRect]);
         }
-        CGRect tick = CGRectMake((cell.indentationLevel - 1) * cell.indentationWidth + 19, CGRectGetMidY(rowRect), 11, 1);
-        CGContextFillRect(context, [self nb_directionalRect:tick within:rowRect]);
     }
-    if (isSidebar) {
-        // Sidebar: every row is inset, so what is open is a rounded highlight clear of the list's edges.
+    if (isSidebar || [FeedListLayout isShelf] || [FeedListLayout isMeter]) {
         leadInset += 8;
         trailInset += 8;
     }
@@ -304,13 +321,61 @@ static UIFont *textFont = nil;
         r = CGRectMake(0, rowRect.origin.y, MAX(rowRect.size.width - leadInset - trailInset, 40), rowRect.size.height);
     }
 
+    // Shelf: elevated rounded tile card per feed (FeedListLayout.swift).
+    if ([FeedListLayout isShelf] && isPlainSite) {
+        CGRect tileRect = CGRectInset(r, 0, [FeedListLayout shelfIsCompact] ? 1.5 : 2.5);
+        UIBezierPath *tilePath = [UIBezierPath bezierPathWithRoundedRect:tileRect cornerRadius:9];
+        countBackground = FeedListLayout.paperColor;
+        [FeedListLayout.paperColor setFill];
+        [tilePath fill];
+        [FeedListLayout.ruleColor setStroke];
+        tilePath.lineWidth = 1;
+        [tilePath stroke];
+    }
+
+    // Tinted counts wash variant: subtle row tint in site color.
+    if ([FeedListLayout tintCountsIsWash] && isPlainSite && hasStories && !isHighlighted) {
+        UIColor *washColor = [[FeedListLayout markColorForSiteColor:cell.siteColor] colorWithAlphaComponent:0.10];
+        [washColor setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:CGRectInset(r, 4, 1) cornerRadius:6] fill];
+    }
+
+    // Meter: proportional unread volume bar or bottom progress underline (FeedListLayout.swift).
+    if ([FeedListLayout isMeter] && isPlainSite) {
+        CGFloat fraction = [FeedListLayout meterFractionForUnreadCount:filteredCount];
+        if (fraction > 0) {
+            UIColor *meterColor = [FeedListLayout markColorForSiteColor:cell.siteColor];
+            CGRect meterBounds = CGRectInset(r, 0, 1.5);
+            if ([FeedListLayout meterIsUnderline]) {
+                CGFloat barW = MAX(10, (meterBounds.size.width - 16) * fraction);
+                CGRect barRect = [self nb_directionalRect:CGRectMake(8, CGRectGetMaxY(meterBounds) - 3, barW, 2.5) within:r];
+                [[meterColor colorWithAlphaComponent:0.65] setFill];
+                [[UIBezierPath bezierPathWithRoundedRect:barRect cornerRadius:1.25] fill];
+            } else {
+                CGContextSaveGState(context);
+                UIBezierPath *clipPath = [UIBezierPath bezierPathWithRoundedRect:meterBounds cornerRadius:7];
+                [clipPath addClip];
+                CGFloat fillW = MAX(8, meterBounds.size.width * fraction);
+                CGRect fillRect = [self nb_directionalRect:CGRectMake(0, meterBounds.origin.y, fillW, meterBounds.size.height) within:r];
+                [[meterColor colorWithAlphaComponent:0.14] setFill];
+                CGContextFillRect(context, fillRect);
+                CGFloat edgeX = rightToLeft ? CGRectGetMinX(fillRect) : (CGRectGetMaxX(fillRect) - 2);
+                [[meterColor colorWithAlphaComponent:0.42] setFill];
+                CGContextFillRect(context, CGRectMake(edgeX, meterBounds.origin.y, 2, meterBounds.size.height));
+                CGContextRestoreGState(context);
+            }
+        }
+    }
+
     if (isHighlighted) {
         // FeedTableCell.m matches the composited Sepia folder highlight in FolderTitleView.m.
         UIColor *highlightColor = UIColorFromLightSepiaMediumDarkRGB(0xFFFFD2, 0xF5D1A2, 0x304050, 0x000022);
         CGRect highlightRect = r;
         CGFloat highlightRadius = 8;
         if (isSidebar) {
-            highlightColor = FeedListLayout.accentColor;
+            highlightColor = [FeedListLayout sidebarIsTinted]
+                ? [FeedListLayout.accentColor colorWithAlphaComponent:0.16]
+                : FeedListLayout.accentColor;
             highlightRect = CGRectInset(r, 0, 1);
             highlightRadius = 7;
         }
@@ -321,11 +386,17 @@ static UIFont *textFont = nil;
         CGContextAddPath(context, path.CGPath);
         CGContextFillPath(context);
     }
+
+    // Mail: subtle hairline row separator at bottom.
+    if ([FeedListLayout isMail] && isPlainSite && !isHighlighted) {
+        [[FeedListLayout.ruleColor colorWithAlphaComponent:0.6] setFill];
+        CGContextFillRect(context, CGRectMake(12, CGRectGetMaxY(r) - 0.5, MAX(0, r.size.width - 24), 0.5));
+    }
     
     cell.unreadCount.tintsWithSiteColor = [FeedListLayout tintsCounts] && isPlainSite;
     cell.unreadCount.siteColor = cell.siteColor;
     cell.unreadCount.countBackgroundColor = countBackground;
-    cell.unreadCount.onAccent = isSidebar && isHighlighted;
+    cell.unreadCount.onAccent = isSidebar && ![FeedListLayout sidebarIsTinted] && isHighlighted;
     NBFeedListType countListType = cell.isSocial ? NBFeedListSocial : cell.isSaved ? NBFeedListSaved : NBFeedListFeed;
     if (cell.isInactive) {
         CGRect imageRect = CGRectMake(CGRectGetMaxX(r) - 25, CGRectGetMidY(r) - 8, 16, 16);
@@ -362,14 +433,15 @@ static UIFont *textFont = nil;
                          UIColorFromRGB(NEWSBLUR_BLACK_COLOR):
                          [ReaderAppearance feedColorForKey:@"fl_scolor" base:UIColorFromRGB(0x3A3A3A)
                                                  strongest:UIColorFromRGB(NEWSBLUR_BLACK_COLOR)];
-    if (isSidebar && isHighlighted) {
+    if (isSidebar && ![FeedListLayout sidebarIsTinted] && isHighlighted) {
         textColor = UIColor.whiteColor;
     } else if (!isHighlighted && [FeedListLayout graysReadSites]) {
-        // Mail, Dots, Spine and Terminal: a site with nothing to read is gray, one with stories is dark.
+        // Mail, Dots, Spine, Terminal, Index and Meter: a site with nothing to read is gray, one with stories is dark.
         UIColor *ink = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+        CGFloat readAlpha = [FeedListLayout mailUnreadOnlyFade] ? 0.34 : 0.5;
         textColor = [ReaderAppearance feedColorForKey:@"fl_scolor"
-                                                 base:[ink colorWithAlphaComponent:(hasStories ? 0.92 : 0.5)]
-                                            strongest:[ink colorWithAlphaComponent:(hasStories ? 1.0 : 0.6)]];
+                                                 base:[ink colorWithAlphaComponent:(hasStories ? 0.92 : readAlpha)]
+                                            strongest:[ink colorWithAlphaComponent:(hasStories ? 1.0 : readAlpha + 0.1)]];
     }
     UIFont *font;
     UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleFootnote];
@@ -415,11 +487,23 @@ static UIFont *textFont = nil;
     }
     if ([FeedListLayout drawsSpine] && !cell.isSocial) {
         UIColor *spineColor = [FeedListLayout markColorForSiteColor:(isPlainSite ? cell.siteColor : nil)];
-        CGRect spine = CGRectMake(0, r.origin.y + 3, 3, MAX(r.size.height - 6, 2));
+        BOOL insetSpine = [FeedListLayout spineIsInset];
+        CGRect spine = insetSpine
+            ? CGRectMake(4, r.origin.y + 6, 3.5, MAX(r.size.height - 12, 4))
+            : CGRectMake(0, r.origin.y + 2, 3, MAX(r.size.height - 4, 2));
         [[spineColor colorWithAlphaComponent:(hasStories ? 1.0 : 0.22)] setFill];
-        [[UIBezierPath bezierPathWithRoundedRect:[self nb_directionalRect:spine within:r] cornerRadius:1.5] fill];
-        iconX += 5;
-        titleX += 5;
+        [[UIBezierPath bezierPathWithRoundedRect:[self nb_directionalRect:spine within:r] cornerRadius:1.75] fill];
+        iconX += insetSpine ? 9 : 5;
+        titleX += insetSpine ? 9 : 5;
+    }
+    if ([FeedListLayout isMail] && isPlainSite) {
+        if (hasStories) {
+            [FeedListLayout.mailUnreadDotColor setFill];
+            CGRect mailDot = CGRectMake(iconX, CGRectGetMidY(r) - 3.5, 7, 7);
+            [[UIBezierPath bezierPathWithOvalInRect:[self nb_directionalRect:mailDot within:r]] fill];
+        }
+        iconX += 12;
+        titleX += 12;
     }
     titleTrim += titleX - standardTitleX;
     if (!showIcon) {
@@ -434,10 +518,18 @@ static UIFont *textFont = nil;
             [[UIBezierPath bezierPathWithRoundedRect:[self nb_directionalRect:CGRectInset(iconRect, -6, -6) within:r] cornerRadius:7] fill];
         }
         if ([FeedListLayout iconsAreColorDots] && isPlainSite) {
-            // Color dots: a dot of the site's own color where its icon was.
+            // Color dots: a dot (or ring variant) of the site's own color where its icon was.
             CGRect dot = CGRectMake(iconX + 3.5, CGRectGetMidY(r) - 4.5, 9, 9);
-            [[[FeedListLayout markColorForSiteColor:cell.siteColor] colorWithAlphaComponent:(cell.isInactive ? 0.5 : 1)] setFill];
-            [[UIBezierPath bezierPathWithOvalInRect:[self nb_directionalRect:dot within:r]] fill];
+            UIColor *dotColor = [[FeedListLayout markColorForSiteColor:cell.siteColor] colorWithAlphaComponent:(cell.isInactive ? 0.5 : 1)];
+            UIBezierPath *dotPath = [UIBezierPath bezierPathWithOvalInRect:[self nb_directionalRect:dot within:r]];
+            if ([FeedListLayout colorDotsAreRings]) {
+                [dotColor setStroke];
+                dotPath.lineWidth = 2.0;
+                [dotPath stroke];
+            } else {
+                [dotColor setFill];
+                [dotPath fill];
+            }
         } else {
             UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
             [feedIcon drawInRect:[self nb_directionalRect:iconRect within:r]];
@@ -499,6 +591,24 @@ static UIFont *textFont = nil;
     } else {
         [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(titleX, titleOffsetY, titleWidth, font.pointSize*1.4) within:r]
                     withAttributes:titleAttributes];
+        // Index: dotted leader line bridging between feed title and unread count (FeedListLayout.swift).
+        if ([FeedListLayout isIndex] && isPlainSite && cell.feedTitle.length > 0) {
+            CGFloat drawnW = MIN(titleWidth, ceil([cell.feedTitle sizeWithAttributes:@{NSFontAttributeName: font}].width));
+            CGFloat leaderStart = titleX + drawnW + 8;
+            CGFloat leaderEnd = titleX + titleWidth - 2;
+            if (leaderEnd - leaderStart > 12) {
+                CGContextSaveGState(context);
+                CGContextSetStrokeColorWithColor(context, [FeedListLayout.ruleColor colorWithAlphaComponent:0.9].CGColor);
+                CGContextSetLineWidth(context, 1.25);
+                CGFloat dots[] = {1.5, 3.0};
+                CGContextSetLineDash(context, 0, dots, 2);
+                CGRect leaderRect = [self nb_directionalRect:CGRectMake(leaderStart, titleOffsetY + font.ascender - 1, leaderEnd - leaderStart, 1) within:r];
+                CGContextMoveToPoint(context, CGRectGetMinX(leaderRect), CGRectGetMidY(leaderRect));
+                CGContextAddLineToPoint(context, CGRectGetMaxX(leaderRect), CGRectGetMidY(leaderRect));
+                CGContextStrokePath(context);
+                CGContextRestoreGState(context);
+            }
+        }
     }
 }
 
