@@ -10,7 +10,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ShapeDrawable
-import android.graphics.drawable.shapes.RectShape
 import android.icu.text.RelativeDateTimeFormatter
 import android.text.format.DateFormat
 import android.util.TypedValue
@@ -96,6 +95,7 @@ class ReadingStoryHeader(
     private val context: Context = binding.root.context
     private val palette = StoryHeaderPalette.colors(context, theme)
     private val ownGround: Drawable? = binding.readingItemHeader.background
+    private val coverShade = ShapeDrawable()
 
     private var applied: Story? = null
     private var appliedWide = false
@@ -118,6 +118,10 @@ class ReadingStoryHeader(
     init {
         listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach { view ->
             view.onLoaded = { loaded -> onLeadLoaded(view, loaded) }
+        }
+        // In fragment_readingitem.xml a longer title or failed image can leave the header's bounds unchanged.
+        binding.readingItemHeader.addOnLayoutChangeListener { header, _, _, _, _, _, _, _, _ ->
+            if (header.background === coverShade && header.height > 0) updateCoverShade(header.height)
         }
         // A header that becomes wide enough for Margin's column, or too narrow for it, is laid out again.
         binding.readingItemHeaderFrame.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
@@ -642,29 +646,21 @@ class ReadingStoryHeader(
     // ---- What the header sits on ----
 
     /** In fragment_readingitem.xml the first line can start well above the middle of a Cover photo. */
-    private fun coverShade(): Drawable =
-        ShapeDrawable(RectShape()).apply {
-            shaderFactory =
-                object : ShapeDrawable.ShaderFactory() {
-                    override fun resize(
-                        width: Int,
-                        height: Int,
-                    ): Shader? {
-                        if (height == 0) return null
-                        val photo = binding.readingItemLeadBehind.isVisible
-                        val start = (binding.readingItemMain.top.toFloat() / height).coerceIn(0.01f, 0.5f)
-                        return LinearGradient(
-                            0f,
-                            0f,
-                            0f,
-                            height.toFloat(),
-                            if (photo) StoryHeaderPalette.COVER_PHOTO_FADES else StoryHeaderPalette.COVER_FADES,
-                            if (photo) floatArrayOf(0f, start, 1f) else null,
-                            Shader.TileMode.CLAMP,
-                        )
-                    }
-                }
-        }
+    private fun updateCoverShade(height: Int) {
+        val photo = binding.readingItemLeadBehind.isVisible
+        val start = (binding.readingItemMain.top.toFloat() / height).coerceIn(0.01f, 0.5f)
+        coverShade.paint.shader =
+            LinearGradient(
+                0f,
+                0f,
+                0f,
+                height.toFloat(),
+                if (photo) StoryHeaderPalette.COVER_PHOTO_FADES else StoryHeaderPalette.COVER_FADES,
+                if (photo) floatArrayOf(0f, start, 1f) else null,
+                Shader.TileMode.CLAMP,
+            )
+        coverShade.invalidateSelf()
+    }
 
     /** The header's ground, its rules, the room around it and where the title stands in it. */
     private fun styleGround(
@@ -723,7 +719,7 @@ class ReadingStoryHeader(
                 // on the site's color instead.
                 b.readingItemHeaderFrame.background =
                     GradientDrawable(GradientDrawable.Orientation.TL_BR, StoryHeaderPalette.coverFallback(site))
-                header.background = coverShade()
+                header.background = coverShade
                 groundBelow = null
             }
             StoryHeaderLayout.TINTED -> {
