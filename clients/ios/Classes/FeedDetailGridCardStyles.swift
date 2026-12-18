@@ -1076,7 +1076,7 @@ struct StyledGridStoryCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !tagText.isEmpty {
-                        StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity),
+                        StoryCardTagPill(text: tagText, background: palette.pillBg,
                                          foreground: text.secondary, fontSize: 8.5)
                     }
                     Spacer(minLength: 0)
