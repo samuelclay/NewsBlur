@@ -319,7 +319,8 @@ final class StoryBandFeedBarView: UIView {
             dateLabel.text = dateText
             dateLabel.font = UIFont(name: "WhitneySSm-Book", size: 12) ?? .systemFont(ofSize: 12, weight: .regular)
             dateLabel.textColor = ink.withAlphaComponent(0.9)
-            dateLabel.numberOfLines = 1
+            dateLabel.numberOfLines = 2
+            dateLabel.allowsDefaultTighteningForTruncation = true
             dateLabel.lineBreakMode = .byTruncatingTail
             dateLabel.textAlignment = NBLocalization.isRightToLeft ? .left : .right
             dateLabel.isHidden = !showsDate || (dateText ?? "").isEmpty
@@ -361,7 +362,9 @@ final class StoryBandFeedBarView: UIView {
         backgroundFillView.frame = bounds
         guard let titleLabel else { return }
 
-        let inset = min(horizontalPadding, bounds.width / 2)
+        // StoryHeaderLayout.swift uses the phone margin in a narrow column so a long date can fit on two lines.
+        let padding = bounds.width < 300 ? min(12, horizontalPadding) : horizontalPadding
+        let inset = min(padding, bounds.width / 2)
         let contentMinX = inset
         let contentMaxX = max(contentMinX, bounds.width - inset)
         let contentWidth = max(0, contentMaxX - contentMinX)
@@ -390,9 +393,6 @@ final class StoryBandFeedBarView: UIView {
 
         if showsDateLabel, let dateLabel {
             let dateMeasured = dateLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
-            dateHeight = min(bounds.height, ceil(dateMeasured.height))
-            dateY = floor((bounds.height - dateHeight) / 2)
-
             let availableForLabels = max(0, afterIconWidth - dateGap)
             let desiredTitleWidth = ceil(titleMeasured.width)
             let desiredDateWidth = ceil(dateMeasured.width)
@@ -405,6 +405,9 @@ final class StoryBandFeedBarView: UIView {
                 let maxDateWidth = max(0, availableForLabels - minTitleWidth)
                 dateWidth = min(desiredDateWidth, maxDateWidth)
             }
+            let wrapped = dateLabel.sizeThatFits(CGSize(width: dateWidth, height: bounds.height))
+            dateHeight = min(bounds.height, ceil(wrapped.height))
+            dateY = floor((bounds.height - dateHeight) / 2)
         }
 
         let titleWidth: CGFloat
