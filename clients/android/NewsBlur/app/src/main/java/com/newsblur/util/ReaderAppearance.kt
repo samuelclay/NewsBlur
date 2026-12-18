@@ -417,6 +417,8 @@ class ReaderAppearance(
         val hasByline = site || time || author
         val hasLabel = showSite || showTime || author
         val chipOnly = row == StoryRowLayout.CHIP && !time && !author
+        // StoryRowLayoutStyle.kt uses the byline color for Inbox's read label. Other separate labels keep the site color.
+        val siteUsesBylineColor = showSite && (row.site == StoryRowSite.BYLINE || row == StoryRowLayout.INBOX)
         val fixedEdge = row == StoryRowLayout.BLOCK || row == StoryRowLayout.DATELINE
         val preview = row != StoryRowLayout.COVER && value(PREVIEW_TEXT) != "title"
         return when (setting.key) {
@@ -444,7 +446,7 @@ class ReaderAppearance(
             "st_title" -> setting.fontWeights(row == StoryRowLayout.GAZETTE)
             "st_mweight" -> setting.takeIf { hasByline && row != StoryRowLayout.TERMINAL && !chipOnly }
             "st_msize" -> setting.takeIf { hasLabel }
-            "st_mcolor" -> setting.takeIf { hasLabel && !chipOnly }
+            "st_mcolor" -> setting.takeIf { siteUsesBylineColor || showTime || author }
             "st_bar" -> setting.takeUnless { fixedEdge }
             PREVIEW_TEXT -> setting.takeUnless { row == StoryRowLayout.COVER }
             "st_psize", "st_pcolor" -> setting.takeIf { preview }

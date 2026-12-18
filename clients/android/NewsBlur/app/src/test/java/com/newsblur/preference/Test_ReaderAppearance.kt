@@ -568,7 +568,8 @@ class Test_ReaderAppearance {
 
     @Test
     fun test_site_only_rows_leave_their_label_adjustable_without_offering_fixed_choices() {
-        fun controls() = appearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.map { it.key }
+        fun controls(hasWidget: Boolean = false) =
+            appearance.groups(ReaderAppearanceArea.TITLES, hasWidget = hasWidget).flatMap { it.settings }.map { it.key }
 
         appearance.set("st_time", "off")
         appearance.set("st_author", "off")
@@ -576,6 +577,18 @@ class Test_ReaderAppearance {
         appearance.set("st_row", "front")
         assertEquals(true, "st_msize" in controls())
         assertEquals(false, "st_meta" in controls())
+        appearance.set("st_mcolor", "lighter")
+        for (row in listOf("front", "terminal", "tinted")) {
+            appearance.set("st_row", row)
+            assertEquals(false, "st_mcolor" in controls())
+            assertEquals(true, "st_mcolor" in controls(hasWidget = true))
+            appearance.set("st_author", "on")
+            assertEquals(true, "st_mcolor" in controls())
+            assertEquals("lighter", appearance.value("st_mcolor"))
+            appearance.set("st_author", "off")
+        }
+        appearance.set("st_row", "inbox")
+        assertEquals(true, "st_mcolor" in controls())
         appearance.set("st_row", "chip")
         assertEquals(true, "st_msize" in controls())
         assertEquals(false, "st_mweight" in controls())
