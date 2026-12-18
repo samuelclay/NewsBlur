@@ -1,7 +1,9 @@
 package com.newsblur.database
 
+import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
 import org.junit.Assert.assertEquals
@@ -9,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Test_StoryRowStyle.kt verifies Cover row read fade scaling (StoryRowStyle.kt) and Terminal mixed-feed
- * domain prefetch scoping (StoryViewAdapter.kt).
+ * Test_StoryRowStyle.kt verifies Cover read fades in StoryRowStyle.kt and StoryCardChrome.kt and
+ * Terminal mixed-feed domain prefetch scoping in StoryViewAdapter.kt.
  */
 class Test_StoryRowStyle {
     @Test
@@ -27,6 +29,19 @@ class Test_StoryRowStyle {
 
         assertEquals(base, fade, 0.0001f)
         assertTrue(weight > soft && soft > fade && fade > dim && dim > ghost && ghost > 0f)
+    }
+
+    @Test
+    fun test_cover_cards_keep_dimmer_between_faded_and_faintest_in_each_theme() {
+        for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+            val base = StoryCardPalette.colors(theme).readOpacity
+            val minimum = 0.30f
+
+            fun opacity(choice: String) = StoryCardChrome.readContentAlpha(choice, base, isRead = true, minimumOpacity = minimum)
+
+            assertTrue("$theme", opacity("fade") > opacity("dim") && opacity("dim") > opacity("ghost"))
+            assertTrue(opacity("ghost") >= minimum)
+        }
     }
 
     @Test

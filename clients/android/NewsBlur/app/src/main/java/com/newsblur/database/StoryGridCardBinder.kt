@@ -405,7 +405,8 @@ class StoryGridCardBinder(
     ) {
         val p = data.palette
         val isRead = data.isRead
-        val alpha = StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead)
+        val minimumOpacity = if (layout == StoryGridCardLayout.COVER) 0.28f else 0f
+        val alpha = StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead, minimumOpacity)
         val isSerif = layout == StoryGridCardLayout.GAZETTE
         val sgTitle = appearance.value("sg_title")
         cardView.titleView?.typeface =
@@ -419,7 +420,7 @@ class StoryGridCardBinder(
 
         when (layout) {
             StoryGridCardLayout.COVER -> {
-                cardView.surface?.alpha = if (isRead) alpha.coerceAtLeast(0.28f) else 1f
+                cardView.surface?.alpha = alpha
                 cardView.imageView?.tone = if (isRead) StoryCardImageView.Tone.READ else StoryCardImageView.Tone.NORMAL
             }
             StoryGridCardLayout.GLASS -> {

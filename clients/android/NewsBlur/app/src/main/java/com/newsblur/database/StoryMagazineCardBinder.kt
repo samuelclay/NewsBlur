@@ -385,15 +385,11 @@ class StoryMagazineCardBinder(
             cardView.titleView?.setTextColor(if (isRead) p.textMuted else p.textTone(smColor))
         }
 
-        val alpha =
-            if (layout == StoryMagazineLayout.QUIET && isRead && readChoice == "weight") {
-                0.72f
-            } else {
-                StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead)
-            }
+        val minimumOpacity = if (layout == StoryMagazineLayout.COVER) 0.30f else 0f
+        val alpha = StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead, minimumOpacity)
 
         if (layout == StoryMagazineLayout.COVER) {
-            cardView.surface?.alpha = if (isRead) alpha.coerceAtLeast(0.30f) else 1f
+            cardView.surface?.alpha = alpha
             cardView.imageView?.tone = if (isRead) StoryCardImageView.Tone.READ else StoryCardImageView.Tone.NORMAL
         } else {
             cardView.surface?.alpha = 1f
