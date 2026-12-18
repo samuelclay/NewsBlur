@@ -142,6 +142,11 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         // scroll event from rebuilding the list select and mark another story read.
         NEWSBLUR.assets.preference('feed_view_single_story', setting);
         list.render({ keep_view: view });
+        // reader.js only updates the Feed display mode on resize when Feed is open.
+        // A hidden last story looks like the end of the list to story_list_view.js.
+        if (_.contains(['split', 'full'], reader.story_layout) && reader.story_pane_view_for_resize() !== 'feed') {
+            list.show_stories_preference_in_feed_view();
+        }
         reader.resize_window();
         if (view) list.scroll_to_selected_story(story, { immediate: true, scroll_offset: Math.max(0, offset) });
     },
