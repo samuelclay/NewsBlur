@@ -16,6 +16,7 @@ enum class StoryGridCardLayout(
     val ground: StoryCardGround = StoryCardGround.GRID_CANVAS,
 ) {
     STANDARD,
+    SIDECAR,
     TOP_RAIL,
     COMPACT,
     FRAMED,
@@ -28,9 +29,11 @@ enum class StoryGridCardLayout(
     TINTED(ground = StoryCardGround.CANVAS),
     SPINE,
     POSTER,
+    COLORHEAD,
     COVER,
     GLASS,
     GALLERY,
+    POLAROID,
     ;
 
     val value: String = name.lowercase()
@@ -45,18 +48,29 @@ enum class StoryGridCardLayout(
 
         /**
          * Resolves the number of grid columns for `sg_cols` and container width in dp.
-         * Auto: 2 columns on phone portrait (<540dp), 3 on landscape / small tablet (540..839dp),
-         * 4 on large tablet (>=840dp). Explicit 1..4 is honored, clamped to 2 on narrow phones (<540dp).
+         * Sidecar defaults to 1 column on phones and caps at 2 columns in its `2-col` variant.
          */
         @JvmStatic
+        @JvmOverloads
         fun resolveColumns(
             sgCols: String?,
             widthDp: Int,
+            card: StoryGridCardLayout = STANDARD,
+            variant: String = "default",
         ): Int {
             val safeWidth = if (widthDp > 0) widthDp else 390
             val explicit = sgCols?.toIntOrNull()
             if (explicit != null && explicit in 1..4) {
                 return if (safeWidth < WIDE_SCREEN_MIN_DP) explicit.coerceAtMost(2) else explicit
+            }
+            if (card == SIDECAR) {
+                return if (safeWidth < WIDE_SCREEN_MIN_DP) {
+                    1
+                } else if (variant == "2-col") {
+                    2
+                } else {
+                    if (safeWidth >= EXTRA_WIDE_SCREEN_MIN_DP) 3 else 2
+                }
             }
             return when {
                 safeWidth >= EXTRA_WIDE_SCREEN_MIN_DP -> 4
@@ -93,29 +107,29 @@ enum class StoryGridCardLayout(
                 else -> 0
             }
 
-        /** Horizontal and vertical gutter in dp between cards, plus outer edge padding in dp. */
+        /** Horizontal and vertical gutter in dp between cards, plus outer edge padding in dp across 5 densities. */
         @JvmStatic
         fun gutterDp(
             card: StoryGridCardLayout,
             sgSpacing: String?,
             isPhone: Boolean,
         ): Triple<Int, Int, Int> {
-            // Triple(horizontalGapDp, verticalGapDp, outerPadDp)
             if (card == FOLIO) return Triple(0, 0, if (isPhone) 0 else 12)
-            val isCompact = sgSpacing == "compact"
+            val scale = SpacingStyle.densityScaleFor(sgSpacing)
+            fun s(base: Int): Int = (base * scale).toInt().coerceAtLeast(4)
             if (isPhone) {
-                return when {
-                    isCompact -> Triple(8, 8, 8)
-                    card == BORDERLESS || card == GAZETTE -> Triple(12, 14, 10)
-                    else -> Triple(10, 10, 10)
+                return when (card) {
+                    BORDERLESS, GAZETTE -> Triple(s(12), s(14), s(10))
+                    POLAROID -> Triple(s(12), s(14), s(10))
+                    else -> Triple(s(10), s(10), s(10))
                 }
             }
-            return when {
-                isCompact -> Triple(11, 11, 14)
-                card == BORDERLESS -> Triple(18, 22, 18)
-                card == GAZETTE -> Triple(22, 22, 18)
-                card == TERMINAL -> Triple(12, 12, 16)
-                else -> Triple(16, 16, 18)
+            return when (card) {
+                BORDERLESS -> Triple(s(18), s(22), s(18))
+                GAZETTE -> Triple(s(22), s(22), s(18))
+                TERMINAL -> Triple(s(12), s(12), s(16))
+                POLAROID -> Triple(s(18), s(20), s(18))
+                else -> Triple(s(16), s(16), s(18))
             }
         }
     }

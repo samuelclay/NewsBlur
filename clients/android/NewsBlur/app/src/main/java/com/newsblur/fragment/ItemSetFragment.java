@@ -134,6 +134,7 @@ public class ItemSetFragment extends NbFragment {
     private final android.graphics.Paint folioRulePaint = new android.graphics.Paint();
     private StoryListStyle activeListStyle = StoryListStyle.LIST;
     private StoryMagazineLayout activeMagazineLayout = StoryMagazineLayout.STANDARD;
+    private String activeMagazineVariant = "default";
 
     private StoryGridLayoutManager layoutManager;
     private StoryViewAdapter adapter;
@@ -393,7 +394,7 @@ public class ItemSetFragment extends NbFragment {
                         int storyIndex = adapter.storyIndexAtDisplayPosition(position);
                         if (storyIndex < 0) return columnCount;
                         boolean isWide = currentGridWidthDp() >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP;
-                        return StoryMagazineLayout.spanSize(activeMagazineLayout, storyIndex, isWide);
+                        return StoryMagazineLayout.spanSize(activeMagazineLayout, storyIndex, isWide, activeMagazineVariant);
                     }
                     default:
                         return 1;
@@ -1201,7 +1202,8 @@ public class ItemSetFragment extends NbFragment {
         int widthDp = currentGridWidthDp();
         if (listStyle.isGrid()) {
             ReaderAppearance appearance = new ReaderAppearance(requireContext());
-            columnCount = StoryGridCardLayout.resolveColumns(appearance.value("sg_cols"), widthDp);
+            StoryGridCardLayout card = StoryGridCardLayout.of(appearance.value("sg_card"));
+            columnCount = StoryGridCardLayout.resolveColumns(appearance.value("sg_cols"), widthDp, card, appearance.value("sg_variant"));
         } else if (listStyle.isMagazine()) {
             columnCount = StoryMagazineLayout.SPAN_COUNT;
         } else {
@@ -1224,9 +1226,11 @@ public class ItemSetFragment extends NbFragment {
         } else if (listStyle.isMagazine()) {
             ReaderAppearance appearance = new ReaderAppearance(requireContext());
             StoryMagazineLayout magLayout = StoryMagazineLayout.of(appearance.value("sm_layout"));
+            String magVariant = appearance.value("sm_variant");
             activeMagazineLayout = magLayout;
+            activeMagazineVariant = magVariant;
             boolean isWide = widthDp >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP;
-            kotlin.Triple<Integer, Integer, Integer> gaps = StoryMagazineLayout.gutterDp(magLayout, appearance.value("sm_spacing"), isWide);
+            kotlin.Triple<Integer, Integer, Integer> gaps = StoryMagazineLayout.gutterDp(magLayout, appearance.value("sm_spacing"), isWide, magVariant);
             horizontalGapPx = UIUtils.dp2px(requireContext(), gaps.getFirst());
             verticalGapPx = UIUtils.dp2px(requireContext(), gaps.getSecond());
             outerPadPx = UIUtils.dp2px(requireContext(), gaps.getThird());

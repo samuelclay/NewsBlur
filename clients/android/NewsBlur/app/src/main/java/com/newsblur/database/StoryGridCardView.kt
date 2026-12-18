@@ -21,10 +21,13 @@ class StoryGridCardView(
     context: Context,
 ) : FrameLayout(context) {
     internal var builtLayout: StoryGridCardLayout? = null
+    internal var builtVariant: String = "default"
     internal var builtIsPhone: Boolean = false
 
     // Shared mutable slots populated by StoryGridCardBinder.kt for the active preset tree.
     internal var surface: View? = null
+    internal var sidecarBar: View? = null
+    internal var colorHeadBand: LinearLayout? = null
     internal var aspectHost: AspectFrameLayout? = null
     internal var topRail: View? = null
     internal var doubleTopRule: View? = null
@@ -84,6 +87,8 @@ class StoryGridCardView(
     internal fun resetSlots() {
         removeAllViews()
         surface = null
+        sidecarBar = null
+        colorHeadBand = null
         aspectHost = null
         topRail = null
         doubleTopRule = null

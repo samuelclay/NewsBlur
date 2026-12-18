@@ -39,22 +39,24 @@ enum class StoryMagazineLayout(
     REVIEW,
     SUNDAY(isAdaptiveSpread = true),
     INDEX,
+    SWISS(isAdaptiveSpread = true),
     MASTHEAD,
     TINTED(isAdaptiveSpread = true),
     PULLCARD(ground = StoryCardGround.GRID_CANVAS),
     COVER(isAdaptiveSpread = true),
     MOSAIC(ground = StoryCardGround.GRID_CANVAS, isAdaptiveSpread = true),
     OVERLAP(ground = StoryCardGround.GRID_CANVAS),
+    LOOKBOOK(ground = StoryCardGround.GRID_CANVAS),
     ;
 
     val value: String = name.lowercase()
 
     val hasSerifTitle: Boolean
-        get() = this == BROADSHEET || this == REVIEW || this == SUNDAY || this == OVERLAP
+        get() = this == BROADSHEET || this == REVIEW || this == SUNDAY || this == OVERLAP || this == QUIET
 
     /** StoryMagazineCardBinder.kt stacks the image above the text on narrow screens in these layouts. */
     val stacksCompactImage: Boolean
-        get() = this == ALTERNATING || this == SUNDAY || this == DIGEST || this == MASTHEAD
+        get() = this == ALTERNATING || this == SUNDAY || this == DIGEST || this == MASTHEAD || this == LOOKBOOK
 
     companion object {
         const val SPAN_COUNT = 6
@@ -75,14 +77,18 @@ enum class StoryMagazineLayout(
 
         /** Span size (out of [SPAN_COUNT] = 6) for the 0-based non-cluster [storyIndex]. */
         @JvmStatic
+        @JvmOverloads
         fun spanSize(
             layout: StoryMagazineLayout,
             storyIndex: Int,
             isWide: Boolean,
+            variant: String = "default",
         ): Int {
             val safeIndex = storyIndex.coerceAtLeast(0)
-            return when (layout) {
-                BROADSHEET ->
+            return when {
+                layout == BROADSHEET && variant == "sunday" ->
+                    if (isWide && safeIndex % 3 != 0) 3 else SPAN_COUNT
+                layout == BROADSHEET ->
                     if (!isWide) {
                         SPAN_COUNT
                     } else {
@@ -92,13 +98,18 @@ enum class StoryMagazineLayout(
                             else -> 2
                         }
                     }
-                SUNDAY -> if (isWide && safeIndex % 3 != 0) 3 else SPAN_COUNT
-                TINTED -> if (isWide && safeIndex % 5 != 0) 3 else SPAN_COUNT
-                COVER -> if (isWide && safeIndex % 5 != 0) 3 else SPAN_COUNT
-                MOSAIC ->
+                layout == SUNDAY -> if (isWide && safeIndex % 3 != 0) 3 else SPAN_COUNT
+                layout == SWISS -> if (isWide && safeIndex % 3 != 0) 3 else SPAN_COUNT
+                layout == TINTED && variant == "even-2" -> if (isWide) 3 else SPAN_COUNT
+                layout == TINTED -> if (isWide && safeIndex % 5 != 0) 3 else SPAN_COUNT
+                layout == COVER && variant == "even-cinema" -> SPAN_COUNT
+                layout == COVER -> if (isWide && safeIndex % 5 != 0) 3 else SPAN_COUNT
+                layout == MOSAIC && variant == "stack-hero" ->
+                    if (isWide && safeIndex % 3 != 0) 3 else SPAN_COUNT
+                layout == MOSAIC ->
                     when (safeIndex % 6) {
                         0 -> SPAN_COUNT
-                        1, 2 -> 3 // Phone also pairs slots 1 & 2 side by side as a visual pair.
+                        1, 2 -> 3
                         else -> if (isWide) 2 else SPAN_COUNT
                     }
                 else -> SPAN_COUNT
@@ -107,24 +118,33 @@ enum class StoryMagazineLayout(
 
         /** Visual slot role for [storyIndex] inside [layout] at the current viewport width. */
         @JvmStatic
+        @JvmOverloads
         fun slotRole(
             layout: StoryMagazineLayout,
             storyIndex: Int,
             isWide: Boolean,
+            variant: String = "default",
         ): StoryMagazineSlotRole {
             val safeIndex = storyIndex.coerceAtLeast(0)
-            return when (layout) {
-                LEAD -> if (safeIndex == 0) StoryMagazineSlotRole.LEAD_HERO else StoryMagazineSlotRole.LEAD_STREAM
-                BROADSHEET ->
+            return when {
+                layout == LEAD -> if (safeIndex == 0 || variant == "full-hero") StoryMagazineSlotRole.LEAD_HERO else StoryMagazineSlotRole.LEAD_STREAM
+                layout == BROADSHEET && variant == "sunday" ->
+                    if (safeIndex % 3 == 0) StoryMagazineSlotRole.SUNDAY_SINGLE else StoryMagazineSlotRole.SUNDAY_PAIR
+                layout == BROADSHEET ->
                     when (safeIndex % 6) {
                         0 -> StoryMagazineSlotRole.BROADSHEET_LEAD
                         1, 2 -> StoryMagazineSlotRole.BROADSHEET_PAIR
                         else -> StoryMagazineSlotRole.BROADSHEET_LOWER
                     }
-                SUNDAY -> if (safeIndex % 3 == 0) StoryMagazineSlotRole.SUNDAY_SINGLE else StoryMagazineSlotRole.SUNDAY_PAIR
-                TINTED -> if (safeIndex % 5 == 0) StoryMagazineSlotRole.TINTED_HERO else StoryMagazineSlotRole.TINTED_PAIR
-                COVER -> if (safeIndex % 5 == 0) StoryMagazineSlotRole.COVER_HERO else StoryMagazineSlotRole.COVER_PAIR
-                MOSAIC ->
+                layout == SUNDAY -> if (safeIndex % 3 == 0) StoryMagazineSlotRole.SUNDAY_SINGLE else StoryMagazineSlotRole.SUNDAY_PAIR
+                layout == SWISS -> if (safeIndex % 3 == 0) StoryMagazineSlotRole.LEAD_HERO else StoryMagazineSlotRole.TINTED_PAIR
+                layout == TINTED && variant == "even-2" -> StoryMagazineSlotRole.TINTED_PAIR
+                layout == TINTED -> if (safeIndex % 5 == 0) StoryMagazineSlotRole.TINTED_HERO else StoryMagazineSlotRole.TINTED_PAIR
+                layout == COVER && variant == "even-cinema" -> StoryMagazineSlotRole.COVER_HERO
+                layout == COVER -> if (safeIndex % 5 == 0) StoryMagazineSlotRole.COVER_HERO else StoryMagazineSlotRole.COVER_PAIR
+                layout == MOSAIC && variant == "stack-hero" ->
+                    if (safeIndex % 3 == 0) StoryMagazineSlotRole.MOSAIC_HERO else StoryMagazineSlotRole.MOSAIC_PAIR
+                layout == MOSAIC ->
                     when (safeIndex % 6) {
                         0 -> StoryMagazineSlotRole.MOSAIC_HERO
                         1, 2 -> StoryMagazineSlotRole.MOSAIC_PAIR
@@ -134,32 +154,34 @@ enum class StoryMagazineLayout(
             }
         }
 
-        /** Horizontal and vertical item gap in dp and base horizontal padding in dp for [layout]. */
+        /** Horizontal and vertical item gap in dp and base horizontal padding in dp for [layout] across 5 densities. */
         @JvmStatic
+        @JvmOverloads
         fun gutterDp(
             layout: StoryMagazineLayout,
             smSpacing: String?,
             isWide: Boolean,
+            variant: String = "default",
         ): Triple<Int, Int, Int> {
-            val isCompact = smSpacing == "compact"
-            return when (layout) {
-                BROADSHEET ->
+            val scale = SpacingStyle.densityScaleFor(smSpacing)
+            fun scaled(base: Int): Int = (base * scale).toInt().coerceAtLeast(if (base == 0) 0 else 4)
+            return when {
+                layout == BROADSHEET && variant == "sunday" ->
+                    Triple(if (isWide) scaled(22) else 0, scaled(if (isWide) 20 else 14), if (isWide) 18 else 12)
+                layout == BROADSHEET ->
                     Triple(0, 0, if (isWide) 18 else 12)
-                DIGEST, TINTED, COVER, MOSAIC, PULLCARD -> {
-                    val gap = if (isCompact) (if (isWide) 10 else 8) else (if (isWide) 14 else 10)
+                layout == SWISS ->
+                    Triple(scaled(if (isWide) 12 else 0), scaled(if (isWide) 12 else 10), if (isWide) 18 else 10)
+                layout == DIGEST || layout == TINTED || layout == COVER || layout == MOSAIC || layout == PULLCARD || layout == LOOKBOOK -> {
+                    val gap = scaled(if (isWide) 14 else 10)
                     Triple(gap, gap, if (isWide) 18 else 10)
                 }
-                OVERLAP -> {
-                    val vGap = if (isCompact) 12 else if (isWide) 24 else 16
-                    Triple(0, vGap, if (isWide) 18 else 10)
-                }
-                SUNDAY -> {
-                    val hGap = if (isWide) 22 else 0
-                    val vGap = if (isCompact) 12 else if (isWide) 20 else 14
-                    Triple(hGap, vGap, if (isWide) 18 else 12)
-                }
+                layout == OVERLAP ->
+                    Triple(0, scaled(if (isWide) 24 else 16), if (isWide) 18 else 10)
+                layout == SUNDAY ->
+                    Triple(if (isWide) scaled(22) else 0, scaled(if (isWide) 20 else 14), if (isWide) 18 else 12)
                 else -> {
-                    val vGap = if (isCompact) 0 else if (layout == MASTHEAD) 18 else 0
+                    val vGap = if (layout == MASTHEAD) scaled(16) else 0
                     Triple(0, vGap, if (isWide) 18 else 12)
                 }
             }

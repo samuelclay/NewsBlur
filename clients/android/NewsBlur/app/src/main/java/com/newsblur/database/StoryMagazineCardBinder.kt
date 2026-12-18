@@ -19,6 +19,7 @@ import com.newsblur.R
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
+import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryMagazineLayout
 import com.newsblur.util.StoryMagazineSlotRole
 import com.newsblur.view.AspectFrameLayout
@@ -54,8 +55,15 @@ class StoryMagazineCardBinder(
         bindFavicon: (ImageView) -> Unit,
         onThumbnailFailed: (String) -> Unit,
     ) {
-        val layout = currentLayout()
-        val role = StoryMagazineLayout.slotRole(layout, data.storyIndex, isWide)
+        val rawLayout = currentLayout()
+        val variant = appearance.value("sm_variant")
+        val layout =
+            when {
+                rawLayout == StoryMagazineLayout.STANDARD && variant == "top-hero" -> StoryMagazineLayout.SHOWCASE
+                rawLayout == StoryMagazineLayout.BROADSHEET && variant == "sunday" -> StoryMagazineLayout.SUNDAY
+                else -> rawLayout
+            }
+        val role = StoryMagazineLayout.slotRole(rawLayout, data.storyIndex, isWide, variant)
         val smImage = appearance.magazineImagePosition(layout, isWide)
         val smPreview = appearance.value("sm_preview")
         val smBar = appearance.value("sm_bar")
@@ -72,12 +80,13 @@ class StoryMagazineCardBinder(
 
         val allowImage = smImage != "none"
         val hasImage = allowImage && !data.thumbnailUrl.isNullOrBlank() && !imageFailed
-        val placement = resolveImageSide(layout, role, smImage, data.storyIndex, isWide)
-        val isCompact = smSpacing == "compact"
-        val key = "${layout.value}|${role.name}|$isWide|$placement|$isCompact"
+        val placement = resolveImageSide(layout, role, smImage, data.storyIndex, isWide, variant)
+        val isCompact = SpacingStyle.fromStored(smSpacing).isCompactOrTighter
+        val padScale = SpacingStyle.densityScaleFor(smSpacing)
+        val key = "${layout.value}|$variant|${role.name}|$isWide|$placement|$smSpacing"
 
         if (cardView.builtKey != key) {
-            buildTree(cardView, layout, role, isWide, placement, isCompact)
+            buildTree(cardView, layout, role, isWide, placement, isCompact, variant)
             cardView.builtKey = key
             cardView.builtLayout = layout
             cardView.builtRole = role
@@ -96,10 +105,10 @@ class StoryMagazineCardBinder(
         val showTag = smTag && data.tag.isNotBlank()
 
         val isSerif = layout.hasSerifTitle
-        val isItalicTitle = layout == StoryMagazineLayout.REVIEW
+        val isItalicTitle = layout == StoryMagazineLayout.REVIEW && variant != "upright"
 
         // Surface, border rules, and elevation.
-        styleSurface(cardView, layout, role, data, p, s1, s2, hasImage, isWide, isCompact, smBar)
+        styleSurface(cardView, layout, role, data, p, s1, s2, hasImage, isWide, padScale, smBar, variant)
 
         val surface = cardView.surface ?: return
         when {
@@ -363,6 +372,7 @@ class StoryMagazineCardBinder(
         val isRead = data.isRead
         val smTitle = appearance.value("sm_title")
         val isSerif = layout.hasSerifTitle
+        val variant = appearance.value("sm_variant")
         cardView.titleView?.typeface =
             StoryCardChrome.resolveTitleTypeface(
                 typefaces = typefaces,
@@ -370,10 +380,10 @@ class StoryMagazineCardBinder(
                 readChoice = readChoice,
                 isRead = isRead,
                 serif = isSerif,
-                italic = layout == StoryMagazineLayout.REVIEW,
+                italic = layout == StoryMagazineLayout.REVIEW && variant != "upright",
                 forceLightRead = layout == StoryMagazineLayout.QUIET,
             )
-        bindTextColors(cardView, data, layout, if (isRead) readChoice else null)
+        bindTextColors(cardView, data, layout, if (isRead) readChoice else null, variant)
         if (layout == StoryMagazineLayout.COVER) {
             (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(p.photoReadTint(readChoice, isRead))
             cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
@@ -401,27 +411,53 @@ class StoryMagazineCardBinder(
         data: StoryCardBindData,
         layout: StoryMagazineLayout,
         read: String?,
+        variant: String = appearance.value("sm_variant"),
     ) {
         val p = data.palette
         val cover = layout == StoryMagazineLayout.COVER
+        val darkMat = layout == StoryMagazineLayout.LOOKBOOK && variant == "dark-mat"
+        val mastheadSolid = layout == StoryMagazineLayout.MASTHEAD && variant != "tinted-band"
         val tintedSite = layout == StoryMagazineLayout.MASTHEAD || layout == StoryMagazineLayout.TINTED
 
         fun tone(key: String): Int {
             val color = appearance.value(key)
-            return if (cover) ReaderTextStyle.overlayTone(color) else p.ink.tone(color, read)
+            return if (cover || darkMat) ReaderTextStyle.overlayTone(color) else p.ink.tone(color, read)
         }
 
         fun siteInk(): Int = p.ink.site(p.siteInk(data.siteColor), read)
         val meta = tone("sm_mcolor")
+        val mastBandInk =
+            if (mastheadSolid) {
+                val fg = StoryCardPalette.foregroundOn(p.visibleBarColor(data.siteColor))
+                ReaderTextStyle.overlayTone(appearance.value("sm_mcolor"), fg)
+            } else {
+                0
+            }
         card.titleView?.setTextColor(tone("sm_color"))
         card.previewView?.setTextColor(tone("sm_pcolor"))
-        card.siteNameView?.setTextColor(if (tintedSite) siteInk() else meta)
+        card.siteNameView?.setTextColor(
+            when {
+                mastheadSolid -> mastBandInk
+                tintedSite -> siteInk()
+                else -> meta
+            },
+        )
         card.kickerView?.setTextColor(if (layout == StoryMagazineLayout.QUIET) meta else siteInk())
-        card.topTimeView?.setTextColor(meta)
-        card.indexView?.setTextColor(p.ink.tone("lighter", read))
+        card.topTimeView?.setTextColor(if (mastheadSolid) mastBandInk else meta)
+        card.indexView?.setTextColor(
+            if (layout == StoryMagazineLayout.INDEX && variant == "tinted-idx") siteInk() else p.ink.tone("lighter", read),
+        )
         card.footerLeftView?.setTextColor(meta)
-        card.footerTagView?.setTextColor(p.ink.tone("gray", read))
-        if (!cover) card.topTagView?.setTextColor(siteInk())
+        card.footerTagView?.setTextColor(
+            when {
+                layout == StoryMagazineLayout.SWISS && variant == "accent-tag" -> siteInk()
+                darkMat -> ReaderTextStyle.overlayTone("gray")
+                else -> p.ink.tone("gray", read)
+            },
+        )
+        if (!cover) {
+            card.topTagView?.setTextColor(if (mastheadSolid) mastBandInk else siteInk())
+        }
     }
 
     fun renumber(
@@ -437,11 +473,13 @@ class StoryMagazineCardBinder(
         smImage: String,
         storyIndex: Int,
         isWide: Boolean,
+        variant: String = "default",
     ): String {
         if (smImage == "none") return "none"
         return when (layout) {
             StoryMagazineLayout.COVER, StoryMagazineLayout.OVERLAP,
-            StoryMagazineLayout.SHOWCASE, StoryMagazineLayout.REVIEW -> "top"
+            StoryMagazineLayout.SHOWCASE, StoryMagazineLayout.REVIEW, StoryMagazineLayout.SWISS -> "top"
+            StoryMagazineLayout.LOOKBOOK -> if (isWide) "left" else "top"
             StoryMagazineLayout.LEAD ->
                 if (role == StoryMagazineSlotRole.LEAD_HERO) {
                     "top"
@@ -486,7 +524,7 @@ class StoryMagazineCardBinder(
                     StoryMagazineSlotRole.MOSAIC_PHONE_ROW -> "left"
                     else -> "top"
                 }
-            StoryMagazineLayout.PULLCARD -> if (isWide) "right" else "top"
+            StoryMagazineLayout.PULLCARD -> if (isWide) (if (variant == "left-photo") "left" else "right") else "top"
             StoryMagazineLayout.QUIET ->
                 if (!isWide) {
                     if (smImage == "top") "top" else "bottom"
@@ -532,6 +570,7 @@ class StoryMagazineCardBinder(
             StoryMagazineLayout.SUNDAY ->
                 if (role == StoryMagazineSlotRole.SUNDAY_SINGLE) (if (isWide) 23.5f else 18.5f) else (if (isWide) 18f else 16f)
             StoryMagazineLayout.INDEX -> if (isWide) 19f else 15.5f
+            StoryMagazineLayout.SWISS -> if (role == StoryMagazineSlotRole.LEAD_HERO) (if (isWide) 24f else 18.5f) else (if (isWide) 17.5f else 16f)
             StoryMagazineLayout.MASTHEAD -> if (isWide) 20.5f else 16.5f
             StoryMagazineLayout.TINTED ->
                 if (role == StoryMagazineSlotRole.TINTED_HERO) (if (isWide) 22.5f else 18f) else (if (isWide) 17f else 15.5f)
@@ -546,6 +585,7 @@ class StoryMagazineCardBinder(
                     else -> 13.5f
                 }
             StoryMagazineLayout.OVERLAP -> if (isWide) 20.5f else 16.5f
+            StoryMagazineLayout.LOOKBOOK -> if (isWide) 22f else 18f
         }
 
     private fun basePreviewSp(
@@ -577,14 +617,15 @@ class StoryMagazineCardBinder(
         s2: Int,
         hasImage: Boolean,
         isWide: Boolean,
-        isCompact: Boolean,
+        vPadScale: Float,
         smBar: String,
+        variant: String = "default",
     ) {
         val surface = cardView.surface ?: return
         val h = hairline()
         val elevCard = dpF(p.cardElevationDp)
         val elevFloat = dpF(p.floatElevationDp)
-        val vPadScale = if (isCompact) 0.68f else 1f
+        val isCompact = vPadScale < 0.85f
 
         when (layout) {
             StoryMagazineLayout.STANDARD -> {
@@ -638,9 +679,9 @@ class StoryMagazineCardBinder(
                 surface.elevation = 0f
             }
             StoryMagazineLayout.QUIET -> {
-                val pv = dp((if (isWide) 22f else 15f) * vPadScale)
-                surface.setPadding(dp(2f), pv, dp(2f), pv)
-                surface.background = null
+                val pv = dp((if (isWide) 26f else 18f) * vPadScale)
+                surface.setPadding(dp(8f), pv, dp(8f), pv)
+                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
                 surface.elevation = 0f
             }
             StoryMagazineLayout.DIGEST -> {
@@ -648,9 +689,14 @@ class StoryMagazineCardBinder(
                 val ph = dp(if (isWide) 16f else 12f)
                 val pv = dp((if (isWide) 14f else 11f) * vPadScale)
                 surface.setPadding(ph, pv, ph, pv)
-                surface.background = StoryCardChrome.roundedBox(p.surface, r, p.border, h)
+                if (variant == "flat") {
+                    surface.background = StoryCardChrome.roundedBox(p.surfaceSoft, r, p.ruleStrong, h)
+                    surface.elevation = 0f
+                } else {
+                    surface.background = StoryCardChrome.roundedBox(p.surface, r, p.border, h)
+                    surface.elevation = elevCard
+                }
                 StoryCardChrome.applyCardOutline(surface, r)
-                surface.elevation = elevCard
                 cardView.headerBand?.background =
                     StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.border, strokePx = h)
             }
@@ -749,13 +795,31 @@ class StoryMagazineCardBinder(
                 surface.setPadding(0, pv, 0, pv)
                 surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.ruleStrong, strokePx = h)
                 surface.elevation = 0f
+                if (variant == "tinted-idx") {
+                    cardView.indexView?.setTextColor(p.siteInk(s1))
+                }
+            }
+            StoryMagazineLayout.SWISS -> {
+                val borderW = dp(1.5f).coerceAtLeast(2)
+                val pad = dp((if (isWide) 14f else 10f) * vPadScale)
+                surface.setPadding(pad, pad, pad, pad)
+                surface.background = StoryCardChrome.roundedBox(p.surface, 0f, p.text, borderW)
+                StoryCardChrome.applyCardOutline(surface, 0f)
+                surface.elevation = 0f
             }
             StoryMagazineLayout.MASTHEAD -> {
-                val topW = if (smBar == "rule") dp(3f) else h
-                val topC = if (smBar == "rule") p.visibleBarColor(s1) else p.ruleStrong
-                surface.setPadding(0, dp(if (isCompact) 8f else 11f), 0, dp(if (isCompact) 8f else 12f))
-                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, topColor = topC, topWidthPx = topW, strokePx = h)
-                surface.elevation = 0f
+                val r = dpF(10f)
+                surface.setPadding(0, 0, 0, dp(10f * vPadScale))
+                surface.background = StoryCardChrome.roundedBox(p.surface, r, p.border, h)
+                StoryCardChrome.applyCardOutline(surface, r)
+                surface.elevation = elevCard
+                cardView.headerBand?.let { band ->
+                    val bandFill = if (variant == "tinted-band") p.siteTint(s1) else p.visibleBarColor(s1)
+                    band.setBackgroundColor(bandFill)
+                    val bandInk = if (variant == "tinted-band") p.siteInk(s1) else StoryCardPalette.foregroundOn(bandFill)
+                    cardView.siteNameView?.setTextColor(bandInk)
+                    cardView.topTimeView?.setTextColor(bandInk)
+                }
             }
             StoryMagazineLayout.TINTED -> {
                 val r = dpF(16f)
@@ -797,6 +861,16 @@ class StoryMagazineCardBinder(
             StoryMagazineLayout.OVERLAP -> {
                 surface.background = null
                 surface.elevation = 0f
+            }
+            StoryMagazineLayout.LOOKBOOK -> {
+                val r = dpF(14f)
+                val pad = dp((if (isWide) 14f else 10f) * vPadScale)
+                surface.setPadding(pad, pad, pad, pad)
+                val fill = if (variant == "dark-mat") 0xFF17171A.toInt() else p.surface
+                val stroke = if (variant == "dark-mat") 0x26FFFFFF else p.border
+                surface.background = StoryCardChrome.roundedBox(fill, r, stroke, h)
+                StoryCardChrome.applyCardOutline(surface, r)
+                surface.elevation = elevCard
             }
         }
     }
@@ -1092,15 +1166,32 @@ class StoryMagazineCardBinder(
                     }
                 val tagAsPill =
                     layout == StoryMagazineLayout.STANDARD ||
+                        layout == StoryMagazineLayout.SWISS ||
+                        layout == StoryMagazineLayout.LOOKBOOK ||
                         role == StoryMagazineSlotRole.LEAD_HERO ||
                         role == StoryMagazineSlotRole.MOSAIC_HERO
                 val byline = cardView.footerLeftView as StoryBylineView
                 byline.bindFields(leftText, if (!tagAsPill && showTag) data.tag else null)
                 byline.visibility = if (byline.text.isNotBlank()) View.VISIBLE else View.GONE
                 byline.textSize = metaSp
+                val smVariant = appearance.value("sm_variant")
                 cardView.footerTagView?.let { tv ->
                     if (tagAsPill && showTag) {
-                        StoryCardChrome.styleTagPill(tv, data.tag, p.pillBg, p.textSec, textSizeSp = 9.2f)
+                        val accentTag = layout == StoryMagazineLayout.SWISS && smVariant == "accent-tag"
+                        val darkMat = layout == StoryMagazineLayout.LOOKBOOK && smVariant == "dark-mat"
+                        val bg =
+                            when {
+                                accentTag -> p.siteTint(data.siteColor)
+                                darkMat -> 0x22FFFFFF
+                                else -> p.pillBg
+                            }
+                        val fg =
+                            when {
+                                accentTag -> p.siteInk(data.siteColor)
+                                darkMat -> Color.WHITE
+                                else -> p.textSec
+                            }
+                        StoryCardChrome.styleTagPill(tv, data.tag, bg, fg, textSizeSp = 9.2f)
                     } else {
                         tv.visibility = View.GONE
                     }
@@ -1119,6 +1210,7 @@ class StoryMagazineCardBinder(
         isWide: Boolean,
         placement: String,
         isCompact: Boolean,
+        variant: String = "default",
     ) {
         cardView.resetSlots()
         when (layout) {
@@ -1128,11 +1220,13 @@ class StoryMagazineCardBinder(
             StoryMagazineLayout.DIGEST -> buildDigestTree(cardView, isWide, placement, isCompact)
             StoryMagazineLayout.BROADSHEET -> buildBroadsheetTree(cardView, role, isWide, isCompact)
             StoryMagazineLayout.INDEX -> buildIndexTree(cardView, isWide, placement, isCompact)
+            StoryMagazineLayout.SWISS -> buildSwissTree(cardView, role, isWide, isCompact)
             StoryMagazineLayout.MASTHEAD -> buildMastheadTree(cardView, isWide, placement, isCompact)
-            StoryMagazineLayout.PULLCARD -> buildPullCardTree(cardView, isWide)
+            StoryMagazineLayout.PULLCARD -> buildPullCardTree(cardView, isWide, placement)
             StoryMagazineLayout.QUIET -> buildQuietTree(cardView, isWide, placement, isCompact)
             StoryMagazineLayout.MOSAIC -> buildMosaicTree(cardView, role, isWide, isCompact)
             StoryMagazineLayout.TINTED -> buildTintedTree(cardView, role, isWide, isCompact)
+            StoryMagazineLayout.LOOKBOOK -> buildLookbookTree(cardView, isWide, isCompact)
             StoryMagazineLayout.LEAD ->
                 if (role == StoryMagazineSlotRole.LEAD_HERO) {
                     buildLeadHeroTree(cardView, isWide, isCompact)
@@ -1548,6 +1642,7 @@ class StoryMagazineCardBinder(
         val copy =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
+                gravity = if (horizontal) Gravity.START else Gravity.CENTER_HORIZONTAL
                 layoutParams =
                     if (horizontal) {
                         LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1555,7 +1650,7 @@ class StoryMagazineCardBinder(
                         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     }
             }
-        val title = makeTitleView().apply {
+        val title = makeTitleView(centered = !horizontal).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         val metaRow =
@@ -1578,7 +1673,7 @@ class StoryMagazineCardBinder(
         metaRow.addView(dot)
         metaRow.addView(kicker)
         metaRow.addView(saved)
-        val preview = makePreviewView().apply {
+        val preview = makePreviewView(centered = !horizontal).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(if (isCompact) 5f else 8f)
             }
@@ -2050,16 +2145,20 @@ class StoryMagazineCardBinder(
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = dp(6f) }
             }
         mastRow.addView(tag)
-        surface.addView(siteWithTime(cardView, mastRow, dp(7f)))
+        val band =
+            siteWithTime(cardView, mastRow, dp(7f)).apply {
+                setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+            }
+        surface.addView(band)
+        cardView.headerBand = band
         cardView.topTagView = tag
 
         val horizontal = placement == "left" || placement == "right"
         val body =
             LinearLayout(context).apply {
                 orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(if (isCompact) 7f else 11f)
-                }
+                setPadding(dp(12f), dp(if (isCompact) 8f else 11f), dp(12f), 0)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         val copy =
             LinearLayout(context).apply {
@@ -2132,6 +2231,115 @@ class StoryMagazineCardBinder(
         surface.addView(body)
     }
 
+    /** NEW Swiss Issue — architectural 1.5dp bordered grid cells with uppercase meta & sharp imagery. */
+    private fun buildSwissTree(
+        cardView: StoryMagazineCardView,
+        role: StoryMagazineSlotRole,
+        isWide: Boolean,
+        isCompact: Boolean,
+    ) {
+        val surface =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        cardView.surface = surface
+        cardView.addView(surface)
+
+        val topRow = makeSiteRow(cardView, isWide, includeTime = true)
+        surface.addView(topRow)
+
+        val img = StoryCardImageView(context).apply {
+            aspectRatio = if (role == StoryMagazineSlotRole.LEAD_HERO) 16f / 8.5f else 16f / 10f
+            cornerRadiusPx = 0f
+            layoutParams =
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(8f)
+                    bottomMargin = dp(8f)
+                }
+        }
+        surface.addView(img)
+        cardView.imageView = img
+
+        val title = makeTitleView().apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        surface.addView(title)
+        cardView.titleView = title
+
+        val preview = makePreviewView().apply {
+            layoutParams =
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(if (isCompact) 4f else 6f)
+                }
+        }
+        surface.addView(preview)
+        cardView.previewView = preview
+
+        surface.addView(makeFooterWithOptionalTag(cardView, topMarginDp = 8f))
+    }
+
+    /** NEW Lookbook — gallery mat 60/40 horizontal photo + editorial copy spread (stacks on phone). */
+    private fun buildLookbookTree(
+        cardView: StoryMagazineCardView,
+        isWide: Boolean,
+        isCompact: Boolean,
+    ) {
+        val surface =
+            LinearLayout(context).apply {
+                orientation = if (isWide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                gravity = if (isWide) Gravity.CENTER_VERTICAL else Gravity.TOP
+                layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        cardView.surface = surface
+        cardView.addView(surface)
+
+        val img = StoryCardImageView(context).apply {
+            aspectRatio = if (isWide) 4f / 3f else 16f / 10f
+            cornerRadiusPx = dpF(8f)
+            layoutParams =
+                if (isWide) {
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.58f).apply { marginEnd = dp(18f) }
+                } else {
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(10f)
+                    }
+                }
+        }
+        surface.addView(img)
+        cardView.imageView = img
+
+        val copy =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams =
+                    if (isWide) {
+                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.42f)
+                    } else {
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    }
+            }
+        copy.addView(makeSiteRow(cardView, isWide, includeTime = true))
+        val title = makeTitleView().apply {
+            layoutParams =
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(6f)
+                }
+        }
+        copy.addView(title)
+        cardView.titleView = title
+        val preview = makePreviewView().apply {
+            layoutParams =
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(if (isCompact) 4f else 7f)
+                }
+        }
+        copy.addView(preview)
+        cardView.previewView = preview
+        copy.addView(makeFooterWithOptionalTag(cardView, topMarginDp = 8f))
+        surface.addView(copy)
+    }
+
     /** M12 Tinted Spread — concentric hue-washed adaptive hero split + 2-up pairs. */
     private fun buildTintedTree(
         cardView: StoryMagazineCardView,
@@ -2192,6 +2400,7 @@ class StoryMagazineCardBinder(
     private fun buildPullCardTree(
         cardView: StoryMagazineCardView,
         isWide: Boolean,
+        placement: String = "right",
     ) {
         val surface =
             LinearLayout(context).apply {
@@ -2330,7 +2539,11 @@ class StoryMagazineCardBinder(
         cardView.quoteMarkView = qMark
         cardView.quoteTextView = qText
 
-        if (isWide) {
+        if (isWide && placement == "left") {
+            surface.addView(img)
+            surface.addView(quotePanel)
+            surface.addView(leftPanel)
+        } else if (isWide) {
             surface.addView(leftPanel)
             surface.addView(img)
             surface.addView(quotePanel)
