@@ -422,12 +422,12 @@ body.NB-content-preview-large :is(#story_titles, .NB-story-titles) .NB-story-tit
 }
 
 /* Image preview setting: large images, and images on the leading side (Split and List only). */
-body:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+body:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     &.NB-story-title-split { --st-image-w: 104px; }
     &.NB-story-title-list { --st-image-w: 160px; }
 }
 
-body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     &.NB-story-title-split,
     &.NB-story-title-list {
         --st-cols: auto var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
@@ -442,7 +442,7 @@ body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_t
     }
 }
 
-body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-pad-y: 9px;
     --st-image-w: 60px;
 
@@ -451,7 +451,7 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
     }
 }
 
-body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     &.NB-story-title-split { --st-image-w: 84px; }
     &.NB-story-title-list { --st-image-w: 128px; }
 }
@@ -469,8 +469,8 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
     --st-pad-y: 7px;
     --st-pad-left: 10px;
     --st-pad-right: 12px;
-    --st-author-col: 140px;
-    --st-date-col: 132px;
+    --st-author-col: min(15%, 140px);
+    --st-date-col: minmax(min(16%, 132px), max-content);
     --st-single-cols: minmax(0, max-content) minmax(48px, 1fr) auto auto var(--st-author-col) var(--st-date-col);
     --st-cols: var(--st-dot-w) var(--st-single-cols);
     --st-rows: none;
@@ -481,8 +481,8 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
     --st-image-gap: 12px;
     align-items: center;
 
-    body:not(.NB-st-site-off) &:has(.NB-story-feed) {
-        --st-cols: var(--st-dot-w) 156px var(--st-single-cols);
+    body:where(:not(.NB-st-site-off)) &:where(:has(.NB-story-feed)) {
+        --st-cols: var(--st-dot-w) min(17%, 156px) var(--st-single-cols);
         --st-areas: "dot feed title preview flags image author date";
     }
 
@@ -547,6 +547,32 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
     & .story_date {
         white-space: nowrap;
         text-align: right;
+    }
+
+    /* Follow reader.css in narrow List panes. Keep the headline and preview on
+       one line and move the metadata below before it crowds out the title. */
+    .NB-extra-narrow-content & {
+        --st-cols: var(--st-dot-w) 24% 24% minmax(0, 1fr) auto;
+        --st-areas:
+            "dot title title  preview image"
+            "dot feed  author date    flags";
+
+        &:not(:has(.NB-storytitles-content-preview)) .NB-storytitles-title {
+            grid-column-end: preview-end;
+        }
+
+        & .NB-story-feed { padding-right: 3px !important; }
+        & .NB-storytitles-author { padding-left: 6px !important; }
+        & .story_date { white-space: normal; }
+
+        &:not(:has(.NB-story-feed)) .NB-storytitles-author,
+        body.NB-st-site-off & .NB-storytitles-author {
+            grid-column-start: feed-start;
+            padding-left: 0 !important;
+        }
+
+        body.NB-st-author-off & .NB-story-feed { grid-column-end: author-end; }
+        body.NB-st-time-off & .NB-storytitles-author { grid-column-end: date-end; }
     }
 }
 
