@@ -80,6 +80,7 @@
     <string name="reader_style_size">Grootte</string>
     <string name="reader_style_spacing">Tussenruimte</string>
     <string name="reader_style_weight">Dikte</string>
+    <string name="reader_style_unread_weight">Dikte ongelezen</string>
     <string name="reader_style_position">Positie</string>
     <string name="reader_style_below_preview">Onder voorbeeld</string>
     <string name="reader_style_under_title">Onder de titel</string>

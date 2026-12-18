@@ -80,6 +80,7 @@
     <string name="reader_style_size">الحجم</string>
     <string name="reader_style_spacing">التباعد</string>
     <string name="reader_style_weight">السُمك</string>
+    <string name="reader_style_unread_weight">سُمك غير المقروء</string>
     <string name="reader_style_position">الموضع</string>
     <string name="reader_style_below_preview">معاينة أسفل</string>
     <string name="reader_style_under_title">أسفل العنوان</string>

@@ -80,6 +80,7 @@
     <string name="reader_style_size">크기</string>
     <string name="reader_style_spacing">간격</string>
     <string name="reader_style_weight">굵기</string>
+    <string name="reader_style_unread_weight">미확인 글자 굵기</string>
     <string name="reader_style_position">위치</string>
     <string name="reader_style_below_preview">미리보기 아래</string>
     <string name="reader_style_under_title">제목 아래</string>

@@ -80,6 +80,7 @@
     <string name="reader_style_size">ขนาด</string>
     <string name="reader_style_spacing">ระยะห่าง</string>
     <string name="reader_style_weight">น้ำหนัก</string>
+    <string name="reader_style_unread_weight">น้ำหนักข้อความที่ยังไม่อ่าน</string>
     <string name="reader_style_position">ตำแหน่ง</string>
     <string name="reader_style_below_preview">ใต้ตัวอย่าง</string>
     <string name="reader_style_under_title">ใต้ชื่อเรื่อง</string>

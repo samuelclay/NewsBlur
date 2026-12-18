@@ -80,6 +80,7 @@
     <string name="reader_style_size">Boyut</string>
     <string name="reader_style_spacing">Boşluk</string>
     <string name="reader_style_weight">Kalınlık</string>
+    <string name="reader_style_unread_weight">Okunmamış yazı kalınlığı</string>
     <string name="reader_style_position">Konum</string>
     <string name="reader_style_below_preview">Önizlemenin altında</string>
     <string name="reader_style_under_title">Başlığın altında</string>

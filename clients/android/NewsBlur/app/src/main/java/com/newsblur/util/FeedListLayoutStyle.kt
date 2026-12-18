@@ -285,6 +285,7 @@ class FeedListLayoutStyle(
         if (layout.graysReadSites && !hasUnread) {
             name.alpha = GRAY_SITE * ReaderTextStyle.strength(appearance.value("fl_scolor"), "dark")
         }
+        if (layout == FeedListLayout.MAIL && !hasUnread) name.typeface = ReaderTextStyle.originalTypeface(name)
         if (layout == FeedListLayout.TERMINAL) name.typeface = mono(appearance.value("fl_sweight"))
         if (layout == FeedListLayout.AIRY) {
             name.setPaddingRelative(name.paddingStart, titlePadding + dp(3f), name.paddingEnd, titlePadding + dp(3f))

@@ -80,6 +80,7 @@
     <string name="reader_style_size">Größe</string>
     <string name="reader_style_spacing">Abstand</string>
     <string name="reader_style_weight">Schriftstärke</string>
+    <string name="reader_style_unread_weight">Schriftstärke ungelesen</string>
     <string name="reader_style_position">Position</string>
     <string name="reader_style_below_preview">Vorschau darunter</string>
     <string name="reader_style_under_title">Unter dem Titel</string>

@@ -80,6 +80,7 @@
     <string name="reader_style_size">Tamaño</string>
     <string name="reader_style_spacing">Espaciado</string>
     <string name="reader_style_weight">Grosor</string>
+    <string name="reader_style_unread_weight">Grosor sin leer</string>
     <string name="reader_style_position">Posición</string>
     <string name="reader_style_below_preview">Debajo de la vista previa</string>
     <string name="reader_style_under_title">Debajo del título</string>

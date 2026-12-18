@@ -80,6 +80,7 @@
     <string name="reader_style_size">サイズ</string>
     <string name="reader_style_spacing">間隔</string>
     <string name="reader_style_weight">太さ</string>
+    <string name="reader_style_unread_weight">未読の太さ</string>
     <string name="reader_style_position">位置</string>
     <string name="reader_style_below_preview">プレビューの下</string>
     <string name="reader_style_under_title">タイトルの下</string>

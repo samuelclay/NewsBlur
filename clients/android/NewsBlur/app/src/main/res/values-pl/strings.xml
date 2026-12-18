@@ -80,6 +80,7 @@
     <string name="reader_style_size">Rozmiar</string>
     <string name="reader_style_spacing">Odstępy</string>
     <string name="reader_style_weight">Grubość</string>
+    <string name="reader_style_unread_weight">Grubość nieprzeczytanych</string>
     <string name="reader_style_position">Położenie</string>
     <string name="reader_style_below_preview">Pod podglądem</string>
     <string name="reader_style_under_title">Pod tytułem</string>

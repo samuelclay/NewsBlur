@@ -80,6 +80,7 @@
     <string name="reader_style_size">Kích thước</string>
     <string name="reader_style_spacing">Khoảng cách</string>
     <string name="reader_style_weight">Độ đậm</string>
+    <string name="reader_style_unread_weight">Độ đậm chưa đọc</string>
     <string name="reader_style_position">Vị trí</string>
     <string name="reader_style_below_preview">Bản xem trước bên dưới</string>
     <string name="reader_style_under_title">Bên dưới tiêu đề</string>

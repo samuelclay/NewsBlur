@@ -44,6 +44,7 @@
     <string name="reader_style_size">Size</string>
     <string name="reader_style_spacing">Spacing</string>
     <string name="reader_style_weight">Weight</string>
+    <string name="reader_style_unread_weight">Unread weight</string>
     <string name="reader_style_position">Position</string>
     <string name="reader_style_below_preview">Below preview</string>
     <string name="reader_style_under_title">Under title</string>

@@ -80,6 +80,7 @@
     <string name="reader_style_size">आकार</string>
     <string name="reader_style_spacing">अंतराल</string>
     <string name="reader_style_weight">मोटाई</string>
+    <string name="reader_style_unread_weight">अपठित की मोटाई</string>
     <string name="reader_style_position">स्थिति</string>
     <string name="reader_style_below_preview">पूर्वावलोकन के नीचे</string>
     <string name="reader_style_under_title">शीर्षक के नीचे</string>

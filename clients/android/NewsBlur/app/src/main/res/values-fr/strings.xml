@@ -80,6 +80,7 @@
     <string name="reader_style_size">Taille</string>
     <string name="reader_style_spacing">Espacement</string>
     <string name="reader_style_weight">Graisse</string>
+    <string name="reader_style_unread_weight">Graisse des non-lus</string>
     <string name="reader_style_position">Position</string>
     <string name="reader_style_below_preview">Sous l’aperçu</string>
     <string name="reader_style_under_title">Sous le titre</string>

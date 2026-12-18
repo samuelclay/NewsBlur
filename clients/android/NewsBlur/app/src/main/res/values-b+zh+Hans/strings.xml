@@ -80,6 +80,7 @@
     <string name="reader_style_size">大小</string>
     <string name="reader_style_spacing">间距</string>
     <string name="reader_style_weight">粗细</string>
+    <string name="reader_style_unread_weight">未读字重</string>
     <string name="reader_style_position">位置</string>
     <string name="reader_style_below_preview">预览下方</string>
     <string name="reader_style_under_title">标题下方</string>

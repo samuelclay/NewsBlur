@@ -80,6 +80,7 @@
     <string name="reader_style_size">Размер</string>
     <string name="reader_style_spacing">Интервалы</string>
     <string name="reader_style_weight">Насыщенность</string>
+    <string name="reader_style_unread_weight">Вес непрочитанных</string>
     <string name="reader_style_position">Положение</string>
     <string name="reader_style_below_preview">Под анонсом</string>
     <string name="reader_style_under_title">Под заголовком</string>

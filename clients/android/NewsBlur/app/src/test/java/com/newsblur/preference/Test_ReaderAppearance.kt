@@ -210,6 +210,28 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_mail_uses_the_legacy_unread_weight_without_overwriting_the_regular_site_weight() {
+        values["fl_list"] = "mail"
+        values["fl_sweight"] = "regular"
+        val weights =
+            appearance
+                .groups(ReaderAppearanceArea.FEEDS)
+                .flatMap { it.settings }
+                .single { it.key == "fl_sweight" }
+
+        assertEquals("semibold", weights.selectedValue(appearance.value("fl_sweight")))
+        assertEquals(false, weights.options.any { it.value == "regular" })
+        appearance.set("fl_list", "standard")
+        assertEquals("regular", appearance.value("fl_sweight"))
+
+        appearance.set("fl_list", "mail")
+        appearance.set("fl_sweight", "medium")
+        assertEquals("medium", weights.selectedValue(appearance.value("fl_sweight")))
+        appearance.set("fl_list", "standard")
+        assertEquals("medium", appearance.value("fl_sweight"))
+    }
+
+    @Test
     fun test_color_layouts_reveal_the_affected_element_and_allow_hiding_it_again() {
         appearance.set("fl_counts", "hidden")
         appearance.set("fl_favicons", "off")

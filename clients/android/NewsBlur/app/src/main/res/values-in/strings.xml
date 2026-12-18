@@ -80,6 +80,7 @@
     <string name="reader_style_size">Ukuran</string>
     <string name="reader_style_spacing">Jarak</string>
     <string name="reader_style_weight">Ketebalan</string>
+    <string name="reader_style_unread_weight">Ketebalan belum dibaca</string>
     <string name="reader_style_position">Posisi</string>
     <string name="reader_style_below_preview">Di bawah pratinjau</string>
     <string name="reader_style_under_title">Di bawah judul</string>

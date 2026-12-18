@@ -146,6 +146,8 @@ class ReaderAppearance(
                 // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
                 when (key) {
                     "st_title" -> LEGACY_TITLE_WEIGHTS[stored] ?: stored
+                    // FeedListLayoutStyle.kt used semibold for Mail's unread sites when the saved weight was regular.
+                    "fl_sweight" -> if (stored == "regular" && value("fl_list") == "mail") "semibold" else stored
                     // Folder names had a quieter choice before they had a color and a weight of their own.
                     "fl_folders" -> if (stored == "quiet") "regular" else stored
                     else -> stored
@@ -375,7 +377,13 @@ class ReaderAppearance(
                             }
                         },
                 )
-            "fl_sweight", "fl_fweight" -> setting.fontWeights(layout == FeedListLayout.TERMINAL)
+            "fl_sweight" ->
+                if (layout == FeedListLayout.MAIL) {
+                    setting.copy(title = R.string.reader_style_unread_weight, options = setting.options.filterNot { it.value == "regular" })
+                } else {
+                    setting.fontWeights(layout == FeedListLayout.TERMINAL)
+                }
+            "fl_fweight" -> setting.fontWeights(layout == FeedListLayout.TERMINAL)
             "fl_cweight" ->
                 setting
                     .takeUnless { counts == "hidden" || (layout == FeedListLayout.DOTS && counts == "square") }

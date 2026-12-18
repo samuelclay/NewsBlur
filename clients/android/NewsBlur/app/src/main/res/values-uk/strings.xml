@@ -80,6 +80,7 @@
     <string name="reader_style_size">Розмір</string>
     <string name="reader_style_spacing">Інтервали</string>
     <string name="reader_style_weight">Насиченість</string>
+    <string name="reader_style_unread_weight">Вага непрочитаних</string>
     <string name="reader_style_position">Позиція</string>
     <string name="reader_style_below_preview">Під попереднім переглядом</string>
     <string name="reader_style_under_title">Під заголовком</string>

@@ -80,6 +80,7 @@
     <string name="reader_style_size">גודל</string>
     <string name="reader_style_spacing">ריווח</string>
     <string name="reader_style_weight">משקל</string>
+    <string name="reader_style_unread_weight">משקל ללא נקרא</string>
     <string name="reader_style_position">מיקום</string>
     <string name="reader_style_below_preview">מתחת לתצוגה מקדימה</string>
     <string name="reader_style_under_title">מתחת לכותרת</string>

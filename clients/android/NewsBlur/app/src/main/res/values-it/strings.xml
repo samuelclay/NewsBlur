@@ -80,6 +80,7 @@
     <string name="reader_style_size">Dimensione</string>
     <string name="reader_style_spacing">Spaziatura</string>
     <string name="reader_style_weight">Spessore</string>
+    <string name="reader_style_unread_weight">Spessore non letti</string>
     <string name="reader_style_position">Posizione</string>
     <string name="reader_style_below_preview">Sotto l’anteprima</string>
     <string name="reader_style_under_title">Sotto il titolo</string>
