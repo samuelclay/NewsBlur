@@ -612,6 +612,15 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
     min-width: 0;
 }
 
+/* Keep the row stable when the action in story_title_view.js appears with all metadata off. */
+body:not(.NB-mobile) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
+    min-height: 14px;
+}
+
+body:not(.NB-mobile) #story_titles.NB-layout-magazine .NB-story-title-magazine.read:hover .NB-sm-top {
+    opacity: 1;
+}
+
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-sentiment {
     position: static !important;
     top: auto !important;
@@ -647,14 +656,12 @@ body.NB-sm-dot-off #story_titles.NB-layout-magazine .NB-story-title-magazine .NB
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-manage-icon {
-    position: absolute !important;
-    top: 10px !important;
-    right: 8px !important;
-    left: auto !important;
-    bottom: auto !important;
-    width: 24px !important;
-    height: 24px !important;
-    margin: 0 !important;
+    position: static !important;
+    order: 1;
+    flex: none;
+    width: 22px !important;
+    height: 18px !important;
+    margin: 0 0 -4px !important;
     border-radius: 6px;
     background-color: color-mix(in srgb, var(--sm-surface) 90%, transparent);
     background-position: center !important;
@@ -662,6 +669,10 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-manage-
     background-size: 9px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
     z-index: 6;
+}
+
+body.NB-sm-time-off #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-manage-icon {
+    margin-inline-start: auto !important;
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed {
@@ -1285,7 +1296,7 @@ body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazi
     width: 100%;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--sm-border);
-    box-sizing: border-box;
+    box-sizing: content-box;
 }
 
 body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-body {
@@ -1322,8 +1333,8 @@ body.NB-sm-layout-digest.NB-sm-image-none #story_titles.NB-layout-magazine .NB-s
     grid-column: 1;
 }
 
-body:is(.NB-sm-layout-digest, .NB-sm-layout-masthead).NB-sm-image-left #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.NB-no-image),
-body:is(.NB-sm-layout-digest, .NB-sm-layout-masthead).NB-sm-image-alt #story_titles.NB-layout-magazine :where(.NB-mag-even) .NB-story-title-magazine:not(.NB-no-image) {
+body:is(.NB-sm-layout-digest, .NB-sm-layout-masthead).NB-sm-image-left #story_titles.NB-layout-magazine .NB-story-title-magazine:where(:not(.NB-no-image)),
+body:is(.NB-sm-layout-digest, .NB-sm-layout-masthead).NB-sm-image-alt #story_titles.NB-layout-magazine :where(.NB-mag-even) .NB-story-title-magazine:where(:not(.NB-no-image)) {
     & > a.story_title {
         grid-template-columns: var(--sm-img-w) minmax(0, 1fr);
     }
@@ -2260,6 +2271,16 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
     grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 
+body.NB-sm-layout-cover.NB-sm-bar-rule #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-sheet {
+    & .NB-sm-rule-tick {
+        position: absolute;
+    }
+
+    & .NB-sm-top {
+        margin-top: 10px;
+    }
+}
+
 /* story_titles_magazine.css: the bottom fade follows the text instead of a fixed photo height. */
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-sheet::before {
     content: "";
@@ -2684,6 +2705,11 @@ body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine.NB-extra-narrow-cont
     grid-column: 1;
     grid-row: 1;
     min-height: 0;
+
+    &.NB-sm-media {
+        height: auto !important;
+        aspect-ratio: 16 / 9;
+    }
 }
 
 body.NB-sm-image-top.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-sheet,
@@ -2899,10 +2925,6 @@ body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-
 
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-storytitles-title {
     --sm-title-base: 12.8px;
-}
-
-body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-storytitles-content-preview {
-    display: none !important;
 }
 
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-3, .NB-mag-mod6-4, .NB-mag-mod6-5),
