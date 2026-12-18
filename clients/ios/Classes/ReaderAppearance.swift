@@ -1417,7 +1417,14 @@ class ReaderAppearance: NSObject {
     /// ReaderAppearanceView.swift leaves choices that a layout overrides out of the menu. Their saved values
     /// remain available when the reader switches back.
     static func groups(for area: ReaderAppearanceArea, compactPhone: Bool = false, river: Bool = false) -> [ReaderAppearanceGroup] {
-        allGroups(for: area, compactPhone: compactPhone, river: river).compactMap { group in
+        // StoryDetailObjCViewController.m also adds Mark Read on eligible stories in manual mode.
+        // Keep the switches available when the last button is off, along with the saved style choices.
+        let hasStoryActions = area == .detail && (
+            ListenPreferences.storyButtons.contains { ListenPreferences.isActionOn($0.localKey) }
+                || StoryActions.servicePreferenceKeys.contains(where: ListenPreferences.isActionOn)
+                || NewsBlurAppDelegate.shared?.storyPagesViewController?.currentPage?.showsManualReadButton() == true
+        )
+        return allGroups(for: area, compactPhone: compactPhone, river: river).compactMap { group in
             let settings = group.settings.filter { setting in
                 switch setting.key {
                 case "fl_csize", "fl_ccolor":
@@ -1457,6 +1464,8 @@ class ReaderAppearance: NSObject {
                     return value("sm_preview") != "title"
                 case "sm_width":
                     return !compactPhone
+                case "sd_actions", "sd_actionsize", "sd_actionrest", "sd_labels":
+                    return hasStoryActions
                 case "sd_msize", "sd_mcolor", "sd_mweight":
                     // Other headers keep a site or reading time in the byline (storyDetailView.css).
                     return isOn("sd_date") || isOn("sd_author")

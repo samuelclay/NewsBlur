@@ -100,6 +100,7 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (NSString *)getAvatars:(NSString *)key;
 - (void)refreshHeader;
 - (void)refreshSideOptions;
+- (BOOL)showsManualReadButton;
 
 - (CGPoint)pointForGesture:(UIGestureRecognizer *)gestureRecognizer;
 
