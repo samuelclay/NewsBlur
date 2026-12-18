@@ -85,7 +85,7 @@ body.NB-dark.NB-gray {
 }
 
 .NB-dark.NB-gray .unread_count_neutral {
-    background-color: #6c6c6c;
+    --nb-count-fill: #6c6c6c;
     color: #f4f4f4;
 }
 

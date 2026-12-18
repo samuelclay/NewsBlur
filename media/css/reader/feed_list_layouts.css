@@ -199,7 +199,7 @@ body.NB-fl-list-airy .NB-sidebar .NB-feedlist .feed {
 /* Bold for a site with stories is reader.css's own; the gray for one with none is the shared rule
  * above. A plain count is as dark as the name beside it. */
 body.NB-fl-list-mail.NB-fl-counts-plain .NB-sidebar .NB-feedlist .unread_count_neutral {
-    color: var(--fl-tone-black);
+    --fl-plain: var(--fl-tone-gray);
 }
 
 /* ================ */
@@ -425,7 +425,8 @@ body.NB-fl-list-sidebar.NB-dark .NB-sidebar {
 }
 
 body.NB-fl-list-sidebar.NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
-    color: rgba(255, 255, 255, .88);
+    color: #fff;
+    color: contrast-color(var(--nb-sidebar-sticky-feedlist-selected-background));
 }
 
 /* ==================== */
@@ -646,20 +647,23 @@ body.NB-dark.NB-fl-list-colordots:not(.NB-fl-favicons-off) #feed_list .feed:not(
 /* The unread badge is filled with the site's color. Focus stories are a starred number in that
  * color, with no badge behind it. */
 body.NB-fl-list-tintcounts #feed_list .feed {
+    --fl-count-site-ink: color-mix(in srgb, var(--fl-site-ink), var(--fl-ink) calc(25% + var(--fl-count-mix) * 0.75));
+
     .unread_count_neutral {
-        background-color: var(--fl-site, #B3B6AD);
-        color: #fff;
+        --nb-count-fill: var(--fl-site, #B3B6AD);
+        color: var(--fl-count-ink, #fff);
         text-shadow: none;
     }
 
     &.NB-fl-site-light .unread_count_neutral {
-        color: rgba(0, 0, 0, .78);
+        color: var(--fl-count-ink, rgba(0, 0, 0, .78));
         box-shadow: inset 0 0 0 1px var(--fl-rule);
     }
 
     .unread_count_positive {
         background: none;
-        color: var(--fl-site-ink);
+        color: var(--fl-count-site-ink);
+        opacity: 1;
         text-shadow: none;
     }
 
@@ -677,11 +681,11 @@ body.NB-fl-list-tintcounts #feed_list .feed.unread_positive .feed_title {
 
 /* A deep site color would vanish into a dark feed list. */
 body.NB-dark.NB-fl-list-tintcounts #feed_list .feed:not(.NB-fl-site-light) .unread_count_neutral {
-    background-color: color-mix(in srgb, var(--fl-site, #B3B6AD) 76%, #fff);
+    --nb-count-fill: color-mix(in srgb, var(--fl-site, #B3B6AD) 76%, #fff);
 }
 
 body.NB-fl-list-tintcounts.NB-fl-counts-plain #feed_list .feed .unread_count_neutral {
-    color: var(--fl-site-ink);
+    color: var(--fl-count-site-ink);
     box-shadow: none;
 }
 

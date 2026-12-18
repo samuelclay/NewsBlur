@@ -12,23 +12,48 @@ body.NB-fl-counts-round .NB-feedlist .unread_count {
     border-radius: 999px;
 }
 
-/* A plain number in the color of its kind, with no badge behind it. */
+/* A plain number has no fill to soften. Mix its color with the theme's text,
+ * a little more on selected rows and the darker saved lists in sepiamode.css. */
+.NB-feedlist {
+    --fl-count-mix: calc(var(--fl-count-strength, 100%) / 2);
+}
+
+.NB-sepia .NB-feedlist:is(.NB-starred-feeds, .NB-searches-feeds),
+.NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) {
+    --fl-count-mix: calc(20% + var(--fl-count-strength, 100%) / 2);
+
+    /* graymode.css uses a lighter blue for the selected row. */
+    .NB-gray & {
+        --fl-count-mix: calc(70% + var(--fl-count-strength, 100%) / 4);
+    }
+}
+
 body.NB-fl-counts-plain .NB-feedlist .unread_count {
+    --fl-plain: #74786f;
     background: none !important;
     text-shadow: none;
-    color: #8b8e86;
+    color: color-mix(in srgb, var(--fl-plain), var(--fl-ink) var(--fl-count-mix));
+    opacity: 1;
 }
 
 .NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count {
-    color: #a5a39c;
+    --fl-plain: #a5a39c;
 }
 
 body.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
-    color: #4f8a2c;
+    --fl-plain: #4f8a2c;
 }
 
 body.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
-    color: #c2262b;
+    --fl-plain: #c2262b;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
+    --fl-plain: #7fc75a;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
+    --fl-plain: #ff8680;
 }
 
 body.NB-fl-counts-hidden .NB-feedlist .unread_count {
@@ -116,13 +141,31 @@ body.NB-fl-csize-xs .NB-feedlist .unread_count { zoom: 0.82; }
 body.NB-fl-csize-s .NB-feedlist .unread_count { zoom: 0.91; }
 body.NB-fl-csize-l .NB-feedlist .unread_count { zoom: 1.1; }
 body.NB-fl-csize-xl .NB-feedlist .unread_count { zoom: 1.22; }
-body.NB-fl-ccolor-lighter .NB-feedlist .unread_count { opacity: 0.5; }
-body.NB-fl-ccolor-light .NB-feedlist .unread_count { opacity: 0.64; }
-body.NB-fl-ccolor-gray .NB-feedlist .unread_count { opacity: 0.76; }
-body.NB-fl-ccolor-dark .NB-feedlist .unread_count { opacity: 0.88; }
+body.NB-fl-ccolor-lighter { --fl-count-strength: 50%; }
+body.NB-fl-ccolor-light { --fl-count-strength: 64%; }
+body.NB-fl-ccolor-gray { --fl-count-strength: 76%; }
+body.NB-fl-ccolor-dark { --fl-count-strength: 88%; }
 body.NB-fl-cweight-regular .NB-feedlist .unread_count { font-weight: 400; }
 body.NB-fl-cweight-medium .NB-feedlist .unread_count { font-weight: 500; }
 body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 600; }
+
+.NB-feedlist .unread_count {
+    opacity: var(--fl-count-strength, 100%);
+}
+
+/* Soften the fill from reader.css without fading the digits into it.
+ * Dots in feed_list_layouts.css still shows numbers for Saved Stories. */
+@supports (color: contrast-color(white)) {
+    body.NB-fl-list-dots.NB-fl-counts-square .NB-sidebar .NB-starred-feeds .unread_count,
+    body:is(.NB-fl-counts-round, .NB-fl-counts-square:not(.NB-fl-list-dots)) .NB-sidebar .NB-feedlist .unread_count {
+        --fl-count-fill: color-mix(in srgb, var(--nb-count-fill) var(--fl-count-strength, 100%), var(--fl-paper));
+        --fl-count-ink: contrast-color(var(--fl-count-fill));
+        background-color: var(--fl-count-fill);
+        color: var(--fl-count-ink);
+        text-shadow: none;
+        opacity: 1;
+    }
+}
 
 /* As in story_detail/header.css, separate adjacent weights when the font
  * supplies only a regular face and a bold face. */
@@ -130,12 +173,4 @@ body:is(.NB-fl-sweight-medium, .NB-fl-sweight-bold) .NB-feedlist .feed .feed_tit
 body:is(.NB-fl-fweight-medium, .NB-fl-fweight-bold) .NB-feedlist .folder_title .folder_title_text,
 body:is(.NB-fl-cweight-medium, .NB-fl-cweight-bold) .NB-feedlist .unread_count {
     -webkit-text-stroke-width: 0.015em;
-}
-
-.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
-    color: #7fc75a;
-}
-
-.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
-    color: #e5605f;
 }

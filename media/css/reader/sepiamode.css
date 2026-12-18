@@ -256,7 +256,7 @@ body:where(.NB-sepia) {
 }
 
 :where(.NB-sepia) .unread_count_neutral {
-    background-color: var(--nb-sepia-400);
+    --nb-count-fill: var(--nb-sepia-400);
 }
 
 :where(.NB-sepia) #NB-progress {
