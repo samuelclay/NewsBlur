@@ -45,8 +45,9 @@ body.NB-fl-lines-two .NB-feedlist .feed .feed_title {
     -webkit-line-clamp: 2;
 }
 
-body.NB-fl-favicons-off .NB-feedlist .feed img.feed_favicon {
-    display: none;
+/* jquery.newsblur.js renders a custom icon or an emoji as a span instead of an image. */
+body.NB-fl-favicons-off .NB-feedlist .feed .feed_favicon {
+    display: none !important;
 }
 
 body.NB-fl-favicons-off .NB-feedlist .feed .feed_title {

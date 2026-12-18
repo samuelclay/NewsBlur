@@ -3,8 +3,8 @@
  *
  * A layout changes where things sit and what a site's own color does. How large, dark and heavy the
  * text is and what shape a count has stay with the settings of feed_list_options.css, which the
- * preset of the same name chooses; rules here only override those where the layout is the point
- * (Dots has no numbers, Mail and Spine gray out a site with nothing to read).
+ * preset of the same name chooses. Dots replaces the square badge and Large uses the space
+ * under the title for the count when badges are hidden.
  *
  * Everything is scoped to the sidebar, so the feed chooser and the organizer keep their own list.
  * #feed_list is the folders and sites; the friends, saved searches and saved stories lists beside
@@ -64,7 +64,14 @@ body.NB-dark .NB-sidebar .NB-feedlist .feed:not(.NB-fl-site-light) {
 /* ---- Shared: a site with nothing to read is gray, one with stories is dark ---- */
 
 body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title {
-    color: color-mix(in srgb, var(--fl-ink) calc(50% + 42% * var(--fl-has)), transparent);
+    /* Keep the contrast between read and unread sites at each tone. The default
+     * dark setting still uses 50% and 92% of the theme's ink. */
+    color: color-mix(in srgb, var(--fl-unread-ink, var(--fl-tone-black)) calc(54% + 46% * var(--fl-has)), transparent);
+
+    body.NB-fl-scolor-lighter & { --fl-unread-ink: var(--fl-tone-lighter); }
+    body.NB-fl-scolor-light & { --fl-unread-ink: var(--fl-tone-light); }
+    body.NB-fl-scolor-gray & { --fl-unread-ink: var(--fl-tone-gray); }
+    body.NB-fl-scolor-black & { --fl-unread-ink: var(--fl-ink); }
 }
 
 /* ---- Shared: folders as headings, with no folder icon ----
@@ -166,14 +173,6 @@ body:is(.NB-fl-list-terminal, .NB-fl-list-tree) #feed_list li.folder {
     }
 }
 
-/* ---- Shared: with site icons off, an emoji or a colored icon goes too ----
- * feed_list_options.css hides only the favicon image, which leaves a chosen icon sitting under
- * the name once these two layouts move the name over. */
-
-body.NB-fl-favicons-off:is(.NB-fl-list-ledger, .NB-fl-list-terminal) .NB-sidebar .NB-feedlist .feed .feed_favicon {
-    display: none;
-}
-
 /* ================ */
 /* = Plain: Airy  = */
 /* ================ */
@@ -209,7 +208,7 @@ body.NB-fl-list-mail.NB-fl-counts-plain .NB-sidebar .NB-feedlist .unread_count_n
 
 /* No numbers: one dot for the strongest kind of story a site has, green for focus, gray for unread
  * and red for hidden. Saved stories keep their numbers, which count stories and not unread ones. */
-body.NB-fl-list-dots .NB-sidebar .NB-feedlist:not(.NB-starred-feeds) {
+body.NB-fl-list-dots.NB-fl-counts-square .NB-sidebar .NB-feedlist:not(.NB-starred-feeds) {
     .unread_count {
         box-sizing: border-box;
         width: 8px;
@@ -257,7 +256,7 @@ body.NB-fl-list-dots .NB-sidebar .NB-feedlist:not(.NB-starred-feeds) {
 
 /* Counts in a column before the names, lined up on their right edge. One number a site: its unread
  * count, or its focus count under the Focus filter or when focus stories are all it has. */
-body.NB-fl-list-ledger .NB-sidebar .NB-feedlist {
+body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) .NB-sidebar .NB-feedlist {
     .feed .feed_counts {
         right: auto;
         left: 2px;
@@ -303,7 +302,7 @@ body.NB-fl-list-ledger .NB-sidebar .NB-feedlist {
     display: none !important;
 }
 
-body.NB-fl-list-ledger:not(.NB-fl-favicons-off) .NB-sidebar .NB-feedlist .feed {
+body.NB-fl-list-ledger:not(.NB-fl-counts-hidden, .NB-fl-favicons-off) .NB-sidebar .NB-feedlist .feed {
     .feed_title {
         padding-left: 72px;
     }
@@ -314,7 +313,7 @@ body.NB-fl-list-ledger:not(.NB-fl-favicons-off) .NB-sidebar .NB-feedlist .feed {
 }
 
 /* A collapsed folder's count joins the same column. */
-body.NB-fl-list-ledger #feed_list {
+body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) #feed_list {
     .folder_title {
         padding-left: 60px;
     }
@@ -344,8 +343,8 @@ body.NB-fl-list-terminal .NB-sidebar {
         letter-spacing: 0;
     }
 
-    .NB-feedlist .feed .feed_title,
-    .NB-feedlist .folder_title .folder_title_text {
+    body.NB-fl-ssize-m & .NB-feedlist .feed .feed_title,
+    body.NB-fl-fsize-m & .NB-feedlist .folder_title .folder_title_text {
         font-size: .94em;
     }
 
@@ -522,7 +521,7 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
         padding: 6px 30px 0 46px;
     }
 
-    .NB-feed-unread-line:not(:empty) {
+    body.NB-fl-counts-hidden & .NB-feed-unread-line:not(:empty) {
         display: block;
         padding: 0 30px 6px 46px;
         font-size: .86em;
@@ -531,6 +530,11 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    body.NB-fl-favicons-off & .feed_title,
+    body.NB-fl-favicons-off & .NB-feed-unread-line:not(:empty) {
+        padding-left: 10px;
     }
 
     .NB-feed-unread-line > span {
@@ -546,7 +550,8 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
         font-weight: 500;
     }
 
-    /* A saved tag or a search has no second line, so its name is centered on the tile. */
+    /* With a badge, saved tag or search there is no second line. */
+    body:not(.NB-fl-counts-hidden) & .feed_title,
     .feed_title:has(+ .NB-feed-unread-line:empty),
     .feed_title:not(:has(+ .NB-feed-unread-line)) {
         padding-top: 9px;
@@ -588,7 +593,7 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
 }
 
 body.NB-fl-list-large.NB-feedlist-density-compact .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) {
-    .feed_title {
+    body.NB-fl-counts-hidden & .feed_title {
         padding-top: 4px;
     }
 
