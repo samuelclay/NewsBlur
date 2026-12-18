@@ -657,6 +657,48 @@ test('changing a feed layout keeps unread information visible without applying a
     assert.equal(env.preferences.fl_ssize, 'xl');
 });
 
+test('a saved right-aligned time returns when the time rejoins the byline', () => {
+    const env = load_appearance_env({
+        preferences: { st_meta: 'time', st_time: 'on', st_site: 'on', st_row: 'standard' },
+        reader: { story_layout: 'split', flags: { river_view: true } },
+    });
+    const menu = env.Appearance.attach({ append() {} }, 'titles');
+    function time_option(pref, value) {
+        env.Appearance.change('titles', pref, value);
+        env.Appearance.mark(menu, 'titles');
+        return menu.find_all((n) => n.attr('data-pref') === 'st_meta' && n.attr('data-value') === 'time')[0];
+    }
+
+    assert.equal(time_option('st_row', 'dateline').visible, false);
+    assert.equal(time_option('st_time', 'off').visible, false);
+    assert.equal(time_option('st_row', 'standard').visible, false);
+    assert.equal(time_option('st_time', 'on').hasClass('NB-active'), true);
+    assert.equal(env.preferences.st_meta, 'time');
+});
+
+test('single line can re-enable legacy disabled previews and carry the choices to stacked rows', () => {
+    const env = load_appearance_env({
+        preferences: { list_style: 'single', image_preview: false, show_content_preview: false },
+        reader: { story_layout: 'list' },
+    });
+    const menu = env.Appearance.attach({ append() {} }, 'titles');
+    function choices(pref) {
+        return menu.find_all((n) => n.attr('data-pref') === pref && n.visible !== false);
+    }
+
+    for (const pref of ['show_content_preview', 'image_preview']) {
+        const options = choices(pref);
+        assert.equal(options.filter((n) => n.hasClass('NB-active')).length, 1, pref);
+        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', options.find((n) => !n.hasClass('NB-active')));
+    }
+    env.Appearance.change('titles', 'list_style', 'stacked');
+    env.Appearance.mark(menu, 'titles');
+    for (const pref of ['show_content_preview', 'image_preview']) {
+        assert.ok(env.preferences[pref]);
+        assert.equal(choices(pref).find((n) => n.hasClass('NB-active')).attr('data-value'), env.preferences[pref]);
+    }
+});
+
 test('a fixed image layout can turn the picture off and restore the previous placement', () => {
     const env = load_appearance_env({ preferences: { sm_image: 'left', sm_layout: 'standard' } });
     const menu = env.Appearance.attach({ append() {} }, 'magazine');

@@ -342,7 +342,7 @@ NEWSBLUR.Appearance = {
                 ].concat(title_row_presets),
                 preset_groups: story_preset_groups,
                 groups: [
-                    { title: gettext('Story row'), controls: [
+                    { title: gettext('Story row'), key: 'row', controls: [
                         { key: 'row', def: 'standard', label: gettext('Layout'), icon: 'list-stacked', wraps: true, options: title_rows }
                     ] },
                     // The title's own size beside the rest of the row; the Text group's Size scales the whole row.
@@ -703,8 +703,12 @@ NEWSBLUR.Appearance = {
         // Folder names had Bold, Medium and Capitals in one row: Medium is now a weight.
         if (!value && setting.pref == 'fl_fweight' && NEWSBLUR.Preferences.fl_folders == 'quiet') return 'medium';
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
-        // Accounts older than the preview lengths hold true, which draws as Medium.
-        if (setting.pref == 'show_content_preview' && (value === true || value === 1)) return 'medium';
+        // story_title_view.js treats old boolean preview preferences as Medium or None.
+        if (setting.pref == 'show_content_preview') {
+            if (value === true || value === 1) return 'medium';
+            if (!value) return 'title';
+        }
+        if (setting.pref == 'image_preview' && !value) return 'none';
         if (value === true) return 1;
         if (value === false) return 0;
         return value;
@@ -1056,10 +1060,11 @@ NEWSBLUR.Appearance = {
                         if (choice[4]) $choice.attr({ 'title': choice[4], 'aria-label': choice[4] });
                         $options.append($choice);
                     });
-                    // Some layouts place the picture themselves. Keep a real placement behind On
-                    // so turning it back on restores the reader's choice (appearance_popover.js mark).
-                    if (_.contains(['image_preview', 'sg_aspect', 'sm_image'], pref)) {
-                        $options.append(option(pref, 'show', gettext('On')).attr('data-placement', control.def || 'large-right'));
+                    // A fixed-size slot can still be turned off. Keep a real value behind On
+                    // to restore the reader's last choice (appearance_popover.js mark).
+                    if (_.contains(['image_preview', 'sg_aspect', 'sm_image', 'show_content_preview'], pref)) {
+                        var enabled = control.def || (pref == 'show_content_preview' ? 'medium' : 'large-right');
+                        $options.append(option(pref, 'show', gettext('On')).attr('data-enabled-value', enabled));
                     }
                 }
                 var $row = row(control.label, control.icon, $options);
@@ -1089,7 +1094,7 @@ NEWSBLUR.Appearance = {
             var pref = $option.attr('data-pref');
             var value = $option.attr('data-value');
             if (value == 'toggle') value = $option.hasClass('NB-active') ? 'off' : 'on';
-            if (value == 'show') value = $option.attr('data-placement');
+            if (value == 'show') value = $option.attr('data-enabled-value');
             self.change(area_name, pref, value);
             self.mark($root, area_name);
         });
@@ -1102,13 +1107,30 @@ NEWSBLUR.Appearance = {
         var self = this;
         var values = {};
         _.each(this.settings(area_name), function (setting) { values[setting.pref] = self.value(setting); });
-        var layout = NEWSBLUR.reader.story_layout;
-        var single_line = layout == 'list' && values.list_style == 'single' && !$('body').hasClass('NB-mobile');
-        var fixed_image = {
+        var reader = NEWSBLUR.reader;
+        var flags = reader.flags || {};
+        var layout = reader.story_layout;
+        var list_rows = layout == 'list' || (layout == 'split' && _.contains(['north', 'south'], NEWSBLUR.Preferences.story_pane_anchor));
+        var single_line = list_rows && values.list_style == 'single' && !$('body').hasClass('NB-mobile');
+        var fixed_position = _.contains(['timeline', 'front', 'dateline', 'block', 'cover', 'banner'], values.st_row);
+        var fixed_slot = {
+            show_content_preview: single_line,
             image_preview: single_line || _.contains(['timeline', 'front', 'cover', 'banner'], values.st_row),
-            sg_aspect: values.sg_height != 'auto' || _.contains(['bento', 'glass'], values.sg_card),
+            sg_aspect: values.sg_height != 'auto' || _.contains(['bento', 'cover', 'glass'], values.sg_card),
             sm_image: _.contains(['broadsheet', 'review', 'sunday', 'tinted', 'cover', 'mosaic', 'overlap'], values.sm_layout)
         };
+        // story_title_view.js includes the site name in rivers and social lists.
+        // Timeline and Block can still show the emblem on a single feed.
+        var site_name = !reader.active_feed || flags.river_view || flags.social_view;
+        var site_icon = !single_line && _.contains(['timeline', 'block'], values.st_row);
+        var style_site = site_name && values.st_site == 'on' && values.st_row != 'terminal';
+        var styles = {
+            site: style_site,
+            quiet: !style_site || !_.contains(['chip', 'front'], values.st_row),
+            time: values.st_time == 'on' && !fixed_position,
+            caps: style_site || _.contains(['reader', 'gazette'], values.st_row)
+        };
+        var effective_style = styles[values.st_meta] ? values.st_meta : (style_site ? 'site' : 'quiet');
         $root.find('.NB-appearance-option[data-pref]').each(function () {
             var $option = $(this);
             var pref = $option.attr('data-pref');
@@ -1123,12 +1145,20 @@ NEWSBLUR.Appearance = {
                 $option.find('span').each(function () { this.textContent = label; });
                 $option.find('svg').toggle(values.fl_list != 'dots');
             }
-            if (pref in fixed_image && choice != 'none') {
+            if (pref == 'st_meta') {
+                $option.toggle(!!styles[choice]);
+                active = choice == effective_style;
+            }
+            if (pref == 'st_site' || pref == 'sg_site' || pref == 'sm_site') {
+                $option.toggle(!!site_name || (pref == 'st_site' && site_icon));
+            }
+            if (pref in fixed_slot && choice != 'none' && choice != 'title') {
                 var show = choice == 'show';
-                var visible = fixed_image[pref] == show;
+                var visible = fixed_slot[pref] == show;
+                var enabled = value && value != 'none' && value != 'title';
                 $option.toggle(visible);
-                if (show && value && value != 'none') $option.attr('data-placement', value);
-                active = visible && (show ? value != 'none' : active);
+                if (show && enabled) $option.attr('data-enabled-value', value);
+                active = visible && (show ? enabled : active);
             }
             $option.toggleClass('NB-active', active).attr('aria-pressed', active ? 'true' : 'false');
         });
@@ -1140,8 +1170,7 @@ NEWSBLUR.Appearance = {
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
         // appearance_popover.js: keep choices saved while the layout has no use for them.
         if (area_name == 'detail') {
-            var flags = NEWSBLUR.reader.flags || {};
-            var text_view = NEWSBLUR.reader.story_view == 'text' || flags.temporary_story_view;
+            var text_view = reader.story_view == 'text' || flags.temporary_story_view;
             var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view || text_view);
             var can_order = values.sd_date == 'on' && values.sd_author == 'on' &&
                 !named_band && !_.contains(['front', 'byline'], values.sd_header);
@@ -1160,7 +1189,7 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-feed_font').toggle(values.fl_list != 'terminal');
         } else if (this.is_titles_area(area_name)) {
             var prefix = this.areas()[area_name].prefix + '_';
-            var has_byline = values[prefix + 'site'] == 'on' || values[prefix + 'author'] == 'on' || values[prefix + 'time'] == 'on';
+            var has_byline = (site_name && values[prefix + 'site'] == 'on') || values[prefix + 'author'] == 'on' || values[prefix + 'time'] == 'on';
             var preview = area_name == 'titles' ? values.show_content_preview : values[prefix + 'preview'];
             _.each(['msize', 'mcolor', 'mweight'], function (key) {
                 $root.find('.NB-appearance-control-' + prefix + key).toggle(has_byline);
@@ -1169,11 +1198,12 @@ NEWSBLUR.Appearance = {
                 $root.find('.NB-appearance-control-' + prefix + key).toggle(preview != 'title');
             });
             if (area_name == 'titles') {
-                var fixed_position = _.contains(['timeline', 'front', 'dateline', 'block', 'cover', 'banner'], values.st_row);
-                $root.find('.NB-appearance-control-list_style').toggle(layout == 'list');
+                $root.find('.NB-appearance-control-list_style').toggle(list_rows && !$('body').hasClass('NB-mobile'));
+                $root.find('.NB-appearance-group-row').toggle(!single_line);
                 $root.find('.NB-appearance-control-st_place').toggle(has_byline && !single_line && !fixed_position);
-                $root.find('.NB-appearance-control-st_meta').toggle(has_byline && !single_line);
-                $root.find('.NB-appearance-control-st_image').toggle(!fixed_image.image_preview && values.image_preview != 'none');
+                $root.find('.NB-appearance-control-st_meta').toggle(has_byline && !single_line && (style_site || styles.time || styles.caps));
+                $root.find('.NB-appearance-control-st_bar').toggle(single_line || !_.contains(['dateline', 'block'], values.st_row));
+                $root.find('.NB-appearance-control-st_image').toggle(!fixed_slot.image_preview && values.image_preview != 'none');
                 $root.find('.NB-appearance-group-preview').toggle(single_line || values.st_row != 'cover');
             }
         }
