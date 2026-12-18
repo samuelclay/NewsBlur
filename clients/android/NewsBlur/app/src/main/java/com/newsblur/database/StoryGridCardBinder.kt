@@ -1026,6 +1026,55 @@ class StoryGridCardBinder(
             if (tabular) StoryCardChrome.applyTabularNumbers(this)
         }
 
+    /** In StoryGridCardBinder.kt the time and status icons take their space first. Wrap the tag before they squeeze out the author. */
+    private fun makeAuthorAndTag(
+        cardView: StoryGridCardView,
+        gap: Int = dp(4f),
+    ): LinearLayout {
+        val author = makeMetaText()
+        val tag = StoryCardChrome.makeTagPill(context, typefaces).apply { visibility = View.GONE }
+        val tagInset = tag.paddingStart
+        cardView.footerLeftView = author
+        cardView.footerTagView = tag
+        return object : LinearLayout(context) {
+            init {
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+                addView(author, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(tag, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = gap })
+            }
+
+            override fun onMeasure(
+                widthMeasureSpec: Int,
+                heightMeasureSpec: Int,
+            ) {
+                if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+                    val width = MeasureSpec.getSize(widthMeasureSpec)
+                    val tagText = tag.paint.measureText(tag.text.toString().uppercase())
+                    val stack =
+                        author.visibility == VISIBLE &&
+                            tag.visibility == VISIBLE &&
+                            author.paint.measureText(author.text.toString()) + gap + 2 * tagInset + tagText > width
+                    val inset = if (stack) ((width - tagText) / 2).toInt().coerceIn(dp(2f), tagInset) else tagInset
+                    if (tag.paddingStart != inset) tag.setPaddingRelative(inset, tag.paddingTop, inset, tag.paddingBottom)
+                    if (stack != (orientation == VERTICAL)) {
+                        orientation = if (stack) VERTICAL else HORIZONTAL
+                        (author.layoutParams as LayoutParams).apply {
+                            this.width = if (stack) LayoutParams.MATCH_PARENT else 0
+                            weight = if (stack) 0f else 1f
+                        }
+                        (tag.layoutParams as LayoutParams).apply {
+                            marginStart = if (stack) 0 else gap
+                            resolveLayoutDirection(tag.layoutDirection)
+                            topMargin = if (stack) dp(2f) else 0
+                        }
+                    }
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }
+    }
+
     private fun makeDotView(sizeDp: Float = 6.5f): View =
         View(context).apply {
             val px = dp(sizeDp)
@@ -1239,29 +1288,16 @@ class StoryGridCardBinder(
                         topMargin = dp(if (isPhone) 5f else 7f)
                     }
             }
-        val footLeft = makeMetaText().apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val footTag = StoryCardChrome.makeTagPill(context, typefaces).apply {
-            layoutParams =
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginStart = dp(5f)
-                }
-            visibility = View.GONE
-        }
         val footRight = makeMetaText(tabular = true).apply {
             layoutParams =
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     marginStart = dp(6f)
                 }
         }
-        footer.addView(footLeft)
-        footer.addView(footTag)
+        footer.addView(makeAuthorAndTag(cardView, gap = dp(5f)))
         footer.addView(footRight)
         body.addView(footer)
         cardView.footerRow = footer
-        cardView.footerLeftView = footLeft
-        cardView.footerTagView = footTag
         cardView.footerRightView = footRight
     }
 
@@ -1394,21 +1430,13 @@ class StoryGridCardBinder(
                         topMargin = dp(if (isPhone) 5f else 8f)
                     }
             }
-        val left = makeMetaText().apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        val tag = StoryCardChrome.makeTagPill(context, typefaces).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
-            visibility = View.GONE
-        }
         val right = makeMetaText(tabular = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
         }
-        footer.addView(left)
-        footer.addView(tag)
+        footer.addView(makeAuthorAndTag(cardView))
         footer.addView(right)
         content.addView(footer)
         cardView.footerRow = footer
-        cardView.footerLeftView = left
-        cardView.footerTagView = tag
         cardView.footerRightView = right
     }
 
@@ -1895,27 +1923,19 @@ class StoryGridCardBinder(
         val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f) }
         val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 10.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(3f) }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 10.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4f) }
-        val left = makeMetaText().apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        val tag = StoryCardChrome.makeTagPill(context, typefaces).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
-            visibility = View.GONE
-        }
         val right = makeMetaText(tabular = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(5f) }
         }
         foot.addView(dot)
         foot.addView(shared)
         foot.addView(saved)
-        foot.addView(left)
-        foot.addView(tag)
+        foot.addView(makeAuthorAndTag(cardView))
         foot.addView(right)
         body.addView(foot)
         cardView.dotView = dot
         cardView.sharedIcon = shared
         cardView.savedIcon = saved
         cardView.footerRow = foot
-        cardView.footerLeftView = left
-        cardView.footerTagView = tag
         cardView.footerRightView = right
 
         wrap.addView(body)
@@ -2316,16 +2336,8 @@ class StoryGridCardBinder(
                     }
                 visibility = View.GONE
             }
-        val left = makeMetaText().apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
-        val tag = StoryCardChrome.makeTagPill(context, typefaces).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
-            visibility = View.GONE
-        }
-        row.addView(left)
-        row.addView(tag)
+        row.addView(makeAuthorAndTag(cardView))
         cardView.footerRow = row
-        cardView.footerLeftView = left
-        cardView.footerTagView = tag
         return row
     }
 }
