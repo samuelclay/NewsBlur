@@ -432,6 +432,7 @@ class Test_SeoAcquisitionFunnel(TestCase):
 
 
 SIGN_UP_LINK_RE = re.compile(r'class="NB-manual-cta" href="([^"#]+)')
+SIGN_UP_NOTE_RE = re.compile(r'<p class="NB-formcard-intent">(.*?)</p>', re.S)
 
 
 @override_settings(
@@ -485,6 +486,11 @@ class Test_SignupIntent(TestCase):
         self.assertEqual(response.status_code, 302, response.content[:300])
         return User.objects.get(username=username)
 
+    def _sign_up_note(self, homepage_html):
+        """The feature the sign-up form says the new account will be taken to, or None when it says nothing."""
+        note = SIGN_UP_NOTE_RE.search(homepage_html)
+        return re.search(r"<b>(.*?)</b>", note.group(1)).group(1) if note else None
+
     def _stored_intent(self, user):
         preferences = json.loads(Profile.objects.get(user=user).preferences)
         return preferences.get("signup_intent")
@@ -499,6 +505,7 @@ class Test_SignupIntent(TestCase):
         homepage = self._visit(sign_up_link).content.decode("utf-8")
         self.assertRegex(homepage, r"NB-segment-signup\s+NB-active")
         self.assertNotRegex(homepage, r"NB-segment-login\s+NB-active")
+        self.assertEqual(self._sign_up_note(homepage), "Web Feeds")
 
         user = self._sign_up("camefromwebfeeds")
 
@@ -511,7 +518,8 @@ class Test_SignupIntent(TestCase):
         """Someone who lands on a feature page from a search and signs up later on the homepage still gets
         that feature first."""
         self._visit(reverse("feature-newsletters"))
-        self._visit(reverse("index"))
+        homepage = self._visit(reverse("index")).content.decode("utf-8")
+        self.assertEqual(self._sign_up_note(homepage), "Email Newsletters")
 
         user = self._sign_up("camefromnewsletters")
 
@@ -523,11 +531,22 @@ class Test_SignupIntent(TestCase):
         response = self._visit(reverse("index") + "?intent=%3Cscript%3Ealert(1)%3C/script%3E")
         cookie = decode_acquisition_cookie(response.cookies[ACQ_COOKIE_NAME].value)
         self.assertIsNone(cookie["intent"])
+        self.assertIsNone(self._sign_up_note(response.content.decode("utf-8")))
 
         user = self._sign_up("camefromhome")
 
         self.assertIsNone(self._stored_intent(user))
         self.assertFalse(MUserAcquisition.objects(user_id=user.pk).first().intent)
+
+    def test_sign_up_form_names_no_feature_for_a_plan_and_escapes_a_feature_name(self):
+        """A plan button opens the plans, which is no feature to name, and a feature name with an ampersand
+        must reach the page as text."""
+        plan_homepage = self._visit(reverse("index") + "?intent=premium_archive").content.decode("utf-8")
+        self.assertRegex(plan_homepage, r"NB-segment-signup\s+NB-active")
+        self.assertIsNone(self._sign_up_note(plan_homepage))
+
+        homepage = self._visit(reverse("index") + "?intent=reddit_x").content.decode("utf-8")
+        self.assertEqual(self._sign_up_note(homepage), "Reddit &amp; X Feeds")
 
     def test_social_sign_up_keeps_the_intent_carried_through_the_provider(self):
         """Apple posts back without the browser's cookies, so the intent has to survive in the state that

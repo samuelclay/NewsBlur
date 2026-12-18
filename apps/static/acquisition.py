@@ -315,6 +315,23 @@ def clean_intent(value):
     return value if value in SIGNUP_INTENTS else None
 
 
+def intent_from_cookie(decoded):
+    """What the visitor behind a decoded first-touch cookie came for. A sign-up button's intent wins;
+    otherwise the page they first landed on says what they want."""
+    if decoded is None:
+        return None
+    return decoded["intent"] or LANDING_PAGE_INTENTS.get(decoded["landing_page"])
+
+
+def expected_signup_intent(request):
+    """The intent a sign-up from this request would save, so the homepage form can name it
+    (apps/reader/views.py welcome). A button's ?intent= only reaches the cookie with this response."""
+    button_intent = clean_intent(request.GET.get("intent"))
+    if button_intent:
+        return button_intent
+    return intent_from_cookie(decode_acquisition_cookie(request.COOKIES.get(ACQ_COOKIE_NAME)))
+
+
 def _clean_utm(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._:/ -]+", "", (value or "").strip())
     return cleaned[:64]
@@ -537,8 +554,7 @@ class MUserAcquisition(mongo.Document):
                 utm_source = decoded["utm_source"]
                 utm_medium = decoded["utm_medium"]
                 utm_campaign = decoded["utm_campaign"]
-                # A sign-up button's intent wins; otherwise the page they first landed on says what they want.
-                intent = decoded["intent"] or LANDING_PAGE_INTENTS.get(landing_page)
+                intent = intent_from_cookie(decoded)
             else:
                 utm_source = _clean_utm(request.GET.get("utm_source", "")) if request is not None else ""
                 utm_medium = _clean_utm(request.GET.get("utm_medium", "")) if request is not None else ""

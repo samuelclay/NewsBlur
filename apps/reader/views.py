@@ -433,6 +433,9 @@ def welcome(request, **kwargs):
 
     logging.user(request, "~FBLoading welcome")
 
+    from apps.static import manual
+    from apps.static.acquisition import expected_signup_intent
+
     return {
         "user_profile": hasattr(user, "profile") and user.profile,
         "login_form": login_form,
@@ -443,6 +446,8 @@ def welcome(request, **kwargs):
         # views.py: a sign-up button on a public page (templates/static/manual_base.xhtml) arrives with
         # ?intent=, so the form card opens on Sign Up for that visitor.
         "signup_first": request.method == "GET" and "intent" in request.GET,
+        # views.py: the feature a sign-up from here will be taken to, named under the sign-up form.
+        "signup_intent_label": manual.intent_label(expected_signup_intent(request)),
     }, "reader/welcome.xhtml"
 
 

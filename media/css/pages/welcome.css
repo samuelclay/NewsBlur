@@ -980,6 +980,27 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     text-align: center;
 }
 
+/* welcome.css: a sign-up button on a public page links to #signup; keep the card clear of the top bar */
+#signup {
+    scroll-margin-top: 96px;
+}
+
+/* welcome.css: the feature a visitor came from a public page for, named under the sign-up form */
+.NB-formcard-intent {
+    margin: 14px 4px 0;
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+    color: rgba(45, 38, 26, 0.7);
+}
+
+.NB-formcard-intent b {
+    font-weight: 600;
+    color: #2d261a;
+}
+
 /* ================================ */
 /* = Header Try-out / Actions     = */
 /* ================================ */
@@ -3319,6 +3340,14 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-segment-option.NB-active {
+    color: white;
+}
+
+.NB-dark .NB-formcard-intent {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.NB-dark .NB-formcard-intent b {
     color: white;
 }
 

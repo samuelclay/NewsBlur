@@ -123,7 +123,8 @@
                 {% endwith %}
             </div>
 
-            <div class="NB-welcome-header-formcard">
+            {# welcome.xhtml: id="signup" is where the sign-up buttons on the public pages land (apps/static/manual.py signup_url) #}
+            <div class="NB-welcome-header-formcard" id="signup">
                 <div class="NB-welcome-header-segment {% if signup_first or post_request and signup_form.errors %}NB-segment-right{% endif %}">
                     <div class="NB-segment-option NB-segment-login {% if signup_first %}{% elif not post_request or login_form.errors %}NB-active{% endif %}">{% trans "Log In" %}</div>
                     <div class="NB-segment-option NB-segment-signup {% if signup_first or post_request and signup_form.errors %}NB-active{% endif %}">{% trans "Sign Up" %}</div>
@@ -175,6 +176,10 @@
                                 {{ error|safe }}
                             {% endfor %}
                         </div>
+                    {% endif %}
+                    {# welcome.xhtml: what this visitor came for, carried from a public page by apps/static/acquisition.py #}
+                    {% if signup_intent_label %}
+                        <p class="NB-formcard-intent">{% blocktrans trimmed with feature=signup_intent_label|force_escape %}Once you're signed up, NewsBlur takes you to <b>{{ feature }}</b>.{% endblocktrans %}</p>
                     {% endif %}
                 </div>
             </div>

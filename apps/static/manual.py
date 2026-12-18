@@ -263,6 +263,17 @@ def signup_url(page):
     return base + "#signup"
 
 
+def intent_label(intent):
+    """The name of the feature an intent opens, as the sidebar labels it, for the homepage sign-up form.
+    None for the plan intents: they open the plans, which is no one feature to name."""
+    if not intent:
+        return None
+    for page in ORDERED_PAGES:
+        if page.intent == intent and page.group.key != "plans":
+            return page.label
+    return None
+
+
 def sidebar(current):
     """Sidebar groups as plain dicts for templates/static/_manual_sidebar.xhtml."""
     groups = []
