@@ -220,7 +220,7 @@ static UIFont *textFont = nil;
 #if TARGET_OS_MACCATALYST
     // FeedTableCell.m lets the shared window material continue through every sidebar row.
     backgroundColor = UIColor.clearColor;
-    UIColor *countBackground = FeedListLayout.siteBackgroundColor;
+    UIColor *countBackground = FeedListLayout.sidebarCountBackgroundColor;
 #else
     backgroundColor = cell.isSocial ? UIColorFromLightSepiaMediumDarkRGB(0xD8E3DB, 0xE0D8D0, 0x3A3A3C, 0x2C2C2E) :
                       cell.isSearch ? UIColorFromLightSepiaMediumDarkRGB(0xDBDFE6, 0xE0D8D0, 0x3A3A3C, 0x2C2C2E) :

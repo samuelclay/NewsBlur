@@ -134,6 +134,14 @@ final class FeedListLayout: NSObject {
 
     static var siteBackgroundColor: UIColor { themed(0xF7F8F5, 0xF8ECD8, 0x48484A, 0x000000) }
 
+    #if targetEnvironment(macCatalyst)
+    /// WindowChrome.swift uses the same translucent sidebar in Gray and Black. Allow for
+    /// the lighter material behind the transparent rows in FeedTableCell.m and FolderTitleView.m.
+    static var sidebarCountBackgroundColor: UIColor {
+        isDark ? UIColor(white: 0.2, alpha: 1) : siteBackgroundColor
+    }
+    #endif
+
     /// Sidebar's highlight leaves room for a white name and five readable strengths of the count.
     static var accentColor: UIColor { themed(0x255DA9, 0x255DA9, 0x2C62AF, 0x2C62AF) }
 

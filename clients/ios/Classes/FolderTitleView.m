@@ -253,7 +253,9 @@ static NSString *NBAccessibilitySlug(NSString *value) {
 #endif
     }
 
-#if !TARGET_OS_MACCATALYST
+#if TARGET_OS_MACCATALYST
+    unreadCount.countBackgroundColor = FeedListLayout.sidebarCountBackgroundColor;
+#else
     unreadCount.countBackgroundColor = backgroundColor;
     if (isCardFolder) {
         // FolderTitleView.m: a card stands on the same ground the sites outside folders do (FeedTableCell.m).
