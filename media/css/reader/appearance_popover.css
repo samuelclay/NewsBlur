@@ -10,6 +10,12 @@
     overflow-y: auto;
 }
 
+/* Leave room for the button offset and frame even when reader_popover.js adds a scrollbar
+ * after measuring long translated labels, or the window narrows while the menu is open. */
+body:not(.NB-mobile) .NB-appearance-popover-container {
+    max-width: calc(100vw - 48px);
+}
+
 .NB-appearance-heading {
     display: flex;
     align-items: center;
