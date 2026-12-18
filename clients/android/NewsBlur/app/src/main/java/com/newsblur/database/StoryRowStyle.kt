@@ -131,8 +131,15 @@ class StoryRowStyle(
     private fun bylineSp(typography: StoryRowTypography): Float =
         (typography.metadataSp + 1f) * (if (appearance.value("st_meta") == "caps") 0.9f else 1f) * ReaderTextStyle.scale(appearance.value("st_msize"))
 
-    /** The typeface of the site's name in the byline, or in a layout's label for it. */
-    fun siteTypeface(): Typeface? = siteTypeface(appearance.value("st_mweight"))
+    /** A label in StoryRowLayoutStyle.kt follows the chosen weight when the site is the whole byline. */
+    fun siteTypeface(): Typeface? {
+        val weight = appearance.value("st_mweight")
+        return if (appearance.isOn("st_author") || appearance.isOn("st_time")) {
+            siteTypeface(weight)
+        } else {
+            ReaderTextStyle.typeface(context, weight)
+        }
+    }
 
     private fun titleScale(): Float = appearance.titleScale()
 
@@ -257,7 +264,7 @@ class StoryRowStyle(
         if (site != null) {
             text.append(site)
             // Plain sets the site name like the rest of the byline. The other styles keep it a weight heavier.
-            if (style == "site" || style == "time") {
+            if ((style == "site" || style == "time") && (author != null || time != null)) {
                 text.setSpan(TypefaceSpan(siteTypeface(weight)), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }

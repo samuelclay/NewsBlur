@@ -597,6 +597,11 @@ class Test_ReaderAppearance {
             assertNotEquals(standard, choices(hasWidget = false))
             assertEquals(standard, choices(hasWidget = true))
         }
+        appearance.set("st_row", "standard")
+        appearance.set("st_author", "off")
+        appearance.set("st_time", "off")
+        assertEquals(false, "site" in choices(hasWidget = false))
+        assertEquals(true, "site" in choices(hasWidget = true))
         appearance.set("st_site", "off")
         assertEquals(false, "site" in choices(hasWidget = true))
     }
@@ -673,6 +678,31 @@ class Test_ReaderAppearance {
         appearance.set("st_row", "standard")
         assertEquals("large_left", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
         assertEquals(true, images().any { it.value == "large_left" })
+    }
+
+    @Test
+    fun test_site_emphasis_returns_when_there_is_lighter_text_in_the_byline() {
+        fun selectedStyle() =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES)
+                .flatMap { it.settings }
+                .single { it.key == "st_meta" }
+                .selectedValue(appearance.value("st_meta"))
+
+        appearance.set("st_author", "on")
+        appearance.set("st_meta", "site")
+        appearance.set("st_mweight", "bold")
+        assertEquals("quiet", selectedStyle())
+        appearance.set("st_mweight", "regular")
+        assertEquals("site", selectedStyle())
+        appearance.set("st_author", "off")
+        appearance.set("st_time", "off")
+        assertEquals("quiet", selectedStyle())
+        appearance.set("st_time", "on")
+        appearance.set("st_row", "dateline")
+        assertEquals("quiet", selectedStyle())
+        appearance.set("st_row", "standard")
+        assertEquals("site", selectedStyle())
     }
 
     @Test

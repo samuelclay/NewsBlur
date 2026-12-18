@@ -250,7 +250,7 @@ class StoryRowLayoutStyle(
             val label = views.label ?: makeLabel(views)
             label.text = labelText
             label.visibility = View.VISIBLE
-            label.isAllCaps = layout != StoryRowLayout.TERMINAL && appearance.value("st_meta") == "caps"
+            label.isAllCaps = appearance.value("st_meta") == "caps"
             label.maxWidth = (pieces.textWidth * 0.6f).roundToInt().coerceAtLeast(dp(80f))
             when (layout) {
                 StoryRowLayout.CHIP -> {

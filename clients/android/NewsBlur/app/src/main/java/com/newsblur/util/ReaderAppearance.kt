@@ -348,7 +348,7 @@ class ReaderAppearance(
             groups
                 .flatMap { it.settings }
                 .filter { it.key in WidgetStoryRow.STYLE_KEYS && (it.key !in shown || it.key == "st_meta") }
-                .mapNotNull { rowSetting(it, singleFeed = false, row = StoryRowLayout.STANDARD) }
+                .mapNotNull { rowSetting(it, singleFeed = false, forWidget = true) }
                 .mapNotNull { setting ->
                     // ReaderStyleSheet.kt may already offer part of the widget's byline choices in the list.
                     val listed = shown[setting.key] ?: return@mapNotNull setting
@@ -404,8 +404,9 @@ class ReaderAppearance(
     private fun rowSetting(
         setting: ReaderAppearanceSetting,
         singleFeed: Boolean,
-        row: StoryRowLayout = StoryRowLayout.of(value("st_row")),
+        forWidget: Boolean = false,
     ): ReaderAppearanceSetting? {
+        val row = if (forWidget) StoryRowLayout.STANDARD else StoryRowLayout.of(value("st_row"))
         val showSite = !singleFeed && isOn("st_site")
         val site = showSite && row.site != StoryRowSite.WORDMARK
         val showTime = isOn("st_time")
@@ -426,10 +427,12 @@ class ReaderAppearance(
                 }
             "st_meta" -> {
                 if (!hasByline) return null
+                // StoryRowStyle.kt emphasizes the site relative to the rest of the line. WidgetStoryRow.kt also changes its color.
+                val canEmphasizeSite = forWidget || ((author || time) && value("st_mweight") != "bold")
                 val choices =
                     setting.options.filter {
                         when (it.value) {
-                            "site" -> site && row.site == StoryRowSite.BYLINE
+                            "site" -> site && row.site == StoryRowSite.BYLINE && canEmphasizeSite
                             "time" -> time && (site || author)
                             else -> true
                         }
