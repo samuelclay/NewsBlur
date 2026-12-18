@@ -167,47 +167,25 @@ Follow any website, even ones that don't publish an RSS feed. NewsBlur reads the
     </div>
 </section>
 
-<section class="NB-manual-section" id="plans">
-    <h2>{% trans "Plans" %}</h2>
-    <div class="NB-manual-card">
-        <table class="NB-manual-table NB-manual-plans">
-            <thead>
-                <tr>
-                    <th scope="col">{% trans "Plan" %}</th>
-                    <th scope="col">{% trans "Free" %}</th>
-                    <th scope="col">{% trans "Premium" %}</th>
-                    <th scope="col" class="NB-manual-on">{% trans "Premium Archive" %}</th>
-                    <th scope="col">{% trans "Premium Pro" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <th scope="row">{% trans "Price" %}</th>
-                    <td>{% trans "Free" %}</td>
-                    <td>{% trans "$36 a year" %}</td>
-                    <td class="NB-manual-on">{% trans "$99 a year" %}</td>
-                    <td>{% trans "$29 a month" %}</td>
-                </tr>
-                <tr>
-                    <th scope="row">{% trans "Sites you can follow" %}</th>
-                    <td>64</td>
-                    <td>1,024</td>
-                    <td class="NB-manual-on">4,096</td>
-                    <td>10,000</td>
-                </tr>
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
                 <tr>
                     <th scope="row">{% trans "Web Feeds" %}</th>
                     <td>{% trans "Not included" %}</td>
                     <td>{% trans "Not included" %}</td>
-                    <td class="NB-manual-on">{% trans "Included, with fast polling" %}</td>
+                    <td>{% trans "Included, with fast polling" %}</td>
                     <td>{% trans "Included, checked every 5 to 15 minutes" %}</td>
                 </tr>
-            </tbody>
-        </table>
-    </div>
-    <div class="NB-manual-actions">
-        <a class="NB-manual-cta" href="{% url "pricing-archive" %}">{% trans "Get Premium Archive" %}</a>
-        <a class="NB-manual-button" href="{% url "pricing" %}">{% trans "Compare plans" %}</a>
-    </div>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/03/13/web-feeds/">{% trans "From the blog: Web Feeds, turn any website into an RSS feed" %}</a></li>
+        <li><a href="{% url "feature-reddit-and-x" %}">{% trans "Follow subreddits and X accounts" %}</a></li>
+        <li><a href="{% url "feature-newsletters" %}">{% trans "Read email newsletters as feeds" %}</a></li>
+        <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+    </ul>
 </section>
 {% endblock %}

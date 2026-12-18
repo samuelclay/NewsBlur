@@ -1,0 +1,19 @@
+{% load i18n %}
+{% load manual_tags %}
+{% comment %}_manual_plans_foot.xhtml: closes the table opened by _manual_plans_head.xhtml and adds the buttons for the highlighted plan.{% endcomment %}
+            </tbody>
+        </table>
+    </div>
+    <div class="NB-manual-actions">
+        {% if highlight == "pro" %}
+            <a class="NB-manual-cta" href="{% url "pricing-pro" %}">{% trans "Get Premium Pro" %}</a>
+        {% elif highlight == "archive" %}
+            <a class="NB-manual-cta" href="{% url "pricing-archive" %}">{% trans "Get Premium Archive" %}</a>
+        {% elif highlight == "premium" %}
+            <a class="NB-manual-cta" href="{% url "pricing-premium" %}">{% trans "Get Premium" %}</a>
+        {% elif not user.is_authenticated %}
+            <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
+        {% endif %}
+        <a class="NB-manual-button" href="{% url "pricing" %}">{% trans "Compare plans" %}</a>
+    </div>
+</section>

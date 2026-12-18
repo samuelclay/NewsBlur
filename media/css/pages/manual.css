@@ -453,6 +453,23 @@ body.NB-static.NB-manual .NB-manual-ideas li span {
     color: var(--nbm-body);
 }
 
+/* manual.css: a point card that has no drawing of its own puts a .NB-manual-icon inside this tile. */
+body.NB-static.NB-manual .NB-manual-point-icon {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 4px;
+    border-radius: 12px;
+    background: var(--nbm-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.NB-static.NB-manual .NB-manual-point-icon .NB-manual-icon {
+    width: 28px;
+    height: 28px;
+}
+
 /* manual.css: an icon drawn from any SVG in media/img/icons with the text colour, so it follows the theme.
    Set the file on the element: style="--nbm-icon: url(/media/img/icons/phosphor-fill/briefcase-fill.svg)". */
 body.NB-static.NB-manual .NB-manual-icon {
@@ -626,13 +643,96 @@ body.NB-static.NB-manual .NB-manual-table tbody tr:last-child td {
     border-bottom: 0;
 }
 
-body.NB-static.NB-manual .NB-manual-table .NB-manual-on {
+body.NB-static.NB-manual .NB-manual-table .NB-manual-on,
+body.NB-static.NB-manual .NB-manual-plans-free tr > :nth-child(2),
+body.NB-static.NB-manual .NB-manual-plans-premium tr > :nth-child(3),
+body.NB-static.NB-manual .NB-manual-plans-archive tr > :nth-child(4),
+body.NB-static.NB-manual .NB-manual-plans-pro tr > :nth-child(5) {
     background: var(--nbm-tint);
     color: var(--nbm-ink);
 }
 
 body.NB-static.NB-manual table.NB-manual-plans {
     min-width: 620px;
+}
+
+/* A single screenshot with a caption, bullet lists, code, and the Keep reading links */
+
+body.NB-static.NB-manual figure.NB-manual-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.NB-static.NB-manual .NB-manual-figure figcaption {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual ul.NB-manual-list,
+body.NB-static.NB-manual ol.NB-manual-list {
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-list li {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-section code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--nbm-inset);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual pre.NB-manual-code {
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--nbm-line);
+    background: var(--nbm-inset);
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual pre.NB-manual-code code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+}
+
+body.NB-static.NB-manual ul.NB-manual-related {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    gap: 4px 32px;
+}
+
+body.NB-static.NB-manual .NB-manual-related li {
+    list-style: none;
+}
+
+body.NB-static.NB-manual .NB-manual-related a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 17px;
+    font-weight: 600;
 }
 
 /* Questions and the closing links */
