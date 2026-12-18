@@ -990,20 +990,19 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     '),
 
     generate_gradients: function () {
-        var $header = this.$('.NB-feed-story-header-feed');
+        var color = this.feed && this.feed.get('favicon_color');
+        if (!/^[0-9a-f]{6}$/i.test(color)) return;
 
-        if (!this.feed) return;
-
-        var favicon_color = this.feed.get('favicon_color');
-        if (favicon_color) {
-            $header.css('backgroundColor', '#' + favicon_color);
-            $header.css('background-image', 'none');
-        }
-        $header.css('background-image', NEWSBLUR.utils.generate_gradient(this.feed, 'webkit'));
-        $header.css('background-image', NEWSBLUR.utils.generate_gradient(this.feed, 'moz'));
-        // $header.css('borderTop',        NEWSBLUR.utils.generate_gradient(this.feed, 'border'));
-        // $header.css('borderBottom',     NEWSBLUR.utils.generate_gradient(this.feed, 'border'));
-        $header.css('textShadow', NEWSBLUR.utils.generate_shadow(this.feed));
+        // headers.css uses black or white for the site and date. Both colors
+        // give equal contrast at a relative luminance of 0.179.
+        var rgb = color.match(/../g).map(function (channel) {
+            var value = parseInt(channel, 16) / 255;
+            return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        });
+        var luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        this.$('.NB-feed-story-header-feed')
+            .css('background-color', '#' + color)
+            .toggleClass('NB-light-strip', luminance > 0.179);
     },
 
     is_truncatable: function () {
