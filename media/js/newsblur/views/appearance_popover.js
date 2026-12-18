@@ -1380,10 +1380,41 @@ NEWSBLUR.Appearance = {
     // is on the page it is widened by exactly what the frame took and lined up with its button again.
     settle_width: function (popover) {
         var taken = popover.options.width - popover.$el.outerWidth();
-        if (taken <= 0) return;
-        popover.$popover.width(popover.$popover.width() + taken);
-        popover.$popover.align(popover.anchor(), popover.options.placement, popover.options.offset);
-        NEWSBLUR.utils.mirror_aligned_element(popover.$popover, popover.anchor());
+        if (taken > 0) popover.$popover.width(popover.$popover.width() + taken);
+        this.align_menu(popover);
+    },
+
+    // jquery.newsblur.js constrains the left edge before reader_popover.js mirrors the frame.
+    // Use the button and the finished width in the current reading direction instead.
+    align_menu: function (popover) {
+        var $anchor = popover.anchor();
+        if ($('body').hasClass('NB-mobile') || !$anchor.is(':visible')) return;
+        var rtl = NEWSBLUR.utils.is_rtl();
+        var button = $anchor[0].getBoundingClientRect();
+        if ($anchor.is('.NB-taskbar-options')) {
+            // mobile_layout_view.js can still be restoring the desktop panes. The taskbar's
+            // width is stale during that switch, but the end margin in reader.css is fixed.
+            var bar = $anchor.closest('#story_taskbar')[0].getBoundingClientRect();
+            var end = parseFloat(getComputedStyle($anchor[0].parentElement).marginInlineEnd) + 2;
+            popover.$popover.css({
+                left: rtl ? end : 'auto',
+                right: rtl ? 'auto' : end,
+                bottom: bar.bottom - button.top + popover.options.offset.top
+            });
+            return;
+        }
+
+        var viewport = document.documentElement.clientWidth;
+        var start = rtl ? viewport - button.right : button.left;
+        var width = popover.$popover.outerWidth();
+        var position = start;
+        if ($anchor.is('.NB-appearance-trigger-titles')) {
+            position -= popover.options.offset.left + width;
+            popover.$popover.css('top', button.top + popover.options.offset.top);
+        }
+        var inset = Math.max(8, Math.min(viewport - width - 8, position));
+        popover.$popover.css(rtl ? { right: inset, left: 'auto' } : { left: inset, right: 'auto' });
+        popover.$popover.children('.arrow').css(rtl ? 'right' : 'left', start + button.width / 2 - inset);
     },
 
     // appearance_popover.js: the top of every menu: its name, and across from it the three menus as
@@ -1537,23 +1568,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
         this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
         NEWSBLUR.Appearance.settle_width(this);
-        this.align_titles();
         return this;
-    },
-
-    // jquery.newsblur.js aligns a right-hand popover by its height. The wide
-    // Story titles menu needs its actual width to keep both edges in view.
-    align_titles: function () {
-        var $anchor = this.anchor();
-        if (this.mobile || !$anchor || !$anchor.is('.NB-appearance-trigger-titles:visible')) return;
-        var rtl = NEWSBLUR.utils.is_rtl();
-        var viewport = document.documentElement.clientWidth;
-        var button = $anchor[0].getBoundingClientRect();
-        var start = rtl ? viewport - button.right : button.left;
-        var width = this.$popover.outerWidth();
-        var inset = Math.max(8, Math.min(viewport - width - 8, start - this.options.offset.left - width));
-        this.$popover.css(rtl ? { right: inset, left: 'auto' } : { left: inset, right: 'auto' });
-        this.$popover.children('.arrow').css(rtl ? 'right' : 'left', start + button.width / 2 - inset);
     },
 
     // reader.js can switch between the desktop menu and phone sheet while open.
@@ -1568,7 +1583,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
         }
         if (switched || area == 'magazine') NEWSBLUR.Appearance.mark(this.$el, area, pane_width);
         if (switched) this.fit_area();
-        else this.align_titles();
+        else NEWSBLUR.Appearance.align_menu(this);
     },
 
     // appearance_popover.js: swap between titles, magazine and grid inside the open popover without
@@ -1611,7 +1626,6 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
                 this.$popover.align($anchor, this.options.placement, this.options.offset);
                 NEWSBLUR.utils.mirror_aligned_element(this.$popover, $anchor);
                 NEWSBLUR.Appearance.settle_width(this);
-                this.align_titles();
             }
             this.check_height();
         }
