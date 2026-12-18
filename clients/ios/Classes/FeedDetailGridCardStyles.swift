@@ -1421,16 +1421,18 @@ struct StyledGridStoryCard: View {
                                     palette: palette, primaryColor: colors.primary, isRead: story.isRead,
                                     maxHeight: galleryPlateMaxHeight)
             } else if config.showsImages, lines > 0, !previewText.isEmpty {
+                let tint = palette.siteTintUI(colors.primary)
+                let background = ReaderAppearance.mix(palette.cardUI, tint, amount: CGFloat(fadeOpacity))
                 StoryCardAspectBox(aspectRatio: ratio, maxHeight: galleryPlateMaxHeight) {
                     Text(previewText)
                         .font(StoryCardFonts.serif(weight: "regular", size: (isCompact ? 10.0 : 12.4) * config.previewScale))
-                        .foregroundColor(text.on(palette.siteTintUI(colors.primary)).tone(config.previewColor))
+                        .foregroundColor(text.on(background).tone(config.previewColor))
                         .lineSpacing(isCompact ? 1.5 : 2.3)
                         .lineLimit(lines)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(isCompact ? 8 : 14)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .background(palette.siteTint(colors.primary).opacity(fadeOpacity))
+                        .background(Color(background))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: innerR, style: .continuous))
                 .overlay(
