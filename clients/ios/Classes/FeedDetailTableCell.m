@@ -1393,7 +1393,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSAttributedString *authorText = showAuthor ? [[NSAttributedString alloc] initWithString:author attributes:regular] : nil;
     NSAttributedString *timeText = !timeTrailing && date.length ? [[NSAttributedString alloc] initWithString:date attributes:regular] : nil;
     // FeedDetailTableCell.m keeps the clock intact and shares the available space between long names.
-    CGFloat gap = ceil(separator.size.width);
+    // FeedDetailTableCell.m measures Terminal's spaces without an RTL paragraph style, which trims them.
+    CGFloat gap = isTerminal ? ceil([separator.string sizeWithAttributes:@{NSFontAttributeName: regularFont}].width)
+                             : ceil(separator.size.width);
     CGFloat timeWidth = timeText ? ceil(timeText.size.width) : 0;
     // StoryRowLayout.swift includes the full date in older Terminal stamps. Tighten the two spaces
     // between fields when the domain and author would have fewer than four characters apiece.
