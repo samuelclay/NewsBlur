@@ -55,7 +55,8 @@ body .NB-feed-story {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 4px 0;
+        /* headers.css supplies a column gap in place of separators in narrow panes. */
+        row-gap: 4px;
         margin-top: 12px !important;
         color: var(--sd-meta);
         font-size: 13px;
