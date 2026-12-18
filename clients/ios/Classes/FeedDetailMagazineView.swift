@@ -881,14 +881,25 @@ private struct MagazineStoryRenderer: View {
 
     // MARK: - M5 Quiet Essay (Plain · whisper-quiet longform calm)
 
+    @ViewBuilder
+    private func quietBylinePair(_ first: String, _ second: String, keepDate: Bool = false) -> some View {
+        if !first.isEmpty || !second.isEmpty {
+            HStack(spacing: 4) {
+                if !first.isEmpty { Text(first) }
+                if !first.isEmpty && !second.isEmpty { Text("·") }
+                if !second.isEmpty {
+                    Text(second).layoutPriority(keepDate ? 1 : 0)
+                }
+            }
+        }
+    }
+
     private var m5Quiet: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: isWide ? 4 : 3)
-        let metaParts = [
-            siteAndTag,
-            authorText,
-            config.showTime ? story.dateString : "",
-        ].filter { !$0.isEmpty }
+        let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
+        let time = config.showTime ? story.dateString : ""
+        let metaParts = [site, tagText, authorText, time].filter { !$0.isEmpty }
         let quietTitleWeight = story.isRead ? "regular" : effectiveWeight
         let copy = VStack(alignment: .leading, spacing: (8 * compactFactor).rounded()) {
             Text(story.title)
@@ -901,12 +912,18 @@ private struct MagazineStoryRenderer: View {
                 HStack(spacing: 6) {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6) }
                     if !metaParts.isEmpty {
-                        Text(metaParts.joined(separator: " · "))
-                            .font(StoryCardFonts.sans(weight: "regular", size: mSize(11.5)))
-                            .monospacedDigit()
-                            .foregroundColor(metaColor)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                        ViewThatFits(in: .horizontal) {
+                            Text(metaParts.joined(separator: " · "))
+                            VStack(alignment: .leading, spacing: 2) {
+                                quietBylinePair(site, tagText)
+                                quietBylinePair(authorText, time, keepDate: true)
+                            }
+                        }
+                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11.5)))
+                        .monospacedDigit()
+                        .foregroundColor(metaColor)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
                         .opacity(fadeOpacity)
