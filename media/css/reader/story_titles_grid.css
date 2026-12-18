@@ -1715,7 +1715,7 @@ body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-s
     font-size: calc(10px * var(--sg-meta-scale));
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: var(--sg-site-ink);
+    color: color-mix(in srgb, var(--sg-site-ink), var(--sg-text));
 }
 
 body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag::before { content: "["; }

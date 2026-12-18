@@ -1966,7 +1966,7 @@ body.NB-sm-layout-masthead.NB-sm-image-none #story_titles.NB-layout-magazine .NB
 
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-tag {
     background: var(--sm-site-tint);
-    color: var(--sm-site-ink);
+    color: color-mix(in srgb, var(--sm-site-ink), var(--sm-text));
     border: 1px solid var(--sm-site-tint-border);
 }
 
@@ -2070,8 +2070,8 @@ body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine > .NB-story-titles {
     gap: 15px;
 }
 
-/* story_titles_magazine.css: cap lightness for pale site colors under Pull Card's white text. */
-body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-magazine {
+/* story_titles_magazine.css: keep white text legible over pale site colors. */
+body:is(.NB-sm-layout-pullcard, .NB-sm-layout-overlap) #story_titles.NB-layout-magazine .NB-story-title-magazine {
     --sm-panel: color-mix(in srgb, var(--st-site) 45%, #000);
     --sm-panel-fade: color-mix(in srgb, var(--st-site-fade) 45%, #000);
 
@@ -2582,7 +2582,7 @@ body.NB-sm-layout-overlap:not(.NB-sm-tag-off) #story_titles.NB-layout-magazine .
     top: -11px;
     left: 18px;
     max-width: calc(100% - 36px);
-    background: var(--st-site);
+    background: var(--sm-panel);
     color: #fff;
     font-size: calc(9.5px * var(--sm-meta-scale));
     font-weight: 700;
