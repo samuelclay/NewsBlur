@@ -494,6 +494,31 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_header_byline_styles_follow_the_remaining_site_or_reading_time() {
+        val styles = setOf("sd_msize", "sd_mcolor", "sd_mweight")
+
+        fun controls() =
+            appearance
+                .groups(ReaderAppearanceArea.DETAIL)
+                .flatMap { it.settings }
+                .map { it.key }
+                .intersect(styles)
+
+        appearance.set("sd_author", "off")
+        appearance.set("sd_date", "off")
+        assertEquals(emptySet<String>(), controls())
+        appearance.set("sd_header", "section")
+        assertEquals(setOf("sd_msize"), controls())
+        appearance.set("sd_date", "on")
+        assertEquals(styles, controls())
+        appearance.set("sd_date", "off")
+        appearance.set("sd_header", "quiet")
+        assertEquals(styles, controls())
+        appearance.set("sd_header", "reader")
+        assertEquals(styles, controls())
+    }
+
+    @Test
     fun test_band_order_remains_configurable_before_a_feed_is_selected() {
         appearance.set("sd_header", "band")
         val settings = appearance.groups(ReaderAppearanceArea.DETAIL).flatMap { it.settings }

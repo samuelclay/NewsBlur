@@ -586,14 +586,17 @@ class ReaderAppearance(
         isSiteBarNamed: Boolean,
     ): ReaderAppearanceSetting? {
         val header = StoryHeaderLayout.of(value("sd_header"))
+        val author = isOn("sd_author")
+        val date = isOn("sd_date") && header.dateInByline(isSiteBarNamed)
+        // ReadingStoryHeader.kt gives the site a fixed color and weight except in Quiet.
+        val hasPlainText = author || date || header.showsReadTime || header == StoryHeaderLayout.QUIET
         return when (setting.key) {
             "sd_sticky" -> setting.takeIf { header.site == StoryHeaderSite.BAR }
-            "sd_meta" ->
-                setting.takeIf {
-                    header.dateInByline(isSiteBarNamed) && header != StoryHeaderLayout.BYLINE && isOn("sd_date") && isOn("sd_author")
-                }
+            "sd_meta" -> setting.takeIf { author && date && header != StoryHeaderLayout.BYLINE }
             "sd_tweight" -> setting.fontWeights(header == StoryHeaderLayout.GAZETTE)
-            "sd_mweight" -> setting.takeUnless { header == StoryHeaderLayout.TERMINAL }
+            "sd_msize" -> setting.takeIf { hasPlainText || header.site == StoryHeaderSite.BYLINE }
+            "sd_mcolor" -> setting.takeIf { hasPlainText }
+            "sd_mweight" -> setting.takeIf { hasPlainText && header != StoryHeaderLayout.TERMINAL }
             "sd_tags", "sd_gsize", "sd_gweight" -> setting.takeIf { isOn("sd_showtags") }
             "sd_gcolor" ->
                 setting.takeIf {
