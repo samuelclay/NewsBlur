@@ -319,7 +319,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <div class="NB-storytitles-share"></div>\
                     </div>\
                     <% if (row.tag) { %>\
-                        <span class="NB-storytitles-tag" dir="auto"><%- row.tag %></span>\
+                        <span class="NB-storytitles-tag"><bdi><%- row.tag %></bdi></span>\
                     <% } %>\
                 </div>\
                 <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\

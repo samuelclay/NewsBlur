@@ -1459,7 +1459,8 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-st
 }
 
 body.NB-sg-card-gazette:not(.NB-sg-site-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-storytitles-tag::before {
-    /* The separator sits in the gap and is clipped when the tag starts a line. */
+    /* story_title_view.js isolates the tag text so the dot stays on the UI side.
+     * The gap is clipped when the tag starts a line. */
     content: "\00B7";
     position: absolute;
     margin-inline-start: -8px;
@@ -2412,10 +2413,6 @@ body.NB-mobile.NB-sg-card-gazette #story_titles.NB-layout-grid {
     body.NB-mobile.NB-sg-card-gazette:not(.NB-sg-cols-1) #story_titles.NB-layout-grid .NB-story-title-grid {
         & .NB-story-feed, & .NB-storytitles-tag, & .story_date {
             letter-spacing: normal;
-        }
-
-        & .story_date {
-            padding-inline-start: 2px !important;
         }
     }
 }
