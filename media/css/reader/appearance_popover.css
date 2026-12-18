@@ -108,6 +108,7 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     --ap-chip: rgba(0, 0, 0, 0.045);
     --ap-chip-hover: rgba(0, 0, 0, 0.09);
     --ap-active: #3b6fb8;
+    --ap-active-fill: var(--ap-active);
     --ap-active-ink: #fff;
     font-size: 12px;
     line-height: 1.2;
@@ -197,7 +198,7 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
 }
 
 .NB-appearance-option.NB-active {
-    background: var(--ap-active);
+    background: var(--ap-active-fill);
     color: var(--ap-active-ink);
 }
 
@@ -381,6 +382,7 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
     --ap-chip: rgba(255, 255, 255, 0.07);
     --ap-chip-hover: rgba(255, 255, 255, 0.13);
     --ap-active: #4f86d6;
+    --ap-active-fill: #4677bc;
 }
 
 .NB-dark .NB-appearance-heading-title {
