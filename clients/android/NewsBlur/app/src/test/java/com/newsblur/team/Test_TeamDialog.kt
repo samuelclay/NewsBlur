@@ -3,13 +3,17 @@ package com.newsblur.team
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.newsblur.R
+import com.newsblur.design.AiClassifierPalette
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIResponse
 import com.newsblur.network.NetworkClient
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamDialogActivity.Section
+import com.newsblur.team.TeamDialogActivity.Tab
 import com.newsblur.team.TeamDialogRules.InviteOpening
 import com.newsblur.team.TeamDialogRules.JoinLinkAction
 import com.newsblur.team.TeamDialogRules.JoinState
+import com.newsblur.util.PrefConstants.ThemeValue
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -17,9 +21,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 // Test_TeamDialog.kt: what each viewer of the team dialog may do (TeamDialogRules.kt, the web's reader_team.js
 // team_sections and seat_controls), what each control sends (TeamDialogRequests.kt), and the join screen's states from
@@ -636,6 +642,121 @@ class Test_TeamDialog {
         }
         listOf("", """, "personal_email": null""", """, "personal_email": "asked"""", """, "personal_email": true""").forEach { keys ->
             assertNull("$keys: a team that doesn't require it", TeamDialogRules.ssoMemberLine(removing("member", keys)))
+        }
+    }
+
+    // Test_TeamDialog.kt: the 4 grouped sidebar sections and 13 first-class screens in exact section order, each with
+    // an existing string resource and an existing drawable icon file in res/drawable/.
+    @Test
+    fun test_sidebar_groups_all_13_screens_into_4_sections_with_existing_labels_and_icons() {
+        val grouped = TeamDialogRules.navSections(team("owner"))
+        assertEquals(
+            listOf(
+                Section.TEAM to listOf(Tab.MEMBERS, Tab.GROUPS, Tab.ACTIVITY),
+                Section.CONTENT to listOf(Tab.FOLDERS, Tab.SOURCES, Tab.SEARCH_AI, Tab.DIGESTS),
+                Section.MONITORING to listOf(Tab.COVERAGE, Tab.NOTIFICATIONS, Tab.USAGE),
+                Section.SETTINGS to listOf(Tab.INTEGRATIONS, Tab.SECURITY, Tab.BILLING),
+            ),
+            grouped.map { it.section to it.tabs },
+        )
+        assertEquals(13, Tab.entries.size)
+        assertEquals(
+            listOf("Team", "Content", "Monitoring", "Settings"),
+            Section.entries.map { TeamStringsXml.string(it.label) },
+        )
+        assertEquals(
+            listOf(
+                "Members",
+                "Groups & Workspaces",
+                "Activity",
+                "Folders",
+                "Sources",
+                "Search & AI",
+                "Digests & reports",
+                "Coverage",
+                "Notifications",
+                "Usage",
+                "Integrations",
+                "Security",
+                "Billing",
+            ),
+            Tab.entries.map { TeamStringsXml.string(it.label) },
+        )
+
+        val drawableDir =
+            listOf("src/main/res/drawable", "app/src/main/res/drawable")
+                .map(::File)
+                .first { it.isDirectory }
+        val drawableNamesById = R.drawable::class.java.fields.associate { it.getInt(null) to it.name }
+        val iconIds = Tab.entries.map { it.icon } + R.drawable.ic_team_nav_menu
+        for (iconId in iconIds) {
+            val drawableName = requireNotNull(drawableNamesById[iconId]) { "Missing R.drawable entry for $iconId" }
+            assertTrue(
+                "Missing drawable file for $drawableName",
+                File(drawableDir, "$drawableName.xml").isFile || File(drawableDir, "$drawableName.png").isFile,
+            )
+        }
+    }
+
+    // Test_TeamDialog.kt: intent extra / saved-state tab parsing handles enum names, lowercase names, legacy
+    // "admin_security" -> GROUPS compatibility, and safe fallback to MEMBERS on unknown or empty extras.
+    @Test
+    fun test_intent_tab_parsing_handles_case_legacy_admin_security_and_fallback() {
+        assertEquals(Tab.GROUPS, TeamDialogRules.parseTab("admin_security"))
+        assertEquals(Tab.GROUPS, TeamDialogRules.parseTab("ADMIN_SECURITY"))
+        assertEquals(Tab.GROUPS, TeamDialogRules.parseTab("  admin_security "))
+        assertEquals(Tab.GROUPS, TeamDialogRules.parseTab("groups"))
+        assertEquals(Tab.GROUPS, TeamDialogRules.parseTab("GROUPS"))
+        assertEquals(Tab.USAGE, TeamDialogRules.parseTab("usage"))
+        assertEquals(Tab.USAGE, TeamDialogRules.parseTab("USAGE"))
+        assertEquals(Tab.SECURITY, TeamDialogRules.parseTab("security"))
+        assertEquals(Tab.SECURITY, TeamDialogRules.parseTab("SECURITY"))
+        assertEquals(Tab.SEARCH_AI, TeamDialogRules.parseTab("search_ai"))
+        assertEquals(Tab.DIGESTS, TeamDialogRules.parseTab("digests"))
+        assertEquals(Tab.BILLING, TeamDialogRules.parseTab("billing"))
+        assertEquals(Tab.MEMBERS, TeamDialogRules.parseTab(null))
+        assertEquals(Tab.MEMBERS, TeamDialogRules.parseTab(""))
+        assertEquals(Tab.MEMBERS, TeamDialogRules.parseTab("nonexistent_tab"))
+        for (tab in Tab.entries) {
+            assertEquals(tab, TeamDialogRules.parseTab(tab.name))
+            assertEquals(tab, TeamDialogRules.parseTab(tab.name.lowercase()))
+        }
+    }
+
+    // Test_TeamDialog.kt: flat-team visibility shows all 4 sections and all 13 screens to every active role when
+    // billing is present (12 when billing is absent), and the permanent sidebar breakpoint triggers at >= 680dp.
+    @Test
+    fun test_flat_team_visibility_responsive_breakpoint_and_theme_tokens() {
+        for (role in listOf("owner", "manager", "member")) {
+            val withBilling = TeamDialogRules.navSections(team(role))
+            assertEquals(4, withBilling.size)
+            assertEquals(13, withBilling.sumOf { it.tabs.size })
+
+            val withoutBilling = TeamDialogRules.navSections(team(role, billing = "null"))
+            assertEquals(4, withoutBilling.size)
+            assertEquals(12, withoutBilling.sumOf { it.tabs.size })
+            assertFalse(withoutBilling.flatMap { it.tabs }.contains(Tab.BILLING))
+            assertTrue(withoutBilling.flatMap { it.tabs }.containsAll(listOf(Tab.GROUPS, Tab.USAGE, Tab.SECURITY)))
+        }
+
+        assertFalse(TeamDialogRules.usePermanentSidebar(360))
+        assertFalse(TeamDialogRules.usePermanentSidebar(679))
+        assertTrue(TeamDialogRules.usePermanentSidebar(680))
+        assertTrue(TeamDialogRules.usePermanentSidebar(1024))
+
+        // Every NewsBlur theme resolves distinct sidebar tokens and every tab's icon accent badge + tint.
+        val palettes =
+            listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK).map { theme ->
+                theme to AiClassifierPalette.colors(theme)
+            }
+        assertEquals(4, palettes.map { it.second.sidebarBackground }.toSet().size)
+        for ((theme, palette) in palettes) {
+            assertNotEquals("Sidebar active pill should stand out on $theme", palette.sidebarBackground, palette.sidebarActiveBackground)
+            for (tab in Tab.entries) {
+                val accent = palette.navAccent(tab.accent)
+                assertNotEquals("$theme ${tab.name} badge fill", 0, accent.badgeBackground)
+                assertNotEquals("$theme ${tab.name} icon tint", 0, accent.iconTint)
+            }
         }
     }
 }

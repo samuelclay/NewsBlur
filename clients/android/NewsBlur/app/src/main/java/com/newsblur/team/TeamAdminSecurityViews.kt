@@ -52,11 +52,13 @@ class TeamAdminSecurityViews(
     private val colors get() = views.colors
     private val service by lazy { TeamAdminSecurityService { activity.send(it) } }
 
-    private var loadJob: Job? = null
+    private var groupsWorkspacesJob: Job? = null
     private var groupsOnlyJob: Job? = null
     private var usageJob: Job? = null
+    private var securityJob: Job? = null
     private var signInsJob: Job? = null
-    private var loading = false
+    private var groupsWorkspacesLoading = false
+    private var securityLoading = false
 
     // Loaded server state.
     var groupsPayload: TeamGroupsPayload? = null
@@ -161,15 +163,18 @@ class TeamAdminSecurityViews(
         }
 
     fun clearTeamState() {
-        loadJob?.cancel()
-        loadJob = null
+        groupsWorkspacesJob?.cancel()
+        groupsWorkspacesJob = null
         groupsOnlyJob?.cancel()
         groupsOnlyJob = null
         usageJob?.cancel()
         usageJob = null
+        securityJob?.cancel()
+        securityJob = null
         signInsJob?.cancel()
         signInsJob = null
-        loading = false
+        groupsWorkspacesLoading = false
+        securityLoading = false
         groupsPayload = null
         workspacesPayload = null
         usageDashboard = null
@@ -232,27 +237,19 @@ class TeamAdminSecurityViews(
             }
     }
 
-    /** Loads all Step 23 Admin & Security payloads in parallel when the tab is shown. */
-    fun load() {
+    /** Loads groups and workspaces in parallel when the Groups & Workspaces tab is shown. */
+    fun loadGroupsAndWorkspaces() {
         val teamId = activity.team?.id ?: return
-        loadJob?.cancel()
-        loading = true
-        loadJob =
+        groupsWorkspacesJob?.cancel()
+        groupsWorkspacesLoading = true
+        groupsWorkspacesJob =
             activity.lifecycleScope.launch {
                 val groupsDeferred = async { service.listGroups(teamId) }
                 val workspacesDeferred = async { service.listWorkspaces(teamId) }
-                val usageDeferred = async { service.getUsageDashboard(teamId, usageDays) }
-                val authDeferred = async { service.getAuthSecurity(teamId) }
-                val complianceDeferred = async { service.getComplianceOverview(teamId) }
-
                 val groupsRes = groupsDeferred.await()
                 val workspacesRes = workspacesDeferred.await()
-                val usageRes = usageDeferred.await()
-                val authRes = authDeferred.await()
-                val complianceRes = complianceDeferred.await()
-                loading = false
+                groupsWorkspacesLoading = false
                 if (activity.team?.id != teamId) return@launch
-
                 if (groupsRes.ok && groupsRes.data != null) {
                     groupsPayload = groupsRes.data
                     groupsError = null
@@ -261,10 +258,28 @@ class TeamAdminSecurityViews(
                     workspacesPayload = workspacesRes.data
                     workspacesError = null
                 }
-                if (usageRes.ok && usageRes.data != null) {
-                    usageDashboard = usageRes.data
-                    usageError = null
-                }
+                activity.render()
+            }
+    }
+
+    /** Loads the Usage Dashboard payload when the Usage tab is shown. */
+    fun loadUsage() {
+        reloadUsageDashboard(renderImmediately = false)
+    }
+
+    /** Loads Sign-in & 2FA plus Enterprise Compliance payloads in parallel when the Security tab is shown. */
+    fun loadSecurity() {
+        val teamId = activity.team?.id ?: return
+        securityJob?.cancel()
+        securityLoading = true
+        securityJob =
+            activity.lifecycleScope.launch {
+                val authDeferred = async { service.getAuthSecurity(teamId) }
+                val complianceDeferred = async { service.getComplianceOverview(teamId) }
+                val authRes = authDeferred.await()
+                val complianceRes = complianceDeferred.await()
+                securityLoading = false
+                if (activity.team?.id != teamId) return@launch
                 if (authRes.ok && authRes.data != null) {
                     applyAuthPayload(authRes.data, resetDrafts = !oidcInitialized)
                     oidcError = null
@@ -274,6 +289,13 @@ class TeamAdminSecurityViews(
                 }
                 activity.render()
             }
+    }
+
+    /** Loads all Step 23 Admin & Security payloads in parallel. */
+    fun load() {
+        loadGroupsAndWorkspaces()
+        loadUsage()
+        loadSecurity()
     }
 
     private fun applyAuthPayload(
@@ -310,12 +332,32 @@ class TeamAdminSecurityViews(
         }
     }
 
-    fun render(content: LinearLayout) {
+    /** Renders Team Groups and Client Workspaces for the Groups & Workspaces tab. */
+    fun renderGroupsAndWorkspaces(content: LinearLayout) {
         renderGroupsCard(content)
         renderWorkspacesCard(content)
+    }
+
+    /** Renders the Usage Dashboard card for the Usage tab. */
+    fun renderUsage(content: LinearLayout) {
         renderUsageDashboardCard(content)
+    }
+
+    /** Renders Sign-in & Two-Factor Authentication for the Security tab. */
+    fun renderAuthAndTwoFactor(content: LinearLayout) {
         renderAuthAndTwoFactorCard(content)
+    }
+
+    /** Renders the Enterprise Compliance Suite for the Security tab. */
+    fun renderEnterpriseCompliance(content: LinearLayout) {
         renderEnterpriseComplianceCard(content)
+    }
+
+    fun render(content: LinearLayout) {
+        renderGroupsAndWorkspaces(content)
+        renderUsage(content)
+        renderAuthAndTwoFactor(content)
+        renderEnterpriseCompliance(content)
     }
 
     // ===== 1. Team Groups =====
@@ -352,7 +394,7 @@ class TeamAdminSecurityViews(
 
         val listRow = views.row(group, null)
         when {
-            payload == null && loading -> listRow.addView(views.secondary(string(R.string.team_loading)))
+            payload == null && groupsWorkspacesLoading -> listRow.addView(views.secondary(string(R.string.team_loading)))
             payload == null || payload.groups.isEmpty() -> listRow.addView(views.secondary(string(R.string.team_admin_groups_empty)))
             else -> {
                 payload.groups.forEach { item ->
@@ -606,7 +648,7 @@ class TeamAdminSecurityViews(
 
         val listRow = views.row(group, null)
         when {
-            payload == null && loading -> listRow.addView(views.secondary(string(R.string.team_loading)))
+            payload == null && groupsWorkspacesLoading -> listRow.addView(views.secondary(string(R.string.team_loading)))
             payload == null || payload.workspaces.isEmpty() ->
                 listRow.addView(views.secondary(string(R.string.team_admin_workspaces_empty)))
             else -> {
@@ -887,12 +929,12 @@ class TeamAdminSecurityViews(
         val dash = usageDashboard
         val bodyRow = views.row(group, null)
         when {
-            (dash == null && loading) || usageLoading -> {
+            usageLoading -> {
                 bodyRow.addView(views.secondary(string(R.string.team_loading)))
                 return
             }
             dash == null -> {
-                bodyRow.addView(views.secondary(string(R.string.team_loading)))
+                if (usageError == null) bodyRow.addView(views.secondary(string(R.string.team_loading)))
                 return
             }
         }
@@ -978,12 +1020,12 @@ class TeamAdminSecurityViews(
         }
     }
 
-    private fun reloadUsageDashboard() {
+    private fun reloadUsageDashboard(renderImmediately: Boolean = true) {
         val teamId = activity.team?.id ?: return
         usageJob?.cancel()
         usageLoading = true
         usageError = null
-        activity.render()
+        if (renderImmediately) activity.render()
         usageJob =
             activity.lifecycleScope.launch {
                 val res = service.getUsageDashboard(teamId, usageDays)
@@ -1004,7 +1046,7 @@ class TeamAdminSecurityViews(
     private fun renderAuthAndTwoFactorCard(content: LinearLayout) {
         val group = views.group(content, string(R.string.team_admin_auth_group))
         val auth = authSecurity
-        if (auth == null && loading) {
+        if (auth == null && securityLoading) {
             views.row(group, null).addView(views.secondary(string(R.string.team_loading)))
             return
         }
@@ -1420,7 +1462,7 @@ class TeamAdminSecurityViews(
             }
         }
 
-        if (overview == null && loading) {
+        if (overview == null && securityLoading) {
             views.row(group, null).addView(views.secondary(string(R.string.team_loading)))
             return
         }

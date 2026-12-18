@@ -23,6 +23,37 @@ object TeamDialogRules {
     const val ROLE_MANAGER = "manager"
     const val ROLE_MEMBER = "member"
 
+    /** Width breakpoint (dp) where the Team dialog switches from a slide-over drawer to a permanent left sidebar. */
+    const val SIDEBAR_WIDE_DP = 680
+
+    private const val LEGACY_ADMIN_SECURITY_TAB = "ADMIN_SECURITY"
+
+    /** One grouped section of the Team dialog's sidebar/drawer and the tabs currently visible in it. */
+    data class TabGroup(
+        val section: TeamDialogActivity.Section,
+        val tabs: List<TeamDialogActivity.Tab>,
+    )
+
+    fun usePermanentSidebar(screenWidthDp: Int): Boolean = screenWidthDp >= SIDEBAR_WIDE_DP
+
+    /**
+     * Parses an intent extra or saved tab name into one of the 13 first-class Team dialog tabs.
+     * Case-insensitive and backwards-compatible with the legacy combined "admin_security" name,
+     * which maps to Groups & Workspaces.
+     */
+    fun parseTab(raw: String?): TeamDialogActivity.Tab {
+        val normalized = raw?.trim()?.uppercase(Locale.US)?.takeIf { it.isNotEmpty() } ?: return TeamDialogActivity.Tab.MEMBERS
+        if (normalized == LEGACY_ADMIN_SECURITY_TAB) return TeamDialogActivity.Tab.GROUPS
+        return TeamDialogActivity.Tab.entries.firstOrNull { it.name == normalized } ?: TeamDialogActivity.Tab.MEMBERS
+    }
+
+    /** The 4 grouped sidebar sections in order, keeping only tabs visible for this team. */
+    fun navSections(team: TeamPayload): List<TabGroup> =
+        TeamDialogActivity.Section.entries.mapNotNull { section ->
+            val shown = TeamDialogActivity.Tab.entries.filter { it.section == section && tabShown(it.name, team) }
+            shown.takeIf { it.isNotEmpty() }?.let { TabGroup(section, it) }
+        }
+
     /** Which parts of the dialog the viewer gets (reader_team.js team_sections). */
     data class Sections(
         val rename: Boolean,
@@ -47,8 +78,8 @@ object TeamDialogRules {
     }
 
     /**
-     * Whether the dialog draws a tab (TeamDialogActivity.Tab, by its name): Billing for the owner alone
-     * (TeamBillingRules.isShown), Security for the owner and managers (TeamSecurityRules.visible), every other tab for all.
+     * Whether the dialog draws a tab (TeamDialogActivity.Tab, by its name): Billing when the server sends billing
+     * (TeamBillingRules.isShown), Security for every signed-in teammate (TeamSecurityRules.visible), every other tab for all.
      */
     fun tabShown(
         tab: String,

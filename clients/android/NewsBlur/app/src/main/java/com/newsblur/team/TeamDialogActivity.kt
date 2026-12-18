@@ -14,7 +14,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -22,15 +21,20 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
 import com.google.gson.JsonObject
 import com.newsblur.R
 import com.newsblur.activity.NbActivity
-import com.newsblur.databinding.ActivityTeamDialogBinding
+import com.newsblur.databinding.ActivityTeamDialogSidebarBinding
 import com.newsblur.design.AiClassifierPalette
 import com.newsblur.di.IconLoader
 import com.newsblur.fragment.FeedIntelTrainerFragment
@@ -51,49 +55,70 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, with its seven tabs. Members (the team,
- * teammates and their roles, invites, the join link, the hand over and leaving) and Activity (the team's log, paged,
- * with Undo on a bulk mark) are built here; Folders (the team's folders, each folder's settings and who edits them)
- * and Coverage are TeamFoldersPane.kt's; Notifications (the checkup, the rules, the limits and test notifications) is
- * TeamNotifySource.kt's and TeamNotifyViews.kt's; Security (single sign-on's domains, identity provider and test sign in,
- * then joining, requiring it, session length and SCIM, for the owner and managers) is TeamSecuritySource.kt's,
- * TeamSecurityViews.kt's and TeamSecurityPolicyViews.kt's; Billing says it comes in a coming
- * update. Everything is drawn from what the
- * server sends and what every change answers with, read again whenever the feed list loads (a change made elsewhere
- * reaches it through realtime reload:feeds), and each control shows only where the server would allow it
- * (TeamDialogRules.kt, TeamFolderRules.kt). Every question is asked in place, as the web asks it, and every refusal says
- * the server's own words. System back, and the toolbar's arrow, step out one level at a time, as the web's Esc does.
+ * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, organized into 4 grouped sections
+ * (Team, Content, Monitoring, Settings) and 13 first-class screens in a permanent left sidebar on wide screens
+ * (>= 680dp) or a slide-over grouped drawer with a section header bar on phones (TeamDialogSidebarViews.kt,
+ * activity_team_dialog_sidebar.xml). Members and Activity are built here; Folders and Coverage are TeamFoldersPane.kt's;
+ * Groups & Workspaces and Usage are TeamAdminSecurityViews.kt's; Notifications is TeamNotifySource.kt's,
+ * TeamNotifyViews.kt's and TeamAlertsViews.kt's; Sources, Search & AI, Digests & reports, Integrations, Security
+ * (Sign-in & 2FA, Enterprise SSO/SCIM, and Compliance), and Billing are drawn by their respective view modules.
+ * Everything is drawn from what the server sends and what every change answers with, read again whenever the feed
+ * list loads (realtime reload:feeds), and each control shows only where the server would allow it. System back and
+ * the toolbar arrow close the drawer first if open, then step out one level at a time.
  */
 @AndroidEntryPoint
 class TeamDialogActivity : NbActivity() {
-    enum class Tab(
-        val label: Int,
+    enum class Section(
+        @param:StringRes val label: Int,
     ) {
-        MEMBERS(R.string.team_tab_members),
-        FOLDERS(R.string.team_tab_folders),
-        SOURCES(R.string.team_tab_sources),
-        SEARCH_AI(R.string.team_tab_search_ai),
-        COVERAGE(R.string.team_tab_coverage),
-        NOTIFICATIONS(R.string.team_tab_notifications),
-        DIGESTS(R.string.team_tab_digests),
-        INTEGRATIONS(R.string.team_tab_integrations),
-        ADMIN_SECURITY(R.string.team_tab_admin_security),
-        SECURITY(R.string.team_tab_security),
-        ACTIVITY(R.string.team_tab_activity),
-        BILLING(R.string.team_tab_billing),
+        TEAM(R.string.team_section_team),
+        CONTENT(R.string.team_section_content),
+        MONITORING(R.string.team_section_monitoring),
+        SETTINGS(R.string.team_section_settings),
+    }
+
+    enum class Tab(
+        val section: Section,
+        @param:StringRes val label: Int,
+        @param:DrawableRes val icon: Int,
+        val accent: AiClassifierPalette.NavAccent,
+    ) {
+        MEMBERS(Section.TEAM, R.string.team_tab_members, R.drawable.ic_team_people, AiClassifierPalette.NavAccent.BLUE),
+        GROUPS(Section.TEAM, R.string.team_tab_groups, R.drawable.ic_sso_building, AiClassifierPalette.NavAccent.INDIGO),
+        ACTIVITY(Section.TEAM, R.string.team_tab_activity, R.drawable.ic_team_nav_activity, AiClassifierPalette.NavAccent.TEAL),
+        FOLDERS(Section.CONTENT, R.string.team_tab_folders, R.drawable.ic_folder, AiClassifierPalette.NavAccent.GOLD),
+        SOURCES(Section.CONTENT, R.string.team_tab_sources, R.drawable.ic_web_feed, AiClassifierPalette.NavAccent.PURPLE),
+        SEARCH_AI(Section.CONTENT, R.string.team_tab_search_ai, R.drawable.ic_ask_ai, AiClassifierPalette.NavAccent.CORAL),
+        DIGESTS(Section.CONTENT, R.string.team_tab_digests, R.drawable.ic_briefing_cutout, AiClassifierPalette.NavAccent.GREEN),
+        COVERAGE(Section.MONITORING, R.string.team_tab_coverage, R.drawable.ic_calendar, AiClassifierPalette.NavAccent.BLUE),
+        NOTIFICATIONS(
+            Section.MONITORING,
+            R.string.team_tab_notifications,
+            R.drawable.ic_notifications,
+            AiClassifierPalette.NavAccent.ORANGE,
+        ),
+        USAGE(Section.MONITORING, R.string.team_tab_usage, R.drawable.ic_statistics, AiClassifierPalette.NavAccent.TEAL),
+        INTEGRATIONS(
+            Section.SETTINGS,
+            R.string.team_tab_integrations,
+            R.drawable.ic_team_channel_webhook,
+            AiClassifierPalette.NavAccent.CYAN,
+        ),
+        SECURITY(Section.SETTINGS, R.string.team_tab_security, R.drawable.ic_team_channel_lock, AiClassifierPalette.NavAccent.PINK),
+        BILLING(Section.SETTINGS, R.string.team_tab_billing, R.drawable.ic_team_nav_billing, AiClassifierPalette.NavAccent.GREEN),
     }
 
     @Inject
     @IconLoader
     lateinit var iconLoader: ImageLoader
 
-    private lateinit var binding: ActivityTeamDialogBinding
+    private lateinit var binding: ActivityTeamDialogSidebarBinding
     internal lateinit var views: TeamSheetViews
+    private lateinit var sidebarViews: TeamDialogSidebarViews
     internal var team: TeamPayload? = null
     private var loadFailed = false
     private var loadJob: Job? = null
     private var tab = Tab.MEMBERS
-    private var tabsScrolled = 0
     private val pane = TeamFoldersPane(this)
 
     internal val dark: Boolean
@@ -435,19 +460,44 @@ class TeamDialogActivity : NbActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityTeamDialogBinding.inflate(layoutInflater)
+        binding = ActivityTeamDialogSidebarBinding.inflate(layoutInflater)
         applyView(binding)
         UIUtils.setupToolbar(this, R.drawable.logo, getString(R.string.team_dialog_title), true)
         views = TeamSheetViews(this, AiClassifierPalette.colors(prefsRepo.getResolvedTheme(this)))
+        sidebarViews = TeamDialogSidebarViews(this, views)
+        binding.teamDialogRoot.setBackgroundColor(views.colors.screenBackground)
+        binding.drawerLayout.setBackgroundColor(views.colors.screenBackground)
+        binding.sidebarRail.setBackgroundColor(views.colors.sidebarBackground)
+        binding.drawerPanel.setBackgroundColor(views.colors.sidebarBackground)
+        binding.sidebarDivider.setBackgroundColor(views.colors.cardBorder)
+        binding.sectionHeaderBar.setBackgroundColor(views.colors.cardBackground)
+        binding.sectionHeaderDivider.setBackgroundColor(views.colors.cardBorder)
         binding.container.setBackgroundColor(views.colors.screenBackground)
         binding.refresh.setBackgroundColor(views.colors.screenBackground)
+        binding.drawerLayout.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val navBottom =
+                ViewCompat
+                    .getRootWindowInsets(binding.root)
+                    ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+                    ?.bottom ?: 0
+            val railBottomPad = navBottom + UIUtils.dp2px(this, 16)
+            if (binding.drawerPanel.paddingBottom != railBottomPad) {
+                binding.drawerPanel.setPadding(0, 0, 0, railBottomPad)
+            }
+            if (binding.sidebarRail.paddingBottom != railBottomPad) {
+                binding.sidebarRail.setPadding(0, 0, 0, railBottomPad)
+            }
+            if (binding.container.paddingBottom != navBottom) {
+                binding.container.setPadding(0, 0, 0, navBottom)
+            }
+        }
         binding.refresh.setOnRefreshListener { load(showTab = true) }
-        tab = intent.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.MEMBERS
+        tab = TeamDialogRules.parseTab(intent.getStringExtra(EXTRA_TAB))
         // TeamDialogActivity.kt: a Slack return that found no dialog open opens one on the Notifications tab, where
         // no install of this dialog's waits for it, so nothing is finished and the group says Slack wasn't connected.
         val slackData = intent.data?.takeIf { savedInstanceState == null && it.host == TeamSlackRules.CALLBACK_HOST }
         if (slackData != null) tab = Tab.NOTIFICATIONS
-        savedInstanceState?.getString(STATE_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
+        savedInstanceState?.getString(STATE_TAB)?.let { name -> tab = TeamDialogRules.parseTab(name) }
         // TeamDialogActivity.kt: what was typed in the Security tab's fields, never its client secret (TeamSecuritySource.saved).
         savedInstanceState?.getBundle(STATE_SECURITY)?.let { saved ->
             security.restore(saved.keySet().associateWith { saved.getString(it).orEmpty() })
@@ -488,9 +538,13 @@ class TeamDialogActivity : NbActivity() {
         render()
     }
 
-    // TeamDialogActivity.kt: back closes a question asked in place first, then whatever the Folders and Coverage tabs
-    // have open, then the dialog.
+    // TeamDialogActivity.kt: back closes the navigation drawer first if open, then a question asked in place,
+    // then whatever the active tab has open, then the dialog.
     private fun stepBack() {
+        if (isDrawerOpen()) {
+            closeDrawer()
+            return
+        }
         if (confirming != null || activity.reorganizeAsking != null) {
             closeQuestions()
             render()
@@ -500,6 +554,18 @@ class TeamDialogActivity : NbActivity() {
         if (tab == Tab.NOTIFICATIONS && notify.stepBack()) return
         if (tab == Tab.SECURITY && securityMade?.stepBack() == true) return
         if (!pane.stepBack(tab)) finish()
+    }
+
+    private fun permanentSidebar(): Boolean = TeamDialogRules.usePermanentSidebar(resources.configuration.screenWidthDp)
+
+    private fun isDrawerOpen(): Boolean = binding.drawerLayout.isDrawerOpen(GravityCompat.START)
+
+    private fun openDrawer() {
+        if (!permanentSidebar()) binding.drawerLayout.openDrawer(GravityCompat.START)
+    }
+
+    private fun closeDrawer() {
+        if (isDrawerOpen()) binding.drawerLayout.closeDrawer(GravityCompat.START)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -608,9 +674,12 @@ class TeamDialogActivity : NbActivity() {
         return reader
     }
 
-    /** A tab shown: Folders and Coverage read what they need (TeamFoldersPane.kt), and Notifications reads its listing and checkup. */
+    /** A tab shown: loads the data needed by the active section screen. */
     private fun tabShown(shown: Tab) {
         pane.tabShown(shown)
+        if (shown == Tab.ACTIVITY && activity.stale) {
+            loadActivity(1)
+        }
         if (shown == Tab.NOTIFICATIONS) {
             notify.load()
             channelsMade?.tabShown()
@@ -628,14 +697,17 @@ class TeamDialogActivity : NbActivity() {
             loadFoldersIfNeeded()
             adminSecurityViews.loadGroupsIfNeeded()
         }
+        if (shown == Tab.GROUPS) {
+            loadFoldersIfNeeded()
+            if (notify.channels == null) notify.load()
+            adminSecurityViews.loadGroupsAndWorkspaces()
+        }
+        if (shown == Tab.USAGE) {
+            adminSecurityViews.loadUsage()
+        }
         if (shown == Tab.SEARCH_AI) {
             loadFoldersIfNeeded()
             searchAIViews.load()
-        }
-        if (shown == Tab.ADMIN_SECURITY) {
-            loadFoldersIfNeeded()
-            if (notify.channels == null) notify.load()
-            adminSecurityViews.load()
         }
         if (shown == Tab.BILLING) {
             billingInvoicesViews.load()
@@ -644,13 +716,17 @@ class TeamDialogActivity : NbActivity() {
             loadFoldersIfNeeded()
             integrationsViews.load()
         }
-        // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
+        // TeamDialogActivity.kt: the Security tab loads Sign-in & 2FA, Enterprise SSO/SCIM, and Compliance together.
         val team = team
-        if (shown == Tab.SECURITY && team != null && TeamSecurityRules.visible(team.role)) security.show(team.id, team.role)
+        if (shown == Tab.SECURITY && team != null && TeamSecurityRules.visible(team.role)) {
+            security.show(team.id, team.role)
+            adminSecurityViews.loadSecurity()
+        }
     }
 
-    /** The Security tab is left: its test reads stop, and its client secret and question go (TeamSecuritySource.tabLeft). */
+    /** Leaving a tab cleans up any transient secrets, sheets, or polling owned by that tab. */
     private fun leaving(chosen: Tab) {
+        if (tab == Tab.NOTIFICATIONS && chosen != Tab.NOTIFICATIONS) channelsMade?.tabLeft()
         if (tab == Tab.SECURITY && chosen != Tab.SECURITY) securityMade?.tabLeft()
         if (tab == Tab.INTEGRATIONS && chosen != Tab.INTEGRATIONS) integrationsViews.tabLeft()
     }
@@ -733,16 +809,22 @@ class TeamDialogActivity : NbActivity() {
         chosen: Tab,
         read: Boolean,
     ) {
-        // TeamDialogActivity.kt: leaving the Notifications tab closes the Channels group's sheet, with any secret it
-        // showed, and stops reading the list again for a test post (TeamChannelsSource.tabLeft).
-        if (tab == Tab.NOTIFICATIONS && chosen != Tab.NOTIFICATIONS) channelsMade?.tabLeft()
+        closeDrawer()
         leaving(chosen)
         tab = chosen
         closeQuestions()
         if (read) {
+            if (chosen == Tab.ACTIVITY) activity = activity.shown()
             tabShown(chosen)
             render()
         }
+    }
+
+    private fun chooseTab(chosen: Tab) {
+        closeDrawer()
+        if (tab == chosen) return
+        selectTab(chosen, read = true)
+        binding.container.scrollTo(0, 0)
     }
 
     internal fun showPill(text: String?) {
@@ -839,6 +921,11 @@ class TeamDialogActivity : NbActivity() {
     private fun drawTab(content: LinearLayout) {
         val team = team
         if (team == null) {
+            binding.sidebarRail.isVisible = false
+            binding.sidebarDivider.isVisible = false
+            binding.sectionHeaderBar.isVisible = false
+            binding.sectionHeaderDivider.isVisible = false
+            binding.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
             if (loadFailed) {
                 views.notice(content, getString(R.string.team_load_failed), null, warning = true)
                 views.buttons(content, views.button(getString(R.string.team_try_again), TeamSheetViews.Kind.MAIN) { load(showTab = true) })
@@ -847,28 +934,49 @@ class TeamDialogActivity : NbActivity() {
             }
             return
         }
-        // TeamDialogActivity.kt: Billing is the owner's alone; anyone else asked for it, or a viewer no longer the
-        // owner, sees Members.
+        // TeamDialogActivity.kt: Billing is shown only when the server sends billing; Security requires a signed-in role.
         if (tab == Tab.BILLING && !TeamBillingRules.isShown(team)) tab = Tab.MEMBERS
-        // TeamDialogActivity.kt: Security is the owner's and managers'; anyone else, or a viewer no longer either, sees Members.
         if (tab == Tab.SECURITY && !TeamSecurityRules.visible(team.role)) {
             securityMade?.tabLeft()
             tab = Tab.MEMBERS
         }
-        renderHeader(content, team)
-        renderTabs(content, team)
+
+        val wideSidebar = permanentSidebar()
+        binding.sidebarRail.isVisible = wideSidebar
+        binding.sidebarDivider.isVisible = wideSidebar
+        binding.sectionHeaderBar.isVisible = true
+        binding.sectionHeaderDivider.isVisible = true
+        binding.drawerLayout.setDrawerLockMode(
+            if (wideSidebar) DrawerLayout.LOCK_MODE_LOCKED_CLOSED else DrawerLayout.LOCK_MODE_UNLOCKED,
+        )
+        if (wideSidebar) {
+            closeDrawer()
+            sidebarViews.renderSidebar(binding.sidebarRailContent, team, tab, ::chooseTab)
+        } else {
+            sidebarViews.renderSidebar(binding.drawerContent, team, tab, ::chooseTab)
+        }
+        sidebarViews.renderSectionHeader(binding.sectionHeaderBar, tab, wideSidebar, pill, ::openDrawer)
+        if (!wideSidebar) {
+            sidebarViews.renderStatusPill(content, pill)
+        }
+
         when (tab) {
             Tab.MEMBERS -> renderMembers(content, team)
+            Tab.GROUPS -> adminSecurityViews.renderGroupsAndWorkspaces(content)
             Tab.ACTIVITY -> renderActivity(content, team)
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.SOURCES -> sourcesViews.render(content)
             Tab.SEARCH_AI -> searchAIViews.render(content)
+            Tab.DIGESTS -> digestsViews.render(content)
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
-            Tab.DIGESTS -> digestsViews.render(content)
+            Tab.USAGE -> adminSecurityViews.renderUsage(content)
             Tab.INTEGRATIONS -> integrationsViews.render(content)
-            Tab.ADMIN_SECURITY -> adminSecurityViews.render(content)
-            Tab.SECURITY -> TeamSecurityViews(this, security, secretView, tokenView).render(content)
+            Tab.SECURITY -> {
+                adminSecurityViews.renderAuthAndTwoFactor(content)
+                TeamSecurityViews(this, security, secretView, tokenView).render(content)
+                adminSecurityViews.renderEnterpriseCompliance(content)
+            }
             Tab.BILLING -> {
                 bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
                 billingInvoicesViews.render(content)
@@ -891,71 +999,6 @@ class TeamDialogActivity : NbActivity() {
         cents: Long,
         currency: String?,
     ): String = TeamMoney.text(cents, currency, resources.configuration.locales[0])
-
-    private fun renderHeader(
-        content: LinearLayout,
-        team: TeamPayload,
-    ) {
-        content.addView(views.text(team.name, 20f, bold = true))
-        val plan = getString(TeamDialogRules.planName(team.plan))
-        content.addView(views.secondary(listOfNotNull(plan, pill).joinToString("  ·  ")))
-    }
-
-    private fun renderTabs(
-        content: LinearLayout,
-        team: TeamPayload,
-    ) {
-        val group =
-            ChipGroup(this).apply {
-                isSingleSelection = true
-                isSingleLine = true
-            }
-        val tabs = Tab.entries.filter { TeamDialogRules.tabShown(it.name, team) }
-        tabs.forEach { each ->
-            group.addView(
-                Chip(this).apply {
-                    text = getString(each.label)
-                    isCheckable = true
-                    isChecked = each == tab
-                    setOnClickListener {
-                        if (tab == each) {
-                            isChecked = true
-                            return@setOnClickListener
-                        }
-                        leaving(each)
-                        tab = each
-                        closeQuestions()
-                        if (tab == Tab.ACTIVITY) {
-                            activity = activity.shown()
-                            loadActivity(1)
-                        }
-                        tabShown(tab)
-                        render()
-                        binding.container.scrollTo(0, 0)
-                    }
-                },
-            )
-        }
-        // TeamDialogActivity.kt: every render builds the row again, so it keeps where it was scrolled to and brings
-        // the chosen tab into view; on a phone Billing sits past the screen's edge.
-        val scroller =
-            HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                addView(group)
-                setOnScrollChangeListener { _, x, _, _, _ -> tabsScrolled = x }
-            }
-        content.addView(scroller)
-        scroller.post {
-            val chosen = group.getChildAt(tabs.indexOf(tab)) ?: return@post
-            val x =
-                when {
-                    chosen.right > tabsScrolled + scroller.width -> chosen.right - scroller.width
-                    chosen.left < tabsScrolled -> chosen.left
-                    else -> tabsScrolled
-                }
-            scroller.scrollTo(x, 0)
-        }
-    }
 
     // ===== Members =====
 

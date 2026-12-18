@@ -24,7 +24,7 @@ import org.junit.Test
  * - Usage dashboard mishandles `days` clamping or negative counts/percentages
  * - OIDC validator accepts invalid domains/tenants/providers or leaves tenant_id on Google/Off requests
  * - TOTP 2FA start/confirm/disable auto-retries (regenerating secrets or tripping replay guard) or rejects spaced codes / recovery codes
- * - Enterprise gating enables compliance on non-Enterprise or inactive teams, or hides ADMIN_SECURITY from non-owners
+ * - Enterprise gating enables compliance on non-Enterprise or inactive teams, or hides GROUPS/USAGE/SECURITY from non-owners
  * - SIEM validator accepts `http://` or private/localhost URLs, or sends blank `auth_token` overwriting the sealed token
  * - IP allowlist parser accepts invalid IPv4/IPv6 CIDRs, hostnames, >100 entries, or blocks clearing the list
  * - Retention validator accepts <30 or >3650 days, or fails to encode Forever (`null`) as empty string
@@ -421,9 +421,12 @@ class Test_TeamAdminSecurity {
         assertFalse(TeamAdminSecurityRules.isEnterpriseEligible(TeamPayload(id = 1L, plan = "team", status = "active")))
         assertFalse(TeamAdminSecurityRules.isEnterpriseEligible(null))
 
-        // Flat-team principle: ADMIN_SECURITY tab is visible to owner, manager, and member alike.
+        // Flat-team principle: GROUPS, USAGE, and SECURITY tabs are visible to owner, manager, and member alike.
         for (role in listOf("owner", "manager", "member")) {
-            assertTrue("ADMIN_SECURITY tab must be visible to $role", TeamDialogRules.tabShown("ADMIN_SECURITY", TeamPayload(role = role)))
+            val payload = TeamPayload(role = role)
+            assertTrue("GROUPS tab must be visible to $role", TeamDialogRules.tabShown("GROUPS", payload))
+            assertTrue("USAGE tab must be visible to $role", TeamDialogRules.tabShown("USAGE", payload))
+            assertTrue("SECURITY tab must be visible to $role", TeamDialogRules.tabShown("SECURITY", payload))
         }
 
         // Compliance overview parsing.

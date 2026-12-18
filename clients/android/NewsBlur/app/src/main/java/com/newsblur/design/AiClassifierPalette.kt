@@ -12,6 +12,67 @@ import com.newsblur.util.PrefConstants.ThemeValue
  * only needs a new set and a branch in colors().
  */
 object AiClassifierPalette {
+    /** Accent color slots for grouped sidebar icon badges in team/TeamDialogSidebarViews.kt. */
+    enum class NavAccent {
+        BLUE,
+        INDIGO,
+        TEAL,
+        GOLD,
+        PURPLE,
+        CORAL,
+        GREEN,
+        ORANGE,
+        CYAN,
+        PINK,
+    }
+
+    data class NavAccentColors(
+        val badgeBackground: Int,
+        val iconTint: Int,
+    )
+
+    private val lightNavAccents: Map<NavAccent, NavAccentColors> =
+        mapOf(
+            NavAccent.BLUE to NavAccentColors(0x1F0A7AFF, 0xFF1D6FE2.toInt()),
+            NavAccent.INDIGO to NavAccentColors(0x1F5A55D2, 0xFF524CC2.toInt()),
+            NavAccent.TEAL to NavAccentColors(0x1F14B8A6, 0xFF0E8F82.toInt()),
+            NavAccent.GOLD to NavAccentColors(0x24D9A514, 0xFFB38007.toInt()),
+            NavAccent.PURPLE to NavAccentColors(0x1F9D4DE0, 0xFF8134C4.toInt()),
+            NavAccent.CORAL to NavAccentColors(0x1FFF6247, 0xFFD94A32.toInt()),
+            NavAccent.GREEN to NavAccentColors(0x1F34A853, 0xFF288742.toInt()),
+            NavAccent.ORANGE to NavAccentColors(0x1FF08C00, 0xFFC47000.toInt()),
+            NavAccent.CYAN to NavAccentColors(0x1F0891B2, 0xFF087B97.toInt()),
+            NavAccent.PINK to NavAccentColors(0x1FEC4899, 0xFFC9317B.toInt()),
+        )
+
+    private val sepiaNavAccents: Map<NavAccent, NavAccentColors> =
+        mapOf(
+            NavAccent.BLUE to NavAccentColors(0x221B63B8, 0xFF1B5CA8.toInt()),
+            NavAccent.INDIGO to NavAccentColors(0x22514BB5, 0xFF4943A6.toInt()),
+            NavAccent.TEAL to NavAccentColors(0x220E8F82, 0xFF0C786D.toInt()),
+            NavAccent.GOLD to NavAccentColors(0x26C28A0C, 0xFF966905.toInt()),
+            NavAccent.PURPLE to NavAccentColors(0x228238BF, 0xFF6F2EA6.toInt()),
+            NavAccent.CORAL to NavAccentColors(0x22D94A32, 0xFFBF3C26.toInt()),
+            NavAccent.GREEN to NavAccentColors(0x22288742, 0xFF217036.toInt()),
+            NavAccent.ORANGE to NavAccentColors(0x22C47000, 0xFFA65B00.toInt()),
+            NavAccent.CYAN to NavAccentColors(0x22087B97, 0xFF07657D.toInt()),
+            NavAccent.PINK to NavAccentColors(0x22C9317B, 0xFFA82766.toInt()),
+        )
+
+    private val darkNavAccents: Map<NavAccent, NavAccentColors> =
+        mapOf(
+            NavAccent.BLUE to NavAccentColors(0x2E4A9EFF, 0xFF6CB2FF.toInt()),
+            NavAccent.INDIGO to NavAccentColors(0x2E7C77F0, 0xFF9C98FF.toInt()),
+            NavAccent.TEAL to NavAccentColors(0x2E2DD4BF, 0xFF4CE0CE.toInt()),
+            NavAccent.GOLD to NavAccentColors(0x2EF5C542, 0xFFF4CA55.toInt()),
+            NavAccent.PURPLE to NavAccentColors(0x2EB674F5, 0xFFC792FF.toInt()),
+            NavAccent.CORAL to NavAccentColors(0x2EFF7A63, 0xFFFF9380.toInt()),
+            NavAccent.GREEN to NavAccentColors(0x2E4ADE80, 0xFF65D98B.toInt()),
+            NavAccent.ORANGE to NavAccentColors(0x2EF59E0B, 0xFFFFB238.toInt()),
+            NavAccent.CYAN to NavAccentColors(0x2E22D3EE, 0xFF56DCF0.toInt()),
+            NavAccent.PINK to NavAccentColors(0x2EF472B6, 0xFFFF8BC4.toInt()),
+        )
+
     data class Colors(
         // AiCreditsActivity.kt's screen and cards.
         val screenBackground: Int,
@@ -61,6 +122,11 @@ object AiClassifierPalette {
         val errorBorder: Int,
         val scopeActive: Int,
         val scopeInactive: Int,
+        // team/TeamDialogSidebarViews.kt: grouped left sidebar / drawer rail, active pill highlight, and icon badge accents.
+        val sidebarBackground: Int,
+        val sidebarActiveBackground: Int,
+        val sidebarActiveBorder: Int,
+        val navAccents: Map<NavAccent, NavAccentColors> = lightNavAccents,
         val accent: Int = 0xFF709E5D.toInt(),
         val accentText: Int = 0xFFFFFFFF.toInt(),
     ) {
@@ -70,6 +136,8 @@ object AiClassifierPalette {
                 AiCreditsTone.WARN -> meterWarn
                 AiCreditsTone.OUT -> meterOut
             }
+
+        fun navAccent(accent: NavAccent): NavAccentColors = navAccents[accent] ?: NavAccentColors(neutralBackground, textPrimary)
     }
 
     private val light =
@@ -114,6 +182,10 @@ object AiClassifierPalette {
             errorBorder = 0xFFFFCC80.toInt(),
             scopeActive = 0xFF4A7BC0.toInt(),
             scopeInactive = 0xFFB0B2AC.toInt(),
+            sidebarBackground = 0xFFF4F5F3.toInt(),
+            sidebarActiveBackground = 0xFFFFFFFF.toInt(),
+            sidebarActiveBorder = 0xFFD0D2CC.toInt(),
+            navAccents = lightNavAccents,
         )
 
     private val sepia =
@@ -133,6 +205,10 @@ object AiClassifierPalette {
             billingBorder = 0xFFCFD3D6.toInt(),
             // The light meter on a warm card, with a track that matches it.
             meterTrack = 0xFFE6DCCB.toInt(),
+            sidebarBackground = 0xFFEDE5D5.toInt(),
+            sidebarActiveBackground = 0xFFFAF5ED.toInt(),
+            sidebarActiveBorder = 0xFFD4C8B8.toInt(),
+            navAccents = sepiaNavAccents,
         )
 
     private val dark =
@@ -178,6 +254,10 @@ object AiClassifierPalette {
             errorBorder = 0xFF7A5A2A.toInt(),
             scopeActive = 0xFF8FB4E8.toInt(),
             scopeInactive = 0xFF6A6A6E.toInt(),
+            sidebarBackground = 0xFF232528.toInt(),
+            sidebarActiveBackground = 0xFF36383D.toInt(),
+            sidebarActiveBorder = 0xFF4D5057.toInt(),
+            navAccents = darkNavAccents,
         )
 
     private val black =
@@ -197,6 +277,10 @@ object AiClassifierPalette {
             billingBorder = 0xFF26385A.toInt(),
             // The dark meter on a black card, with a track that still shows against it.
             meterTrack = 0xFF3A3A3C.toInt(),
+            sidebarBackground = 0xFF0E0E10.toInt(),
+            sidebarActiveBackground = 0xFF1E1E22.toInt(),
+            sidebarActiveBorder = 0xFF38383E.toInt(),
+            navAccents = darkNavAccents,
         )
 
     @JvmStatic
