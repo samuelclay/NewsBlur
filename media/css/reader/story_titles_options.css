@@ -8,6 +8,24 @@
  * them.
  */
 
+/* Fonts with two faces map Medium to Regular and Semibold to Bold. Give
+ * Medium and Bold the same small stroke as story_detail/header.css. */
+body:is(.NB-st-title-medium, .NB-st-title-bold) :is(.NB-story-title-split, .NB-story-title-list) .NB-storytitles-title,
+body:is(.NB-sg-title-medium, .NB-sg-title-bold) .NB-story-title-grid .NB-storytitles-title,
+body:is(.NB-sm-title-medium, .NB-sm-title-bold) .NB-story-title-magazine .NB-storytitles-title,
+body:is(.NB-st-pweight-medium, .NB-st-pweight-bold) :is(.NB-story-title-split, .NB-story-title-list) .NB-storytitles-content-preview,
+body:is(.NB-st-mweight-medium, .NB-st-mweight-bold) :is(.NB-story-title-split, .NB-story-title-list) :is(.story_date, .NB-storytitles-author),
+body.NB-st-meta-quiet:is(.NB-st-mweight-medium, .NB-st-mweight-bold) :is(.NB-story-title-split, .NB-story-title-list) .NB-story-feed {
+    -webkit-text-stroke-width: 0.015em;
+}
+
+/* Weight-only read styling always uses the regular face for a read title. */
+body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list).read .NB-storytitles-title,
+body.NB-sg-read-weight .NB-story-title-grid.read .NB-storytitles-title,
+body.NB-sm-read-weight .NB-story-title-magazine.read .NB-storytitles-title {
+    -webkit-text-stroke-width: 0;
+}
+
 body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
 
     /* ---- Title: only weight, size and tracking; the typeface is the reader's own. ---- */

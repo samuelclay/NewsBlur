@@ -124,6 +124,14 @@ body.NB-fl-cweight-regular .NB-feedlist .unread_count { font-weight: 400; }
 body.NB-fl-cweight-medium .NB-feedlist .unread_count { font-weight: 500; }
 body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 600; }
 
+/* As in story_detail/header.css, separate adjacent weights when the font
+ * supplies only a regular face and a bold face. */
+body:is(.NB-fl-sweight-medium, .NB-fl-sweight-bold) .NB-feedlist .feed .feed_title,
+body:is(.NB-fl-fweight-medium, .NB-fl-fweight-bold) .NB-feedlist .folder_title .folder_title_text,
+body:is(.NB-fl-cweight-medium, .NB-fl-cweight-bold) .NB-feedlist .unread_count {
+    -webkit-text-stroke-width: 0.015em;
+}
+
 .NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
     color: #7fc75a;
 }
