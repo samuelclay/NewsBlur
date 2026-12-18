@@ -82,7 +82,7 @@ const int COUNT_HEIGHT = 18;
     CGFloat radius = [style isEqualToString:@"round"] ? countHeight / 2.0 : round(4 * countScale);
     CGContextRef context = UIGraphicsGetCurrentContext();
     CGContextSaveGState(context);
-    CGContextSetAlpha(context, [ReaderAppearance countOpacity]);
+    UIColor *background = self.countBackgroundColor ?: FeedListLayout.siteBackgroundColor;
     rect = CGRectInset(r, 12, 0);
     rect.size.width -= 18; // Scrollbar padding
     
@@ -130,7 +130,8 @@ const int COUNT_HEIGHT = 18;
             numberColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
                                     : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
             if (tintedFocus) numberColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
-            if (self.onAccent) numberColor = [UIColor colorWithWhite:1 alpha:0.88];
+            numberColor = [FeedListLayout plainCountInkForColor:self.onAccent ? UIColor.whiteColor : numberColor
+                                                    background:background];
         } else {
             UIColor *fill = blueCount ? UIColorFromFixedRGB(0x11448B) : UIColorFromFixedRGB(0x6EA74A);
             numberColor = [self drawBadgeInRect:rr radius:radius fill:fill];
@@ -167,10 +168,11 @@ const int COUNT_HEIGHT = 18;
         
         UIColor *numberColor;
         if (plain) {
-            numberColor = UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C);
+            numberColor = FeedListLayout.neutralColor;
             if (darkName) numberColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
             if (tinted) numberColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
-            if (self.onAccent) numberColor = [UIColor colorWithWhite:1 alpha:0.88];
+            numberColor = [FeedListLayout plainCountInkForColor:self.onAccent ? UIColor.whiteColor : numberColor
+                                                    background:background];
         } else {
             UIColor *fill = tinted && self.siteColor ? [FeedListLayout markColorForSiteColor:self.siteColor]
                                                      : UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
@@ -183,7 +185,6 @@ const int COUNT_HEIGHT = 18;
 }
 
 - (UIColor *)drawBadgeInRect:(CGRect)badgeRect radius:(CGFloat)radius fill:(UIColor *)fill {
-    CGContextSetAlpha(UIGraphicsGetCurrentContext(), 1);
     UIColor *badge = [FeedListLayout countBadgeForFillColor:fill];
     [badge set];
     [UIView drawRoundRectangleInRect:badgeRect withRadius:radius];

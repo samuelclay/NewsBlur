@@ -254,6 +254,7 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     }
 
 #if !TARGET_OS_MACCATALYST
+    unreadCount.countBackgroundColor = backgroundColor;
     if (isCardFolder) {
         // FolderTitleView.m: a card stands on the same ground the sites outside folders do (FeedTableCell.m).
         [UIColorFromLightSepiaMediumDarkRGB(0xF7F8F5, 0xF8ECD8, 0x48484A, 0x000000) set];
@@ -267,6 +268,7 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         // FolderTitleView.m: Cards (FeedListLayout.swift). A top folder's heading is the rounded top of its card,
         // and a folder inside it carries the card's edges down. FeedTableCell.m draws the edges beside each
         // site and FeedsObjCViewController.m closes the card under the last one.
+        unreadCount.countBackgroundColor = FeedListLayout.paperColor;
         CGFloat margin = FeedListLayout.cardMargin;
         CGRect card = CGRectMake(outerRect.origin.x + margin + 0.5, (folderDepth == 0 ? 0.5 : -FeedListLayout.cardRadius),
                                  outerRect.size.width - margin * 2 - 1, outerRect.size.height + FeedListLayout.cardRadius * 2);

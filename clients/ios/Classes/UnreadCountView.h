@@ -32,6 +32,7 @@ typedef enum {
 // UnreadCountView.h: for the feed list layouts (FeedListLayout.swift). Tinted counts fills a site's badge with
 // the site's color, and Sidebar's open row draws a bare number in white on its highlight.
 @property (nonatomic) UIColor *siteColor;
+@property (nonatomic) UIColor *countBackgroundColor;
 @property (assign, nonatomic) BOOL tintsWithSiteColor;
 @property (assign, nonatomic) BOOL onAccent;
 

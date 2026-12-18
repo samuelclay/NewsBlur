@@ -220,11 +220,13 @@ static UIFont *textFont = nil;
 #if TARGET_OS_MACCATALYST
     // FeedTableCell.m lets the shared window material continue through every sidebar row.
     backgroundColor = UIColor.clearColor;
+    UIColor *countBackground = FeedListLayout.siteBackgroundColor;
 #else
     backgroundColor = cell.isSocial ? UIColorFromLightSepiaMediumDarkRGB(0xD8E3DB, 0xE0D8D0, 0x3A3A3C, 0x2C2C2E) :
                       cell.isSearch ? UIColorFromLightSepiaMediumDarkRGB(0xDBDFE6, 0xE0D8D0, 0x3A3A3C, 0x2C2C2E) :
                       cell.isSaved ? UIColorFromLightSepiaMediumDarkRGB(0xDFDCD6, 0xE0D8D0, 0x3A3A3C, 0x2C2C2E) :
                       FeedListLayout.siteBackgroundColor;
+    UIColor *countBackground = backgroundColor;
 #endif
     self.backgroundColor = backgroundColor;
     cell.backgroundColor = backgroundColor;
@@ -251,6 +253,7 @@ static UIFont *textFont = nil;
     CGFloat leadInset = cell.contentIndent;
     CGFloat trailInset = 0;
     if ([FeedListLayout isCards] && cell.inCard) {
+        countBackground = FeedListLayout.paperColor;
         CGFloat margin = FeedListLayout.cardMargin;
         CGRect card = CGRectMake(rowRect.origin.x + margin, rowRect.origin.y - 1, rowRect.size.width - margin * 2, rowRect.size.height + 2);
         if (cell.closesCard) {
@@ -311,6 +314,7 @@ static UIFont *textFont = nil;
             highlightRect = CGRectInset(r, 0, 1);
             highlightRadius = 7;
         }
+        countBackground = highlightColor;
         
         CGContextSetFillColorWithColor(context, highlightColor.CGColor);
         UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:highlightRect cornerRadius:highlightRadius];
@@ -320,6 +324,7 @@ static UIFont *textFont = nil;
     
     cell.unreadCount.tintsWithSiteColor = [FeedListLayout tintsCounts] && isPlainSite;
     cell.unreadCount.siteColor = cell.siteColor;
+    cell.unreadCount.countBackgroundColor = countBackground;
     cell.unreadCount.onAccent = isSidebar && isHighlighted;
     NBFeedListType countListType = cell.isSocial ? NBFeedListSocial : cell.isSaved ? NBFeedListSaved : NBFeedListFeed;
     if (cell.isInactive) {
