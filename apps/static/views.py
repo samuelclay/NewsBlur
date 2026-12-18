@@ -135,6 +135,14 @@ def feature_discover(request):
     return render(request, "static/feature_discover.xhtml")
 
 
+def feature_youtube(request):
+    return render(request, "static/feature_youtube.xhtml")
+
+
+def feature_import(request):
+    return render(request, "static/feature_import.xhtml")
+
+
 def feature_reorganize(request):
     return render(request, "static/feature_reorganize.xhtml")
 

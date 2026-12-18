@@ -158,6 +158,13 @@ class Test_ManualPages(TestCase):
         self.assertTrue(pages, "no manual page has search copy in apps/static/manual_copy.py")
         return pages
 
+    def test_sidebar_and_sitemap_list_the_same_pages(self):
+        """A page in the sitemap but not the sidebar can only be reached from a search, and a page in the
+        sidebar but not the sitemap is one search engines are never told about."""
+        in_sitemap = set(StaticSitemap().items()) - {"index"}
+        in_sidebar = {page.url_name for page in manual.ORDERED_PAGES}
+        self.assertEqual(in_sitemap, in_sidebar)
+
     def test_search_titles_and_descriptions_are_never_shared_between_pages(self):
         """Two pages with the same title or description compete for the same search, so each must be its own."""
         pages = self._pages_with_copy()

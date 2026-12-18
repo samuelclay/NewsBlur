@@ -70,8 +70,10 @@ GROUPS = (
             ManualPage(
                 "feature-reddit-and-x", _("Reddit & X Feeds"), "global-shares", "orange", intent="reddit_x"
             ),
+            ManualPage("feature-youtube", _("YouTube Channels"), "youtube", "coral", intent="youtube"),
             ManualPage("feature-newsletters", _("Email Newsletters"), "email", "pink", intent="newsletters"),
             ManualPage("feature-discover", _("Discover & Describe"), "discover", "teal", intent="discover"),
+            ManualPage("feature-import", _("Import & Export"), "dialog-import", "blue", intent="import"),
         ),
         crumb_url_name="features",
     ),

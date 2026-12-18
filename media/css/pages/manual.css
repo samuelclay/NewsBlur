@@ -868,6 +868,19 @@ body.NB-static.NB-manual .NB-manual-prose ol {
     gap: 8px;
 }
 
+/* feature_mcp.xhtml and feature_cli.xhtml: reader.css fixes every .NB-static pre at 604px wide,
+   so code blocks take their column's width and scroll sideways inside it instead. A step's text
+   may hold a code block, so it can shrink below the width of a long command. */
+body.NB-static.NB-manual pre.NB-manual-code {
+    width: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-static.NB-manual .NB-manual-step-text {
+    min-width: 0;
+}
+
 /* ---- Phones: the article comes first and the sidebar follows it ---- */
 
 @media (max-width: 820px) {

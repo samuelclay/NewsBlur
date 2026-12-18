@@ -74,7 +74,7 @@ sections:
       - id: import
         question: "How do I import OPML feeds from Feedly, Inoreader, or another reader?"
         answer: |
-          <p>Open <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) and upload your <code>.opml</code> or <code>.xml</code> file. NewsBlur imports all your subscriptions and folder structure in seconds. You can export an OPML file from Feedly (Settings &rarr; Organize Sources &rarr; Export OPML), Inoreader (Preferences &rarr; Import/Export &rarr; Export Subscriptions), Feedbin, Google Reader archives, or virtually any other RSS reader. You can also export your NewsBlur subscriptions anytime via <strong>Account &rarr; Download OPML</strong> &mdash; no lock-in, ever.</p>
+          <p>Open <strong>Manage &rarr; Import or upload sites</strong> and upload your <code>.opml</code> or <code>.xml</code> file. NewsBlur imports all your subscriptions and folder structure in seconds. You can export an OPML file from Feedly (Settings &rarr; Organize Sources &rarr; Export OPML), Inoreader (Preferences &rarr; Import/Export &rarr; Export Subscriptions), Feedbin, Google Reader archives, or virtually any other RSS reader. You can also export your NewsBlur subscriptions anytime via <strong>Account &rarr; Download OPML</strong> &mdash; no lock-in, ever.</p>
         feature_image: "/media/img/features/opml.png"
         feature_image_2x: true
         feature_image_alt: "OPML import dialog for bringing feeds from other readers"

@@ -665,4 +665,460 @@ COPY = {
             ),
         ),
     },
+    "feature-youtube": {
+        "title": _("YouTube RSS Feeds: Follow Channels and Playlists | NewsBlur"),
+        "description": _(
+            "Follow any YouTube channel or playlist as an RSS feed and watch each new video in NewsBlur, "
+            "with captions and a mini player. Free on every plan."
+        ),
+        "image": "features/youtube-tab.webp",
+        "faq": (
+            (
+                _("How do I get an RSS feed for a YouTube channel?"),
+                _(
+                    "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ followed by its "
+                    "ID, into Add Site in NewsBlur. NewsBlur turns it into a feed and each new video arrives as a "
+                    "story. YouTube's own feed address works too."
+                ),
+            ),
+            (
+                _("Can I follow a YouTube playlist by RSS?"),
+                _(
+                    "Yes. Paste the playlist's address, the one with playlist?list= in it, into Add Site. Each "
+                    "video added to the playlist shows up as a new story."
+                ),
+            ),
+            (
+                _("Can I watch YouTube videos in my RSS reader?"),
+                _(
+                    "Yes. Every video story in NewsBlur has the YouTube player in it, with the video's length, "
+                    "view count and description. On the web, the mini media player keeps a video playing while "
+                    "you read other stories."
+                ),
+            ),
+            (
+                _("Do I need a YouTube account to follow channels?"),
+                _(
+                    "No. NewsBlur fetches each channel's new videos for you, so following a channel only takes a "
+                    "NewsBlur account."
+                ),
+            ),
+            (
+                _("How do I turn on captions for YouTube videos?"),
+                _(
+                    "Open Preferences, choose Stories and check YouTube Captions. Every YouTube video in your "
+                    "stories then starts with captions showing, as long as the video has them."
+                ),
+            ),
+            (
+                _("Can I hide short videos from a YouTube channel?"),
+                _(
+                    "Yes. NewsBlur tags every video under three minutes with short video. Hide that tag in the "
+                    "intelligence trainer and those videos stay hidden. On Premium Archive and Premium Pro, one "
+                    "rule can cover every channel you follow."
+                ),
+            ),
+            (
+                _("Is following YouTube channels free?"),
+                _(
+                    "Yes. YouTube channels and playlists work on every plan, including Free, and each one counts "
+                    "as one site. Free follows up to 64 sites, Premium ($36 a year) 1,024 and Premium Archive "
+                    "($99 a year) 4,096."
+                ),
+            ),
+        ),
+    },
+    "feature-import": {
+        "title": _("Import OPML Into an RSS Reader, Export Anytime | NewsBlur"),
+        "description": _(
+            "Move your RSS feeds and folders to NewsBlur from Feedly, Inoreader or any reader with an OPML "
+            "file, and download an OPML backup any time. Free on every plan."
+        ),
+        "image": "features/opml.png",
+        "faq": (
+            (
+                _("How do I import an OPML file into NewsBlur?"),
+                _(
+                    "On the web, open the Manage menu, choose Import or upload sites and click Upload OPML File. "
+                    "NewsBlur adds your sites and folders in the background and emails you when the import is "
+                    "done."
+                ),
+            ),
+            (
+                _("How do I switch from Feedly to another RSS reader?"),
+                _(
+                    "In Feedly, open Settings, then Organize Sources, and click Export OPML. Upload that file in "
+                    "NewsBlur under Manage, Import or upload sites, and your feeds and folders come over."
+                ),
+            ),
+            (
+                _("How do I export my Inoreader subscriptions as OPML?"),
+                _(
+                    "In Inoreader, open Preferences, then Import/Export, and click Export Subscriptions to save "
+                    "an .opml file. Upload it in NewsBlur under Manage, Import or upload sites."
+                ),
+            ),
+            (
+                _("What is an OPML file?"),
+                _(
+                    "A plain text file that lists your RSS subscriptions and the folders they're in. Almost every "
+                    "RSS reader can export one and import one, which is how you move your feeds from one reader "
+                    "to another."
+                ),
+            ),
+            (
+                _("Do my folders come over when I import?"),
+                _(
+                    "Yes, including folders inside folders and any names you gave your sites. A folder with the "
+                    "same name as one you already have merges into it, and a site you already follow isn't added "
+                    "twice."
+                ),
+            ),
+            (
+                _("How do I export my feeds from NewsBlur?"),
+                _(
+                    "Open Account or Preferences and click Download OPML next to Backup your sites. The file "
+                    "holds every site you follow and every folder, ready for any other reader or to keep as a "
+                    "backup."
+                ),
+            ),
+            (
+                _("Can I import OPML on my iPhone or Android phone?"),
+                _(
+                    "Yes. The setup screen for a new account in the iPhone, iPad and Android apps starts with "
+                    "Import OPML. With an account already, open Import or upload sites from the iOS menu or "
+                    "Import and feed bundles from the Android menu."
+                ),
+            ),
+            (
+                _("Is OPML import and export free?"),
+                _(
+                    "Yes, on every plan, including Free. Free follows up to 64 sites, and every new account "
+                    "starts with a 30 day Premium trial that follows up to 1,024, with no credit card."
+                ),
+            ),
+        ),
+    },
+    "feature-archive": {
+        "title": _("RSS Reader That Keeps Every Story Forever | NewsBlur"),
+        "description": _(
+            "Premium Archive keeps every story from every feed you follow, forever. Back-fill older stories, "
+            "filter by date and keep stories unread as long as you like."
+        ),
+        "image": "features/archive.png",
+        "faq": (
+            (
+                _("Is there an RSS reader that keeps all stories?"),
+                _(
+                    "Yes. NewsBlur Premium Archive keeps every story from every site you follow, forever, and "
+                    "back-fills the older stories a feed makes available when you subscribe. Stories never expire."
+                ),
+            ),
+            (
+                _("How long does NewsBlur keep stories unread?"),
+                _(
+                    "14 days on Free and 30 days on Premium. On Premium Archive and Premium Pro you choose 1 to "
+                    "365 days for each feed or folder, or Never, so stories stay unread forever."
+                ),
+            ),
+            (
+                _("How far back does the archive go?"),
+                _(
+                    "When you subscribe to a feed, NewsBlur back-fills its entire available history. Going "
+                    "forward, every story is kept forever."
+                ),
+            ),
+            (
+                _("Can NewsBlur back-fill old stories from a feed?"),
+                _(
+                    "Yes, on Premium Archive and Premium Pro. NewsBlur asks for a feed's older pages, which works "
+                    "for WordPress and a few other blogging tools, and follows the older page links some feeds "
+                    "publish under RFC 5005. When it's done, you get an email showing how much your archive grew."
+                ),
+            ),
+            (
+                _("Can I see stories from a specific date?"),
+                _(
+                    "Yes. Open the feed options popover and set Filter by date range: a Newer date, an Older "
+                    "date or both, or a quick 1d, 1w, 1m or 1y. It works on feeds, folders, saved stories and "
+                    "read stories."
+                ),
+            ),
+            (
+                _("What happens if I downgrade from Archive?"),
+                _(
+                    "Your unread window returns to 30 days on Premium or 14 days on Free, and date range filters "
+                    "and back-filling pause. Stories already in your archive are kept and available again if you "
+                    "re-upgrade, and your feeds and saved stories are never deleted."
+                ),
+            ),
+            (
+                _("What plan do I need for Story Archive?"),
+                _("Story Archive needs Premium Archive ($99 a year) or Premium Pro ($29 a month)."),
+            ),
+        ),
+    },
+    "feature-search": {
+        "title": _("RSS Reader With Full-Text Search Across Feeds | NewsBlur"),
+        "description": _(
+            "Search the full text of every story in your RSS feeds, folders and saved stories, save any "
+            "search as a feed, and reach back through your whole archive."
+        ),
+        "image": "features/search.jpg",
+        "faq": (
+            (
+                _("Is there an RSS reader with full-text search?"),
+                _(
+                    "Yes. NewsBlur searches the titles, full text, authors and tags of the stories in a site, a "
+                    "folder or all your sites at once. Search is part of Premium ($36 a year) and every plan "
+                    "above it."
+                ),
+            ),
+            (
+                _("How do I search across all my feeds?"),
+                _(
+                    "Open All Site Stories and type in the search bar at the top, or press /. Open a folder or a "
+                    "single site first to search just that."
+                ),
+            ),
+            (
+                _("Can I search for a phrase?"),
+                _(
+                    "Yes. You can search by a keyword, a phrase or a combination of words, within a single site, "
+                    "a folder or everything you follow."
+                ),
+            ),
+            (
+                _("How do I find an old article in my RSS reader?"),
+                _(
+                    "On Premium Archive ($99 a year) and Premium Pro ($29 a month), every story ever archived is "
+                    "searchable, and you can add a date range to narrow the results. On Premium, search covers "
+                    "your recent stories."
+                ),
+            ),
+            (
+                _("Can I search saved stories?"),
+                _("Yes. Saved stories and their tags are searchable on Premium and every plan above it."),
+            ),
+            (
+                _("Can I save a search as a feed?"),
+                _(
+                    "Yes. Click Save Search above the results and the search becomes a feed under Saved "
+                    "Searches in your feed list. It updates on its own as new stories match."
+                ),
+            ),
+            (
+                _("What plan do I need for search?"),
+                _(
+                    "Full-text search requires Premium ($36 a year) or higher. Premium Archive and Premium Pro "
+                    "search every story ever archived, with date range filters."
+                ),
+            ),
+        ),
+    },
+    "feature-native-apps": {
+        "title": _("RSS Reader App for iPhone, iPad, Mac and Android | NewsBlur"),
+        "description": _(
+            "Native NewsBlur apps for iPhone, iPad, Mac and Android, plus a mobile web reader. Read offline, "
+            "add widgets and stay in sync on every device. Free to download."
+        ),
+        "image": "features/ios-ipad-magazine.png",
+        "faq": (
+            (
+                _("Which platforms have native NewsBlur apps?"),
+                _(
+                    "NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. On a "
+                    "phone's browser, newsblur.com switches to a mobile reader at 768 pixels wide or narrower, "
+                    "with no separate /m/ site."
+                ),
+            ),
+            (
+                _("Is there an RSS reader that syncs across devices?"),
+                _(
+                    "Yes. Sign in to NewsBlur on the web, iPhone, iPad, Mac and Android with the same account, "
+                    "and live updates keep your feeds, folders, training and saved stories in sync everywhere."
+                ),
+            ),
+            (
+                _("Are the apps free?"),
+                _(
+                    "Yes. The iPhone, iPad, Mac and Android apps are free to download, and your plan carries "
+                    "across every device. Free accounts follow up to 64 sites."
+                ),
+            ),
+            (
+                _("Do the apps work offline?"),
+                _(
+                    "Yes. Stories download in the background so you can read offline, and what you read and "
+                    "save syncs automatically when you reconnect."
+                ),
+            ),
+            (
+                _("Is there a mobile website?"),
+                _(
+                    "Yes. Open newsblur.com on any phone and it switches to a mobile version with sliding "
+                    "screens, swiping between stories and your browser's back gesture. There's nothing to "
+                    "install."
+                ),
+            ),
+            (
+                _("Can I use third-party apps instead?"),
+                _(
+                    "Yes. NewsBlur's open API lets Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds "
+                    "sync with your account, on every plan including Free."
+                ),
+            ),
+            (
+                _("Are the native apps open source?"),
+                _(
+                    "Yes. NewsBlur's iPhone, iPad, Mac and Android apps are open source and developed on GitHub."
+                ),
+            ),
+        ),
+    },
+    "feature-mcp": {
+        "title": _("RSS MCP Server: Connect Claude and AI Agents | NewsBlur"),
+        "description": _(
+            "Connect Claude, Codex, Cursor or any MCP client to your RSS feeds at https://newsblur.com/mcp/. "
+            "28 tools to read, save, search and train, with OAuth sign in."
+        ),
+        "image": "features/mcp-stories.png",
+        "faq": (
+            (
+                _("What is MCP?"),
+                _(
+                    "The Model Context Protocol is an open standard for connecting AI agents to external tools "
+                    "and data. It lets Claude, Codex, and other AI assistants interact with NewsBlur on your "
+                    "behalf."
+                ),
+            ),
+            (
+                _("How do I connect Claude to my RSS feeds?"),
+                _(
+                    "In Claude Code, run claude mcp add --transport http newsblur https://newsblur.com/mcp/. In "
+                    "Claude Desktop, add a newsblur server with the URL https://newsblur.com/mcp/ to "
+                    "claude_desktop_config.json under mcpServers. On first use, a browser window opens for you "
+                    "to log in and authorize access."
+                ),
+            ),
+            (
+                _("What can an AI agent do with my NewsBlur?"),
+                _(
+                    "The MCP server exposes 28 tools: read stories and read history, save and tag articles, mark "
+                    "stories read, train intelligence classifiers, manage per-feed notifications, search your "
+                    "Reading Archive, browse shared and trending stories, and subscribe to new feeds."
+                ),
+            ),
+            (
+                _("Is my data safe?"),
+                _(
+                    "The MCP server uses OAuth 2.0, the same authentication used by third-party apps. You "
+                    "authorize access through your browser, and you can revoke access at any time. The MCP "
+                    "server never stores your credentials."
+                ),
+            ),
+            (
+                _("What plan do I need?"),
+                _(
+                    "MCP server access requires a Premium Archive ($99/year) or Premium Pro ($29/month) "
+                    "subscription."
+                ),
+            ),
+            (
+                _("Troubleshooting: 'Authorization with the MCP server failed'"),
+                _(
+                    "Check three things: your account has an active Premium Archive or Premium Pro subscription, "
+                    "the server URL is https://newsblur.com/mcp/ with the trailing slash, and you've removed and "
+                    "re-added the connector so your client completes a fresh OAuth 2.0 login in the browser."
+                ),
+            ),
+            (
+                _("Should I use the MCP server or the CLI skill?"),
+                _(
+                    "If your tool supports skills, use the NewsBlur CLI skill, which returns formatted text and "
+                    "used about a third of the tokens in testing. If your tool only supports MCP, use the MCP "
+                    "server."
+                ),
+            ),
+            (
+                _("Want more MCP features?"),
+                _(
+                    "Have an idea for a new tool or workflow? Post it on the NewsBlur support forum at "
+                    "forum.newsblur.com and we'll consider it for a future release."
+                ),
+            ),
+        ),
+    },
+    "feature-cli": {
+        "title": _("Command-Line RSS Reader: The NewsBlur CLI | NewsBlur"),
+        "description": _(
+            "Read, search and script your RSS feeds from the terminal with 25 commands, --json output for "
+            "jq, a readonly mode for AI agents and an AI skill."
+        ),
+        "image": "features/mcp-cli.png",
+        "faq": (
+            (
+                _("Is there a command-line RSS reader?"),
+                _(
+                    "Yes. Install the NewsBlur CLI with uv pip install newsblur-cli or pip install newsblur-cli, "
+                    "log in with newsblur auth login, and newsblur stories list shows your unread stories. It "
+                    "needs Premium Archive or Premium Pro."
+                ),
+            ),
+            (
+                _("How does authentication and readonly safety mode work?"),
+                _(
+                    "Running newsblur auth login opens your browser for OAuth authorization, storing your token "
+                    "locally at ~/.config/newsblur/. Turn on newsblur auth readonly --on to block all write "
+                    "commands (saving, sharing, training, subscribing, marking read). Turning readonly off logs "
+                    "you out and requires browser re-authentication."
+                ),
+            ),
+            (
+                _("Can I get my RSS stories as JSON?"),
+                _(
+                    "Yes. Every command supports --json for structured output you can pipe to jq or use in "
+                    "scripts, and --raw for unformatted text."
+                ),
+            ),
+            (
+                _("What plan do I need?"),
+                _(
+                    "CLI access requires a Premium Archive ($99/year) or Premium Pro ($29/month) "
+                    "subscription."
+                ),
+            ),
+            (
+                _("Can I use it with a self-hosted instance?"),
+                _(
+                    "Yes. Pass --server https://your-instance.com to any command, or set the NEWSBLUR_SERVER "
+                    "environment variable."
+                ),
+            ),
+            (
+                _("What's the difference between the CLI and the MCP server?"),
+                _(
+                    "The CLI (newsblur-cli) is a standalone terminal tool with 25 commands, structured --json "
+                    "output, and a readonly safety mode for scripts and local agents. The hosted MCP server at "
+                    "https://newsblur.com/mcp/ exposes 28 tools directly to AI clients like Claude and Codex, "
+                    "including Reading Archive search, shared and trending stories, and notification management."
+                ),
+            ),
+            (
+                _("How do I teach my AI agent the CLI?"),
+                _(
+                    "Run npx skills add samuelclay/newsblur-cli-skill. The skill gives your agent full knowledge "
+                    "of every command and flag, and works with Claude Code, Cursor, Windsurf and any tool that "
+                    "supports the Skills standard."
+                ),
+            ),
+            (
+                _("Want more CLI features?"),
+                _(
+                    "Have an idea for a new command or workflow? Post it on the NewsBlur support forum at "
+                    "forum.newsblur.com and we'll consider it for a future release."
+                ),
+            ),
+        ),
+    },
 }
