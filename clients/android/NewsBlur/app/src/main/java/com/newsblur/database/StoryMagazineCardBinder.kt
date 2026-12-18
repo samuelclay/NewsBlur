@@ -220,10 +220,9 @@ class StoryMagazineCardBinder(
                 StoryCardChrome.applyCardOutline(sheetInner, r)
             }
             if (pill != null) {
-                val label = if (showTag) data.tag else if (showSite) data.siteTitle else ""
-                if (label.isNotBlank()) {
+                if (showTag) {
                     val fg = StoryCardPalette.foregroundOn(s1)
-                    StoryCardChrome.styleTagPill(pill, label, s1, fg, radiusDp = 99f, textSizeSp = 9.2f)
+                    StoryCardChrome.styleTagPill(pill, data.tag, s1, fg, radiusDp = 99f, textSizeSp = 9.2f)
                     pill.setPadding(dp(9f), dp(3f), dp(9f), dp(3f))
                     pill.elevation = if (hasImage) dpF(p.floatElevationDp + 1f) else 0f
                     val plp = pill.layoutParams as FrameLayout.LayoutParams
