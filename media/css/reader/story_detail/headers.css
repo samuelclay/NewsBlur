@@ -24,6 +24,7 @@ body .NB-feed-story {
 }
 
 body .NB-feed-story .NB-feed-story-header {
+    container-type: inline-size;
     --sd-site-dark: color-mix(in srgb, var(--sd-site) 72%, #000);
     --sd-site-ink: var(--sd-site-dark);
     --sd-poster: var(--sd-site-dark);
@@ -77,6 +78,20 @@ body .NB-feed-story :is(.NB-feed-story-preface,
 /* reader.css sets a 700px width for Right. Keep the feed name and Band date inside narrower panes. */
 .NB-pref-story-position-right .NB-feed-story .NB-feed-story-feed {
     max-width: 100%;
+}
+
+/* headers.css: in compact headers a byline can wrap between any two pieces. A flex gap
+ * disappears at each line break, where a separator would start the new line with a dot. */
+@container (width < 480px) {
+    body .NB-feed-story .NB-feed-story-date-line {
+        column-gap: 10px;
+        --sd-inline-tag-margin: 0;
+
+        & .NB-middot,
+        & :is(.NB-feed-story-site-inline, .NB-feed-story-date, .NB-feed-story-readtime)::before {
+            display: none;
+        }
+    }
 }
 
 body .NB-feed-story {
@@ -367,13 +382,18 @@ body.NB-sd-header-cover .NB-feed-story {
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
-        min-height: 300px;
-        padding-top: 70px !important;
+        padding-top: 48px !important;
         background-color: #222 !important;
         background-image: linear-gradient(transparent, rgba(0, 0, 0, 0.5) 70px, rgba(0, 0, 0, 0.84)),
             var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-site) 70%, #000), color-mix(in srgb, var(--sd-site) 35%, #000)));
         background-position: center;
         background-size: cover;
+    }
+
+    /* story_detail_view.js sets NB-has-lead only when there's a photo to show above the title. */
+    & .NB-has-lead .NB-feed-story-header-info {
+        min-height: 300px;
+        padding-top: 70px !important;
     }
 
     & .NB-feed-story-header-info > * {
@@ -539,7 +559,6 @@ body.NB-sd-header-margin .NB-feed-story {
      * padding, 236px sideoptions gutter) on .NB-feed-story-header so .NB-feed-story-header-info
      * aligns as one unit matching .NB-story-content-positioning-wrapper across every Story position. */
     & .NB-feed-story-header {
-        container-type: inline-size;
         padding: 0 236px 0 25px;
         border-left: 3px solid transparent;
         border-bottom: 1px solid var(--sd-rule);
@@ -1150,7 +1169,7 @@ body.NB-sd-header-band .NB-feed-story {
         }
 
         & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before,
-        & .NB-feed-story-date-line:is(.NB-sd-author-off *) .NB-feed-story-readtime::before {
+        & .NB-feed-story-date-line:is(.NB-sd-author-off *, .NB-sd-meta-stacked *) .NB-feed-story-readtime::before {
             display: none;
         }
     }
