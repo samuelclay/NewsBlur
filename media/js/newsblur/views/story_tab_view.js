@@ -24,7 +24,8 @@ NEWSBLUR.Views.StoryTabView = Backbone.View.extend({
         if ((feed && feed.get('disabled_page')) ||
             NEWSBLUR.utils.is_url_iframe_buster(story.get('story_permalink'))) {
             if (!is_temporary) {
-                NEWSBLUR.reader.switch_taskbar_view('text', { skip_save_type: 'story' });
+                // reader.js uses the temporary pane for resizing and the Style menu.
+                NEWSBLUR.reader.switch_taskbar_view('text', { skip_save_type: 'text' });
                 NEWSBLUR.app.taskbar_info.show_stories_error({}, gettext("Sorry, the original story<br />could not be proxied."));
             }
         } else {
