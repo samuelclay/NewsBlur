@@ -99,6 +99,11 @@ class Test_StoryListStyleAndLayouts {
         assertEquals(3, StoryGridCardLayout.resolveColumns("auto", 600))
         assertEquals(4, StoryGridCardLayout.resolveColumns("auto", 900))
 
+        // Sidecar uses 1 column on phones and caps at 2 columns in its 2-col variant.
+        assertEquals(1, StoryGridCardLayout.resolveColumns("auto", 390, StoryGridCardLayout.SIDECAR))
+        assertEquals(3, StoryGridCardLayout.resolveColumns("auto", 900, StoryGridCardLayout.SIDECAR, "default"))
+        assertEquals(2, StoryGridCardLayout.resolveColumns("auto", 900, StoryGridCardLayout.SIDECAR, "2-col"))
+
         assertEquals(1, StoryGridCardLayout.resolveColumns("1", 390))
         assertEquals(2, StoryGridCardLayout.resolveColumns("2", 390))
         // Explicit 3/4 from tablet or legacy GRID_F is clamped to 2 on narrow phones (<540dp).
@@ -114,6 +119,7 @@ class Test_StoryListStyleAndLayouts {
             mapOf(
                 StoryMagazineLayout.BROADSHEET to 6,
                 StoryMagazineLayout.SUNDAY to 3,
+                StoryMagazineLayout.SWISS to 3,
                 StoryMagazineLayout.TINTED to 5,
                 StoryMagazineLayout.COVER to 5,
                 StoryMagazineLayout.MOSAIC to 6,
@@ -135,6 +141,8 @@ class Test_StoryListStyleAndLayouts {
                 assertEquals("$layout (isWide=$isWide) left incomplete row after 3 cycles", 0, rowSum)
             }
         }
+        // Broadsheet's Sunday variant packs as 3-story spreads (6, 3, 3) on wide screens.
+        assertEquals(listOf(6, 3, 3), (0..2).map { StoryMagazineLayout.spanSize(StoryMagazineLayout.BROADSHEET, it, true, "sunday") })
     }
 
     @Test
