@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
@@ -135,6 +136,15 @@ class StoryCardImageView
             widthMeasureSpec: Int,
             heightMeasureSpec: Int,
         ) {
+            // StoryGridCardBinder.kt uses a full-bleed photo behind Cover and Glass. Let the text and
+            // chosen minimum size the frame first. FrameLayout then measures the photo to fill it.
+            if (parent is AspectFrameLayout &&
+                layoutParams.height == ViewGroup.LayoutParams.MATCH_PARENT &&
+                MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY
+            ) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY))
+                return
+            }
             if (aspectRatio > 0f) {
                 val widthMode = MeasureSpec.getMode(widthMeasureSpec)
                 val width = MeasureSpec.getSize(widthMeasureSpec)

@@ -176,7 +176,7 @@ class StoryGridCardBinder(
                 } else if (layout == StoryGridCardLayout.BENTO) {
                     val side = dp(if (isPhone) 46f else 68f)
                     val ratio = if (aspect > 0f) aspect else 1f
-                    val targetH = (side / ratio).roundToInt().coerceIn(dp(if (isPhone) 32f else 42f), side)
+                    val targetH = (side / ratio).roundToInt().coerceAtLeast(1)
                     val lp = img.layoutParams
                     if (lp.width != side || lp.height != targetH) {
                         lp.width = side
