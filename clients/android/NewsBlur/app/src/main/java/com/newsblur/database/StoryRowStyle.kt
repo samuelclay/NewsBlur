@@ -165,7 +165,7 @@ class StoryRowStyle(
         if (isCover) return ReaderTextStyle.overlayTone(choice)
         val palette = layouts.colors(theme)
         val read = if (isRead) appearance.value("st_read") else null
-        return if (tint == null) palette.ink.tone(choice, read) else palette.readOnTint(tint, palette.ink.tone(choice, null), read)
+        return if (tint == null) palette.ink.tone(choice, read) else palette.textOnTint(tint, read, choice)
     }
 
     fun apply(

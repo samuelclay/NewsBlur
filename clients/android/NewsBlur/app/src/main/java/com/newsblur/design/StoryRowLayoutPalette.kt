@@ -42,18 +42,23 @@ object StoryRowLayoutPalette {
             read: String?,
         ): Int = ink.site(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), read)
 
-        /** StoryRowLayoutStyle.kt washes Tinted rows less after reading, which can make faded ink look stronger. */
-        fun readOnTint(
+        /**
+         * StoryRowLayoutStyle.kt washes Tinted rows less after reading, which can make faded ink look stronger.
+         * Fit both controls into the available contrast range together so a strong fade never merges adjacent tones.
+         * The site label keeps its own hue instead of a selectable tone.
+         */
+        fun textOnTint(
             site: Int,
-            unreadInk: Int,
             read: String?,
+            tone: String? = null,
         ): Int {
-            if (read == null || read == "weight") return unreadInk
+            if (read == null || read == "weight") return if (tone == null) siteInk(site, null) else ink.tone(tone, null)
+            val strong = if (tone == null) siteInk(site, null) else ink.tone("black", null)
             val before = ColorUtils.compositeColors(wash(site, TINT_UNREAD), paper)
             val after = ColorUtils.compositeColors(wash(site, TINT_READ), paper)
-            val peak = minOf(ColorUtils.calculateContrast(unreadInk, before), ColorUtils.calculateContrast(unreadInk, after))
-            val target = peak - (peak - 4.6) * ReaderTextStyle.storyFade("black", read)
-            return ReaderTextStyle.blendForContrast(after, unreadInk) { ColorUtils.calculateContrast(it, after) >= target }
+            val peak = minOf(ColorUtils.calculateContrast(strong, before), ColorUtils.calculateContrast(strong, after))
+            val target = peak - (peak - 4.75) * ReaderTextStyle.storyFade(tone ?: "black", read)
+            return ReaderTextStyle.blendForContrast(after, strong) { ColorUtils.calculateContrast(it, after) >= target }
         }
 
         /** The paper washed with [amount] of the site's color (Tinted's block, Timeline's avatar). */

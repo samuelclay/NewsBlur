@@ -625,7 +625,7 @@ class StoryRowLayoutStyle(
                     label.setTextColor(if (isRead) bylineColor else titleColor)
                     label.typeface = if (isRead) ReaderTextStyle.typeface(context, "medium") else siteTypeface
                 }
-                StoryRowLayout.TINTED -> label.setTextColor(palette.readOnTint(site, palette.siteInk(site, null), read))
+                StoryRowLayout.TINTED -> label.setTextColor(palette.textOnTint(site, read))
                 else -> label.setTextColor(palette.siteInk(site, read))
             }
         }
