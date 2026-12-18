@@ -411,10 +411,26 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     mark_story_lede: function () {
         var content = this.$('.NB-feed-story-content')[0];
         if (!content) return;
+        // story_detail_view.js: newsletter tables also hold the article. Skip hidden preheaders
+        // and standalone navigation links without discarding prose in the same cell.
+        var skip = 'h1,h2,h3,h4,h5,h6,script,style,pre,svg,figure,figcaption,nav,aside,button,' +
+            '[hidden],[aria-hidden=true],.preheader,.pre-header,#preheader';
+        var is_prose = function (node) {
+            if (!/[^\s\u200b-\u200d\u2060]/.test(node.data) || node.parentElement.closest(skip)) return false;
+            for (var el = node.parentElement; el !== content; el = el.parentElement) {
+                var style = el.style;
+                if (style.display == 'none' || style.visibility == 'hidden' || style.opacity == '0' ||
+                    (style.maxHeight == '0px' && style.overflow == 'hidden')) return false;
+            }
+            var link = node.parentElement.closest('td a, th a');
+            if (!link) return true;
+            var paragraph = link.closest('p');
+            if (paragraph) return paragraph.textContent.trim() != link.textContent.trim();
+            return link.nextSibling && link.nextSibling.nodeType == Node.TEXT_NODE && link.nextSibling.data.trim();
+        };
         var walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
         var first = walker.nextNode();
-        var skip = 'h1,h2,h3,h4,h5,h6,script,style,pre,svg,figure,figcaption,nav,aside,button,[hidden],[aria-hidden=true]';
-        while (first && (!first.data.trim() || first.parentElement.closest(skip))) first = walker.nextNode();
+        while (first && !is_prose(first)) first = walker.nextNode();
         if (!first || first.parentElement.closest('.NB-feed-story-lede')) return;
 
         var paragraph = first.parentElement.closest('p');
