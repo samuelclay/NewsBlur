@@ -101,6 +101,8 @@ body.NB-feedlist-density-compact:not(.NB-fl-list-ledger) .NB-sidebar .NB-feedlis
 
 body.NB-fl-lines-two .NB-feedlist .feed .feed_title {
     -webkit-line-clamp: 2;
+    word-break: normal;
+    overflow-wrap: anywhere;
 }
 
 /* jquery.newsblur.js renders a custom icon or an emoji as a span instead of an image. */
