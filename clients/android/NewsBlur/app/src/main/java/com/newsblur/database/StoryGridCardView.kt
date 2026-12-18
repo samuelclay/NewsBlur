@@ -58,6 +58,7 @@ class StoryGridCardView(
     internal var mastheadBar: LinearLayout? = null
     internal var scrimView: View? = null
     internal var coverOutlineView: View? = null
+    internal var glassOverlay: LinearLayout? = null
     internal var glassDrawer: LinearLayout? = null
     internal var glassSpacer: View? = null
     internal var glassQuoteWrap: FrameLayout? = null
@@ -117,6 +118,7 @@ class StoryGridCardView(
         mastheadBar = null
         scrimView = null
         coverOutlineView = null
+        glassOverlay = null
         glassDrawer = null
         glassSpacer = null
         glassQuoteWrap = null

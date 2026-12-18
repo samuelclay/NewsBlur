@@ -612,6 +612,8 @@ class StoryGridCardBinder(
                 host?.cornerRadiusPx = r
                 host?.aspectRatio = if (cardMinHeightPx > 0) 0f else 4f / 4.7f
                 host?.minimumHeight = cardMinHeightPx
+                // With the photo gone, FrameLayout.java skips remeasuring the lone overlay at the card height.
+                cardView.glassOverlay?.minimumHeight = cardMinHeightPx
                 surface.background = StoryCardChrome.gradientBox(p.glassGradient(s1, s2), GradientDrawable.Orientation.TL_BR, r, p.border, h)
                 surface.elevation = elevFloat
             }
@@ -2142,6 +2144,7 @@ class StoryGridCardBinder(
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
         host.addView(overlay)
+        cardView.glassOverlay = overlay
 
         val spacer = makeSpacer(1f)
         overlay.addView(spacer)
