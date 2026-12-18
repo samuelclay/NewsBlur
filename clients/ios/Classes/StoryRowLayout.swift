@@ -101,7 +101,7 @@ final class StoryRowLayout: NSObject {
 
     /// The layouts whose byline names the site without its icon, or that draw the icon somewhere else.
     static var hidesBylineFavicon: Bool {
-        isOne(of: "wire", "inbox", "terminal", "chip", "timeline", "block", "duplex")
+        isOne(of: "inbox", "terminal", "chip", "timeline", "block", "duplex")
     }
 
     /// Dateline's rail, Block's block, Pullquote's rail, Duplex's straight clipped bar, and Wire's dot replace the row bar.

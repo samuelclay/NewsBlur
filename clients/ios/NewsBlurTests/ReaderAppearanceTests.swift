@@ -968,6 +968,18 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         }
     }
 
+    func test_wireDrawsSiteFaviconWhenSiteIsOnAndHidesItWhenOff() {
+        ReaderAppearance.set("wire", for: "st_row")
+        ReaderAppearance.set("on", for: "st_site")
+        XCTAssertFalse(StoryRowLayout.hidesBylineFavicon)
+        XCTAssertNotEqual(renderStoryRow(icon: .red).image.pngData(),
+                          renderStoryRow(icon: .green).image.pngData())
+
+        ReaderAppearance.set("off", for: "st_site")
+        XCTAssertEqual(renderStoryRow(icon: .red).image.pngData(),
+                       renderStoryRow(icon: .green).image.pngData())
+    }
+
     func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
         ReaderAppearance.set("dateline", for: "st_row")
         ReaderAppearance.set("off", for: "st_dot")

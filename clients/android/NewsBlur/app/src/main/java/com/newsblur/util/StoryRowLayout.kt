@@ -57,7 +57,7 @@ enum class StoryRowLayout(
     val showsEmblem: Boolean = false,
 ) {
     STANDARD,
-    WIRE(place = "above", showsSiteIcon = false),
+    WIRE(place = "above"),
     READER,
     INBOX(site = StoryRowSite.LABEL, showsSiteIcon = false),
     TIMELINE(place = "above", image = StoryRowImage.BELOW, showsSiteIcon = false, showsEmblem = true),

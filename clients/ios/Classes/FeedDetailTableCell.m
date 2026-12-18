@@ -661,7 +661,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat leading = 0;
     BOOL savedRowState = NO;
 
-    // Wire: crisp single-line scanner row (site dot · bold title · optional inline snippet · right-aligned site + tabular time).
+    // Wire: crisp single-line scanner row (site dot · bold title · optional inline snippet · right-aligned favicon + site + tabular time).
     if (isWire) {
         UIColor *baseSurface = cell.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
         UIColor *bg = (isHighlighted && !cell.isDailyBriefingSummary)
@@ -703,7 +703,18 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             siteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
             CGRect siteRect = [self nb_directionalRect:CGRectMake(rightEdge - siteW, midY - ceil(siteFont.lineHeight) / 2, siteW, ceil(siteFont.lineHeight)) within:r];
             [cell.siteTitle drawInRect:siteRect withAttributes:@{NSFontAttributeName: siteFont, NSForegroundColorAttributeName: siteInk, NSParagraphStyleAttributeName: siteStyle}];
-            rightEdge -= siteW + 10;
+            rightEdge -= siteW;
+            UIImage *siteIcon = [cell roundedSiteFaviconImage];
+            if (siteIcon) {
+                CGFloat iconSize = 13.0;
+                CGFloat iconGap = 4.0;
+                CGRect iconRect = [self nb_directionalRect:CGRectMake(rightEdge - iconGap - iconSize, midY - iconSize / 2.0, iconSize, iconSize) within:r];
+                [siteIcon drawInRect:iconRect
+                           blendMode:0
+                               alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                rightEdge -= iconGap + iconSize;
+            }
+            rightEdge -= 10;
         }
 
         CGFloat availW = MAX(20, rightEdge - x);
