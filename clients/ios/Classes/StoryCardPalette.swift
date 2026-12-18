@@ -341,12 +341,15 @@ struct StoryCardPalette {
     }
 
     func mastheadFill(_ primary: UIColor) -> Color {
-        Color(ReaderAppearance.mix(primary, Self.rgb(0x111111), amount: 0.12))
+        let site = ReaderAppearance.overlayBackground(primary)
+        return Color(ReaderAppearance.mix(site, Self.rgb(0x111111), amount: 0.12))
     }
 
     func posterGradient(primary: UIColor, secondary: UIColor) -> LinearGradient {
-        let top = Color(ReaderAppearance.mix(primary, Self.rgb(0x181818), amount: 0.08))
-        let bottom = Color(ReaderAppearance.mix(secondary, .black, amount: 0.16))
+        let start = ReaderAppearance.overlayBackground(primary)
+        let end = ReaderAppearance.overlayBackground(secondary)
+        let top = Color(ReaderAppearance.mix(start, Self.rgb(0x181818), amount: 0.08))
+        let bottom = Color(ReaderAppearance.mix(end, .black, amount: 0.16))
         return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 

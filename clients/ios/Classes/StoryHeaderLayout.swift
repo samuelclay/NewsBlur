@@ -54,6 +54,10 @@ final class StoryHeaderLayout: NSObject {
         var style = ""
         if let color = StoryHeaderLayout.siteColor(feed: feed) {
             style += "--sd-site: #\(color);"
+            let background = ReaderAppearance.overlayBackground(StoryBandFeedBarView.color(fromHex: color))
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+            background.getRed(&red, green: &green, blue: &blue, alpha: nil)
+            style += "--sd-dark-site: rgb(\(Int(red * 255)), \(Int(green * 255)), \(Int(blue * 255)));"
         }
         let lead = StoryHeaderLayout.leadImageURL(story: story)
         var attributes = ""

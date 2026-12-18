@@ -2884,6 +2884,7 @@ body.NB-sd-lede-on #NB-story > p:first-of-type {
 
 body {
     --sd-site: #6f6e68;
+    --sd-dark-site: #3c3b38;
     --sd-paper: #ffffff;
     --sd-panel: #f4f4f0;
     --sd-rule-strong: rgba(0, 0, 0, 0.3);
@@ -3167,6 +3168,12 @@ body.NB-sd-header-front .NB-has-lead .NB-feed-story-lead-below {
     aspect-ratio: 16 / 7;
 }
 
+/* StoryHeaderLayout.swift limits the site's brightness under white type. Keep the tag fill subtle so the
+ * lightest text stays readable on top of it, too. */
+body:is(.NB-sd-header-cover, .NB-sd-header-poster) .NB-header-inner {
+    --sd-tag-fill: rgba(255, 255, 255, 0.1);
+}
+
 /* ---- Cover: the title on the lead image under a dark fade, or on the site's color when the story has no
  * image. ---- */
 
@@ -3178,7 +3185,7 @@ body.NB-sd-header-cover .NB-header-inner {
     padding-top: 48px;
     background-color: #222;
     background-image: var(--sd-cover-fade, linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8))),
-        var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-site) 70%, #000), color-mix(in srgb, var(--sd-site) 35%, #000)));
+        var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-dark-site) 70%, #000), color-mix(in srgb, var(--sd-dark-site) 35%, #000)));
     background-position: center;
     background-size: cover;
 }
@@ -3186,7 +3193,6 @@ body.NB-sd-header-cover .NB-has-lead .NB-header-inner {
     /* storyDetailView.css keeps the site label on the shaded part even when the headline wraps. */
     --sd-cover-top: 70px;
     --sd-cover-fade: linear-gradient(transparent, rgba(0, 0, 0, 0.58) var(--sd-cover-top), rgba(0, 0, 0, 0.88));
-    --sd-tag-fill: rgba(255, 255, 255, 0.1);
     min-height: var(--sd-cover-height);
     padding-top: var(--sd-cover-top);
 }
@@ -3251,7 +3257,7 @@ body.NB-sd-header-tinted .NB-feed-story-site-mark {
 body.NB-sd-header-poster .NB-header-inner {
     padding-top: 24px;
     padding-bottom: 24px;
-    background-color: color-mix(in srgb, var(--sd-site) 74%, #000);
+    background-color: color-mix(in srgb, var(--sd-dark-site) 74%, #000);
 }
 body.NB-sd-header-poster .NB-feed-story-preface {
     margin-bottom: 12px;

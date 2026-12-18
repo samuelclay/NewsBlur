@@ -694,6 +694,38 @@ class ReaderAppearance: NSObject {
         return 1 - (1 - faded) * blend
     }
 
+    static func luminance(_ color: UIColor) -> CGFloat {
+        func linear(_ channel: CGFloat) -> CGFloat {
+            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// FeedListLayout.swift and StoryCardPalette.swift retain the original hue as they adjust contrast.
+    static func mix(_ color: UIColor, toward end: UIColor, until meetsTarget: (UIColor) -> Bool) -> UIColor {
+        var low: CGFloat = 0, high: CGFloat = 1
+        // ReaderAppearance.swift: eight bisections resolve the mix to a single sRGB step.
+        for _ in 0..<8 {
+            let amount = (low + high) / 2
+            if meetsTarget(mix(color, end, amount: amount)) {
+                high = amount
+            } else {
+                low = amount
+            }
+        }
+        return mix(color, end, amount: high)
+    }
+
+    /// StoryCardPalette.swift and StoryHeaderLayout.swift draw white text as faint as 62% on top of a
+    /// site color. Limit pale backgrounds for that lightest choice while leaving dark sites intact.
+    static func overlayBackground(_ color: UIColor) -> UIColor {
+        let limit: CGFloat = 0.045
+        guard luminance(color) > limit else { return color }
+        return mix(color, toward: .black) { luminance($0) < limit }
+    }
+
     @objc(mixColor:withColor:amount:)
     static func mix(_ first: UIColor, _ second: UIColor, amount: CGFloat) -> UIColor {
         if amount <= 0 { return first }

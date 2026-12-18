@@ -170,19 +170,10 @@ final class FeedListLayout: NSObject {
         ReaderAppearance.mix(background, fillColor, amount: ReaderAppearance.countOpacity)
     }
 
-    private static func luminance(_ color: UIColor) -> CGFloat {
-        func linear(_ channel: CGFloat) -> CGFloat {
-            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
-        }
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
-        color.getRed(&red, green: &green, blue: &blue, alpha: nil)
-        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-    }
-
     /// UnreadCountView.m picks the ink with the higher contrast against the finished badge.
     @objc(countInkForBadgeColor:)
     static func countInk(badgeColor: UIColor) -> UIColor {
-        let background = luminance(badgeColor) + 0.05
+        let background = ReaderAppearance.luminance(badgeColor) + 0.05
         let blackContrast = background / 0.05
         let whiteContrast = 1.05 / background
         return blackContrast > whiteContrast ? .black : .white
@@ -193,29 +184,20 @@ final class FeedListLayout: NSObject {
     /// the five strengths over its readable range, allowing for antialiasing of the small numerals.
     @objc(plainCountInkForColor:background:)
     static func plainCountInk(color: UIColor, background: UIColor) -> UIColor {
-        let ground = luminance(background) + 0.05
+        let ground = ReaderAppearance.luminance(background) + 0.05
         let black = ground / 0.05, white = 1.05 / ground
         let lightInk = white > black
-        let original = luminance(color) + 0.05
+        let original = ReaderAppearance.luminance(color) + 0.05
         let contrast = lightInk ? original / ground : ground / original
         let strongest = min(max(black, white), max(8, contrast))
         let strength = (ReaderAppearance.countOpacity - 0.5) * 2
         let target = min(5.4, strongest) + max(0, strongest - 5.4) * strength
         let desired = lightInk ? ground * target : ground / target
         let lighten = desired > original
-        let end: UIColor = lighten ? .white : .black
-        var low: CGFloat = 0, high: CGFloat = 1
-        // Eight bisections resolve the mix to a single sRGB step.
-        for _ in 0..<8 {
-            let amount = (low + high) / 2
-            let mixed = ReaderAppearance.mix(color, end, amount: amount)
-            if (luminance(mixed) + 0.05 < desired) == lighten {
-                low = amount
-            } else {
-                high = amount
-            }
+        return ReaderAppearance.mix(color, toward: lighten ? .white : .black) { mixed in
+            let adjusted = ReaderAppearance.luminance(mixed) + 0.05
+            return lighten ? adjusted >= desired : adjusted < desired
         }
-        return ReaderAppearance.mix(color, end, amount: high)
     }
 
     /// A site's color as the list draws marks with it. A deep color would vanish into a dark list, so there

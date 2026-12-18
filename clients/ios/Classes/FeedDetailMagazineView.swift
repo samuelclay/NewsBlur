@@ -1598,7 +1598,8 @@ private struct MagazineStoryRenderer: View {
                         .lineLimit(1)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2.5)
-                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(colors.primary)))
+                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Color(ReaderAppearance.overlayBackground(colors.primary))))
                 }
                 Text(story.title)
                     .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 19 : 16)))
