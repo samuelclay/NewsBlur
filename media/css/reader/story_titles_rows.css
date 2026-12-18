@@ -431,6 +431,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     body.NB-st-row-dateline &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-clock-w: 4.4em;
         --st-rail-gap: 1.7em;
+        --st-rail-w: calc(var(--st-clock-w) + var(--st-rail-gap));
         --st-rail-x: calc(var(--st-pad-left) + var(--st-clock-w) + var(--st-rail-gap) / 2);
         --st-cols: var(--st-clock-w) var(--st-rail-gap) var(--st-dot-w) minmax(0, 1fr) auto;
         --st-rows: auto 1fr auto;
@@ -601,8 +602,9 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     body.NB-st-row-block &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-block-w: 3em;
+        --st-rail-w: calc(var(--st-block-w) + 8px);
         --st-pad-left: 0px;
-        --st-cols: calc(var(--st-block-w) + 8px) var(--st-dot-w) minmax(0, 1fr) auto;
+        --st-cols: var(--st-rail-w) var(--st-dot-w) minmax(0, 1fr) auto;
         --st-rows: auto 1fr auto;
         --st-areas:
             "emblem dot title image"
@@ -611,7 +613,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-row-meta-top: 6px;
 
         body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) & {
-            --st-cols: calc(var(--st-block-w) + 8px) auto var(--st-dot-w) minmax(0, 1fr);
+            --st-cols: var(--st-rail-w) auto var(--st-dot-w) minmax(0, 1fr);
             --st-areas:
                 "emblem image dot title"
                 "emblem image dot preview"

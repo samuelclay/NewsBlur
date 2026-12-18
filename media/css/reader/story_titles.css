@@ -316,7 +316,6 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
     --st-pad-left: 14px;
     --st-pad-right: 18px;
     --st-dot-w: 22px;
-    --st-image-w: 76px;
     --st-image-h: 76px;
     --st-image-radius: 10px;
     --st-image-gap: 18px;
@@ -373,6 +372,13 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
 
     &.NB-story-title-split,
     &.NB-story-title-list {
+        /* Reserve space for text and the rail in story_titles_rows.css before
+         * sizing side images. Keep Small and Large distinct in a narrow pane. */
+        container-type: inline-size;
+        --st-image-room: max(54px, 100cqi - var(--st-rail-w, 0px) - 160px);
+        --st-image-max: 76px;
+        --st-image-scale: 0.7;
+        --st-image-w: min(var(--st-image-max), var(--st-image-room) * var(--st-image-scale));
         --st-cols: var(--st-dot-w) minmax(0, 1fr) auto;
         --st-rows: auto 1fr auto;
         --st-areas:
@@ -397,7 +403,7 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
 
     &.NB-story-title-list {
         --st-title-size: 1.2;
-        --st-image-w: 112px;
+        --st-image-max: 112px;
         --st-pad-right: 28px;
 
         & .NB-storytitles-title,
@@ -430,8 +436,9 @@ body.NB-content-preview-large :is(#story_titles, .NB-story-titles) .NB-story-tit
 
 /* Image preview setting: large images, and images on the leading side (Split and List only). */
 body:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
-    &.NB-story-title-split { --st-image-w: 104px; }
-    &.NB-story-title-list { --st-image-w: 160px; }
+    --st-image-scale: 1;
+    &.NB-story-title-split { --st-image-max: 104px; }
+    &.NB-story-title-list { --st-image-max: 160px; }
 }
 
 body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
@@ -451,16 +458,18 @@ body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_t
 
 body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-pad-y: 9px;
-    --st-image-w: 60px;
+    --st-image-scale: 0.55;
+    --st-image-max: 60px;
 
     &.NB-story-title-list {
-        --st-image-w: 88px;
+        --st-image-max: 88px;
     }
 }
 
 body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
-    &.NB-story-title-split { --st-image-w: 84px; }
-    &.NB-story-title-list { --st-image-w: 128px; }
+    --st-image-scale: 0.8;
+    &.NB-story-title-split { --st-image-max: 84px; }
+    &.NB-story-title-list { --st-image-max: 128px; }
 }
 
 /* List style: Single line. One line per story, like a mail client, with the site, the title, the
