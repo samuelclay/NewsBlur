@@ -1436,22 +1436,19 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     update_sideoptions_sticky_state: function () {
-        var $sideoptions_container = this.$(".NB-feed-story-sideoptions-container");
-        if (!$sideoptions_container.length) return;
+        var container = this.$(".NB-story-content-container")[0];
+        if (!container) return;
 
-        var $content_container = this.$(".NB-story-content-container");
-        this.$el.removeClass('NB-story-sideoptions-sticky');
-        $content_container.css('min-height', '');
-
-        if (!NEWSBLUR.reader ||
+        var $sideoptions = this.$(".NB-feed-story-sideoptions");
+        if (!$sideoptions.length || !NEWSBLUR.reader ||
             !NEWSBLUR.reader.$s ||
             NEWSBLUR.reader.flags.narrow_content ||
             NEWSBLUR.assets.preference('story_button_placement') != 'right') {
+            this.$el.removeClass('NB-story-sideoptions-sticky');
+            container.style.removeProperty('--nb-story-sideoptions-height');
             return;
         }
 
-        var $sideoptions = this.$(".NB-feed-story-sideoptions");
-        if (!$content_container.length || !$sideoptions.length) return;
         var sticky_preference = NEWSBLUR.assets.preference('sticky_story_sideoptions');
         var sticky = sticky_preference !== false && sticky_preference !== 'false';
 
@@ -1464,16 +1461,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             $story_content.removeData('original_height');
         }
 
+        // Let reader.css keep its minimum while measuring. Clearing it first can
+        // briefly shorten the list and move a reader who has scrolled to the end.
+        this.$el.toggleClass('NB-story-sideoptions-sticky', sticky);
         var top_margin = 24;
         var bottom_margin = 42;
-        var sideoptions_height = $sideoptions.outerHeight(true);
-        var required_min_height = sideoptions_height + top_margin + bottom_margin;
-        var base_min_height = parseInt($content_container.css('min-height'), 10) || 0;
-        if (required_min_height > base_min_height) {
-            $content_container.css('min-height', Math.ceil(required_min_height) + 'px');
-        }
-
-        this.$el.toggleClass('NB-story-sideoptions-sticky', sticky);
+        var height = $sideoptions.outerHeight() + top_margin + bottom_margin;
+        container.style.setProperty('--nb-story-sideoptions-height', Math.ceil(height) + 'px');
     },
 
     expand_story: function (options) {

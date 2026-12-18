@@ -6580,7 +6580,7 @@ body {
 .NB-story-content-container {
     overflow: hidden;
     position: relative;
-    min-height: 258px;
+    min-height: max(258px, var(--nb-story-sideoptions-height, 0px));
     background-color: white;
 }
 
