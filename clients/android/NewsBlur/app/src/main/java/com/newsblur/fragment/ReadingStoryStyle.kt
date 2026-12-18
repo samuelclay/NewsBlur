@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.button.MaterialButton
@@ -138,7 +137,9 @@ class ReadingStoryStyle(
                 chip.chipStartPadding = 0f
                 chip.chipEndPadding = dp(4).toFloat()
                 // A link keeps its blue on the theme's own ground; on a tinted one it takes the ground's ink.
-                if (style == "link" && tint == null) chip.setTextColor(ContextCompat.getColor(context, R.color.linkblue))
+                if (style == "link" && tint == null) {
+                    chip.setTextColor(UIUtils.getThemedColor(context, R.attr.linkText, android.R.attr.textColor))
+                }
             }
         }
     }
