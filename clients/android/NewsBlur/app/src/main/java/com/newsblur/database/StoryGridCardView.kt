@@ -46,6 +46,7 @@ class StoryGridCardView(
     internal var sharedIcon: ImageView? = null
     internal var topTimeView: TextView? = null
     internal var kickerLeftView: TextView? = null
+    internal var kickerTagView: TextView? = null
     internal var indexView: TextView? = null
     internal var titleView: TextView? = null
     internal var previewView: TextView? = null
@@ -105,6 +106,7 @@ class StoryGridCardView(
         sharedIcon = null
         topTimeView = null
         kickerLeftView = null
+        kickerTagView = null
         indexView = null
         titleView = null
         previewView = null

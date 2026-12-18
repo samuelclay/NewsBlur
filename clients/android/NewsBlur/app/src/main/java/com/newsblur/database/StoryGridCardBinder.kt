@@ -750,15 +750,17 @@ class StoryGridCardBinder(
         cardView.kickerLeftView?.let { tv ->
             when (layout) {
                 StoryGridCardLayout.GAZETTE -> {
-                    val left =
-                        StoryCardChrome.joinMeta(
-                            if (showSite) data.siteTitle else null,
-                            if (showTag) data.tag else null,
-                        )
-                    tv.text = left
-                    tv.visibility = if (left.isNotBlank()) View.VISIBLE else View.GONE
-                    tv.textSize = StoryCardChrome.scaledSp(if (isPhone) 8.5f else 9.8f, sgMsize, data.textScale)
+                    val size = StoryCardChrome.scaledSp(if (isPhone) 8.5f else 9.8f, sgMsize, data.textScale)
+                    tv.text = data.siteTitle.trim()
+                    tv.visibility = if (showSite) View.VISIBLE else View.GONE
+                    tv.textSize = size
                     tv.setTextColor(metaTone)
+                    cardView.kickerTagView?.apply {
+                        text = if (showSite) " · ${data.tag.trim()}" else data.tag.trim()
+                        visibility = if (showTag) View.VISIBLE else View.GONE
+                        textSize = size
+                        setTextColor(metaTone)
+                    }
                 }
                 StoryGridCardLayout.FOLIO -> {
                     val label = if (showSite) data.siteTitle else ""
@@ -1469,15 +1471,41 @@ class StoryGridCardBinder(
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-        val kicker =
-            TextView(context).apply {
+
+        fun kickerLabel() =
+            makeMetaText().apply {
                 typeface = typefaces.sansBold
                 isAllCaps = true
                 letterSpacing = if (isPhone) 0.04f else 0.09f
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                includeFontPadding = false
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+        val site = kickerLabel()
+        val tag = kickerLabel().apply { textDirection = View.TEXT_DIRECTION_LOCALE }
+        val kicker =
+            object : LinearLayout(context) {
+                init {
+                    layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+                    addView(site, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                    addView(tag, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                }
+
+                override fun onMeasure(
+                    widthMeasureSpec: Int,
+                    heightMeasureSpec: Int,
+                ) {
+                    // StoryGridCardBinder.kt gives the date its space first. A short tag leaves more for the site.
+                    val both = site.visibility == VISIBLE && tag.visibility == VISIBLE
+                    val limit =
+                        if (both && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+                            val width = MeasureSpec.getSize(widthMeasureSpec)
+                            val half = (width - tag.paint.measureText(" · ").roundToInt()) / 2
+                            val tagWidth = tag.paint.measureText(tag.text.toString().uppercase()).roundToInt()
+                            maxOf(0, half, width - tagWidth)
+                        } else {
+                            Int.MAX_VALUE
+                        }
+                    if (site.maxWidth != limit) site.maxWidth = limit
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
             }
         val dot = makeDotView(if (isPhone) 5.5f else 6f).apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(5f)
@@ -1489,7 +1517,8 @@ class StoryGridCardBinder(
         kickerRow.addView(dot)
         kickerRow.addView(time)
         surface.addView(kickerRow)
-        cardView.kickerLeftView = kicker
+        cardView.kickerLeftView = site
+        cardView.kickerTagView = tag
         cardView.dotView = dot
         cardView.topTimeView = time
         cardView.extraFadeViews.add(kickerRow)
