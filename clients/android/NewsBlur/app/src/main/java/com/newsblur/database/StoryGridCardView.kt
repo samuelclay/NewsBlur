@@ -33,8 +33,6 @@ class StoryGridCardView(
     internal var noImgPlate: AspectFrameLayout? = null
     internal var noImgPlateTag: TextView? = null
     internal var noImgPlateQuote: TextView? = null
-    internal var bodyFadeContainer: View? = null
-    internal var extraFadeViews: MutableList<View> = mutableListOf()
     internal var insetBar: View? = null
     internal var spineBar: View? = null
     internal var siteRow: LinearLayout? = null
@@ -94,8 +92,6 @@ class StoryGridCardView(
         noImgPlate = null
         noImgPlateTag = null
         noImgPlateQuote = null
-        bodyFadeContainer = null
-        extraFadeViews.clear()
         insetBar = null
         spineBar = null
         siteRow = null

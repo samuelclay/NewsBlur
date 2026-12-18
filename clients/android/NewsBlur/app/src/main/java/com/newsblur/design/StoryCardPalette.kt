@@ -52,6 +52,12 @@ object StoryCardPalette {
         val floatElevationDp: Float,
         val isDark: Boolean,
     ) {
+        /** The Spine fade in StoryGridCardBinder.kt is the strongest wash behind ordinary card text. */
+        val ink by lazy {
+            val site = if (isDark) Color.WHITE else Color.BLACK
+            ReaderTextStyle.StoryInk(text, spineNoImgGradient(site).first())
+        }
+
         /** StoryRowCanvas.kt and the card binders fade the artwork away from the text color, including Poster’s dark ink. */
         fun photoReadTint(
             choice: String?,

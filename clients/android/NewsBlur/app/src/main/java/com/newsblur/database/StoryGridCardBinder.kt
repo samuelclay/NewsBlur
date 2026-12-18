@@ -57,16 +57,13 @@ class StoryGridCardBinder(
         val sgPreview = appearance.value("sg_preview")
         val sgBar = appearance.value("sg_bar")
         val sgSize = appearance.value("sg_size")
-        val sgColor = appearance.value("sg_color")
         val sgTitle = appearance.value("sg_title")
         val sgSite = appearance.isOn("sg_site")
         val sgAuthor = appearance.isOn("sg_author")
         val sgTime = appearance.isOn("sg_time")
         val sgTag = appearance.isOn("sg_tag")
         val sgMsize = appearance.value("sg_msize")
-        val sgMcolor = appearance.value("sg_mcolor")
         val sgPsize = appearance.value("sg_psize")
-        val sgPcolor = appearance.value("sg_pcolor")
         val sgRead = appearance.value("sg_read")
         val sgHeight = appearance.value("sg_height")
         val sgSpacing = appearance.value("sg_spacing")
@@ -95,17 +92,6 @@ class StoryGridCardBinder(
         val showClock = sgTime && data.clockTime.isNotBlank()
         val showTag = sgTag && data.tag.isNotBlank()
 
-        fun textTone(choice: String): Int =
-            when {
-                layout == StoryGridCardLayout.COVER -> ReaderTextStyle.overlayTone(choice)
-                layout == StoryGridCardLayout.GLASS -> p.glassTone(choice)
-                layout == StoryGridCardLayout.POSTER && !hasImage -> ReaderTextStyle.overlayTone(choice, StoryCardPalette.foregroundOn(s1))
-                else -> p.textTone(choice)
-            }
-
-        val titleTone = textTone(sgColor)
-        val metaTone = textTone(sgMcolor)
-        val previewTone = textTone(sgPcolor)
         val isSerif = layout == StoryGridCardLayout.GAZETTE
         val isMono = layout == StoryGridCardLayout.TERMINAL || layout == StoryGridCardLayout.FOLIO
 
@@ -237,7 +223,6 @@ class StoryGridCardBinder(
                     text = if (isGallery) data.preview else StoryCardChrome.pullQuote(data.preview)
                     typeface = if (isGallery) typefaces.serifRegular else typefaces.serifItalic
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 10f else 12.2f, sgPsize, data.textScale)
-                    setTextColor(previewTone)
                     maxLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
                 }
             } else {
@@ -259,7 +244,6 @@ class StoryGridCardBinder(
             showClock = showClock,
             showTag = showTag,
             sgMsize = sgMsize,
-            metaTone = metaTone,
             bindFavicon = bindFavicon,
         )
 
@@ -310,7 +294,6 @@ class StoryGridCardBinder(
                     StoryGridCardLayout.TOP_RAIL, StoryGridCardLayout.POSTER -> if (!hasImage) 4 else 3
                     else -> 3
                 }
-            tv.setTextColor(titleTone)
             if (layout == StoryGridCardLayout.COVER) {
                 tv.setShadowLayer(dpF(5f), 0f, dpF(1f), 0x60000000)
             } else {
@@ -356,7 +339,6 @@ class StoryGridCardBinder(
                 tv.textSize = StoryCardChrome.scaledSp(basePrevSp, sgPsize, data.textScale)
                 tv.typeface = if (isSerif) typefaces.serifRegular else typefaces.sansRegular
                 tv.setLineSpacing(0f, if (isSerif) 1.32f else if (!hasImage) 1.30f else 1.24f)
-                tv.setTextColor(previewTone)
             }
         }
 
@@ -369,7 +351,6 @@ class StoryGridCardBinder(
                     text = StoryCardChrome.pullQuote(data.preview)
                     typeface = typefaces.serifItalic
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 10f else 13f, sgPsize, data.textScale)
-                    setTextColor(ReaderTextStyle.overlayTone(sgPcolor))
                     maxLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
                 }
             }
@@ -392,7 +373,6 @@ class StoryGridCardBinder(
             showClock = showClock,
             showTag = showTag && !showPlate,
             sgMsize = sgMsize,
-            metaTone = metaTone,
             isMono = isMono,
         )
 
@@ -420,7 +400,7 @@ class StoryGridCardBinder(
                 serif = isSerif,
             )
 
-        cardView.surface?.alpha = 1f
+        bindTextColors(cardView, data, layout, hasImage, if (isRead) readChoice else null)
         when (layout) {
             StoryGridCardLayout.COVER, StoryGridCardLayout.GLASS -> {
                 val tint = p.photoReadTint(readChoice, isRead)
@@ -429,9 +409,6 @@ class StoryGridCardBinder(
                 cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
             }
             else -> {
-                cardView.bodyFadeContainer?.alpha = if (layout == StoryGridCardLayout.POSTER && !hasImage) 1f else alpha
-                cardView.extraFadeViews.forEach { it.alpha = alpha }
-                cardView.noImgPlate?.alpha = alpha
                 cardView.imageView?.alpha = if (isRead) (alpha + 0.16f).coerceIn(0.28f, 0.95f) else 1f
                 cardView.imageView?.tone =
                     when {
@@ -458,6 +435,52 @@ class StoryGridCardBinder(
         if (layout != StoryGridCardLayout.COVER) {
             StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
         }
+    }
+
+    /** StoryViewAdapter.kt can toggle read state without rebinding the card or its photograph. */
+    private fun bindTextColors(
+        card: StoryGridCardView,
+        data: StoryCardBindData,
+        layout: StoryGridCardLayout,
+        hasImage: Boolean,
+        read: String?,
+    ) {
+        val p = data.palette
+        val poster = layout == StoryGridCardLayout.POSTER
+        val terminal = layout == StoryGridCardLayout.TERMINAL
+        val tinted = layout == StoryGridCardLayout.TINTED
+
+        fun tone(color: String): Int =
+            when {
+                layout == StoryGridCardLayout.COVER -> ReaderTextStyle.overlayTone(color)
+                layout == StoryGridCardLayout.GLASS -> p.glassTone(color)
+                poster && !hasImage -> ReaderTextStyle.overlayTone(color, p.posterInk(data.siteColor, false))
+                else -> p.ink.tone(color, read)
+            }
+
+        val preview = appearance.value("sg_pcolor")
+        card.titleView?.setTextColor(tone(appearance.value("sg_color")))
+        card.previewView?.setTextColor(tone(preview))
+        card.noImgPlateQuote?.setTextColor(tone(preview))
+        card.glassQuoteView?.setTextColor(ReaderTextStyle.overlayTone(preview))
+        // Poster’s masthead has its own site-colored background in StoryGridCardBinder.kt.
+        if (poster) {
+            if (hasImage) card.bodyTagView?.setTextColor(p.ink.tone("gray", read))
+            return
+        }
+
+        fun siteInk(): Int = p.ink.site(p.siteInk(data.siteColor), read)
+        val meta = tone(appearance.value("sg_mcolor"))
+        val footer = if (terminal) p.ink.tone("lighter", read) else meta
+        card.siteNameView?.setTextColor(if (tinted || layout == StoryGridCardLayout.SPINE) siteInk() else meta)
+        card.topTimeView?.setTextColor(meta)
+        card.kickerLeftView?.setTextColor(if (layout == StoryGridCardLayout.GAZETTE) meta else siteInk())
+        card.kickerTagView?.setTextColor(meta)
+        card.indexView?.setTextColor(p.ink.tone("lighter", read))
+        card.footerLeftView?.setTextColor(footer)
+        card.footerRightView?.setTextColor(if (tinted) siteInk() else footer)
+        if (layout != StoryGridCardLayout.GLASS) card.footerTagView?.setTextColor(p.ink.tone("gray", read))
+        card.noImgPlateTag?.setTextColor(if (layout == StoryGridCardLayout.GALLERY) siteInk() else p.ink.tone("gray", read))
     }
 
     fun renumber(
@@ -639,7 +662,6 @@ class StoryGridCardBinder(
         showClock: Boolean,
         showTag: Boolean,
         sgMsize: String,
-        metaTone: Int,
         bindFavicon: (ImageView) -> Unit,
     ) {
         val metaSp = StoryCardChrome.scaledSp(if (isPhone) 9.8f else 11f, sgMsize, data.textScale)
@@ -688,13 +710,6 @@ class StoryGridCardBinder(
                 tv.letterSpacing = if (layout == StoryGridCardLayout.COMPACT) 0.04f else 0f
                 tv.typeface =
                     if (layout == StoryGridCardLayout.TINTED) typefaces.sansBold else typefaces.sansSemibold
-                tv.setTextColor(
-                    when (layout) {
-                        StoryGridCardLayout.TINTED, StoryGridCardLayout.SPINE -> p.siteInk(s1)
-                        StoryGridCardLayout.COVER, StoryGridCardLayout.GLASS, StoryGridCardLayout.POSTER -> metaTone
-                        else -> ReaderTextStyle.headerTone(appearance.value("sg_mcolor"), p.textSec, p.text)
-                    },
-                )
             } else {
                 tv.visibility = View.GONE
             }
@@ -730,7 +745,6 @@ class StoryGridCardBinder(
                 tv.text = timeText
                 tv.textSize = StoryCardChrome.scaledSp(if (isPhone) 9.2f else 10.5f, sgMsize, data.textScale)
                 tv.typeface = if (layout == StoryGridCardLayout.TERMINAL) typefaces.monoRegular else typefaces.sansRegular
-                tv.setTextColor(metaTone)
             } else {
                 tv.visibility = View.GONE
             }
@@ -740,7 +754,6 @@ class StoryGridCardBinder(
         cardView.indexView?.apply {
             text = data.indexLabel
             textSize = StoryCardChrome.scaledSp(if (isPhone) 14f else 18f, sgMsize, data.textScale)
-            setTextColor(p.textFaint)
         }
         cardView.folioTopRow?.background =
             StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = hairline())
@@ -752,12 +765,10 @@ class StoryGridCardBinder(
                     tv.text = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
                     tv.visibility = if (showSite || showTag) View.VISIBLE else View.GONE
                     tv.textSize = size
-                    tv.setTextColor(metaTone)
                     cardView.kickerTagView?.apply {
                         text = if (showSite && showTag) data.tag.trim() else ""
                         visibility = View.GONE
                         textSize = size
-                        setTextColor(metaTone)
                     }
                 }
                 StoryGridCardLayout.FOLIO -> {
@@ -765,7 +776,6 @@ class StoryGridCardBinder(
                     tv.text = label
                     tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(if (isPhone) 8.5f else 9.5f, sgMsize, data.textScale)
-                    tv.setTextColor(p.siteInk(s1))
                 }
                 StoryGridCardLayout.TERMINAL -> {
                     val label =
@@ -777,7 +787,6 @@ class StoryGridCardBinder(
                     tv.text = label
                     tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(if (isPhone) 9f else 10f, sgMsize, data.textScale)
-                    tv.setTextColor(p.siteInk(s1))
                 }
                 else -> Unit
             }
@@ -798,7 +807,6 @@ class StoryGridCardBinder(
         showClock: Boolean,
         showTag: Boolean,
         sgMsize: String,
-        metaTone: Int,
         isMono: Boolean,
     ) {
         val metaSp = StoryCardChrome.scaledSp(if (isPhone) 9.4f else 10.6f, sgMsize, data.textScale)
@@ -841,7 +849,6 @@ class StoryGridCardBinder(
                     text = line
                     visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
-                    setTextColor(metaTone)
                 }
             }
             StoryGridCardLayout.GAZETTE -> {
@@ -850,7 +857,6 @@ class StoryGridCardBinder(
                     text = byText
                     visibility = if (byText.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
-                    setTextColor(metaTone)
                 }
                 val visible = byText.isNotBlank() || data.isSaved || data.isShared
                 cardView.footerRow?.visibility = if (visible) View.VISIBLE else View.GONE
@@ -862,13 +868,11 @@ class StoryGridCardBinder(
                     text = tagText
                     visibility = if (tagText.isNotBlank()) View.VISIBLE else View.INVISIBLE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.8f, sgMsize, data.textScale)
-                    setTextColor(metaTone)
                 }
                 cardView.footerRightView?.apply {
                     text = if (showClock) data.clockTime else ""
                     visibility = if (showClock) View.VISIBLE else View.GONE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.8f, sgMsize, data.textScale)
-                    setTextColor(metaTone)
                 }
             }
             StoryGridCardLayout.TERMINAL -> {
@@ -880,13 +884,11 @@ class StoryGridCardBinder(
                     text = domain
                     visibility = if (domain.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.6f, sgMsize, data.textScale)
-                    setTextColor(p.textFaint)
                 }
                 cardView.footerRightView?.apply {
                     text = author
                     visibility = if (author.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.6f, sgMsize, data.textScale)
-                    setTextColor(p.textFaint)
                 }
                 val visible = domain.isNotBlank() || author.isNotBlank()
                 cardView.footerDivider?.visibility = if (visible) View.VISIBLE else View.GONE
@@ -897,7 +899,6 @@ class StoryGridCardBinder(
                     text = if (showAuthor) data.author else ""
                     visibility = if (showAuthor) View.VISIBLE else View.INVISIBLE
                     textSize = metaSp
-                    setTextColor(metaTone)
                 }
                 cardView.footerTagView?.let { tv ->
                     if (showTag) {
@@ -913,13 +914,11 @@ class StoryGridCardBinder(
                     text = if (showAuthor) data.author else ""
                     visibility = if (showAuthor) View.VISIBLE else View.INVISIBLE
                     textSize = metaSp
-                    setTextColor(metaTone)
                 }
                 cardView.footerRightView?.apply {
                     text = if (showTag) data.tag else ""
                     visibility = if (showTag) View.VISIBLE else View.GONE
                     textSize = metaSp
-                    setTextColor(p.siteInk(s1))
                 }
                 cardView.footerRow?.visibility = if (showAuthor || showTag) View.VISIBLE else View.GONE
             }
@@ -932,7 +931,6 @@ class StoryGridCardBinder(
                         text = left
                         visibility = if (left.isNotBlank()) View.VISIBLE else View.GONE
                         textSize = metaSp
-                        setTextColor(metaTone)
                     }
                     cardView.footerTagView?.let { tv ->
                         if (showTag) {
@@ -953,14 +951,12 @@ class StoryGridCardBinder(
                     visibility = if (showAuthor) View.VISIBLE else View.INVISIBLE
                     textSize = metaSp
                     typeface = if (isMono) typefaces.monoRegular else typefaces.sansRegular
-                    setTextColor(metaTone)
                 }
                 cardView.footerRightView?.apply {
                     text = if (showTime) data.shortTime else ""
                     visibility = if (showTime) View.VISIBLE else View.GONE
                     textSize = metaSp
                     typeface = if (isMono) typefaces.monoRegular else typefaces.sansRegular
-                    setTextColor(metaTone)
                 }
                 cardView.footerTagView?.let { tv ->
                     if (showTag) {
@@ -1226,7 +1222,6 @@ class StoryGridCardBinder(
             }
         bodyWrap.addView(body)
         surface.addView(bodyWrap)
-        cardView.bodyFadeContainer = bodyWrap
 
         val headWithBar =
             LinearLayout(context).apply {
@@ -1359,7 +1354,6 @@ class StoryGridCardBinder(
         val footer = makeOptionalMetaFooter(cardView)
         copy.addView(footer)
         surface.addView(copy)
-        cardView.bodyFadeContainer = copy
     }
 
     /** G6 Bento Tile — corner square thumbnail beside site + title for uniform mixed grids. */
@@ -1381,7 +1375,6 @@ class StoryGridCardBinder(
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
         surface.addView(content)
-        cardView.bodyFadeContainer = content
 
         val topRow =
             LinearLayout(context).apply {
@@ -1530,7 +1523,6 @@ class StoryGridCardBinder(
         cardView.kickerTagView = tag
         cardView.dotView = dot
         cardView.topTimeView = time
-        cardView.extraFadeViews.add(kicker)
 
         val title = makeTitleView().apply {
             layoutParams =
@@ -1540,7 +1532,6 @@ class StoryGridCardBinder(
         }
         surface.addView(title)
         cardView.titleView = title
-        cardView.extraFadeViews.add(title)
 
         val img = StoryCardImageView(context).apply {
             layoutParams =
@@ -1559,7 +1550,6 @@ class StoryGridCardBinder(
         }
         surface.addView(preview)
         cardView.previewView = preview
-        cardView.extraFadeViews.add(preview)
         surface.addView(makeSpacer(1f))
 
         val foot =
@@ -1593,7 +1583,6 @@ class StoryGridCardBinder(
         cardView.footerLeftView = by
         cardView.sharedIcon = shared
         cardView.savedIcon = saved
-        cardView.extraFadeViews.add(foot)
     }
 
     /** G8 Folio — Swiss zero-gap hairline grid with tabular monospace issue index. */
@@ -1643,7 +1632,6 @@ class StoryGridCardBinder(
         cardView.folioTopRow = top
         cardView.indexView = idx
         cardView.kickerLeftView = kicker
-        cardView.extraFadeViews.add(top)
 
         val img = StoryCardImageView(context).apply {
             layoutParams =
@@ -1662,7 +1650,6 @@ class StoryGridCardBinder(
         }
         surface.addView(title)
         cardView.titleView = title
-        cardView.extraFadeViews.add(title)
 
         val preview = makePreviewView().apply {
             layoutParams =
@@ -1672,7 +1659,6 @@ class StoryGridCardBinder(
         }
         surface.addView(preview)
         cardView.previewView = preview
-        cardView.extraFadeViews.add(preview)
         surface.addView(makeSpacer(1f))
 
         val foot =
@@ -1699,7 +1685,6 @@ class StoryGridCardBinder(
         cardView.footerLeftView = tag
         cardView.dotView = dot
         cardView.footerRightView = clock
-        cardView.extraFadeViews.add(foot)
     }
 
     /** G9 Ledger — ruled header band + headlines above bottom-anchored photo so titles align! */
@@ -1729,7 +1714,6 @@ class StoryGridCardBinder(
         )
         surface.addView(topBand)
         cardView.ledgerTopBand = topBand
-        cardView.extraFadeViews.add(topBand)
 
         val mid =
             LinearLayout(context).apply {
@@ -1752,7 +1736,6 @@ class StoryGridCardBinder(
         surface.addView(mid)
         cardView.titleView = title
         cardView.previewView = preview
-        cardView.bodyFadeContainer = mid
 
         val imgDiv = View(context).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, hairline())
@@ -1805,7 +1788,6 @@ class StoryGridCardBinder(
         cardView.kickerLeftView = tag
         cardView.dotView = dot
         cardView.topTimeView = clock
-        cardView.extraFadeViews.add(head)
 
         val title = makeTitleView().apply {
             layoutParams =
@@ -1815,7 +1797,6 @@ class StoryGridCardBinder(
         }
         surface.addView(title)
         cardView.titleView = title
-        cardView.extraFadeViews.add(title)
 
         val img = StoryCardImageView(context).apply {
             layoutParams =
@@ -1834,7 +1815,6 @@ class StoryGridCardBinder(
         }
         surface.addView(preview)
         cardView.previewView = preview
-        cardView.extraFadeViews.add(preview)
         surface.addView(makeSpacer(1f))
 
         val dash = View(context).apply {
@@ -1879,7 +1859,6 @@ class StoryGridCardBinder(
         cardView.footerRow = foot
         cardView.footerLeftView = domain
         cardView.footerRightView = author
-        cardView.extraFadeViews.add(foot)
     }
 
     /** G12 Spine — book-spine gradient vertical bar + tinted site pill chip. */
@@ -1991,7 +1970,6 @@ class StoryGridCardBinder(
 
         wrap.addView(body)
         surface.addView(wrap)
-        cardView.bodyFadeContainer = wrap
     }
 
     /** G13 Poster Block — solid colored bottom masthead; flips to full-color card when text-only. */
@@ -2044,7 +2022,6 @@ class StoryGridCardBinder(
         body.addView(preview)
         cardView.previewView = preview
         surface.addView(body)
-        cardView.bodyFadeContainer = body
 
         val mast =
             LinearLayout(context).apply {
@@ -2351,7 +2328,6 @@ class StoryGridCardBinder(
         caption.addView(siteRow)
         caption.addView(makeOptionalMetaFooter(cardView))
         surface.addView(caption)
-        cardView.bodyFadeContainer = caption
     }
 
     private fun buildQuotePlate(
