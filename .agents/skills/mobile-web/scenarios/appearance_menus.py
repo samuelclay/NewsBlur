@@ -87,6 +87,35 @@ def check_story_metadata(ctx, theme):
     ctx.check(f"every {theme} story header can hide and restore dates, authors and tags", not failures, failures)
 
 
+def check_story_actions(ctx, theme):
+    # appearance_popover.js must not rebuild an open story and discard a draft for a button change.
+    retained = ctx.evaluate(
+        """(() => {
+            const {Appearance, Preferences, reader} = NEWSBLUR;
+            const share = Preferences.show_sideoption_share;
+            const email = Preferences.show_sideoption_email;
+            Appearance.change("detail", "show_sideoption_share", "on");
+            const story = reader.active_story, view = story.story_view;
+            const pane = reader.$s.$feed_scroll[0], start = pane.scrollTop;
+            pane.scrollTop += 100;
+            const position = pane.scrollTop;
+            const draft = view.$(".NB-sideoption-share-comments");
+            const previous = draft.val();
+            draft.val("Unsent comment");
+            Appearance.change("detail", "show_sideoption_email", email ? "off" : "on");
+            const retained = reader.active_story === story && story.story_view === view && view.el.isConnected &&
+                pane.scrollTop === position && view.$(".NB-sideoption-share-comments").val() === "Unsent comment" &&
+                Boolean(view.$(".NB-feed-story-email").length) !== Boolean(email);
+            draft.val(previous);
+            Appearance.change("detail", "show_sideoption_email", email ? "on" : "off");
+            Appearance.change("detail", "show_sideoption_share", share ? "on" : "off");
+            pane.scrollTop = start;
+            return retained;
+        })()"""
+    )
+    ctx.check(f"changing a {theme} story button preserves the open story, position and draft", retained)
+
+
 def check_title_metadata(ctx, layout, preset, theme):
     # story_title_view.js can render the date as a clock and the site as a section label or emblem.
     result = ctx.evaluate(
@@ -234,6 +263,7 @@ def run(ctx):
                 ctx.page.locator("#story_pane >> visible=true").first.screenshot(path=str(path))
                 print(f"shot {path.name}")
             check_story_metadata(ctx, theme)
+            check_story_actions(ctx, theme)
         ctx.evaluate("NEWSBLUR.Appearance.choose_preset('detail', 'standard')")
         ctx.check_no_page_errors()
         return

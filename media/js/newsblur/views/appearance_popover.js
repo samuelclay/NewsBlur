@@ -735,7 +735,10 @@ NEWSBLUR.Appearance = {
         if (!setting) return;
         if (setting.switched) {
             NEWSBLUR.assets.preference(pref, value == 'on');
-            NEWSBLUR.reader.apply_story_styling(true);
+            // story_detail_view.js keeps the open article and editors in place in every layout.
+            $('.NB-feed-story').each(function () {
+                if (this.nb_story_detail_view) this.nb_story_detail_view.refresh_sideoptions();
+            });
             return;
         }
         if (!setting.own && (/^\d+$/).test(value)) value = parseInt(value, 10);

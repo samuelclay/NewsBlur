@@ -137,17 +137,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             this.share_view = this.sideoptions_view.share_view;
         }
 
-        params['story_save_view'] = this.sideoptions_view.save_view.render();
-        var shared_comments = this.model.get("shared_comments") || "";
-        var extracted = this.share_view.extract_quote_from_comments(shared_comments);
-        if (extracted.quote) this.share_view.pending_quote = extracted.quote;
-        params['story_share_view'] = this.share_view.template({
-            story: this.model,
-            social_services: NEWSBLUR.assets.social_services,
-            profile: NEWSBLUR.assets.user_profile,
-            quote: extracted.quote,
-            comments_without_quote: extracted.comments
-        });
+        params['story_save_view'] = this.save_view.render();
+        params['story_share_view'] = this.share_editor_html();
         this.$el.html(this.template(params));
         this.$read_button = this.$('.NB-feed-story-toggle-read');
         // story_detail_view.js: Lets listen_follow_along.js find every rendered copy of a story.
@@ -189,6 +180,35 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         Backbone.View.prototype.setElement.call(this, $el);
         if (this.save_view) this.save_view.setElement($el);
         if (this.share_view) this.share_view.setElement($el);
+    },
+
+    share_editor_html: function () {
+        var extracted = this.share_view.extract_quote_from_comments(this.model.get("shared_comments") || "");
+        if (extracted.quote) this.share_view.pending_quote = extracted.quote;
+        return this.share_view.template({
+            story: this.model,
+            social_services: NEWSBLUR.assets.social_services,
+            profile: NEWSBLUR.assets.user_profile,
+            quote: extracted.quote,
+            comments_without_quote: extracted.comments
+        });
+    },
+
+    refresh_sideoptions: function () {
+        var $bar = this.$('.NB-feed-story-sideoptions');
+        var $save = $bar.children('.NB-sideoption-save-wrapper');
+        var $share = $bar.children('.NB-sideoption-share-wrapper');
+        var params = this.sideoption_params();
+        // appearance_popover.js: keep drafts and tag inputs when another button changes.
+        params.story_save_view = params.show_sideoption_save && !$save.length ? this.save_view.render() : '';
+        params.story_share_view = params.show_sideoption_share && !$share.length ? this.share_editor_html() : '';
+        $bar.children('.NB-sideoption').not(this.$read_button).remove();
+        $bar.append(this.sideoptions_template(params));
+        if (!params.show_sideoption_save) $save.remove();
+        else if ($save.length) $save.insertAfter($bar.children('.NB-feed-story-save'));
+        else this.render_starred_tags();
+        if (!params.show_sideoption_share) $share.remove();
+        else $share.insertAfter($bar.children('.NB-feed-story-share'));
     },
 
     render_starred_tags: function () {
@@ -320,8 +340,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var show_feed_title = NEWSBLUR.reader.flags.river_view ||
             NEWSBLUR.reader.flags.social_view ||
             this.options.show_feed_title;
-        return {
-            story: this.model,
+        return _.extend(this.sideoption_params(), {
             feed: show_feed_title && this.feed,
             tag: _.first(this.model.get("story_tags")),
             // story_detail_view.js: what the header styles draw beyond title, date, author and tags
@@ -343,7 +362,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             url_match: this.get_url_match(),
             options: this.options,
             truncatable: this.is_truncatable(),
-            inline_story_title: this.options.inline_story_title,
+            inline_story_title: this.options.inline_story_title
+        });
+    },
+
+    sideoption_params: function () {
+        return {
+            story: this.model,
             show_sideoption_email: NEWSBLUR.assets.preference("show_sideoption_email"),
             show_sideoption_train: NEWSBLUR.assets.preference("show_sideoption_train"),
             show_sideoption_save: NEWSBLUR.assets.preference("show_sideoption_save"),
@@ -844,7 +869,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         </div>\
     '),
 
-    template: _.template('\
+    template: function (params) {
+        params.sideoptions = this.sideoptions_template(params);
+        return this.story_template(params);
+    },
+
+    story_template: _.template('\
         <%= story_header %>\
         <div class="NB-feed-story-shares-container"></div>\
         <div class="NB-story-content-container">\
@@ -875,6 +905,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             <span class="NB-sideoption-icon" aria-hidden="true"></span>\
                         </button>\
                     <% } %>\
+                    <%= sideoptions %>\
+                </div>\
+            </div>\
+        </div>\
+        <% if (inline_story_title) { %>\
+            <div class="NB-feed-story-header-feed">\
+            </div>\
+        <% } %>\
+    '),
+
+    sideoptions_template: _.template('\
                     <% if (show_sideoption_email) { %>\
                         <div class="NB-sideoption NB-feed-story-email" role="button">\
                             <div class="NB-sideoption-title"><%- gettext("Email") %></div>\
@@ -935,13 +976,6 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             <% } %>\
                         </div>\
                     <% } %>\
-                </div>\
-            </div>\
-        </div>\
-        <% if (inline_story_title) { %>\
-            <div class="NB-feed-story-header-feed">\
-            </div>\
-        <% } %>\
     '),
 
     generate_gradients: function () {
