@@ -630,6 +630,10 @@ test('story byline order follows the location of the date without resetting the 
     assert.equal(offers_order('band'), true);
     env.reader.story_view = 'text';
     assert.equal(offers_order('band'), false);
+    env.reader.flags.feed_view_showing_story_view = true;
+    assert.equal(offers_order('band'), true, 'temporary Story view leaves the Text banner');
+    env.reader.flags.feed_view_showing_story_view = false;
+    assert.equal(offers_order('band'), false);
     env.reader.story_view = 'feed';
     env.reader.flags.temporary_story_view = true;
     assert.equal(offers_order('band'), false);

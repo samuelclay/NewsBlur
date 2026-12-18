@@ -5026,6 +5026,12 @@
                 }
             }
 
+            // text_tab_view.js adds a site banner even for one feed, moving Band's date out of the byline.
+            var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
+            if (!options.resize && popover && popover._open && popover.options.area == 'detail') {
+                NEWSBLUR.Appearance.mark(popover.$el, 'detail');
+            }
+
             this.setup_mousemove_on_views();
             // reader.js keeps persistent navigation still between stories, revealing only new or changed controls.
             NEWSBLUR.motion.feedbar_parts(this.$s.$feedbar[0]);

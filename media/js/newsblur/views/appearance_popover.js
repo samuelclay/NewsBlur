@@ -1194,7 +1194,8 @@ NEWSBLUR.Appearance = {
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
         // appearance_popover.js: keep choices saved while the layout has no use for them.
         if (area_name == 'detail') {
-            var text_view = reader.story_view == 'text' || flags.temporary_story_view;
+            var text_view = flags.temporary_story_view ||
+                (reader.story_view == 'text' && !flags.feed_view_showing_story_view);
             var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view || text_view);
             var can_order = values.sd_date == 'on' && values.sd_author == 'on' &&
                 !named_band && !_.contains(['front', 'byline'], values.sd_header);
