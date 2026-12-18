@@ -39,6 +39,14 @@ object FeedListLayoutPalette {
         /** The site's color as a mark on the list: a dot, a spine, a count's fill. A deep color would vanish into a dark list. */
         fun siteMark(site: Int): Int = if (isDark) ColorUtils.blendARGB(Color.WHITE, site, 0.72f) else site
 
+        fun countFill(
+            color: Int,
+            strength: Float,
+        ): Int {
+            val opaque = if (Color.alpha(color) == 255) color else ColorUtils.compositeColors(color, neutral)
+            return ColorUtils.blendARGB(ground, opaque, strength)
+        }
+
         /** What a pressed row of a card is washed with. */
         val pressed: Int = if (isDark) 0x1FFFFFFF else 0x12000000
     }
@@ -46,9 +54,8 @@ object FeedListLayoutPalette {
     /** Dots' dot for focus stories, the same green in every theme. */
     const val DOT_FOCUS: Int = 0xFF6EA74A.toInt()
 
-    /** Text on a count filled with the site's color: white, or near black on a pale color. */
-    const val COUNT_ON_DEEP: Int = Color.WHITE
-    const val COUNT_ON_PALE: Int = 0xC7000000.toInt()
+    fun countText(fill: Int): Int =
+        if (ColorUtils.calculateContrast(Color.BLACK, fill) > ColorUtils.calculateContrast(Color.WHITE, fill)) Color.BLACK else Color.WHITE
 
     /** How much of the site's color fills the tile behind its icon (Large). */
     const val TILE_WASH: Float = 0.16f

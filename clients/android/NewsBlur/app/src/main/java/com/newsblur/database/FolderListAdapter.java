@@ -41,6 +41,7 @@ import androidx.annotation.Nullable;
 
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.newsblur.R;
+import com.newsblur.design.FeedListLayoutPalette;
 import com.newsblur.domain.CustomIcon;
 import com.newsblur.domain.Feed;
 import com.newsblur.util.CustomIconRenderer;
@@ -204,14 +205,13 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
     // FolderListAdapter.java: unread counts follow the Feeds style choice (FeedListStyle.kt) on every kind of row.
     private void styleCounts(View row) {
-        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
-        boolean isDark = theme == PrefConstants.ThemeValue.DARK || theme == PrefConstants.ThemeValue.BLACK;
-        FeedListStyle.styleCount(row.findViewById(R.id.row_feedneutral), FeedListStyle.Count.NEUTRAL, appearance, isDark);
-        FeedListStyle.styleCount(row.findViewById(R.id.row_feedpositive), FeedListStyle.Count.POSITIVE, appearance, isDark);
-        FeedListStyle.styleCount(row.findViewById(R.id.row_feedsaved), FeedListStyle.Count.SAVED, appearance, isDark);
-        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersumneu), FeedListStyle.Count.NEUTRAL, appearance, isDark);
-        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersumpos), FeedListStyle.Count.POSITIVE, appearance, isDark);
-        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersum), FeedListStyle.Count.SAVED, appearance, isDark);
+        FeedListLayoutPalette.Colors palette = layoutStyle.colors(prefsRepo.getResolvedTheme(context));
+        FeedListStyle.styleCount(row.findViewById(R.id.row_feedneutral), FeedListStyle.Count.NEUTRAL, appearance, palette);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_feedpositive), FeedListStyle.Count.POSITIVE, appearance, palette);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_feedsaved), FeedListStyle.Count.SAVED, appearance, palette);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersumneu), FeedListStyle.Count.NEUTRAL, appearance, palette);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersumpos), FeedListStyle.Count.POSITIVE, appearance, palette);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersum), FeedListStyle.Count.SAVED, appearance, palette);
     }
 
 	@Override

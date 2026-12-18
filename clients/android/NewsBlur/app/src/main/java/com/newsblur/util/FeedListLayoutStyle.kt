@@ -55,7 +55,7 @@ class FeedListLayoutStyle(
         return layout
     }
 
-    private fun colors(theme: ThemeValue): FeedListLayoutPalette.Colors {
+    fun colors(theme: ThemeValue): FeedListLayoutPalette.Colors {
         if (theme != colorsTheme) {
             colorsTheme = theme
             colors = FeedListLayoutPalette.colors(context, theme)
@@ -432,15 +432,17 @@ class FeedListLayoutStyle(
             } else {
                 val fill = neutral.getTag(R.id.feed_list_layout_background) as? GradientDrawable ?: GradientDrawable().also { neutral.setTag(R.id.feed_list_layout_background, it) }
                 // A deep color would vanish into a dark list, so there it is lifted toward white.
-                val color = if (palette.isDark && !FeedListLayoutPalette.isLight(site)) palette.siteMark(site) else site
+                val mark = if (palette.isDark && !FeedListLayoutPalette.isLight(site)) palette.siteMark(site) else site
+                val color = palette.countFill(mark, FeedListStyle.countStrength(appearance))
                 fill.cornerRadius = dp(if (shape == "round") 20f else 3f).toFloat()
                 fill.setColor(color)
                 neutral.background = fill
-                neutral.setTextColor(if (FeedListLayoutPalette.isLight(color)) FeedListLayoutPalette.COUNT_ON_PALE else FeedListLayoutPalette.COUNT_ON_DEEP)
+                neutral.setTextColor(FeedListLayoutPalette.countText(color))
             }
         }
         if (positive.visibility == View.VISIBLE) {
             positive.background = null
+            positive.alpha = FeedListStyle.countStrength(appearance)
             positive.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             positive.setTextColor(siteInk)
             positive.text = TextUtils.concat(positive.text, STAR)
@@ -583,6 +585,7 @@ class FeedListLayoutStyle(
         if (view.visibility != View.VISIBLE) return
         when {
             isDot -> {
+                view.alpha = FeedListStyle.countStrength(appearance)
                 val dot = view.getTag(R.id.feed_list_layout_decor) as? GradientDrawable ?: GradientDrawable().apply { shape = GradientDrawable.OVAL }.also { view.setTag(R.id.feed_list_layout_decor, it) }
                 dot.setColor(if (isFocus) FeedListLayoutPalette.DOT_FOCUS else palette.neutral)
                 view.background = dot

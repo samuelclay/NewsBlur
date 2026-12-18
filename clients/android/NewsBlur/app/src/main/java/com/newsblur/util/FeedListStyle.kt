@@ -3,11 +3,13 @@ package com.newsblur.util
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.newsblur.R
+import com.newsblur.design.FeedListLayoutPalette
 import kotlin.math.roundToInt
 
 /**
@@ -20,11 +22,10 @@ object FeedListStyle {
     enum class Count(
         val background: Int,
         val color: Int,
-        val shadow: Int,
     ) {
-        NEUTRAL(R.drawable.neutral_count_rect, R.color.neutral, R.color.neutral_drop_shadow),
-        POSITIVE(R.drawable.positive_count_rect, R.color.positive, R.color.positive_drop_shadow),
-        SAVED(R.drawable.saved_count_rect, R.color.saved, R.color.saved_drop_shadow),
+        NEUTRAL(R.drawable.neutral_count_rect, R.color.neutral),
+        POSITIVE(R.drawable.positive_count_rect, R.color.positive),
+        SAVED(R.drawable.saved_count_rect, R.color.saved),
     }
 
     @JvmStatic
@@ -32,45 +33,48 @@ object FeedListStyle {
         view: TextView?,
         count: Count,
         appearance: ReaderAppearance,
-        isDark: Boolean,
+        palette: FeedListLayoutPalette.Colors,
     ) {
         view ?: return
         val context = view.context
-        // The layout's own text color (white, or the theme's neutral count color) is kept for the filled styles.
-        val filledTextColor =
-            (view.getTag(R.id.feed_list_style_original) as? Int) ?: view.currentTextColor.also { view.setTag(R.id.feed_list_style_original, it) }
-        // A count is a badge, so its size scales the whole badge and its color is how strongly it shows.
         val scale = ReaderTextStyle.scale(appearance.value("fl_csize"))
         val side = (UIUtils.dp2px(context, 3) * scale).roundToInt()
         ReaderTextStyle.scaleTextSize(view, scale)
         view.typeface = ReaderTextStyle.typeface(context, appearance.value("fl_cweight"))
-        view.alpha = COUNT_STRENGTHS[appearance.value("fl_ccolor")] ?: 1f
-        when (appearance.value("fl_counts")) {
-            "hidden" -> view.visibility = View.GONE
+        val shape = appearance.value("fl_counts")
+        val strength = countStrength(appearance)
+        view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        when (shape) {
+            "hidden" -> {
+                view.visibility = View.GONE
+                return
+            }
             "plain" -> {
                 view.background = null
-                view.setTextColor(plainColor(context, count, isDark))
-                view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+                view.alpha = strength
+                view.setTextColor(plainColor(context, count, palette.isDark))
                 view.setPaddingRelative(side, 0, side, 0)
+                return
             }
-            "round" -> {
-                view.background =
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = UIUtils.dp2px(context, 20f)
-                        setColor(ContextCompat.getColor(context, count.color))
-                    }
-                view.setTextColor(filledTextColor)
-                view.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-                val roundSide = (UIUtils.dp2px(context, 7) * scale).roundToInt()
-                view.setPaddingRelative(roundSide, 0, roundSide, 0)
-            }
-            else -> {
-                view.setBackgroundResource(count.background)
-                view.setTextColor(filledTextColor)
-                view.setShadowLayer(1f, 0f, 1f, ContextCompat.getColor(context, count.shadow))
-                view.setPaddingRelative(side, 0, side, 0)
-            }
+        }
+
+        // FeedListStyle.kt lightens the badge without fading the number into it.
+        val fill = palette.countFill(ContextCompat.getColor(context, count.color), strength)
+        view.alpha = 1f
+        view.setTextColor(FeedListLayoutPalette.countText(fill))
+        if (shape == "round") {
+            view.background =
+                GradientDrawable().apply {
+                    cornerRadius = UIUtils.dp2px(context, 20f)
+                    setColor(fill)
+                }
+            val roundSide = (UIUtils.dp2px(context, 7) * scale).roundToInt()
+            view.setPaddingRelative(roundSide, 0, roundSide, 0)
+        } else {
+            view.setBackgroundResource(count.background)
+            val badge = view.background.mutate() as LayerDrawable
+            (badge.getDrawable(badge.numberOfLayers - 1) as GradientDrawable).setColor(fill)
+            view.setPaddingRelative(side, 0, side, 0)
         }
     }
 
@@ -87,6 +91,8 @@ object FeedListStyle {
         }
 
     private val COUNT_STRENGTHS = mapOf("lighter" to 0.5f, "light" to 0.64f, "gray" to 0.76f, "dark" to 0.88f, "black" to 1f)
+
+    internal fun countStrength(appearance: ReaderAppearance): Float = COUNT_STRENGTHS[appearance.value("fl_ccolor")] ?: 1f
 
     /**
      * A feed row: site icon on or off, the name on one line or two, and the name's size, color and weight.
