@@ -2455,7 +2455,8 @@ body.NB-mobile.NB-sg-card-tinted #story_titles.NB-layout-grid .NB-story-title-gr
     padding: 6px !important;
 }
 
-body.NB-mobile.NB-sg-card-bento #story_titles.NB-layout-grid .NB-story-title-grid {
+/* Keep the fixed-height min-content rule in story_titles_grid.css stronger than this phone default. */
+body:where(.NB-mobile).NB-sg-card-bento #story_titles.NB-layout-grid .NB-story-title-grid {
     min-height: 144px;
 }
 
