@@ -478,13 +478,14 @@ body:is(.NB-sm-layout-alternating, .NB-sm-layout-digest, .NB-sm-layout-broadshee
     inset-block: 10px;
     inset-inline-start: 4px;
     margin: 0;
-    z-index: 2;
+    z-index: 3;
     pointer-events: none;
 }
 
-/* Only the edge-to-edge rows need to make room for the bar. */
+/* Reserve a gutter on cards whose photo or sheet runs to the leading edge. */
 body:is(.NB-sm-bar-inset, .NB-sm-bar-spine):is(.NB-sm-layout-alternating, .NB-sm-layout-broadsheet,
-        .NB-sm-layout-review, .NB-sm-layout-sunday, .NB-sm-layout-masthead) #story_titles.NB-layout-magazine .NB-story-title-container .NB-story-title-magazine > a.story_title {
+        .NB-sm-layout-review, .NB-sm-layout-sunday, .NB-sm-layout-masthead, .NB-sm-layout-tinted,
+        .NB-sm-layout-mosaic, .NB-sm-layout-overlap) #story_titles.NB-layout-magazine .NB-story-title-container .NB-story-title-magazine > a.story_title {
     padding-inline-start: 16px !important;
 }
 
@@ -2297,6 +2298,13 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
     aspect-ratio: auto;
     border-radius: 0;
     z-index: 0;
+}
+
+/* Cover's absolute background extends through the link padding. Leave its
+ * site gradient visible behind the bar (story_title_view.js). */
+body.NB-sm-layout-cover:is(.NB-sm-bar-inset, .NB-sm-bar-spine) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-media {
+    inset-inline-start: 12px !important;
+    width: auto !important;
 }
 
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-outline {
