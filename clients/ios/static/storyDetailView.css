@@ -2565,7 +2565,9 @@ body .NB-header .NB-feed-story-date-line :is(.NB-story-date, .NB-feed-story-read
     color: var(--sd-byline, var(--sd-meta));
     font-weight: var(--sd-byline-weight, 400);
 }
-body .NB-header .NB-feed-story-date-line .NB-story-author:not(.NB-story-author-positive):not(.NB-story-author-negative) {
+/* Without a date, use the weight from ReaderAppearance.swift directly. Adding 200 to every choice
+ * would make WebKit render even the regular author in bold. */
+body.NB-sd-date-on .NB-header .NB-feed-story-date-line .NB-story-author:not(.NB-story-author-positive):not(.NB-story-author-negative) {
     color: color-mix(in srgb, var(--sd-ink) 40%, var(--sd-byline));
     font-weight: calc(var(--sd-byline-weight, 400) + 200);
 }
@@ -2630,9 +2632,11 @@ body.NB-sd-meta-caps .NB-story-author {
 
 /* ---- Pieces a reader can turn off ----
  * storyDetailView.css: !important keeps explicit off toggles above later tag-style, inline-tag, and
- * wide Margin header display rules. */
+ * wide Margin header display rules. With the date hidden, the author's dot still separates the
+ * author from an inline site when StoryHeaderLayout.swift supplies one. */
 body.NB-sd-date-off .NB-story-date,
-body.NB-sd-date-off .NB-feed-story-date-line .NB-middot,
+body.NB-sd-date-off:not(:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline, .NB-sd-header-quiet)) .NB-feed-story-date-line .NB-middot,
+body.NB-sd-date-off .NB-feed-story-date-line:not(:has(.NB-feed-story-site-inline)) .NB-middot,
 body.NB-sd-date-off .NB-feed-story-feed-date,
 body.NB-sd-date-off .NB-feed-story-site-ago,
 body.NB-sd-date-off.NB-sd-header-dateline .NB-feed-story-preface,
@@ -2962,9 +2966,12 @@ body.NB-iphone {
     padding: 0 7px;
     opacity: 0.6;
 }
-body.NB-sd-date-off.NB-sd-author-off:not(.NB-sd-header-ledger) .NB-feed-story-readtime::before,
-body.NB-sd-date-off:not(.NB-sd-header-ledger) .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+body.NB-sd-date-off.NB-sd-author-off .NB-feed-story-readtime::before,
+body.NB-sd-date-off .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
     display: none;
+}
+body.NB-sd-header-ledger.NB-sd-date-off .NB-feed-story-date-line .NB-feed-story-site-inline ~ .NB-feed-story-readtime::before {
+    display: inline;
 }
 .NB-feed-story-lead {
     background: var(--sd-fill) var(--sd-lead) center / cover no-repeat;
@@ -3028,7 +3035,7 @@ body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story-site-inline 
 body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story-site-inline {
     display: inline-flex;
 }
-body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story-date-line .NB-story-date::before {
+body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story-site-inline ~ .NB-story-date::before {
     content: "\00b7";
     padding: 0 7px;
     opacity: 0.6;
@@ -3038,7 +3045,10 @@ body.NB-sd-meta-author.NB-sd-author-on:is(.NB-sd-header-ledger, .NB-sd-header-se
     padding: 0 0 0 7px;
     opacity: 0.6;
 }
-body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story-site-inline .NB-feed-story-site-name {
+/* Let a site standing alone on the byline take the weight and color from ReaderAppearance.swift. */
+body.NB-sd-header-ledger .NB-feed-story-site-inline .NB-feed-story-site-name,
+body.NB-sd-date-on:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story-site-inline .NB-feed-story-site-name,
+body.NB-sd-author-on:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-name {
     color: var(--sd-ink);
     font-weight: 600;
 }
