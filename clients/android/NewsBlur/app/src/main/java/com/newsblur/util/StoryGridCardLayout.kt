@@ -71,14 +71,11 @@ enum class StoryGridCardLayout(
 
         /** Width-over-height ratio for the card's thumbnail slot, or 0f when `sg_aspect == "none"`. */
         @JvmStatic
-        fun imageAspectRatio(
-            sgAspect: String?,
-            card: StoryGridCardLayout,
-        ): Float =
+        fun imageAspectRatio(sgAspect: String?): Float =
             when (sgAspect) {
                 "none" -> 0f
-                "16x9" -> if (card == COMPACT) 16f / 8.5f else 16f / 9f
-                "4x3" -> if (card == GALLERY) 4f / 3.2f else if (card == FOLIO) 4f / 2.7f else 4f / 3f
+                "16x9" -> 16f / 9f
+                "4x3" -> 4f / 3f
                 "square" -> 1f
                 else -> 16f / 10f
             }

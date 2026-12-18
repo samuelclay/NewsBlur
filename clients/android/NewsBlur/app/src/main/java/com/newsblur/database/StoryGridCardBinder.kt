@@ -50,7 +50,7 @@ class StoryGridCardBinder(
         onThumbnailFailed: (String) -> Unit,
     ) {
         val layout = currentLayout()
-        val sgAspect = appearance.value("sg_aspect")
+        val aspect = StoryGridCardLayout.imageAspectRatio(appearance.value("sg_aspect"))
         val sgPreview = appearance.value("sg_preview")
         val sgBar = appearance.value("sg_bar")
         val sgSize = appearance.value("sg_size")
@@ -74,7 +74,7 @@ class StoryGridCardBinder(
             cardView.builtIsPhone = isPhone
         }
 
-        val allowImage = sgAspect != "none"
+        val allowImage = aspect > 0f
         val hasImage = allowImage && !data.thumbnailUrl.isNullOrBlank() && !imageFailed
         cardView.lastBindData = data
         cardView.lastReadChoice = sgRead
@@ -105,7 +105,6 @@ class StoryGridCardBinder(
         val previewTone = textTone(sgPcolor)
         val isSerif = layout == StoryGridCardLayout.GAZETTE
         val isMono = layout == StoryGridCardLayout.TERMINAL || layout == StoryGridCardLayout.FOLIO
-        val aspect = StoryGridCardLayout.imageAspectRatio(sgAspect, layout)
 
         val surface = cardView.surface ?: return
         val cardMin =
@@ -172,11 +171,10 @@ class StoryGridCardBinder(
                 img.setBackgroundColor(p.imagePlaceholder(s1))
                 val isFullBleed = layout == StoryGridCardLayout.COVER || layout == StoryGridCardLayout.GLASS
                 if (!isFullBleed && layout != StoryGridCardLayout.BENTO) {
-                    img.aspectRatio = if (aspect > 0f) aspect else 16f / 10f
+                    img.aspectRatio = aspect
                 } else if (layout == StoryGridCardLayout.BENTO) {
                     val side = dp(if (isPhone) 46f else 68f)
-                    val ratio = if (aspect > 0f) aspect else 1f
-                    val targetH = (side / ratio).roundToInt().coerceAtLeast(1)
+                    val targetH = (side / aspect).roundToInt().coerceAtLeast(1)
                     val lp = img.layoutParams
                     if (lp.width != side || lp.height != targetH) {
                         lp.width = side
@@ -212,7 +210,7 @@ class StoryGridCardBinder(
         cardView.noImgPlate?.let { plate ->
             if (showPlate) {
                 plate.visibility = View.VISIBLE
-                plate.aspectRatio = if (aspect > 0f) aspect else if (layout == StoryGridCardLayout.GALLERY) 4f / 3.2f else 16f / 10f
+                plate.aspectRatio = aspect
                 val isGallery = layout == StoryGridCardLayout.GALLERY
                 val plateRadius = dpF(if (isGallery) 8f else 10f)
                 plate.cornerRadiusPx = plateRadius
