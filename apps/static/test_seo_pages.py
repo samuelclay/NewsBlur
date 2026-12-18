@@ -10,12 +10,15 @@ from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from apps.static import manual
 from apps.static.sitemaps import StaticSitemap
 from apps.static.views import _load_faq_data
 
 JSON_LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 META_DESC_RE = re.compile(r'<meta\s+name="description"\s+content="([^"]+)"', re.I)
 H1_RE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.S | re.I)
+TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S | re.I)
+CURRENT_LINK_RE = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"', re.I)
 LOCAL_MEDIA_RE = re.compile(
     r'(?:src|content)="(?:https://www\.newsblur\.com)?/media/([^"?#]+)"',
     re.I,
@@ -124,3 +127,74 @@ class Test_StaticSeoPages(TestCase):
                         (media_root / rel_media).is_file(),
                         f"{path} references missing media asset: /media/{rel_media}",
                     )
+
+
+@override_settings(
+    DEBUG_ASSETS=False,
+    STATICFILES_STORAGE="django.contrib.staticfiles.storage.StaticFilesStorage",
+    PIPELINE=FAST_STATIC_PIPELINE,
+)
+class Test_ManualPages(TestCase):
+    """Pages on templates/static/manual_base.xhtml, whose shared parts come from apps/static/manual.py."""
+
+    def _pages_with_copy(self):
+        pages = [page for page in manual.ORDERED_PAGES if page.title]
+        self.assertTrue(pages, "no manual page has search copy in apps/static/manual_copy.py")
+        return pages
+
+    def test_search_titles_and_descriptions_are_never_shared_between_pages(self):
+        """Two pages with the same title or description compete for the same search, so each must be its own."""
+        pages = self._pages_with_copy()
+        for field in ("title", "description"):
+            seen = {}
+            for page in pages:
+                value = str(getattr(page, field) or "")
+                self.assertTrue(value, f"{page.url_name} has no search {field}")
+                self.assertNotIn(value, seen, f"{page.url_name} and {seen.get(value)} share a search {field}")
+                seen[value] = page.url_name
+
+    def test_page_shows_its_own_title_sidebar_entry_and_breadcrumb_trail(self):
+        """A manual page must serve its registry title, highlight itself alone in the sidebar, and publish a
+        BreadcrumbList that ends at its own address."""
+        for page in self._pages_with_copy():
+            response = self.client.get(page.url)
+            self.assertEqual(response.status_code, 200, f"{page.url} returned {response.status_code}")
+            page_html = response.content.decode("utf-8")
+
+            served_title = _normalize_text(TITLE_RE.search(page_html).group(1))
+            self.assertEqual(served_title, str(page.title), f"{page.url} serves the wrong <title>")
+
+            self.assertEqual(
+                CURRENT_LINK_RE.findall(page_html),
+                [page.url],
+                f"{page.url} must mark exactly its own sidebar link as the current page",
+            )
+
+            trails = [
+                parsed
+                for parsed in map(json.loads, JSON_LD_RE.findall(page_html))
+                if parsed.get("@type") == "BreadcrumbList"
+            ]
+            self.assertEqual(len(trails), 1, f"{page.url} needs one BreadcrumbList")
+            steps = trails[0]["itemListElement"]
+            self.assertEqual([step["position"] for step in steps], list(range(1, len(steps) + 1)))
+            self.assertEqual(steps[-1]["item"], manual.SITE_ROOT + page.url)
+
+    def test_questions_on_the_page_match_the_faqpage_answers(self):
+        """The visible answers and the FAQPage answers come from one list, so a page can never tell search
+        engines something its readers do not see."""
+        for page in self._pages_with_copy():
+            if not page.faq:
+                continue
+            page_html = self.client.get(page.url).content.decode("utf-8")
+            body_without_scripts = re.sub(r"<script\b.*?</script>", "", page_html, flags=re.S | re.I)
+            visible_text = _normalize_text(re.sub(r"<[^>]+>", " ", body_without_scripts))
+            schemas = [
+                parsed
+                for parsed in map(json.loads, JSON_LD_RE.findall(page_html))
+                if parsed.get("@type") == "FAQPage"
+            ]
+            self.assertEqual(len(schemas), 1, f"{page.url} needs one FAQPage")
+            self.assertEqual(len(schemas[0]["mainEntity"]), len(page.faq))
+            for entry in schemas[0]["mainEntity"]:
+                self.assertIn(_normalize_text(entry["acceptedAnswer"]["text"]), visible_text)

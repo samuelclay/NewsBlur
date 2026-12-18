@@ -240,6 +240,7 @@
       {% endif %}
       {% block header %}{% endblock %}
       <div class="NB-body-inner">
+        {% block splash_top %}{# base.html: templates/static/manual_base.xhtml swaps this bar for the manual's header. #}
         <div class="NB-splash-info NB-splash-top">
           <div class="NB-splash-top-nav">
             {% block nav_language %}{% endblock %}
@@ -394,6 +395,7 @@
         <a href="{% url "index" %}" class="NB-mobile-logo-link">
           <div class="NB-mobile-logo"></div>
         </a>
+        {% endblock splash_top %}
         {% block content %}{% endblock %}
         {% block footer %}
           {% render_footer "welcome" %}

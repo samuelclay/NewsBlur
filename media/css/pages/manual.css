@@ -1,0 +1,808 @@
+/* ==========================================================================
+ * manual.css - The manual layout shared by NewsBlur's public pages:
+ * header, grouped sidebar and the article parts of templates/static/manual_base.xhtml.
+ * Every rule starts at body.NB-static.NB-manual so it outranks the older
+ * body.NB-static element rules in static_pages.css, which loads after this file.
+ * ========================================================================== */
+
+body.NB-static.NB-manual {
+    --nbm-ink: #2d261a;
+    --nbm-body: #4f4736;
+    --nbm-mute: #665d49;
+    --nbm-link: #6f5510;
+    --nbm-card: rgba(255, 255, 255, 0.4);
+    --nbm-line: rgba(45, 38, 26, 0.16);
+    --nbm-bar: rgba(255, 255, 255, 0.35);
+    --nbm-bar-ink: #2d261a;
+    --nbm-bar-link: #5a5140;
+    --nbm-side: rgba(255, 255, 255, 0.2);
+    --nbm-current: rgba(255, 255, 255, 0.7);
+    --nbm-tint: rgba(138, 109, 27, 0.16);
+    --nbm-badge: rgba(13, 138, 124, 0.14);
+    --nbm-badge-ink: #075a50;
+    --nbm-inset: rgba(45, 38, 26, 0.07);
+    padding: 0;
+    color: var(--nbm-ink);
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.NB-dark.NB-static.NB-manual {
+    --nbm-ink: #f4f7f6;
+    --nbm-body: #d5dfdd;
+    --nbm-mute: #c6d3d1;
+    --nbm-link: #fbdb9b;
+    --nbm-card: rgba(255, 255, 255, 0.07);
+    --nbm-line: rgba(255, 255, 255, 0.16);
+    --nbm-bar: #3d7571;
+    --nbm-bar-ink: #ffffff;
+    --nbm-bar-link: #ffffff;
+    --nbm-side: rgba(0, 0, 0, 0.12);
+    --nbm-current: rgba(255, 255, 255, 0.16);
+    --nbm-tint: rgba(251, 219, 155, 0.16);
+    --nbm-badge: rgba(251, 219, 155, 0.16);
+    --nbm-badge-ink: #fbdb9b;
+    --nbm-inset: rgba(0, 0, 0, 0.18);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-body-inner {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-layout a,
+body.NB-static.NB-manual .NB-manual-header a {
+    color: var(--nbm-link);
+}
+
+body.NB-static.NB-manual .NB-manual-layout a:hover {
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-layout a:focus-visible,
+body.NB-static.NB-manual .NB-manual-header a:focus-visible,
+body.NB-static.NB-manual .NB-manual-search-input:focus-visible,
+body.NB-static.NB-manual .NB-manual-side summary:focus-visible {
+    outline: 3px solid var(--nbm-link);
+    outline-offset: 2px;
+}
+
+/* ---- Header ---- */
+
+body.NB-static.NB-manual .NB-manual-header {
+    background: var(--nbm-bar);
+    border-bottom: 1px solid var(--nbm-line);
+    color: var(--nbm-bar-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-header-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 8px 24px;
+    box-sizing: border-box;
+    min-height: 70px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-logo {
+    display: flex;
+    flex: none;
+}
+
+body.NB-static.NB-manual .NB-manual-logo .NB-splash-blurred-logo {
+    width: 156px;
+    height: 30px;
+    margin: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-search {
+    flex: 1 1 200px;
+    max-width: 380px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 8px;
+    color: var(--nbm-bar-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-search-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    color: inherit;
+}
+
+body.NB-static.NB-manual .NB-manual-search-input::placeholder {
+    color: inherit;
+    opacity: 1;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 13px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--nbm-bar-link);
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink:hover {
+    background: var(--nbm-inset);
+    color: var(--nbm-bar-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks .NB-theme-toggle {
+    margin: 0 8px 0 6px;
+}
+
+/* ---- Buttons ---- */
+
+body.NB-static.NB-manual .NB-manual-header a.NB-manual-cta,
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #fbdb9b 0%, #f0c96e 100%);
+    color: #2a2a1e;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+body.NB-static.NB-manual .NB-manual-header a.NB-manual-cta:hover,
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-cta:hover {
+    color: #2a2a1e;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    color: var(--nbm-ink);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* ---- Layout: sidebar and article ---- */
+
+body.NB-static.NB-manual .NB-manual-layout {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+body.NB-static.NB-manual .NB-manual-side {
+    flex: 1 1 250px;
+    max-width: 100%;
+    box-sizing: border-box;
+    align-self: stretch;
+    background: var(--nbm-side);
+    border-right: 1px solid var(--nbm-line);
+    padding: 14px 14px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.NB-static.NB-manual .NB-manual-side-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.NB-static.NB-manual .NB-manual-side-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 12px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-side summary.NB-manual-side-heading {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    margin-top: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side summary.NB-manual-side-heading::-webkit-details-marker {
+    display: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side summary.NB-manual-side-heading:hover {
+    background: var(--nbm-card);
+}
+
+body.NB-static.NB-manual .NB-manual-side details[open] > summary svg {
+    transform: rotate(90deg);
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--nbm-ink);
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link:hover {
+    background: var(--nbm-card);
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link[aria-current="page"] {
+    background: var(--nbm-current);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    font-weight: 700;
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link.NB-manual-side-miss,
+body.NB-static.NB-manual .NB-manual-side .NB-manual-side-group.NB-manual-side-empty {
+    display: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side-link img {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-side-dot {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.NB-static.NB-manual .NB-manual-side-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-main {
+    flex: 999 1 560px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 40px clamp(20px, 4vw, 56px) 72px;
+}
+
+body.NB-static.NB-manual .NB-manual-article {
+    max-width: 1040px;
+    display: flex;
+    flex-direction: column;
+    gap: 46px;
+}
+
+/* ---- Page heading ---- */
+
+body.NB-static.NB-manual .NB-manual-intro {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+body.NB-static.NB-manual .NB-manual-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-breadcrumb b {
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-badge {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--nbm-badge-ink);
+    background: var(--nbm-badge);
+    padding: 5px 10px;
+    border-radius: 4px;
+}
+
+body.NB-static.NB-manual h1.NB-manual-title {
+    margin: 0;
+    max-width: 820px;
+    font-size: clamp(34px, 5.4vw, 46px);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual p.NB-manual-lede {
+    margin: 0;
+    max-width: 720px;
+    font-size: 21px;
+    line-height: 1.5;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual p.NB-manual-lede:empty {
+    display: none;
+}
+
+/* ---- Cards: the points under the title and the ideas grid ---- */
+
+body.NB-static.NB-manual ul.NB-manual-points,
+body.NB-static.NB-manual ul.NB-manual-ideas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual ul.NB-manual-ideas {
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+body.NB-static.NB-manual .NB-manual-points li,
+body.NB-static.NB-manual .NB-manual-ideas li {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-points li img {
+    width: 64px;
+    height: 64px;
+}
+
+body.NB-static.NB-manual .NB-manual-points li b,
+body.NB-static.NB-manual .NB-manual-ideas li b {
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-points li span,
+body.NB-static.NB-manual .NB-manual-ideas li span {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--nbm-body);
+}
+
+/* manual.css: an icon drawn from any SVG in media/img/icons with the text colour, so it follows the theme.
+   Set the file on the element: style="--nbm-icon: url(/media/img/icons/phosphor-fill/briefcase-fill.svg)". */
+body.NB-static.NB-manual .NB-manual-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    background: var(--nbm-ink);
+    -webkit-mask: var(--nbm-icon) center / contain no-repeat;
+    mask: var(--nbm-icon) center / contain no-repeat;
+}
+
+/* ---- Sections ---- */
+
+body.NB-static.NB-manual .NB-manual-section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+body.NB-static.NB-manual .NB-manual-section > h2 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-section h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-section p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-section p.NB-manual-note,
+body.NB-static.NB-manual .NB-manual-know p,
+body.NB-static.NB-manual .NB-manual-faq p {
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+body.NB-static.NB-manual .NB-manual-section p b,
+body.NB-static.NB-manual .NB-manual-section li b {
+    color: var(--nbm-ink);
+}
+
+/* How it works: a screenshot beside each step, sides alternating */
+
+body.NB-static.NB-manual .NB-manual-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+}
+
+body.NB-static.NB-manual .NB-manual-step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 44px;
+}
+
+body.NB-static.NB-manual .NB-manual-step:nth-child(even) {
+    flex-direction: row-reverse;
+}
+
+body.NB-static.NB-manual .NB-manual-step-text {
+    flex: 1 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+body.NB-static.NB-manual .NB-manual-step-number {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.NB-static.NB-manual .NB-manual-step-text h3 {
+    font-size: 24px;
+}
+
+body.NB-static.NB-manual .NB-manual-step-shot {
+    flex: 1.7 1 360px;
+    min-width: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-shot,
+body.NB-static.NB-manual .NB-manual-step-shot img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+    border: 1px solid var(--nbm-line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
+/* Good to know: short topics in two columns */
+
+body.NB-static.NB-manual .NB-manual-know {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px 40px;
+}
+
+body.NB-static.NB-manual .NB-manual-know > div {
+    flex: 1 1 340px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-know-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Tables */
+
+body.NB-static.NB-manual .NB-manual-card {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+body.NB-static.NB-manual table.NB-manual-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+}
+
+body.NB-static.NB-manual .NB-manual-table th,
+body.NB-static.NB-manual .NB-manual-table td {
+    padding: 13px 16px;
+    text-align: left;
+    vertical-align: top;
+    font-size: 16px;
+    line-height: 1.4;
+    border-bottom: 1px solid var(--nbm-line);
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-table th {
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-table tbody tr:last-child th,
+body.NB-static.NB-manual .NB-manual-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-table .NB-manual-on {
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual table.NB-manual-plans {
+    min-width: 620px;
+}
+
+/* Questions and the closing links */
+
+body.NB-static.NB-manual .NB-manual-faq {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: 26px 44px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-pager {
+    padding-top: 24px;
+    border-top: 1px solid var(--nbm-line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+body.NB-static.NB-manual .NB-manual-pager a {
+    padding: 12px 0;
+}
+
+/* ---- Footer: in the page's flow, after the article and sidebar ---- */
+
+body.NB-static.NB-manual .NB-manual-footer {
+    background: var(--nbm-bar);
+    border-top: 1px solid var(--nbm-line);
+}
+
+body.NB-static.NB-manual .NB-manual-footer-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+}
+
+body.NB-static.NB-manual .NB-manual-footer-links {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-manual-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--nbm-bar-link);
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-manual-footer-links a:hover {
+    color: var(--nbm-bar-ink);
+    text-decoration: underline;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-language-selector {
+    margin: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-language-selector select {
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 1px solid var(--nbm-line);
+    border-radius: 8px;
+    background: var(--nbm-card);
+    color: var(--nbm-bar-ink);
+    font: inherit;
+    font-size: 14px;
+}
+
+body.NB-static.NB-manual .NB-manual-footer a:focus-visible,
+body.NB-static.NB-manual .NB-manual-footer select:focus-visible {
+    outline: 3px solid var(--nbm-link);
+    outline-offset: 2px;
+}
+
+/* Long prose pages (terms, privacy) */
+
+body.NB-static.NB-manual .NB-manual-prose {
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-prose h2 {
+    margin: 18px 0 0;
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-prose h3 {
+    margin: 8px 0 0;
+    font-size: 19px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-prose p,
+body.NB-static.NB-manual .NB-manual-prose li {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-prose ul,
+body.NB-static.NB-manual .NB-manual-prose ol {
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* ---- Phones: the article comes first and the sidebar follows it ---- */
+
+@media (max-width: 820px) {
+    body.NB-static.NB-manual .NB-manual-side {
+        order: 2;
+        border-right: 0;
+        border-top: 1px solid var(--nbm-line);
+    }
+
+    body.NB-static.NB-manual .NB-manual-main {
+        padding-top: 28px;
+        padding-bottom: 48px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-header-inner {
+        padding: 8px 16px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks {
+        margin-left: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-search {
+        max-width: none;
+    }
+
+    body.NB-static.NB-manual p.NB-manual-lede {
+        font-size: 19px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.NB-static.NB-manual,
+    body.NB-static.NB-manual * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

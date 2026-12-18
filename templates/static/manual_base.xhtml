@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% load manual_tags %}
+{% comment %}
+manual_base.xhtml: the layout every public manual page shares. A header with site links and the sign-up
+button, the grouped sidebar from apps/static/manual.py, then one article. A page fills the manual_* blocks.
+Styles are in media/css/pages/manual.css and the sidebar filter in media/js/newsblur/common/manual.js.
+{% endcomment %}
+{% block bodyclass %}NB-static NB-manual {% block manual_bodyclass %}{% endblock %}{% endblock %}
+{% block title %}{% manual_title %}{% endblock %}
+{% block head %}
+    {% manual_meta %}
+    {% manual_structured_data %}
+    {% block manual_head %}{% endblock %}
+{% endblock %}
+
+{% block splash_top %}
+<header class="NB-manual-header">
+    <div class="NB-manual-header-inner">
+        <a class="NB-manual-logo" href="{% url "index" %}" aria-label="NewsBlur"><div class="NB-splash-blurred-logo"></div></a>
+        <label class="NB-manual-search">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+            <input type="search" class="NB-manual-search-input" aria-label="{% trans "Search features" %}" placeholder="{% trans "Search features" %}" autocomplete="off">
+        </label>
+        <nav class="NB-manual-toplinks" aria-label="{% trans "Site" %}">
+            <a class="NB-manual-toplink" href="{% url "features" %}">{% trans "Features" %}</a>
+            <a class="NB-manual-toplink" href="{% url "pricing" %}">{% trans "Pricing" %}</a>
+            <a class="NB-manual-toplink" href="{% url "faq" %}">{% trans "FAQ" %}</a>
+            <a class="NB-manual-toplink" href="{% url "about" %}">{% trans "About" %}</a>
+            <div class="NB-theme-toggle" title="{% trans 'Toggle theme' %}">
+                <svg class="NB-theme-toggle-sun" viewBox="0 0 24 24" width="14" height="14" fill="none">
+                    <circle cx="12" cy="12" r="4" fill="currentColor"/>
+                    <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <button class="NB-theme-toggle-track" aria-label="{% trans 'Toggle dark mode' %}" type="button">
+                    <span class="NB-theme-toggle-thumb"></span>
+                </button>
+                <svg class="NB-theme-toggle-moon" viewBox="0 0 24 24" width="14" height="14" fill="none">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="currentColor"/>
+                </svg>
+            </div>
+            {% if user.is_authenticated %}
+                <a class="NB-manual-cta" href="{% url "index" %}">{% trans "Open NewsBlur" %}</a>
+            {% else %}
+                <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+{% endblock splash_top %}
+
+{% block content %}
+<div class="NB-manual-layout">
+    {% manual_sidebar %}
+    <main class="NB-manual-main">
+        <article class="NB-manual-article">
+            <div class="NB-manual-intro">
+                <div class="NB-manual-heading">
+                    {% manual_breadcrumb %}
+                    {% block manual_eyebrow %}{% endblock %}
+                    <h1 class="NB-manual-title">{% block manual_title %}{% endblock %}</h1>
+                    <p class="NB-manual-lede">{% block manual_lede %}{% endblock %}</p>
+                </div>
+                {% block manual_points %}{% endblock %}
+            </div>
+            {% block manual_body %}{% endblock %}
+            {% block manual_questions %}{% manual_faq %}{% endblock %}
+            {% block manual_pager %}{% manual_pager %}{% endblock %}
+        </article>
+    </main>
+</div>
+{% endblock content %}
+
+{% block footer %}
+<footer class="NB-manual-footer">
+    <div class="NB-manual-footer-inner">
+        {% if not user.is_authenticated %}{% include "includes/language_selector.html" %}{% endif %}
+        <nav class="NB-manual-footer-links" aria-label="{% trans "More from NewsBlur" %}">
+            <a href="https://blog.newsblur.com">{% trans "The Blog" %}</a>
+            <a href="https://forum.newsblur.com">{% trans "Support" %}</a>
+            <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>
+            <a href="{% url "privacy" %}">{% trans "Privacy" %}</a>
+            <a href="{% url "tos" %}">{% trans "Terms" %}</a>
+        </nav>
+    </div>
+</footer>
+{% endblock footer %}
