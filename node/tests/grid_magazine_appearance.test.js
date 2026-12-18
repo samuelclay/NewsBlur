@@ -699,6 +699,22 @@ test('single line can re-enable legacy disabled previews and carry the choices t
     }
 });
 
+test('the phone Grid falls back to two columns without replacing the desktop selection', () => {
+    const env = load_appearance_env({ preferences: { sg_cols: 4 } });
+    const menu = env.Appearance.attach({ append() {} }, 'grid');
+    const columns = menu.find_all((n) => n.attr('data-pref') === 'sg_cols');
+    function active() {
+        env.Appearance.mark(menu, 'grid');
+        return columns.filter((n) => n.hasClass('NB-active')).map((n) => n.attr('data-value'));
+    }
+
+    env.body_classes.add('NB-mobile');
+    assert.deepEqual(active(), ['2']);
+    assert.equal(env.preferences.sg_cols, 4);
+    env.body_classes.delete('NB-mobile');
+    assert.deepEqual(active(), ['4']);
+});
+
 test('a fixed image layout can turn the picture off and restore the previous placement', () => {
     const env = load_appearance_env({ preferences: { sm_image: 'left', sm_layout: 'standard' } });
     const menu = env.Appearance.attach({ append() {} }, 'magazine');

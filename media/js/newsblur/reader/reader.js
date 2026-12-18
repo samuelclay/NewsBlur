@@ -451,8 +451,8 @@
                 var extranarrow = center_width < 666;
                 $windows.toggleClass('NB-extra-narrow-content', extranarrow);
                 var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
-                if (popover && popover._open && popover.options.area == 'magazine') {
-                    NEWSBLUR.Appearance.mark(popover.$el, 'magazine');
+                if (popover && popover._open && NEWSBLUR.Appearance.is_titles_area(popover.options.area)) {
+                    popover.resize_titles(center_width);
                 }
                 var wide = center_width > 980;
                 $windows.toggleClass('NB-wide-content', wide);

@@ -1106,10 +1106,15 @@ NEWSBLUR.Appearance = {
         return $root;
     },
 
-    mark: function ($root, area_name) {
+    mark: function ($root, area_name, pane_width) {
         var self = this;
         var values = {};
         _.each(this.settings(area_name), function (setting) { values[setting.pref] = self.value(setting); });
+        // story_titles_grid.css fits at most two columns on phones. Only mark the
+        // effective count here so the saved desktop choice survives a resize.
+        if (area_name == 'grid' && $('body').hasClass('NB-mobile') && _.contains(['3', '4'], values.sg_cols)) {
+            values.sg_cols = '2';
+        }
         var reader = NEWSBLUR.reader;
         var flags = reader.flags || {};
         var layout = reader.story_layout;
@@ -1201,6 +1206,19 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-feed_font').toggle(values.fl_list != 'terminal');
         } else if (this.is_titles_area(area_name)) {
             var prefix = this.areas()[area_name].prefix + '_';
+            if (area_name == 'magazine') {
+                // story_titles_magazine.css gives each layout a natural column width.
+                // The saved alignment applies again when there is space on either side.
+                var pane = $('#story_titles.NB-layout-magazine')[0];
+                if (pane) {
+                    var style = window.getComputedStyle(pane);
+                    var column = parseFloat(style.getPropertyValue('--sm-max-width')) +
+                        2 * parseFloat(style.getPropertyValue('--sm-pad-x'));
+                    // reader.js measures the parent before jquery.layout resizes this inner pane.
+                    var available = pane_width || pane.clientWidth;
+                    $root.find('.NB-appearance-control-sm_column').toggle(!$('body').hasClass('NB-mobile') && available > column);
+                }
+            }
             var has_site = site_name && values[prefix + 'site'] == 'on';
             var has_author = values[prefix + 'author'] == 'on';
             var has_time = values[prefix + 'time'] == 'on';
@@ -1513,12 +1531,44 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
     },
 
     render: function () {
+        this.mobile = $('body').hasClass('NB-mobile');
         this.$el.empty().append(NEWSBLUR.Appearance.heading(this.options.area, this));
         NEWSBLUR.Appearance.attach(this.$el, this.options.area, this);
         this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
         NEWSBLUR.Appearance.settle_width(this);
+        this.align_titles();
         return this;
+    },
+
+    // jquery.newsblur.js aligns a right-hand popover by its height. The wide
+    // Story titles menu needs its actual width to keep both edges in view.
+    align_titles: function () {
+        var $anchor = this.anchor();
+        if (this.mobile || !$anchor || !$anchor.is('.NB-appearance-trigger-titles:visible')) return;
+        var rtl = NEWSBLUR.utils.is_rtl();
+        var viewport = document.documentElement.clientWidth;
+        var button = $anchor[0].getBoundingClientRect();
+        var start = rtl ? viewport - button.right : button.left;
+        var width = this.$popover.outerWidth();
+        var inset = Math.max(8, Math.min(viewport - width - 8, start - this.options.offset.left - width));
+        this.$popover.css(rtl ? { right: inset, left: 'auto' } : { left: inset, right: 'auto' });
+        this.$popover.children('.arrow').css(rtl ? 'right' : 'left', start + button.width / 2 - inset);
+    },
+
+    // reader.js can switch between the desktop menu and phone sheet while open.
+    // Keep the existing controls, including the image placement saved behind On.
+    resize_titles: function (pane_width) {
+        var mobile = $('body').hasClass('NB-mobile');
+        var area = this.options.area;
+        var switched = mobile != this.mobile;
+        if (switched) {
+            this.mobile = mobile;
+            this.$('.NB-appearance-view-switcher').replaceWith(NEWSBLUR.Appearance.make_view_switcher(area, this));
+        }
+        if (switched || area == 'magazine') NEWSBLUR.Appearance.mark(this.$el, area, pane_width);
+        if (switched) this.fit_area();
+        else this.align_titles();
     },
 
     // appearance_popover.js: swap between titles, magazine and grid inside the open popover without
@@ -1537,10 +1587,14 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
         }
         this.options.area = area_name;
         this.view_layout = view_layout || null;
-        var $content = this.$popover.find('.popover-content');
         this.$el.empty().append(NEWSBLUR.Appearance.heading(area_name, this));
         NEWSBLUR.Appearance.attach(this.$el, area_name, this);
-        if ($('body').hasClass('NB-mobile')) {
+        this.fit_area();
+    },
+
+    fit_area: function () {
+        var $content = this.$popover.find('.popover-content');
+        if (this.mobile) {
             if (this.$el.parent()[0] !== $content[0]) $content.empty().append(this.$el);
             this.$popover.find('.popover-inner').scrollTop(0);
         } else {
@@ -1557,6 +1611,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
                 this.$popover.align($anchor, this.options.placement, this.options.offset);
                 NEWSBLUR.utils.mirror_aligned_element(this.$popover, $anchor);
                 NEWSBLUR.Appearance.settle_width(this);
+                this.align_titles();
             }
             this.check_height();
         }
