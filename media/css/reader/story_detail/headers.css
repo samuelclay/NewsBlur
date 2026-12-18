@@ -74,6 +74,11 @@ body .NB-feed-story :is(.NB-feed-story-preface,
     max-width: 700px;
 }
 
+/* reader.css sets a 700px width for Right. Keep the feed name and Band date inside narrower panes. */
+.NB-pref-story-position-right .NB-feed-story .NB-feed-story-feed {
+    max-width: 100%;
+}
+
 body .NB-feed-story {
     & .NB-feed-story-site {
         align-items: center;
