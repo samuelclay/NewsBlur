@@ -1242,6 +1242,7 @@ body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-mark-feed-read-co
     display: none !important;
 }
 
+body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-trigger-titles,
 body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-discover-container,
 body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-options,
 body.NB-mobile .right-pane .NB-story-titles-header .NB-search-container,
@@ -1278,6 +1279,31 @@ body.NB-mobile .right-pane > .content-north > .NB-taskbar-nav .NB-task-image {
     background: var(--nb-mobile-pill-icon);
     -webkit-mask: no-repeat center / contain;
     mask: no-repeat center / contain;
+}
+
+/* mobile_layout_view.js fits the filter and Next unread around the header. Shorten
+   Style to match the space left, keeping its full name in appearance_popover.js. */
+body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-trigger-titles {
+    justify-content: center;
+    padding-inline: 10px;
+    line-height: 16px;
+}
+
+body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-icon {
+    width: 16px;
+    height: 16px;
+}
+
+@container (max-width: 465px) {
+    body.NB-mobile .NB-appearance-trigger-titles .NB-appearance-trigger-value {
+        display: none;
+    }
+}
+
+@container (max-width: 305px) {
+    body.NB-mobile .NB-appearance-trigger-titles .NB-appearance-trigger-label {
+        display: none;
+    }
 }
 
 /* Related sites: just its icon on a phone, where the other pills need the room, and the first
@@ -1541,6 +1567,21 @@ body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .fe
 body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .feed_counts_floater .unread_count {
     float: none;
     margin: 0;
+}
+
+/* Leave room for both Search and the hidden-stories button beside the navigation. */
+@container (max-width: 240px) {
+    body.NB-mobile .right-pane .NB-story-titles-header > :is(.feed, .NB-folder) {
+        gap: 2px;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header :is(.NB-appearance-trigger-titles, .NB-feedbar-discover-container, .NB-story-title-indicator) {
+        width: 36px;
+        min-width: 36px;
+        padding-inline: 6px;
+        justify-content: center;
+        text-align: center;
+    }
 }
 
 /* Only an inline list shows them; a full-screen list and a grid open stories on the story
