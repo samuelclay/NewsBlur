@@ -5,6 +5,7 @@ description: "Use Hide Text in NewsBlur’s Intelligence Trainer to remove repea
 date: 2026-12-13 09:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/hide-text-trainer.webp
+feature_pages: [intelligence-training]
 ---
 
 Every MacRumors story ends the same way: "This article, [title] first appeared on MacRumors.com" and a link to discuss it in their forums. Someone on the forum [asked for a way to hide that text](https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982) without hiding the stories, so the Intelligence Trainer now has a Hide Text section.

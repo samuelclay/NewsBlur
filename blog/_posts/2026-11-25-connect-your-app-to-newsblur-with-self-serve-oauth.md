@@ -5,6 +5,7 @@ description: "Register a NewsBlur OAuth app yourself in Account settings, previe
 date: 2026-11-25 00:00:00 -0800
 tags: ["web"]
 image: /assets/oauth-book-club-activity.png
+feature_pages: [api]
 ---
 
 For years, if you wanted a “Connect to NewsBlur” button in your app, you had to email me your app’s name and redirect URL. I’d open the admin, register it by hand, and send the credentials back. Now you can do that yourself from **Account → OAuth applications** on the web. You need Premium Pro to register and run a new app. The people who connect to it can use any NewsBlur plan.

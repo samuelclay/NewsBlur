@@ -3,6 +3,7 @@ layout: post
 title: Filter stories by date range
 description: "Filter NewsBlur stories by date range across feeds, folders, saved stories, and read stories using exact dates, quick durations, and full-text search."
 tags: ["web"]
+feature_pages: [archive]
 ---
 
 A few days ago was my five year wedding anniversary. I wanted to see the news from exactly five years ago, which I had clearly missed because I was not checking my phone that day. That's where the new date filter feature comes in handy.

@@ -4,6 +4,7 @@ title: "NewsBlur 16 for Mac: your dashboard in widgets, your news in notificatio
 description: "NewsBlur 16 for Mac adds per-folder and per-site widgets for your desktop or Notification Center, plus native Mac notifications for the sites you pick."
 tags: ["macos"]
 image: /assets/macos-16-widgets.jpg
+feature_pages: [mac]
 ---
 
 On the web, I keep NewsBlur's dashboard open all day with a few folders side by side, so I can glance over and see what's new. On my Mac I wanted that same glance without a browser tab or the app sitting in front of me. NewsBlur 16 for Mac gets there with two pieces that work together: widgets that each show a folder or site of your choice, and native Mac notifications from the sites you pick.
