@@ -1198,10 +1198,14 @@ NEWSBLUR.Appearance = {
         } else if (this.is_titles_area(area_name)) {
             var prefix = this.areas()[area_name].prefix + '_';
             var has_byline = (site_name && values[prefix + 'site'] == 'on') || values[prefix + 'author'] == 'on' || values[prefix + 'time'] == 'on';
+            // In story_titles_grid.css and story_titles_magazine.css all tags scale with
+            // the byline, but only Tinted and Alternating use its text color for the tag.
+            var has_tag = values[prefix + 'tag'] == 'on';
+            var tag_uses_color = has_tag && (values.sg_card == 'tinted' || values.sm_layout == 'alternating');
             var preview = area_name == 'titles' ? values.show_content_preview : values[prefix + 'preview'];
-            _.each(['msize', 'mcolor', 'mweight'], function (key) {
-                $root.find('.NB-appearance-control-' + prefix + key).toggle(has_byline);
-            });
+            $root.find('.NB-appearance-control-' + prefix + 'msize').toggle(has_byline || has_tag);
+            $root.find('.NB-appearance-control-' + prefix + 'mcolor').toggle(has_byline || tag_uses_color);
+            $root.find('.NB-appearance-control-' + prefix + 'mweight').toggle(has_byline);
             _.each(['psize', 'pcolor', 'pweight'], function (key) {
                 $root.find('.NB-appearance-control-' + prefix + key).toggle(preview != 'title');
             });
