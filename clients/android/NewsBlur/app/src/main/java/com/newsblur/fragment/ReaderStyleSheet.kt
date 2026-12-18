@@ -744,10 +744,16 @@ private fun SpectrumRow(
                         else -> colors.textPrimary
                     }
                 val dotColor = if (isSelected) colors.onChipSelected.copy(alpha = 0.75f) else colors.spectrumDefaultDot
+                val segWeight =
+                    if (setting.options.size >= 5 && title.length > 6) {
+                        1f + (title.length - 6) * 0.14f
+                    } else {
+                        1f
+                    }
                 Box(
                     modifier =
                         Modifier
-                            .weight(1f)
+                            .weight(segWeight)
                             .clip(RoundedCornerShape(7.dp))
                             .background(if (isSelected) colors.chipSelected else Color.Transparent)
                             .clickable(role = Role.RadioButton) { appearance.set(setting.key, option.value) }
