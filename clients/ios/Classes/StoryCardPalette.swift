@@ -355,23 +355,30 @@ struct StoryCardPalette {
         return Color(ReaderAppearance.mix(site, Self.rgb(0x111111), amount: 0.12))
     }
 
+    /// StoryRowLayout.swift and the Grid and Magazine cards fade backgrounds toward charcoal.
+    /// Lift only very dark fallback colors so adjacent read strengths remain distinct without a photo.
+    static func fallbackColor(_ color: UIColor) -> UIColor {
+        guard ReaderAppearance.luminance(color) < 0.032 else { return color }
+        return ReaderAppearance.mix(color, toward: .white) { ReaderAppearance.luminance($0) >= 0.032 }
+    }
+
     func posterGradient(primary: UIColor, secondary: UIColor) -> LinearGradient {
-        let start = ReaderAppearance.overlayBackground(primary)
-        let end = ReaderAppearance.overlayBackground(secondary)
+        let start = Self.fallbackColor(ReaderAppearance.overlayBackground(primary))
+        let end = Self.fallbackColor(ReaderAppearance.overlayBackground(secondary))
         let top = Color(ReaderAppearance.mix(start, Self.rgb(0x181818), amount: 0.08))
         let bottom = Color(ReaderAppearance.mix(end, .black, amount: 0.16))
         return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     func coverGradient(primary: UIColor) -> LinearGradient {
-        let top = Color(ReaderAppearance.mix(primary, Self.rgb(0x1A1A1E), amount: 0.12))
+        let top = Color(ReaderAppearance.mix(Self.fallbackColor(primary), Self.rgb(0x1A1A1E), amount: 0.12))
         let bottom = Color(Self.rgb(0x121216))
         return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     func glassNoImageGradient(primary: UIColor, secondary: UIColor) -> LinearGradient {
-        let start = ReaderAppearance.overlayBackground(primary)
-        let end = ReaderAppearance.overlayBackground(secondary)
+        let start = Self.fallbackColor(ReaderAppearance.overlayBackground(primary))
+        let end = Self.fallbackColor(ReaderAppearance.overlayBackground(secondary))
         let top = Color(ReaderAppearance.mix(start, Self.rgb(0x202226), amount: 0.35))
         let bottom = Color(ReaderAppearance.mix(end, Self.rgb(0x0E1012), amount: 0.20))
         return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)

@@ -411,7 +411,7 @@ final class StoryRowLayout: NSObject {
             return ReaderAppearance.mix(surface, siteColor, amount: selected ? 0.2 : (read ? 0.04 : 0.11))
         case "cover":
             let background = ReaderAppearance.mix(siteColor, .black, amount: 0.45)
-            return ReaderAppearance.overlayBackground(background)
+            return StoryCardPalette.fallbackColor(ReaderAppearance.overlayBackground(background))
         default:
             return selected ? themed(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : surface
         }
