@@ -361,7 +361,7 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Title'), controls: text_controls(['size', 'color', 'title'], ['m', 'black', 'semibold']) },
                     { title: gettext('Byline'), controls: [
                         { key: 'place', def: 'below', label: gettext('Position'), icon: 'place', options: [['below', gettext('Below preview'), 'place-below'], ['between', gettext('Under title'), 'place-between'], ['above', gettext('Above title'), 'place-above']] },
-                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('Plain')], ['time', rtl ? gettext('Time') + ' · ' + end_label : gettext('Time on right')], ['caps', gettext('Capitals')]] },
+                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('Plain')], ['time', rtl ? gettext('Time on left') : gettext('Time on right')], ['caps', gettext('Capitals')]] },
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },

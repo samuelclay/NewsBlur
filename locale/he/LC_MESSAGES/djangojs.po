@@ -9962,6 +9962,9 @@ msgstr "שעה"
 msgid "Time Period"
 msgstr "תקופת זמן"
 
+msgid "Time on left"
+msgstr "השעה משמאל"
+
 msgid "Time on right"
 msgstr "השעה מימין"
 

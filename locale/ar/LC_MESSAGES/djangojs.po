@@ -10773,6 +10773,9 @@ msgstr "الوقت"
 msgid "Time Period"
 msgstr "الفترة الزمنية"
 
+msgid "Time on left"
+msgstr "الوقت على اليسار"
+
 msgid "Time on right"
 msgstr "الوقت على اليمين"
 
