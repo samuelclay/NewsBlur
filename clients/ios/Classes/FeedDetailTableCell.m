@@ -900,7 +900,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     textColor = cell.isRead ? [ReaderAppearance mixColor:UIColorFromLightSepiaMediumDarkRGB(0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC)
                                                withColor:readTextColor amount:readBlend] : headingTextColor;
 #endif
-    if (isCover) textColor = UIColor.whiteColor;
+    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"]];
     CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveWithRiver:isRiver];
     CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveWithRiver:isRiver];
     // FeedDetailTableCell.m: what a row layout adds around the text (StoryRowLayout.swift): a line over the title
@@ -1046,7 +1046,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             siteNameColor = textColor;
         }
         if (isCover) {
-            metaColor = [UIColor colorWithWhite:1 alpha:0.84];
+            metaColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_mcolor"]];
             siteNameColor = metaColor;
         }
         CGFloat metaY = r.size.height - 18 - comfortMargin;

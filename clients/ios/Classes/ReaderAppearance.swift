@@ -62,7 +62,7 @@ struct ReaderAppearanceSetting: Identifiable {
     var isAccountToggles = false
     /// Only offered in this story layout (ReaderAppearance.layoutFilter), such as the List style.
     var layout: String?
-    /// The effective choice when the layout maps a saved placement to a different one.
+    /// The effective choice when the layout maps a saved setting to a different one.
     var displayedValue: String?
     var id: String { key }
 }
@@ -437,6 +437,19 @@ class ReaderAppearance: NSObject {
         storyTone(read ? (defaultValues[key] ?? "") : value(key))
     }
 
+    /// FeedDetailTableCell.m and the Grid and Magazine covers use the five tones on top of a
+    /// darkened photo, matching the reversed text in storyDetailView.css.
+    @objc(overlayColorForTone:)
+    static func overlayColor(_ tone: String) -> UIColor {
+        switch tone {
+        case "lighter": return .white.withAlphaComponent(0.62)
+        case "light": return .white.withAlphaComponent(0.76)
+        case "gray": return .white.withAlphaComponent(0.86)
+        case "dark": return .white.withAlphaComponent(0.94)
+        default: return .white
+        }
+    }
+
     /// Whether the byline's color is at least as dark as the site name's usual color, so a site name set in
     /// bold (FeedDetailTableCell.m) takes the byline's color instead of standing out lighter than it.
     @objc static var bylineColorIsStrong: Bool {
@@ -532,26 +545,31 @@ class ReaderAppearance: NSObject {
         return descriptor
     }
 
-    /// The story title's font at a row's base size. Only the "regular weight" read style changes it for a read story.
-    @objc(titleFontWithSize:read:)
-    static func titleFont(size: CGFloat, read: Bool) -> UIFont {
-        var name: String
-        if read && readChangesTitleFont {
-            name = "WhitneySSm-Book"
-        } else {
-            switch value("st_title") {
-            case "regular": name = "WhitneySSm-Book"
-            case "medium": name = "WhitneySSm-Medium"
-            case "bold": name = "WhitneySSm-Bold"
-            default: name = "WhitneySSm-Semibold"
+    /// StoryRowLayout.swift's Gazette uses the system serif so the same four weights are
+    /// available for measuring and drawing the title and preview.
+    private static func rowFont(_ weight: String, size: CGFloat) -> UIFont {
+        let systemWeight: UIFont.Weight
+        switch weight {
+        case "medium": systemWeight = .medium
+        case "semibold": systemWeight = .semibold
+        case "bold": systemWeight = .bold
+        default: systemWeight = .regular
+        }
+        if StoryRowLayout.usesSerif {
+            let base = UIFont.systemFont(ofSize: size, weight: systemWeight)
+            if let serif = base.fontDescriptor.withDesign(.serif) {
+                return UIFont(descriptor: serif, size: size)
             }
         }
-        // Gazette sets its headlines in a serif (StoryRowLayout.swift), in the two weights Palatino has.
-        if StoryRowLayout.usesSerif {
-            name = ["WhitneySSm-Book", "WhitneySSm-Medium"].contains(name) ? "Palatino-Roman" : "Palatino-Bold"
-        }
+        return cachedFont(named: fontName(weight: weight), size: size, fallbackWeight: systemWeight)
+    }
+
+    /// The story title's font at a row's base size, including the regular face for read stories.
+    @objc(titleFontWithSize:read:)
+    static func titleFont(size: CGFloat, read: Bool) -> UIFont {
+        let weight = read && readChangesTitleFont ? "regular" : value("st_title")
         let scaled = (size * titleScale * 2).rounded() / 2
-        return cachedFont(named: name, size: scaled, fallbackWeight: .semibold)
+        return rowFont(weight, size: scaled)
     }
 
     /// Whether a read story's title is set in the regular face: the "regular weight" read style, and the Quiet
@@ -570,7 +588,7 @@ class ReaderAppearance: NSObject {
     static func previewFont(size: CGFloat) -> UIFont {
         let scale = textScale("st_psize")
         let scaled = scale == 1 ? size : (size * scale * 2).rounded() / 2
-        return cachedFont(named: previewFontName, size: scaled, fallbackWeight: .regular)
+        return rowFont(value("st_pweight"), size: scaled)
     }
 
     /// Whether a row has a byline at all: the site shows only where stories from several sites are mixed.
@@ -1216,6 +1234,26 @@ class ReaderAppearance: NSObject {
         ])
     }
 
+    private static func rowBylineStyle(river: Bool) -> ReaderAppearanceSetting {
+        // FeedDetailTableCell.m draws fixed site badges for Chip and Terminal. Inbox always
+        // emphasizes the sender, and only Reader and Gazette capitalize the entire byline.
+        let layout = StoryRowLayout.name
+        let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline && !["chip", "terminal"].contains(layout)
+        let bold = site && layout != "inbox"
+        let time = isOn("st_time") && !StoryRowLayout.timeLeavesByline
+        var styles = [ReaderAppearanceOption]()
+        if bold { styles.append(option("site", NBLocalization.text("Site in bold"))) }
+        styles.append(option("quiet", NBLocalization.text("Plain")))
+        if time { styles.append(option("time", NBLocalization.text("Time on right"))) }
+        if site || ["reader", "gazette"].contains(layout) {
+            styles.append(option("caps", NBLocalization.text("Capitals")))
+        }
+        let saved = value("st_meta")
+        let effective = styles.contains { $0.value == saved } ? saved : (bold ? "site" : "quiet")
+        return ReaderAppearanceSetting(key: "st_meta", title: NBLocalization.text("Style"),
+                                       options: styles, displayedValue: effective)
+    }
+
     private static var rowImagePlacement: ReaderAppearanceSetting {
         guard StoryRowLayout.imageMode == "side" else { return imageVisibility(previewImageKey, fallback: "large_right") }
         let placements = [
@@ -1226,6 +1264,17 @@ class ReaderAppearance: NSObject {
         return ReaderAppearanceSetting(key: previewImageKey, title: NBLocalization.text("Placement"),
                                        options: placements.filter { StoryRowLayout.sideImageStyle($0.value) == $0.value },
                                        displayedValue: StoryRowLayout.sideImageStyle(value(previewImageKey)))
+    }
+
+    private static var gridImageAspect: ReaderAppearanceSetting {
+        let card = value("sg_card")
+        if ["bento", "cover", "glass"].contains(card) {
+            return imageVisibility("sg_aspect", fallback: card == "bento" ? "square" : "16x10")
+        }
+        return ReaderAppearanceSetting(key: "sg_aspect", title: NBLocalization.text("Aspect"), options: [
+            option("none", NBLocalization.text("None")), option("16x9", "16:9"),
+            option("16x10", "16:10"), option("4x3", "4:3"), option("square", NBLocalization.text("Square")),
+        ])
     }
 
     private static func magazineImagePlacement(compact: Bool) -> ReaderAppearanceSetting {
@@ -1296,14 +1345,16 @@ class ReaderAppearance: NSObject {
     /// ReaderAppearanceView.swift leaves choices that a layout overrides out of the menu. Their saved values
     /// remain available when the reader switches back.
     static func groups(for area: ReaderAppearanceArea, compactPhone: Bool = false, river: Bool = false) -> [ReaderAppearanceGroup] {
-        allGroups(for: area, compactPhone: compactPhone).compactMap { group in
+        allGroups(for: area, compactPhone: compactPhone, river: river).compactMap { group in
             let settings = group.settings.filter { setting in
                 switch setting.key {
                 case "fl_csize", "fl_ccolor", "fl_cweight":
                     return countsStyle != "hidden"
                 case "st_place":
                     return StoryRowLayout.forcedMetaPlace == nil && storyMetaVisible(river: river)
-                case "st_meta", "st_msize", "st_mcolor", "st_mweight":
+                case "st_meta":
+                    return setting.options.count > 1 && storyMetaVisible(river: river)
+                case "st_msize", "st_mcolor", "st_mweight":
                     return storyMetaVisible(river: river)
                 case previewTextKey:
                     return !StoryRowLayout.hidesPreview
@@ -1334,7 +1385,7 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    private static func allGroups(for area: ReaderAppearanceArea, compactPhone: Bool) -> [ReaderAppearanceGroup] {
+    private static func allGroups(for area: ReaderAppearanceArea, compactPhone: Bool, river: Bool) -> [ReaderAppearanceGroup] {
         switch area {
         case .feeds:
             return [
@@ -1378,10 +1429,7 @@ class ReaderAppearance: NSObject {
                         option("below", NBLocalization.text("Below preview")), option("between", NBLocalization.text("Under title")),
                         option("above", NBLocalization.text("Above title")),
                     ]),
-                    ReaderAppearanceSetting(key: "st_meta", title: NBLocalization.text("Style"), options: [
-                        option("site", NBLocalization.text("Site in bold")), option("quiet", NBLocalization.text("Plain")),
-                        option("time", NBLocalization.text("Time on right")), option("caps", NBLocalization.text("Capitals")),
-                    ]),
+                    rowBylineStyle(river: river),
                     toggle("st_site", NBLocalization.text("Site")),
                     toggle("st_author", NBLocalization.text("Author")),
                     toggle("st_time", NBLocalization.text("Time")),
@@ -1489,13 +1537,7 @@ class ReaderAppearance: NSObject {
                     ]),
                 ] + textSizeAndColorSettings(size: "sg_psize", color: "sg_pcolor")),
                 ReaderAppearanceGroup(title: NBLocalization.text("Image"), settings: [
-                    ReaderAppearanceSetting(key: "sg_aspect", title: NBLocalization.text("Aspect"), options: [
-                        option("none", NBLocalization.text("None")),
-                        option("16x9", "16:9"),
-                        option("16x10", "16:10"),
-                        option("4x3", "4:3"),
-                        option("square", NBLocalization.text("Square")),
-                    ]),
+                    gridImageAspect,
                 ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Card"), settings: [
                     ReaderAppearanceSetting(key: "sg_bar", title: NBLocalization.text("Site color"), options: [
