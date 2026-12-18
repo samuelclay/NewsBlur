@@ -606,6 +606,32 @@ class ReaderAppearance: NSObject {
         return site || isOn("st_author") || time
     }
 
+    /// FeedDetailGridCardStyles.swift gives some site labels and tag pills their own size or color.
+    private static func gridBylineUsesStyle(river: Bool, color: Bool) -> Bool {
+        if isOn("sg_time") { return true }
+        let card = StoryGridCardStyle(rawValue: value("sg_card")) ?? .standard
+        let site = river && isOn("sg_site")
+        let author = isOn("sg_author")
+        let tag = isOn("sg_tag")
+        if color {
+            return (author && card != .terminal)
+                || (site && [.compact, .gazette, .glass].contains(card))
+                || (tag && [.gazette, .folio].contains(card))
+        }
+        return site || author || (tag && [.gazette, .folio, .terminal, .tinted].contains(card))
+    }
+
+    /// FeedDetailMagazineView.swift scales every byline field, but preserves the colors of site badges.
+    private static func magazineBylineUsesStyle(river: Bool, color: Bool) -> Bool {
+        if isOn("sm_time") || isOn("sm_author") { return true }
+        let site = river && isOn("sm_site")
+        let tag = isOn("sm_tag")
+        guard color else { return site || tag }
+        let layout = StoryMagazineStyle(rawValue: value("sm_layout")) ?? .standard
+        return (site && [.showcase, .quiet].contains(layout))
+            || (tag && [.lead, .alternating, .showcase, .quiet, .sunday, .tinted, .mosaic].contains(layout))
+    }
+
     /// Where the byline sits: "below" the preview, "between" the title and preview, "above" the title, or "" for none.
     @objc(storyMetaPlaceWithRiver:)
     static func storyMetaPlace(river: Bool) -> String {
@@ -1369,10 +1395,10 @@ class ReaderAppearance: NSObject {
                     return setting.options.count > 1 && storyMetaVisible(river: river)
                 case "st_msize", "st_mcolor", "st_mweight":
                     return storyMetaVisible(river: river)
-                case "sg_msize", "sg_mcolor", "sm_msize", "sm_mcolor":
-                    let prefix = area == .grid ? "sg_" : "sm_"
-                    return (river && isOn(prefix + "site")) || isOn(prefix + "author")
-                        || isOn(prefix + "time") || isOn(prefix + "tag")
+                case "sg_msize", "sg_mcolor":
+                    return gridBylineUsesStyle(river: river, color: setting.key == "sg_mcolor")
+                case "sm_msize", "sm_mcolor":
+                    return magazineBylineUsesStyle(river: river, color: setting.key == "sm_mcolor")
                 case previewTextKey:
                     return !StoryRowLayout.hidesPreview
                 case "st_psize", "st_pcolor", "st_pweight":
