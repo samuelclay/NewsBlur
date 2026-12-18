@@ -3378,7 +3378,9 @@
 
     if (previousCurrentPage != currentPage) {
         // StoryPagesObjCViewController.m clears an indefinite loading toast ("Fetching text...") when swiping away.
-        [ReaderToastCardView hideLoadingInView:self.view animated:YES];
+        if (self.viewIfLoaded) {
+            [ReaderToastCardView hideLoadingInView:self.viewIfLoaded animated:YES];
+        }
         [self refreshCurrentPageChrome];
     }
     

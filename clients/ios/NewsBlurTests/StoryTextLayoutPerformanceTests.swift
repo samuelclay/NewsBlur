@@ -6,7 +6,7 @@ import ObjectiveC.runtime
 
 @MainActor final class Test_StoryTextLayoutPerformance: XCTestCase {
     private let defaults = UserDefaults.standard
-    private let keys = ["theme_style", "theme_light", "theme_dark", "feed_list_spacing",
+    private let keys = ["theme_style", "theme_light", "theme_dark", "feed_list_spacing", "story_list_spacing",
                         "story_list_preview_images_size", "story_list_preview_text_size"]
     private var saved: [String: Any] = [:]
     private let title = "Layout fixture: 数学と科学 العربية हिन्दी 한글 ∑ 👩🏽‍🔬 e\u{301}"
@@ -19,6 +19,7 @@ import ObjectiveC.runtime
         defaults.set("light", forKey: "theme_light")
         defaults.set("dark", forKey: "theme_dark")
         defaults.set("medium", forKey: "story_list_preview_text_size")
+        defaults.removeObject(forKey: "story_list_spacing")
         defaults.set("comfortable", forKey: "feed_list_spacing")
         defaults.set("none", forKey: "story_list_preview_images_size")
     }
@@ -331,7 +332,7 @@ import ObjectiveC.runtime
         style.lineBreakMode = .byWordWrapping
         style.alignment = .left
         style.lineHeightMultiple = CGFloat(Float(0.95))
-        let margin: CGFloat = spacing == "compact" ? 0 : 10
+        let margin = ReaderAppearance.titleComfortMargin
         let hasImage = imageStyle != "none" && (app as! TextLayoutAppDelegate).image != nil
         return StoryTextLayoutRequest(title: (cell.storyTitle ?? "") as NSString,
             preview: (cell.storyContent ?? "") as NSString,
