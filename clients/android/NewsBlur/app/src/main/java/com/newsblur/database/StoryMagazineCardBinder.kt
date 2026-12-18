@@ -1168,9 +1168,8 @@ class StoryMagazineCardBinder(
         tabular: Boolean = false,
         mono: Boolean = false,
         italicSerif: Boolean = false,
-        byline: Boolean = false,
-    ): TextView =
-        (if (byline) StoryBylineView(context, null) else TextView(context)).apply {
+    ): StoryBylineView =
+        StoryBylineView(context, null).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
@@ -1206,7 +1205,7 @@ class StoryMagazineCardBinder(
                 (layoutParams as LinearLayout.LayoutParams).marginEnd = gap
             }
             val site =
-                TextView(context).apply {
+                StoryBylineView(context, null).apply {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     includeFontPadding = false
@@ -1256,7 +1255,7 @@ class StoryMagazineCardBinder(
                     topMargin = dp(topMarginDp)
                 }
             val left =
-                makeMetaText(italicSerif = italicSerif, byline = true).apply {
+                makeMetaText(italicSerif = italicSerif).apply {
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     maxWidth = dp(260f)
                 }
@@ -1523,7 +1522,7 @@ class StoryMagazineCardBinder(
             }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val kicker =
-            makeMetaText(tabular = true, byline = true).apply {
+            makeMetaText(tabular = true).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 11f).apply {
@@ -1708,7 +1707,7 @@ class StoryMagazineCardBinder(
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         val kicker =
-            TextView(context).apply {
+            StoryBylineView(context, null).apply {
                 typeface = typefaces.sansBold
                 isAllCaps = true
                 letterSpacing = 0.09f
@@ -1793,7 +1792,7 @@ class StoryMagazineCardBinder(
         cardView.addView(surface)
 
         val kicker =
-            TextView(context).apply {
+            StoryBylineView(context, null).apply {
                 typeface = typefaces.sansBold
                 isAllCaps = true
                 letterSpacing = 0.16f
@@ -1854,7 +1853,7 @@ class StoryMagazineCardBinder(
                 }
             }
         val by =
-            makeMetaText(tabular = true, byline = true).apply {
+            makeMetaText(tabular = true).apply {
                 letterSpacing = 0.08f
                 gravity = Gravity.CENTER
             }
@@ -1919,7 +1918,7 @@ class StoryMagazineCardBinder(
             }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val kicker =
-            TextView(context).apply {
+            StoryBylineView(context, null).apply {
                 typeface = typefaces.monoRegular
                 isAllCaps = true
                 letterSpacing = 0.06f
@@ -2230,7 +2229,7 @@ class StoryMagazineCardBinder(
             }
         val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val meta =
-            makeMetaText(tabular = true, byline = true).apply {
+            makeMetaText(tabular = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
         val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 11f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
@@ -2390,7 +2389,7 @@ class StoryMagazineCardBinder(
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5.5f) }
             }
-        val meta = makeMetaText(tabular = true, byline = true)
+        val meta = makeMetaText(tabular = true)
         foot.addView(meta)
         overlay.addView(title)
         overlay.addView(preview)

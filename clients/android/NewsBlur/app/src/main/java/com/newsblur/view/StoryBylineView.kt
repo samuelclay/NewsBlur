@@ -11,7 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.appcompat.widget.AppCompatTextView
 
 /** Keep each field visible in StoryRowStyle.kt, StoryGridCardBinder.kt and StoryMagazineCardBinder.kt. */
-class StoryBylineView(
+open class StoryBylineView(
     context: Context,
     attrs: AttributeSet?,
 ) : AppCompatTextView(context, attrs) {
@@ -20,7 +20,16 @@ class StoryBylineView(
     private var hasSiteLabel = false
     private var fields = emptyList<String>()
     private var lastWidthSpec = -1
-    private var original: TransformationMethod? = null
+
+    private class Shortened(
+        val original: TransformationMethod?,
+        val display: CharSequence,
+    ) : SingleLineTransformationMethod() {
+        override fun getTransformation(
+            source: CharSequence,
+            view: View,
+        ): CharSequence = display
+    }
 
     fun bind(
         byline: CharSequence,
@@ -31,11 +40,9 @@ class StoryBylineView(
     ) {
         fields = emptyList()
         isAllCaps = caps
-        original = transformationMethod
         this.dateStart = dateStart
         this.authorSeparator = authorSeparator
         this.hasSiteLabel = hasSiteLabel
-        lastWidthSpec = -1
         text = byline
     }
 
@@ -47,12 +54,23 @@ class StoryBylineView(
         maxLines = if (parts.size > 1) 2 else 1
     }
 
+    override fun onTextChanged(
+        text: CharSequence?,
+        start: Int,
+        lengthBefore: Int,
+        lengthAfter: Int,
+    ) {
+        super.onTextChanged(text, start, lengthBefore, lengthAfter)
+        lastWidthSpec = -1
+    }
+
     override fun onMeasure(
         widthMeasureSpec: Int,
         heightMeasureSpec: Int,
     ) {
         val resize = widthMeasureSpec != lastWidthSpec
-        if (resize && transformationMethod !== original) transformationMethod = original
+        val previous = transformationMethod as? Shortened
+        if (resize && previous != null) transformationMethod = previous.original
         lastWidthSpec = widthMeasureSpec
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         if (!resize || layout.lineCount == 0) return
@@ -61,15 +79,12 @@ class StoryBylineView(
             when {
                 fields.size > 1 && (layout.lineCount > 1 || layout.getEllipsisCount(0) > 0) -> wrapFields(space)
                 (dateStart in text.indices || authorSeparator != null || hasSiteLabel) && layout.getEllipsisCount(0) > 0 -> shorten(space)
+                layout.getEllipsisCount(0) > 0 && layout.getLineWidth(0) > space + 1 ->
+                    ellipsize(transformationMethod?.getTransformation(text, this) ?: text, space - 1f, ellipsize)
                 else -> return
             }
-        transformationMethod =
-            object : SingleLineTransformationMethod() {
-                override fun getTransformation(
-                    source: CharSequence,
-                    view: View,
-                ): CharSequence = display
-            }
+        transformationMethod = Shortened(transformationMethod, display)
+        lastWidthSpec = widthMeasureSpec
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
@@ -110,7 +125,7 @@ class StoryBylineView(
     }
 
     private fun shorten(space: Int): CharSequence {
-        fun styled(part: CharSequence): CharSequence = original?.getTransformation(part, this) ?: part
+        fun styled(part: CharSequence): CharSequence = transformationMethod?.getTransformation(part, this) ?: part
 
         val suffix = styled(text.subSequence(dateStart, text.length))
         val body = styled(text.subSequence(0, dateStart))
@@ -148,19 +163,21 @@ class StoryBylineView(
     private fun ellipsize(
         value: CharSequence,
         room: Float,
+        where: TextUtils.TruncateAt = TextUtils.TruncateAt.END,
     ): CharSequence {
         // In StoryBylineView.kt a shortened Arabic word can end in a wider, unjoined glyph.
         var width = room
         while (width > 0f) {
-            val shorter = TextUtils.ellipsize(value, paint, width, TextUtils.TruncateAt.END)
+            val shorter = TextUtils.ellipsize(value, paint, width, where)
             if (Layout.getDesiredWidth(shorter, paint) <= room) return shorter
-            width -= paint.textSize.coerceAtLeast(1f)
+            width -= (paint.textSize / 4f).coerceAtLeast(1f)
         }
         return ""
     }
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
-        if (transformationMethod !== original) info.text = original?.getTransformation(text, this) ?: text
+        val shortened = transformationMethod as? Shortened ?: return
+        info.text = shortened.original?.getTransformation(text, this) ?: text
     }
 }

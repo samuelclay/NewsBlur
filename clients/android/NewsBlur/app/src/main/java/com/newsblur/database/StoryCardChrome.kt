@@ -26,6 +26,7 @@ import com.newsblur.design.StoryCardPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
+import com.newsblur.view.StoryBylineView
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -527,7 +528,7 @@ internal object StoryCardChrome {
         typefaces: StoryCardTypefaces,
         beside: TextView? = null,
     ): TextView =
-        object : TextView(context) {
+        object : StoryBylineView(context, null) {
             override fun onMeasure(
                 widthMeasureSpec: Int,
                 heightMeasureSpec: Int,
