@@ -191,6 +191,7 @@ test('#3 story_detail_view escapes kicker and both site-name spans', () => {
     const xss_title = '<img src=x onerror=alert(1)>';
     const xss_tag = '<script>alert("tag")</script>';
     const make_params = tag => ({
+        options: {},
         story: {
             get(key) {
                 if (key === 'story_permalink') return 'https://example.com/post';
@@ -505,6 +506,7 @@ test('#32, #36 & Cover lightbox: focusable link, URL/AI pill guard, lightbox lif
 
     const tpl = context.NEWSBLUR.Views.StoryDetailView.prototype.story_header_template;
     const header_html = tpl({
+        options: {},
         story: {
             get: key => (key === 'story_permalink' ? 'https://example.com/article' : key === 'story_tags' ? [] : ''),
             formatted_long_date: () => 'Dec 6, 2026',
