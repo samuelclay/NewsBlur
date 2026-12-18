@@ -1386,7 +1386,8 @@ body:is(.NB-sm-layout-digest, .NB-sm-layout-masthead).NB-sm-image-alt #story_tit
         grid-column: 1;
     }
 
-    & :is(.NB-sm-body, .NB-sm-foot) {
+    & .NB-sm-body,
+    & .NB-storytitles-magazine-bottom.NB-sm-foot {
         grid-column: 2;
     }
 }
