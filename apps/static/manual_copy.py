@@ -350,4 +350,319 @@ COPY = {
             ),
         ),
     },
+    "feature-daily-briefing": {
+        "title": _("AI Daily News Briefing From Your RSS Feeds | NewsBlur"),
+        "description": _(
+            "A daily AI summary of the top stories in your own RSS feeds, in sections you choose, delivered "
+            "in NewsBlur or by email on your schedule."
+        ),
+        "image": "features/daily-briefing-summary.png",
+        "faq": (
+            (
+                _("How do I get an AI summary of my RSS feeds every morning?"),
+                _(
+                    "Click Daily Briefing in the NewsBlur sidebar, choose Daily and Morning, and generate it. A "
+                    "new briefing arrives at 8:30 AM in your time zone as a feed in your sidebar, and in your "
+                    "inbox too if you turn on email notifications."
+                ),
+            ),
+            (
+                _("Can I get a daily email digest of my RSS feeds?"),
+                _(
+                    "Yes. Turn on email notifications for your Daily Briefing and each one arrives as a formatted "
+                    "email with site icons, section icons and classifier pills. It looks right in Gmail, Apple "
+                    "Mail and Outlook."
+                ),
+            ),
+            (
+                _("Can I schedule when my news summary arrives?"),
+                _(
+                    "Yes. Choose once, twice or three times a day, or weekly on the day you pick. Briefings "
+                    "arrive at 8:30 AM, 12:30 PM and 5:00 PM in your time zone, and a story never repeats across "
+                    "briefings on the same day."
+                ),
+            ),
+            (
+                _("How does NewsBlur decide what goes in my briefing?"),
+                _(
+                    "It scores your stories by trending read time, feed engagement, how often you read each "
+                    "site, your intelligence training and how recent they are. You choose which of the six "
+                    "sections appear and in what order, and you can add up to five keyword sections."
+                ),
+            ),
+            (
+                _("Which AI models can write my Daily Briefing?"),
+                _(
+                    "Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7, the same choice as Ask AI. "
+                    "Story content goes to the provider you pick, and NewsBlur doesn't use your data to train "
+                    "models."
+                ),
+            ),
+            (
+                _("Does Daily Briefing work in the NewsBlur apps?"),
+                _(
+                    "Yes. It works on the web and in the iPhone, iPad, Mac and Android apps, where it reads like "
+                    "a regular feed. Push notifications for new briefings work on the web, iOS, Mac and Android."
+                ),
+            ),
+            (
+                _("What plan do I need for Daily Briefing?"),
+                _(
+                    "Every plan, including Free, can open Daily Briefing for a preview with a handful of top "
+                    "stories. Full briefings with every section, keyword sections and scheduled delivery come "
+                    "with Premium Archive ($99 a year) and Premium Pro ($29 a month)."
+                ),
+            ),
+        ),
+    },
+    "feature-reorganize": {
+        "title": _("Organize RSS Feeds Into Folders With AI | NewsBlur"),
+        "description": _(
+            "Sort hundreds of RSS feeds into cleaner folders with AI. Lock folders you want kept, clear out "
+            "dead feeds, approve every move and undo for 30 days."
+        ),
+        "image": "features/reorganize-review.png",
+        "faq": (
+            (
+                _("How do I organize my RSS feeds into folders?"),
+                _(
+                    "In NewsBlur you can drag feeds between folders in the feed list, right-click a folder to "
+                    "rename it or nest subfolders, or right-click a site and choose Change folders. To sort "
+                    "everything at once, Reorganize with AI proposes a new arrangement of all your sites for "
+                    "you to approve."
+                ),
+            ),
+            (
+                _("Can AI organize my RSS feeds?"),
+                _(
+                    "Yes. Open Organize Sites, lock the folders you want left alone, choose Tidy, Reorganize or "
+                    "Start fresh, and press Propose changes. A proposal for 700 sites takes about a minute and a "
+                    "half, and nothing changes until you press Apply."
+                ),
+            ),
+            (
+                _("How do I clean up dead RSS feeds?"),
+                _(
+                    "Reorganize with AI finds sites that are failing to fetch and haven't had a story in six "
+                    "months, which start out set to unsubscribe, and sites with no new stories in two years, "
+                    "which start out muted. Switch either group, or any single site, to Keep, Mute or "
+                    "Unsubscribe before you apply."
+                ),
+            ),
+            (
+                _("What can I do when a folder has too many feeds?"),
+                _(
+                    "Set the slider in Reorganize with AI to the most sites a folder should hold, and the "
+                    "proposal splits the folders over it. The setup screen shows which folders are over that "
+                    "size now."
+                ),
+            ),
+            (
+                _("Can I rename and merge feed folders?"),
+                _(
+                    "Yes. Right-click a folder in the feed list to rename it. Reorganize with AI in Reorganize "
+                    "mode can also add, rename, merge, nest and remove folders, and a renamed or moved folder "
+                    "keeps its icon, saved searches and other settings."
+                ),
+            ),
+            (
+                _("Can I undo folder changes?"),
+                _(
+                    "Yes. After you apply a reorganization, Undo puts your folders back for 30 days, until you "
+                    "apply another proposal. It brings back muted sites and drops suggested sites, but it can't "
+                    "resubscribe you to sites you unsubscribed from. The backup email lists those."
+                ),
+            ),
+            (
+                _("What plan do I need for Reorganize with AI?"),
+                _(
+                    "Anyone, including Free accounts, can ask for one proposal a month and review it. Applying "
+                    "a proposal takes Premium Archive ($99 a year) or Premium Pro ($29 a month)."
+                ),
+            ),
+        ),
+    },
+    "feature-story-clustering": {
+        "title": _("Group Duplicate Stories in Your RSS Feeds | NewsBlur"),
+        "description": _(
+            "When several feeds publish the same story, NewsBlur groups them so you read it once, with the "
+            "other versions folded underneath. Free on popular feeds."
+        ),
+        "image": "features/clustering.png",
+        "faq": (
+            (
+                _("How do I get rid of duplicate stories in my RSS reader?"),
+                _(
+                    "NewsBlur's story clustering groups the same story from different feeds, so it shows once "
+                    "with the other versions folded underneath. It's on by default, and on Premium Archive and "
+                    "Premium Pro you can have the duplicates marked as read when you read one."
+                ),
+            ),
+            (
+                _("Does NewsBlur deduplicate RSS stories across feeds?"),
+                _(
+                    "Yes. It groups duplicates instead of deleting them, so the highest-scoring version leads "
+                    "and you can still open any other site's version. Clustering runs every time a feed "
+                    "updates."
+                ),
+            ),
+            (
+                _("How does NewsBlur know two stories are the same?"),
+                _(
+                    "Title only matching groups titles that are the same once lowercased and stripped of "
+                    "punctuation, plus fuzzy matches on overlapping significant words. Title + related also "
+                    "searches your feeds for stories about the same event with completely different headlines."
+                ),
+            ),
+            (
+                _("Can I mark duplicate stories as read automatically?"),
+                _(
+                    "Yes, on Premium Archive and Premium Pro. Choose Mark all as read under Story clustering in "
+                    "the feed options popover, or tick Mark duplicates as read in Preferences. It's off by "
+                    "default."
+                ),
+            ),
+            (
+                _("Can I turn story clustering off?"),
+                _(
+                    "Yes. Choose Keep stories separate in the feed options popover, or Disable story clustering "
+                    "in Preferences, and every story appears on its own again."
+                ),
+            ),
+            (
+                _("What plan do I need for story clustering?"),
+                _(
+                    "Free and Premium accounts see clusters on popular feeds that already have cluster data, "
+                    "mostly widely subscribed news feeds. Premium Archive ($99 a year) and Premium Pro ($29 a "
+                    "month) cluster across all your feeds and unlock every clustering setting."
+                ),
+            ),
+        ),
+    },
+    "feature-listen": {
+        "title": _("Listen to RSS Feeds and Articles Read Aloud | NewsBlur"),
+        "description": _(
+            "Press Listen on any story and NewsBlur reads it aloud in 21 languages, with podcasts in the "
+            "same Up Next queue on the web, iPhone, iPad, Mac and Android."
+        ),
+        "image": "features/listen.jpg",
+        "faq": (
+            (
+                _("Can an RSS reader read articles aloud?"),
+                _(
+                    "Yes. Press Listen on any story in NewsBlur, or the y key on the web, and it reads the "
+                    "headline and then each paragraph, highlighting it as it goes. When the story ends, the "
+                    "next one starts."
+                ),
+            ),
+            (
+                _("Can I listen to my newsletters?"),
+                _(
+                    "Yes. Newsletters sent to your NewsBlur address are stories like any other, so the Listen "
+                    "button reads them aloud. If a feed only publishes a summary, Listen fetches the full "
+                    "article and reads that."
+                ),
+            ),
+            (
+                _("Does NewsBlur have a podcast player?"),
+                _(
+                    "Yes. Podcast episodes in your feeds play in NewsBlur's player with Play, Play Next and "
+                    "Play Last, in the same Up Next queue as Listen. Your place is saved to your account, and "
+                    "podcast playback works on every plan, including Free."
+                ),
+            ),
+            (
+                _("Which voices does Listen use?"),
+                _(
+                    "Voices from ElevenLabs. Each of NewsBlur's 21 languages has ten recommended voices, and "
+                    "you can search the rest by gender, age, accent and style. Speed goes from 0.5× to 3× "
+                    "without changing the pitch."
+                ),
+            ),
+            (
+                _("Can Listen play over my music?"),
+                _(
+                    "Yes, on iPhone, iPad and Android. Turn on Play over other audio in Now Playing, and Listen "
+                    "reads over Apple Music or Spotify, lowering the music while it speaks. On the Mac, apps "
+                    "already play over each other."
+                ),
+            ),
+            (
+                _("How much listening is included?"),
+                _(
+                    "Free and Premium accounts get 60-second previews. Premium Archive ($99 a year) includes "
+                    "1 hour a month, Premium Archive Extra ($159 a year) 10 hours a month, and Premium Pro "
+                    "($29 a month) 10 hours a week. Audio that has already been made doesn't count."
+                ),
+            ),
+            (
+                _("Does Listen keep playing with the screen off?"),
+                _(
+                    "Yes. On iPhone, iPad and Android it keeps going when you lock your phone or switch apps, "
+                    "with controls on the lock screen, in Control Center and in Android's media controls. "
+                    "Headphone buttons play and pause."
+                ),
+            ),
+        ),
+    },
+    "feature-saved-stories": {
+        "title": _("Save Articles to Read Later in Your RSS Reader | NewsBlur"),
+        "description": _(
+            "Save any story from your RSS feeds to read later. Highlight passages, keep private notes, "
+            "and on Premium sort stories with tags that each have an RSS feed."
+        ),
+        "image": "features/saved.png",
+        "faq": (
+            (
+                _("Can I save articles to read later in NewsBlur?"),
+                _(
+                    "Yes. Press Save on any story, or s on the keyboard, and it goes into Saved Stories in "
+                    "your feed list. Saving works on every plan, including Free."
+                ),
+            ),
+            (
+                _("Is there a limit on saved stories?"),
+                _(
+                    "No. Save as many stories as you want. They're never deleted, even if you change plans, "
+                    "and your highlights and private notes stay with them."
+                ),
+            ),
+            (
+                _("How do I tag saved stories?"),
+                _(
+                    "On Premium and up, type tags in the box that opens when you save. A new save starts with "
+                    "its site's folder names as tags, and a button adds the tags the site gave the story."
+                ),
+            ),
+            (
+                _("Can I highlight text in articles?"),
+                _(
+                    "Yes. Select text in any story and choose Highlight. Stories with highlights are collected "
+                    "under a Highlights tag, and you can keep a private note on any saved story."
+                ),
+            ),
+            (
+                _("Can I get an RSS feed of my saved stories?"),
+                _(
+                    "Yes, on Premium and up. Every tag has its own RSS feed, so you can share a collection or "
+                    "send it to IFTTT, Zapier or another reader."
+                ),
+            ),
+            (
+                _("How do I export my saved stories?"),
+                _(
+                    "Use a tag's RSS feed, or connect IFTTT or Zapier to send saved or tagged stories to "
+                    "Instapaper, Readwise, Notion or Evernote. Reading apps that sync with NewsBlur, and the "
+                    "NewsBlur API, see the same saved stories."
+                ),
+            ),
+            (
+                _("What plan do I need?"),
+                _(
+                    "Saving, highlights and private notes work on every plan, including Free. Tags, an RSS feed "
+                    "for each tag and searching your saved stories need Premium ($36 a year) or higher."
+                ),
+            ),
+        ),
+    },
 }
