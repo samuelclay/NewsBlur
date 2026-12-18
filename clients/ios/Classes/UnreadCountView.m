@@ -180,8 +180,11 @@ const int COUNT_HEIGHT = 18;
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
         
         UIColor *badgeColor = UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
-        BOOL tintedBadge = tinted && self.siteColor != nil;
-        if (tintedBadge) badgeColor = [FeedListLayout markColorForSiteColor:self.siteColor];
+        BOOL tintedBadge = tinted && !plain && self.siteColor != nil;
+        if (tintedBadge) {
+            CGContextSetAlpha(context, 1);
+            badgeColor = [FeedListLayout countBadgeForSiteColor:self.siteColor];
+        }
         [badgeColor set];
         if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
@@ -200,8 +203,7 @@ const int COUNT_HEIGHT = 18;
                 withAttributes:@{NSFontAttributeName: countFont,
                                  NSForegroundColorAttributeName:plainColor}];
         } else if (tintedBadge) {
-            // White on the site's color, or dark on a pale one.
-            UIColor *numberColor = [FeedListLayout colorIsLight:badgeColor] ? [UIColor colorWithWhite:0 alpha:0.78] : UIColor.whiteColor;
+            UIColor *numberColor = [FeedListLayout countInkForBadgeColor:badgeColor];
             [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
                 withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
         } else {

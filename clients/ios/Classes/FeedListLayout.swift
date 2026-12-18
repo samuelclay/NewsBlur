@@ -132,6 +132,8 @@ final class FeedListLayout: NSObject {
     /// What a card is made of, a step off the list.
     static var paperColor: UIColor { themed(0xFFFFFF, 0xFDF8EE, 0x565658, 0x1C1C1E) }
 
+    static var siteBackgroundColor: UIColor { themed(0xF7F8F5, 0xF8ECD8, 0x48484A, 0x000000) }
+
     /// Sidebar's highlight.
     static var accentColor: UIColor { themed(0x2F72D6, 0x2F72D6, 0x3D84E6, 0x3D84E6) }
 
@@ -152,6 +154,26 @@ final class FeedListLayout: NSObject {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         return 0.299 * red + 0.587 * green + 0.114 * blue > 0.7
+    }
+
+    /// UnreadCountView.m applies the chosen strength to the tint, leaving the digit fully legible.
+    @objc(countBadgeForSiteColor:)
+    static func countBadge(siteColor: UIColor) -> UIColor {
+        ReaderAppearance.mix(siteBackgroundColor, markColor(siteColor: siteColor), amount: ReaderAppearance.countOpacity)
+    }
+
+    /// UnreadCountView.m picks the ink with the higher contrast against the finished badge.
+    @objc(countInkForBadgeColor:)
+    static func countInk(badgeColor: UIColor) -> UIColor {
+        func linear(_ channel: CGFloat) -> CGFloat {
+            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        badgeColor.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        let blackContrast = (luminance + 0.05) / 0.05
+        let whiteContrast = 1.05 / (luminance + 0.05)
+        return blackContrast > whiteContrast ? .black : .white
     }
 
     /// A site's color as the list draws marks with it. A deep color would vanish into a dark list, so there
