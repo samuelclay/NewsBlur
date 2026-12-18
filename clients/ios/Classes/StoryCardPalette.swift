@@ -762,6 +762,8 @@ struct StoryCardText {
         color(palette.toneUI(name), tone: name)
     }
 
+    func badge(_ tint: Color) -> Color { color(UIColor(tint), tone: "gray") }
+
     var secondary: Color { color(palette.textSecUI, tone: "gray") }
 
     func site(_ primary: UIColor) -> Color {
@@ -977,13 +979,17 @@ struct StoryCardFillImage: View {
 
 /// Full-width cluster story bar rendered cleanly in both Grid and Magazine layouts without shifting spread slots.
 struct StoryCardClusterRow: View {
-    let story: Story
+    @ObservedObject var story: Story
     let palette: StoryCardPalette
     let cache: StoryCache
     let isCompact: Bool
+    let readStyle: String
 
     var body: some View {
         let colors = palette.siteColors(for: story)
+        let text = StoryCardText(palette: palette, background: palette.softUI,
+                                 opacity: palette.readOpacity(style: readStyle, isRead: story.isRead))
+        let weight = StoryCardFonts.effectiveTitleWeight("medium", isRead: story.isRead, readStyle: readStyle)
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(LinearGradient(colors: [Color(colors.primary), Color(colors.secondary)],
@@ -991,19 +997,22 @@ struct StoryCardClusterRow: View {
                 .frame(width: 3, height: isCompact ? 18 : 22)
             StoryCardUnreadDot(story: story, palette: palette, size: 6)
             StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
-            Text(story.title)
-                .font(StoryCardFonts.sans(weight: "medium", size: 12.5))
-                .foregroundColor(story.isRead ? palette.textMuted : palette.text)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            let badge = StoryClusterDisplayDecision.clusterTierBadgeText(forValue: story.clusterTier)
-            if !badge.isEmpty {
-                let badgeColor = story.clusterTier == "title" ? palette.focusDot : palette.unreadDot
-                StoryCardTagPill(text: badge, background: .clear, foreground: badgeColor,
-                                 border: badgeColor, fontSize: 8.5, cornerRadius: 99,
-                                 horizontalPadding: 6, verticalPadding: 1.5)
+            HStack(spacing: 8) {
+                Text(story.title)
+                    .font(StoryCardFonts.sans(weight: weight, size: 12.5))
+                    .foregroundColor(text.tone("dark"))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                let badge = StoryClusterDisplayDecision.clusterTierBadgeText(forValue: story.clusterTier)
+                if !badge.isEmpty {
+                    let badgeColor = story.clusterTier == "title" ? palette.focusDot : palette.unreadDot
+                    StoryCardTagPill(text: badge, background: .clear, foreground: text.badge(badgeColor),
+                                     border: badgeColor, fontSize: 8.5, cornerRadius: 99,
+                                     horizontalPadding: 6, verticalPadding: 1.5)
+                        .layoutPriority(1)
+                }
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let img = cache.appDelegate.cachedImage(forStoryHash: story.hash), img.isKind(of: UIImage.self) {
                 Image(uiImage: img)
                     .resizable()
@@ -1015,8 +1024,9 @@ struct StoryCardClusterRow: View {
             Text(story.dateString)
                 .font(StoryCardFonts.sans(weight: "medium", size: 10))
                 .monospacedDigit()
-                .foregroundColor(palette.textMuted)
+                .foregroundColor(text.tone("light"))
                 .lineLimit(1)
+                .layoutPriority(1)
         }
         .padding(.horizontal, 10)
         .frame(height: isCompact ? 34 : 40)

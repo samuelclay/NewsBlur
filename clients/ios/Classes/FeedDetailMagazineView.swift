@@ -153,7 +153,8 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
         switch chunk {
         case .cluster(let story):
             shell(for: story, clipRadius: 8, allowSwipe: false) {
-                StoryCardClusterRow(story: story, palette: palette, cache: cache, isCompact: !isWide)
+                StoryCardClusterRow(story: story, palette: palette, cache: cache,
+                                    isCompact: !isWide, readStyle: config.readStyle)
             }
             .padding(.vertical, 3)
 

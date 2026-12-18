@@ -300,7 +300,8 @@ struct FeedDetailGridView: View {
                 case .cluster(let story):
                     StoryCardInteractiveShell(story: story, cache: cache, interaction: feedDetailInteraction,
                                               reader: reader, clipRadius: 8, allowSwipe: false) {
-                        StoryCardClusterRow(story: story, palette: palette, cache: cache, isCompact: isCompactCard)
+                        StoryCardClusterRow(story: story, palette: palette, cache: cache,
+                                            isCompact: isCompactCard, readStyle: config.readStyle)
                     }
                     .id(story.id)
                 case .cards(let entries):

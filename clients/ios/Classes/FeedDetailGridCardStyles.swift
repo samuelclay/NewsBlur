@@ -112,7 +112,8 @@ struct StyledGridStoryCard: View {
 
     var body: some View {
         if story.isClusterStory {
-            StoryCardClusterRow(story: story, palette: palette, cache: cache, isCompact: isCompact)
+            StoryCardClusterRow(story: story, palette: palette, cache: cache,
+                                isCompact: isCompact, readStyle: config.readStyle)
         } else {
             cardContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

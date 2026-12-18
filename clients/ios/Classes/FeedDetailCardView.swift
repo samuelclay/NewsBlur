@@ -228,7 +228,13 @@ struct CardView: View {
     }
 
     private var clusterCardBody: some View {
-        ZStack(alignment: .leading) {
+        let palette = StoryCardPalette.current
+        let readStyle = ReaderAppearance.value("st_read")
+        let text = StoryCardText(palette: palette, background: UIColor(clusterBackgroundColor),
+                                 opacity: palette.readOpacity(style: readStyle, isRead: story.isRead))
+        let lightTitle = dash == nil && story.isRead && readStyle == "weight"
+        let tightLayout = dash == nil && (listWidth ?? .infinity) < 320
+        return ZStack(alignment: .leading) {
             Rectangle()
                 .foregroundColor(clusterListBackgroundColor)
 
@@ -239,7 +245,7 @@ struct CardView: View {
                 CardFeedBarView(cache: cache, story: story)
                     .padding(.leading, 2)
 
-                HStack(spacing: 8) {
+                HStack(spacing: tightLayout ? 4 : 8) {
                     if let indicatorImage = clusterIndicatorImage {
                         Image(uiImage: indicatorImage)
                             .resizable()
@@ -255,22 +261,24 @@ struct CardView: View {
                     }
 
                     Text(story.title)
-                        .font(Font.custom("WhitneySSm-Medium", size: 13, relativeTo: .caption))
-                        .foregroundColor(clusterTitleColor)
+                        .font(Font.custom(lightTitle ? "WhitneySSm-Book" : "WhitneySSm-Medium", size: 13, relativeTo: .caption))
+                        .foregroundColor(dash == nil ? text.tone("dark") : clusterTitleColor)
                         .lineLimit(1)
                         .truncationMode(.tail)
 
                     if !clusterBadgeText.isEmpty {
                         Text(clusterBadgeText)
                             .font(Font.custom("WhitneySSm-Medium", size: 9, relativeTo: .caption2))
-                            .foregroundColor(clusterBadgeColor)
+                            .foregroundColor(dash == nil ? text.badge(clusterBadgeColor) : clusterBadgeColor)
                             .kerning(0.45)
-                            .padding(.horizontal, 7)
+                            .lineLimit(1)
+                            .padding(.horizontal, tightLayout ? 4 : 7)
                             .frame(height: 16)
                             .overlay(
                                 Capsule()
                                     .stroke(clusterBadgeColor, lineWidth: 1)
                             )
+                            .layoutPriority(dash == nil ? 1 : 0)
                     }
 
                     Spacer(minLength: 4)
@@ -286,14 +294,15 @@ struct CardView: View {
 
                     Text(story.dateString)
                         .font(Font.custom("WhitneySSm-Medium", size: 10, relativeTo: .caption2))
-                        .foregroundColor(clusterMetaColor)
+                        .foregroundColor(dash == nil ? text.tone("light") : clusterMetaColor)
                         .lineLimit(1)
+                        .layoutPriority(dash == nil ? 1 : 0)
                 }
-                .padding(.leading, 13)
-                .padding(.trailing, 12)
+                .padding(.leading, tightLayout ? 11 : 13)
+                .padding(.trailing, tightLayout ? 6 : 12)
             }
-            .padding(.leading, 18)
-            .padding(.trailing, 10)
+            .padding(.leading, tightLayout ? 9 : 18)
+            .padding(.trailing, tightLayout ? 5 : 10)
         }
         .frame(height: cache.settings.spacing == .compact ? 36 : 42)
     }
