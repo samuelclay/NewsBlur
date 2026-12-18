@@ -1466,7 +1466,7 @@ private struct MagazineStoryRenderer: View {
                 Text(String(format: "%02d", ordinal))
                     .font(StoryCardFonts.mono(bold: true, size: isWide ? 26 : 16))
                     .monospacedDigit()
-                    .foregroundColor(config.variant != "muted-idx" ? ink : text.tone("lighter"))
+                    .foregroundColor(config.variant == "tinted-idx" ? ink : text.tone("lighter"))
                     .frame(width: gutterW, alignment: .leading)
                     .padding(.top, 1)
                 copy
@@ -1588,7 +1588,7 @@ private struct MagazineStoryRenderer: View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: role == .hero ? 3 : 2)
         let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
-        let accentBadge = config.variant != "black-badge"
+        let accentBadge = config.variant == "accent-tag"
         let badgeBg = accentBadge ? Color(ReaderAppearance.overlayBackground(colors.primary)) : palette.text
         let badgeFg: Color = accentBadge ? .white : palette.canvas
         let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {

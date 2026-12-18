@@ -2923,6 +2923,8 @@ body.NB-iphone {
 .NB-header {
     --sd-site-ink: color-mix(in srgb, var(--sd-site) 15%, var(--sd-dark-site));
     --sd-site-accent: color-mix(in srgb, var(--sd-site-ink) 72%, var(--sd-site));
+    --sd-poster-hi: color-mix(in srgb, var(--sd-dark-site) 88%, #000);
+    --sd-poster-lo: color-mix(in srgb, var(--sd-dark-site) 52%, #09090b);
     --sd-night: #1d1c1a;
 }
 
@@ -3095,15 +3097,19 @@ body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-hea
     display: none !important;
 }
 
-/* White text, for a header on an image or a dark or site colored ground. */
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header {
+/* White text, for a header on an image, Night stage, or Dark tint gradient. */
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-header {
     --sd-ink: #fff;
-    --sd-meta: rgba(255, 255, 255, 0.76);
-    --sd-tone-lighter: rgba(255, 255, 255, 0.68);
+    --sd-meta: rgba(255, 255, 255, 0.78);
+    --sd-tone-lighter: rgba(255, 255, 255, 0.70);
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 38%, #fff);
+    --sd-site-accent: color-mix(in srgb, var(--sd-site) 50%, #fff);
+    --sd-rule: rgba(255, 255, 255, 0.22);
+    --sd-rule-strong: rgba(255, 255, 255, 0.38);
     --sd-tag-ink: rgba(255, 255, 255, 0.88);
     --sd-tag-link: var(--sd-tag-ink);
-    --sd-tag-fill: rgba(255, 255, 255, 0.18);
-    --sd-tag-line: rgba(255, 255, 255, 0.32);
+    --sd-tag-fill: rgba(255, 255, 255, 0.14);
+    --sd-tag-line: rgba(255, 255, 255, 0.34);
     --sd-score-adjustment: var(--sd-score-on-dark);
     --sd-tag-positive-ink: #b8eeb1;
     --sd-tag-positive-fill: #24391f;
@@ -3111,12 +3117,15 @@ body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-head
     --sd-tag-negative-ink: #ffc5c1;
     --sd-tag-negative-fill: #432220;
     --sd-tag-negative-line: #b26864;
-}
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
-    color: var(--sd-meta);
     text-shadow: none;
 }
-body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story-site {
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date, .NB-story-author) {
+    text-shadow: none;
+}
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-header :is(.NB-middot, .NB-story-toggle-changes, .NB-story-toggle-hidden-text, .NB-story-starred-date) {
+    color: var(--sd-meta);
+}
+body:is(.NB-sd-header-cover, .NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story-site {
     color: rgba(255, 255, 255, 0.92);
 }
 
@@ -3194,8 +3203,8 @@ body.NB-sd-header-front .NB-has-lead .NB-feed-story-lead-below {
 
 /* StoryHeaderLayout.swift limits the site's brightness under white type. Keep the tag fill subtle so the
  * lightest text stays readable on top of it, too. */
-body:is(.NB-sd-header-cover, .NB-sd-header-poster) .NB-header-inner {
-    --sd-tag-fill: rgba(255, 255, 255, 0.1);
+body:is(.NB-sd-header-cover, .NB-sd-tint-dark) .NB-header-inner {
+    --sd-tag-fill: rgba(255, 255, 255, 0.12);
 }
 
 /* ---- Cover: the title on the lead image under a dark fade, or on the site's color when the story has no
@@ -3255,17 +3264,20 @@ body.NB-sd-header-cover .NB-story-title {
 body.NB-sd-header-cover .NB-story-permalink {
     display: inline;
 }
-
-/* ---- Tinted: the header washed in the site's color under a solid rule of it. ---- */
-
-body.NB-sd-header-tinted .NB-header {
-    --sd-tag-ink: color-mix(in srgb, var(--sd-site-ink) 8%, var(--sd-tone-gray));
-    --sd-tinted-tag-fill: color-mix(in srgb, var(--sd-site) 6%, var(--sd-tag-fill));
-    --sd-tag-line: color-mix(in srgb, var(--sd-site-ink) 45%, transparent);
+body.NB-sd-header-cover.NB-sd-tint-light .NB-header-inner {
+    background-image: linear-gradient(color-mix(in srgb, var(--sd-poster-hi) 26%, transparent), color-mix(in srgb, var(--sd-poster-lo) 72%, rgba(0, 0, 0, 0.72)) 70px, color-mix(in srgb, var(--sd-poster-lo) 84%, rgba(0, 0, 0, 0.84))),
+        var(--sd-lead, linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)));
 }
+body.NB-sd-header-cover.NB-sd-tint-dark .NB-header-inner {
+    background-image: linear-gradient(135deg, color-mix(in srgb, var(--sd-poster-hi) 64%, transparent), color-mix(in srgb, var(--sd-poster-lo) 90%, #09090b)),
+        var(--sd-lead, linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)));
+}
+
+/* ---- Tinted: top site-color bar; wash controlled by Customize -> Tint (default Light tint). ---- */
+
 body.NB-sd-header-tinted .NB-header-inner {
     border-top: 3px solid var(--sd-site-accent);
-    background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper));
+    background-color: transparent;
 }
 body.NB-sd-header-tinted .NB-feed-story-preface {
     margin-bottom: 10px;
@@ -3276,12 +3288,12 @@ body.NB-sd-header-tinted .NB-feed-story-site-mark {
     font-weight: 700;
 }
 
-/* ---- Poster: the whole header in white on a solid block of the site's color. ---- */
+/* ---- Poster: bold header stage with site-color gradient controlled by Customize -> Tint (default Dark tint). ---- */
 
 body.NB-sd-header-poster .NB-header-inner {
     padding-top: 24px;
     padding-bottom: 24px;
-    background-color: color-mix(in srgb, var(--sd-dark-site) 74%, #000);
+    background-color: transparent;
 }
 body.NB-sd-header-poster .NB-feed-story-preface {
     margin-bottom: 12px;
@@ -3289,10 +3301,6 @@ body.NB-sd-header-poster .NB-feed-story-preface {
 body.NB-sd-header-poster .NB-feed-story-site-mark {
     font-size: 0.87em;
     font-weight: 700;
-}
-body.NB-sd-header-poster .NB-feed-story-preface .feed_favicon {
-    padding: 1px;
-    background: #fff;
 }
 
 /* ---- Gazette: a double rule, the site in spaced capitals, a serif headline whatever the story font, and the
@@ -3550,6 +3558,19 @@ body.NB-sd-header-terminal .NB-story-tag {
 body.NB-sd-header-spine .NB-header-inner {
     border-bottom: 1px solid var(--sd-rule);
     border-inline-start: 6px solid var(--sd-site-accent);
+}
+body.NB-sd-header-spine.NB-sd-variant-inset .NB-header-inner {
+    border-inline-start: none;
+    padding-inline-start: calc(var(--sd-pad-x) + 14px);
+}
+body.NB-sd-header-spine.NB-sd-variant-inset .NB-header-inner::before {
+    content: "";
+    position: absolute;
+    inset-block: 14px;
+    inset-inline-start: var(--sd-pad-x);
+    width: 5px;
+    border-radius: 999px;
+    background: var(--sd-site-accent);
 }
 body.NB-sd-header-spine .NB-feed-story-preface {
     margin-bottom: 8px;
@@ -3893,6 +3914,9 @@ body.NB-sd-header-splithero .NB-has-lead .NB-feed-story-lead-below {
         min-height: 240px;
         height: 100%;
     }
+    body.NB-sd-header-splithero.NB-sd-variant-photo-left .NB-has-lead .NB-feed-story-lead-below {
+        order: -1;
+    }
 }
 
 /* ---- Overlap: lifted paper card over hero photo + seam-straddling pill ---- */
@@ -3946,13 +3970,15 @@ body.NB-sd-header-overlap.NB-sd-variant-no-pill .NB-feed-story-kicker {
     display: none !important;
 }
 
-/* ---- Poster: Night variant (always-dark editorial stage) ---- */
+/* ---- Poster: Night variant (accent rule + obsidian ambient glow on Dark tint) ---- */
 body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-header-inner {
-    --sd-site-accent: color-mix(in srgb, var(--sd-site) 42%, #fff);
     padding-top: 26px;
     padding-bottom: 24px;
-    background-color: var(--sd-night);
-    background-image: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--sd-site) 22%, transparent), transparent 60%);
+}
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night.NB-sd-tint-dark) .NB-header-inner {
+    --sd-site-accent: color-mix(in srgb, var(--sd-site) 42%, #fff);
+    background-color: var(--sd-night) !important;
+    background-image: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--sd-site) 22%, transparent), transparent 60%) !important;
 }
 body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-feed-story-preface {
     margin-bottom: 10px;
@@ -3969,66 +3995,96 @@ body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night) .NB-story
     background: var(--sd-site-accent);
 }
 
-/* ---- Per-Style Variants for existing headers ---- */
+/* ---- Per-Style Shape Variants ---- */
 body.NB-sd-header-terminal.NB-sd-variant-boxed .NB-header-inner {
     margin: 12px var(--sd-card-inset) 0;
-    border: 1px solid var(--sd-rule-strong);
+    border: 1px dashed var(--sd-rule-strong);
     border-radius: 6px;
-    background: var(--sd-panel);
+    background-color: var(--sd-panel);
 }
 body.NB-sd-header-gazette.NB-sd-variant-single-rule .NB-feed-story-preface {
     border-top: 1px solid var(--sd-rule-strong);
 }
-body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted) .NB-feed-story-kicker {
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story-kicker {
     display: inline-flex;
     padding: 3px 9px;
     border-radius: 99px;
     background: color-mix(in srgb, var(--sd-site) 14%, transparent);
 }
-body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted) .NB-feed-story-kicker::before {
+body.NB-sd-header-section.NB-sd-variant-pill.NB-sd-tint-dark .NB-feed-story-kicker {
+    background: rgba(255, 255, 255, 0.16);
+}
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story-kicker::before {
     display: none;
 }
 body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-header-inner > .NB-feed-story-preface,
 body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-header-inner > .NB-feed-story-date-line {
     border-inline-end: none;
 }
-body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf {
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf {
     background: var(--sd-site-accent);
     border-color: transparent;
 }
-body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf-day {
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf-day {
     color: #fff;
 }
-body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf-month,
-body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf-weekday {
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf-month,
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf-weekday {
     color: rgba(255, 255, 255, 0.85);
+}
+body.NB-sd-header-dateline.NB-sd-tint-dark .NB-feed-story-leaf {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.34);
+}
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf.NB-sd-tint-dark .NB-feed-story-leaf {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.42);
 }
 body.NB-sd-header-tinted.NB-sd-variant-strong-bar .NB-header-inner {
     border-top-width: 6px;
 }
 
-/* ---- Common tinted header wash: default across all paper-ground Story Detail layouts unless Untinted,
- * plus Standard's Tinted header variant. ---- */
-body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
-        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-margin, .NB-sd-header-dateline,
-        .NB-sd-header-dossier, .NB-sd-header-spine, .NB-sd-header-card, .NB-sd-header-splithero,
-        .NB-sd-header-overlap):not(.NB-sd-variant-untinted) .NB-header,
-body.NB-sd-header-standard.NB-sd-variant-tinted .NB-header {
+/* ---- Story Detail Header Tint (Customize -> Tint: No tint / Light tint / Dark tint) ---- */
+
+/* Light tint: soft site-color wash + site-tinted tag tokens across any Story Detail style. */
+body.NB-sd-tint-light:not(.NB-sd-header-cover):not(.NB-sd-header-night) .NB-header {
     --sd-tag-ink: color-mix(in srgb, var(--sd-site-ink) 8%, var(--sd-tone-gray));
     --sd-tinted-tag-fill: color-mix(in srgb, var(--sd-site) 6%, var(--sd-tag-fill));
     --sd-tag-line: color-mix(in srgb, var(--sd-site-ink) 45%, transparent);
 }
-body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
-        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-margin, .NB-sd-header-dateline,
-        .NB-sd-header-dossier, .NB-sd-header-spine, .NB-sd-header-card, .NB-sd-header-splithero,
-        .NB-sd-header-overlap):not(.NB-sd-variant-untinted) .NB-header-inner {
-    background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+body.NB-sd-tint-light:not(.NB-sd-header-standard):not(.NB-sd-header-cover):not(.NB-sd-header-night) .NB-header-inner {
+    background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
 }
-body.NB-sd-header-standard.NB-sd-variant-tinted .NB-header {
-    background: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+body.NB-sd-tint-light.NB-sd-header-standard .NB-header {
+    background: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
 }
-body.NB-sd-header-dossier:not(.NB-sd-variant-untinted) .NB-feed-story-dossier {
-    background-color: color-mix(in srgb, var(--sd-site) 15%, var(--sd-paper));
+body.NB-sd-tint-light.NB-sd-header-dossier .NB-feed-story-dossier {
+    background-color: color-mix(in srgb, var(--sd-site) 16%, var(--sd-paper));
+}
+
+/* Dark tint: rich Poster-style diagonal site-color gradient with white typography and white-backed favicons. */
+body.NB-sd-tint-dark:not(.NB-sd-header-standard):not(.NB-sd-header-cover):not(.NB-sd-header-night):not(.NB-sd-header-poster.NB-sd-variant-night) .NB-header-inner {
+    background-color: var(--sd-poster-hi) !important;
+    background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
+}
+body.NB-sd-tint-dark.NB-sd-header-standard .NB-header {
+    background-color: var(--sd-poster-hi) !important;
+    background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
+}
+body.NB-sd-tint-dark:not(.NB-sd-header-cover) .NB-header .feed_favicon {
+    padding: 1px;
+    background: #fff;
+    border-radius: 3px;
+}
+body.NB-sd-tint-dark.NB-sd-header-byline .NB-header .feed_favicon {
+    border-radius: 50%;
+}
+body.NB-sd-tint-dark.NB-sd-header-dossier .NB-feed-story-dossier {
+    background-color: rgba(0, 0, 0, 0.22);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+body.NB-sd-tint-dark.NB-sd-header-overlap .NB-header-inner {
+    border-color: rgba(255, 255, 255, 0.24);
 }
 body.NB-sd-header-cover.NB-sd-variant-tall .NB-has-lead .NB-header-inner {
     min-height: 310px;

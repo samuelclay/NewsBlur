@@ -211,10 +211,26 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertFalse(ReaderAppearance.storyHeaderDrawsSite)
 
         let customizeKeys = ReaderAppearance.groups(for: .detail).first?.settings.map(\.key) ?? []
-        XCTAssertEqual(customizeKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing"])
+        XCTAssertEqual(customizeKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"])
         let densityValues = ReaderAppearance.groups(for: .detail).first?.settings
             .first(where: { $0.key == "sd_spacing" })?.options.map(\.value)
         XCTAssertEqual(densityValues, ["tight", "compact", "comfortable", "roomy", "airy"])
+        let tintValues = ReaderAppearance.groups(for: .detail).first?.settings
+            .first(where: { $0.key == "sd_tint" })?.options.map(\.value)
+        XCTAssertEqual(tintValues, ["none", "light", "dark"])
+
+        // Default tint policy: Site color styles + Terminal default tinted; Print/Picture/Plain default No tint.
+        for (style, expectedTint) in [
+            ("tinted", "light"), ("spine", "light"),
+            ("poster", "dark"), ("terminal", "dark"),
+            ("standard", "none"), ("reader", "none"), ("gazette", "none"),
+            ("section", "none"), ("margin", "none"), ("dateline", "none"),
+            ("dossier", "none"), ("cover", "none"), ("card", "none"),
+            ("splithero", "none"), ("overlap", "none"),
+        ] {
+            ReaderAppearance.applyPreset(named: style, area: .detail)
+            XCTAssertEqual(ReaderAppearance.value("sd_tint"), expectedTint, "\(style) default sd_tint")
+        }
     }
 
     @MainActor
@@ -578,18 +594,30 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertEqual(topSiteDisplay, "none", "Dateline must not repeat the feed title above the headline")
         XCTAssertNotEqual(inlineSiteDisplay, "none", "Dateline must show the feed title inside the byline")
 
-        // 2. Dateline (and other paper-ground headers) are tinted by default, and Untinted clears the wash.
-        let datelineTintedBg = try await webView.evaluateJavaScript(
-            "getComputedStyle(document.querySelector('.NB-header-inner')).backgroundColor"
-        ) as? String
-        XCTAssertNotEqual(datelineTintedBg, "rgba(0, 0, 0, 0)", "Dateline must carry a tinted header wash by default")
-
-        ReaderAppearance.applyVariant("untinted", area: .detail)
-        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        // 2. Dateline defaults to No tint, and Customize -> Tint switches cleanly between None, Light wash, and Dark gradient.
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")
         let datelineUntintedBg = try await webView.evaluateJavaScript(
             "getComputedStyle(document.querySelector('.NB-header-inner')).backgroundColor"
         ) as? String
-        XCTAssertEqual(datelineUntintedBg, "rgba(0, 0, 0, 0)", "Untinted variant must remove the header tint")
+        XCTAssertEqual(datelineUntintedBg, "rgba(0, 0, 0, 0)", "Dateline must be untinted by default")
+
+        ReaderAppearance.set("light", for: "sd_tint")
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let datelineLightBg = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-header-inner')).backgroundColor"
+        ) as? String
+        XCTAssertNotEqual(datelineLightBg, "rgba(0, 0, 0, 0)", "Light tint must paint a soft site-colored header wash")
+
+        ReaderAppearance.set("dark", for: "sd_tint")
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let datelineDarkGrad = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-header-inner')).backgroundImage"
+        ) as? String
+        let datelineDarkInk = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-story-permalink')).color"
+        ) as? String
+        XCTAssertTrue(datelineDarkGrad?.contains("linear-gradient") == true, "Dark tint must render a Poster-style site gradient")
+        XCTAssertEqual(datelineDarkInk, "rgb(255, 255, 255)", "Dark tint must render crisp white headline typography")
 
         // 3. Margin at wide width right-justifies the feed title flush with the byline/date column.
         ReaderAppearance.applyPreset(named: "margin", area: .detail)

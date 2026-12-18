@@ -171,6 +171,7 @@ enum ReaderAppearanceIcon {
         "sd_show": "show",
         "sd_tags_tier": "tags",
         "sd_spacing": "density",
+        "sd_tint": "tint",
         "sd_lede": "lede",
         "sd_header": "title",
         "sd_sticky": "sticky",
@@ -318,6 +319,7 @@ struct ReaderAppearanceGlyph: View {
         "height": "arrow.up.and.down",
         "width": "arrow.left.and.right",
         "sticky": "pin",
+        "tint": "drop.halffull",
     ]
 
     private static let letters: [String: [GlyphLetter]] = [

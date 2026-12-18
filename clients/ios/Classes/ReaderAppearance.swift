@@ -150,7 +150,7 @@ class ReaderAppearance: NSObject {
         "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
         "st_read": "fade",
         // Story detail
-        "sd_header": "standard", "sd_variant": "default", "sd_spacing": "comfortable",
+        "sd_header": "standard", "sd_variant": "default", "sd_spacing": "comfortable", "sd_tint": "none",
         "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "semibold",
         "sd_meta": "inline", "sd_date": "on", "sd_author": "on", "sd_showtags": "on",
         "sd_msize": "m", "sd_mcolor": "light", "sd_mweight": "regular",
@@ -1142,8 +1142,8 @@ class ReaderAppearance: NSObject {
                 values: ["fl_list": "sidebar", "fl_scolor": "black", "fl_sweight": "medium", "fl_fsize": "s", "fl_fcolor": "light", "fl_fweight": "semibold", "fl_counts": "plain", "fl_cweight": "medium"],
                 group: "structure",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Soft tint")),
-                    ReaderStyleVariant(id: "solid-accent", title: NBLocalization.text("Solid accent")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Solid accent")),
+                    ReaderStyleVariant(id: "tinted-pill", title: NBLocalization.text("Soft tint")),
                 ]
             ),
             ReaderAppearancePreset(
@@ -1290,8 +1290,8 @@ class ReaderAppearance: NSObject {
                          "st_image": "square", previewTextKey: "medium", previewImageKey: "small_right", titleSpacingKey: "comfortable"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted pill")),
-                    ReaderStyleVariant(id: "square-kicker", title: NBLocalization.text("Square kicker")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Square kicker")),
+                    ReaderStyleVariant(id: "pill-kicker", title: NBLocalization.text("Pill kicker")),
                 ]
             ),
             ReaderAppearancePreset(
@@ -1460,8 +1460,8 @@ class ReaderAppearance: NSObject {
                 values: ["sm_layout": "index", "sm_bar": "none"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Site numbers")),
-                    ReaderStyleVariant(id: "muted-idx", title: NBLocalization.text("Neutral numbers")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Neutral numbers")),
+                    ReaderStyleVariant(id: "tinted-idx", title: NBLocalization.text("Site numbers")),
                 ]
             ),
             ReaderAppearancePreset(
@@ -1469,8 +1469,8 @@ class ReaderAppearance: NSObject {
                 values: ["sm_layout": "swiss", "sm_image": "top", "sm_bar": "none", "sm_title": "bold", "sm_size": "l"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Site badges")),
-                    ReaderStyleVariant(id: "black-badge", title: NBLocalization.text("Ink tags")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Ink tags")),
+                    ReaderStyleVariant(id: "accent-tag", title: NBLocalization.text("Site badges")),
                 ]
             ),
             ReaderAppearancePreset(
@@ -1601,8 +1601,8 @@ class ReaderAppearance: NSObject {
                 values: ["sg_card": "folio", "sg_bar": "none", "sg_title": "bold", "sg_aspect": "4x3", "sg_author": "off", "sg_tag": "on"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Site numbers")),
-                    ReaderStyleVariant(id: "muted-num", title: NBLocalization.text("Neutral index")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Neutral index")),
+                    ReaderStyleVariant(id: "tinted-num", title: NBLocalization.text("Site numbers")),
                 ]
             ),
             ReaderAppearancePreset(
@@ -1610,8 +1610,8 @@ class ReaderAppearance: NSObject {
                 values: ["sg_card": "ledger", "sg_bar": "none", "sg_aspect": "16x9", "sg_author": "off"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted band")),
-                    ReaderStyleVariant(id: "neutral-band", title: NBLocalization.text("Paper band")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Paper band")),
+                    ReaderStyleVariant(id: "tinted-band", title: NBLocalization.text("Tinted band")),
                 ]
             ),
             ReaderAppearancePreset(
@@ -1685,134 +1685,124 @@ class ReaderAppearance: NSObject {
         [
             ReaderAppearancePreset(
                 name: "standard", title: NBLocalization.text("Standard"),
-                values: ["sd_header": "standard", "sd_spacing": "comfortable"],
+                values: ["sd_header": "standard", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "newsblur",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Classic strip")),
                     ReaderStyleVariant(id: "band", title: NBLocalization.text("Flat Band + date"), values: ["sd_tsize": "l", "sd_meta": "author"]),
-                    ReaderStyleVariant(id: "tinted", title: NBLocalization.text("Tinted header")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "reader", title: NBLocalization.text("Reader"),
-                values: ["sd_header": "reader", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash", "sd_spacing": "comfortable"],
+                values: ["sd_header": "reader", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "plain",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted hairline")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Clean hairline")),
                     ReaderStyleVariant(id: "ledger", title: NBLocalization.text("Ledger line"), values: ["sd_tsize": "s", "sd_tweight": "semibold", "sd_msize": "s", "sd_tags": "hash", "sd_tagsat": "inline"]),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "byline", title: NBLocalization.text("Byline"),
-                values: ["sd_header": "byline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable"],
+                values: ["sd_header": "byline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Author avatar")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
                     ReaderStyleVariant(id: "emblem", title: NBLocalization.text("Site emblem"), values: ["sd_tsize": "xl", "sd_meta": "author"]),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "quiet", title: NBLocalization.text("Quiet"),
-                values: ["sd_header": "quiet", "sd_tsize": "xl", "sd_tweight": "regular", "sd_tcolor": "dark", "sd_msize": "s", "sd_mcolor": "lighter", "sd_showtags": "off", "sd_spacing": "comfortable"],
+                values: ["sd_header": "quiet", "sd_tsize": "xl", "sd_tweight": "regular", "sd_tcolor": "dark", "sd_msize": "s", "sd_mcolor": "lighter", "sd_showtags": "off", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Centered serif")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
                     ReaderStyleVariant(id: "left-aligned", title: NBLocalization.text("Left aligned")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "terminal", title: NBLocalization.text("Terminal"),
-                values: ["sd_header": "terminal", "sd_tweight": "medium", "sd_msize": "s", "sd_tags": "hash", "sd_spacing": "comfortable"],
+                values: ["sd_header": "terminal", "sd_tweight": "medium", "sd_msize": "s", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "dark"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Dashed header")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
                     ReaderStyleVariant(id: "boxed", title: NBLocalization.text("Framed log")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "gazette", title: NBLocalization.text("Gazette"),
-                values: ["sd_header": "gazette", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable"],
+                values: ["sd_header": "gazette", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Double rule")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
-                    ReaderStyleVariant(id: "single-rule", title: NBLocalization.text("Clean serif")),
+                    ReaderStyleVariant(id: "single-rule", title: NBLocalization.text("Hairline rule")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "section", title: NBLocalization.text("Section"),
-                values: ["sd_header": "section", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable"],
+                values: ["sd_header": "section", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted pill")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
-                    ReaderStyleVariant(id: "square", title: NBLocalization.text("Kicker rule")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tag square")),
+                    ReaderStyleVariant(id: "pill", title: NBLocalization.text("Pill kicker")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "margin", title: NBLocalization.text("Margin"),
-                values: ["sd_header": "margin", "sd_tsize": "l", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable"],
+                values: ["sd_header": "margin", "sd_tsize": "l", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Ruled gutter")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
                     ReaderStyleVariant(id: "no-rule", title: NBLocalization.text("Open gutter")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "dateline", title: NBLocalization.text("Dateline"),
-                values: ["sd_header": "dateline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "hash", "sd_spacing": "comfortable"],
+                values: ["sd_header": "dateline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "print",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
-                    ReaderStyleVariant(id: "outlined-leaf", title: NBLocalization.text("Outlined leaf")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Outlined leaf")),
+                    ReaderStyleVariant(id: "filled-leaf", title: NBLocalization.text("Filled leaf")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "dossier", title: NBLocalization.text("Dossier"),
-                values: ["sd_header": "dossier", "sd_tsize": "xl", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable"],
+                values: ["sd_header": "dossier", "sd_tsize": "xl", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("4-col spec bar")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
                     ReaderStyleVariant(id: "grid-2x2", title: NBLocalization.text("2×2 spec box")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "tinted", title: NBLocalization.text("Tinted"),
-                values: ["sd_header": "tinted", "sd_tsize": "l", "sd_tags": "outline", "sd_spacing": "comfortable"],
+                values: ["sd_header": "tinted", "sd_tsize": "l", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "light"],
                 group: "color",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Soft wash")),
-                    ReaderStyleVariant(id: "strong-bar", title: NBLocalization.text("Accent top bar")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Thin top bar")),
+                    ReaderStyleVariant(id: "strong-bar", title: NBLocalization.text("Bold top bar")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "poster", title: NBLocalization.text("Poster"),
-                values: ["sd_header": "poster", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable"],
+                values: ["sd_header": "poster", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable", "sd_tint": "dark"],
                 group: "color",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Site gradient")),
-                    ReaderStyleVariant(id: "night", title: NBLocalization.text("Night dark"), values: ["sd_tags": "outline"]),
+                    ReaderStyleVariant(id: "night", title: NBLocalization.text("Night"), values: ["sd_tags": "outline"]),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "spine", title: NBLocalization.text("Spine"),
-                values: ["sd_header": "spine", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable"],
+                values: ["sd_header": "spine", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "light"],
                 group: "color",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted wash")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Full edge bar")),
+                    ReaderStyleVariant(id: "inset", title: NBLocalization.text("Inset bar")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "cover", title: NBLocalization.text("Cover"),
-                values: ["sd_header": "cover", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable"],
+                values: ["sd_header": "cover", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Cinema hero")),
@@ -1821,30 +1811,28 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "card", title: NBLocalization.text("Card"),
-                values: ["sd_header": "card", "sd_spacing": "comfortable"],
+                values: ["sd_header": "card", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "picture",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted card")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Square thumb")),
                     ReaderStyleVariant(id: "wide-thumb", title: NBLocalization.text("Wide thumb")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "splithero", title: NBLocalization.text("Split Hero"),
-                values: ["sd_header": "splithero", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "caps", "sd_spacing": "comfortable"],
+                values: ["sd_header": "splithero", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "picture",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Tinted panel")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Photo right")),
+                    ReaderStyleVariant(id: "photo-left", title: NBLocalization.text("Photo left")),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "overlap", title: NBLocalization.text("Overlap"),
-                values: ["sd_header": "overlap", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "outline", "sd_spacing": "comfortable"],
+                values: ["sd_header": "overlap", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "none"],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Seam pill")),
-                    ReaderStyleVariant(id: "untinted", title: NBLocalization.text("Untinted")),
                     ReaderStyleVariant(id: "no-pill", title: NBLocalization.text("Clean overlap")),
                 ]
             ),
@@ -2265,6 +2253,11 @@ class ReaderAppearance: NSObject {
                     ], isVirtual: true),
                     spectrum("sd_tweight", title: NBLocalization.text("Title"), options: weightOptions),
                     spectrum("sd_spacing", title: NBLocalization.text("Density"), options: densityOptions),
+                    spectrum("sd_tint", title: NBLocalization.text("Tint"), options: [
+                        option("none", NBLocalization.text("No tint"), isHide: true),
+                        option("light", NBLocalization.text("Light tint")),
+                        option("dark", NBLocalization.text("Dark tint")),
+                    ]),
                 ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Actions"), settings: actionRows),
             ]

@@ -42,7 +42,7 @@ final class StoryRowLayout: NSObject {
     static var coverIsDuotone: Bool { name == "cover" && variant == "duotone" }
     static var chipIsOutline: Bool { name == "chip" && variant == "outline-chip" }
     static var tintedIsFramed: Bool { name == "tinted" && variant == "framed-tint" }
-    static var sectionIsPill: Bool { name == "section" && variant != "square-kicker" }
+    static var sectionIsPill: Bool { name == "section" && variant == "pill-kicker" }
     static var datelineIsDashed: Bool { name == "dateline" && variant == "minimal-rail" }
     static var blockIsSlim: Bool { name == "block" && variant == "slim-stripe" }
     static var indexIsMono: Bool { name == "index" && variant == "mono-bold" }

@@ -832,7 +832,7 @@ struct StyledGridStoryCard: View {
                     Text(String(format: "%02d", ordinal))
                         .font(StoryCardFonts.mono(bold: true, size: isCompact ? 14 : 18))
                         .monospacedDigit()
-                        .foregroundColor(config.variant != "muted-num" ? text.site(colors.primary) : text.tone("lighter"))
+                        .foregroundColor(config.variant == "tinted-num" ? text.site(colors.primary) : text.tone("lighter"))
                     Spacer(minLength: 4)
                     if !kicker.isEmpty {
                         Text(kicker.uppercased())
@@ -923,7 +923,7 @@ struct StyledGridStoryCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, isCompact ? 8 : 12)
                 .padding(.vertical, isCompact ? 6 : 8)
-                .background((config.variant != "neutral-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
+                .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
                 .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
 
             HStack(alignment: .top, spacing: 7) {
