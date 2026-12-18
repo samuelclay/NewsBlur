@@ -398,7 +398,7 @@ body.NB-fl-list-terminal.NB-fl-favicons-off #feed_list {
 
 /* What is open is an inset, rounded highlight in the accent color. */
 body.NB-fl-list-sidebar .NB-sidebar {
-    --nb-sidebar-sticky-feedlist-selected-background: #2f72d6;
+    --nb-sidebar-sticky-feedlist-selected-background: #255da9;
 
     .NB-feedlist .feed {
         margin: 1px 8px;
@@ -431,12 +431,13 @@ body.NB-fl-list-sidebar .NB-sidebar {
 }
 
 body.NB-fl-list-sidebar.NB-dark .NB-sidebar {
-    --nb-sidebar-sticky-feedlist-selected-background: #3d84e6;
+    --nb-sidebar-sticky-feedlist-selected-background: #2c62af;
 }
 
 body.NB-fl-list-sidebar.NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
-    color: #fff;
-    color: contrast-color(var(--nb-sidebar-sticky-feedlist-selected-background));
+    /* Reserve the light end of the range for all five strengths in feed_list_options.css. */
+    --fl-selected-ink: calc(68% + 0.32 * var(--fl-count-strength, 100%));
+    color: color-mix(in srgb, #fff var(--fl-selected-ink), var(--nb-sidebar-sticky-feedlist-selected-background));
 }
 
 /* ==================== */
@@ -657,7 +658,9 @@ body.NB-dark.NB-fl-list-colordots:not(.NB-fl-favicons-off) #feed_list .feed:not(
 /* The unread badge is filled with the site's color. Focus stories are a starred number in that
  * color, with no badge behind it. */
 body.NB-fl-list-tintcounts #feed_list .feed {
-    --fl-count-site-ink: color-mix(in srgb, var(--fl-site-ink), var(--fl-ink) calc(25% + var(--fl-count-mix) * 0.75));
+    /* Even if the site matches the text color, the count strength must still change the number. */
+    --fl-count-site: color-mix(in srgb, var(--fl-site-ink) 60%, var(--fl-neutral));
+    --fl-count-site-ink: color-mix(in srgb, var(--fl-count-site), var(--fl-ink) calc(25% + var(--fl-count-mix) * 0.75));
 
     .unread_count_neutral {
         --nb-count-fill: var(--fl-site, #B3B6AD);
