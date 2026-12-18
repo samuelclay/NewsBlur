@@ -2230,6 +2230,29 @@ body.NB-mobile #simplemodal-container .NB-modal-exception .NB-modal-tab {
     box-sizing: border-box;
 }
 
+/* mobile.css: the Team dialog uses a grouped slide-over section drawer instead of a horizontal tab strip. */
+body.NB-mobile #simplemodal-container .NB-modal.NB-modal-team-sidebar {
+    padding: 0 !important;
+    border-radius: 0 !important;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-team-sidebar .NB-team-shell {
+    height: calc(100dvh - 44px);
+    min-height: 400px;
+    border-radius: 0;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-team-sidebar .NB-team-content-header {
+    padding-right: 46px;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-team-sidebar .NB-tab {
+    height: auto !important;
+    flex: 1 !important;
+    overflow-y: auto !important;
+    padding: 14px 14px 28px !important;
+}
+
 body.NB-mobile #simplemodal-container .NB-modal .NB-preference .NB-preference-label,
 body.NB-mobile #simplemodal-container .NB-modal .NB-preference .NB-preference-options {
     float: none !important;

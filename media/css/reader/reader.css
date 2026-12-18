@@ -29632,6 +29632,475 @@ h5.NB-classifier-section-header {
     outline-offset: -2px;
 }
 
+/* =================================================== */
+/* = Team dialog: grouped left-sidebar architecture  = */
+/* =================================================== */
+
+#simplemodal-container:has(.NB-modal-team-sidebar) .simplemodal-wrap {
+    overflow: visible !important;
+}
+
+.NB-modal.NB-modal-team-sidebar {
+    padding: 0;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.NB-modal-team-sidebar .NB-team-shell {
+    position: relative;
+    display: flex;
+    height: min(82vh, 720px);
+    min-height: 480px;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.NB-modal-team-sidebar.NB-team-single .NB-team-shell {
+    height: auto;
+    min-height: 0;
+}
+
+.NB-modal-team-sidebar.NB-team-single .NB-team-sidebar,
+.NB-modal-team-sidebar.NB-team-single .NB-team-mobile-nav-toggle {
+    display: none;
+}
+
+/* Left sidebar rail (210px compact width fitting team metadata & section labels cleanly) */
+.NB-modal-team-sidebar .NB-team-sidebar {
+    flex: 0 0 210px;
+    width: 210px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    background: #F4F5F3;
+    border-right: 1px solid rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.NB-modal-team-sidebar .NB-team-sidebar-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 14px 13px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.NB-modal-team-sidebar .NB-team-sidebar-logo {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(58, 114, 186, 0.14) url('/media/embed/icons/nouns/team.svg') no-repeat center center;
+    background-size: 17px 17px;
+}
+
+.NB-modal-team-sidebar .NB-team-sidebar-identity {
+    min-width: 0;
+    flex: 1;
+}
+
+.NB-modal-team-sidebar .NB-team-sidebar-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 17px;
+    color: #1F2421;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-modal-team-sidebar .NB-team-sidebar-meta {
+    font-size: 11px;
+    line-height: 14px;
+    color: #6B7280;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-modal-team-sidebar .NB-team-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 8px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.NB-modal-team-sidebar .NB-team-nav-section-title {
+    padding: 4px 8px 3px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8A8F98;
+    user-select: none;
+}
+
+.NB-modal-team-sidebar .NB-team-nav-section-items {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item,
+.NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:first-child,
+.NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:last-child {
+    float: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 5px 8px;
+    height: auto;
+    line-height: 1.25;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: #374151;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    text-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:hover {
+    background: rgba(0, 0, 0, 0.045);
+    border-color: transparent;
+    color: #111827;
+}
+
+.NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active {
+    background: #FFFFFF;
+    border-color: rgba(0, 0, 0, 0.09);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    color: #111827;
+    font-weight: 600;
+}
+
+.NB-modal-team-sidebar .NB-team-nav-icon-chip {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.NB-modal-team-sidebar .NB-team-nav-icon {
+    width: 13px;
+    height: 13px;
+    display: block;
+}
+
+.NB-modal-team-sidebar .NB-team-nav-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Right main pane + sticky section header */
+.NB-modal-team-sidebar .NB-team-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+}
+
+.NB-modal-team-sidebar .NB-team-content-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 22px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+    background: #FFFFFF;
+}
+
+.NB-modal-team-sidebar .NB-team-content-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.NB-modal-team-sidebar .NB-team-content-icon-chip {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 7px;
+}
+
+.NB-modal-team-sidebar .NB-team-content-icon-chip .NB-team-nav-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.NB-modal-team-sidebar .NB-team-content-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.NB-modal-team-sidebar .NB-team-content-title {
+    margin: 0;
+    padding: 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 22px;
+    letter-spacing: -0.01em;
+    color: #1F2421;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-modal-team-sidebar .NB-team-content-section {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8A8F98;
+    white-space: nowrap;
+}
+
+.NB-modal-team-sidebar .NB-team-content-header .NB-preferences-status {
+    position: static;
+    float: none;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.NB-modal-team-sidebar .NB-team-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.NB-modal.NB-modal-preferences.NB-modal-team-sidebar .NB-tab {
+    height: auto;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 22px 24px;
+    box-sizing: border-box;
+}
+
+.NB-modal.NB-modal-team-sidebar .NB-tab > .NB-preference-group:first-child,
+.NB-modal.NB-modal-team-sidebar .NB-tab > .NB-team-notice:first-child {
+    margin-top: 0;
+}
+
+/* reader.css: tune inner grids inside the two-pane Team sidebar modal so folder titles and teammate names never clip. */
+.NB-modal-team-sidebar .NB-team-folders-head,
+.NB-modal-team-sidebar .NB-team-folder-row {
+    grid-template-columns: minmax(150px, 1.35fr) minmax(96px, 118px) minmax(106px, 128px) minmax(96px, 116px) 48px 16px;
+    column-gap: 10px;
+    padding: 0 10px 0 14px;
+}
+
+.NB-modal-team-sidebar .NB-preference-group .NB-preference.NB-team-member {
+    grid-template-columns: minmax(195px, 34%) minmax(0, 1fr);
+}
+
+/* Mobile drawer controls (hidden on desktop) */
+.NB-modal-team-sidebar .NB-team-mobile-nav-toggle,
+.NB-modal-team-sidebar .NB-team-drawer-scrim {
+    display: none;
+}
+
+.NB-modal-team-sidebar .NB-team-mobile-nav-bars {
+    display: inline-block;
+    width: 14px;
+    height: 11px;
+    background: linear-gradient(
+        to bottom,
+        currentColor 0, currentColor 2px,
+        transparent 2px, transparent 4.5px,
+        currentColor 4.5px, currentColor 6.5px,
+        transparent 6.5px, transparent 9px,
+        currentColor 9px, currentColor 11px
+    );
+}
+
+/* Warm (Sepia) theme */
+.NB-sepia .NB-modal-team-sidebar .NB-team-sidebar {
+    background: #EFE7D4;
+    border-right-color: rgba(88, 67, 36, 0.14);
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-team-sidebar-header,
+.NB-sepia .NB-modal-team-sidebar .NB-team-content-header {
+    border-bottom-color: rgba(88, 67, 36, 0.12);
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-team-main,
+.NB-sepia .NB-modal-team-sidebar .NB-team-content-header {
+    background: #F6F0E1;
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-team-sidebar-name,
+.NB-sepia .NB-modal-team-sidebar .NB-team-content-title,
+.NB-sepia .NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active {
+    color: #3B2E1E;
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item {
+    color: #5C4B34;
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:hover {
+    background: rgba(88, 67, 36, 0.07);
+    color: #3B2E1E;
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active {
+    background: #FBF8EF;
+    border-color: rgba(88, 67, 36, 0.15);
+}
+
+.NB-sepia .NB-modal-team-sidebar .NB-team-sidebar-meta,
+.NB-sepia .NB-modal-team-sidebar .NB-team-nav-section-title,
+.NB-sepia .NB-modal-team-sidebar .NB-team-content-section {
+    color: #827057;
+}
+
+/* Gray & Dark themes */
+.NB-dark .NB-modal-team-sidebar .NB-team-sidebar {
+    background: #232528;
+    border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-modal-team-sidebar .NB-team-sidebar-header,
+.NB-dark .NB-modal-team-sidebar .NB-team-content-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-modal-team-sidebar .NB-team-main,
+.NB-dark .NB-modal-team-sidebar .NB-team-content-header {
+    background: #2C2E32;
+}
+
+.NB-dark .NB-modal-team-sidebar .NB-team-sidebar-name,
+.NB-dark .NB-modal-team-sidebar .NB-team-content-title {
+    color: #F3F4F6;
+}
+
+.NB-dark .NB-modal-team-sidebar .NB-team-sidebar-meta,
+.NB-dark .NB-modal-team-sidebar .NB-team-nav-section-title,
+.NB-dark .NB-modal-team-sidebar .NB-team-content-section {
+    color: #9CA3AF;
+}
+
+.NB-dark .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item,
+.NB-dark .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:first-child,
+.NB-dark .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:last-child {
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    color: #C7CBD1;
+}
+
+.NB-dark .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: transparent;
+    color: #FFFFFF;
+}
+
+.NB-dark .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    color: #FFFFFF;
+}
+
+/* RTL mirroring */
+[dir=rtl] .NB-modal-team-sidebar .NB-team-sidebar {
+    border-right: none;
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+[dir=rtl] .NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item {
+    text-align: right;
+}
+
+/* Responsive narrow desktop / tablet / mobile web drawer */
+@media (max-width: 720px) {
+    .NB-modal-team-sidebar .NB-team-sidebar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 240px;
+        flex: none;
+        z-index: 30;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .NB-modal-team-sidebar.NB-team-nav-open .NB-team-sidebar {
+        transform: translateX(0);
+    }
+
+    .NB-modal-team-sidebar.NB-team-nav-open .NB-team-drawer-scrim {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        background: rgba(0, 0, 0, 0.35);
+    }
+
+    .NB-modal-team-sidebar .NB-team-mobile-nav-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        background: rgba(0, 0, 0, 0.04);
+        color: #1F2421;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .NB-dark .NB-modal-team-sidebar .NB-team-mobile-nav-toggle {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        color: #F3F4F6;
+    }
+
+    .NB-modal-team-sidebar .NB-team-content-header {
+        padding: 12px 14px;
+    }
+
+    .NB-modal-team-sidebar .NB-team-content-section {
+        display: none;
+    }
+
+    .NB-modal.NB-modal-preferences.NB-modal-team-sidebar .NB-tab {
+        padding: 14px 14px 20px;
+    }
+}
+
 /* reader.css: a callout above the groups, for what has to be read first. */
 .NB-team-notice {
     margin: 20px 0 0;
@@ -64822,13 +65291,29 @@ body.NB-dark {
     cursor: pointer;
 }
 
+.NB-modal-team .NB-preference .NB-preference-options label.NB-team-digest-check {
+    float: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    padding-left: 0;
+    margin: 0;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options label.NB-team-digest-check input[type=checkbox] {
+    float: none;
+    clear: none;
+    margin: 0;
+}
+
 .NB-team-digest-check.NB-disabled {
     opacity: 0.65;
     cursor: default;
 }
 
 .NB-team-digest-save-row {
-    margin-top: 10px;
+    clear: both;
+    margin-top: 12px;
 }
 
 /* 1. Team branding & Enterprise White Label */

@@ -15,6 +15,7 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.team = null;
     this.loaded = false;
     this.active_tab = this.options.tab || 'members';
+    this.mobile_nav_open = false;
     this.busy = {};
     this.errors = {};
     this.drafts = {};
@@ -2116,6 +2117,50 @@ _.extend(NEWSBLUR.ReaderTeam, {
             });
         });
         return { folders_inside: ids.length - 1, leaving: leaving.length, staying: staying };
+    },
+
+    // reader_team.js: the 4 grouped sidebar sections of the Team dialog, each item with its icon and accent tint.
+    // Flat-team principle: every active teammate sees all 4 sections and all 13 screens.
+    tab_sections: function () {
+        return [
+            {
+                id: 'team',
+                title: gettext('Team'),
+                tabs: [
+                    { name: 'members', title: gettext('Members'), icon: 'team.svg', color: 'blue' },
+                    { name: 'groups', title: gettext('Groups & Workspaces'), icon: 'building.svg', color: 'indigo' },
+                    { name: 'activity', title: gettext('Activity'), icon: 'activity.svg', color: 'teal' }
+                ]
+            },
+            {
+                id: 'content',
+                title: gettext('Content'),
+                tabs: [
+                    { name: 'folders', title: gettext('Folders'), icon: 'folder-open.svg', color: 'gold' },
+                    { name: 'sources', title: gettext('Sources'), icon: 'web-feed.svg', color: 'purple' },
+                    { name: 'search_ai', title: gettext('Search & AI'), icon: 'ai-brain.svg', color: 'coral' },
+                    { name: 'digests', title: gettext('Digests & reports'), icon: 'briefing.svg', color: 'green' }
+                ]
+            },
+            {
+                id: 'monitoring',
+                title: gettext('Monitoring'),
+                tabs: [
+                    { name: 'coverage', title: gettext('Coverage'), icon: 'calendar.svg', color: 'blue' },
+                    { name: 'notifications', title: gettext('Notifications'), icon: 'bell.svg', color: 'orange' },
+                    { name: 'usage', title: gettext('Usage'), icon: 'dialog-statistics.svg', color: 'teal' }
+                ]
+            },
+            {
+                id: 'settings',
+                title: gettext('Settings'),
+                tabs: [
+                    { name: 'integrations', title: gettext('Integrations'), icon: 'link.svg', color: 'cyan' },
+                    { name: 'security', title: gettext('Security'), icon: 'lock.svg', color: 'pink' },
+                    { name: 'billing', title: gettext('Billing'), icon: 'monthly.svg', color: 'green' }
+                ]
+            }
+        ];
     }
 
 });
@@ -2141,23 +2186,34 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.load_team();
     },
 
-    // reader_team.js: every tab the dialog shows, in order. Flat-team principle: every active teammate sees all tabs.
+    // reader_team.js: every tab the dialog shows, ordered by its sidebar section. Flat-team principle: every active teammate sees all tabs.
     tabs: function () {
-        return [
-            { name: 'members', title: gettext('Members'), make: this.make_members_tab },
-            { name: 'groups', title: gettext('Groups & Workspaces'), make: this.make_groups_workspaces_tab },
-            { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
-            { name: 'sources', title: gettext('Sources'), make: this.make_sources_tab },
-            { name: 'search_ai', title: gettext('Search & AI'), make: this.make_search_ai_tab },
-            { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
-            { name: 'usage', title: gettext('Usage'), make: this.make_usage_dashboard_tab },
-            { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
-            { name: 'digests', title: gettext('Digests & reports'), make: this.make_digests_tab },
-            { name: 'integrations', title: gettext('Integrations'), make: this.make_integrations_tab },
-            { name: 'security', title: gettext('Security'), make: this.make_security_tab },
-            { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
-            { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab }
-        ];
+        var makers = {
+            members: this.make_members_tab,
+            groups: this.make_groups_workspaces_tab,
+            activity: this.make_activity_tab,
+            folders: this.make_folders_tab,
+            sources: this.make_sources_tab,
+            search_ai: this.make_search_ai_tab,
+            digests: this.make_digests_tab,
+            coverage: this.make_coverage_tab,
+            notifications: this.make_notifications_tab,
+            usage: this.make_usage_dashboard_tab,
+            integrations: this.make_integrations_tab,
+            security: this.make_security_tab,
+            billing: this.make_billing_tab
+        };
+        var out = [];
+        _.each(NEWSBLUR.ReaderTeam.tab_sections(), function (section) {
+            _.each(section.tabs, function (tab) {
+                out.push(_.extend({}, tab, {
+                    section_id: section.id,
+                    section_title: section.title,
+                    make: makers[tab.name]
+                }));
+            });
+        });
+        return out;
     },
 
     visible_tabs: function () {
@@ -2167,19 +2223,110 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
+    make_nav_icon_chip: function (tab, extra_class) {
+        var icon_base = (NEWSBLUR.Globals && NEWSBLUR.Globals.MEDIA_URL ? NEWSBLUR.Globals.MEDIA_URL : '/media/') + 'embed/icons/nouns/';
+        return $.make('span', {
+            className: 'NB-team-nav-icon-chip NB-features-chip-' + tab.color + (extra_class ? ' ' + extra_class : ''),
+            'aria-hidden': 'true'
+        }, [
+            $.make('img', {
+                className: 'NB-team-nav-icon NB-features-icon-' + tab.color,
+                src: icon_base + tab.icon,
+                alt: ''
+            })
+        ]);
+    },
+
     make_modal: function () {
-        this.$modal = $.make('div', { className: 'NB-modal-preferences NB-modal-team NB-modal' }, [
-            this.make_tabs([], null),
-            $.make('h2', { className: 'NB-modal-title' }, [
-                $.make('div', { className: 'NB-icon' }),
-                gettext('Team')
-            ]),
-            $.make('div', { className: 'NB-team-body' }, [
-                $.make('div', { className: 'NB-tab NB-active NB-team-loading' }, [
-                    $.make('div', { className: 'NB-modal-loading NB-active' })
+        this.$modal = $.make('div', { className: 'NB-modal-preferences NB-modal-team NB-modal-team-sidebar NB-modal' }, [
+            $.make('div', { className: 'NB-team-shell' }, [
+                $.make('aside', { className: 'NB-team-sidebar', 'aria-label': gettext('Team sections') }, [
+                    $.make('div', { className: 'NB-team-sidebar-header' }, [
+                        $.make('div', { className: 'NB-team-sidebar-logo' }),
+                        $.make('div', { className: 'NB-team-sidebar-identity' }, [
+                            $.make('div', { className: 'NB-team-sidebar-name' }, gettext('Team')),
+                            $.make('div', { className: 'NB-team-sidebar-meta' })
+                        ])
+                    ]),
+                    $.make('nav', { className: 'NB-team-nav', role: 'tablist', 'aria-orientation': 'vertical' })
+                ]),
+                $.make('div', { className: 'NB-team-drawer-scrim' }),
+                $.make('div', { className: 'NB-team-main' }, [
+                    $.make('div', { className: 'NB-team-content-header' }, [
+                        $.make('button', {
+                            type: 'button',
+                            className: 'NB-team-mobile-nav-toggle',
+                            'aria-label': gettext('Sections'),
+                            'aria-expanded': 'false'
+                        }, [
+                            $.make('span', { className: 'NB-team-mobile-nav-bars', 'aria-hidden': 'true' }),
+                            $.make('span', { className: 'NB-team-mobile-nav-label' }, gettext('Sections'))
+                        ]),
+                        $.make('div', { className: 'NB-team-content-heading' }, [
+                            $.make('span', { className: 'NB-team-content-icon-slot' }),
+                            $.make('div', { className: 'NB-team-content-title-wrap' }, [
+                                $.make('h2', { className: 'NB-team-content-title' }, gettext('Team')),
+                                $.make('div', { className: 'NB-team-content-section' })
+                            ])
+                        ]),
+                        this.make_status()
+                    ]),
+                    $.make('div', { className: 'NB-team-body' }, [
+                        $.make('div', { className: 'NB-tab NB-active NB-team-loading' }, [
+                            $.make('div', { className: 'NB-modal-loading NB-active' })
+                        ])
+                    ])
                 ])
             ])
         ]);
+    },
+
+    // reader_team.js: the two-pane flex shell sizes itself against the viewport, so keep simplemodal centered
+    // without shrinking .NB-tab heights pixel-by-pixel.
+    resize_modal: function () {
+        this.resize();
+    },
+
+    set_mobile_nav_open: function (open) {
+        this.mobile_nav_open = !!open;
+        if (!this.$modal || !this.$modal.toggleClass) return;
+        this.$modal.toggleClass('NB-team-nav-open', this.mobile_nav_open);
+        var $toggle = $('.NB-team-mobile-nav-toggle', this.$modal);
+        if ($toggle && $toggle.attr) $toggle.attr('aria-expanded', this.mobile_nav_open ? 'true' : 'false');
+    },
+
+    update_content_header: function () {
+        if (!this.$modal || !this.$modal.find) return;
+        var $icon_slot = $('.NB-team-content-icon-slot', this.$modal);
+        var $title = $('.NB-team-content-title', this.$modal);
+        var $section = $('.NB-team-content-section', this.$modal);
+        var $mobile_label = $('.NB-team-mobile-nav-label', this.$modal);
+        if (!$title || !$title.text) return;
+        if (!this.loaded || !this.team) {
+            if ($icon_slot && $icon_slot.empty) $icon_slot.empty();
+            $title.text(gettext('Team'));
+            if ($section && $section.text) $section.text('').hide();
+            if ($mobile_label && $mobile_label.text) $mobile_label.text(gettext('Sections'));
+            return;
+        }
+        var active = _.find(this.visible_tabs(), function (t) { return t.name == this.active_tab; }, this);
+        if (!active) return;
+        if ($icon_slot && $icon_slot.empty) $icon_slot.empty().append(this.make_nav_icon_chip(active, 'NB-team-content-icon-chip'));
+        $title.text(active.title);
+        if ($section && $section.text) $section.text(active.section_title).show();
+        if ($mobile_label && $mobile_label.text) $mobile_label.text(active.title);
+    },
+
+    // reader_team.js: bring the active sidebar item into view when switching tabs programmatically.
+    show_active_tab: function () {
+        var nav = $('.NB-team-nav', this.$modal)[0];
+        if (!nav) return;
+        var active = $(nav).find('.NB-modal-tab.NB-active')[0];
+        if (active && active.scrollIntoView) {
+            try {
+                active.scrollIntoView({ block: 'nearest' });
+            } catch (e) {}
+        }
     },
 
     load_team: function () {
@@ -2247,42 +2394,71 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.capture_drafts();
         this.detach_icon_editor();
 
-        var $strip = $('.NB-modal-tabs', this.$modal);
-        $strip.children('.NB-modal-tab').remove();
+        var $nav = $('.NB-team-nav', this.$modal);
+        var nav_scroll_top = $nav.length ? $nav.scrollTop() : 0;
+        $nav.empty();
         var $tabs;
         if (!this.loaded) {
             $tabs = [this.make_tab('error', this.make_load_error(), true)];
             this.$modal.addClass('NB-team-single');
+            this.set_mobile_nav_open(false);
         } else if (!this.team) {
             $tabs = [this.make_tab('none', this.make_none_tab(), true)];
             this.$modal.addClass('NB-team-single');
+            this.set_mobile_nav_open(false);
         } else {
             this.$modal.removeClass('NB-team-single');
             var tabs = this.visible_tabs();
+            var visible_by_name = {};
+            _.each(tabs, function (t) { visible_by_name[t.name] = t; });
             var active_tab = this.active_tab;
-            if (!_.find(tabs, function (tab) { return tab.name == active_tab; })) this.active_tab = tabs[0].name;
-            _.each(tabs, function (tab) {
-                $strip.append($.make('div', {
-                    className: 'NB-modal-tab NB-modal-tab-' + tab.name + (tab.name == this.active_tab ? ' NB-active' : ''),
-                    role: 'tab',
-                    tabindex: '0',
-                    'data-tab': tab.name
-                }, tab.title));
+            if (!visible_by_name[active_tab]) this.active_tab = tabs[0].name;
+
+            var member_count = (this.team.members || []).length;
+            var meta_parts = [];
+            if (member_count > 0) {
+                meta_parts.push(interpolate(ngettext('%(count)s teammate', '%(count)s teammates', member_count), { count: member_count }, true));
+            }
+            if (this.team.plan == 'team_enterprise') meta_parts.push(gettext('Enterprise'));
+            $('.NB-team-sidebar-name', this.$modal).text(this.team.name || gettext('Team')).attr('title', this.team.name || gettext('Team'));
+            $('.NB-team-sidebar-meta', this.$modal).text(meta_parts.join(' \u00b7 '));
+
+            _.each(NEWSBLUR.ReaderTeam.tab_sections(), function (section) {
+                var section_tabs = _.compact(_.map(section.tabs, function (t) { return visible_by_name[t.name] || null; }));
+                if (!section_tabs.length) return;
+                $nav.append($.make('div', { className: 'NB-team-nav-section NB-team-nav-section-' + section.id }, [
+                    $.make('div', { className: 'NB-team-nav-section-title' }, section.title),
+                    $.make('div', { className: 'NB-team-nav-section-items' }, _.map(section_tabs, function (tab) {
+                        var is_active = tab.name == this.active_tab;
+                        return $.make('div', {
+                            className: 'NB-modal-tab NB-team-nav-item NB-modal-tab-' + tab.name + (is_active ? ' NB-active' : ''),
+                            role: 'tab',
+                            tabindex: '0',
+                            'aria-selected': is_active ? 'true' : 'false',
+                            'data-tab': tab.name,
+                            'data-color': tab.color
+                        }, [
+                            this.make_nav_icon_chip(tab),
+                            $.make('span', { className: 'NB-team-nav-label' }, tab.title)
+                        ]);
+                    }, this))
+                ]));
             }, this);
+
             $tabs = _.map(tabs, function (tab) {
                 return this.make_tab(tab.name, tab.make.call(this), tab.name == this.active_tab);
             }, this);
         }
         $body.empty().append($tabs);
+        this.update_content_header();
 
         var $new_tab = $('.NB-tab.NB-active', $body);
-        if (tab_height) $('.NB-tab', $body).css('height', tab_height);
         $new_tab.scrollTop(scroll_top);
+        if ($nav.length) $nav.scrollTop(nav_scroll_top);
         this.restore_drafts();
         this.restore_focus(focus);
         this.rendering = false;
         this.resize();
-        // reader_team.js: drawing the tabs again starts the phone's tab strip back at its start.
         this.show_active_tab();
         if (this.loaded && this.team) this.after_render($new_tab);
     },
@@ -5815,6 +5991,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: Esc steps up one level: a question or a panel open in place, then a folder's settings, which
     // go back to the list or, when opened from the reader, straight back to the reader, then the dialog itself.
     step_back: function () {
+        if (this.mobile_nav_open) {
+            this.set_mobile_nav_open(false);
+            return;
+        }
         if (this.security_step_back()) return;
         if (this.confirming || this.audience_change || this.read_mode_change) {
             this.confirming = null;
@@ -25454,8 +25634,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (name != 'notifications' && this.channel_view.sheet && this.channel_view.sheet.kind == 'secret') this.channel_view.sheet = null;
         this.active_tab = name;
         this.folder_notice = null;
+        this.set_mobile_nav_open(false);
         NEWSBLUR.utils.hide_tip();
         this.switch_tab(name);
+        var $nav_items = this.$modal ? $('.NB-team-nav-item', this.$modal) : null;
+        if ($nav_items && $nav_items.attr && $nav_items.filter) {
+            $nav_items.attr('aria-selected', 'false')
+                .filter('.NB-modal-tab-' + name).attr('aria-selected', 'true');
+        }
+        this.update_content_header();
         this.show_active_tab();
         if (name == 'activity' && this.activity.stale) this.load_activity(1);
         if (name == 'groups') this.load_team_groups_workspaces_tab();
@@ -25521,6 +25708,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         };
 
         on('.NB-modal-tab', function ($tab) { this.switch_to_tab($tab.attr('data-tab')); });
+        on('.NB-team-mobile-nav-toggle', function () { this.set_mobile_nav_open(!this.mobile_nav_open); });
+        on('.NB-team-drawer-scrim', function () { this.set_mobile_nav_open(false); });
         on('.NB-team-retry', function () {
             $('.NB-team-body', this.$modal).html($.make('div', { className: 'NB-tab NB-active NB-team-loading' }, [
                 $.make('div', { className: 'NB-modal-loading NB-active' })
@@ -25681,11 +25870,19 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.$modal.on('blur', '.NB-team-name-input', function () {
             if (!self.rendering) self.save_after_blur(function () { this.save_name(false); });
         });
-        // reader_team.js: field cards and tabs are not form fields, so they get the keys a radio button has.
+        // reader_team.js: field cards and sidebar nav items are not form fields, so they get Enter/Space and vertical arrow navigation.
         this.$modal.on('keydown', '.NB-pref-field-card, .NB-modal-tab', function (e) {
             if (e.which == 13 || e.which == 32) {
                 e.preventDefault();
                 $(this).click();
+            } else if ((e.which == 38 || e.which == 40) && $(this).hasClass('NB-team-nav-item')) {
+                e.preventDefault();
+                var $items = $('.NB-team-nav-item:visible', self.$modal);
+                var idx = $items.index(this);
+                if (idx >= 0 && $items.length > 1) {
+                    var next = (idx + (e.which == 40 ? 1 : -1) + $items.length) % $items.length;
+                    $items.eq(next).focus().click();
+                }
             }
         });
         this.keep_keys_in_dialog();

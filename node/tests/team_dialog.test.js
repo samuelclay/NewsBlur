@@ -910,3 +910,33 @@ test('Undo of the team\'s reorganization sends the entry\'s reorganization_id, t
     assert.equal(dialog.errors['reorganize:1142'], 'A later reorganization of the team\'s folders stands, so this one can\'t be undone.');
     assert.deepEqual(reads, [1, 1]);
 });
+
+test('Team dialog sidebar groups all 13 screens into 4 sections with existing noun SVG icons', () => {
+    const loaded = team_rules();
+    const sections = plain(loaded.rules.tab_sections());
+    assert.deepEqual(
+        sections.map(s => [s.id, s.title, s.tabs.map(t => t.name)]),
+        [
+            ['team', 'Team', ['members', 'groups', 'activity']],
+            ['content', 'Content', ['folders', 'sources', 'search_ai', 'digests']],
+            ['monitoring', 'Monitoring', ['coverage', 'notifications', 'usage']],
+            ['settings', 'Settings', ['integrations', 'security', 'billing']],
+        ]
+    );
+    const icons_dir = path.join(__dirname, '../../media/embed/icons/nouns');
+    for (const section of sections) {
+        for (const tab of section.tabs) {
+            assert.ok(fs.existsSync(path.join(icons_dir, tab.icon)), `Missing sidebar icon: ${tab.icon}`);
+        }
+    }
+    const { dialog } = dialog_with(loaded, owner_team());
+    const flat = dialog.tabs();
+    assert.equal(flat.length, 13);
+    assert.deepEqual(
+        plain(flat.map(t => t.name)),
+        ['members', 'groups', 'activity', 'folders', 'sources', 'search_ai', 'digests', 'coverage', 'notifications', 'usage', 'integrations', 'security', 'billing']
+    );
+    for (const tab of flat) {
+        assert.equal(typeof tab.make, 'function', `Tab ${tab.name} missing make function`);
+    }
+});
