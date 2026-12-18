@@ -43,9 +43,7 @@ object FeedListStyle {
         val scale = ReaderTextStyle.scale(appearance.value("fl_csize"))
         val side = (UIUtils.dp2px(context, 3) * scale).roundToInt()
         ReaderTextStyle.scaleTextSize(view, scale)
-        val weight = appearance.value("fl_cweight")
-        val ownTypeface = ReaderTextStyle.originalTypeface(view)
-        view.typeface = if (weight == "bold") ownTypeface else ReaderTextStyle.typeface(context, weight)
+        view.typeface = ReaderTextStyle.typeface(context, appearance.value("fl_cweight"))
         view.alpha = COUNT_STRENGTHS[appearance.value("fl_ccolor")] ?: 1f
         when (appearance.value("fl_counts")) {
             "hidden" -> view.visibility = View.GONE

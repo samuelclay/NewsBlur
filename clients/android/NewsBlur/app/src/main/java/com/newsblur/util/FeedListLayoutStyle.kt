@@ -282,10 +282,8 @@ class FeedListLayoutStyle(
         ledgerFeed(row, title, layout == FeedListLayout.LEDGER, indent)
 
         // The name.
-        if (layout.graysReadSites) name.alpha = if (hasUnread) 1f else GRAY_SITE
-        if (layout == FeedListLayout.MAIL && hasUnread && !ReaderTextStyle.isHeavy(appearance.value("fl_sweight"))) {
-            // A site with stories is bold, as a mailbox with mail is.
-            name.typeface = ReaderTextStyle.typeface(context, "semibold")
+        if (layout.graysReadSites && !hasUnread) {
+            name.alpha = GRAY_SITE * ReaderTextStyle.strength(appearance.value("fl_scolor"), "dark")
         }
         if (layout == FeedListLayout.TERMINAL) name.typeface = mono(appearance.value("fl_sweight"))
         if (layout == FeedListLayout.AIRY) {

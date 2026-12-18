@@ -77,7 +77,16 @@ data class ReaderAppearanceSetting(
     val options: List<ReaderAppearanceOption>,
     val isToggle: Boolean = false,
     val switches: List<ReaderAppearanceSwitch> = emptyList(),
-)
+) {
+    /** ReaderStyleSheet.kt shows the effective choice without replacing a value another layout can use. */
+    fun selectedValue(stored: String): String =
+        when {
+            options.any { it.value == stored } -> stored
+            key == "sg_cols" -> "2"
+            stored == "semibold" && options.any { it.value == "bold" } -> "bold"
+            else -> options.first().value
+        }
+}
 
 /** A titled group of settings, such as Byline or Image. */
 data class ReaderAppearanceGroup(
@@ -302,7 +311,8 @@ class ReaderAppearance(
                         when (area) {
                             ReaderAppearanceArea.FEEDS -> feedSetting(setting)
                             ReaderAppearanceArea.TITLES -> rowSetting(setting, singleFeed == true)
-                            ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE -> cardSetting(setting, area, singleFeed == true, widthDp)
+                            ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE ->
+                                cardSetting(setting, area, singleFeed == true, widthDp)
                             ReaderAppearanceArea.DETAIL -> headerSetting(setting, isSiteBarNamed = singleFeed == false)
                         }
                     }
@@ -319,6 +329,10 @@ class ReaderAppearance(
                 .mapNotNull { rowSetting(it, singleFeed = false, row = StoryRowLayout.STANDARD) }
         return if (widgetOnly.isEmpty()) visible else visible + ReaderAppearanceGroup(R.string.widget, widgetOnly)
     }
+
+    /** ReaderTextStyle.kt, StoryCardChrome.kt and the row binders use just regular and bold for serif and monospace. */
+    private fun ReaderAppearanceSetting.fontWeights(twoWeights: Boolean): ReaderAppearanceSetting =
+        if (twoWeights) copy(options = options.filter { it.value == "regular" || it.value == "bold" }) else this
 
     private fun feedSetting(setting: ReaderAppearanceSetting): ReaderAppearanceSetting? {
         val counts = value("fl_counts")
@@ -343,7 +357,11 @@ class ReaderAppearance(
                             }
                         },
                 )
-            "fl_cweight" -> setting.takeUnless { counts == "hidden" || (layout == FeedListLayout.DOTS && counts == "square") }
+            "fl_sweight", "fl_fweight" -> setting.fontWeights(layout == FeedListLayout.TERMINAL)
+            "fl_cweight" ->
+                setting
+                    .takeUnless { counts == "hidden" || (layout == FeedListLayout.DOTS && counts == "square") }
+                    ?.fontWeights(layout == FeedListLayout.TERMINAL)
             "fl_csize", "fl_ccolor" -> setting.takeUnless { counts == "hidden" }
             else -> setting
         }
@@ -380,11 +398,13 @@ class ReaderAppearance(
                     }
                 setting.copy(options = choices)
             }
+            "st_title" -> setting.fontWeights(row == StoryRowLayout.GAZETTE)
             "st_mweight" -> setting.takeIf { hasByline && row != StoryRowLayout.TERMINAL }
             "st_msize", "st_mcolor" -> setting.takeIf { hasByline || (row == StoryRowLayout.DATELINE && isOn("st_time")) }
             "st_bar" -> setting.takeUnless { fixedEdge }
             PREVIEW_TEXT -> setting.takeUnless { row == StoryRowLayout.COVER }
-            "st_psize", "st_pcolor", "st_pweight" -> setting.takeIf { preview }
+            "st_psize", "st_pcolor" -> setting.takeIf { preview }
+            "st_pweight" -> setting.takeIf { preview }?.fontWeights(row == StoryRowLayout.GAZETTE)
             "st_image" -> setting.takeIf { row.image == StoryRowImage.SIDE && value(PREVIEW_IMAGE) != "none" }
             PREVIEW_IMAGE ->
                 when {
@@ -414,6 +434,8 @@ class ReaderAppearance(
     ): ReaderAppearanceSetting? =
         when (setting.key) {
             "sg_site", "sm_site" -> setting.takeUnless { singleFeed }
+            "sg_title" -> setting.fontWeights(StoryGridCardLayout.of(value("sg_card")) == StoryGridCardLayout.GAZETTE)
+            "sm_title" -> setting.fontWeights(StoryMagazineLayout.of(value("sm_layout")).hasSerifTitle)
             "sg_psize", "sg_pcolor", "sm_psize", "sm_pcolor" -> setting.takeUnless { value(area.prefix + "preview") == "title" }
             "sg_cols" ->
                 if (widthDp != null && !StoryGridCardLayout.showsWideColumnChoices(widthDp)) {
@@ -505,6 +527,7 @@ class ReaderAppearance(
                 setting.takeIf {
                     header.dateInByline(isSiteBarNamed) && header != StoryHeaderLayout.BYLINE && isOn("sd_date") && isOn("sd_author")
                 }
+            "sd_tweight" -> setting.fontWeights(header == StoryHeaderLayout.GAZETTE)
             "sd_mweight" -> setting.takeUnless { header == StoryHeaderLayout.TERMINAL }
             "sd_tags", "sd_gsize", "sd_gweight" -> setting.takeIf { isOn("sd_showtags") }
             "sd_gcolor" ->
@@ -1056,7 +1079,7 @@ class ReaderAppearance(
                         "fl_ssize" to "l", "fl_scolor" to "black", "fl_sweight" to "regular", "fl_folders" to "caps", "fl_fsize" to "s",
                         "fl_fcolor" to "light", "fl_counts" to "plain", "fl_cweight" to "regular",
                     ),
-                "mail" to mapOf("fl_counts" to "plain"),
+                "mail" to mapOf("fl_counts" to "plain", "fl_sweight" to "semibold"),
                 "dots" to emptyMap(),
                 "ledger" to
                     mapOf(

@@ -100,7 +100,7 @@ class StoryMagazineCardBinder(
         val titleTone = textTone(smColor)
         val metaTone = textTone(smMcolor)
         val previewTone = textTone(smPcolor)
-        val isSerif = isSerifLayout(layout)
+        val isSerif = layout.hasSerifTitle
         val isItalicTitle = layout == StoryMagazineLayout.REVIEW
 
         // Surface, border rules, and elevation.
@@ -371,7 +371,7 @@ class StoryMagazineCardBinder(
         val isRead = data.isRead
         val smTitle = appearance.value("sm_title")
         val smColor = appearance.value("sm_color")
-        val isSerif = isSerifLayout(layout)
+        val isSerif = layout.hasSerifTitle
         cardView.titleView?.typeface =
             StoryCardChrome.resolveTitleTypeface(
                 typefaces = typefaces,
@@ -418,12 +418,6 @@ class StoryMagazineCardBinder(
     ) {
         cardView.indexView?.text = indexLabel
     }
-
-    private fun isSerifLayout(layout: StoryMagazineLayout): Boolean =
-        layout == StoryMagazineLayout.BROADSHEET ||
-            layout == StoryMagazineLayout.REVIEW ||
-            layout == StoryMagazineLayout.SUNDAY ||
-            layout == StoryMagazineLayout.OVERLAP
 
     private fun resolveImageSide(
         layout: StoryMagazineLayout,

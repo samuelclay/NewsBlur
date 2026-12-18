@@ -432,6 +432,23 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_switching_to_a_two_weight_font_preserves_the_readers_intermediate_weight() {
+        fun titleWeight() =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES)
+                .flatMap { it.settings }
+                .single { it.key == "st_title" }
+
+        appearance.set("st_title", "semibold")
+        appearance.set("st_row", "gazette")
+        assertEquals(listOf("regular", "bold"), titleWeight().options.map { it.value })
+        assertEquals("bold", titleWeight().selectedValue(appearance.value("st_title")))
+        appearance.set("st_row", "standard")
+        assertEquals(true, titleWeight().options.any { it.value == "semibold" })
+        assertEquals("semibold", appearance.value("st_title"))
+    }
+
+    @Test
     fun test_narrow_magazine_cards_keep_saved_side_placement_for_wider_screens() {
         for (layout in listOf(StoryMagazineLayout.DIGEST, StoryMagazineLayout.MASTHEAD)) {
             appearance.set("sm_layout", layout.value)

@@ -657,15 +657,7 @@ private fun ChoicesRow(
     labelWidth: Dp,
     colors: ReaderSheetPalette.Colors,
 ) {
-    val value =
-        remember(setting, revision) {
-            val stored = appearance.value(setting.key)
-            when {
-                setting.options.any { it.value == stored } -> stored
-                setting.key == "sg_cols" -> "2"
-                else -> setting.options.first().value
-            }
-        }
+    val value = remember(setting, revision) { setting.selectedValue(appearance.value(setting.key)) }
     StyleRowLayout(labelWidth, label = { RowLabel(ReaderStyleIcons.setting(setting.key), stringResource(setting.title), colors) }) {
         setting.options.forEach { option ->
             Pill(

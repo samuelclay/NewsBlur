@@ -65,7 +65,7 @@ class ReadingStoryStyle(
         val weight = appearance.value("sd_tweight")
         // Gazette sets its headline in a serif whatever the story font (ReadingStoryHeader.kt).
         if (appearance.value("sd_header") == StoryHeaderLayout.GAZETTE.value) {
-            val isHeavy = if (weight == "regular") !isRead else ReaderTextStyle.isHeavy(weight)
+            val isHeavy = ReaderTextStyle.isHeavy(weight)
             return Typeface.create(Typeface.SERIF, if (isHeavy) Typeface.BOLD else Typeface.NORMAL)
         }
         return if (weight == "regular") {

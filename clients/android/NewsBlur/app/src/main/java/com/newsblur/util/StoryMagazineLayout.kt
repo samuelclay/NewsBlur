@@ -49,6 +49,9 @@ enum class StoryMagazineLayout(
 
     val value: String = name.lowercase()
 
+    val hasSerifTitle: Boolean
+        get() = this == BROADSHEET || this == REVIEW || this == SUNDAY || this == OVERLAP
+
     /** StoryMagazineCardBinder.kt stacks the image above the text on narrow screens in these layouts. */
     val stacksCompactImage: Boolean
         get() = this == ALTERNATING || this == SUNDAY || this == DIGEST || this == MASTHEAD
