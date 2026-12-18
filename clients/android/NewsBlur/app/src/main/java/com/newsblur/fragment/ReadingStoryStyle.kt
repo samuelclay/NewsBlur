@@ -34,25 +34,21 @@ class ReadingStoryStyle(
     private fun dp(value: Int): Int = UIUtils.dp2px(context, value)
 
     /**
-     * The title's size, color and weight. Its own look from fragment_readingitem.xml is the medium size, the
+     * The title's size and weight. ReadingStoryHeader.kt sets its color against the layout's background.
+     * Its own look from fragment_readingitem.xml is the medium size, the
      * black color and the regular weight, which is drawn bold while the story is unread.
      */
     fun styleTitle(
         title: TextView,
-        date: TextView,
         isRead: Boolean,
     ) {
-        val ink = ReaderTextStyle.originalColor(title)
-        val meta = ReaderTextStyle.originalColor(date)
         val size = appearance.value("sd_tsize")
-        val color = appearance.value("sd_tcolor")
         title.typeface = titleTypeface(title, isRead)
         // The web sets the title in ems of the story text; here the same steps are taken from the title's own 17sp.
         // Longform's extra large title is the largest of any header layout (ReadingStoryHeader.kt).
         val isLongformXl = size == "xl" && appearance.value("sd_header") == StoryHeaderLayout.LONGFORM.value
         title.textSize = 17f * (if (isLongformXl) LONGFORM_XL_TITLE else TITLE_SIZES[size] ?: 1.45f) / 1.45f
         title.letterSpacing = TITLE_TRACKING[size] ?: 0f
-        title.setTextColor(if (color == "black") ink else ReaderTextStyle.headerTone(color, meta, ink))
     }
 
     /** The title's typeface for a read or an unread story (ReadingItemFragment.kt updateStoryReadTitleState). */

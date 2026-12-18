@@ -7,6 +7,7 @@ import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
+import com.newsblur.util.StoryHeaderLayout
 
 /**
  * StoryHeaderPalette.kt holds every theme's colors for the story header layouts (fragment/ReadingStoryHeader.kt),
@@ -22,17 +23,35 @@ object StoryHeaderPalette {
         val ruleStrong: Int,
         /** The story's own ground, which a tinted header mixes the site's color into. */
         val paper: Int,
+        /** The end of row_item_header_background.xml with the least contrast against the title. */
+        private val panel: Int,
         /** The ground of the Night header, dark in every theme. */
         val night: Int,
         /** What the site's color is mixed toward for text, and how much of the site's color is kept. */
         private val siteInkToward: Int,
         private val siteInkKeeps: Float,
     ) {
-        /** The site's color as a text color that reads on this theme's paper. */
-        fun siteInk(site: Int): Int = ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps)
+        /** The background behind the text in ReadingStoryHeader.kt, including the lightest part of a shaded photo. */
+        fun textGround(
+            layout: StoryHeaderLayout,
+            site: Int,
+        ): Int =
+            when (layout) {
+                StoryHeaderLayout.STANDARD, StoryHeaderLayout.CARD -> panel
+                StoryHeaderLayout.TINTED -> siteWash(site)
+                StoryHeaderLayout.COVER -> ColorUtils.compositeColors(COVER_PHOTO_FADES[1], Color.WHITE)
+                StoryHeaderLayout.POSTER -> poster(site)
+                StoryHeaderLayout.NIGHT -> night
+                else -> paper
+            }
+
+        fun siteInk(
+            site: Int,
+            ground: Int = paper,
+        ): Int = readable(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), ground)
 
         /** The header's ground washed in the site's color (Tinted). */
-        fun siteWash(site: Int): Int = ColorUtils.blendARGB(paper, site, 0.11f)
+        fun siteWash(site: Int): Int = ColorUtils.blendARGB(paper, ColorUtils.compositeColors(site, paper), 0.11f)
     }
 
     /** The site color a header uses for a site that has none of its own. */
@@ -45,6 +64,38 @@ object StoryHeaderPalette {
     const val ON_DARK_TAG_FILL: Int = 0x2EFFFFFF
     const val ON_DARK_TAG_LINE: Int = 0x52FFFFFF
 
+    private fun strongest(ground: Int): Int =
+        if (ColorUtils.calculateContrast(Color.WHITE, ground) > ColorUtils.calculateContrast(Color.BLACK, ground)) {
+            Color.WHITE
+        } else {
+            Color.BLACK
+        }
+
+    /** ReadingStoryHeader.kt keeps a site's or classifier's hue as long as the label reads on its panel. */
+    fun readable(
+        color: Int,
+        ground: Int,
+    ): Int =
+        ReaderTextStyle.blendForContrast(ColorUtils.compositeColors(color, ground), strongest(ground)) {
+            ColorUtils.calculateContrast(it, ground) >= 4.7
+        }
+
+    /** Start at the faintest readable shade, without multiplying the alpha already on the XML date color. */
+    fun tone(
+        choice: String,
+        ground: Int,
+        ink: Int,
+    ): Int {
+        if (choice == "black") return ink
+        val faint = readable(ground, ground)
+        return when (choice) {
+            "lighter" -> faint
+            "light" -> ColorUtils.blendARGB(faint, ink, 0.25f)
+            "gray" -> ColorUtils.blendARGB(faint, ink, 0.5f)
+            "dark" -> ColorUtils.blendARGB(faint, ink, 0.75f)
+            else -> ink
+        }
+    }
 
     /** ReadingStoryHeader.kt shades a photo more than the site's already dark fallback. */
     val COVER_FADES: IntArray = intArrayOf(0x00000000, 0x8C000000.toInt(), 0xD9000000.toInt())
@@ -77,6 +128,7 @@ object StoryHeaderPalette {
                     rule = 0xFFDDD2BD.toInt(),
                     ruleStrong = 0xFFC4B79F.toInt(),
                     paper = ContextCompat.getColor(context, R.color.reading_background_sepia),
+                    panel = ContextCompat.getColor(context, R.color.item_header_background_start_sepia),
                     night = 0xFF2B2318.toInt(),
                     siteInkToward = 0xFF2B2318.toInt(),
                     siteInkKeeps = 0.70f,
@@ -86,6 +138,7 @@ object StoryHeaderPalette {
                     rule = 0xFF3A3936.toInt(),
                     ruleStrong = 0xFF55534E.toInt(),
                     paper = ContextCompat.getColor(context, R.color.dark_item_background),
+                    panel = ContextCompat.getColor(context, R.color.dark_item_header_background_start),
                     night = 0xFF0F0F0E.toInt(),
                     siteInkToward = Color.WHITE,
                     siteInkKeeps = 0.58f,
@@ -95,6 +148,7 @@ object StoryHeaderPalette {
                     rule = 0xFF2C2B29.toInt(),
                     ruleStrong = 0xFF4A4844.toInt(),
                     paper = ContextCompat.getColor(context, R.color.black),
+                    panel = Color.BLACK,
                     // On a black page the Night header still has to read as a header, so it is a step lighter.
                     night = 0xFF171716.toInt(),
                     siteInkToward = Color.WHITE,
@@ -105,6 +159,7 @@ object StoryHeaderPalette {
                     rule = 0xFFE2E0D8.toInt(),
                     ruleStrong = 0xFFC9C6BB.toInt(),
                     paper = ContextCompat.getColor(context, R.color.white),
+                    panel = ContextCompat.getColor(context, R.color.item_header_background_end),
                     night = 0xFF1D1C1A.toInt(),
                     siteInkToward = Color.BLACK,
                     siteInkKeeps = 0.72f,

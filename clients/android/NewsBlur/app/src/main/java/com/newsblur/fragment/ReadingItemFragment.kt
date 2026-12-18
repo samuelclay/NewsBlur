@@ -1819,7 +1819,7 @@ class ReadingItemFragment :
         title = UIUtils.colourTitleFromClassifier(title, classifier)
         binding.readingItemTitle.text = UIUtils.fromHtml(title)
 
-        storyStyle?.styleTitle(binding.readingItemTitle, binding.readingItemDate, story!!.read)
+        storyStyle?.styleTitle(binding.readingItemTitle, story!!.read)
         // ReadingItemFragment.kt: the header's layout, and its byline, after the title and tags it arranges.
         applyStoryHeader()
     }

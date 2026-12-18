@@ -169,16 +169,32 @@ class ReadingStoryHeader(
         appliedWide = isWide
         val site = story.siteColor ?: StoryHeaderPalette.SITE_FALLBACK
         val ink = ReaderTextStyle.originalColor(binding.readingItemTitle)
-        val meta = ReaderTextStyle.originalColor(binding.readingItemDate)
-        val siteInk = palette.siteInk(site)
+        val ground = palette.textGround(layout, site)
+        val meta = StoryHeaderPalette.readable(ReaderTextStyle.originalColor(binding.readingItemDate), ground)
+        val siteInk = palette.siteInk(site, ground)
         val hasSite = !story.siteTitle.isNullOrEmpty()
 
         resetToStandard(story)
+        binding.readingItemTitle.setTextColor(textTone("sd_tcolor", layout, ground, ink))
+        listOf(binding.readingStoryChanges, binding.readingHiddenText, binding.readingItemSavedTimestamp).forEach {
+            val original = ReaderTextStyle.originalColor(it)
+            it.setTextColor(if (layout.isOnDark) StoryHeaderPalette.ON_DARK_META else StoryHeaderPalette.readable(original, ground))
+        }
         styleSiteBar(layout, story, site)
         stylePreface(layout, story, hasSite, site, siteInk, ink, meta)
-        styleByline(layout, story, hasSite, isWide, siteInk, ink, meta)
-        styleGround(layout, story, isWide, site, ink)
+        styleByline(layout, story, hasSite, isWide, siteInk, ink, ground)
+        styleGround(layout, story, isWide, site, ink, meta)
         styleLead(layout, story, isWide)
+    }
+
+    private fun textTone(
+        key: String,
+        layout: StoryHeaderLayout,
+        ground: Int,
+        ink: Int,
+    ): Int {
+        val choice = appearance.value(key)
+        return if (layout.isOnDark) ReaderTextStyle.overlayTone(choice) else StoryHeaderPalette.tone(choice, ground, ink)
     }
 
     // ---- Standard ----
@@ -250,8 +266,6 @@ class ReadingStoryHeader(
         b.readingItemTags.background = null
         b.readingItemTags.setPadding(0, 0, 0, 0)
         b.readingItemTags.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(8) }
-
-        listOf(b.readingStoryChanges, b.readingHiddenText, b.readingItemSavedTimestamp).forEach { it.setTextColor(ReaderTextStyle.originalColor(it)) }
     }
 
     /** Puts [view] into [parent] just before [before], or at its end. A view already there is left alone. */
@@ -470,7 +484,7 @@ class ReadingStoryHeader(
                 tracking = 0.16f
                 below = 14
             }
-            StoryHeaderLayout.NIGHT -> color = StoryHeaderPalette.nightSite(site)
+            StoryHeaderLayout.NIGHT -> color = StoryHeaderPalette.readable(StoryHeaderPalette.nightSite(site), palette.night)
             else -> Unit
         }
         name.textSize = size
@@ -495,7 +509,7 @@ class ReadingStoryHeader(
         isWide: Boolean,
         siteInk: Int,
         ink: Int,
-        meta: Int,
+        ground: Int,
     ) {
         val b = binding
         val line = b.readingItemByline
@@ -557,12 +571,7 @@ class ReadingStoryHeader(
         val scale = ReaderTextStyle.scale(appearance.value("sd_msize"))
         val weight = appearance.value("sd_mweight")
         val base = (if (isCaps) 11f else if (isAuthorLed) 12.5f else 12f) * scale
-        val tone =
-            if (layout.isOnDark) {
-                ReaderTextStyle.overlayTone(appearance.value("sd_mcolor"))
-            } else {
-                ReaderTextStyle.headerTone(appearance.value("sd_mcolor"), meta, ink)
-            }
+        val tone = textTone("sd_mcolor", layout, ground, ink)
         val isMono = layout == StoryHeaderLayout.TERMINAL
         val texts = listOf(date, b.readingItemTime, authors, b.readingItemBylineSite, b.readingItemReadtime)
         texts.forEach { view ->
@@ -578,7 +587,8 @@ class ReadingStoryHeader(
                     else -> ReaderTextStyle.typeface(context, weight)
                 }
             // An author trained up or down keeps the green or red ReadingItemFragment.kt gave it.
-            if (view !== authors || !story.isAuthorTrained) view.setTextColor(tone)
+            val trained = view === authors && story.isAuthorTrained
+            view.setTextColor(if (trained) StoryHeaderPalette.readable(view.currentTextColor, ground) else tone)
         }
         // The pieces a layout sets apart: who wrote it, or where it is from, in the title's own ink.
         val strong = if (isMono) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else ReaderTextStyle.typeface(context, "semibold")
@@ -669,6 +679,7 @@ class ReadingStoryHeader(
         isWide: Boolean,
         site: Int,
         ink: Int,
+        meta: Int,
     ) {
         if (layout == StoryHeaderLayout.STANDARD) return
         val b = binding
@@ -687,11 +698,6 @@ class ReadingStoryHeader(
         var groundBelow: StoryHeaderGround? = ground { bottomWidth = hairline; bottomColor = palette.rule }
         b.readingItemTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 0 }
 
-        if (layout.isOnDark) {
-            b.readingItemTitle.setTextColor(ReaderTextStyle.overlayTone(appearance.value("sd_tcolor")))
-            // The lines under the tags are on the dark ground too.
-            listOf(b.readingStoryChanges, b.readingHiddenText, b.readingItemSavedTimestamp).forEach { it.setTextColor(StoryHeaderPalette.ON_DARK_META) }
-        }
         when (layout) {
             StoryHeaderLayout.READER -> top = 30
             StoryHeaderLayout.EMBLEM -> {
@@ -842,7 +848,7 @@ class ReadingStoryHeader(
                 b.readingItemLeafDay.text = forms.day
                 b.readingItemLeafDay.setTextColor(ink)
                 b.readingItemLeafWeekday.text = forms.weekday
-                b.readingItemLeafWeekday.setTextColor(ReaderTextStyle.originalColor(b.readingItemDate))
+                b.readingItemLeafWeekday.setTextColor(meta)
                 b.readingItemByline.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(9) }
             }
             StoryHeaderLayout.QUIET -> {
