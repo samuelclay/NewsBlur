@@ -224,7 +224,8 @@ class StoryMagazineCardBinder(
                     val fg = StoryCardPalette.foregroundOn(s1)
                     StoryCardChrome.styleTagPill(pill, data.tag, s1, fg, radiusDp = 99f, textSizeSp = 9.2f)
                     pill.setPadding(dp(9f), dp(3f), dp(9f), dp(3f))
-                    pill.elevation = if (hasImage) dpF(p.floatElevationDp + 1f) else 0f
+                    // StoryMagazineCardBinder.kt raises the sheet on Light and Warm even without a photo.
+                    pill.elevation = dpF(if (hasImage) p.floatElevationDp + 1f else p.floatElevationDp)
                     val plp = pill.layoutParams as FrameLayout.LayoutParams
                     plp.topMargin = if (hasImage) 0 else dp(12f)
                     plp.marginStart = dp(if (isWide) 18f else 14f)
