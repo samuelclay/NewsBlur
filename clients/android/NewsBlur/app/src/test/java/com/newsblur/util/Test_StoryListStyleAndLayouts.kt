@@ -1,6 +1,7 @@
 package com.newsblur.util
 
 import android.content.SharedPreferences
+import com.newsblur.database.StoryCardChrome
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
@@ -73,6 +74,23 @@ class Test_StoryListStyleAndLayouts {
         val repo = PrefsRepo(prefs, mockk<SyncServiceState>(relaxed = true))
         assertEquals(StoryListStyle.GRID, repo.getStoryListStyleForFolder("Tech"))
         assertEquals("4", store["sg_cols"])
+    }
+
+    @Test
+    fun test_longer_card_previews_make_room_for_more_lines_with_or_without_a_photo() {
+        val choices =
+            ReaderAppearance
+                .groups(ReaderAppearanceArea.GRID)
+                .flatMap { it.settings }
+                .first { it.key == "sg_preview" }
+                .options
+        for (hasImage in listOf(true, false)) {
+            val defaults = if (hasImage) 1..4 else 3..7
+            for (base in defaults) {
+                val lines = choices.map { StoryCardChrome.previewMaxLines(it.value, base, base, hasImage) }
+                assertTrue("Photo $hasImage, base $base gave $lines", lines.zipWithNext().all { (shorter, longer) -> shorter < longer })
+            }
+        }
     }
 
     @Test

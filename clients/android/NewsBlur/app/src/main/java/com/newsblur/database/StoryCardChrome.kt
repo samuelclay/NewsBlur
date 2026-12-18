@@ -205,9 +205,14 @@ internal object StoryCardChrome {
     ): Int =
         when (choice) {
             "title" -> 0
-            "small" -> if (hasImage) 1 else (baseNoImage - 2).coerceAtLeast(3)
+            "small" ->
+                when {
+                    hasImage -> 1
+                    baseNoImage <= 4 -> baseNoImage - 1
+                    else -> baseNoImage - 2
+                }
             "large" -> if (hasImage) (baseWithImage + 2).coerceAtMost(5) else (baseNoImage + 2).coerceAtMost(8)
-            else -> if (hasImage) baseWithImage else baseNoImage
+            else -> if (hasImage) baseWithImage.coerceAtLeast(2) else baseNoImage
         }
 
     /** Formats a short, balanced pull quote from a story's excerpt for quote-plate fallbacks. */
