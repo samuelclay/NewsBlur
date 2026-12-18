@@ -394,7 +394,8 @@ struct FeedDetailGridView: View {
 
     @ViewBuilder
     func makeCardView(for story: Story, reader: GeometryProxy) -> some View {
-        CardView(feedDetailInteraction: feedDetailInteraction, cache: cache, dash: nil, story: story)
+        CardView(feedDetailInteraction: feedDetailInteraction, cache: cache, dash: nil, story: story,
+                 listWidth: reader.size.width)
             .transformAnchorPreference(key: CardKey.self, value: .bounds) {
                 $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))
             }

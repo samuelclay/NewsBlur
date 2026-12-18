@@ -19,6 +19,7 @@ struct CardView: View {
     // @ObservedObject so grid/list cards re-dim when `story.isRead` flips
     // without needing a full StoryCache rebuild. See Story.swift.
     @ObservedObject var story: Story
+    var listWidth: CGFloat? = nil
 
     @State private var swipeDragOffset: CGFloat = 0
     @State private var settledSwipeOffset: CGFloat = 0
@@ -123,7 +124,7 @@ struct CardView: View {
     @ViewBuilder
     private var standardCardBody: some View {
         if cache.isList && !cache.isDashboard && !cache.appDelegate.storiesCollection.isDailyBriefing {
-            ListStoryRow(story: story, image: previewImage)
+            ListStoryRow(story: story, image: previewImage, width: listWidth)
         } else {
             cardContent
         }
@@ -633,6 +634,7 @@ struct CardView: View {
 private struct ListStoryRow: View {
     @ObservedObject var story: Story
     let image: UIImage?
+    let width: CGFloat?
     @ObservedObject private var appearance = StoryTitleAppearanceObserver.shared
 
     var body: some View {
@@ -671,7 +673,7 @@ private struct ListStoryRow: View {
             ReaderAppearance.isOn("st_time") ? story.dateString : "",
             configuration.effectivePreview
         ].filter { !$0.isEmpty }
-        StoryTitleRow(configuration: configuration)
+        StoryTitleRow(configuration: configuration, width: width)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label.joined(separator: ", "))
     }

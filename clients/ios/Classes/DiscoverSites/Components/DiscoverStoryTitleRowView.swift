@@ -659,24 +659,31 @@ struct DiscoverStoryTitleRowView: View {
 @available(iOS 15.0, *)
 struct StoryTitleRow: View {
     let configuration: StoryTitleRowConfiguration
+    var width: CGFloat? = nil
     @State private var fallbackWidth: CGFloat = 340
 
     // DiscoverStoryTitleRowView.swift sizes every row explicitly from StoryTextLayoutCache rather
     // than relying on an availability-gated sizeThatFits witness (which iOS 26 collapses to 0pt
     // inside Button + LazyVGrid when attached to an iOS 15 UIViewRepresentable conformance).
     var body: some View {
-        let measuredHeight = configuration.measuredHeight(forWidth: fallbackWidth)
+        if let width = width, width.isFinite, width > 0 {
+            row(width: width)
+        } else {
+            row(width: fallbackWidth)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { updateWidthIfNeeded(proxy.size.width) }
+                            .onChange(of: proxy.size.width) { updateWidthIfNeeded($0) }
+                    }
+                )
+        }
+    }
+
+    private func row(width: CGFloat) -> some View {
+        let measuredHeight = configuration.measuredHeight(forWidth: width)
         return DiscoverStoryRowRepresentable(configuration: configuration, measuredHeight: measuredHeight)
             .frame(maxWidth: .infinity, minHeight: measuredHeight, maxHeight: measuredHeight, alignment: .leading)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { updateWidthIfNeeded(proxy.size.width) }
-                        .onChange(of: proxy.size.width) { newWidth in
-                            updateWidthIfNeeded(newWidth)
-                        }
-                }
-            )
     }
 
     private func updateWidthIfNeeded(_ newWidth: CGFloat) {
