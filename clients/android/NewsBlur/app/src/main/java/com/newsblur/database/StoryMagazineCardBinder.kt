@@ -859,9 +859,10 @@ class StoryMagazineCardBinder(
                         else -> typefaces.sansSemibold
                     }
                 tv.setTextColor(
-                    when (layout) {
-                        StoryMagazineLayout.MASTHEAD, StoryMagazineLayout.TINTED -> p.siteInk(s1)
-                        else -> metaTone
+                    when {
+                        !showSite || isCover -> metaTone
+                        layout == StoryMagazineLayout.MASTHEAD || layout == StoryMagazineLayout.TINTED -> p.siteInk(s1)
+                        else -> ReaderTextStyle.headerTone(appearance.value("sm_mcolor"), p.textSec, p.text)
                     },
                 )
             } else {

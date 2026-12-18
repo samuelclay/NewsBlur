@@ -693,7 +693,8 @@ class StoryGridCardBinder(
                 tv.setTextColor(
                     when (layout) {
                         StoryGridCardLayout.TINTED, StoryGridCardLayout.SPINE -> p.siteInk(s1)
-                        else -> metaTone
+                        StoryGridCardLayout.COVER, StoryGridCardLayout.GLASS, StoryGridCardLayout.POSTER -> metaTone
+                        else -> ReaderTextStyle.headerTone(appearance.value("sg_mcolor"), p.textSec, p.text)
                     },
                 )
             } else {
