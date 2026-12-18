@@ -833,6 +833,8 @@ class StoryMagazineCardBinder(
                 }
             if (mastheadLabel.isNotBlank()) {
                 tv.visibility = View.VISIBLE
+                val hasSiteAndAuthor = layout == StoryMagazineLayout.DIGEST && showSite && showAuthor
+                tv.ellipsize = if (hasSiteAndAuthor) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
                 tv.text = mastheadLabel
                 tv.isAllCaps = layout == StoryMagazineLayout.SHOWCASE || layout == StoryMagazineLayout.MASTHEAD
                 tv.letterSpacing =
@@ -894,6 +896,7 @@ class StoryMagazineCardBinder(
                 )
                 pill.isAllCaps = false
                 pill.letterSpacing = 0.02f
+                pill.ellipsize = if (showSite && showTag) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
             } else {
                 pill.visibility = View.GONE
             }
@@ -951,6 +954,9 @@ class StoryMagazineCardBinder(
 
         // Kickers for Broadsheet (M7), Literary Review (M8), Editorial Index (M10), Quiet Essay (M5).
         cardView.kickerView?.let { tv ->
+            if (layout != StoryMagazineLayout.QUIET) {
+                tv.ellipsize = if (showSite && showTag) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
+            }
             when (layout) {
                 StoryMagazineLayout.BROADSHEET -> {
                     val label = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
@@ -988,7 +994,12 @@ class StoryMagazineCardBinder(
                             if (showTime) data.shortTime else null,
                             if (showTag) data.tag else null,
                         )
-                    tv.maxLines = if (showTag) 2 else 1
+                    tv.maxLines =
+                        when {
+                            showSite && showTag && (showTime || showAuthor) -> 3
+                            showTag || showSite && (showTime || showAuthor) -> 2
+                            else -> 1
+                        }
                     tv.text = label
                     tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(11.2f, smMsize, data.textScale)
@@ -1222,8 +1233,9 @@ class StoryMagazineCardBinder(
         favSizeDp: Float = if (isWide) 14f else 13f,
         includeTime: Boolean = true,
         includeStatus: Boolean = true,
+        gapDp: Float = 5.5f,
     ): LinearLayout {
-        val gap = dp(5.5f)
+        val gap = dp(gapDp)
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -2504,7 +2516,8 @@ class StoryMagazineCardBinder(
                         else -> LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     }
             }
-        copy.addView(makeSiteRow(cardView, isWide, favSizeDp = if (!isWide && role == StoryMagazineSlotRole.MOSAIC_PAIR) 11.5f else 13f))
+        val phonePair = !isWide && role == StoryMagazineSlotRole.MOSAIC_PAIR
+        copy.addView(makeSiteRow(cardView, isWide, favSizeDp = if (phonePair) 11.5f else 13f, gapDp = if (phonePair) 3f else 5.5f))
         val title = makeTitleView().apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(if (!isWide && role == StoryMagazineSlotRole.MOSAIC_PAIR) 4f else 6f)
