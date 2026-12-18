@@ -10,7 +10,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.appcompat.widget.AppCompatTextView
 
-/** Keep the inline date from StoryRowStyle.kt visible when the site and author run out of room. */
+/** Keep dates in StoryRowStyle.kt and StoryMagazineCardBinder.kt visible when the site or author runs out of room. */
 class StoryBylineView(
     context: Context,
     attrs: AttributeSet?,
