@@ -597,8 +597,38 @@ struct StyledGridStoryCard: View {
 
     // MARK: - G7 Gazette (Print · Chronicle serif + double top rule)
 
+    private func gazetteLabel(_ label: String) -> some View {
+        Text(label.uppercased())
+            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(10.0)))
+            .kerning(isCompact ? 0.35 : 0.85)
+            .foregroundColor(metaColor)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    private func gazetteHeading(_ label: String) -> some View {
+        HStack(spacing: 5) {
+            if !label.isEmpty {
+                gazetteLabel(label)
+            }
+            Spacer(minLength: 4)
+            if config.showDot {
+                StoryCardUnreadDot(story: story, palette: palette, size: 6)
+            }
+            if config.showTime && !story.dateString.isEmpty {
+                Text(story.dateString)
+                    .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(9.8)))
+                    .monospacedDigit()
+                    .foregroundColor(metaColor)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+    }
+
     private var gazetteCard: some View {
         let img = previewImage
+        let fixedHeight = config.fixedHeight != nil
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 7)
         let titlePt = (isCompact ? 13.0 : 16.5) * config.titleScale + fontOffset
         let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
@@ -612,49 +642,30 @@ struct StyledGridStoryCard: View {
             .padding(.bottom, isCompact ? 7 : 10)
 
             VStack(alignment: .leading, spacing: (isCompact ? 6 : 8) * compactFactor) {
-                HStack(spacing: 5) {
-                    if !site.isEmpty || !tag.isEmpty {
-                        HStack(spacing: 3) {
-                            if !site.isEmpty {
-                                Text(site.uppercased())
-                            }
-                            if !site.isEmpty && !tag.isEmpty {
-                                Text("·").fixedSize()
-                            }
-                            if !tag.isEmpty {
-                                Text(tag.uppercased())
-                            }
+                if !site.isEmpty && !tag.isEmpty {
+                    // FeedDetailGridCardStyles.swift keeps the date beside the site when the tag needs its own line.
+                    ViewThatFits(in: .horizontal) {
+                        gazetteHeading("\(site) · \(tag)")
+                        VStack(alignment: .leading, spacing: 2) {
+                            gazetteHeading(site)
+                            gazetteLabel(tag)
                         }
-                        .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(10.0)))
-                        .kerning(isCompact ? 0.35 : 0.85)
-                        .foregroundColor(metaColor)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
                     }
-                    Spacer(minLength: 4)
-                    if config.showDot {
-                        StoryCardUnreadDot(story: story, palette: palette, size: 6)
-                    }
-                    if config.showTime && !story.dateString.isEmpty {
-                        Text(story.dateString)
-                            .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(9.8)))
-                            .monospacedDigit()
-                            .foregroundColor(metaColor)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
+                } else {
+                    gazetteHeading(site.isEmpty ? tag : site)
                 }
                 Text(story.title)
                     .font(StoryCardFonts.serif(weight: effectiveWeight, size: titlePt))
                     .foregroundColor(titleColor)
                     .lineSpacing(1.5)
                     .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: !fixedHeight)
                 if let img {
                     StoryCardImagePlate(image: img,
                                         aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                         cornerRadius: 2, palette: palette, primaryColor: colors.primary,
-                                        isRead: story.isRead, maxHeight: imageMaxHeight)
+                                        isRead: story.isRead, maxHeight: imageMaxHeight,
+                                        fitsAvailableHeight: fixedHeight)
                 }
                 if pLines > 0, !previewText.isEmpty {
                     Text(previewText)
@@ -662,9 +673,11 @@ struct StyledGridStoryCard: View {
                         .foregroundColor(previewColor)
                         .lineSpacing(2.4)
                         .lineLimit(pLines)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .fixedSize(horizontal: false, vertical: !fixedHeight)
                 }
+                // FeedDetailGridCardStyles.swift gives the photo its space before the byline spacer.
                 Spacer(minLength: 0)
+                    .layoutPriority(fixedHeight ? -1 : 0)
                 let byline = config.showAuthor ? StoryCardFonts.byAuthor(story.author) : ""
                 if !byline.isEmpty || story.isSaved || story.isShared {
                     HStack(spacing: 6) {

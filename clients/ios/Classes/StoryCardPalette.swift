@@ -770,11 +770,12 @@ struct StoryCardSiteRow: View {
 
 /// StoryCardPalette.swift: sizes a plate strictly from its proposed width (`width / aspectRatio`) and never
 /// shrinks width when a shorter height is proposed (e.g. `VStack` placement alongside a `Spacer(minLength: 0)`
-/// inside `LazyVGrid`). Vertical flexibility (`maxHeight - minHeight`) is zero, so `VStack` always sizes image
-/// plates first at full column width and lets flexible body spacers absorb remaining vertical room.
+/// inside `LazyVGrid`). By default `VStack` sizes image plates first at full column width and lets flexible
+/// body spacers absorb remaining room. Fixed-height cards can opt into a shorter crop to fit their text.
 struct WidthDrivenAspectLayout: Layout {
     let aspectRatio: CGFloat
     var maxHeight: CGFloat? = nil
+    var fitsAvailableHeight = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let safeRatio = max(aspectRatio, 0.2)
@@ -789,6 +790,10 @@ struct WidthDrivenAspectLayout: Layout {
         var height = (width / safeRatio).rounded(.toNearestOrAwayFromZero)
         if let maxHeight, maxHeight.isFinite {
             height = min(height, max(0, maxHeight))
+        }
+        // FeedDetailGridCardStyles.swift lets a fixed-height Gazette shorten its photo after sizing the text.
+        if fitsAvailableHeight, let proposedHeight = proposal.height, proposedHeight.isFinite {
+            height = min(height, max(0, proposedHeight))
         }
         return CGSize(width: width, height: height)
     }
@@ -805,10 +810,12 @@ struct WidthDrivenAspectLayout: Layout {
 struct StoryCardAspectBox<Content: View>: View {
     let aspectRatio: CGFloat
     var maxHeight: CGFloat? = nil
+    var fitsAvailableHeight = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        WidthDrivenAspectLayout(aspectRatio: aspectRatio, maxHeight: maxHeight) {
+        WidthDrivenAspectLayout(aspectRatio: aspectRatio, maxHeight: maxHeight,
+                                fitsAvailableHeight: fitsAvailableHeight) {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -828,9 +835,11 @@ struct StoryCardImagePlate: View {
     var mutedWireStyle: Bool = false
     var topBorderOnly: Bool = false
     var maxHeight: CGFloat? = nil
+    var fitsAvailableHeight = false
 
     var body: some View {
-        StoryCardAspectBox(aspectRatio: aspectRatio, maxHeight: maxHeight) {
+        StoryCardAspectBox(aspectRatio: aspectRatio, maxHeight: maxHeight,
+                           fitsAvailableHeight: fitsAvailableHeight) {
             ZStack {
                 palette.imagePlaceholder(primary: primaryColor)
                 GeometryReader { proxy in
