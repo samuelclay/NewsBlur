@@ -69,8 +69,7 @@ class AppIconManifestTest {
 
                 val foregroundDrawable = parseXml("app/src/main/res/drawable/app_icon_${foregroundName}_foreground.xml")
                 assertEquals("inset", foregroundDrawable.tagName)
-                val expectedInset = if (isAlpha || flavor.id == "sunrise-gold") alphaInset else "8dp"
-                assertEquals(resourceName, expectedInset, foregroundDrawable.getAttribute("android:inset"))
+                assertEquals(resourceName, alphaInset, foregroundDrawable.getAttribute("android:inset"))
                 assertEquals("@drawable/app_icon_${foregroundName}_rays", foregroundDrawable.getAttribute("android:drawable"))
             }
         }
