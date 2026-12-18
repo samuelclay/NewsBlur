@@ -47,7 +47,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
         "click .NB-feed-story-toggle-read": "toggle_story_read",
-        "keydown .NB-sideoption, .NB-sideoption-listen-queue, .NB-pill-view-classifier": "button_keydown",
+        "keydown .NB-sideoption, .NB-sideoption-listen-queue, .NB-pill-view-classifier, .NB-feed-story-lead": "control_keydown",
         "click .NB-feed-story-save": "toggle_starred",
         "click .NB-story-comments-label": "scroll_to_comments",
         "click .NB-story-content-expander": "expand_story",
@@ -1512,11 +1512,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // = Actions =
     // ===========
 
-    button_keydown: function (e) {
-        // Keep reader.js shortcuts off the focused control. Native buttons already generate a click.
+    control_keydown: function (e) {
+        // Keep reader.js shortcuts off the focused control. Buttons and photo links activate natively.
         if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
         e.stopPropagation();
-        if (e.currentTarget.tagName !== 'BUTTON') {
+        if (e.currentTarget.matches('div[role="button"]')) {
             e.preventDefault();
             e.currentTarget.click();
         }
