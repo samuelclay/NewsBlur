@@ -991,21 +991,13 @@ class StoryMagazineCardBinder(
                     tv.textSize = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale)
                 }
                 StoryMagazineLayout.QUIET -> {
-                    val label =
-                        StoryCardChrome.joinMeta(
-                            if (showSite) data.siteTitle else null,
-                            if (showAuthor) data.author else null,
-                            if (showTime) data.shortTime else null,
-                            if (showTag) data.tag else null,
-                        )
-                    tv.maxLines =
-                        when {
-                            showSite && showTag && (showTime || showAuthor) -> 3
-                            showTag || showSite && (showTime || showAuthor) -> 2
-                            else -> 1
-                        }
-                    tv.text = label
-                    tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
+                    (tv as StoryBylineView).bindFields(
+                        if (showSite) data.siteTitle else null,
+                        if (showAuthor) data.author else null,
+                        if (showTime) data.shortTime else null,
+                        if (showTag) data.tag else null,
+                    )
+                    tv.visibility = if (tv.text.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(11.2f, smMsize, data.textScale)
                 }
                 else -> Unit
@@ -1077,13 +1069,11 @@ class StoryMagazineCardBinder(
                 row.visibility = if (showAuthor || data.isSaved || data.isShared) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.TINTED -> {
-                val line = StoryCardChrome.joinMeta(if (showAuthor) data.author else null, if (showTag) data.tag else null)
-                cardView.footerLeftView?.apply {
-                    text = line
-                    visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
-                    textSize = metaSp
-                }
-                row.visibility = if (line.isNotBlank()) View.VISIBLE else View.GONE
+                val byline = cardView.footerLeftView as StoryBylineView
+                byline.bindFields(if (showAuthor) data.author else null, if (showTag) data.tag else null)
+                byline.textSize = metaSp
+                byline.visibility = if (byline.text.isNotBlank()) View.VISIBLE else View.GONE
+                row.visibility = byline.visibility
             }
             else -> {
                 val useByPrefix =
@@ -1101,23 +1091,10 @@ class StoryMagazineCardBinder(
                     layout == StoryMagazineLayout.STANDARD ||
                         role == StoryMagazineSlotRole.LEAD_HERO ||
                         role == StoryMagazineSlotRole.MOSAIC_HERO
-                val combined =
-                    if (!tagAsPill && showTag) {
-                        StoryCardChrome.joinMeta(leftText.ifBlank { null }, data.tag)
-                    } else {
-                        leftText
-                    }
-                cardView.footerLeftView?.apply {
-                    text = combined
-                    maxLines =
-                        when {
-                            !showAuthor || !showTag || tagAsPill -> 1
-                            role == StoryMagazineSlotRole.MOSAIC_PAIR || role == StoryMagazineSlotRole.MOSAIC_TRIPLE -> 3
-                            else -> 2
-                        }
-                    visibility = if (combined.isNotBlank()) View.VISIBLE else View.GONE
-                    textSize = metaSp
-                }
+                val byline = cardView.footerLeftView as StoryBylineView
+                byline.bindFields(leftText, if (!tagAsPill && showTag) data.tag else null)
+                byline.visibility = if (byline.text.isNotBlank()) View.VISIBLE else View.GONE
+                byline.textSize = metaSp
                 cardView.footerTagView?.let { tv ->
                     if (tagAsPill && showTag) {
                         StoryCardChrome.styleTagPill(tv, data.tag, p.pillBg, p.textSec, textSizeSp = 9.2f)
@@ -1125,7 +1102,7 @@ class StoryMagazineCardBinder(
                         tv.visibility = View.GONE
                     }
                 }
-                row.visibility = if (combined.isNotBlank() || (tagAsPill && showTag)) View.VISIBLE else View.GONE
+                row.visibility = if (byline.text.isNotBlank() || (tagAsPill && showTag)) View.VISIBLE else View.GONE
             }
         }
     }
@@ -1191,9 +1168,9 @@ class StoryMagazineCardBinder(
         tabular: Boolean = false,
         mono: Boolean = false,
         italicSerif: Boolean = false,
-        inlineDate: Boolean = false,
+        byline: Boolean = false,
     ): TextView =
-        (if (inlineDate) StoryBylineView(context, null) else TextView(context)).apply {
+        (if (byline) StoryBylineView(context, null) else TextView(context)).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
@@ -1203,7 +1180,7 @@ class StoryMagazineCardBinder(
                     mono -> typefaces.monoRegular
                     else -> typefaces.sansRegular
                 }
-            if (tabular || inlineDate) StoryCardChrome.applyTabularNumbers(this)
+            if (tabular) StoryCardChrome.applyTabularNumbers(this)
         }
 
     private fun makeDotView(sizeDp: Float = 6.5f): View =
@@ -1278,16 +1255,17 @@ class StoryMagazineCardBinder(
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(topMarginDp)
                 }
-            val left = makeMetaText(italicSerif = italicSerif).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                maxWidth = dp(260f)
-            }
-            val tag = StoryCardChrome.makeTagPill(context, typefaces).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginStart = dp(8f)
+            val left =
+                makeMetaText(italicSerif = italicSerif, byline = true).apply {
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    maxWidth = dp(260f)
                 }
-                visibility = View.GONE
-            }
+            val tag =
+                StoryCardChrome.makeTagPill(context, typefaces, beside = left).apply {
+                    val size = ViewGroup.LayoutParams.WRAP_CONTENT
+                    layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = dp(8f) }
+                    visibility = View.GONE
+                }
             addView(left)
             addView(tag)
             cardView.footerRow = this
@@ -1544,9 +1522,10 @@ class StoryMagazineCardBinder(
                 }
             }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
-        val kicker = makeMetaText(tabular = true).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
+        val kicker =
+            makeMetaText(tabular = true, byline = true).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 11f).apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6f)
         }
@@ -1875,7 +1854,7 @@ class StoryMagazineCardBinder(
                 }
             }
         val by =
-            makeMetaText(inlineDate = true).apply {
+            makeMetaText(tabular = true, byline = true).apply {
                 letterSpacing = 0.08f
                 gravity = Gravity.CENTER
             }
@@ -2019,9 +1998,11 @@ class StoryMagazineCardBinder(
         val mastRow = makeSiteRow(cardView, isWide, favSizeDp = if (isWide) 18f else 15f, includeTime = false, includeStatus = false).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
-        val tag = StoryCardChrome.makeTagPill(context, typefaces).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
-        }
+        val tag =
+            StoryCardChrome.makeTagPill(context, typefaces, beside = cardView.siteNameView).apply {
+                val size = ViewGroup.LayoutParams.WRAP_CONTENT
+                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = dp(6f) }
+            }
         val time = makeMetaText(tabular = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(7f) }
         }
@@ -2249,7 +2230,7 @@ class StoryMagazineCardBinder(
             }
         val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val meta =
-            makeMetaText(inlineDate = true).apply {
+            makeMetaText(tabular = true, byline = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
         val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 11f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
@@ -2409,7 +2390,7 @@ class StoryMagazineCardBinder(
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5.5f) }
             }
-        val meta = makeMetaText(inlineDate = true)
+        val meta = makeMetaText(tabular = true, byline = true)
         foot.addView(meta)
         overlay.addView(title)
         overlay.addView(preview)

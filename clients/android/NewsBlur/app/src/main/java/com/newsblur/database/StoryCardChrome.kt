@@ -525,8 +525,19 @@ internal object StoryCardChrome {
     fun makeTagPill(
         context: Context,
         typefaces: StoryCardTypefaces,
+        beside: TextView? = null,
     ): TextView =
-        TextView(context).apply {
+        object : TextView(context) {
+            override fun onMeasure(
+                widthMeasureSpec: Int,
+                heightMeasureSpec: Int,
+            ) {
+                // A long pill in StoryMagazineCardBinder.kt must leave room for the author or site.
+                val shared = beside?.visibility == VISIBLE && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.AT_MOST
+                val half = MeasureSpec.getSize(widthMeasureSpec) / 2
+                super.onMeasure(if (shared) MeasureSpec.makeMeasureSpec(half, MeasureSpec.AT_MOST) else widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
             typeface = typefaces.sansBold
             isAllCaps = true
             letterSpacing = 0.06f
