@@ -1348,8 +1348,10 @@ class ReaderAppearance: NSObject {
         allGroups(for: area, compactPhone: compactPhone, river: river).compactMap { group in
             let settings = group.settings.filter { setting in
                 switch setting.key {
-                case "fl_csize", "fl_ccolor", "fl_cweight":
+                case "fl_csize", "fl_ccolor":
                     return countsStyle != "hidden"
+                case "fl_cweight":
+                    return countsStyle != "hidden" && !FeedListLayout.countsAreDots
                 case "st_place":
                     return StoryRowLayout.forcedMetaPlace == nil && storyMetaVisible(river: river)
                 case "st_meta":
@@ -1404,11 +1406,14 @@ class ReaderAppearance: NSObject {
                         option("regular", NBLocalization.text("As written")), option("caps", NBLocalization.text("Capitals")),
                     ]),
                 ] + textSettings(size: "fl_fsize", color: "fl_fcolor", weight: "fl_fweight")),
-                // A count is a badge, so its size scales the whole badge and its color is how strongly it shows.
+                // FeedListLayout.swift uses a dot instead of the default badge in Dots and a caption
+                // under the name when Large has no badge.
                 ReaderAppearanceGroup(title: NBLocalization.text("Unread counts"), settings: [
                     ReaderAppearanceSetting(key: "fl_counts", title: NBLocalization.text("Shape"), options: [
-                        option("square", NBLocalization.text("Square")), option("round", NBLocalization.text("Round")),
-                        option("plain", NBLocalization.text("Number")), option("hidden", NBLocalization.text("Hidden")),
+                        option("square", FeedListLayout.name == "dots" ? NBLocalization.text("Dots") : NBLocalization.text("Square")),
+                        option("round", NBLocalization.text("Round")),
+                        option("plain", NBLocalization.text("Number")),
+                        option("hidden", FeedListLayout.isLarge ? NBLocalization.text("Under title") : NBLocalization.text("Hidden")),
                     ]),
                 ] + textSettings(size: "fl_csize", color: "fl_ccolor", weight: "fl_cweight")),
                 ReaderAppearanceGroup(title: NBLocalization.text("Text"), settings: [

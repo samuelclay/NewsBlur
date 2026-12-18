@@ -36,11 +36,11 @@ final class FeedListLayout: NSObject {
     /// Terminal is set in a fixed width face, with folders as paths and counts in brackets.
     static var usesMono: Bool { name == "terminal" }
 
-    /// Dots has no numbers: one dot for the strongest kind of story a site has.
-    static var countsAreDots: Bool { name == "dots" }
+    /// The Dots preset uses a dot for its default shape. The reader can still choose a numeric badge.
+    static var countsAreDots: Bool { name == "dots" && ReaderAppearance.countsStyle == "square" }
 
     /// Ledger stands the counts in a column before the names.
-    static var countsLead: Bool { name == "ledger" }
+    static var countsLead: Bool { name == "ledger" && ReaderAppearance.countsStyle != "hidden" }
 
     /// Tinted counts fills a site's unread badge with the site's color.
     static var tintsCounts: Bool { name == "tintcounts" }
@@ -51,8 +51,9 @@ final class FeedListLayout: NSObject {
     /// Spine runs the story list's color bar down the edge of each site.
     static var drawsSpine: Bool { name == "spine" }
 
-    /// Large gives each site a tile for its icon and writes its unread count under its name.
+    /// Large replaces a hidden badge with an unread caption instead (FeedTableCell.m).
     static var isLarge: Bool { name == "large" }
+    static var showsUnreadLine: Bool { isLarge && ReaderAppearance.countsStyle == "hidden" }
 
     /// Sidebar shows what is open as an inset, rounded highlight in the accent color.
     static var isSidebar: Bool { name == "sidebar" }
@@ -89,7 +90,7 @@ final class FeedListLayout: NSObject {
     static func extraRowHeight(fontSize: CGFloat, compact: Bool) -> CGFloat {
         switch name {
         case "airy": return 6
-        case "large": return ceil(fontSize * 1.16) + (compact ? 2 : 6)
+        case "large" where showsUnreadLine: return ceil(fontSize * 1.16) + (compact ? 2 : 6)
         default: return 0
         }
     }

@@ -58,7 +58,10 @@ const int COUNT_HEIGHT = 18;
         BOOL showsUnread = nt > 0 && appDelegate.selectedIntelligence <= 0;
         if (ps <= 0 && !showsUnread) return;
         CGFloat trailing = CGRectGetMaxX(r) - 12 - 18 + 20 - (listType == NBFeedListFolder ? 22 : 0);
-        CGRect dot = CGRectMake(trailing - 13, CGRectGetMidY(r) - 4 - (listType == NBFeedListFolder ? 1 : 0), 8, 8);
+        CGFloat diameter = 8 * [ReaderAppearance textScaleForKey:@"fl_csize"];
+        CGRect dot = CGRectMake(trailing - 9 - diameter / 2,
+                                CGRectGetMidY(r) - diameter / 2 - (listType == NBFeedListFolder ? 1 : 0),
+                                diameter, diameter);
         dot = [NBLocalization directionalRect:dot within:r rightToLeft:rightToLeft];
         CGContextRef dotContext = UIGraphicsGetCurrentContext();
         CGContextSaveGState(dotContext);

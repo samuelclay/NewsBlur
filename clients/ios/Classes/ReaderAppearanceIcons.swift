@@ -35,7 +35,8 @@ enum ReaderAppearanceIcon {
 
     /// The icon inside one choice of a setting, or nil for a choice shown by its name alone.
     static func name(forSetting key: String, option value: String) -> String? {
-        optionIcons[key]?[value]
+        if key == "fl_counts", value == "square", FeedListLayout.name == "dots" { return "dot" }
+        return optionIcons[key]?[value]
     }
 
     /// The picture on a chip that turns one of a story's buttons on and off (the Buttons and Sharing rows):

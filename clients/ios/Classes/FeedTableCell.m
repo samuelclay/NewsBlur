@@ -337,7 +337,7 @@ static UIFont *textFont = nil;
             [cell.unreadCount drawInRect:column ps:(focusOnly ? cell.positiveCount : 0) nt:(focusOnly ? 0 : cell.neutralCount)
                                 listType:countListType rightToLeft:rightToLeft];
         }
-        if (!hasStories && !cell.isSaved && ![ReaderAppearance is:@"fl_counts" equalTo:@"hidden"]) {
+        if (!hasStories && !cell.isSaved) {
             UIColor *placeColor = [UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C) colorWithAlphaComponent:0.7];
             CGRect place = CGRectMake(34, CGRectGetMidY(r) - 1.5, 3, 3);
             [placeColor setFill];
@@ -361,7 +361,10 @@ static UIFont *textFont = nil;
         textColor = UIColor.whiteColor;
     } else if (!isHighlighted && [FeedListLayout graysReadSites]) {
         // Mail, Dots, Spine and Terminal: a site with nothing to read is gray, one with stories is dark.
-        textColor = [UIColorFromRGB(NEWSBLUR_BLACK_COLOR) colorWithAlphaComponent:(hasStories ? 0.92 : 0.5)];
+        UIColor *ink = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+        textColor = [ReaderAppearance feedColorForKey:@"fl_scolor"
+                                                 base:[ink colorWithAlphaComponent:(hasStories ? 0.92 : 0.5)]
+                                            strongest:[ink colorWithAlphaComponent:(hasStories ? 1.0 : 0.6)]];
     }
     UIFont *font;
     UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleFootnote];
@@ -442,7 +445,8 @@ static UIFont *textFont = nil;
                                       NSForegroundColorAttributeName: textColor,
                                       NSParagraphStyleAttributeName: paragraphStyle};
     // Large: the unread count written out under the name. A saved tag counts stories, not unread ones, and has none.
-    NSString *unreadLine = (isLarge && !cell.isSaved) ? [FeedListLayout unreadLineForCount:filteredCount muted:cell.isInactive] : nil;
+    NSString *unreadLine = (isLarge && !cell.isSaved && [FeedListLayout showsUnreadLine])
+        ? [FeedListLayout unreadLineForCount:filteredCount muted:cell.isInactive] : nil;
     if (unreadLine.length) {
         NSMutableParagraphStyle *lineStyle = [paragraphStyle mutableCopy];
         lineStyle.lineBreakMode = NSLineBreakByTruncatingTail;
