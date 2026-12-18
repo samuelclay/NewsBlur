@@ -3029,8 +3029,9 @@ body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-byline.NB
     display: none;
 }
 
-/* The site above the title. */
-body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-byline.NB-sd-variant-emblem, .NB-sd-header-quiet, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted, .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine, .NB-sd-header-dateline, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-site {
+/* The site above the title. Dateline puts the site only in the byline, never above the title.
+ * Use :where() so per-layout rules (like Margin's right-aligned column) beat this display rule cleanly. */
+body:where(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-byline.NB-sd-variant-emblem, .NB-sd-header-quiet, .NB-sd-header-splithero, .NB-sd-header-overlap, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted, .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story-site {
     display: flex;
 }
 
@@ -3388,16 +3389,19 @@ body.NB-sd-header-margin .NB-story-author {
         grid-row: 1;
         margin-bottom: 0;
     }
-    body.NB-sd-header-margin .NB-feed-story-site {
+    body.NB-sd-header-margin .NB-header-inner .NB-feed-story-site {
         display: block;
+        text-align: end;
     }
     /* The icon sits in the name's first line, so both end at the column's edge together. The ellipsis
      * of a name cut at two lines is drawn past the text's end edge, so the box reaches into the
      * column's padding to keep it from being clipped. */
-    body.NB-sd-header-margin .NB-feed-story-site-mark {
+    body.NB-sd-header-margin .NB-header-inner .NB-feed-story-site-mark {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+        width: 100%;
+        text-align: end;
         overflow: hidden;
         margin-inline-end: -1em;
         padding-inline-end: 1em;
@@ -3857,9 +3861,7 @@ body.NB-sd-header-splithero .NB-header-inner {
     padding-top: 24px;
     padding-bottom: 22px;
 }
-body.NB-sd-header-splithero.NB-sd-variant-tinted-left .NB-header-inner {
-    background-color: color-mix(in srgb, var(--sd-site) 9%, var(--sd-paper));
-}
+/* Split Hero defaults to tinted text half via the common tinted header wash rule below. */
 body.NB-sd-header-splithero .NB-feed-story-preface {
     margin-bottom: 10px;
     color: var(--sd-site-ink);
@@ -3977,28 +3979,56 @@ body.NB-sd-header-terminal.NB-sd-variant-boxed .NB-header-inner {
 body.NB-sd-header-gazette.NB-sd-variant-single-rule .NB-feed-story-preface {
     border-top: 1px solid var(--sd-rule-strong);
 }
-body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story-kicker {
+body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted) .NB-feed-story-kicker {
     display: inline-flex;
     padding: 3px 9px;
     border-radius: 99px;
     background: color-mix(in srgb, var(--sd-site) 14%, transparent);
 }
-body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story-kicker::before {
+body.NB-sd-header-section:not(.NB-sd-variant-square):not(.NB-sd-variant-untinted) .NB-feed-story-kicker::before {
     display: none;
 }
 body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-header-inner > .NB-feed-story-preface,
 body.NB-sd-header-margin.NB-sd-variant-no-rule .NB-header-inner > .NB-feed-story-date-line {
     border-inline-end: none;
 }
-body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story-leaf {
-    background: color-mix(in srgb, var(--sd-site) 12%, var(--sd-paper));
-    border-color: color-mix(in srgb, var(--sd-site) 32%, transparent);
+body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf {
+    background: var(--sd-site-accent);
+    border-color: transparent;
+}
+body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf-day {
+    color: #fff;
+}
+body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf-month,
+body.NB-sd-header-dateline:not(.NB-sd-variant-untinted):not(.NB-sd-variant-outlined-leaf) .NB-feed-story-leaf-weekday {
+    color: rgba(255, 255, 255, 0.85);
 }
 body.NB-sd-header-tinted.NB-sd-variant-strong-bar .NB-header-inner {
     border-top-width: 6px;
 }
-body.NB-sd-header-spine.NB-sd-variant-tinted-spine .NB-header-inner {
-    background-color: color-mix(in srgb, var(--sd-site) 9%, var(--sd-paper));
+
+/* ---- Common tinted header wash: default across all paper-ground Story Detail layouts unless Untinted,
+ * plus Standard's Tinted header variant. ---- */
+body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
+        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-margin, .NB-sd-header-dateline,
+        .NB-sd-header-dossier, .NB-sd-header-spine, .NB-sd-header-card, .NB-sd-header-splithero,
+        .NB-sd-header-overlap):not(.NB-sd-variant-untinted) .NB-header,
+body.NB-sd-header-standard.NB-sd-variant-tinted .NB-header {
+    --sd-tag-ink: color-mix(in srgb, var(--sd-site-ink) 8%, var(--sd-tone-gray));
+    --sd-tinted-tag-fill: color-mix(in srgb, var(--sd-site) 6%, var(--sd-tag-fill));
+    --sd-tag-line: color-mix(in srgb, var(--sd-site-ink) 45%, transparent);
+}
+body:is(.NB-sd-header-reader, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-terminal,
+        .NB-sd-header-gazette, .NB-sd-header-section, .NB-sd-header-margin, .NB-sd-header-dateline,
+        .NB-sd-header-dossier, .NB-sd-header-spine, .NB-sd-header-card, .NB-sd-header-splithero,
+        .NB-sd-header-overlap):not(.NB-sd-variant-untinted) .NB-header-inner {
+    background-color: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+}
+body.NB-sd-header-standard.NB-sd-variant-tinted .NB-header {
+    background: color-mix(in srgb, var(--sd-site) 10%, var(--sd-paper)) !important;
+}
+body.NB-sd-header-dossier:not(.NB-sd-variant-untinted) .NB-feed-story-dossier {
+    background-color: color-mix(in srgb, var(--sd-site) 15%, var(--sd-paper));
 }
 body.NB-sd-header-cover.NB-sd-variant-tall .NB-has-lead .NB-header-inner {
     min-height: 310px;
