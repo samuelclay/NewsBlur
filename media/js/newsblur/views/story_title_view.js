@@ -51,16 +51,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         var story_layout = this.options.override_layout || NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pane_anchor = this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'));
 
-        if (this.options.is_list) template_name = "list_template";
-        if (story_layout == 'split' && _.contains(['north', 'south'], pane_anchor)) template_name = "list_template";;
-        if (this.options.is_grid) template_name = "grid_template";
-        if (this.options.is_magazine) template_name = "magazine_template";
-        if (this.options.is_list || this.options.is_grid || this.options.is_magazine) {
-            if (this.model.get('selected') && !this.opens_mobile_story_page()) template_name = "list_template";
+        var list_row = this.options.is_list || (story_layout == 'split' && _.contains(['north', 'south'], pane_anchor));
+        if (this.options.is_grid || this.options.is_magazine) {
+            if (this.model.get('selected') && !this.opens_mobile_story_page()) {
+                list_row = true;
+            } else {
+                template_name = this.options.is_grid ? 'grid_template' : 'magazine_template';
+            }
         }
-        // story_title_view.js: a phone list uses the compact rows of the desktop titles pane,
-        // and still expands each story inline below its row.
-        if (this.options.is_list && this.is_mobile_layout()) template_name = "template";
+        // story_title_view.js: the phone list uses compact Split rows, even when expanded.
+        if (this.options.is_list && this.is_mobile_layout()) list_row = false;
 
         var row_pieces = this.row_pieces();
         // console.log(['render story title', template_name, this.$el[0], this.options.is_grid, this.show_image_preview(), this.options.override_layout, NEWSBLUR.assets.get_feed(this.model.get('story_feed_id'))]);
@@ -74,14 +74,13 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             show_content_preview: this.show_content_preview(template_name),
             content_preview_class: this.get_content_preview_class(),
             show_image_preview: this.show_image_preview(),
-            show_inline_author: story_layout == "list",
+            row_layout: list_row ? 'list' : 'split',
             // story_title_view.js: what the row layouts draw beyond the standard row
             // (css/reader/story_titles_rows.css): the site's color on the row, its icon on its own,
             // a section label, the time in two pieces, a sortable time and the site's address.
             row_style: this.row_style(),
             row_pieces: this.row_pieces_template(row_pieces),
-            row: row_pieces,
-            pane_anchor: this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'))
+            row: row_pieces
         }));
         this.$st = this.$(".NB-story-title");
         this.render_cluster_sources();
@@ -232,7 +231,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // dates, so mixed scripts keep their punctuation and truncate at the end of their own text
     // in both LTR and RTL interfaces (see media/css/reader/reader_rtl.css).
     template: _.template('\
-        <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> " <%= row_style %>>\
+        <div class="NB-story-title NB-story-title-<%= row_layout %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> " <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
             <%= row_pieces %>\
@@ -244,85 +243,38 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
                     </div>\
                 <% } %>\
-                <% if (feed) { %>\
-                    <div class="NB-story-feed">\
-                        <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
-                        <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
-                    </div>\
-                <% } %>\
-                <div class="NB-storytitles-star"></div>\
-                <div class="NB-storytitles-share"></div>\
                 <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                <% if (pane_anchor != "west") { %>\
+                <% if (show_content_preview) { %>\
+                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                <% } %>\
+                <div class="NB-storytitles-byline">\
+                    <% if (feed) { %>\
+                        <div class="NB-story-feed">\
+                            <%= $.favicon_html(feed) %>\
+                            <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                            <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
+                        </div>\
+                    <% } %>\
                     <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                     <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                <% } %>\
-                <% if (show_content_preview) { %>\
-                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
-                <% } %>\
-                <div class="NB-story-title-split-bottom">\
-                    <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
-                    <% if (pane_anchor == "west") { %>\
-                        <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                        <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                    <% } %>\
+                    <div class="NB-story-title-<%= row_layout %>-bottom">\
+                        <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
+                    </div>\
+                    <div class="NB-storytitles-flags">\
+                        <div class="NB-storytitles-star"></div>\
+                        <div class="NB-storytitles-share"></div>\
+                        <% if (story.get("comment_count_friends")) { %>\
+                            <div class="NB-storytitles-shares">\
+                                <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
+                                    <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
+                                        <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
+                                    <% } %>\
+                                <% }) %>\
+                            </div>\
+                        <% } %>\
+                    </div>\
                 </div>\
             </a>\
-            <% if (story.get("comment_count_friends")) { %>\
-                <div class="NB-storytitles-shares">\
-                    <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                        <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
-                            <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
-                        <% } %>\
-                    <% }) %>\
-                </div>\
-            <% } %>\
-        </div>\
-        <div class="NB-story-detail"></div>\
-    '),
-
-    list_template: _.template('\
-        <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> " <%= row_style %>>\
-            <div class="NB-storytitles-feed-border-inner"></div>\
-            <div class="NB-storytitles-feed-border-outer"></div>\
-            <%= row_pieces %>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
-                <div class="NB-storytitles-sentiment" role="button"></div>\
-                <div class="NB-story-manage-icon" role="button"></div>\
-                <% if (show_image_preview) { %>\
-                    <div class="NB-storytitles-story-image-container">\
-                        <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
-                    </div>\
-                <% } %>\
-                <% if (feed) { %>\
-                    <div class="NB-story-feed">\
-                        <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
-                        <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
-                    </div>\
-                <% } %>\
-                <div class="NB-storytitles-star"></div>\
-                <div class="NB-storytitles-share"></div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                <% if (show_content_preview) { %>\
-                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
-                <% } %>\
-            </a>\
-            <div class="NB-story-title-list-bottom">\
-                <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
-            </div>\
-            <% if (story.get("comment_count_friends")) { %>\
-                <div class="NB-storytitles-shares">\
-                    <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                        <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
-                            <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
-                        <% } %>\
-                    <% }) %>\
-                </div>\
-            <% } %>\
         </div>\
         <div class="NB-story-detail"></div>\
     '),

@@ -98,7 +98,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
      * a story is saved or shared. Fixed rows in story_titles_rows.css place the date. */
     body.NB-st-meta-time:where(:not(.NB-st-time-off, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner)) &:where(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-date-track: 1fr;
-        --st-flags-track: max-content;
+        --st-flags-track: minmax(min-content, max-content);
 
         & .story_date {
             justify-self: end;
@@ -219,7 +219,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 }
 
 /* ---- Where the byline sits ----
- * The byline's pieces keep their columns and change rows. Rows are title, preview, byline as
+ * The byline changes rows as a unit. Rows are title, preview, byline as
  * built. Grid (story_titles_grid.css) and Magazine (story_titles_magazine.css) manage their own
  * independent presets. The one-line List style has a single row, so it is left alone. */
 
@@ -227,12 +227,7 @@ body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-t
     --st-first: 1;
     --st-rows: auto auto 1fr;
 
-    & .NB-story-feed,
-    & .NB-storytitles-author,
-    & .story_date,
-    & .NB-storytitles-star,
-    & .NB-storytitles-share,
-    & .NB-storytitles-shares {
+    & .NB-storytitles-byline {
         grid-row: var(--st-meta-row);
     }
 
@@ -265,14 +260,13 @@ body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:no
 body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-meta-row: var(--st-first);
     --st-title-row: calc(var(--st-first) + 1);
-    --st-meta-drop: 0px;
 
     & .NB-story-feed,
     & .NB-storytitles-author,
     & .story_date,
     & .NB-storytitles-star,
     & .NB-storytitles-share {
-        margin-top: var(--st-meta-drop) !important;
+        margin-top: 0 !important;
         margin-bottom: 4px !important;
     }
 
@@ -283,7 +277,7 @@ body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(
     /* The unread mark stays beside the title, under the byline. */
     & .NB-storytitles-sentiment,
     & .NB-story-manage-icon {
-        margin-top: calc(var(--st-meta-size) * var(--st-meta-scale) * 1.5em + 4px + var(--st-meta-drop)) !important;
+        grid-row: var(--st-title-row);
     }
 }
 
