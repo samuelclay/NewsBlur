@@ -24,6 +24,7 @@ class StoryThumbnailView
         private var expandedTopMargin: Int = 0
         private var expandedEndMargin: Int = 0
         private var expandedBottomMargin: Int = 0
+        var onCollapsed: (() -> Unit)? = null
 
         /**
          * How round a story row layout makes the image's corners (database/StoryRowLayoutStyle.kt), or a negative
@@ -87,6 +88,7 @@ class StoryThumbnailView
         }
 
         override fun setVisibility(visibility: Int) {
+            val wasVisible = this.visibility == VISIBLE
             (layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
                 if (visibility == VISIBLE) {
                     if (expandedWidth != 0) params.width = expandedWidth
@@ -106,6 +108,7 @@ class StoryThumbnailView
                 layoutParams = params
             }
             super.setVisibility(visibility)
+            if (wasVisible && visibility != VISIBLE) onCollapsed?.invoke()
             refreshHierarchy()
         }
 

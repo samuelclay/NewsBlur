@@ -25,6 +25,7 @@ import android.widget.PopupWindow
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.view.doOnLayout
+import androidx.core.view.updatePaddingRelative
 import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
@@ -1200,6 +1201,19 @@ class StoryViewAdapter(
                 saved = savedView!!,
                 shared = sharedView!!,
             )
+
+        init {
+            // ImageLoader.java can hide the thumbnail after the text has already been laid out.
+            thumbViewRight?.onCollapsed = { updateTextPadding(ThumbnailStyle.OFF) }
+        }
+
+        fun updateTextPadding(image: ThumbnailStyle) {
+            val end = spacingStyle.getStoryContentRightPadding(context, image)
+            val vertical = spacingStyle.getStoryTitleVerticalPadding(context)
+            rowViews.title.updatePaddingRelative(top = vertical, end = end, bottom = vertical)
+            storySnippet.updatePaddingRelative(end = end, bottom = spacingStyle.getStoryContentVerticalPadding(context))
+            storyMetadata.setPaddingRelative(0, 0, end, 0)
+        }
     }
 
     inner class ClusterRowViewHolder(
@@ -1783,23 +1797,6 @@ class StoryViewAdapter(
         vh.storyAuthor.typeface = storyMediumTypeface
         vh.storySnippet.typeface = storyBookTypeface
 
-        val contentEndPadding = spacingStyle.getStoryContentRightPadding(context, thumbnailStyle)
-        val titleVerticalPadding = spacingStyle.getStoryTitleVerticalPadding(context)
-        vh.rowViews.title.setPaddingRelative(
-            vh.rowViews.title.paddingStart,
-            titleVerticalPadding,
-            contentEndPadding,
-            titleVerticalPadding,
-        )
-        val contentVerticalPadding = spacingStyle.getStoryContentVerticalPadding(context)
-        vh.storySnippet.setPaddingRelative(
-            vh.storySnippet.paddingStart,
-            vh.storySnippet.paddingTop,
-            contentEndPadding,
-            contentVerticalPadding,
-        )
-        vh.storyMetadata.setPaddingRelative(0, 0, contentEndPadding, 0)
-
         val verticalContainerMargin = spacingStyle.getStoryContainerMargin(context)
         val feedIconLp = vh.rowViews.bylineIcon.layoutParams as RelativeLayout.LayoutParams
         feedIconLp.topMargin = verticalContainerMargin
@@ -1828,6 +1825,7 @@ class StoryViewAdapter(
             vh.thumbViewRight.visibility = View.GONE
             vh.thumbViewLeft.visibility = View.GONE
         }
+        vh.updateTextPadding(if (vh.thumbViewRight?.visibility == View.VISIBLE) thumbnailStyle else ThumbnailStyle.OFF)
 
         val largeWidthPx = context.resources.getDimensionPixelSize(R.dimen.thumbnails_size)
         val smallWidthPx = context.resources.getDimensionPixelSize(R.dimen.thumbnails_small_width)
