@@ -70,9 +70,10 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         // console.log(["Rendering story list", NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')]);
         if (!_.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) return;
 
+        // reader.js can redraw the current layout without resetting the collection or its paging state.
+        this.destroy_story_views();
         var collection = this.collection;
         var stories = _.compact(this.collection.map(function (story) {
-            // if (story.story_view) return story;
             var view = new NEWSBLUR.Views.StoryDetailView({
                 model: story,
                 collection: collection
@@ -162,8 +163,13 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         NEWSBLUR.motion.depart(this.el, { snapshot_layout: true });
     },
 
-    clear: function () {
+    destroy_story_views: function () {
         _.invoke(this.stories, 'destroy');
+        this.stories = [];
+    },
+
+    clear: function () {
+        this.destroy_story_views();
         this.$el.empty();
         this.collection.page_fill_outs = 0;
         this.collection.no_more_stories = false;
