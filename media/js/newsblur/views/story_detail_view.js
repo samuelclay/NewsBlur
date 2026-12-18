@@ -1536,9 +1536,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     preserve_classifier_color: function (classifier_type, value, score) {
         var $tag;
         this.$('.NB-feed-story-' + classifier_type).each(function () {
-            // Clone and strip icons before comparing value
+            // Match save_classifier in story_detail_view.js, including tags with a matching-stories button.
             var $clean = $(this).clone();
-            $clean.find('.NB-score-icon, .NB-score-icon-double').remove();
+            $clean.find('.NB-score-icon, .NB-score-icon-double, .NB-pill-view-classifier').remove();
             var el_value = classifier_type === 'tag' ? _.string.trim($clean.html()) : _.string.trim($clean.text());
             if (el_value == value) {
                 $tag = $(this);
