@@ -32,7 +32,7 @@ function harness(options = {}) {
     };
     vm.runInNewContext(fs.readFileSync('media/js/newsblur/views/story_detail_view.js', 'utf8'), context);
     context.NEWSBLUR.Views.StorySideoptionsView = function () {
-        this.save_view = { render() {} };
+        this.save_view = { render() {}, stopListening() {} };
         this.share_view = { extract_quote_from_comments: () => ({}), template() {} };
     };
     const view = Object.create(context.NEWSBLUR.Views.StoryDetailView);
