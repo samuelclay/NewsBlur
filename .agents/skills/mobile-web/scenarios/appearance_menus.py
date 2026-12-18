@@ -119,6 +119,36 @@ def check_story_actions(ctx, theme):
     ctx.check(f"changing a {theme} story button preserves the open story, position and draft", retained)
 
 
+def check_margin_tags(ctx, theme):
+    # headers.css folds the Margin column under the title when the reading pane gets narrow.
+    page = ctx.page
+    original = page.viewport_size
+    anchor = ctx.evaluate("NEWSBLUR.assets.preference('story_pane_anchor')")
+    if anchor != "west":
+        ctx.evaluate("NEWSBLUR.Appearance.change('detail', 'story_pane_anchor', 'west')")
+    ctx.evaluate("NEWSBLUR.Appearance.choose_preset('detail', 'margin')")
+    ctx.evaluate("NEWSBLUR.Appearance.change('detail', 'sd_showtags', 'on')")
+    offset = ctx.evaluate("window.innerWidth - $('#story_pane').width()")
+    page.set_viewport_size(dict(original, width=offset + 400))
+    ctx.wait(900)
+    page.locator(".NB-taskbar-options:visible").first.click()
+    inline = page.locator(".NB-appearance-detail [data-pref=sd_tagsat][data-value=inline]")
+    inline.click()
+    page.set_viewport_size(dict(original, width=offset + 900))
+    ctx.wait(900)
+    ctx.check(f"the {theme} Margin column fixes tag placement", not inline.is_visible())
+    page.set_viewport_size(dict(original, width=offset + 400))
+    ctx.wait(900)
+    ctx.check(
+        f"narrowing {theme} Margin restores inline tags",
+        inline.is_visible() and inline.get_attribute("aria-pressed") == "true",
+    )
+    close_popover(ctx)
+    page.set_viewport_size(original)
+    if anchor != "west":
+        page.evaluate("value => NEWSBLUR.Appearance.change('detail', 'story_pane_anchor', value)", anchor)
+
+
 def check_title_metadata(ctx, layout, preset, theme):
     # story_title_view.js can render the date as a clock and the site as a section label or emblem.
     result = ctx.evaluate(
@@ -267,6 +297,7 @@ def run(ctx):
                 print(f"shot {path.name}")
             check_story_metadata(ctx, theme)
             check_story_actions(ctx, theme)
+            check_margin_tags(ctx, theme)
         ctx.evaluate("NEWSBLUR.Appearance.choose_preset('detail', 'standard')")
         ctx.check_no_page_errors()
         return

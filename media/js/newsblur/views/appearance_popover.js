@@ -1106,6 +1106,13 @@ NEWSBLUR.Appearance = {
         return $root;
     },
 
+    // headers.css folds Margin's fixed tag column into the byline as the story pane narrows.
+    // reader.js also refreshes this row when a divider moves with the menu open.
+    mark_tag_position: function ($root, header) {
+        var margin_column = header == 'margin' && $('.NB-feed-story-header-info:visible').first().css('display') == 'grid';
+        $root.find('.NB-appearance-control-sd_tagsat').toggle(header != 'byline' && !margin_column);
+    },
+
     mark: function ($root, area_name, pane_width) {
         var self = this;
         var values = {};
@@ -1194,8 +1201,7 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-sd_meta').toggle(can_order);
             $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
             $root.find('.NB-appearance-group-tags').toggle(values.sd_showtags == 'on');
-            var margin_column = values.sd_header == 'margin' && $('.NB-feed-story-header-info:visible').first().css('display') == 'grid';
-            $root.find('.NB-appearance-control-sd_tagsat').toggle(values.sd_header != 'byline' && !margin_column);
+            this.mark_tag_position($root, values.sd_header);
             $root.find('.NB-appearance-group-layout-split').toggle(layout == 'split');
         } else if (area_name == 'feeds') {
             var dots = values.fl_list == 'dots' && values.fl_counts == 'square';
