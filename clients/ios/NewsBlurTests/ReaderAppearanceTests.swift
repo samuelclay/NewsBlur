@@ -1287,7 +1287,18 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertGreaterThan(headerIndex, gridIndex, "ReaderAppearanceTests.swift: floating headerContainer must stay above gridViewController.view")
 
         let expectedInset = controller.storyCache.bottomBarInset
+        let offersPosition = PreferencesViewModel().shouldShow(key: "story_toolbar_position")
+        #if targetEnvironment(macCatalyst)
+        XCTAssertFalse(offersPosition)
+        XCTAssertFalse(headerBar.usesFloatingBottomBar)
+        XCTAssertGreaterThan(headerBar.headerContainer.frame.height, 0)
+        XCTAssertEqual(headerBar.headerContainer.frame.minY, controller.view.bounds.minY, accuracy: 0.5)
+        XCTAssertEqual(gridView.frame.minY, headerBar.headerContainer.frame.maxY, accuracy: 0.5)
+        XCTAssertEqual(expectedInset, 0, accuracy: 0.5)
+        #else
+        XCTAssertTrue(offersPosition)
         XCTAssertGreaterThan(expectedInset, 40, "ReaderAppearanceTests.swift: bottomBarInset must reserve room for the floating bottom bar")
+        #endif
 
         // Deltas <= 0.5pt must not publish updates (prevents SwiftUI layout loops).
         var publishCount = 0

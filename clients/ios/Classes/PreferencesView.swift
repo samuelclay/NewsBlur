@@ -424,6 +424,11 @@ class PreferencesViewModel: ObservableObject {
         var hidden = Set<String>()
         let defaults = UserDefaults.standard
 
+        // StoryTitlesHeaderBar.swift always places the toolbar above the stories on Mac.
+        if isMac {
+            hidden.insert("story_toolbar_position")
+        }
+
         if !defaults.bool(forKey: "offline_allowed") {
             hidden.insert("offline_text_download")
             hidden.insert("offline_image_download")
