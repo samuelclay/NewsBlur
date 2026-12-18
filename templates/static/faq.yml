@@ -37,8 +37,8 @@ sections:
       - id: what-is-rss
         question: "What is an RSS feed and how does an RSS reader work?"
         answer: |
-          <p>An RSS feed is a lightweight, standardized file a website publishes whenever a new article, podcast, or video goes live. An RSS reader like NewsBlur checks all of your subscribed feeds automatically and brings every new post into one clean, chronological inbox &mdash; with no social media algorithms, no tracking, and no missed posts.</p>
-          <p>Even if a site doesn't publish an RSS feed, NewsBlur's <a href="/features/web-feeds">Web Feeds</a> (Premium Archive &amp; Pro) uses AI to analyze the page and extract 3&ndash;5 feed variants automatically.</p>
+          <p>An RSS feed is a lightweight, standardized file a website publishes whenever a new article, podcast, or video goes live. An RSS reader like NewsBlur checks all of your subscribed feeds automatically and brings every new post into one clean, chronological inbox, with no social media algorithms, no tracking, and no missed posts.</p>
+          <p>Even if a site doesn't publish an RSS feed, NewsBlur's <a href="/features/web-feeds">Web Feeds</a> (Premium Archive &amp; Pro) uses AI to analyze the page and extract 3 to 5 feed variants automatically.</p>
         feature_url: "/what-is-rss"
         feature_label: "What is RSS Guide"
 
@@ -59,7 +59,7 @@ sections:
       - id: subscribe
         question: "How do I subscribe to a site?"
         answer: |
-          <p>Click the <code>+</code> (Add Site) button at the bottom of the feed list and paste in any URL. NewsBlur automatically finds the RSS or Atom feed for any website. You can paste a blog URL, a direct RSS/Atom feed URL, a YouTube channel, a Reddit link, or even a website without RSS &mdash; on Premium Archive and Pro, <a href="/features/web-feeds">Web Feeds</a> uses AI to generate 3&ndash;5 feed variants from the page automatically.</p>
+          <p>Click the <code>+</code> (Add Site) button at the bottom of the feed list and paste in any URL. NewsBlur automatically finds the RSS or Atom feed for any website. You can paste a blog URL, a direct RSS/Atom feed URL, a YouTube channel, a Reddit link, or even a website without RSS. On Premium Archive and Pro, <a href="/features/web-feeds">Web Feeds</a> uses AI to generate 3 to 5 feed variants from the page automatically.</p>
 
       - id: discover-sites
         question: "How do I discover new feeds and community sites?"
@@ -74,12 +74,12 @@ sections:
       - id: import
         question: "How do I import OPML feeds from Feedly, Inoreader, or another reader?"
         answer: |
-          <p>Open <strong>Manage &rarr; Import or upload sites</strong> and upload your <code>.opml</code> or <code>.xml</code> file. NewsBlur imports all your subscriptions and folder structure in seconds. You can export an OPML file from Feedly (Settings &rarr; Organize Sources &rarr; Export OPML), Inoreader (Preferences &rarr; Import/Export &rarr; Export Subscriptions), Feedbin, Google Reader archives, or virtually any other RSS reader. You can also export your NewsBlur subscriptions anytime via <strong>Account &rarr; Download OPML</strong> &mdash; no lock-in, ever.</p>
+          <p>Open <strong>Manage &rarr; Import or upload sites</strong> and upload your <code>.opml</code> or <code>.xml</code> file. NewsBlur imports all your subscriptions and folder structure in seconds. You can export an OPML file from Feedly (Settings &rarr; Organize Sources &rarr; Export OPML), Inoreader (Preferences &rarr; Import/Export &rarr; Export Subscriptions), Feedbin, Google Reader archives, or virtually any other RSS reader. You can also export your NewsBlur subscriptions anytime via <strong>Account &rarr; Download OPML</strong>, with no lock-in.</p>
         feature_image: "/media/img/features/opml.png"
         feature_image_2x: true
         feature_image_alt: "OPML import dialog for bringing feeds from other readers"
-        feature_url: "/integrations"
-        feature_label: "Integrations & OPML"
+        feature_url: "/features/import"
+        feature_label: "Import & Export"
 
       - id: trial
         question: "Is there a free trial?"
@@ -107,7 +107,7 @@ sections:
         question: "What is the difference between Feed, Original, Story, and Text views?"
         answer: |
           <p>NewsBlur offers four ways to read every story:</p>
-          <p><strong>Feed view</strong> shows the plain RSS feed content, similar to Google Reader. <strong>Original view</strong> renders the full original website inline within NewsBlur, so you see the actual design and layout. <strong>Story view</strong> shows each individual blog post from the original site, one story at a time. <strong>Text view</strong> (Premium and up) extracts just the article text from the original page with clean formatting &mdash; perfect when RSS feeds only include a summary.</p>
+          <p><strong>Feed view</strong> shows the plain RSS feed content, similar to Google Reader. <strong>Original view</strong> renders the full original website inline within NewsBlur, so you see the actual design and layout. <strong>Story view</strong> shows each individual blog post from the original site, one story at a time. <strong>Text view</strong> (Premium and up) extracts just the article text from the original page with clean formatting, which helps when RSS feeds only include a summary.</p>
         feature_image: "/media/img/features/text-view.png"
         feature_image_alt: "Text view extracting full article content from a website"
         blog_url: "https://blog.newsblur.com/2017/10/24/improved-text-view-story-extraction/"
@@ -137,7 +137,7 @@ sections:
       - id: listen-and-podcasts
         question: "How do Listen (read aloud) and Podcast playback work?"
         answer: |
-          <p>NewsBlur plays podcast RSS feeds directly inside the built-in player on every plan (including Free), and <strong>Listen</strong> reads any article aloud in natural voices across web, mobile web, iPhone, iPad, Mac, and Android &mdash; with follow-along paragraph highlighting, Up Next queueing, voice rotation, listen over music, and voices in 21 languages.</p>
+          <p>NewsBlur plays podcast RSS feeds directly inside the built-in player on every plan (including Free), and <strong>Listen</strong> reads any article aloud in natural voices across web, mobile web, iPhone, iPad, Mac, and Android, with follow-along paragraph highlighting, Up Next queueing, voice rotation, listen over music, and voices in 21 languages.</p>
           <p>Free and Premium accounts get 60-second Listen previews plus full podcast playback. Premium Archive ($99/year) includes 1 hour/month of Listen, <strong>Premium Archive Extra ($159/year)</strong> includes 10 hours/month, and Premium Pro ($29/month) includes 10 hours/week.</p>
         feature_image: "/media/img/features/listen-follow-along.jpg"
         feature_image_2x: true
@@ -165,7 +165,7 @@ sections:
       - id: real-time
         question: "How quickly does NewsBlur check feeds for new stories?"
         answer: |
-          <p>Free users get real-time updates via PubSubHubbub for supported feeds. Premium users get feeds checked up to 5x more often. Premium Pro users get every single feed in their account (up to 10,000 sites) fetched every 5&ndash;15 minutes, making NewsBlur a monitoring-grade tool for professionals who need to be first to know. NewsBlur also prioritizes popular and frequently updated feeds, so widely subscribed sites refresh more often than obscure ones.</p>
+          <p>Free users get real-time updates via PubSubHubbub for supported feeds. Premium users get feeds checked up to 5x more often. Premium Pro users get every single feed in their account (up to 10,000 sites) fetched every 5 to 15 minutes, making NewsBlur a monitoring-grade tool for professionals who need to be first to know. NewsBlur also prioritizes popular and frequently updated feeds, so widely subscribed sites refresh more often than obscure ones.</p>
         feature_image: "/media/img/features/speed.png"
         feature_image_2x: true
         feature_image_alt: "Feed statistics showing update frequency and fetch schedule"
@@ -188,7 +188,7 @@ sections:
       - id: hide-and-global-training
         question: "What are Hide (formerly Super Dislike) classifiers and folder/global training?"
         answer: |
-          <p><strong>Hide</strong> (renamed from Super Dislike) is a stronger thumbs-down classifier that hides matching stories even when another thumbs-up rule matches &mdash; ideal for muting spoilers, sponsored posts, or topics you never want to see, and available on all plans including Free.</p>
+          <p><strong>Hide</strong> (renamed from Super Dislike) is a stronger thumbs-down classifier that hides matching stories even when another thumbs-up rule matches. Use it to mute spoilers, sponsored posts, or topics you never want to see. It's available on all plans including Free.</p>
           <p>On Premium Archive and Pro, you can also apply any training rule across an entire <strong>folder</strong> or <strong>globally</strong> across all your feeds at once instead of training one site at a time.</p>
         feature_url: "/features/intelligence-training"
         feature_label: "Intelligence Training"
@@ -196,7 +196,7 @@ sections:
       - id: nl-classifiers
         question: "What are natural language text and image classifiers?"
         answer: |
-          <p>Powered by Jev 1.14, natural language classifiers let you write plain-English rules to focus on or hide stories based on their text or even what appears inside their images &mdash; for example, highlighting deep-dive engineering postmortems or hiding meme screenshots. A credit is 1&cent;, and it covers 50 stories through a text classifier or 10 stories through an image classifier.</p>
+          <p>Powered by Jev 1.14, natural language classifiers let you write plain-English rules to focus on or hide stories based on their text or even what appears inside their images, for example highlighting deep-dive engineering postmortems or hiding meme screenshots. A credit is 1&cent;, and it covers 50 stories through a text classifier or 10 stories through an image classifier.</p>
           <p>Monthly credits are included on Premium (10/month), Premium Archive (100/month), and Premium Pro (1,000/month), and usage billing keeps your classifiers running past your credits at 1&cent; a credit with an optional monthly spending limit.</p>
         feature_image: "/media/img/features/nl-classifiers.png"
         feature_image_2x: true
@@ -209,7 +209,7 @@ sections:
         answer: |
           <ul class="NB-faq-bullet-list">
             <li><img src="/media/img/icons/nouns/indicator-hidden.svg" alt="red"> <strong>Red</strong> stories match something you've trained as hidden.</li>
-            <li><img src="/media/img/icons/nouns/indicator-unread.svg" alt="yellow"> <strong>Yellow</strong> stories are unrated &mdash; you haven't trained on them yet.</li>
+            <li><img src="/media/img/icons/nouns/indicator-unread.svg" alt="yellow"> <strong>Yellow</strong> stories are unrated: you haven't trained on them yet.</li>
             <li><img src="/media/img/icons/nouns/indicator-focus.svg" alt="green"> <strong>Green</strong> stories match something you've trained as focus.</li>
           </ul>
           <p>You can filter your view to show only focus (green) stories, all unread stories, or everything including hidden stories. This lets you zero in on just what matters when you're short on time, or browse everything when you have more.</p>
@@ -217,7 +217,7 @@ sections:
       - id: full-text-training
         question: "What is full-text training?"
         answer: |
-          <p>Full-text training lets you train on the actual body content of stories, not just metadata like author and tags. This is perfect for catching topics that span multiple authors and feeds &mdash; for example, highlighting any story mentioning "machine learning" regardless of which feed or author it comes from. This is a Premium Archive feature.</p>
+          <p>Full-text training lets you train on the actual body content of stories, not just metadata like author and tags. This catches topics that span multiple authors and feeds, for example highlighting any story mentioning "machine learning" regardless of which feed or author it comes from. This is a Premium Archive feature.</p>
         feature_image: "/media/img/features/text-training.png"
         feature_image_alt: "Full-text training dialog showing content-based classifiers"
         blog_url: "https://blog.newsblur.com/2025/11/03/text-based-intelligence-classifiers/"
@@ -225,7 +225,7 @@ sections:
       - id: regex
         question: "What are regex classifiers?"
         answer: |
-          <p>Regex classifiers are a Premium Pro feature for power users who need precision filtering. You can write regular expressions that match against story <strong>titles, authors, body text, and URLs</strong>. Build complex filters that catch exactly what you're looking for &mdash; from CVE numbers to stock ticker patterns to specific author or phrase combinations.</p>
+          <p>Regex classifiers are a Premium Pro feature for power users who need precision filtering. You can write regular expressions that match against story <strong>titles, authors, body text, and URLs</strong>. Build complex filters that catch exactly what you're looking for, from CVE numbers to stock ticker patterns to specific author or phrase combinations.</p>
         feature_image: "/media/img/features/regex.png"
         feature_image_2x: true
         feature_image_alt: "Regex mode toggle for intelligence classifiers"
@@ -234,7 +234,7 @@ sections:
       - id: personal-training
         question: "Why doesn't NewsBlur use other users' training on my stories?"
         answer: |
-          <p>Training is completely personal. If NewsBlur used crowd-sourced training, you'd get trapped in a popularity bubble &mdash; seeing only what's popular rather than what's relevant to you. NewsBlur is built for readers who want full control. Since you know exactly why each story is shown or hidden, you can refine your training with confidence.</p>
+          <p>Training is completely personal. If NewsBlur used crowd-sourced training, you'd get trapped in a popularity bubble, seeing only what's popular rather than what's relevant to you. NewsBlur is built for readers who want full control. Since you know exactly why each story is shown or hidden, you can refine your training with confidence.</p>
 
   - id: ai
     title: "AI Features"
@@ -302,7 +302,7 @@ sections:
         question: "Do AI features cost extra?"
         answer: |
           <p>Ask AI (up to 100 questions/day across Claude, GPT, Gemini, and Grok), Daily Briefing, Describe Feeds, Reorganize with AI, Story Clustering, Web Feeds, and MCP/CLI are all included with Premium Archive ($99/year) and Premium Pro ($29/month) with no extra per-query fee.</p>
-          <p>Metered features &mdash; natural language text and image classifiers (Jev 1.14) and X feeds &mdash; spend your plan's included monthly usage credits first (10 on Premium, 100 on Archive, 1,000 on Pro), with usage billing at 1&cent; a credit (100 credits = $1) beyond that. Listen includes 1 hour/month on Archive, 10 hours/month on Archive Extra ($159/year), and 10 hours/week on Pro.</p>
+          <p>Metered features, which are natural language text and image classifiers (Jev 1.14) and X feeds, spend your plan's included monthly usage credits first (10 on Premium, 100 on Archive, 1,000 on Pro), with usage billing at 1&cent; a credit (100 credits = $1) beyond that. Listen includes 1 hour/month on Archive, 10 hours/month on Archive Extra ($159/year), and 10 hours/week on Pro.</p>
 
   - id: search-archive
     title: "Search & Archive"
@@ -332,7 +332,7 @@ sections:
       - id: auto-mark-read-and-dates
         question: "How do per-feed auto-mark-read timers and date-range filtering work?"
         answer: |
-          <p>On Premium Archive and Pro, you can set time-based auto-mark-read timers per feed or per folder &mdash; anywhere from 1 to 365 days, or <strong>Never</strong> so stories stay unread forever &mdash; with automatic folder inheritance so feeds inside a folder inherit its timer unless overridden.</p>
+          <p>On Premium Archive and Pro, you can set time-based auto-mark-read timers per feed or per folder, anywhere from 1 to 365 days, or <strong>Never</strong> so stories stay unread forever. Feeds inside a folder inherit its timer unless overridden.</p>
           <p>You can also filter any feed, folder, or your whole archive by exact date range to revisit stories from any time period.</p>
         feature_url: "/features/archive"
         feature_label: "Story Archive"
@@ -382,14 +382,14 @@ sections:
       - id: folders
         question: "How do I organize my feeds into folders?"
         answer: |
-          <p>Drag and drop feeds in the feed list to reorder them or move them between folders, right-click a folder to rename or nest subfolders, or use <a href="/features/reorganize">Reorganize with AI</a> to automatically group cluttered subscriptions with 30-day undo. Folders also power the River of News &mdash; click any folder to read all its feeds as one stream.</p>
+          <p>Drag and drop feeds in the feed list to reorder them or move them between folders, right-click a folder to rename or nest subfolders, or use <a href="/features/reorganize">Reorganize with AI</a> to automatically group cluttered subscriptions with 30-day undo. Folders also power the River of News: click any folder to read all its feeds as one stream.</p>
 
       - id: export
         question: "How do I export my feeds as an OPML file?"
         answer: |
-          <p>Open <strong>Account &rarr; Download OPML</strong> (or <strong>Preferences &rarr; Download OPML</strong>) to download your complete feed list and folder structure as an <code>.opml</code> file. You can back up your subscriptions or import this file into any other RSS reader. NewsBlur believes in zero lock-in &mdash; your data is always yours.</p>
-        feature_url: "/integrations"
-        feature_label: "Integrations & OPML"
+          <p>Open <strong>Account &rarr; Download OPML</strong> (or <strong>Preferences &rarr; Download OPML</strong>) to download your complete feed list and folder structure as an <code>.opml</code> file. You can back up your subscriptions or import this file into any other RSS reader. NewsBlur believes in zero lock-in: your data is always yours.</p>
+        feature_url: "/features/import"
+        feature_label: "Import & Export"
 
   - id: sharing
     title: "Sharing & Social"
@@ -397,7 +397,7 @@ sections:
       - id: blurblog
         question: "What is a Blurblog?"
         answer: |
-          <p>Every NewsBlur user gets their own Blurblog &mdash; a public page of stories you've shared, with your own comments and commentary. Anyone can follow your Blurblog via RSS or on the web. It's like a curated micro-blog powered by the stories you read.</p>
+          <p>Every NewsBlur user gets their own Blurblog, a public page of stories you've shared, with your own comments and commentary. Anyone can follow your Blurblog via RSS or on the web. It's like a curated micro-blog powered by the stories you read.</p>
         feature_image: "/media/img/features/blurblog.png"
         feature_image_2x: true
         feature_image_alt: "Shared stories and blurblog with comments"
@@ -480,7 +480,7 @@ sections:
       - id: native-apps
         question: "Are there native mobile, Mac, and Mobile Web apps?"
         answer: |
-          <p>Yes. NewsBlur offers first-class native apps for <a href="/ios">iPhone and iPad</a>, <a href="/mac">macOS</a>, and <a href="/android">Android</a> &mdash; built natively for each platform (not web wrappers) &mdash; plus a dedicated Mobile Web layout for phone browsers. All native apps support offline reading, background refresh, widgets, Listen &amp; podcasts, training, search, and sharing, and Premium unlocks 24 custom app icons. Every client is open source.</p>
+          <p>Yes. NewsBlur offers first-class native apps for <a href="/ios">iPhone and iPad</a>, <a href="/mac">macOS</a>, and <a href="/android">Android</a>, built natively for each platform (not web wrappers), plus a dedicated Mobile Web layout for phone browsers. All native apps support offline reading, background refresh, widgets, Listen &amp; podcasts, training, search, and sharing, and Premium unlocks 24 custom app icons. Every client is open source.</p>
         feature_image: "/media/img/features/native-apps.png"
         feature_image_2x: true
         feature_image_alt: "NewsBlur native apps on iPhone, iPad, Mac, and Android"
@@ -491,7 +491,7 @@ sections:
       - id: customize
         question: "How do I customize themes, layouts, and app icons?"
         answer: |
-          <p>NewsBlur offers four web themes &mdash; <strong>Light, Warm, Gray, and Dark</strong> &mdash; plus automatic system theme switching across all platforms, five layouts (Full, Split, List, Grid, Magazine), multiple fonts, five text sizes, adjustable line spacing, and compact or comfortable density. Premium subscribers also get 24 custom app icons on mobile. Every reading preference can be customized per-feed.</p>
+          <p>NewsBlur offers four web themes, <strong>Light, Warm, Gray, and Dark</strong>, plus automatic system theme switching across all platforms, five layouts (Full, Split, List, Grid, Magazine), multiple fonts, five text sizes, adjustable line spacing, and compact or comfortable density. Premium subscribers also get 24 custom app icons on mobile. Every reading preference can be customized per-feed.</p>
         feature_image: "/media/img/features/themes-2026.jpg"
         feature_image_2x: true
         feature_image_alt: "NewsBlur Light, Warm, Gray, and Dark themes"
@@ -500,7 +500,7 @@ sections:
       - id: languages
         question: "What languages does NewsBlur support?"
         answer: |
-          <p>NewsBlur's interface is translated into <strong>21 languages</strong> with full right-to-left (RTL) layout support for languages like Arabic and Hebrew, across web, mobile web, and the native apps &mdash; available on all plans including Free. Listen also includes natural voices across all 21 languages.</p>
+          <p>NewsBlur's interface is translated into <strong>21 languages</strong> with full right-to-left (RTL) layout support for languages like Arabic and Hebrew, across web, mobile web, and the native apps, available on all plans including Free. Listen also includes natural voices across all 21 languages.</p>
         feature_image: "/media/img/features/languages.jpg"
         feature_image_2x: true
         feature_image_alt: "NewsBlur language picker supporting 21 UI languages and RTL"
@@ -517,7 +517,7 @@ sections:
       - id: web-feeds
         question: "What are Web Feeds?"
         answer: |
-          <p>Web Feeds let you follow any website that doesn't publish an RSS feed. Paste any URL into the Add Site (<code>+</code>) dialog and NewsBlur's AI analyzes the page to extract 3&ndash;5 feed variants &mdash; whether it's a newsroom section, changelog, release notes page, or job board &mdash; and monitors it automatically for new posts. Web Feeds is a Premium Archive and Pro feature.</p>
+          <p>Web Feeds let you follow any website that doesn't publish an RSS feed. Paste any URL into the Add Site (<code>+</code>) dialog and NewsBlur's AI analyzes the page to extract 3 to 5 feed variants, whether it's a newsroom section, changelog, release notes page, or job board, and monitors it automatically for new posts. Web Feeds is a Premium Archive and Pro feature.</p>
         feature_image: "/media/img/features/web-feeds.png"
         feature_image_2x: true
         feature_image_alt: "Web feed creation showing a page being converted to a feed"
@@ -555,17 +555,17 @@ sections:
       - id: sign-in-apple-google
         question: "Can I sign in with Apple or Google?"
         answer: |
-          <p>Yes. You can create a NewsBlur account or sign in using <strong>Sign in with Apple</strong> or <strong>Sign in with Google</strong> in addition to a traditional username and password &mdash; available on all plans across web, mobile web, iOS, macOS, and Android.</p>
+          <p>Yes. You can create a NewsBlur account or sign in using <strong>Sign in with Apple</strong> or <strong>Sign in with Google</strong> in addition to a traditional username and password, available on all plans across web, mobile web, iOS, macOS, and Android.</p>
 
       - id: referrals-and-gifting
         question: "Can I gift a NewsBlur subscription or refer friends?"
         answer: |
-          <p>Yes. You can buy gift codes for NewsBlur Premium, Premium Archive, or Premium Pro (one year, or one month for Pro) and share the gift link or code with anyone to redeem immediately. You can also share your personal referral link from Account settings &mdash; whenever a friend you refer subscribes to a paid plan, proportional bonus subscription time is automatically added to your account (up to a full year; Free users receive Premium time).</p>
+          <p>Yes. You can buy gift codes for NewsBlur Premium, Premium Archive, or Premium Pro (one year, or one month for Pro) and share the gift link or code with anyone to redeem immediately. You can also share your personal referral link from Account settings: whenever a friend you refer subscribes to a paid plan, proportional bonus subscription time is automatically added to your account (up to a full year; Free users receive Premium time).</p>
 
       - id: old-stories
         question: "Why are my stories several days old and new stories aren't showing up?"
         answer: |
-          <p>NewsBlur prioritizes popular and frequently updated feeds for more frequent fetching. Sites with only one subscriber get updated less often than those with many subscribers. The same goes for sites that update a few times a month versus several times a day. Premium users get feeds checked up to 5x more often, and Premium Pro users get every feed fetched every 5&ndash;15 minutes.</p>
+          <p>NewsBlur prioritizes popular and frequently updated feeds for more frequent fetching. Sites with only one subscriber get updated less often than those with many subscribers. The same goes for sites that update a few times a month versus several times a day. Premium users get feeds checked up to 5x more often, and Premium Pro users get every feed fetched every 5 to 15 minutes.</p>
 
       - id: feed-errors
         question: "Why are some of my feeds misbehaving?"
@@ -597,7 +597,7 @@ sections:
       - id: unmute-site
         question: "How do I mute or unmute a site?"
         answer: |
-          <p>To mute a feed, right-click it in your sidebar (or open its feed settings) and choose <strong>Mute this site</strong> &mdash; either indefinitely or for a set amount of time. To unmute a site later, open <strong>Manage &rarr; Manage Sites</strong> (or show muted sites in the sidebar) and click <strong>Unmute</strong>.</p>
+          <p>To mute a feed, right-click it in your sidebar (or open its feed settings) and choose <strong>Mute this site</strong>, either indefinitely or for a set amount of time. To unmute a site later, open <strong>Manage &rarr; Manage Sites</strong> (or show muted sites in the sidebar) and click <strong>Unmute</strong>.</p>
         blog_url: "https://blog.newsblur.com/2026/03/16/mute-feeds-for-a-set-amount-of-time/"
 
       - id: change-subscription
