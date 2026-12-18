@@ -894,6 +894,30 @@ private struct MagazineStoryRenderer: View {
         }
     }
 
+    private func quietPhoneByline(site: String, time: String) -> some View {
+        // FeedDetailMagazineView.swift gives the author priority, keeps the date intact,
+        // and leaves room for initials when both the site and the tag need truncating.
+        let em = mSize(11.5)
+        let hasSource = !site.isEmpty || !tagText.isEmpty
+        return HStack(spacing: 1) {
+            if hasSource {
+                HStack(spacing: 1) {
+                    if !site.isEmpty { Text(site).frame(minWidth: em * 1.9, alignment: .leading) }
+                    if !site.isEmpty && !tagText.isEmpty { Text("·") }
+                    if !tagText.isEmpty { Text(tagText) }
+                }
+            }
+            if !authorText.isEmpty {
+                if hasSource { Text("·") }
+                Text(authorText)
+            }
+            if !time.isEmpty {
+                if hasSource || !authorText.isEmpty { Text("·") }
+                Text(time).fixedSize()
+            }
+        }
+    }
+
     private var m5Quiet: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: isWide ? 4 : 3)
@@ -914,9 +938,13 @@ private struct MagazineStoryRenderer: View {
                     if !metaParts.isEmpty {
                         ViewThatFits(in: .horizontal) {
                             Text(metaParts.joined(separator: " · "))
-                            VStack(alignment: .leading, spacing: 2) {
-                                quietBylinePair(site, tagText)
-                                quietBylinePair(authorText, time, keepDate: true)
+                            if cache.isPhone {
+                                quietPhoneByline(site: site, time: time)
+                            } else {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    quietBylinePair(site, tagText)
+                                    quietBylinePair(authorText, time, keepDate: true)
+                                }
                             }
                         }
                         .font(StoryCardFonts.sans(weight: "regular", size: mSize(11.5)))
