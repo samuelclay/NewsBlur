@@ -2035,16 +2035,12 @@ private struct MagazineStoryRenderer: View {
                     .lineLimit(pLines)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if img == nil {
-                authorAndTagLine(prefixBy: true, pillTag: false)
-            } else {
-                let byline = StoryCardFonts.byAuthor(authorText)
-                if !byline.isEmpty {
-                    Text(byline)
-                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
-                        .foregroundColor(metaColor)
-                        .lineLimit(1)
-                }
+            let byline = StoryCardFonts.byAuthor(authorText)
+            if !byline.isEmpty {
+                Text(byline)
+                    .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
+                    .foregroundColor(metaColor)
+                    .lineLimit(1)
             }
         }
         .padding(.horizontal, isWide ? 20 : 14)
