@@ -1717,6 +1717,7 @@ private struct MagazineStoryRenderer: View {
                 if let img {
                     StoryCardFillImage(image: img, isRead: story.isRead)
                 }
+                Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
                 LinearGradient(
                     stops: [
                         .init(color: Color.black.opacity(0.24), location: 0.0),
@@ -1812,7 +1813,6 @@ private struct MagazineStoryRenderer: View {
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
             .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: radius)
-            .opacity(story.isRead ? max(fadeOpacity, 0.24) : 1)
     }
 
     // MARK: - M15 Flipboard Mosaic (Picture · adaptive 1-2-3 bento signature)

@@ -297,6 +297,12 @@ struct StoryCardPalette {
         }
     }
 
+    /// FeedDetailTableCell.m, FeedDetailGridCardStyles.swift and FeedDetailMagazineView.swift fade a read
+    /// Cover's background toward charcoal so the text above it keeps its contrast in every theme.
+    func coverReadShade(style: String, isRead: Bool) -> UIColor {
+        Self.rgb(0x101012, alpha: CGFloat(1 - readOpacity(style: style, isRead: isRead)))
+    }
+
     // MARK: - Site color mixing (`color-mix(in srgb, ...)` parity with build_grid_magazine_gallery.py)
 
     @MainActor func siteColors(for story: Story) -> (primary: UIColor, secondary: UIColor) {

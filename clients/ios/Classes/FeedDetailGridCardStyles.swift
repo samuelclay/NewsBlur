@@ -1225,6 +1225,7 @@ struct StyledGridStoryCard: View {
             if let img {
                 StoryCardFillImage(image: img, isRead: story.isRead)
             }
+            Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
             LinearGradient(
                 stops: [
                     .init(color: Color.black.opacity(0.30), location: 0.0),
@@ -1318,7 +1319,6 @@ struct StyledGridStoryCard: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-        .opacity(story.isRead ? max(fadeOpacity, 0.22) : 1)
     }
 
     // MARK: - G15 Split Glass (Picture · translucent concentric frosted bottom drawer)
