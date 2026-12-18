@@ -410,10 +410,16 @@ final class StoryRowLayout: NSObject {
         case "tinted":
             return ReaderAppearance.mix(surface, siteColor, amount: selected ? 0.2 : (read ? 0.04 : 0.11))
         case "cover":
-            return ReaderAppearance.mix(siteColor, .black, amount: 0.45)
+            let background = ReaderAppearance.mix(siteColor, .black, amount: 0.45)
+            return ReaderAppearance.overlayBackground(background)
         default:
             return selected ? themed(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : surface
         }
+    }
+
+    /// FeedDetailTableCell.m shades the Cover photo or its site-color fallback before drawing any text.
+    static var coverReadShade: UIColor {
+        StoryCardPalette.current.coverReadShade(style: ReaderAppearance.value("st_read"), isRead: true)
     }
 
     /// The ring around an open story's block, in its site's color.

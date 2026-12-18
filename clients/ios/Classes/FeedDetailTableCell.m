@@ -934,6 +934,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         if (self.cachedRegularLayout) {
             storyTitleY += (int)MAX(0, textHeight - self.cachedRegularLayout.fittedHeight);
         }
+        if (cell.isRead) {
+            [StoryRowLayout.coverReadShade setFill];
+            CGContextFillRect(context, r);
+        }
         // FeedDetailTableCell.m shades the photo down to the first line measured by StoryTextLayoutCache.swift.
         CGFloat firstLine = MIN(1, MAX(0, storyTitleY / MAX(1.0, textHeight)));
         CGFloat stops[] = {0, firstLine, 1};
@@ -1148,11 +1152,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     if (savedRowState) CGContextRestoreGState(context);
     if (drawsBlock) {
         UIBezierPath *blockPath = [UIBezierPath bezierPathWithRoundedRect:blockRect cornerRadius:[StoryRowLayout blockRadius]];
-        if (isCover && cell.isRead) {
-            // A read cover fades into the list, less so while it is open.
-            [[baseSurface colorWithAlphaComponent:(isSelectedRow ? 0.15 : 0.38)] setFill];
-            [blockPath fill];
-        }
         if (isSelectedRow) {
             UIBezierPath *ring = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(blockRect, 1, 1)
                                                             cornerRadius:MAX([StoryRowLayout blockRadius] - 1, 0)];
