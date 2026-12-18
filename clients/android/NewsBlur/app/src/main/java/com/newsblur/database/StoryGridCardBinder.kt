@@ -478,8 +478,10 @@ class StoryGridCardBinder(
         card.kickerTagView?.setTextColor(meta)
         card.indexView?.setTextColor(p.ink.tone("lighter", read))
         card.footerLeftView?.setTextColor(footer)
-        card.footerRightView?.setTextColor(if (tinted) siteInk() else footer)
-        if (layout != StoryGridCardLayout.GLASS) card.footerTagView?.setTextColor(p.ink.tone("gray", read))
+        card.footerRightView?.setTextColor(footer)
+        if (layout != StoryGridCardLayout.GLASS) {
+            card.footerTagView?.setTextColor(if (tinted) siteInk() else p.ink.tone("gray", read))
+        }
         card.noImgPlateTag?.setTextColor(if (layout == StoryGridCardLayout.GALLERY) siteInk() else p.ink.tone("gray", read))
     }
 
@@ -915,7 +917,7 @@ class StoryGridCardBinder(
                     visibility = if (showAuthor) View.VISIBLE else View.INVISIBLE
                     textSize = metaSp
                 }
-                cardView.footerRightView?.apply {
+                cardView.footerTagView?.apply {
                     text = if (showTag) data.tag else ""
                     visibility = if (showTag) View.VISIBLE else View.GONE
                     textSize = metaSp
@@ -1031,9 +1033,11 @@ class StoryGridCardBinder(
     private fun makeAuthorAndTag(
         cardView: StoryGridCardView,
         gap: Int = dp(4f),
+        plainTag: Boolean = false,
     ): LinearLayout {
         val author = makeMetaText()
-        val tag = StoryCardChrome.makeTagPill(context, typefaces).apply { visibility = View.GONE }
+        val tag = if (plainTag) makeMetaText(tabular = true) else StoryCardChrome.makeTagPill(context, typefaces)
+        tag.visibility = View.GONE
         val tagInset = tag.paddingStart
         cardView.footerLeftView = author
         cardView.footerTagView = tag
@@ -1051,12 +1055,12 @@ class StoryGridCardBinder(
             ) {
                 if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
                     val width = MeasureSpec.getSize(widthMeasureSpec)
-                    val tagText = tag.paint.measureText(tag.text.toString().uppercase())
+                    val tagText = tag.paint.measureText(if (plainTag) tag.text.toString() else tag.text.toString().uppercase())
                     val stack =
                         author.visibility == VISIBLE &&
                             tag.visibility == VISIBLE &&
                             author.paint.measureText(author.text.toString()) + gap + 2 * tagInset + tagText > width
-                    val inset = if (stack) ((width - tagText) / 2).toInt().coerceIn(dp(2f), tagInset) else tagInset
+                    val inset = if (stack && !plainTag) ((width - tagText) / 2).toInt().coerceIn(dp(2f), tagInset) else tagInset
                     if (tag.paddingStart != inset) tag.setPaddingRelative(inset, tag.paddingTop, inset, tag.paddingBottom)
                     if (stack != (orientation == VERTICAL)) {
                         orientation = if (stack) VERTICAL else HORIZONTAL
@@ -1288,17 +1292,16 @@ class StoryGridCardBinder(
                         topMargin = dp(if (isPhone) 5f else 7f)
                     }
             }
-        val footRight = makeMetaText(tabular = true).apply {
-            layoutParams =
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginStart = dp(6f)
-                }
+        val tinted = layout == StoryGridCardLayout.TINTED
+        footer.addView(makeAuthorAndTag(cardView, gap = dp(if (tinted) 6f else 5f), plainTag = tinted))
+        if (!tinted) {
+            val footRight = makeMetaText(tabular = true)
+            val size = ViewGroup.LayoutParams.WRAP_CONTENT
+            footer.addView(footRight, LinearLayout.LayoutParams(size, size).apply { marginStart = dp(6f) })
+            cardView.footerRightView = footRight
         }
-        footer.addView(makeAuthorAndTag(cardView, gap = dp(5f)))
-        footer.addView(footRight)
         body.addView(footer)
         cardView.footerRow = footer
-        cardView.footerRightView = footRight
     }
 
     /** G5 Borderless — floating canvas photo or subtle italic quote plate. */
