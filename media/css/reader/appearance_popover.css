@@ -384,8 +384,9 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
     --ap-meta: #a5a39c;
 }
 
-.NB-dark.NB-gray .NB-appearance,
-.NB-dark.NB-gray .NB-appearance-heading {
+/* The dark sheet in mobile.css has a lighter background than the desktop popover. */
+.NB-dark:is(.NB-gray, .NB-mobile) .NB-appearance,
+.NB-dark:is(.NB-gray, .NB-mobile) .NB-appearance-heading {
     --ap-meta: #b6b4ad;
 }
 
