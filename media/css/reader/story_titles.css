@@ -222,7 +222,10 @@
     & .story_date {
         grid-area: date;
         position: static !important;
-        display: block !important;
+        /* Include the separator in the date's minimum width so it cannot push a
+         * timestamp into the saved and shared marks in story_title_view.js. */
+        display: flex !important;
+        align-items: baseline;
         width: auto !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -350,13 +353,16 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
         color: var(--st-meta-now);
     }
 
-    & .NB-storytitles-author:not(:empty)::before,
-    & .story_date::before {
+    & .NB-storytitles-author:not(:empty)::before {
         /* Keep the separator on the UI side even when dir="auto" in story_title_view.js
          * picks the opposite direction. utils/rtl_css.py mirrors the float. Terminal in
          * story_titles_rows.css uses an empty spacer, which needs height to reserve its gap. */
         float: left;
         min-height: 1px;
+    }
+
+    & .NB-storytitles-author:not(:empty)::before,
+    & .story_date::before {
         content: "\00B7";
         margin: 0 0.5em;
         opacity: 0.7;
@@ -570,6 +576,7 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
     & .story_date {
         white-space: nowrap;
         text-align: right;
+        justify-content: flex-end;
     }
 
     /* Follow reader.css in narrow List panes. Keep the headline and preview on

@@ -258,7 +258,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                     <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
                     <div class="NB-story-title-<%= row_layout %>-bottom">\
-                        <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
+                        <span class="story_date NB-hidden-fade"><span class="NB-storytitles-date-short" dir="auto"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
                     </div>\
                     <div class="NB-storytitles-flags">\
                         <div class="NB-storytitles-star"></div>\
