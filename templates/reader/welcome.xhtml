@@ -124,12 +124,12 @@
             </div>
 
             <div class="NB-welcome-header-formcard">
-                <div class="NB-welcome-header-segment {% if post_request and signup_form.errors %}NB-segment-right{% endif %}">
-                    <div class="NB-segment-option NB-segment-login {% if not post_request or login_form.errors %}NB-active{% endif %}">{% trans "Log In" %}</div>
-                    <div class="NB-segment-option NB-segment-signup {% if post_request and signup_form.errors %}NB-active{% endif %}">{% trans "Sign Up" %}</div>
+                <div class="NB-welcome-header-segment {% if signup_first or post_request and signup_form.errors %}NB-segment-right{% endif %}">
+                    <div class="NB-segment-option NB-segment-login {% if signup_first %}{% elif not post_request or login_form.errors %}NB-active{% endif %}">{% trans "Log In" %}</div>
+                    <div class="NB-segment-option NB-segment-signup {% if signup_first or post_request and signup_form.errors %}NB-active{% endif %}">{% trans "Sign Up" %}</div>
                 </div>
 
-                <div class="NB-formcard-panel NB-formcard-login {% if not post_request or login_form.errors %}NB-active{% endif %}">
+                <div class="NB-formcard-panel NB-formcard-login {% if signup_first %}{% elif not post_request or login_form.errors %}NB-active{% endif %}">
                     {% social_signin_buttons %}
                     <form method="post" action="{% url "welcome-login" %}">
                         {% csrf_token %}
@@ -153,7 +153,7 @@
                     <a href="{% url "profile-forgot-password" %}" class="NB-welcome-forgot">{% trans "Forgot password?" %}</a>
                 </div>
 
-                <div class="NB-formcard-panel NB-formcard-signup {% if post_request and signup_form.errors %}NB-active{% endif %}">
+                <div class="NB-formcard-panel NB-formcard-signup {% if signup_first or post_request and signup_form.errors %}NB-active{% endif %}">
                     {% social_signin_buttons %}
                     <form method="post" action="{% url "welcome-signup" %}">
                         {% csrf_token %}

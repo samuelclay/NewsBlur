@@ -17,6 +17,8 @@ from django.conf import settings
 from django.core.signing import BadSignature, Signer
 from django.utils.deprecation import MiddlewareMixin
 
+from apps.static import manual
+from utils import json_functions
 from utils import log as logging
 
 ACQ_COOKIE_NAME = "nb_acq"
@@ -139,6 +141,17 @@ PATH_TO_PAGE = {
 TRACKED_PAGES = tuple(dict.fromkeys(URL_NAME_TO_PAGE.values())) + ("other",)
 
 PAID_TIERS = ("premium", "archive", "archive_extra", "pro")
+
+# acquisition.py: what a visitor came for, named by the manual page they used (apps/static/manual.py).
+# A new account gets it as the `signup_intent` preference, which the reader opens on first load
+# (media/js/newsblur/reader/reader_signup_intent.js).
+SIGNUP_INTENT_PREFERENCE = "signup_intent"
+SIGNUP_INTENTS = frozenset(page.intent for page in manual.ORDERED_PAGES if page.intent)
+LANDING_PAGE_INTENTS = {
+    URL_NAME_TO_PAGE[page.url_name]: page.intent
+    for page in manual.ORDERED_PAGES
+    if page.intent and page.url_name in URL_NAME_TO_PAGE
+}
 
 BOT_UA_RE = re.compile(
     r"(bot\b|crawler|spider|slurp|mediapartners|bingpreview|headless|phantomjs|puppeteer|"
@@ -297,6 +310,11 @@ def classify_referrer(referrer_host: str, utm_medium: str = "", utm_source: str 
     return "referral"
 
 
+def clean_intent(value):
+    """The intent if it is one the manual defines, else None. Anything else never reaches a cookie or an account."""
+    return value if value in SIGNUP_INTENTS else None
+
+
 def _clean_utm(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._:/ -]+", "", (value or "").strip())
     return cleaned[:64]
@@ -327,6 +345,7 @@ def decode_acquisition_cookie(cookie_value: str):
         landing_page = "other"
     if channel not in CHANNELS:
         channel = "direct"
+    timestamp = data.get("ts")
     return {
         "landing_page": landing_page,
         "referrer_host": str(data.get("rh") or "")[:64],
@@ -334,7 +353,33 @@ def decode_acquisition_cookie(cookie_value: str):
         "utm_source": _clean_utm(str(data.get("us") or "")),
         "utm_medium": _clean_utm(str(data.get("um") or "")),
         "utm_campaign": _clean_utm(str(data.get("uc") or "")),
+        "intent": clean_intent(data.get("in")),
+        "timestamp": timestamp if isinstance(timestamp, int) else int(time.time()),
     }
+
+
+def set_acquisition_cookie(response, decoded: dict) -> None:
+    """Write the first-touch cookie from decoded values, as decode_acquisition_cookie returns them."""
+    payload = {
+        "lp": decoded["landing_page"],
+        "rh": decoded["referrer_host"],
+        "ch": decoded["channel"],
+        "us": decoded["utm_source"],
+        "um": decoded["utm_medium"],
+        "uc": decoded["utm_campaign"],
+        "ts": decoded["timestamp"],
+    }
+    if decoded.get("intent"):
+        payload["in"] = decoded["intent"]
+    response.set_cookie(
+        ACQ_COOKIE_NAME,
+        encode_acquisition_cookie(payload),
+        max_age=ACQ_COOKIE_MAX_AGE,
+        domain=settings.SESSION_COOKIE_DOMAIN,
+        secure=settings.SESSION_COOKIE_SECURE,
+        httponly=True,
+        samesite="Lax",
+    )
 
 
 def _analytics_redis():
@@ -398,31 +443,32 @@ class AcquisitionMiddleware(MiddlewareMixin):
         utm_campaign = _clean_utm(request.GET.get("utm_campaign", ""))
         ref_host = extract_referrer_host(request.META.get("HTTP_REFERER", ""))
 
+        # acquisition.py: a manual page's sign-up button sends ?intent=<what the page is about>.
+        intent = clean_intent(request.GET.get("intent"))
+
         if existing is not None:
             # First-touch attribution stays intact while still counting the page visit under the visitor's channel.
             record_public_visit(page=page, channel=existing["channel"])
+            if intent and intent != existing["intent"]:
+                # The latest button pressed says what they want now. Where they first came from is unchanged.
+                set_acquisition_cookie(response, {**existing, "intent": intent})
             return response
 
         channel = classify_referrer(ref_host, utm_medium=utm_medium, utm_source=utm_source)
         record_public_visit(page=page, channel=channel)
 
-        cookie_payload = {
-            "lp": page,
-            "rh": ref_host,
-            "ch": channel,
-            "us": utm_source,
-            "um": utm_medium,
-            "uc": utm_campaign,
-            "ts": int(time.time()),
-        }
-        response.set_cookie(
-            ACQ_COOKIE_NAME,
-            encode_acquisition_cookie(cookie_payload),
-            max_age=ACQ_COOKIE_MAX_AGE,
-            domain=settings.SESSION_COOKIE_DOMAIN,
-            secure=settings.SESSION_COOKIE_SECURE,
-            httponly=True,
-            samesite="Lax",
+        set_acquisition_cookie(
+            response,
+            {
+                "landing_page": page,
+                "referrer_host": ref_host,
+                "channel": channel,
+                "utm_source": utm_source,
+                "utm_medium": utm_medium,
+                "utm_campaign": utm_campaign,
+                "intent": intent,
+                "timestamp": int(time.time()),
+            },
         )
         return response
 
@@ -440,6 +486,7 @@ class MUserAcquisition(mongo.Document):
     utm_campaign = mongo.StringField(default="")
     signup_method = mongo.StringField(default="web_form")
     signup_path = mongo.StringField(default="")
+    intent = mongo.StringField(default="")
     activated_date = mongo.DateTimeField()
     activation_method = mongo.StringField(default="")
     paid_date = mongo.DateTimeField()
@@ -482,6 +529,7 @@ class MUserAcquisition(mongo.Document):
             if not signup_method:
                 signup_method = "api_form" if is_api else "web_form"
 
+            intent = None
             if decoded is not None:
                 landing_page = decoded["landing_page"]
                 referrer_host = decoded["referrer_host"]
@@ -489,6 +537,8 @@ class MUserAcquisition(mongo.Document):
                 utm_source = decoded["utm_source"]
                 utm_medium = decoded["utm_medium"]
                 utm_campaign = decoded["utm_campaign"]
+                # A sign-up button's intent wins; otherwise the page they first landed on says what they want.
+                intent = decoded["intent"] or LANDING_PAGE_INTENTS.get(landing_page)
             else:
                 utm_source = _clean_utm(request.GET.get("utm_source", "")) if request is not None else ""
                 utm_medium = _clean_utm(request.GET.get("utm_medium", "")) if request is not None else ""
@@ -522,9 +572,25 @@ class MUserAcquisition(mongo.Document):
                 f"{attr_prefix}__utm_campaign": utm_campaign,
             }
 
+            if intent:
+                update_fields[f"{attr_prefix}__intent"] = intent
+
             cls.objects(user_id=user_id).update_one(upsert=True, **update_fields)
+            if intent:
+                cls.remember_signup_intent(user_id, intent)
         except Exception as exc:
             logging.debug(f" ***> [acquisition] Failed to record signup for user {user_id}: {exc}")
+
+    @staticmethod
+    def remember_signup_intent(user_id: int, intent: str):
+        """Hand the intent to the reader as an account preference, which it clears once it has acted on it."""
+        from apps.profile.models import Profile
+
+        profile = Profile.objects.get(user_id=user_id)
+        preferences = json_functions.decode(profile.preferences) or {}
+        preferences[SIGNUP_INTENT_PREFERENCE] = intent
+        profile.preferences = json_functions.encode(preferences)
+        profile.save(update_fields=["preferences"])
 
     @classmethod
     def record_activation(cls, user_id: int, method: str = "add_feed"):

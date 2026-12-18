@@ -440,6 +440,9 @@ def welcome(request, **kwargs):
         "statistics": statistics,
         "social_profile": social_profile,
         "post_request": request.method == "POST",
+        # views.py: a sign-up button on a public page (templates/static/manual_base.xhtml) arrives with
+        # ?intent=, so the form card opens on Sign Up for that visitor.
+        "signup_first": request.method == "GET" and "intent" in request.GET,
     }, "reader/welcome.xhtml"
 
 
