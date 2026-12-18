@@ -792,6 +792,34 @@ body.NB-sm-time-off #story_titles.NB-layout-magazine .NB-story-title-magazine .s
     display: none !important;
 }
 
+/* story_title_view.js can put the site, both flags, a long date and the menu in one narrow
+ * row. Give the site and date room to grow together and keep the row stable on hover. */
+body:is(.NB-sm-layout-broadsheet, .NB-sm-layout-tinted, .NB-sm-layout-cover, .NB-sm-layout-mosaic,
+    .NB-sm-layout-overlap) #story_titles.NB-layout-magazine .NB-story-title-magazine {
+    & .NB-sm-top {
+        flex-wrap: wrap;
+    }
+
+    & .NB-story-feed {
+        flex: 1 1 50px;
+        max-width: max-content;
+    }
+
+    & .story_date {
+        flex: 1 0 min-content;
+        max-width: max-content;
+    }
+
+    &:not(:hover) .NB-story-manage-icon {
+        display: block;
+        visibility: hidden;
+    }
+}
+
+body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
+    gap: 3px;
+}
+
 /* Title & Preview. */
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-title {
     position: static;
@@ -2922,23 +2950,6 @@ body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-mag-mod6
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2),
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine.NB-extra-narrow-content :is(.NB-mag-mod6-1, .NB-mag-mod6-2) {
     grid-column: span 1;
-}
-
-/* The two-up tiles in story_titles_magazine.css can be narrower than the date and flags. */
-body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine.NB-extra-narrow-content :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-story-title-magazine {
-    & .NB-sm-top {
-        flex-wrap: wrap;
-    }
-
-    & .NB-story-feed {
-        flex: 1 1 30px;
-        max-width: max-content;
-    }
-
-    &:not(:hover) .NB-story-manage-icon {
-        display: block;
-        visibility: hidden;
-    }
 }
 
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-story-title-magazine > a.story_title {
