@@ -156,10 +156,10 @@ final class FeedListLayout: NSObject {
         return 0.299 * red + 0.587 * green + 0.114 * blue > 0.7
     }
 
-    /// UnreadCountView.m applies the chosen strength to the tint, leaving the digit fully legible.
-    @objc(countBadgeForSiteColor:)
-    static func countBadge(siteColor: UIColor) -> UIColor {
-        ReaderAppearance.mix(siteBackgroundColor, markColor(siteColor: siteColor), amount: ReaderAppearance.countOpacity)
+    /// UnreadCountView.m applies the chosen strength to the badge, leaving the digit fully legible.
+    @objc(countBadgeForFillColor:)
+    static func countBadge(fillColor: UIColor) -> UIColor {
+        ReaderAppearance.mix(siteBackgroundColor, fillColor, amount: ReaderAppearance.countOpacity)
     }
 
     /// UnreadCountView.m picks the ink with the higher contrast against the finished badge.

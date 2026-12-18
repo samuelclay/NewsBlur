@@ -117,15 +117,7 @@ const int COUNT_HEIGHT = 18;
         // UnreadCountView.m moves the counts to the left edge in a right-to-left feed list.
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
         
-        if (blueCount) {
-            [UIColorFromFixedRGB(0x11448B) set];
-        } else {
-            [UIColorFromFixedRGB(0x6EA74A) set];
-        }
         BOOL tintedFocus = tinted && !blueCount;
-        if (!plain && !tintedFocus) [UIView drawRoundRectangleInRect:rr withRadius:radius];
-        
-        
         NSString *psStr = [NSString stringWithFormat:@"%ld", (long)ps];
         if (brackets) psStr = [NSString stringWithFormat:@"[%@]", psStr];
         if (tintedFocus) psStr = [psStr stringByAppendingString:@"\u2605"];
@@ -133,30 +125,18 @@ const int COUNT_HEIGHT = 18;
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
         
-        UIColor *psColor;
-        if (blueCount) {
-            psColor = UIColorFromFixedRGB(NEWSBLUR_BLACK_COLOR);
-        } else {
-            psColor = UIColorFromFixedRGB(0x4E872A);
-        }
+        UIColor *numberColor;
         if (plain || tintedFocus) {
-            UIColor *plainColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
-                                            : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
-            if (tintedFocus) plainColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
-            if (self.onAccent) plainColor = [UIColor colorWithWhite:1 alpha:0.88];
-            [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-                withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: plainColor}];
+            numberColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
+                                    : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
+            if (tintedFocus) numberColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
+            if (self.onAccent) numberColor = [UIColor colorWithWhite:1 alpha:0.88];
         } else {
-            [psStr
-             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
-             withAttributes:@{NSFontAttributeName: countFont,
-                              NSForegroundColorAttributeName: psColor}];
-            
-            [psStr
-             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-             withAttributes:@{NSFontAttributeName: countFont,
-                              NSForegroundColorAttributeName: UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR)}];
+            UIColor *fill = blueCount ? UIColorFromFixedRGB(0x11448B) : UIColorFromFixedRGB(0x6EA74A);
+            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill];
         }
+        [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+            withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
     }
     
     if (nt > 0 && appDelegate.selectedIntelligence <= 0) {        
@@ -179,46 +159,35 @@ const int COUNT_HEIGHT = 18;
         }
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
         
-        UIColor *badgeColor = UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
-        BOOL tintedBadge = tinted && !plain && self.siteColor != nil;
-        if (tintedBadge) {
-            CGContextSetAlpha(context, 1);
-            badgeColor = [FeedListLayout countBadgeForSiteColor:self.siteColor];
-        }
-        [badgeColor set];
-        if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
-        
         NSString *ntStr = [NSString stringWithFormat:@"%ld", (long)nt];
         if (brackets) ntStr = [NSString stringWithFormat:@"[%@]", ntStr];
         CGSize size = [ntStr sizeWithAttributes:@{NSFontAttributeName: countFont}];
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
         
+        UIColor *numberColor;
         if (plain) {
-            UIColor *plainColor = UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C);
-            if (darkName) plainColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
-            if (tinted) plainColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
-            if (self.onAccent) plainColor = [UIColor colorWithWhite:1 alpha:0.88];
-            [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-                withAttributes:@{NSFontAttributeName: countFont,
-                                 NSForegroundColorAttributeName:plainColor}];
-        } else if (tintedBadge) {
-            UIColor *numberColor = [FeedListLayout countInkForBadgeColor:badgeColor];
-            [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-                withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
+            numberColor = UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C);
+            if (darkName) numberColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+            if (tinted) numberColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
+            if (self.onAccent) numberColor = [UIColor colorWithWhite:1 alpha:0.88];
         } else {
-            [ntStr
-             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
-             withAttributes:@{NSFontAttributeName: countFont,
-                              NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x93968D, 0x93968D)}];
-            
-            [ntStr
-             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-             withAttributes:@{NSFontAttributeName: countFont,
-                              NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0x606060, 0x000000)}];
+            UIColor *fill = tinted && self.siteColor ? [FeedListLayout markColorForSiteColor:self.siteColor]
+                                                     : UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
+            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill];
         }
+        [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+            withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
     }
     CGContextRestoreGState(context);
+}
+
+- (UIColor *)drawBadgeInRect:(CGRect)badgeRect radius:(CGFloat)radius fill:(UIColor *)fill {
+    CGContextSetAlpha(UIGraphicsGetCurrentContext(), 1);
+    UIColor *badge = [FeedListLayout countBadgeForFillColor:fill];
+    [badge set];
+    [UIView drawRoundRectangleInRect:badgeRect withRadius:radius];
+    return [FeedListLayout countInkForBadgeColor:badge];
 }
 
 - (void)calculateOffsets:(NSInteger)ps nt:(NSInteger)nt {
