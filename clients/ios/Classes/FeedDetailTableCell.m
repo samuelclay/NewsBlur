@@ -424,13 +424,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     }
     
     BOOL isHighlighted = cell.highlighted || cell.selected;
-#if TARGET_OS_MACCATALYST
-    // FeedDetailTableCell.m keeps read text consistent without changing cached title and preview metrics.
-    UIColor *readTextColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-    UIColor *headingTextColor = cell.isRead ? readTextColor : (isHighlighted ?
-        UIColorFromLightDarkRGB(0x686868, 0xA0A0A0) :
-        [ReaderAppearance storyColorForKey:@"st_color" read:NO]);
-#endif
     // FeedDetailTableCell.m: the byline leads the row only when the Story titles choices (ReaderAppearance.swift)
     // put it above the title; otherwise the title starts the row.
     BOOL isRiver = cell.isRiverOrSocial;
@@ -440,7 +433,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     BOOL metaBetween = [metaPlace isEqualToString:@"between"];
     CGFloat riverPadding = metaAbove ? 20 : -10;
     CGFloat riverPreview = metaAbove ? 6 : 4;
-    CGFloat readBlend = cell.isRead ? [ReaderAppearance readBlend] : 0;
 
     CGContextRef context = UIGraphicsGetCurrentContext();
     if (cell.isClusterStory) {
@@ -476,22 +468,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
         UIFont *titleFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:MAX(fontDescriptor.pointSize - 1, 11)];
         UIFont *dateFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:10];
-        UIColor *titleColor = cell.isRead ?
-            UIColorFromLightSepiaMediumDarkRGB(0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A) :
-            UIColorFromLightSepiaMediumDarkRGB(0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0);
-        UIColor *metaColor = cell.isRead ?
-            UIColorFromLightSepiaMediumDarkRGB(0x9A9A9A, 0x8B7B6B, 0x7F7F7F, 0x707070) :
-            UIColorFromLightSepiaMediumDarkRGB(0x808080, 0x8B7B6B, 0xA0A0A0, 0x8F8F8F);
-        if (isHighlighted) {
-            titleColor = UIColorFromLightSepiaMediumDarkRGB(0x444444, 0x444444, 0xC6C6C6, 0xBCBCBC);
-            metaColor = UIColorFromLightSepiaMediumDarkRGB(0x707070, 0x8B7B6B, 0x8F8F8F, 0x808080);
-        }
-#if TARGET_OS_MACCATALYST
-        if (cell.isRead) {
-            titleColor = readTextColor;
-            metaColor = readTextColor;
-        }
-#endif
+        UIColor *titleColor = [ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead background:clusterBackgroundColor];
+        UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead background:clusterBackgroundColor];
 
         NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
         paragraphStyle.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -632,7 +610,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             }
             NSDictionary *badgeAttributes = @{
                 NSFontAttributeName: badgeFont,
-                NSForegroundColorAttributeName: badgeColor,
+                NSForegroundColorAttributeName: [ReaderAppearance rowInkForColor:[badgeColor colorWithAlphaComponent:1]
+                                                                           tone:@"gray" read:cell.isRead
+                                                                     background:clusterBackgroundColor],
                 NSKernAttributeName: @0.45
             };
             CGSize badgeTextSize = [badgeText sizeWithAttributes:badgeAttributes];
@@ -671,7 +651,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     if (drawsBlock) isHighlighted = NO;
     BOOL rightToLeftRow = self.nb_isRightToLeft;
     UIColor *siteColor = cell.feedColorBarTopBorder ?: UIColorFromFixedRGB(0x6F6E68);
-    UIColor *siteInk = [StoryRowLayout siteInkForColor:siteColor];
+    UIColor *textSurface;
     CGRect rowBounds = r;
     CGRect blockRect = r;
     CGFloat leading = 0;
@@ -695,6 +675,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             [StoryRowLayout groundColorForSurface:cell.rowBackgroundColor] : [StoryRowLayout groundColor];
         UIColor *ground = (isHighlighted && !cell.isDailyBriefingSummary) ?
             UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : defaultGround;
+        textSurface = ground;
         [ground set];
         CGContextFillRect(context, r);
         CGContextSaveGState(context);
@@ -703,7 +684,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat topBand = 0;
         if (drawsBlock) {
             UIBezierPath *blockPath = [UIBezierPath bezierPathWithRoundedRect:blockRect cornerRadius:[StoryRowLayout blockRadius]];
-            [[StoryRowLayout blockColorForSiteColor:siteColor read:cell.isRead selected:isSelectedRow surface:baseSurface] setFill];
+            textSurface = [StoryRowLayout blockColorForSiteColor:siteColor read:cell.isRead selected:isSelectedRow surface:baseSurface];
+            [textSurface setFill];
             [blockPath fill];
             [blockPath addClip];
             UIImage *blockImage = prefersImages ? NBResolvedStoryImage(cell, appDelegate) : nil;
@@ -787,6 +769,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             baseSurface;
     }
     if (rowStandard) {
+        textSurface = backgroundColor;
         [backgroundColor set];
         CGContextFillRect(context, r);
     }
@@ -879,20 +862,12 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSMutableParagraphStyle *contentParagraphStyle = [paragraphStyle mutableCopy];
     contentParagraphStyle.alignment = self.nb_contentTextAlignment;
     
-    // story title
-    // FeedDetailTableCell.m: weight, size and color come from the Story titles choices; a read story keeps its
-    // own color and moves toward the read color by the chosen read style (ReaderAppearance.swift).
+    // FeedDetailTableCell.m uses the same surface for the headline, preview, timestamp and byline.
     font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:cell.isRead];
-    textColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead]
-                                 withColor:UIColorFromLightSepiaMediumDarkRGB(0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A)
-                                    amount:readBlend];
-    if (isHighlighted) {
-        textColor = UIColorFromLightDarkRGB(0x686868, 0xA0A0A0);
-    }
-#if TARGET_OS_MACCATALYST
-    textColor = cell.isRead ? [ReaderAppearance mixColor:UIColorFromLightSepiaMediumDarkRGB(0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC)
-                                               withColor:readTextColor amount:readBlend] : headingTextColor;
-#endif
+    textColor = [ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead background:textSurface];
+    UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead background:textSurface];
+    UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
+                                                 tone:@"gray" read:cell.isRead background:textSurface];
     if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"]];
     CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace];
     CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveForPlace:metaPlace];
@@ -981,24 +956,15 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat textBottom = storyTitleY + theSize.height;
     if (leading > 0) {
         [self drawLeadingColumnWithRect:leadingRect height:r.size.height titleY:storyTitleY titleFont:font
-                              siteColor:siteColor siteInk:siteInk];
+                              siteColor:siteColor siteInk:siteInk titleColor:textColor metaColor:metaColor];
     }
     
 //    CGContextStrokeRect(context, storyTitleFrame);
     
     // FeedDetailTableCell.m: the preview has its own size, color and weight (ReaderAppearance.swift).
-    UIColor *readBodyColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-    UIColor *previewColor = [ReaderAppearance storyColorForKey:@"st_pcolor" read:cell.isRead];
-    textColor = [ReaderAppearance mixColor:previewColor withColor:readBodyColor amount:readBlend];
+    textColor = [ReaderAppearance storyColorForKey:@"st_pcolor" read:cell.isRead background:textSurface];
     font = [ReaderAppearance previewFontWithSize:fontDescriptor.pointSize - 1];
-    if (isHighlighted) {
-        if (cell.isRead) {
-            textColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-        } else {
-            textColor = UIColorFromLightSepiaMediumDarkRGB(0x888785, 0x686868, 0xA9A9A9, 0x989898);
-        }
-    }
-    
+
     if (cell.storyContent) {
         CGSize contentSize = self.cachedRegularContentSize;
 
@@ -1041,20 +1007,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     // (ReaderAppearance.swift) place it.
     CGFloat bylineY = -1;
     if (metaPlace.length) {
-        UIColor *bylineColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead];
-        UIColor *metaColor = [ReaderAppearance mixColor:bylineColor withColor:readBodyColor amount:readBlend];
-        // FeedDetailTableCell.m: a site name in bold is a shade darker than the byline, until the byline's own
-        // color (ReaderAppearance.swift) is darker than that.
-        UIColor *siteBase = (!cell.isRead && [ReaderAppearance bylineColorIsStrong]) ? bylineColor :
-            UIColorFromLightSepiaMediumDarkRGB(0x505050, 0x5A4E42, 0xC8C8C8, 0xA8A8A8);
-        UIColor *siteNameColor = [ReaderAppearance mixColor:siteBase withColor:readBodyColor amount:readBlend];
-        // Terminal and Tinted name the site in its own color; a read story's goes back to the byline's.
-        if (!cell.isRead && ([rowLayout isEqualToString:@"terminal"] || [rowLayout isEqualToString:@"tinted"])) {
+        UIColor *siteNameColor = [ReaderAppearance bylineColorIsStrong] ? metaColor :
+            [ReaderAppearance rowInkForColor:nil tone:@"dark" read:cell.isRead background:textSurface];
+        if ([rowLayout isEqualToString:@"terminal"] || [rowLayout isEqualToString:@"tinted"]) {
             siteNameColor = siteInk;
-        }
-        if (isHighlighted) {
-            metaColor = textColor;
-            siteNameColor = textColor;
         }
         if (isCover) {
             metaColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_mcolor"]];
@@ -1231,9 +1187,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
          siteColor:(UIColor *)siteColor siteInk:(UIColor *)siteInk {
     BOOL isSection = [self.activeRowLayout isEqualToString:@"section"];
     BOOL isCover = [self.activeRowLayout isEqualToString:@"cover"];
-    UIColor *readColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-    UIColor *color = cell.isRead ? [ReaderAppearance mixColor:siteInk withColor:readColor amount:[ReaderAppearance readBlend]] : siteInk;
-    if (isCover) color = UIColor.whiteColor;
+    UIColor *color = isCover ? UIColor.whiteColor : siteInk;
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     style.lineBreakMode = NSLineBreakByTruncatingTail;
     style.alignment = self.nb_leadingTextAlignment;
@@ -1271,7 +1225,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 // Index's numeral. `leadingRect` places a rect measured from the row's leading edge.
 - (void)drawLeadingColumnWithRect:(CGRect (^)(CGFloat, CGFloat, CGFloat, CGFloat))leadingRect height:(CGFloat)height
                            titleY:(CGFloat)titleY titleFont:(UIFont *)titleFont
-                        siteColor:(UIColor *)siteColor siteInk:(UIColor *)siteInk {
+                        siteColor:(UIColor *)siteColor siteInk:(UIColor *)siteInk
+                       titleColor:(UIColor *)titleColor metaColor:(UIColor *)metaColor {
     NSString *rowLayout = self.activeRowLayout;
     CGContextRef context = UIGraphicsGetCurrentContext();
     BOOL rightToLeft = self.nb_isRightToLeft;
@@ -1318,12 +1273,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
             style.lineBreakMode = NSLineBreakByClipping;
             style.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
-            UIColor *bodyRead = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-            CGFloat readBlend = cell.isRead ? [ReaderAppearance readBlend] : 0;
-            UIColor *leadColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead]
-                                                  withColor:bodyRead amount:readBlend];
-            UIColor *restColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead]
-                                                  withColor:bodyRead amount:readBlend];
             CGFloat leadSize = round(fontSize * 0.95 * 2) / 2;
             UIFont *leadFont = [UIFont monospacedDigitSystemFontOfSize:leadSize weight:UIFontWeightBold];
             UIFont *restFont = [UIFont monospacedDigitSystemFontOfSize:round(fontSize * 0.78 * 2) / 2 weight:UIFontWeightRegular];
@@ -1331,11 +1280,11 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             NSString *rest = [StoryRowLayout clockRestForTimestamp:cell.storyTimestamp];
             CGFloat clockY = titleMiddle - leadFont.lineHeight / 2;
             [lead drawInRect:leadingRect(10, clockY, clockWidth, ceil(leadFont.lineHeight))
-              withAttributes:@{NSFontAttributeName: leadFont, NSForegroundColorAttributeName: leadColor,
+              withAttributes:@{NSFontAttributeName: leadFont, NSForegroundColorAttributeName: titleColor,
                                NSParagraphStyleAttributeName: style}];
             if (rest.length) {
                 [rest drawInRect:leadingRect(10, clockY + ceil(leadFont.lineHeight), clockWidth, ceil(restFont.lineHeight))
-                  withAttributes:@{NSFontAttributeName: restFont, NSForegroundColorAttributeName: restColor,
+                  withAttributes:@{NSFontAttributeName: restFont, NSForegroundColorAttributeName: metaColor,
                                    NSParagraphStyleAttributeName: style}];
             }
         }
@@ -1347,7 +1296,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         NSString *number = [StoryRowLayout indexLabelForNumber:cell.storyIndex];
         [number drawInRect:leadingRect(0, titleMiddle - font.lineHeight / 2, leading + 12, ceil(font.lineHeight))
             withAttributes:@{NSFontAttributeName: font, NSKernAttributeName: @(-0.4),
-                             NSForegroundColorAttributeName: (cell.isRead ? readColor : siteInk),
+                             NSForegroundColorAttributeName: siteInk,
                              NSParagraphStyleAttributeName: style}];
     }
     CGContextRestoreGState(context);
@@ -1456,13 +1405,16 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         UIFont *chipFont = [UIFont fontWithName:@"WhitneySSm-Bold" size:round(regularFont.pointSize * 0.92 * 2) / 2] ?: strongFont;
         NSMutableParagraphStyle *chipStyle = [lineStyle mutableCopy];
         chipStyle.alignment = NSTextAlignmentCenter;
+        UIColor *fill = [StoryRowLayout chipColorForSiteColor:chipColor read:cell.isRead];
+        UIColor *label = [ReaderAppearance rowInkForColor:(cell.isRead ? chipInk : UIColor.whiteColor)
+                                                  tone:@"black" read:cell.isRead background:fill];
         NSDictionary *chipAttributes = @{NSFontAttributeName: chipFont,
-                                         NSForegroundColorAttributeName: (cell.isRead ? chipInk : UIColor.whiteColor),
+                                         NSForegroundColorAttributeName: label,
                                          NSParagraphStyleAttributeName: chipStyle};
         CGFloat chipWidth = MIN(ceil([cell.siteTitle sizeWithAttributes:chipAttributes].width) + 16, MAX(siteLimit, 24));
         CGFloat chipHeight = ceil(chipFont.lineHeight) + 3;
         CGRect chipRect = [self nb_directionalRect:CGRectMake(x, origin.y + 7 - chipHeight / 2, chipWidth, chipHeight) within:r];
-        [[StoryRowLayout chipColorForSiteColor:chipColor read:cell.isRead] setFill];
+        [fill setFill];
         [[UIBezierPath bezierPathWithRoundedRect:chipRect cornerRadius:chipHeight / 2] fill];
         [cell.siteTitle drawWithRect:CGRectMake(chipRect.origin.x + 7, chipRect.origin.y + 1, chipRect.size.width - 14, ceil(chipFont.lineHeight))
                              options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine

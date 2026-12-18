@@ -428,9 +428,7 @@ class ReaderAppearance: NSObject {
         return mix(base, strongest, amount: CGFloat(chosen - standard) / CGFloat(tones.count - 1 - standard))
     }
 
-    /// The five colors of a story row's text, lightest to darkest: Light is the byline's own color, Gray the
-    /// preview's and Black the title's, so each default draws what it always has. Lighter is paler than the
-    /// byline and Dark sits between the preview and the title.
+    /// FeedDetailTableCell.m uses these theme hues as the starting point for each story tone.
     private static func storyTone(_ tone: String) -> UIColor {
         guard let theme = ThemeManager.shared else { return .label }
         switch tone {
@@ -442,11 +440,36 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    /// The color of a story row's title, byline or preview (st_color, st_mcolor, st_pcolor) before any read
-    /// fading. A read story keeps the default, so its read colors stay what they were.
-    @objc(storyColorForKey:read:)
-    static func storyColor(_ key: String, read: Bool) -> UIColor {
-        storyTone(read ? (defaultValues[key] ?? "") : value(key))
+    /// FeedDetailTableCell.m uses the actual row or block beneath the text, including the selected surface.
+    @objc(storyColorForKey:read:background:)
+    static func storyColor(_ key: String, read: Bool, background: UIColor? = nil) -> UIColor {
+        let surface = background ?? ThemeManager.shared?.storyListBackgroundColor ?? .systemBackground
+        return rowInk(nil, tone: value(key), read: read, background: surface)
+    }
+
+    @objc(rowInkForColor:tone:read:background:)
+    static func rowInk(_ color: UIColor?, tone: String, read: Bool, background: UIColor) -> UIColor {
+        let opacity = StoryCardPalette.current.readOpacity(style: value("st_read"), isRead: read)
+        return storyInk(color ?? storyTone(tone), tone: tone, opacity: opacity, background: background)
+    }
+
+    /// FeedDetailTableCell.m and StoryCardPalette.swift share a readable range for all five tones.
+    /// Fading the glyphs directly makes faint text disappear. Instead, reserve some contrast for
+    /// each tone even at the faintest read level, with room for antialiasing in the small byline.
+    static func storyInk(_ color: UIColor, tone: String, opacity: Double, background: UIColor) -> UIColor {
+        let ground = luminance(background) + 0.05
+        let black = ground / 0.05, white = 1.05 / ground
+        let strongest = min(18, max(black, white))
+        let weakest = min(5.6, max(4.55, strongest * 0.75))
+        let level = CGFloat(tones.firstIndex(of: tone) ?? (tones.count - 1)) / CGFloat(tones.count - 1)
+        let strength = (0.25 + 0.75 * level) * CGFloat(opacity)
+        let contrast = weakest + (strongest - weakest) * strength
+        let target = white > black ? ground * contrast : ground / contrast
+        let lighten = target > luminance(color) + 0.05
+        return mix(color, toward: lighten ? .white : .black) { mixed in
+            let adjusted = luminance(mixed) + 0.05
+            return lighten ? adjusted >= target : adjusted <= target
+        }
     }
 
     /// FeedDetailTableCell.m and the Grid and Magazine covers use the five tones on top of a
@@ -673,8 +696,7 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    /// How far a read story moves toward the read colors: 1 is fully faded. Dimmer and Faintest go past 1:
-    /// the read colors themselves turn see-through (see `mix`), and images and marks sink further.
+    /// FeedDetailTableCell.m keeps the stronger fades for photos and read marks.
     @objc static var readBlend: CGFloat {
         switch value("st_read") {
         case "soft": return 0.5
@@ -686,7 +708,6 @@ class ReaderAppearance: NSObject {
     }
 
     /// Opacity for a read story's image, site icon and marks, given the opacity they have when fully faded.
-    /// Past fully faded they keep falling, in step with the text, but never quite vanish.
     @objc(readAlphaFromFaded:)
     static func readAlpha(faded: CGFloat) -> CGFloat {
         let blend = readBlend
@@ -729,8 +750,7 @@ class ReaderAppearance: NSObject {
     @objc(mixColor:withColor:amount:)
     static func mix(_ first: UIColor, _ second: UIColor, amount: CGFloat) -> UIColor {
         if amount <= 0 { return first }
-        // ReaderAppearance.swift: past 1 the second color is kept and made see-through by the overshoot,
-        // which is how a read story fades further than its read color (readBlend).
+        // ReaderAppearance.swift treats amounts past 1 as a fade of the second color.
         if amount > 1 { return second.withAlphaComponent(second.cgColor.alpha * max(0.1, 2 - amount)) }
         if amount >= 1 { return second }
         var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0

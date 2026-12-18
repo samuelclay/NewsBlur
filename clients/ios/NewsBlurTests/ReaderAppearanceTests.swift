@@ -621,7 +621,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 /// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
 @MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
     private let keys = ["st_row", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
-                        "st_meta", "st_mcolor", "st_mweight", "st_msize",
+                        "st_meta", "st_mcolor", "st_mweight", "st_msize", "st_read",
                         "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
     private var saved: [String: Any] = [:]
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
@@ -645,6 +645,26 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         }
         if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
         super.tearDown()
+    }
+
+    func test_fadingAReadBylineKeepsItsTonesDistinctAndLegible() {
+        let ground = ReaderAppearance.luminance(ThemeManager.shared.storyListBackgroundColor) + 0.05
+        var previous: [CGFloat]?
+        for style in ["weight", "soft", "fade", "dim", "ghost"] {
+            ReaderAppearance.set(style, for: "st_read")
+            let contrasts = ["lighter", "light", "gray", "dark", "black"].map { tone in
+                ReaderAppearance.set(tone, for: "st_mcolor")
+                let color = ReaderAppearance.storyColor("st_mcolor", read: true)
+                let ink = ReaderAppearance.luminance(color) + 0.05
+                return max(ink, ground) / min(ink, ground)
+            }
+            XCTAssertGreaterThanOrEqual(contrasts[0], 4.5, style)
+            XCTAssertTrue(zip(contrasts, contrasts.dropFirst()).allSatisfy(<), style)
+            if let previous {
+                XCTAssertTrue(zip(contrasts, previous).allSatisfy(<), style)
+            }
+            previous = contrasts
+        }
     }
 
     func test_fixedAndEmptyBylinesSuspendTheReadersPositionChoice() {
