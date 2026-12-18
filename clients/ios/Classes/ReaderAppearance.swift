@@ -310,6 +310,18 @@ class ReaderAppearance: NSObject {
     static func set(_ newValue: String, for key: String) {
         pinInherited(for: key)
         pinLegacy(before: key)
+        if key == "fl_list" {
+            // FeedListLayout.swift uses the default shape for Dots and a hidden badge for Large's
+            // caption. Leaving that caption should keep the count visible in its new layout.
+            let needsBadge = countsStyle == "hidden" &&
+                (FeedListLayout.isLarge || newValue == "ledger" || newValue == "tintcounts")
+            if newValue == "dots" || newValue == "large" || needsBadge {
+                defaults.set(feedLayoutText[newValue]?["fl_counts"] ?? defaultValues["fl_counts"], forKey: "fl_counts")
+            }
+            if newValue == "colordots" {
+                defaults.set("on", forKey: "fl_favicons")
+            }
+        }
         defaults.set(newValue, forKey: key)
         invalidateCache()
         NotificationCenter.default.post(name: didChangeNotification, object: key)

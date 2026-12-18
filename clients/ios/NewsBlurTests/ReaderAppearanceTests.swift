@@ -739,6 +739,24 @@ final class Test_StoryHeaderLayouts: XCTestCase {
                              "Dateline with st_time=off must keep the rail and bead visible")
     }
 
+    func test_switchingFeedLayoutsKeepsCountsVisibleAndRespectsLaterShapeChoices() {
+        ReaderAppearance.set("round", for: "fl_counts")
+        ReaderAppearance.set("dots", for: "fl_list")
+        XCTAssertTrue(FeedListLayout.countsAreDots)
+        ReaderAppearance.set("plain", for: "fl_counts")
+        XCTAssertFalse(FeedListLayout.countsAreDots)
+
+        ReaderAppearance.set("large", for: "fl_list")
+        XCTAssertTrue(FeedListLayout.showsUnreadLine)
+        ReaderAppearance.set("standard", for: "fl_list")
+        XCTAssertNotEqual(ReaderAppearance.countsStyle, "hidden")
+
+        ReaderAppearance.set("large", for: "fl_list")
+        ReaderAppearance.set("plain", for: "fl_counts")
+        ReaderAppearance.set("standard", for: "fl_list")
+        XCTAssertEqual(ReaderAppearance.countsStyle, "plain")
+    }
+
     func test_largeFeedLayoutWrapsLongTitleToTwoLinesWhenEnabled() throws {
         UserDefaults.standard.set("large", forKey: "fl_list")
         UserDefaults.standard.set("hidden", forKey: "fl_counts")
