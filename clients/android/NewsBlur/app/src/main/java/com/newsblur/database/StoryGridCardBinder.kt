@@ -3,6 +3,7 @@ package com.newsblur.database
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.text.Layout
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -751,13 +752,13 @@ class StoryGridCardBinder(
             when (layout) {
                 StoryGridCardLayout.GAZETTE -> {
                     val size = StoryCardChrome.scaledSp(if (isPhone) 8.5f else 9.8f, sgMsize, data.textScale)
-                    tv.text = data.siteTitle.trim()
-                    tv.visibility = if (showSite) View.VISIBLE else View.GONE
+                    tv.text = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
+                    tv.visibility = if (showSite || showTag) View.VISIBLE else View.GONE
                     tv.textSize = size
                     tv.setTextColor(metaTone)
                     cardView.kickerTagView?.apply {
-                        text = if (showSite) " · ${data.tag.trim()}" else data.tag.trim()
-                        visibility = if (showTag) View.VISIBLE else View.GONE
+                        text = if (showSite && showTag) data.tag.trim() else ""
+                        visibility = View.GONE
                         textSize = size
                         setTextColor(metaTone)
                     }
@@ -1482,52 +1483,58 @@ class StoryGridCardBinder(
             makeMetaText().apply {
                 typeface = typefaces.sansBold
                 isAllCaps = true
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
                 letterSpacing = if (isPhone) 0.04f else 0.09f
             }
         val site = kickerLabel()
-        val tag = kickerLabel().apply { textDirection = View.TEXT_DIRECTION_LOCALE }
-        val kicker =
-            object : LinearLayout(context) {
-                init {
-                    layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
-                    addView(site, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-                    addView(tag, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-                }
-
-                override fun onMeasure(
-                    widthMeasureSpec: Int,
-                    heightMeasureSpec: Int,
-                ) {
-                    // StoryGridCardBinder.kt gives the date its space first. A short tag leaves more for the site.
-                    val both = site.visibility == VISIBLE && tag.visibility == VISIBLE
-                    val limit =
-                        if (both && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
-                            val width = MeasureSpec.getSize(widthMeasureSpec)
-                            val half = (width - tag.paint.measureText(" · ").roundToInt()) / 2
-                            val tagWidth = tag.paint.measureText(tag.text.toString().uppercase()).roundToInt()
-                            maxOf(0, half, width - tagWidth)
-                        } else {
-                            Int.MAX_VALUE
-                        }
-                    if (site.maxWidth != limit) site.maxWidth = limit
-                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-                }
-            }
+        val tag = kickerLabel()
         val dot = makeDotView(if (isPhone) 5.5f else 6f).apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(5f)
         }
         val time = makeMetaText(tabular = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
         }
-        kickerRow.addView(kicker)
-        kickerRow.addView(dot)
-        kickerRow.addView(time)
-        surface.addView(kickerRow)
+        val status =
+            LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(dot)
+                addView(time)
+            }
+        kickerRow.addView(site, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        kickerRow.addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val kicker =
+            object : LinearLayout(context) {
+                init {
+                    orientation = VERTICAL
+                    addView(kickerRow)
+                    addView(tag, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                }
+
+                override fun onMeasure(
+                    widthMeasureSpec: Int,
+                    heightMeasureSpec: Int,
+                ) {
+                    if (tag.text.isNotEmpty()) {
+                        // StoryGridCardBinder.kt gives the date priority. The second line can use the full card width.
+                        measureChild(status, widthMeasureSpec, heightMeasureSpec)
+                        val available = MeasureSpec.getSize(widthMeasureSpec) - status.measuredWidth
+                        val name = cardView.lastBindData?.siteTitle ?: ""
+                        val inline = StoryCardChrome.joinMeta(name, tag.text.toString())
+                        val caps = site.transformationMethod.getTransformation(inline, site)
+                        val wrap = Layout.getDesiredWidth(caps, site.paint) > available
+                        val firstLine = if (wrap) name.trim() else inline
+                        if (site.text != firstLine) site.text = firstLine
+                        tag.visibility = if (wrap) VISIBLE else GONE
+                    }
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
+            }
+        surface.addView(kicker)
         cardView.kickerLeftView = site
         cardView.kickerTagView = tag
         cardView.dotView = dot
         cardView.topTimeView = time
-        cardView.extraFadeViews.add(kickerRow)
+        cardView.extraFadeViews.add(kicker)
 
         val title = makeTitleView().apply {
             layoutParams =
