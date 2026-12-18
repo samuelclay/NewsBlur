@@ -3177,14 +3177,18 @@ body.NB-sd-header-cover .NB-header-inner {
     box-sizing: border-box;
     padding-top: 48px;
     background-color: #222;
-    background-image: linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8)),
+    background-image: var(--sd-cover-fade, linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8))),
         var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-site) 70%, #000), color-mix(in srgb, var(--sd-site) 35%, #000)));
     background-position: center;
     background-size: cover;
 }
 body.NB-sd-header-cover .NB-has-lead .NB-header-inner {
+    /* storyDetailView.css keeps the site label on the shaded part even when the headline wraps. */
+    --sd-cover-top: 70px;
+    --sd-cover-fade: linear-gradient(transparent, rgba(0, 0, 0, 0.58) var(--sd-cover-top), rgba(0, 0, 0, 0.88));
+    --sd-tag-fill: rgba(255, 255, 255, 0.1);
     min-height: var(--sd-cover-height);
-    padding-top: 70px;
+    padding-top: var(--sd-cover-top);
 }
 /* storyDetailView.js clears NB-has-lead if the photo fails. Use the same site gradient as a text story. */
 body.NB-sd-header-cover .NB-header:not(.NB-has-lead) .NB-header-inner {
