@@ -58,10 +58,10 @@ open class StoryBylineView(
         text: CharSequence?,
         type: BufferType?,
     ) {
-        // Android passes the same text when installing a transformation. Refit new labels from StoryMagazineCardBinder.kt.
-        val shortened = transformationMethod as? Shortened
-        if (shortened != null && text !== this.text) {
-            transformationMethod = shortened.original
+        // Android passes the same text when installing a transformation. New labels from StoryMagazineCardBinder.kt
+        // need a fresh measure even if the old label fit and the card's dimensions haven't changed.
+        if (text !== this.text) {
+            (transformationMethod as? Shortened)?.let { transformationMethod = it.original }
             requestLayout()
         }
         super.setText(text, type)
