@@ -880,7 +880,7 @@ struct StoryCardImagePlate: View {
 /// FeedDetailGridCardStyles.swift and FeedDetailMagazineView.swift attach this fade to the
 /// text block so a long headline still starts on a dark background over a bright photo.
 struct StoryCardCoverFade: View {
-    private let headlineShade = Color.black.opacity(0.68)
+    private let headlineShade = Color.black.opacity(0.72)
 
     var body: some View {
         LinearGradient(colors: [headlineShade, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
