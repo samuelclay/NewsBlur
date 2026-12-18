@@ -104,18 +104,18 @@ final class Test_DiscoverStoryPreview: XCTestCase {
     }
 
     func test_feedColorBarParsingFallsBackWithoutTurningInvalidHexBlack() {
-        let colorOnly = DiscoverStoryTitleRowConfiguration.feedColors(from: ["favicon_color": "#2E7D32"])
+        let colorOnly = StoryTitleRowConfiguration.feedColors(from: ["favicon_color": "#2E7D32"])
         XCTAssertEqual(colorOnly.bar, WindowLightSheetPalette.uiColor(hex: 0x2E7D32))
         XCTAssertEqual(colorOnly.topBorder, WindowLightSheetPalette.uiColor(hex: 0x2E7D32))
 
-        let both = DiscoverStoryTitleRowConfiguration.feedColors(from: [
+        let both = StoryTitleRowConfiguration.feedColors(from: [
             "favicon_fade": "AABBCC",
             "favicon_color": "#112233",
         ])
         XCTAssertEqual(both.bar, WindowLightSheetPalette.uiColor(hex: 0xAABBCC))
         XCTAssertEqual(both.topBorder, WindowLightSheetPalette.uiColor(hex: 0x112233))
 
-        let invalid = DiscoverStoryTitleRowConfiguration.feedColors(from: [
+        let invalid = StoryTitleRowConfiguration.feedColors(from: [
             "favicon_fade": "",
             "favicon_color": "not-hex",
         ])
@@ -165,8 +165,8 @@ final class Test_DiscoverStoryPreview: XCTestCase {
             expectsImage: Bool = true,
             image: UIImage? = nil,
             isLast: Bool = false
-        ) -> DiscoverStoryTitleRowConfiguration {
-            DiscoverStoryTitleRowConfiguration(
+        ) -> StoryTitleRowConfiguration {
+            StoryTitleRowConfiguration(
                 storyID: "42:story",
                 title: "A realistic headline inside a Discover feed card",
                 excerpt: excerpt,

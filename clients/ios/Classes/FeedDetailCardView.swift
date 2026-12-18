@@ -120,7 +120,16 @@ struct CardView: View {
         "story-row-\(story.hash.isEmpty ? story.id : story.hash)"
     }
 
+    @ViewBuilder
     private var standardCardBody: some View {
+        if cache.isList && !cache.isDashboard && !cache.appDelegate.storiesCollection.isDailyBriefing {
+            ListStoryRow(story: story, image: previewImage)
+        } else {
+            cardContent
+        }
+    }
+
+    private var cardContent: some View {
         ZStack(alignment: .leading) {
             if story.isSelected || cache.isGrid || cache.isDashboard {
                 if cache.isNonGridStoryTitlesLayout || cache.isDashboard {
@@ -616,6 +625,55 @@ struct CardView: View {
         } else {
             return 80
         }
+    }
+}
+
+// FeedDetailCardView.swift keeps the SwiftUI gestures and inline reader around the same
+// measured, themed title row as Split. The cell itself doesn't handle taps or swipes.
+private struct ListStoryRow: View {
+    @ObservedObject var story: Story
+    let image: UIImage?
+    @ObservedObject private var appearance = StoryTitleAppearanceObserver.shared
+
+    var body: some View {
+        let feed = story.feed
+        let configuration = StoryTitleRowConfiguration(
+            storyID: story.hash,
+            title: story.title,
+            excerpt: story.longContent,
+            authors: story.author,
+            timestamp: story.timestamp,
+            tags: story.dictionary["story_tags"] as? [String] ?? [],
+            siteTitle: feed?.name ?? "",
+            rawFeedDict: feed?.dictionary as? [String: Any] ?? [:],
+            storyIndex: story.index + 1,
+            textSizeOverride: nil,
+            expectsImage: image != nil,
+            storyImage: image,
+            siteFavicon: feed?.image,
+            isSelected: story.isSelected,
+            isLast: false,
+            minHeight: 36,
+            appearanceRevision: appearance.revision,
+            layoutCache: appearance.layoutCache,
+            isRiver: feed?.isRiverOrSocial ?? false,
+            isRead: story.isRead,
+            isReadAvailable: story.isReadAvailable,
+            isSaved: story.isSaved,
+            isShared: story.isShared,
+            score: Int32(story.score),
+            rowBackgroundColor: nil
+        )
+        let label = [
+            configuration.isRiver && ReaderAppearance.isOn("st_site") ? configuration.siteTitle : "",
+            story.title,
+            ReaderAppearance.isOn("st_author") ? story.author : "",
+            ReaderAppearance.isOn("st_time") ? story.dateString : "",
+            configuration.effectivePreview
+        ].filter { !$0.isEmpty }
+        StoryTitleRow(configuration: configuration)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label.joined(separator: ", "))
     }
 }
 

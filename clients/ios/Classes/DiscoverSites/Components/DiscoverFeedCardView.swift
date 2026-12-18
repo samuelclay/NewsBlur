@@ -11,7 +11,7 @@ import SwiftUI
 @available(iOS 15.0, *)
 struct DiscoverFeedCardView: View {
     @EnvironmentObject var discovery: DiscoverSitesViewModel
-    @ObservedObject private var appearance = DiscoverStoryAppearanceObserver.shared
+    @ObservedObject private var appearance = StoryTitleAppearanceObserver.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let feed: DiscoverPopularFeed
     var showStories: Bool = false

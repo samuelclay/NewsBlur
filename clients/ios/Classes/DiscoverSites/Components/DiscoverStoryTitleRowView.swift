@@ -14,11 +14,11 @@ import UIKit
 // MARK: - Appearance Observer
 
 // DiscoverStoryTitleRowView.swift shares one observer and layout cache across all visible
-// Discover cards so unrelated UserDefaults writes never trigger SwiftUI re-renders.
+// List and Discover rows so unrelated UserDefaults writes never trigger SwiftUI re-renders.
 @available(iOS 15.0, *)
 @MainActor
-final class DiscoverStoryAppearanceObserver: ObservableObject {
-    static let shared = DiscoverStoryAppearanceObserver()
+final class StoryTitleAppearanceObserver: ObservableObject {
+    static let shared = StoryTitleAppearanceObserver()
 
     @Published private(set) var revision: Int = 0
     let layoutCache = StoryTextLayoutCache()
@@ -250,10 +250,10 @@ final class DiscoverStoryImageCache {
 
 // MARK: - Row Configuration & Height Measurement
 
-// DiscoverStoryTitleRowView.swift mirrors FeedDetailObjCViewController.m's cell setup and
-// fittedHeightForStory math in single-feed mode (isRiverOrSocial = false).
+// DiscoverStoryTitleRowView.swift and FeedDetailCardView.swift use the same measurements and
+// cell as FeedDetailObjCViewController.m. Discover defaults to an unread, single-feed row.
 @available(iOS 15.0, *)
-struct DiscoverStoryTitleRowConfiguration {
+struct StoryTitleRowConfiguration {
     let storyID: String?
     let title: String
     let excerpt: String
@@ -272,6 +272,13 @@ struct DiscoverStoryTitleRowConfiguration {
     let minHeight: CGFloat
     let appearanceRevision: Int
     let layoutCache: StoryTextLayoutCache
+    var isRiver = false
+    var isRead = false
+    var isReadAvailable = false
+    var isSaved = false
+    var isShared = false
+    var score: Int32 = 0
+    var rowBackgroundColor: UIColor? = WindowLightSheetPalette.uiSurface
 
     static func currentTextSize(defaults: UserDefaults = .standard) -> FeedDetailTextSize {
         switch defaults.string(forKey: ReaderAppearance.previewTextKey) {
@@ -341,7 +348,7 @@ struct DiscoverStoryTitleRowConfiguration {
 
         let fontDescriptor = ReaderAppearance.titleFontDescriptor(textStyle: UIFont.TextStyle.caption1.rawValue)
         let comfortMargin: CGFloat = ReaderAppearance.titleSpacingIsCompact ? 0 : 10
-        let riverPadding = ReaderAppearance.storyRowTopPadding(river: false, comfortMargin: comfortMargin)
+        let riverPadding = ReaderAppearance.storyRowTopPadding(river: isRiver, comfortMargin: comfortMargin)
 
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.lineBreakMode = .byWordWrapping
@@ -362,11 +369,11 @@ struct DiscoverStoryTitleRowConfiguration {
             fontPointSize: fontDescriptor.pointSize,
             textSize: Int(effectiveTextSize.rawValue),
             shortTitles: false,
-            river: false,
+            river: isRiver,
             comfortMargin: comfortMargin,
             riverPadding: riverPadding,
             hasImage: hasSideImage,
-            read: false,
+            read: isRead,
             paragraphStyle: paragraphStyle
         )
 
@@ -384,7 +391,7 @@ struct DiscoverStoryTitleRowConfiguration {
             height = max(height, shapedHeight > 0 ? shapedHeight + 16 : 84)
         }
         if StoryRowLayout.name != "standard" {
-            let kicker = StoryRowLayout.kicker(story: storyDictionaryForKicker, siteTitle: siteTitle, river: false)
+            let kicker = StoryRowLayout.kicker(story: storyDictionaryForKicker, siteTitle: siteTitle, river: isRiver)
             height = StoryRowLayout.rowHeight(
                 fittedHeight: height,
                 contentWidth: contentWidth,
@@ -418,25 +425,25 @@ struct DiscoverStoryTitleRowConfiguration {
         cell.feedColorBarTopBorder = colors.topBorder
         cell.siteFavicon = siteFavicon
 
-        cell.storyKicker = StoryRowLayout.kicker(story: storyDict, siteTitle: siteTitle, river: false)
+        cell.storyKicker = StoryRowLayout.kicker(story: storyDict, siteTitle: siteTitle, river: isRiver)
         cell.storyKickerIsSite = StoryRowLayout.kickerIsSite(story: storyDict)
         cell.siteDomain = StoryRowLayout.domain(feed: rawFeedDict as NSDictionary)
         cell.storyIndex = storyIndex
 
-        cell.storyScore = 0
-        cell.isSaved = false
-        cell.isShared = false
-        cell.isRead = false
-        cell.isReadAvailable = false
+        cell.storyScore = score
+        cell.isSaved = isSaved
+        cell.isShared = isShared
+        cell.isRead = isRead
+        cell.isReadAvailable = isReadAvailable
         cell.isShort = false
-        cell.isRiverOrSocial = false
+        cell.isRiverOrSocial = isRiver
         cell.isClusterStory = false
         cell.isDailyBriefingSummary = false
         cell.hasAlpha = false
 
         cell.textSize = effectiveTextSize
         cell.storyTextLayoutCache = layoutCache
-        cell.rowBackgroundColor = WindowLightSheetPalette.uiSurface
+        cell.rowBackgroundColor = rowBackgroundColor
         cell.hidesRowSeparator = isLast
 
         cell.isHighlighted = false
@@ -478,10 +485,9 @@ struct DiscoverStoryTitleRowView: View {
     @State private var failedImageURL: String?
     @State private var loadedFavicon: UIImage?
     @State private var loadedFaviconURL: String?
-    @State private var fallbackWidth: CGFloat = 340
 
     private var imageCache: DiscoverStoryImageCache { .shared }
-    private var appearance: DiscoverStoryAppearanceObserver { .shared }
+    private var appearance: StoryTitleAppearanceObserver { .shared }
 
     init(
         feed: DiscoverPopularFeed,
@@ -533,7 +539,7 @@ struct DiscoverStoryTitleRowView: View {
     }
 
     var body: some View {
-        let prefersImages = DiscoverStoryTitleRowConfiguration.prefersPreviewImages()
+        let prefersImages = StoryTitleRowConfiguration.prefersPreviewImages()
         let resolvedImageURL = prefersImages
             ? imageUrls.compactMap(DiscoverStoryImageCache.normalizedImageURL(from:)).first
             : nil
@@ -552,7 +558,7 @@ struct DiscoverStoryTitleRowView: View {
         let faviconKey = resolvedFaviconURL?.absoluteString
         let activeFavicon = cachedFavicon ?? (loadedFaviconURL == faviconKey ? loadedFavicon : nil)
 
-        let configuration = DiscoverStoryTitleRowConfiguration(
+        let configuration = StoryTitleRowConfiguration(
             storyID: storyID,
             title: title,
             excerpt: excerpt,
@@ -602,10 +608,10 @@ struct DiscoverStoryTitleRowView: View {
     }
 
     @ViewBuilder
-    private func rowBody(configuration: DiscoverStoryTitleRowConfiguration) -> some View {
+    private func rowBody(configuration: StoryTitleRowConfiguration) -> some View {
         switch accessibilityMode {
         case .story(let id):
-            sizedRepresentable(configuration: configuration)
+            StoryTitleRow(configuration: configuration)
                 .accessibilityHidden(true)
                 .overlay(
                     storyAccessibilityOverlay(storyID: id, configuration: configuration),
@@ -613,39 +619,16 @@ struct DiscoverStoryTitleRowView: View {
                 )
         case .headline(let feedID):
             let parts = [title, configuration.formattedDate].filter { !$0.isEmpty }
-            sizedRepresentable(configuration: configuration)
+            StoryTitleRow(configuration: configuration)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(parts.joined(separator: ", "))
                 .accessibilityIdentifier("discover-describe-headline-\(feedID)")
         }
     }
 
-    // DiscoverStoryTitleRowView.swift sizes every row explicitly from StoryTextLayoutCache rather
-    // than relying on an availability-gated sizeThatFits witness (which iOS 26 collapses to 0pt
-    // inside Button + LazyVGrid when attached to an iOS 15 UIViewRepresentable conformance).
-    private func sizedRepresentable(configuration: DiscoverStoryTitleRowConfiguration) -> some View {
-        let measuredHeight = configuration.measuredHeight(forWidth: fallbackWidth)
-        return DiscoverStoryRowRepresentable(configuration: configuration, measuredHeight: measuredHeight)
-            .frame(maxWidth: .infinity, minHeight: measuredHeight, maxHeight: measuredHeight, alignment: .leading)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { updateWidthIfNeeded(proxy.size.width) }
-                        .onChange(of: proxy.size.width) { newWidth in
-                            updateWidthIfNeeded(newWidth)
-                        }
-                }
-            )
-    }
-
-    private func updateWidthIfNeeded(_ newWidth: CGFloat) {
-        guard newWidth.isFinite, newWidth > 0, abs(newWidth - fallbackWidth) > 0.5 else { return }
-        fallbackWidth = newWidth
-    }
-
     // DiscoverStoryTitleRowView.swift preserves transparent staticText nodes for VoiceOver and
     // AddSiteUITests (discover-story-title-* and discover-story-excerpt-*) without drawing pixels.
-    private func storyAccessibilityOverlay(storyID: String, configuration: DiscoverStoryTitleRowConfiguration) -> some View {
+    private func storyAccessibilityOverlay(storyID: String, configuration: StoryTitleRowConfiguration) -> some View {
         let bylineParts = [configuration.sanitizedAuthor, configuration.formattedDate].filter { !$0.isEmpty }
         return VStack(alignment: .leading, spacing: 0) {
             Text(title)
@@ -674,8 +657,37 @@ struct DiscoverStoryTitleRowView: View {
 // MARK: - UIViewRepresentable Host
 
 @available(iOS 15.0, *)
+struct StoryTitleRow: View {
+    let configuration: StoryTitleRowConfiguration
+    @State private var fallbackWidth: CGFloat = 340
+
+    // DiscoverStoryTitleRowView.swift sizes every row explicitly from StoryTextLayoutCache rather
+    // than relying on an availability-gated sizeThatFits witness (which iOS 26 collapses to 0pt
+    // inside Button + LazyVGrid when attached to an iOS 15 UIViewRepresentable conformance).
+    var body: some View {
+        let measuredHeight = configuration.measuredHeight(forWidth: fallbackWidth)
+        return DiscoverStoryRowRepresentable(configuration: configuration, measuredHeight: measuredHeight)
+            .frame(maxWidth: .infinity, minHeight: measuredHeight, maxHeight: measuredHeight, alignment: .leading)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { updateWidthIfNeeded(proxy.size.width) }
+                        .onChange(of: proxy.size.width) { newWidth in
+                            updateWidthIfNeeded(newWidth)
+                        }
+                }
+            )
+    }
+
+    private func updateWidthIfNeeded(_ newWidth: CGFloat) {
+        guard newWidth.isFinite, newWidth > 0, abs(newWidth - fallbackWidth) > 0.5 else { return }
+        fallbackWidth = newWidth
+    }
+}
+
+@available(iOS 15.0, *)
 private struct DiscoverStoryRowRepresentable: UIViewRepresentable {
-    let configuration: DiscoverStoryTitleRowConfiguration
+    let configuration: StoryTitleRowConfiguration
     let measuredHeight: CGFloat
 
     func makeUIView(context: Context) -> DiscoverStoryRowHostView {
