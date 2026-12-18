@@ -1,5 +1,5 @@
 /* story_detail/header.css: the story header's choices (Style menu, views/appearance_popover.js): the title, the byline of date and author, the tags, where the
- * tags sit, and the button on an author or tag that opens its matching stories.
+ * tags sit, and the button on an author, tag or URL that opens its matching stories.
  */
 
 /* ---- Title ----
@@ -323,7 +323,7 @@ body.NB-sd-tags-link .NB-feed-story {
     }
 }
 
-/* ---- "View matching stories" on an author or tag ----
+/* ---- "View matching stories" on an author, tag or URL ----
  * The stacked-cards glyph (reader_classifier.js MATCHING_STORIES_ICON) reads as a padlock, so this
  * file draws its own over the same button. */
 
@@ -360,11 +360,19 @@ body.NB-sd-related-hover .NB-feed-story {
 
     & .NB-feed-story-tag:hover .NB-pill-view-classifier,
     & .NB-feed-story-author:hover .NB-pill-view-classifier,
+    & .NB-feed-story-url:hover .NB-pill-view-classifier,
     & .NB-pill-view-classifier:focus-visible {
         width: 15px;
         flex-basis: 15px;
         opacity: 1;
     }
+}
+
+/* headers.css leaves a narrow column beside Card's photo. Reserve the search button's space
+ * so revealing it can't wrap the author onto the next line and out from under the pointer. */
+body.NB-sd-header-card.NB-sd-related-hover .NB-feed-story .NB-has-lead .NB-feed-story-author .NB-pill-view-classifier {
+    width: 15px;
+    flex-basis: 15px;
 }
 
 body.NB-sd-related-always .NB-feed-story .NB-pill-view-classifier {
