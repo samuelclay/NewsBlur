@@ -18,6 +18,11 @@ private enum AppearanceColors {
     static var background: Color { WindowLightSheetPalette.background }
     static var chip: Color { WindowLightSheetPalette.surface }
     static var selected: Color { WindowLightSheetPalette.selectionAccent }
+    static var selectedChip: Color {
+        // ReaderAppearanceView.swift needs a darker fill behind white labels than the accent used for switches.
+        guard WindowLightSheetPalette.isDark else { return selected }
+        return Color(uiColor: WindowLightSheetPalette.uiColor(hex: 0x4677BC))
+    }
     static var text: Color { WindowLightSheetPalette.textPrimary }
     static var secondaryText: Color { WindowLightSheetPalette.textSecondary }
     static var rule: Color { WindowLightSheetPalette.separator }
@@ -349,7 +354,7 @@ private struct AppearanceChip: View {
             .frame(height: AppearanceMetrics.pillHeight)
             .foregroundColor(isSelected ? .white : (dimsWhenOff ? AppearanceColors.secondaryText : AppearanceColors.text))
             .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isSelected ? AppearanceColors.selected : AppearanceColors.chip))
+                .fill(isSelected ? AppearanceColors.selectedChip : AppearanceColors.chip))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
