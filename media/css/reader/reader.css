@@ -66371,8 +66371,8 @@ body.NB-dark {
 }
 
 .NB-team-source-note {
-    padding-left: 8px;
-    border-left: 2px solid var(--nb-team-accent);
+    color: var(--nb-notify-quiet);
+    font-style: italic;
 }
 
 .NB-team-source-meta {
@@ -67594,9 +67594,9 @@ body.NB-dark {
     background-color: rgba(128, 128, 128, 0.07);
 }
 
-/* Client Workspaces Swatch & Accent Bar */
+/* Client Workspaces Swatch (no curved left border AIism — color swatch sits beside the title) */
 .NB-team-admin-workspace-row {
-    border-left: 4px solid var(--nb-workspace-color, #3B6B46);
+    border-left: none;
 }
 
 .NB-team-admin-ws-swatch {
@@ -68433,5 +68433,273 @@ body.NB-dark {
 
     .NB-team-pop-push {
         width: 280px;
+    }
+}
+
+/* =========================================================
+   Team Settings Dialog — Borderless Hairline Surface Cleanup
+   Eliminates box-inside-box borders across all 13 Team tabs so
+   every screen matches NewsBlur Preferences & macOS Settings
+   (Light, Warm/Sepia, Dark, Black).
+   ========================================================= */
+
+.NB-modal-team-sidebar {
+    --nb-team-hairline: rgba(28, 28, 26, 0.075);
+    --nb-team-group-bg: rgba(28, 28, 26, 0.028);
+    --nb-team-code-bg: rgba(28, 28, 26, 0.045);
+    --nb-team-elevated-bg: #ffffff;
+    --nb-team-elevated-shadow: 0 1px 2px rgba(0, 0, 0, 0.045);
+}
+
+.NB-sepia .NB-modal-team-sidebar {
+    --nb-team-hairline: rgba(74, 55, 28, 0.11);
+    --nb-team-group-bg: rgba(74, 55, 28, 0.05);
+    --nb-team-code-bg: rgba(74, 55, 28, 0.07);
+    --nb-team-elevated-bg: #fbf6eb;
+    --nb-team-elevated-shadow: 0 1px 2px rgba(60, 42, 18, 0.06);
+}
+
+.NB-dark .NB-modal-team-sidebar {
+    --nb-team-hairline: rgba(255, 255, 255, 0.075);
+    --nb-team-group-bg: rgba(255, 255, 255, 0.038);
+    --nb-team-code-bg: rgba(255, 255, 255, 0.06);
+    --nb-team-elevated-bg: rgba(255, 255, 255, 0.045);
+    --nb-team-elevated-shadow: none;
+}
+
+.NB-black .NB-modal-team-sidebar {
+    --nb-team-hairline: rgba(255, 255, 255, 0.08);
+    --nb-team-group-bg: rgba(255, 255, 255, 0.035);
+    --nb-team-code-bg: rgba(255, 255, 255, 0.06);
+    --nb-team-elevated-bg: #121316;
+    --nb-team-elevated-shadow: none;
+}
+
+/* Soften modal shell & sidebar separators */
+.NB-modal-team-sidebar .NB-team-sidebar {
+    border-right: 1px solid var(--nb-team-hairline);
+}
+
+.NB-modal-team-sidebar .NB-team-sidebar-header,
+.NB-modal-team-sidebar .NB-team-content-header {
+    border-bottom: 1px solid var(--nb-team-hairline);
+}
+
+.NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.NB-dark .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active,
+.NB-black .NB-modal.NB-modal-team-sidebar .NB-modal-tab.NB-team-nav-item.NB-active {
+    box-shadow: none;
+}
+
+/* Outer section containers: calm tinted surface with no hard outline */
+.NB-modal-team-sidebar .NB-preference-group-rows {
+    background-color: var(--nb-team-group-bg);
+    box-shadow: none;
+    border: none;
+}
+
+/* Soften notices & status callouts (tinted wash instead of harsh inset outline) */
+.NB-modal-team-sidebar .NB-team-notice {
+    box-shadow: none;
+    border: none;
+}
+
+/* Flatten inner lists inside section groups: hairline rows, zero box-in-box borders */
+.NB-modal-team-sidebar .NB-team-source-library-list,
+.NB-modal-team-sidebar .NB-team-source-suggestions-list,
+.NB-modal-team-sidebar .NB-team-source-nl-folder-list,
+.NB-modal-team-sidebar .NB-team-source-watcher-list,
+.NB-modal-team-sidebar .NB-team-source-webfeed-list,
+.NB-modal-team-sidebar .NB-team-source-fsugg-list,
+.NB-modal-team-sidebar .NB-team-source-tr-results,
+.NB-modal-team-sidebar .NB-team-ai-results-list,
+.NB-modal-team-sidebar .NB-team-ai-history-list,
+.NB-modal-team-sidebar .NB-team-ai-tracker-list,
+.NB-modal-team-sidebar .NB-team-ai-matches-list,
+.NB-modal-team-sidebar .NB-team-ai-prompt-list,
+.NB-modal-team-sidebar .NB-team-ai-byok-list,
+.NB-modal-team-sidebar .NB-team-admin-list,
+.NB-modal-team-sidebar .NB-team-admin-table {
+    gap: 0;
+}
+
+.NB-modal-team-sidebar .NB-team-source-row,
+.NB-modal-team-sidebar .NB-team-source-nl-default-card,
+.NB-modal-team-sidebar .NB-team-admin-table-row,
+.NB-modal-team-sidebar .NB-team-admin-subpanel,
+.NB-modal-team-sidebar .NB-team-ai-saved-pill,
+.NB-modal-team-sidebar .NB-team-ai-history-row,
+.NB-modal-team-sidebar .NB-team-ai-match-item,
+.NB-modal-team-sidebar .NB-team-int-manifest-bar,
+.NB-modal-team-sidebar .NB-team-int-trigger-url-box,
+.NB-modal-team-sidebar .NB-team-brand-logo-preview,
+.NB-modal-team-sidebar .NB-team-billing-method-hint {
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--nb-team-hairline);
+}
+
+.NB-modal-team-sidebar .NB-team-source-row:last-child,
+.NB-modal-team-sidebar .NB-team-admin-table-row:last-child,
+.NB-modal-team-sidebar .NB-team-admin-subpanel:last-child,
+.NB-modal-team-sidebar .NB-team-ai-saved-pill:last-child,
+.NB-modal-team-sidebar .NB-team-ai-history-row:last-child,
+.NB-modal-team-sidebar .NB-team-ai-match-item:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+}
+
+.NB-modal-team-sidebar .NB-team-source-row:first-child,
+.NB-modal-team-sidebar .NB-team-admin-table-row:first-child,
+.NB-modal-team-sidebar .NB-team-admin-subpanel:first-child {
+    padding-top: 4px;
+}
+
+/* Nested subpanels (e.g. Security 2FA policy + MCP panel): previous subpanel already has bottom hairline */
+.NB-modal-team-sidebar .NB-team-int-mcp-panel.NB-team-admin-subpanel {
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--nb-team-hairline);
+}
+
+.NB-modal-team-sidebar .NB-team-admin-subpanel + .NB-team-admin-subpanel {
+    margin-top: 2px;
+    padding-top: 14px;
+}
+
+.NB-modal-team-sidebar .NB-team-admin-subpanel > .NB-team-source-subhead {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+/* Pinned saved search / active history row: calm subtle wash, no bright border rectangle */
+.NB-modal-team-sidebar .NB-team-ai-saved-pill.NB-pinned,
+.NB-modal-team-sidebar .NB-team-ai-history-row.NB-active {
+    border: none;
+    border-radius: 7px;
+    padding: 10px 12px;
+    margin: 2px -4px;
+    background-color: var(--nb-team-tint);
+}
+
+/* Privacy / scope notes: quiet inline hairline note instead of floating colored box */
+.NB-modal-team-sidebar .NB-team-source-privacy {
+    padding: 0 0 11px;
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--nb-team-hairline);
+    background-color: transparent;
+    color: var(--nb-notify-quiet);
+}
+
+/* KPI Grids (Usage & Search/AI): clean hairline-divided horizontal strip, zero mini-boxes */
+.NB-modal-team-sidebar .NB-team-admin-kpi-grid,
+.NB-modal-team-sidebar .NB-team-ai-kpi-grid {
+    gap: 0;
+}
+
+.NB-modal-team-sidebar .NB-team-ai-kpi-card {
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    padding: 4px 16px;
+    border-right: 1px solid var(--nb-team-hairline);
+}
+
+.NB-modal-team-sidebar .NB-team-ai-kpi-card:first-child {
+    padding-left: 0;
+}
+
+.NB-modal-team-sidebar .NB-team-ai-kpi-card:last-child {
+    border-right: none;
+    padding-right: 0;
+}
+
+/* Ask AI answer, Translation, Starter cards: soft borderless elevation instead of hard 1px borders */
+.NB-modal-team-sidebar .NB-team-ai-answer-card,
+.NB-modal-team-sidebar .NB-team-ai-translation-card,
+.NB-modal-team-sidebar .NB-team-source-starter-card {
+    border: none;
+    border-radius: 8px;
+    background-color: var(--nb-team-elevated-bg);
+    box-shadow: var(--nb-team-elevated-shadow);
+}
+
+/* Code blocks, recovery codes, inline URLs & banners: calm borderless tinted fills */
+.NB-modal-team-sidebar .NB-team-int-code-inline,
+.NB-modal-team-sidebar .NB-team-int-code-block,
+.NB-modal-team-sidebar .NB-team-admin-recovery-code,
+.NB-modal-team-sidebar .NB-team-int-raw-key-value {
+    border: none;
+    background-color: var(--nb-team-code-bg);
+}
+
+.NB-modal-team-sidebar .NB-team-int-raw-key-banner,
+.NB-modal-team-sidebar .NB-team-admin-invite-preselect,
+.NB-modal-team-sidebar .NB-team-admin-enterprise-upsell,
+.NB-modal-team-sidebar .NB-team-billing-po-estimate {
+    border: none;
+}
+
+.NB-modal-team-sidebar .NB-team-source-pill-btn,
+.NB-modal-team-sidebar .NB-team-admin-check-chip {
+    border: none;
+    background-color: var(--nb-team-code-bg);
+}
+
+.NB-modal-team-sidebar .NB-team-source-pill-btn.NB-active,
+.NB-modal-team-sidebar .NB-team-admin-check-chip.NB-active {
+    background-color: var(--nb-team-tint);
+}
+
+/* Keep native inputs & selects refined rather than browser-default inset chrome */
+.NB-modal-team-sidebar .NB-team-source-card-body .NB-team-input,
+.NB-modal-team-sidebar .NB-team-source-card-body select,
+.NB-modal-team-sidebar .NB-team-digest-textarea {
+    border: 1px solid rgba(28, 28, 26, 0.15);
+    border-radius: 6px;
+    background-color: var(--nb-team-elevated-bg);
+}
+
+.NB-modal-team-sidebar .NB-team-source-card-body .NB-team-input {
+    padding: 5px 9px;
+}
+
+.NB-modal-team-sidebar .NB-team-source-card-body select {
+    padding: 4px 8px;
+}
+
+.NB-dark .NB-modal-team-sidebar .NB-team-source-card-body .NB-team-input,
+.NB-dark .NB-modal-team-sidebar .NB-team-source-card-body select,
+.NB-dark .NB-modal-team-sidebar .NB-team-digest-textarea,
+.NB-black .NB-modal-team-sidebar .NB-team-source-card-body .NB-team-input,
+.NB-black .NB-modal-team-sidebar .NB-team-source-card-body select,
+.NB-black .NB-modal-team-sidebar .NB-team-digest-textarea {
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Coverage & Checkup tables: hairline dividers only */
+.NB-modal-team-sidebar .NB-team-notify-checkup-panel {
+    border: none;
+    box-shadow: none;
+}
+
+@media (max-width: 720px) {
+    .NB-modal-team-sidebar .NB-team-ai-kpi-card {
+        border-right: none;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--nb-team-hairline);
+    }
+
+    .NB-modal-team-sidebar .NB-team-ai-kpi-card:last-child {
+        border-bottom: none;
     }
 }

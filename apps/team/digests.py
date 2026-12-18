@@ -120,12 +120,37 @@ def _plain_excerpt(raw_html, max_chars=240):
     return text
 
 
-def _story_thumbnail(story):
+def _site_domain(url):
+    safe = _safe_http_url(url)
+    if not safe:
+        return ""
+    host = (urllib.parse.urlsplit(safe).hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host
+
+
+def _feed_favicon_fqdn(feed):
+    if not feed:
+        return ""
+    try:
+        return feed.favicon_url_fqdn or ""
+    except Exception:
+        return ""
+
+
+def _story_thumbnail(story, raw_html=""):
     urls = getattr(story, "image_urls", None) or []
     for u in urls:
         safe = _safe_http_url(u)
         if safe:
             return safe
+    if raw_html and "<img" in raw_html.lower():
+        soup = BeautifulSoup(raw_html, "lxml")
+        for img in soup.find_all("img"):
+            safe = _safe_http_url(img.get("src"))
+            if safe:
+                return safe
     return ""
 
 
@@ -144,20 +169,29 @@ def collect_digest_stories(digest, since=None, limit=None):
     for story in qs:
         feed = feeds.get(story.story_feed_id)
         title = html_mod.unescape(story.story_title or "").strip() or "Untitled story"
+        raw_html = getattr(story, "story_content_str", "") or getattr(story, "story_content", "") or ""
+        permalink = _safe_http_url(story.story_permalink)
+        feed_link = _safe_http_url(getattr(feed, "feed_link", "") if feed else "")
+        if not feed_link and permalink:
+            parts = urllib.parse.urlsplit(permalink)
+            feed_link = "%s://%s/" % (parts.scheme, parts.netloc)
         stories.append(
             {
                 "story_hash": story.story_hash,
                 "feed_id": story.story_feed_id,
                 "feed_title": (feed.feed_title if feed else "") or "Feed",
+                "feed_link": feed_link,
+                "feed_domain": _site_domain(feed_link or permalink),
+                "favicon_url": _feed_favicon_fqdn(feed),
                 "title": title,
-                "permalink": _safe_http_url(story.story_permalink),
+                "permalink": permalink,
                 "authors": (getattr(story, "story_author_name", "") or "").strip(),
-                "excerpt": _plain_excerpt(
-                    getattr(story, "story_content_str", "") or getattr(story, "story_content", "") or ""
-                ),
-                "thumbnail": _story_thumbnail(story),
+                "excerpt": _plain_excerpt(raw_html),
+                "thumbnail": _story_thumbnail(story, raw_html),
                 "published_at": int(story.story_date.timestamp()) if story.story_date else None,
-                "published_label": story.story_date.strftime("%b %d, %Y") if story.story_date else "",
+                "published_label": (
+                    story.story_date.strftime("%b %d, %Y").replace(" 0", " ") if story.story_date else ""
+                ),
             }
         )
     return stories
@@ -241,16 +275,15 @@ def render_digest_email(
     intro_blocks = []
     if digest.intro_note:
         intro_blocks.append(
-            '<p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#333;">%s</p>'
-            % html_mod.escape(digest.intro_note)
+            f'<p style="margin:0 0 18px;font-size:15px;line-height:1.58;color:#3d3d3a;">'
+            f'{html_mod.escape(digest.intro_note)}</p>'
         )
     if ai_summary:
         intro_blocks.append(
-            '<div style="margin:0 0 20px;padding:14px 16px;border-left:4px solid %s;'
-            'background:#f6f7f5;border-radius:6px;font-size:14px;line-height:1.55;color:#222;">'
-            '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;'
-            'color:%s;margin-bottom:6px;">Executive Summary</div>%s</div>'
-            % (accent, accent, html_mod.escape(ai_summary))
+            f'<div class="nb-summary" style="margin:0 0 22px;padding:15px 18px;background:#f6f5f0;'
+            f'border-radius:6px;font-size:14.5px;line-height:1.58;color:#282826;">'
+            f'<div style="font-size:13px;font-weight:700;color:#1c1c1a;margin-bottom:5px;">'
+            f'Executive Summary</div>{html_mod.escape(ai_summary)}</div>'
         )
 
     story_blocks = []
@@ -262,50 +295,85 @@ def render_digest_email(
 
     for story in stories:
         href = html_mod.escape(link_for(story))
+        orig_href = html_mod.escape(story["permalink"]) if story["permalink"] else href
         title_esc = html_mod.escape(story["title"])
-        meta_parts = [p for p in (story["feed_title"], story["authors"], story["published_label"]) if p]
-        meta_esc = html_mod.escape(" · ".join(meta_parts))
+        feed_title_esc = html_mod.escape(story["feed_title"])
+        fav_img = (
+            f'<img src="{html_mod.escape(story["favicon_url"])}" width="15" height="15" alt="" '
+            f'style="width:15px;height:15px;border-radius:2px;vertical-align:-2px;margin-right:6px;" />'
+            if story.get("favicon_url")
+            else ""
+        )
+        site_span = (
+            f'<a href="{html_mod.escape(story["feed_link"])}" style="color:#1c1c1a;font-weight:600;text-decoration:none;">'
+            f"{fav_img}{feed_title_esc}</a>"
+            if story.get("feed_link")
+            else f'<span style="color:#1c1c1a;font-weight:600;">{fav_img}{feed_title_esc}</span>'
+        )
+        tail_parts = []
+        if story["authors"] and story["authors"].lower() != story["feed_title"].lower():
+            tail_parts.append(html_mod.escape(story["authors"]))
+        if story["published_label"]:
+            tail_parts.append(html_mod.escape(story["published_label"]))
+        if story.get("feed_domain"):
+            tail_parts.append(html_mod.escape(story["feed_domain"]))
+        tail_html = (" · " + " · ".join(tail_parts)) if tail_parts else ""
+        orig_link = (
+            f' · <a href="{orig_href}" style="color:{accent};font-weight:600;text-decoration:none;">Original ↗</a>'
+            if story["permalink"]
+            else ""
+        )
+        byline_html = (
+            f'<div style="font-size:12.5px;line-height:1.45;color:#76746c;margin-top:8px;">'
+            f"{site_span}{tail_html}{orig_link}</div>"
+        )
+
         plain_lines.append("- %s (%s)" % (story["title"], story["feed_title"]))
         if story["permalink"]:
             plain_lines.append("  %s" % story["permalink"])
 
         if digest.layout == TeamDigest.LAYOUT_COMPACT:
             story_blocks.append(
-                '<div style="padding:10px 0;border-bottom:1px solid #e6e7e4;">'
-                '<a href="%s" style="font-size:15px;font-weight:600;color:#1b1d1c;text-decoration:none;">%s</a>'
-                '<div style="font-size:12px;color:#6c706b;margin-top:3px;">%s</div>'
-                "</div>" % (href, title_esc, meta_esc)
+                f'<div class="nb-row" style="padding:13px 0;border-bottom:1px solid #ecebe6;">'
+                f'<a href="{href}" style="font-size:15.5px;font-weight:600;color:#1c1c1a;'
+                f'text-decoration:none;line-height:1.35;">{title_esc}</a>'
+                f"{byline_html}</div>"
             )
         else:
-            # Magazine & Executive card layout with optional thumbnail and excerpt.
-            thumb_html = ""
-            if digest.layout == TeamDigest.LAYOUT_MAGAZINE and story["thumbnail"]:
-                thumb_html = (
-                    '<img src="%s" alt="" style="width:100%%;max-height:200px;object-fit:cover;'
-                    'border-radius:6px;margin-bottom:10px;display:block;" />'
-                    % html_mod.escape(story["thumbnail"])
-                )
             excerpt_html = (
-                '<p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#444;">%s</p>'
-                % html_mod.escape(story["excerpt"])
+                f'<p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#4e4d48;">'
+                f'{html_mod.escape(story["excerpt"])}</p>'
                 if story["excerpt"]
                 else ""
             )
-            story_blocks.append(
-                '<div style="margin:0 0 18px;padding:14px 16px;border:1px solid #e6e7e4;border-radius:8px;'
-                'background:#ffffff;">'
-                "%s"
-                '<div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;'
-                'color:%s;margin-bottom:4px;">%s</div>'
-                '<a href="%s" style="font-size:16px;font-weight:700;color:#1b1d1c;text-decoration:none;'
-                'line-height:1.35;">%s</a>'
-                "%s"
-                "</div>" % (thumb_html, accent, meta_esc, href, title_esc, excerpt_html)
+            content_col = (
+                f'<a href="{href}" style="font-size:17px;font-weight:700;color:#1c1c1a;'
+                f'text-decoration:none;line-height:1.32;display:block;">{title_esc}</a>'
+                f"{excerpt_html}{byline_html}"
             )
+            if story["thumbnail"]:
+                thumb_cell = (
+                    f'<td width="148" valign="top" style="padding-left:18px;">'
+                    f'<a href="{href}" style="display:block;">'
+                    f'<img src="{html_mod.escape(story["thumbnail"])}" width="148" alt="" '
+                    f'style="width:148px;height:102px;object-fit:cover;border-radius:6px;display:block;" />'
+                    f"</a></td>"
+                )
+                story_blocks.append(
+                    f'<div class="nb-row" style="padding:18px 0;border-bottom:1px solid #ecebe6;">'
+                    f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">'
+                    f'<tr><td valign="top">{content_col}</td>{thumb_cell}</tr>'
+                    f"</table></div>"
+                )
+            else:
+                story_blocks.append(
+                    f'<div class="nb-row" style="padding:18px 0;border-bottom:1px solid #ecebe6;">'
+                    f"{content_col}</div>"
+                )
 
     if not stories:
         story_blocks.append(
-            '<p style="color:#6c706b;font-size:14px;">No new stories matched this digest window.</p>'
+            '<p style="color:#76746c;font-size:14px;padding:16px 0;">No new stories matched this digest window.</p>'
         )
 
     unsub_url = ""
@@ -332,46 +400,40 @@ def render_digest_email(
         )
     if unsub_url:
         footer_parts.append(
-            '<a href="%s" style="color:#6c706b;">Unsubscribe</a>' % html_mod.escape(unsub_url)
+            '<a href="%s" style="color:#76746c;">Unsubscribe</a>' % html_mod.escape(unsub_url)
         )
         plain_lines.extend(["", "Unsubscribe: %s" % unsub_url])
     if brand["show_newsblur_branding"]:
         plain_lines.append("Powered by NewsBlur (%s)" % _base_url())
+
+    count_text = "%d %s" % (len(stories), "story" if len(stories) == 1 else "stories")
+    header_sub = "%s · %s" % (team_name, count_text)
 
     html_body = (
         "<!DOCTYPE html><html><head><meta charset='utf-8'>"
         "<meta name='color-scheme' content='light dark'>"
         "<style>"
         "@media (prefers-color-scheme: dark) {"
-        "  body { background:#181a19 !important; color:#e6e8e6 !important; }"
-        "  .nb-card { background:#232624 !important; border-color:#353a37 !important; }"
+        "  body { background:#151618 !important; color:#eceee9 !important; }"
+        "  .nb-sheet { background:#1c1d20 !important; }"
+        "  .nb-summary { background:#25272b !important; color:#d8dad6 !important; }"
+        "  .nb-row { border-color:#2e3136 !important; }"
+        "  .nb-sheet h1, .nb-sheet a { color:#eceee9 !important; }"
         "}"
         "</style></head>"
-        "<body style='margin:0;padding:24px 12px;background:#f4f5f3;font-family:-apple-system,BlinkMacSystemFont,"
-        "Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1b1d1c;'>"
-        "<div class='nb-card' style='max-width:620px;margin:0 auto;background:#ffffff;border-radius:10px;"
-        "overflow:hidden;border:1px solid #e2e4e0;'>"
-        "<div style='height:5px;background:%s;'></div>"
-        "<div style='padding:24px 24px 16px;'>"
-        "%s"
-        "<div style='font-size:12px;font-weight:600;color:%s;text-transform:uppercase;letter-spacing:0.05em;'>%s</div>"
-        "<h1 style='margin:4px 0 16px;font-size:22px;line-height:1.25;color:#1b1d1c;'>%s</h1>"
-        "%s"
-        "%s"
-        "<div style='margin-top:24px;padding-top:14px;border-top:1px solid #e6e7e4;font-size:12px;color:#6c706b;'>"
-        "%s"
-        "</div></div></div>%s</body></html>"
-        % (
-            accent,
-            logo_html,
-            accent,
-            team_name,
-            digest_name,
-            "".join(intro_blocks),
-            "".join(story_blocks),
-            " · ".join(footer_parts),
-            pixel_html,
-        )
+        "<body style='margin:0;padding:28px 14px;background:#f7f6f2;font-family:-apple-system,BlinkMacSystemFont,"
+        "Helvetica Neue,Segoe UI,Roboto,Arial,sans-serif;color:#1c1c1a;'>"
+        "<div class='nb-sheet' style='max-width:640px;margin:0 auto;background:#ffffff;border-radius:8px;"
+        "padding:30px 32px 24px;'>"
+        f"{logo_html}"
+        f"<h1 style='margin:0;font-size:24px;line-height:1.22;letter-spacing:-0.02em;color:#1c1c1a;'>{digest_name}</h1>"
+        f"<div style='margin:6px 0 20px;padding-bottom:14px;border-bottom:1px solid #deddd7;"
+        f"font-size:13px;color:#76746c;'>{header_sub}</div>"
+        f"{''.join(intro_blocks)}"
+        f"{''.join(story_blocks)}"
+        f"<div style='margin-top:22px;font-size:12px;color:#76746c;'>"
+        f"{' · '.join(footer_parts)}"
+        f"</div></div>{pixel_html}</body></html>"
     )
     return html_body, "\n".join(plain_lines), unsub_url
 
