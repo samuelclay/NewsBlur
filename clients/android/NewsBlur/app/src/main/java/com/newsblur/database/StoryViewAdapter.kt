@@ -1192,7 +1192,7 @@ class StoryViewAdapter(
                 barTwo = leftBarTwo!!,
                 dot = intelDot!!,
                 bylineIcon = feedIconView!!,
-                byline = feedTitleView!!,
+                byline = view.findViewById(R.id.story_item_feedtitle),
                 bylineTime = view.findViewById(R.id.story_item_byline_time),
                 title = storyTitleView!!,
                 preview = storySnippet,

@@ -65,7 +65,7 @@
         android:layout_toEndOf="@id/story_item_inteldot_container"
         app:shapeAppearanceOverlay="@style/smallRoundImageShapeAppearance" />
 
-    <TextView
+    <com.newsblur.view.StoryBylineView
         android:id="@+id/story_item_feedtitle"
         android:textDirection="firstStrong"
         android:textAlignment="viewStart"

@@ -24,6 +24,7 @@ import com.newsblur.util.StoryRowImage
 import com.newsblur.util.StoryRowLayout
 import com.newsblur.util.StoryRowTypography
 import com.newsblur.util.UIUtils
+import com.newsblur.view.StoryBylineView
 import com.newsblur.view.StoryRowCanvas
 import com.newsblur.view.StoryRowImageView
 import com.newsblur.view.StoryThumbnailView
@@ -41,7 +42,7 @@ class StoryRowViews(
     val barTwo: View,
     val dot: ImageView,
     val bylineIcon: ImageView,
-    val byline: TextView,
+    val byline: StoryBylineView,
     val bylineTime: TextView,
     val title: TextView,
     val preview: TextView,
@@ -273,6 +274,7 @@ class StoryRowStyle(
             // Terminal writes the author in lower case, like the address before it.
             text.append(if (layout == StoryRowLayout.TERMINAL) author.lowercase() else author)
         }
+        val dateStart = if (hasLabel || text.isNotEmpty()) text.length else -1
         if (time != null && !timeOnRight) {
             if (text.isNotEmpty() || hasLabel) text.append(separator)
             text.append(time)
@@ -283,7 +285,6 @@ class StoryRowStyle(
         val typeface = layouts.bylineTypeface(layout) ?: ReaderTextStyle.typeface(context, weight)
         views.byline.typeface = typeface
         views.byline.textSize = size
-        views.byline.isAllCaps = isCaps
         views.byline.letterSpacing = if (isCaps) 0.08f else 0f
         views.bylineTime.typeface = typeface
         views.bylineTime.textSize = size
@@ -293,7 +294,7 @@ class StoryRowStyle(
         // With the site in a label of its own, the byline is there for the label to stand beside even when it says nothing.
         val visible = text.isNotEmpty() || hasLabel
         val showsIcon = visible && layout.showsSiteIcon && (site != null || hasLabel)
-        views.byline.text = text
+        views.byline.bind(text, dateStart, hasLabel, isCaps)
         views.byline.visibility = if (visible) View.VISIBLE else View.GONE
         views.bylineIcon.visibility = if (showsIcon) View.VISIBLE else View.GONE
         // An icon still on its way shows itself when it arrives (ImageLoader.java), so a hidden one is given no width either.
