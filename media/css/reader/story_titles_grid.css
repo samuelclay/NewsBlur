@@ -1377,7 +1377,8 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid.read:h
 
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 10px 0 12px !important;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Let long dates from stories.js wrap before they squeeze out the site and tag. */
+    grid-template-columns: minmax(min(42%, 76px), 1fr) auto;
     grid-template-rows: auto auto var(--sg-photo-row, auto) var(--sg-preview-row, minmax(0, 1fr)) auto;
     grid-template-areas:
         "top     date"
