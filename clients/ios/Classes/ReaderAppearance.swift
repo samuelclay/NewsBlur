@@ -1358,6 +1358,9 @@ class ReaderAppearance: NSObject {
                     return countsStyle != "hidden"
                 case "fl_cweight":
                     return countsStyle != "hidden" && !FeedListLayout.countsAreDots
+                case "st_site":
+                    // FeedDetailTableCell.m keeps these two site emblems in single-feed lists.
+                    return river || ["timeline", "block"].contains(StoryRowLayout.name)
                 case "st_place":
                     return StoryRowLayout.forcedMetaPlace == nil && storyMetaVisible(river: river)
                 case "st_meta":
@@ -1437,7 +1440,8 @@ class ReaderAppearance: NSObject {
                                       settings: textSettings(size: "st_size", color: "st_color", weight: "st_title")),
                 ReaderAppearanceGroup(title: NBLocalization.text("Byline"), settings: [
                     ReaderAppearanceSetting(key: "st_place", title: NBLocalization.text("Position"), options: [
-                        option("below", NBLocalization.text("Below preview")), option("between", NBLocalization.text("Under title")),
+                        option("below", value(previewTextKey) == "title" ? NBLocalization.text("Bottom") : NBLocalization.text("Below preview")),
+                        option("between", NBLocalization.text("Under title")),
                         option("above", NBLocalization.text("Above title")),
                     ]),
                     rowBylineStyle(river: river),
