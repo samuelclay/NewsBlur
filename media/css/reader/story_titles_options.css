@@ -29,7 +29,8 @@ body.NB-sm-read-weight .NB-story-title-magazine.read .NB-storytitles-title {
 /* Each story in story_titles.css, story_titles_grid.css and story_titles_magazine.css
  * mixes its own ink toward a legible theme color. Fading the whole element also
  * fades its children, making small labels and pale previews disappear. */
-:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-cluster-detail-item),
+#story_titles .NB-story-cluster-source {
     --st-faint: #5a5853;
     --st-accent: color-mix(in srgb, var(--st-site) 24%, var(--st-ink));
     --st-tone-black: color-mix(in srgb, var(--st-ink) var(--st-read-strength, 100%), var(--st-faint));
@@ -44,37 +45,80 @@ body.NB-sm-read-weight .NB-story-title-magazine.read .NB-storytitles-title {
     body.NB-sepia & { --st-faint: #544638; }
 }
 
-:is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-grid, .NB-story-title-magazine).read {
+/* story_title_view.js puts related rows next to their parent. Each can be read
+ * independently, using the fade chosen for the parent's layout. */
+:is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-grid, .NB-story-title-magazine).read,
+.NB-story-cluster-sources > .read {
     --st-read-strength: 60%;
     --st-read-shade: 0.48;
 }
 
-body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list).read,
-body.NB-sg-read-weight .NB-story-title-grid.read,
-body.NB-sm-read-weight .NB-story-title-magazine.read {
-    --st-read-strength: 100%;
-    --st-read-shade: 0;
+body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-weight .NB-story-title-grid,
+body.NB-sm-read-weight .NB-story-title-magazine {
+    &.read, & + .NB-story-cluster-sources > .read {
+        --st-read-strength: 100%;
+        --st-read-shade: 0;
+    }
 }
 
-body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list).read,
-body.NB-sg-read-soft .NB-story-title-grid.read,
-body.NB-sm-read-soft .NB-story-title-magazine.read {
-    --st-read-strength: 80%;
-    --st-read-shade: 0.28;
+body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-soft .NB-story-title-grid,
+body.NB-sm-read-soft .NB-story-title-magazine {
+    &.read, & + .NB-story-cluster-sources > .read {
+        --st-read-strength: 80%;
+        --st-read-shade: 0.28;
+    }
 }
 
-body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list).read,
-body.NB-sg-read-dim .NB-story-title-grid.read,
-body.NB-sm-read-dim .NB-story-title-magazine.read {
-    --st-read-strength: 40%;
-    --st-read-shade: 0.68;
+body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-dim .NB-story-title-grid,
+body.NB-sm-read-dim .NB-story-title-magazine {
+    &.read, & + .NB-story-cluster-sources > .read {
+        --st-read-strength: 40%;
+        --st-read-shade: 0.68;
+    }
 }
 
-body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list).read,
-body.NB-sg-read-ghost .NB-story-title-grid.read,
-body.NB-sm-read-ghost .NB-story-title-magazine.read {
-    --st-read-strength: 20%;
-    --st-read-shade: 0.8;
+body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-ghost .NB-story-title-grid,
+body.NB-sm-read-ghost .NB-story-title-magazine {
+    &.read, & + .NB-story-cluster-sources > .read {
+        --st-read-strength: 20%;
+        --st-read-shade: 0.8;
+    }
+}
+
+/* Keep both compact and expanded sources on the same background. A separate
+ * read surface from darkmode.css would make the dimmer text look brighter. */
+body #story_titles .NB-story-cluster-sources > :is(.NB-story-title.NB-story-title-cluster, .NB-story-cluster-source) {
+    --st-ink: #22211f;
+    body.NB-dark & { --st-ink: #e9e7e0; }
+    body.NB-sepia & { --st-ink: #2b2318; }
+
+    &:not(:hover) { background-color: transparent; }
+
+    & :is(.NB-cluster-story-title, .NB-storytitles-title) {
+        color: var(--st-tone-black);
+        font-weight: 600;
+    }
+
+    &.read :is(.NB-cluster-story-title, .NB-storytitles-title) {
+        font-weight: 400;
+    }
+
+    & :is(.NB-cluster-date, .NB-storytitles-content-preview, .NB-storytitles-author, .story_date, .NB-middot) {
+        color: var(--st-tone-gray);
+    }
+
+    & .NB-cluster-tier-badge {
+        color: color-mix(in srgb, var(--st-tone-black) 82%, #b87121);
+        opacity: 1;
+    }
+
+    &.NB-cluster-tier-title .NB-cluster-tier-badge {
+        color: color-mix(in srgb, var(--st-tone-black) 76%, #30944d);
+    }
 }
 
 body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
