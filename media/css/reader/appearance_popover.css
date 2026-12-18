@@ -6,7 +6,7 @@
 .NB-appearance-popover {
     padding: 12px 14px 14px;
     /* Keep the popover compact so the feed list, story titles, and story stay visible underneath. */
-    max-height: min(50vh, 390px);
+    max-height: min(50vh, 390px, 100vh - 112px);
     overflow-y: auto;
 }
 
@@ -14,6 +14,13 @@
  * after measuring long translated labels, or the window narrows while the menu is open. */
 body:not(.NB-mobile) .NB-appearance-popover-container {
     max-width: calc(100vw - 48px);
+}
+
+/* reader_popover.js caps the outer wrapper at the window height when opened.
+ * The menu already scrolls and its viewport limit follows subsequent resizes. */
+body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover-content {
+    max-height: none !important;
+    overflow-y: visible;
 }
 
 .NB-appearance-heading {
