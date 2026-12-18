@@ -94,15 +94,16 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         text-transform: uppercase;
     }
 
-    /* Keep room on the right only when the date can move there. The fixed
-     * rows in story_titles_rows.css place the date themselves. */
+    /* Align the date in its own column. The flags still need their own space when
+     * a story is saved or shared. Fixed rows in story_titles_rows.css place the date. */
     body.NB-st-meta-time:where(:not(.NB-st-time-off, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner)) &:where(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
-        --st-flags-track: minmax(8.5em, 1fr);
+        --st-date-track: 1fr;
+        --st-flags-track: max-content;
 
         & .story_date {
-            grid-area: flags;
             justify-self: end;
-            padding-left: 0.9em;
+            text-align: right;
+            padding-left: 0.5em !important;
             font-variant-numeric: tabular-nums;
         }
 
