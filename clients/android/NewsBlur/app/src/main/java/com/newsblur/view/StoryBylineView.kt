@@ -54,6 +54,19 @@ open class StoryBylineView(
         maxLines = if (parts.size > 1) 2 else 1
     }
 
+    override fun setText(
+        text: CharSequence?,
+        type: BufferType?,
+    ) {
+        // Android passes the same text when installing a transformation. Refit new labels from StoryMagazineCardBinder.kt.
+        val shortened = transformationMethod as? Shortened
+        if (shortened != null && text !== this.text) {
+            transformationMethod = shortened.original
+            requestLayout()
+        }
+        super.setText(text, type)
+    }
+
     override fun onTextChanged(
         text: CharSequence?,
         start: Int,
