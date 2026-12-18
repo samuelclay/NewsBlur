@@ -7,6 +7,10 @@ import com.newsblur.activity.Main
 import com.newsblur.activity.SocialFeedItemsList
 import com.newsblur.domain.Feed
 import com.newsblur.domain.SocialFeed
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -124,6 +128,17 @@ class LastStoryListTest {
             }
         val destination = roundTrip(SocialFeedItemsList::class.java, FeedSet.singleSocialFeed("7", "sam"), socialFeed = blurblog)!!
         assertEquals("7", destination.socialFeed?.userId)
+
+        // Main.java sends this through an Intent. The JVM keeps Gson's writeReplace hook, but R8 can strip it.
+        assertTrue(
+            "Restore a platform map before launch",
+            destination.feedSet.singleSocialFeed.javaClass.name.startsWith("java.util."),
+        )
+        val bytes = ByteArrayOutputStream()
+        ObjectOutputStream(bytes).use { it.writeObject(destination.feedSet) }
+        val launched = ObjectInputStream(ByteArrayInputStream(bytes.toByteArray())).use { it.readObject() as FeedSet }
+        assertEquals("7", launched.singleSocialFeed.key)
+        assertEquals("sam", launched.singleSocialFeed.value)
     }
 
     @Test
