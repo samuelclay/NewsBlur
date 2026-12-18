@@ -11,6 +11,7 @@ import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
+import com.newsblur.util.StoryHeaderLayout
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
 import io.mockk.every
@@ -20,6 +21,9 @@ import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Test_StoryRowStyle.kt verifies read fades in StoryRowStyle.kt and StoryCardPalette.kt, tag contrast in
@@ -30,6 +34,17 @@ class Test_StoryRowStyle {
         val context = mockk<Context>()
         mockkStatic(ContextCompat::class, Color::class)
         try {
+            // Resolve the opaque backgrounds from colors.xml so a palette change exercises the same tests.
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values/colors.xml"))
+            val colors = document.getElementsByTagName("color")
+            val values = (0 until colors.length).map { colors.item(it) as Element }.associate { it.getAttribute("name") to it.textContent }
+            val names = R.color::class.java.fields.associate { it.getInt(null) to it.name }
+            every { ContextCompat.getColor(context, any()) } answers {
+                val value = values.getValue(names.getValue(arg<Int>(1)))
+                val hex = (if (value.startsWith("@color/")) values.getValue(value.substringAfter('/')) else value).removePrefix("#")
+                val rgb = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
+                Color.BLACK or rgb.toInt(16)
+            }
             every { Color.alpha(any<Int>()) } answers { firstArg<Int>() ushr 24 }
             every { Color.red(any<Int>()) } answers { firstArg<Int>() ushr 16 and 255 }
             every { Color.green(any<Int>()) } answers { firstArg<Int>() ushr 8 and 255 }
@@ -44,10 +59,31 @@ class Test_StoryRowStyle {
     }
 
     @Test
+    fun test_header_rules_keep_visible_site_colors_and_correct_only_low_contrast_ones() =
+        withAndroidColors { context ->
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
+                val palette = StoryHeaderPalette.colors(context, theme)
+                for (site in listOf(0xFF00183F.toInt(), 0xFF467457.toInt(), 0xFFFFF5E7.toInt())) {
+                    val grounds =
+                        mapOf(
+                            StoryHeaderLayout.NIGHT to palette.night,
+                            StoryHeaderLayout.SPINE to palette.paper,
+                            StoryHeaderLayout.TINTED to palette.siteWash(site),
+                        )
+                    for ((layout, ground) in grounds) {
+                        val rule = palette.siteRule(layout, site)
+                        val contrast = ColorUtils.calculateContrast(rule, ground)
+                        assertTrue("$theme $layout $contrast", contrast >= 3.0)
+                        if (ColorUtils.calculateContrast(site, ground) >= 3.0) assertEquals("$theme $layout", site, rule)
+                    }
+                }
+            }
+        }
+
+    @Test
     fun test_tinted_tag_contrast_includes_the_pill_over_the_header_wash() =
         withAndroidColors { context ->
-            for ((theme, paper) in listOf(ThemeValue.LIGHT to Color.WHITE, ThemeValue.BLACK to Color.BLACK)) {
-                every { ContextCompat.getColor(context, any()) } returns paper
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
                 val palette = StoryHeaderPalette.colors(context, theme)
                 for (site in listOf(0xFFDD6677.toInt(), 0xFF467457.toInt(), 0xFF888888.toInt())) {
                     val tag = palette.tintedTag(site, "pill")
@@ -61,11 +97,6 @@ class Test_StoryRowStyle {
     @Test
     fun test_tinted_ghost_keeps_all_five_tones_distinct_and_readable_on_the_read_wash() =
         withAndroidColors { context ->
-            // Supply the backgrounds from colors.xml for this JVM test.
-            every { ContextCompat.getColor(context, R.color.story_background) } returns 0xFFF4F4F4.toInt()
-            every { ContextCompat.getColor(context, R.color.dark_story_background) } returns 0xFF4F4F4F.toInt()
-            every { ContextCompat.getColor(context, R.color.story_background_sepia) } returns 0xFFF3E2CB.toInt()
-
             // With this site color, StoryRowLayoutPalette.kt used to merge Light and Lighter on the dark theme.
             val site = 0xFF11BBBB.toInt()
             val tones = listOf("black", "dark", "gray", "light", "lighter")

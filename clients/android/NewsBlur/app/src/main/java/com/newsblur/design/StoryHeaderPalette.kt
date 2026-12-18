@@ -60,6 +60,12 @@ object StoryHeaderPalette {
         /** The header's ground washed in the site's color (Tinted). */
         fun siteWash(site: Int): Int = ColorUtils.blendARGB(paper, ColorUtils.compositeColors(site, paper), 0.11f)
 
+        /** The site rules in ReadingStoryHeader.kt need less contrast than the text on the same ground. */
+        fun siteRule(
+            layout: StoryHeaderLayout,
+            site: Int,
+        ): Int = readable(site, textGround(layout, site), minimumContrast = 3.0)
+
         fun tintedTag(
             site: Int,
             style: String,
@@ -87,12 +93,6 @@ object StoryHeaderPalette {
         } else {
             Color.BLACK
         }
-
-    /** The site rules in ReadingStoryHeader.kt need less contrast than the text on the same ground. */
-    fun siteRule(
-        site: Int,
-        ground: Int,
-    ): Int = readable(site, ground, minimumContrast = 3.0)
 
     /** Leave room for Material's rounding when chip_view_bare.xml paints a translucent Tinted pill. */
     fun readable(
