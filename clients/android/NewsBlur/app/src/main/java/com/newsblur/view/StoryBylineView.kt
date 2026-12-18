@@ -114,6 +114,12 @@ open class StoryBylineView(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
+    private fun minimumWidth(value: CharSequence): Float {
+        if (value.isEmpty()) return 0f
+        val first = value.subSequence(0, TextUtils.getOffsetAfter(value, 0))
+        return minOf(Layout.getDesiredWidth(value, paint), Layout.getDesiredWidth("$first…", paint) + 1f)
+    }
+
     /** In StoryMagazineCardBinder.kt's Quiet layout, reserve the date and author before sharing the rest. */
     private fun fitQuiet(
         labels: List<String>,
@@ -121,20 +127,14 @@ open class StoryBylineView(
     ): String? {
         fun width(value: String) = Layout.getDesiredWidth(value, paint)
 
-        fun minimum(value: String): Float {
-            if (value.isEmpty()) return 0f
-            val first = value.substring(0, TextUtils.getOffsetAfter(value, 0))
-            return minOf(width(value), width("$first…") + 1f)
-        }
-
         val (site, author, date, tag) = labels
         val siteWidth = width(site)
         val tagWidth = width(tag)
         val authorWidth = width(author)
         val available = space - width(date) - 1f
         val gaps = fields.size - 1
-        val siteMin = minimum(site)
-        val tagMin = minimum(tag)
+        val siteMin = minimumWidth(site)
+        val tagMin = minimumWidth(tag)
         val preferred = authorWidth + siteMin + tagMin
         val separator = if (preferred + gaps * width(" · ") <= available) " · " else "·"
         val room = available - gaps * width(separator)
@@ -173,8 +173,11 @@ open class StoryBylineView(
         val secondWidth = Layout.getDesiredWidth(second, paint)
         // A translated date in StoryBylineView.kt can need more than half a line. Leave room for the other label.
         val available = maxOf(room / 2, room - 2.5f * paint.textSize)
+        val date = inlineQuiet?.get(2)
         val left =
             when {
+                first == date && firstWidth + minimumWidth(second) <= room -> firstWidth
+                second == date && secondWidth + minimumWidth(first) <= room -> room - secondWidth
                 firstWidth < secondWidth && firstWidth <= available -> firstWidth
                 secondWidth < firstWidth && secondWidth <= available -> room - secondWidth
                 else -> room / 2
