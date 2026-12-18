@@ -313,9 +313,10 @@ COPY = {
             (
                 _("Which AI models does NewsBlur use?"),
                 _(
-                    "Ask AI offers Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash and Grok 4.7, and you can "
-                    "connect your own OpenAI-compatible provider such as Ollama, vLLM, LM Studio or OpenRouter. "
-                    "NewsBlur remembers your choice, and Re-ask tries the same question with another model."
+                    "Ask AI offers Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash and Grok 4.7. NewsBlur "
+                    "remembers your choice, and Re-ask tries the same question with another model. If you host "
+                    "NewsBlur yourself, you can point Ask AI at any OpenAI-compatible server, such as Ollama, "
+                    "vLLM, LM Studio or OpenRouter."
                 ),
             ),
             (
@@ -343,8 +344,8 @@ COPY = {
             (
                 _("Can I turn Ask AI off?"),
                 _(
-                    "Yes. Turn off Show Ask AI button in Preferences and the button disappears from the story "
-                    "toolbar."
+                    "Yes. Open Preferences and turn off Ask AI under Story buttons, and the button disappears "
+                    "from the story toolbar."
                 ),
             ),
         ),

@@ -74,7 +74,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Pick your model" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7, or connect your own OpenAI-compatible provider. If an answer feels off, click <b>Re-ask</b> to try the same question with a different model. NewsBlur remembers your choice across sessions and devices.
+                Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7. If an answer feels off, click <b>Re-ask</b> to try the same question with a different model. NewsBlur remembers your choice across sessions and devices.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -142,7 +142,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
             <div class="NB-manual-know-item">
                 <h3>{% trans "Turn it off" %}</h3>
                 <p>{% blocktrans trimmed %}
-                If you'd rather not see Ask AI at all, turn off <b>Show Ask AI button</b> in Preferences and the button leaves the story toolbar.
+                If you'd rather not see Ask AI at all, open Preferences and turn off <b>Ask AI</b> under <b>Story buttons</b>. The button leaves the story toolbar.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -157,7 +157,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
                             <tr><th scope="row">{% trans "GPT-6 Luna" %}</th><td>{% trans "OpenAI" %}</td></tr>
                             <tr><th scope="row">{% trans "Gemini 3.8 Flash" %}</th><td>{% trans "Google" %}</td></tr>
                             <tr><th scope="row">{% trans "Grok 4.7" %}</th><td>{% trans "SpaceXSI" %}</td></tr>
-                            <tr><th scope="row">{% trans "Your own provider" %}</th><td>{% trans "Any OpenAI-compatible service, such as Ollama, vLLM, LM Studio or OpenRouter" %}</td></tr>
+                            <tr><th scope="row">{% trans "If you host NewsBlur yourself" %}</th><td>{% trans "Any OpenAI-compatible server, such as Ollama, vLLM, LM Studio or OpenRouter" %}</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -172,7 +172,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
     </div>
 </section>
 
-{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
                 <tr>
                     <th scope="row">{% trans "Ask AI questions" %}</th>
                     <td>{% trans "1 a week" %}</td>
@@ -180,7 +180,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
                     <td>{% trans "100 a day" %}</td>
                     <td>{% trans "100 a day" %}</td>
                 </tr>
-{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 {% endblock %}
 
 {% block manual_related %}
