@@ -19,6 +19,7 @@ open class StoryBylineView(
     private var authorSeparator: IntRange? = null
     private var hasSiteLabel = false
     private var fields = emptyList<String>()
+    private var inlineQuiet: List<String>? = null
     private var lastWidthSpec = -1
 
     private class Shortened(
@@ -39,6 +40,7 @@ open class StoryBylineView(
         authorSeparator: IntRange? = null,
     ) {
         fields = emptyList()
+        inlineQuiet = null
         isAllCaps = caps
         this.dateStart = dateStart
         this.authorSeparator = authorSeparator
@@ -52,6 +54,17 @@ open class StoryBylineView(
         bind(parts.joinToString(" · "), dateStart = -1, hasSiteLabel = false, caps = false)
         fields = parts
         maxLines = if (parts.size > 1) 2 else 1
+    }
+
+    fun bindQuiet(
+        site: String?,
+        author: String?,
+        date: String?,
+        tag: String?,
+        isWide: Boolean,
+    ) {
+        bindFields(site, author, date, tag)
+        if (!isWide && fields.size > 1) inlineQuiet = listOf(site, author, date, tag).map { it.orEmpty().trim() }
     }
 
     override fun setText(
@@ -101,8 +114,44 @@ open class StoryBylineView(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-    /** Keep a short field intact and only shorten its neighbor. Quiet can have two pairs of labels. */
+    /** In StoryMagazineCardBinder.kt's Quiet layout, reserve the date and author before sharing the rest. */
+    private fun fitQuiet(
+        labels: List<String>,
+        space: Int,
+    ): String? {
+        fun width(value: String) = Layout.getDesiredWidth(value, paint)
+
+        fun minimum(value: String): Float {
+            if (value.isEmpty()) return 0f
+            val first = value.substring(0, TextUtils.getOffsetAfter(value, 0))
+            return minOf(width(value), width("$first…") + 1f)
+        }
+
+        val (site, author, date, tag) = labels
+        val siteWidth = width(site)
+        val tagWidth = width(tag)
+        val authorWidth = width(author)
+        val available = space - width(date) - 1f
+        val gaps = fields.size - 1
+        val siteMin = minimum(site)
+        val tagMin = minimum(tag)
+        val preferred = authorWidth + siteMin + tagMin
+        val separator = if (preferred + gaps * width(" · ") <= available) " · " else "·"
+        val room = available - gaps * width(separator)
+        if (room < siteMin + tagMin) return null
+        val authorRoom = minOf(authorWidth, room - siteMin - tagMin)
+        val rest = room - authorRoom
+        val siteRoom = minOf(siteWidth, rest - tagMin, maxOf(rest / 2, rest - tagWidth, siteMin))
+        val result =
+            listOf(ellipsize(site, siteRoom), ellipsize(author, authorRoom), date, ellipsize(tag, rest - siteRoom))
+                .filter { it.isNotBlank() && it != "…" }
+        return if (result.size == fields.size) result.joinToString(separator) else null
+    }
+
     private fun wrapFields(space: Int): CharSequence {
+        val labels = inlineQuiet
+        if (labels != null) fitQuiet(labels, space)?.let { return it }
+
         fun fit(line: List<String>): String {
             val full = line.joinToString(" · ")
             if (paint.measureText(full) <= space) return full

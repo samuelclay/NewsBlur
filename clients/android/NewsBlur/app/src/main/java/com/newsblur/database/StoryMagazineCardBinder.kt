@@ -992,11 +992,13 @@ class StoryMagazineCardBinder(
                     tv.textSize = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale)
                 }
                 StoryMagazineLayout.QUIET -> {
-                    (tv as StoryBylineView).bindFields(
+                    (tv.layoutParams as LinearLayout.LayoutParams).weight = if (data.isSaved) 1f else 0f
+                    (tv as StoryBylineView).bindQuiet(
                         if (showSite) data.siteTitle else null,
                         if (showAuthor) data.author else null,
                         if (showTime) data.shortTime else null,
                         if (showTag) data.tag else null,
+                        isWide,
                     )
                     tv.visibility = if (tv.text.isNotBlank()) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(11.2f, smMsize, data.textScale)
@@ -1560,9 +1562,10 @@ class StoryMagazineCardBinder(
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(if (isCompact) 4f else 6f)
-                }
+                layoutParams =
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(if (isCompact) 4f else 6f)
+                    }
             }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val kicker =
