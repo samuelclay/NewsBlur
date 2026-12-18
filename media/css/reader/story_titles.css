@@ -22,11 +22,6 @@
  * Magazine owns story_titles_magazine.css; inline-expanded stories use List rows). */
 :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #22211f;
-    --st-body: #66655f;
-    --st-meta: #8f8e89;
-    --st-read-ink: #9d9c97;
-    --st-read-body: #b6b5b0;
-    --st-read-meta: #bcbbb6;
     --st-title-font: inherit;
     --st-title-size: 1;
     --st-title-scale: 0.95;
@@ -69,17 +64,6 @@
     font-weight: 400;
     color: var(--st-ink-now);
     transition: none;
-
-    /* What the row draws with: the direction's colors, or its read colors once the story is read. */
-    --st-ink-now: var(--st-ink);
-    --st-body-now: var(--st-body);
-    --st-meta-now: var(--st-meta);
-
-    &.read {
-        --st-ink-now: var(--st-read-ink);
-        --st-body-now: var(--st-read-body);
-        --st-meta-now: var(--st-read-meta);
-    }
 
     /* Let the link and date wrappers pass their children through to the grid. */
     & a.story_title,
@@ -305,8 +289,6 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
 /* The arrangement: title, preview, then site, author and time. */
 :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #1b1a18;
-    --st-body: #5d5c57;
-    --st-meta: #85847f;
     --st-title-size: 1.16;
     --st-title-leading: 1.27;
     --st-title-tracking: -0.006em;
@@ -487,9 +469,6 @@ body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large
  * start of the story, the author and the date in columns. Unread stories are bold and read ones
  * regular weight. Not on the phone layout, which has no room for columns. */
 body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-list {
-    --st-read-ink: #6f6e68;
-    --st-read-body: #a09f99;
-    --st-read-meta: #a3a29c;
     --st-title-size: 1;
     --st-title-leading: 1.36;
     --st-preview-lines: 1;
@@ -613,29 +592,13 @@ body.NB-list-style-single.NB-density-compact:not(.NB-mobile) :is(#story_titles, 
 /* Themes. */
 .NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #e9e7e0;
-    --st-body: #a9a79f;
-    --st-meta: #8a8881;
-    --st-read-ink: #74726c;
-    --st-read-body: #65635e;
-    --st-read-meta: #605e59;
     --st-rule: rgba(255, 255, 255, 0.07);
     --st-card: #2b2b29;
     --st-card-rule: rgba(255, 255, 255, 0.09);
 }
 
-.NB-dark.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-list {
-    --st-read-ink: #8a8881;
-    --st-read-body: #6b6964;
-    --st-read-meta: #686661;
-}
-
 .NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #2b2318;
-    --st-body: #6b5f4e;
-    --st-meta: #8f8371;
-    --st-read-ink: #a99d8a;
-    --st-read-body: #bcb09c;
-    --st-read-meta: #c2b6a3;
     --st-rule: rgba(90, 70, 40, 0.12);
     --st-card: #fbf5e9;
     --st-card-rule: rgba(90, 70, 40, 0.16);

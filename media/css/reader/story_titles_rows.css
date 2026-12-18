@@ -38,8 +38,7 @@
 
 body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-site: #6f6e68;
-    /* The site's color dark enough to read as text, and a stronger rule and a fill than the row has. */
-    --st-site-ink: color-mix(in srgb, var(--st-site) 72%, #000);
+    --st-site-ink: color-mix(in srgb, var(--st-accent) 42%, var(--st-meta-now));
     --st-rule-strong: #d3d0c6;
     --st-fill: #f1f0ea;
     --st-serif: "Palatino Linotype", "Palatino", "URW Palladio L", "Nimbus Roman No9 L", Georgia, serif;
@@ -47,13 +46,11 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 }
 
 .NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
-    --st-site-ink: color-mix(in srgb, var(--st-site) 58%, #fff);
     --st-rule-strong: rgba(255, 255, 255, 0.17);
     --st-fill: rgba(255, 255, 255, 0.06);
 }
 
 .NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
-    --st-site-ink: color-mix(in srgb, var(--st-site) 70%, #2b2318);
     --st-rule-strong: rgba(90, 70, 40, 0.26);
     --st-fill: rgba(90, 70, 40, 0.08);
 }
@@ -236,10 +233,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             font-weight: 600 !important;
         }
 
-        &.read .NB-story-feed {
-            color: var(--st-meta-now) !important;
-        }
-
         & .NB-story-feed .feed_favicon,
         & .NB-story-feed:has(.NB-storytitles-domain) .feed_title,
         & .NB-storytitles-date-short {
@@ -304,10 +297,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             margin-bottom: 3px !important;
             color: var(--st-site-ink) !important;
             font-weight: 800 !important;
-        }
-
-        &.read .NB-story-feed {
-            color: var(--st-meta-now) !important;
         }
 
         & .NB-story-feed .feed_favicon {
@@ -507,7 +496,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         }
 
         &.read .NB-storytitles-feed-border-outer {
-            background-color: var(--st-read-meta) !important;
+            background-color: var(--st-meta-now) !important;
             opacity: 1;
         }
     }
@@ -535,7 +524,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         }
 
         &.read::before {
-            color: var(--st-read-meta);
+            color: var(--st-meta-now);
         }
     }
 
@@ -548,26 +537,19 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         margin: 8px 10px;
         border: 0;
         border-radius: 10px;
-        background-color: color-mix(in srgb, var(--st-site) 11%, transparent);
+        /* A lighter wash on read rows can increase the contrast as the text fades. */
+        background-color: color-mix(in srgb, var(--st-site) 9%, transparent);
 
         & .NB-story-feed {
             color: var(--st-site-ink) !important;
         }
 
-        &.read {
-            background-color: color-mix(in srgb, var(--st-site) 4%, transparent);
-        }
-
-        &.read .NB-story-feed {
-            color: var(--st-meta-now) !important;
-        }
-
         &:hover:not(.NB-selected) {
-            background-color: color-mix(in srgb, var(--st-site) 16%, transparent);
+            background-color: color-mix(in srgb, var(--st-site) 12%, transparent);
         }
 
         &.NB-selected {
-            background-color: color-mix(in srgb, var(--st-site) 20%, transparent);
+            background-color: color-mix(in srgb, var(--st-site) 15%, transparent);
         }
     }
 
@@ -581,8 +563,12 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             max-width: 100%;
             padding: 0.1em 0.8em !important;
             border-radius: 999px;
-            background-color: color-mix(in srgb, var(--st-site) 86%, #000);
-            color: #fff !important;
+            /* Leave room for the lightest byline on a white or saturated site color. */
+            background-color: color-mix(in srgb, var(--st-site) 20%, #000);
+            @supports (color: oklch(from red l c h)) {
+                background-color: oklch(from var(--st-site) min(l, 0.33) calc(c * 0.33 / max(l, 0.33)) h);
+            }
+            color: rgba(255, 255, 255, var(--st-chip-alpha, 0.91)) !important;
             font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 0.92em) !important;
             font-weight: 700 !important;
         }
@@ -592,8 +578,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         }
 
         &.read .NB-story-feed {
-            background-color: color-mix(in srgb, var(--st-site) 34%, var(--st-fill));
-            color: var(--st-site-ink) !important;
+            background-color: color-mix(in srgb, var(--st-site) 10%, var(--nb-dark-canvas, var(--st-fill)));
+            color: color-mix(in srgb, var(--st-meta-now) 60%, var(--st-faint)) !important;
         }
     }
 
@@ -675,13 +661,9 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-areas:
             "dot title"
             "dot byline";
-        --st-tone-lighter: #ccc;
-        --st-tone-light: #d9d9d9;
-        --st-tone-gray: #e6e6e6;
-        --st-tone-dark: #f2f2f2;
-        --st-tone-black: #fff;
-        --st-ink: var(--st-tone-black);
-        --st-meta: var(--st-tone-light);
+        --st-ink: #fff;
+        --st-faint: #b5b5b5;
+        --st-read-strength: 100%;
         --st-row-meta-top: 5px;
         --st-image-w: 100%;
         --st-image-h: 100%;
@@ -743,22 +725,17 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             display: none !important;
         }
 
-        &.read {
-            --st-ink-now: var(--st-tone-black);
-            --st-meta-now: var(--st-tone-light);
-        }
-
         &.read .NB-storytitles-story-image {
             opacity: 1;
         }
 
-        &.read:not(.NB-selected)::before {
+        &.read::before {
             content: "";
             position: absolute;
             inset: 0;
             z-index: 1;
             pointer-events: none;
-            background-color: rgba(16, 16, 18, var(--st-cover-shade, 0.48));
+            background-color: rgba(16, 16, 18, var(--st-read-shade));
         }
     }
 
