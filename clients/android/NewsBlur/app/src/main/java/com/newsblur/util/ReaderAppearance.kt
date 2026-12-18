@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.newsblur.R
+import com.newsblur.widget.WidgetStoryRow
 
 /** One of the screens (or story title modes) a reader can style. */
 enum class ReaderAppearanceArea(
@@ -291,19 +292,33 @@ class ReaderAppearance(
         area: ReaderAppearanceArea,
         singleFeed: Boolean? = null,
         widthDp: Int? = null,
-    ): List<ReaderAppearanceGroup> =
-        Companion.groups(area).mapNotNull { group ->
-            val visible =
-                group.settings.mapNotNull { setting ->
-                    when (area) {
-                        ReaderAppearanceArea.FEEDS -> feedSetting(setting)
-                        ReaderAppearanceArea.TITLES -> rowSetting(setting, singleFeed == true)
-                        ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE -> cardSetting(setting, area, singleFeed == true, widthDp)
-                        ReaderAppearanceArea.DETAIL -> headerSetting(setting, isSiteBarNamed = singleFeed == false)
+        hasWidget: Boolean = false,
+    ): List<ReaderAppearanceGroup> {
+        val groups = Companion.groups(area)
+        val visible =
+            groups.mapNotNull { group ->
+                val settings =
+                    group.settings.mapNotNull { setting ->
+                        when (area) {
+                            ReaderAppearanceArea.FEEDS -> feedSetting(setting)
+                            ReaderAppearanceArea.TITLES -> rowSetting(setting, singleFeed == true)
+                            ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE -> cardSetting(setting, area, singleFeed == true, widthDp)
+                            ReaderAppearanceArea.DETAIL -> headerSetting(setting, isSiteBarNamed = singleFeed == false)
+                        }
                     }
-                }
-            if (visible.isEmpty()) null else group.copy(settings = visible)
-        }
+                if (settings.isEmpty()) null else group.copy(settings = settings)
+            }
+        if (!hasWidget || area != ReaderAppearanceArea.TITLES) return visible
+
+        // WidgetStoryRow.kt draws a standard row. Keep its controls under Widget when the list fixes them.
+        val shown = visible.flatMap { it.settings }.map { it.key }
+        val widgetOnly =
+            groups
+                .flatMap { it.settings }
+                .filter { it.key in WidgetStoryRow.STYLE_KEYS && it.key !in shown }
+                .mapNotNull { rowSetting(it, singleFeed = false, row = StoryRowLayout.STANDARD) }
+        return if (widgetOnly.isEmpty()) visible else visible + ReaderAppearanceGroup(R.string.widget, widgetOnly)
+    }
 
     private fun feedSetting(setting: ReaderAppearanceSetting): ReaderAppearanceSetting? {
         val counts = value("fl_counts")
@@ -337,8 +352,8 @@ class ReaderAppearance(
     private fun rowSetting(
         setting: ReaderAppearanceSetting,
         singleFeed: Boolean,
+        row: StoryRowLayout = StoryRowLayout.of(value("st_row")),
     ): ReaderAppearanceSetting? {
-        val row = StoryRowLayout.of(value("st_row"))
         val site = !singleFeed && isOn("st_site") && row.site != StoryRowSite.WORDMARK
         val time = isOn("st_time") && row != StoryRowLayout.DATELINE
         val author = isOn("st_author")
@@ -416,6 +431,14 @@ class ReaderAppearance(
             else -> setting
         }
 
+    fun magazineImagePosition(
+        layout: StoryMagazineLayout,
+        wide: Boolean,
+    ): String {
+        val saved = value("sm_image")
+        return if (!wide && layout.stacksCompactImage && saved != "none") "top" else saved
+    }
+
     /** StoryMagazineCardBinder.kt places some images itself. Keep the saved placement when switching layouts. */
     private fun magazineImage(
         setting: ReaderAppearanceSetting,
@@ -424,6 +447,7 @@ class ReaderAppearance(
         val layout = StoryMagazineLayout.of(value("sm_layout"))
         val side = value(setting.key).takeUnless { it == "none" || it == "top" } ?: "right"
         val none = option("none", R.string.reader_style_none)
+        if (layout.stacksCompactImage) return if (wide) setting else fixedImage(setting, "top")
         return when (layout) {
             StoryMagazineLayout.STANDARD, StoryMagazineLayout.LEAD -> setting
             StoryMagazineLayout.QUIET ->
@@ -452,8 +476,6 @@ class ReaderAppearance(
                             ),
                     )
                 }
-            StoryMagazineLayout.ALTERNATING, StoryMagazineLayout.SUNDAY, StoryMagazineLayout.DIGEST, StoryMagazineLayout.MASTHEAD ->
-                if (wide) setting else fixedImage(setting, "top")
             else -> fixedImage(setting, "top")
         }
     }

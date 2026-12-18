@@ -414,6 +414,42 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_cover_keeps_widget_preview_controls_available_without_changing_the_list_layout() {
+        fun controls(hasWidget: Boolean) =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES, hasWidget = hasWidget)
+                .flatMap { it.settings }
+                .map { it.key }
+
+        appearance.applyPreset("cover", ReaderAppearanceArea.TITLES)
+        assertEquals(false, ReaderAppearance.PREVIEW_TEXT in controls(hasWidget = false))
+        assertEquals(true, ReaderAppearance.PREVIEW_TEXT in controls(hasWidget = true))
+        appearance.set(ReaderAppearance.PREVIEW_TEXT, "medium")
+        assertEquals(true, "st_psize" in controls(hasWidget = true))
+        appearance.set(ReaderAppearance.PREVIEW_TEXT, "title")
+        assertEquals(false, "st_psize" in controls(hasWidget = true))
+        assertEquals("cover", appearance.value("st_row"))
+    }
+
+    @Test
+    fun test_narrow_magazine_cards_keep_saved_side_placement_for_wider_screens() {
+        for (layout in listOf(StoryMagazineLayout.DIGEST, StoryMagazineLayout.MASTHEAD)) {
+            appearance.set("sm_layout", layout.value)
+            appearance.set("sm_image", "right")
+            val menu =
+                appearance
+                    .groups(ReaderAppearanceArea.MAGAZINE, widthDp = 360)
+                    .flatMap { it.settings }
+                    .single { it.key == "sm_image" }
+            assertEquals(2, menu.options.size)
+            assertEquals("top", appearance.magazineImagePosition(layout, wide = false))
+            assertEquals("right", appearance.magazineImagePosition(layout, wide = true))
+            appearance.set("sm_image", "none")
+            assertEquals("none", appearance.magazineImagePosition(layout, wide = false))
+        }
+    }
+
+    @Test
     fun test_image_choices_follow_the_available_positions_without_overwriting_the_saved_side() {
         fun images() =
             appearance

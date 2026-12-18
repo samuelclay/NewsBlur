@@ -170,6 +170,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
             ReaderAppearanceArea.entries.getOrElse(arguments?.getInt(ARG_AREA) ?: 0) { ReaderAppearanceArea.TITLES }
         val hostItemsList = activity as? ItemsList
         val singleFeed = (hostItemsList?.feedSet ?: (activity as? Reading)?.fs)?.isSingleNormal
+        val hasWidget = WidgetUtils.hasActiveAppWidgets(requireContext())
         val initialTitlesArea =
             when {
                 startArea.isStoryTitlesMode -> startArea
@@ -186,6 +187,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
                         startArea = startArea,
                         initialTitlesArea = initialTitlesArea,
                         singleFeed = singleFeed,
+                        hasWidget = hasWidget,
                         colors = colors,
                         onSelectStoryView = { chosenStyle ->
                             // ReaderStyleSheet.kt updates the live feed/folder behind the half-height sheet when hosted by ItemsList.
@@ -264,6 +266,7 @@ private fun ReaderStyleScreen(
     startArea: ReaderAppearanceArea,
     initialTitlesArea: ReaderAppearanceArea,
     singleFeed: Boolean?,
+    hasWidget: Boolean,
     colors: ReaderSheetPalette.Colors,
     onSelectStoryView: (StoryListStyle) -> Unit,
     isStoryChoiceOn: (String) -> Boolean,
@@ -384,7 +387,10 @@ private fun ReaderStyleScreen(
                         }
                     }
                 }
-                val groups = remember(area, revision, singleFeed, widthDp) { appearance.groups(area, singleFeed, widthDp) }
+                val groups =
+                    remember(area, revision, singleFeed, widthDp, hasWidget) {
+                        appearance.groups(area, singleFeed, widthDp, hasWidget)
+                    }
                 groups.forEach { group ->
                     Box(
                         Modifier

@@ -52,7 +52,7 @@ class StoryMagazineCardBinder(
     ) {
         val layout = currentLayout()
         val role = StoryMagazineLayout.slotRole(layout, data.storyIndex, isWide)
-        val smImage = appearance.value("sm_image")
+        val smImage = appearance.magazineImagePosition(layout, isWide)
         val smPreview = appearance.value("sm_preview")
         val smBar = appearance.value("sm_bar")
         val smSize = appearance.value("sm_size")
@@ -1656,7 +1656,7 @@ class StoryMagazineCardBinder(
         cardView.headerBand = head
         cardView.bodyFadeViews.add(head)
 
-        val horizontal = isWide && (placement == "left" || placement == "right")
+        val horizontal = placement == "left" || placement == "right"
         val main =
             LinearLayout(context).apply {
                 orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -2073,7 +2073,7 @@ class StoryMagazineCardBinder(
         cardView.topTimeView = time
         cardView.bodyFadeViews.add(mastRow)
 
-        val horizontal = isWide && (placement == "left" || placement == "right")
+        val horizontal = placement == "left" || placement == "right"
         val body =
             LinearLayout(context).apply {
                 orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL

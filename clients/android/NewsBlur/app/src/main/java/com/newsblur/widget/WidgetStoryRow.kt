@@ -178,8 +178,8 @@ internal class WidgetStoryRow(
     }
 
     companion object {
-        private val STYLE_KEYS =
-            listOf(
+        val STYLE_KEYS =
+            setOf(
                 "st_title", "st_size", "st_color", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_bar",
                 "st_msize", "st_mcolor", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
                 ReaderAppearance.PREVIEW_TEXT, ReaderAppearance.PREVIEW_IMAGE,

@@ -49,6 +49,10 @@ enum class StoryMagazineLayout(
 
     val value: String = name.lowercase()
 
+    /** StoryMagazineCardBinder.kt stacks the image above the text on narrow screens in these layouts. */
+    val stacksCompactImage: Boolean
+        get() = this == ALTERNATING || this == SUNDAY || this == DIGEST || this == MASTHEAD
+
     companion object {
         const val SPAN_COUNT = 6
         const val WIDE_SPREAD_MIN_DP = 600
