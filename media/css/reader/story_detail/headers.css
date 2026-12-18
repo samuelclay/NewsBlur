@@ -20,7 +20,7 @@
 body .NB-feed-story {
     --sd-site: #6f6e68;
     --sd-serif: "Palatino Linotype", "Palatino", "URW Palladio L", "Nimbus Roman No9 L", Georgia, serif;
-    --sd-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sd-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
 }
 
 body .NB-feed-story .NB-feed-story-header {
