@@ -894,25 +894,47 @@ private struct MagazineStoryRenderer: View {
         }
     }
 
+    // FeedDetailMagazineView.swift reserves the date and the initials of each source before
+    // assigning space to a long author. A regular HStack can grow past the row at XL type.
+    private struct QuietCredits: Layout {
+        let sourceMinimum: CGFloat
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+            let width = sizes.reduce(0) { $0 + $1.width }
+            return CGSize(width: min(proposal.width ?? width, width), height: sizes.map(\.height).max() ?? 0)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            let author = subviews[1].sizeThatFits(.unspecified).width
+            let source = min(bounds.width, max(sourceMinimum, bounds.width - author))
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: source, height: bounds.height))
+            subviews[1].place(at: CGPoint(x: bounds.minX + source, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: bounds.width - source, height: bounds.height))
+        }
+    }
+
     private func quietPhoneByline(site: String, time: String) -> some View {
-        // FeedDetailMagazineView.swift gives the author priority, keeps the date intact,
-        // and leaves room for initials when both the site and the tag need truncating.
-        let em = mSize(11.5)
-        let hasSource = !site.isEmpty || !tagText.isEmpty
+        let count = [site, tagText].filter { !$0.isEmpty }.count
         return HStack(spacing: 1) {
-            if hasSource {
-                HStack(spacing: 1) {
-                    if !site.isEmpty { Text(site).frame(minWidth: em * 1.9, alignment: .leading) }
-                    if !site.isEmpty && !tagText.isEmpty { Text("·") }
-                    if !tagText.isEmpty { Text(tagText) }
+            if count > 0 && !authorText.isEmpty {
+                QuietCredits(sourceMinimum: CGFloat(count) * mSize(11.5) * 2.05) {
+                    HStack(spacing: 0.5) {
+                        if !site.isEmpty { Text(site).frame(minWidth: mSize(11.5) * 1.9, alignment: .leading) }
+                        if !site.isEmpty && !tagText.isEmpty { Text("·") }
+                        if !tagText.isEmpty { Text(tagText) }
+                        Text("·")
+                    }
+                    Text(authorText).padding(.leading, 0.5)
                 }
-            }
-            if !authorText.isEmpty {
-                if hasSource { Text("·") }
+            } else if !authorText.isEmpty {
                 Text(authorText)
+            } else {
+                quietBylinePair(site, tagText)
             }
             if !time.isEmpty {
-                if hasSource || !authorText.isEmpty { Text("·") }
+                if count > 0 || !authorText.isEmpty { Text("·") }
                 Text(time).fixedSize()
             }
         }
