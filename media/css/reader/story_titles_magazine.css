@@ -612,6 +612,10 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
     min-width: 0;
 }
 
+body #story_titles.NB-layout-magazine .NB-story-title-magazine:is(.NB-story-shared, .NB-story-starred) .NB-sm-top {
+    gap: 3px;
+}
+
 /* Keep the row stable when the action in story_title_view.js appears with all metadata off. */
 body:not(.NB-mobile) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-top {
     min-height: 14px;
@@ -775,7 +779,13 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .story_date {
     color: var(--sm-meta-color) !important;
     text-shadow: none !important;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    /* Reserve room for the site, indicators and hover action in story_title_view.js. */
+    min-width: min-content;
+    max-width: calc(100% - 86px);
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+    text-align: end;
 }
 
 body.NB-sm-time-off #story_titles.NB-layout-magazine .NB-story-title-magazine .story_date {
@@ -2912,6 +2922,23 @@ body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-mag-mod6
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2),
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine.NB-extra-narrow-content :is(.NB-mag-mod6-1, .NB-mag-mod6-2) {
     grid-column: span 1;
+}
+
+/* The two-up tiles in story_titles_magazine.css can be narrower than the date and flags. */
+body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine.NB-extra-narrow-content :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-story-title-magazine {
+    & .NB-sm-top {
+        flex-wrap: wrap;
+    }
+
+    & .NB-story-feed {
+        flex: 1 1 30px;
+        max-width: max-content;
+    }
+
+    &:not(:hover) .NB-story-manage-icon {
+        display: block;
+        visibility: hidden;
+    }
 }
 
 body.NB-mobile.NB-sm-layout-mosaic #story_titles.NB-layout-magazine :is(.NB-mag-mod6-1, .NB-mag-mod6-2) .NB-story-title-magazine > a.story_title {
