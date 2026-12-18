@@ -324,7 +324,7 @@ struct FeedDetailGridView: View {
                             }
                             .id(entry.story.id)
                             .if(fixedHeight != nil) { view in
-                                view.frame(height: fixedHeight)
+                                view.frame(minHeight: fixedHeight)
                             }
                         }
                     }
