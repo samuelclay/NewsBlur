@@ -134,12 +134,16 @@ def check_margin_tags(ctx, theme):
     page.locator(".NB-taskbar-options:visible").first.click()
     inline = page.locator(".NB-appearance-detail [data-pref=sd_tagsat][data-value=inline]")
     inline.click()
-    page.set_viewport_size(dict(original, width=offset + 900))
-    ctx.wait(900)
+    page.set_viewport_size(dict(original, width=offset + 1100))
+    ctx.wait(1100)
     ctx.check(f"the {theme} Margin column fixes tag placement", not inline.is_visible())
     position = ctx.evaluate("NEWSBLUR.assets.preference('story_position')")
     right = page.locator(".NB-appearance-detail [data-pref=story_position][data-value=right]")
     right.click()
+    # reader.css frees up the space beside the story when the buttons move below it.
+    page.set_viewport_size(dict(original, width=offset + 900))
+    ctx.wait(1100)
+    ctx.check(f"{theme} Position stays available when the story padding shrinks", right.is_visible())
     page.set_viewport_size(dict(original, width=offset + 400))
     ctx.wait(900)
     ctx.check(

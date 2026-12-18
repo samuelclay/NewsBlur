@@ -463,7 +463,6 @@
                 if (popover && popover._open && NEWSBLUR.Appearance.is_titles_area(popover.options.area)) {
                     popover.resize_titles(center_width);
                 }
-                if (this.flags.mobile) this.resize_story_controls();
                 var wide = center_width > 980;
                 $windows.toggleClass('NB-wide-content', wide);
                 var extrawide = center_width > 1180;
@@ -484,6 +483,8 @@
                 $windows.removeClass('NB-narrow');
             }
 
+            // reader.css changes the story padding after jquery.layout has sized the pane.
+            this.resize_story_controls();
             var feed_pane_edge = NEWSBLUR.utils.layout_edge('west');
             var pane = this.layout.outerLayout.panes[feed_pane_edge];
             var width = this.layout.outerLayout.state[feed_pane_edge].size;
