@@ -194,12 +194,9 @@ struct StyledGridStoryCard: View {
                         StoryCardTagPill(text: tag, background: palette.pillBg, foreground: palette.textSec,
                                          fontSize: isCompact ? 8.5 : 9.5)
                     } else if !time.isEmpty {
-                        Text(time)
+                        StoryCardDate(story: story)
                             .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
-                            .monospacedDigit()
                             .foregroundColor(metaColor)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
             }
@@ -618,12 +615,9 @@ struct StyledGridStoryCard: View {
                 StoryCardUnreadDot(story: story, palette: palette, size: 6)
             }
             if config.showTime && !story.dateString.isEmpty {
-                Text(story.dateString)
+                StoryCardDate(story: story)
                     .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(9.8)))
-                    .monospacedDigit()
                     .foregroundColor(metaColor)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
@@ -1092,12 +1086,9 @@ struct StyledGridStoryCard: View {
                         }
                         Spacer(minLength: 4)
                         if config.showTime && !story.dateString.isEmpty {
-                            Text(story.dateString)
+                            StoryCardDate(story: story)
                                 .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
-                                .monospacedDigit()
                                 .foregroundColor(metaColor)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
                         }
                     }
                     .padding(.top, 2)
@@ -1186,12 +1177,9 @@ struct StyledGridStoryCard: View {
                 StoryCardSavedBadges(story: story, palette: palette, size: 9, lightOnDark: true)
                 Spacer(minLength: 4)
                 if config.showTime && !story.dateString.isEmpty {
-                    Text(story.dateString)
+                    StoryCardDate(story: story)
                         .font(StoryCardFonts.sans(weight: "medium", size: metadataSize(10.2)))
-                        .monospacedDigit()
                         .foregroundColor(overlayMeta)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
             .padding(.horizontal, isCompact ? 9 : 14)
@@ -1218,10 +1206,8 @@ struct StyledGridStoryCard: View {
         let padV: CGFloat = isCompact ? 8 : 12
         let titlePt = (isCompact ? 12.6 : 16.0) * config.titleScale + fontOffset
         let showBodyPreview = config.showsPreview && !previewText.isEmpty
-        let metaItems = [
-            config.showAuthor ? story.author.trimmingCharacters(in: .whitespacesAndNewlines) : "",
-            config.showTime ? story.dateString : "",
-        ].filter { !$0.isEmpty }
+        let author = authorText
+        let showsTime = config.showTime && !story.dateString.isEmpty
         let cardSurface = ZStack {
             palette.coverGradient(primary: colors.primary)
             if let img {
@@ -1237,15 +1223,17 @@ struct StyledGridStoryCard: View {
                 endPoint: .bottom
             )
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
+                HStack(spacing: isCompact ? 3 : 6) {
                     if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
-                        HStack(spacing: 5) {
+                        HStack(spacing: isCompact ? 3 : 5) {
                             StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
                             Text(story.feed?.name ?? "")
                                 .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
                                 .foregroundColor(.white)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                                .allowsTightening(true)
+                                .minimumScaleFactor(0.85)
                         }
                         .padding(.leading, isCompact ? 3 : 4)
                         .padding(.trailing, isCompact ? 6 : 8)
@@ -1257,7 +1245,7 @@ struct StyledGridStoryCard: View {
                         )
                         .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                     }
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 0).layoutPriority(-1)
                     if config.showDot {
                         StoryCardUnreadDot(story: story, palette: palette, size: 7)
                     }
@@ -1294,13 +1282,16 @@ struct StyledGridStoryCard: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    if !metaItems.isEmpty {
-                        Text(metaItems.joined(separator: " · "))
-                            .font(StoryCardFonts.sans(weight: "regular", size: metadataSize(10.5)))
-                            .monospacedDigit()
-                            .foregroundColor(overlayMeta)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                    if !author.isEmpty || showsTime {
+                        HStack(spacing: 3) {
+                            if !author.isEmpty {
+                                Text(author).lineLimit(1)
+                                if showsTime { Text("·") }
+                            }
+                            if showsTime { StoryCardDate(story: story) }
+                        }
+                        .font(StoryCardFonts.sans(weight: "regular", size: metadataSize(10.5)))
+                        .foregroundColor(overlayMeta)
                     }
                 }
                 .padding(.horizontal, padH)

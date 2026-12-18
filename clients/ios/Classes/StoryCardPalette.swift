@@ -728,6 +728,24 @@ struct StoryCardTagPill: View {
     }
 }
 
+/// StoryCardPalette.swift keeps a long localized date from pushing the site or author out of the card.
+struct StoryCardDate: View {
+    let story: Story
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(story.dateString)
+            if story.timestamp > 0 {
+                Text(Utilities.formatClusterDate(fromTimestamp: story.timestamp) ?? story.dateString)
+                    .allowsTightening(true)
+                    .minimumScaleFactor(0.72)
+            }
+        }
+        .lineLimit(1)
+        .monospacedDigit()
+    }
+}
+
 struct StoryCardSiteRow: View {
     let story: Story
     let palette: StoryCardPalette
@@ -771,12 +789,9 @@ struct StoryCardSiteRow: View {
                 StoryCardSavedBadges(story: story, palette: palette, size: max(9, siteFontSize - 1))
                 if hasTime {
                     Spacer(minLength: 4)
-                    Text(story.dateString)
+                    StoryCardDate(story: story)
                         .font(StoryCardFonts.sans(weight: "regular", size: timeFontSize))
-                        .monospacedDigit()
                         .foregroundColor(timeColor ?? palette.textMuted)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
         }
