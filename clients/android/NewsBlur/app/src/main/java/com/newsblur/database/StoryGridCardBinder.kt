@@ -59,7 +59,6 @@ class StoryGridCardBinder(
         val sgSite = appearance.isOn("sg_site")
         val sgAuthor = appearance.isOn("sg_author")
         val sgTime = appearance.isOn("sg_time")
-        val sgDot = appearance.isOn("sg_dot")
         val sgTag = appearance.isOn("sg_tag")
         val sgMsize = appearance.value("sg_msize")
         val sgMcolor = appearance.value("sg_mcolor")
@@ -258,7 +257,6 @@ class StoryGridCardBinder(
             showTime = showTime,
             showClock = showClock,
             showTag = showTag,
-            sgDot = sgDot,
             sgMsize = sgMsize,
             metaTone = metaTone,
             bindFavicon = bindFavicon,
@@ -392,7 +390,6 @@ class StoryGridCardBinder(
             showTime = showTime,
             showClock = showClock,
             showTag = showTag && !showPlate,
-            sgDot = sgDot,
             sgMsize = sgMsize,
             metaTone = metaTone,
             isMono = isMono,
@@ -457,6 +454,9 @@ class StoryGridCardBinder(
             val customUnread = if (layout == StoryGridCardLayout.POSTER) 0xFFFFD68A.toInt() else null
             val customFocus = if (layout == StoryGridCardLayout.POSTER) 0xFFA3F79A.toInt() else null
             StoryCardChrome.bindDot(dot, data, appearance.isOn("sg_dot"), customUnread, customFocus)
+        }
+        if (layout != StoryGridCardLayout.COVER) {
+            StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
         }
         // Poster no-image stays rich even when read, fading text cleanly inside bodyFadeContainer/mastheadBar.
         if (layout == StoryGridCardLayout.POSTER && !hasImage) {
@@ -640,7 +640,6 @@ class StoryGridCardBinder(
         showTime: Boolean,
         showClock: Boolean,
         showTag: Boolean,
-        sgDot: Boolean,
         sgMsize: String,
         metaTone: Int,
         bindFavicon: (ImageView) -> Unit,
@@ -648,12 +647,6 @@ class StoryGridCardBinder(
         val metaSp = StoryCardChrome.scaledSp(if (isPhone) 9.8f else 11f, sgMsize, data.textScale)
         val siteSp = StoryCardChrome.scaledSp(if (isPhone) 10f else 11.4f, sgMsize, data.textScale)
 
-        // Bind dot & saved/shared icons.
-        cardView.dotView?.let { dot ->
-            val customUnread = if (layout == StoryGridCardLayout.POSTER) 0xFFFFD68A.toInt() else null
-            val customFocus = if (layout == StoryGridCardLayout.POSTER) 0xFFA3F79A.toInt() else null
-            StoryCardChrome.bindDot(dot, data, sgDot, customUnread, customFocus)
-        }
         val iconTint =
             when {
                 layout == StoryGridCardLayout.COVER -> StoryCardPalette.COVER_SAVED_TINT
@@ -788,14 +781,6 @@ class StoryGridCardBinder(
                 else -> Unit
             }
         }
-
-        // Collapse siteRow if every child inside it is hidden.
-        cardView.siteRow?.let { row ->
-            if (layout != StoryGridCardLayout.COVER) {
-                val anyVisible = (0 until row.childCount).any { row.getChildAt(it).visibility == View.VISIBLE }
-                row.visibility = if (anyVisible) View.VISIBLE else View.GONE
-            }
-        }
     }
 
     private fun bindFooter(
@@ -811,7 +796,6 @@ class StoryGridCardBinder(
         showTime: Boolean,
         showClock: Boolean,
         showTag: Boolean,
-        sgDot: Boolean,
         sgMsize: String,
         metaTone: Int,
         isMono: Boolean,
@@ -880,8 +864,6 @@ class StoryGridCardBinder(
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 8.8f else 9.8f, sgMsize, data.textScale)
                     setTextColor(metaTone)
                 }
-                val visible = tagText.isNotBlank() || showClock || (sgDot && !data.isRead)
-                cardView.footerRow?.visibility = if (visible) View.VISIBLE else View.GONE
             }
             StoryGridCardLayout.TERMINAL -> {
                 val domain = if (showSite) data.siteDomain.ifBlank { data.siteTitle } else ""
@@ -981,10 +963,11 @@ class StoryGridCardBinder(
                         tv.visibility = View.GONE
                     }
                 }
-                val hasSpineBadge = layout == StoryGridCardLayout.SPINE && ((sgDot && !data.isRead) || data.isSaved || data.isShared)
-                val visible = showAuthor || showTime || showTag || hasSpineBadge
-                cardView.footerDivider?.visibility = if (visible && layout == StoryGridCardLayout.STANDARD) View.VISIBLE else View.GONE
-                cardView.footerRow?.visibility = if (visible) View.VISIBLE else View.GONE
+                if (layout != StoryGridCardLayout.SPINE) {
+                    val visible = showAuthor || showTime || showTag
+                    cardView.footerDivider?.visibility = if (visible && layout == StoryGridCardLayout.STANDARD) View.VISIBLE else View.GONE
+                    cardView.footerRow?.visibility = if (visible) View.VISIBLE else View.GONE
+                }
             }
         }
     }

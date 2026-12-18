@@ -399,6 +399,21 @@ internal object StoryCardChrome {
             shape = GradientDrawable.RECTANGLE
         }
 
+    /** StoryViewAdapter.kt can rebind just the read state. Let the last visible child decide whether a row needs space. */
+    fun updateMetadataRows(
+        site: LinearLayout?,
+        footer: LinearLayout?,
+        dot: View?,
+    ) {
+        fun update(row: LinearLayout) {
+            val hasContent = (0 until row.childCount).any { row.getChildAt(it).visibility == View.VISIBLE }
+            row.visibility = if (hasContent) View.VISIBLE else View.GONE
+        }
+
+        if (site != null) update(site)
+        if (footer != null && dot?.parent === footer) update(footer)
+    }
+
     /** Creates an unread/focus/hidden circle dot view. */
     fun bindDot(
         dot: View,

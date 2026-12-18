@@ -61,7 +61,6 @@ class StoryMagazineCardBinder(
         val smSite = appearance.isOn("sm_site")
         val smAuthor = appearance.isOn("sm_author")
         val smTime = appearance.isOn("sm_time")
-        val smDot = appearance.isOn("sm_dot")
         val smTag = appearance.isOn("sm_tag")
         val smMsize = appearance.value("sm_msize")
         val smMcolor = appearance.value("sm_mcolor")
@@ -266,7 +265,6 @@ class StoryMagazineCardBinder(
             showTime = showTime,
             showClock = showClock,
             showTag = showTag,
-            smDot = smDot,
             smMsize = smMsize,
             metaTone = metaTone,
             bindFavicon = bindFavicon,
@@ -408,6 +406,9 @@ class StoryMagazineCardBinder(
 
         cardView.dotView?.let { dot ->
             StoryCardChrome.bindDot(dot, data, appearance.isOn("sm_dot"))
+        }
+        if (layout != StoryMagazineLayout.COVER) {
+            StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
         }
     }
 
@@ -808,12 +809,10 @@ class StoryMagazineCardBinder(
         showTime: Boolean,
         showClock: Boolean,
         showTag: Boolean,
-        smDot: Boolean,
         smMsize: String,
         metaTone: Int,
         bindFavicon: (ImageView) -> Unit,
     ) {
-        cardView.dotView?.let { StoryCardChrome.bindDot(it, data, smDot) }
         val isCover = layout == StoryMagazineLayout.COVER
         cardView.savedIcon?.apply {
             visibility = if (data.isSaved) View.VISIBLE else View.GONE
@@ -1009,14 +1008,6 @@ class StoryMagazineCardBinder(
                 else -> Unit
             }
         }
-
-        // Collapse siteRow if empty (except Cover which always spaces top pill/tag cleanly).
-        cardView.siteRow?.let { row ->
-            if (layout != StoryMagazineLayout.COVER) {
-                val anyVisible = (0 until row.childCount).any { row.getChildAt(it).visibility == View.VISIBLE }
-                row.visibility = if (anyVisible) View.VISIBLE else View.GONE
-            }
-        }
     }
 
     private fun bindFooter(
@@ -1046,7 +1037,6 @@ class StoryMagazineCardBinder(
                     textSize = StoryCardChrome.scaledSp(10.2f, smMsize, data.textScale)
                     setTextColor(metaTone)
                 }
-                row.visibility = if (line.isNotBlank() || cardView.dotView?.visibility == View.VISIBLE) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.COVER -> {
                 val line = StoryCardChrome.joinMeta(if (showAuthor) data.author else null, if (showTime) data.shortTime else null)
@@ -1066,8 +1056,6 @@ class StoryMagazineCardBinder(
                     textSize = metaSp
                     setTextColor(metaTone)
                 }
-                val visible = line.isNotBlank() || data.isSaved || data.isShared || (appearance.isOn("sm_dot") && !data.isRead)
-                row.visibility = if (visible) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.DIGEST -> {
                 cardView.footerTagView?.let { tv ->
@@ -1087,7 +1075,6 @@ class StoryMagazineCardBinder(
                     textSize = metaSp
                     setTextColor(metaTone)
                 }
-                row.visibility = if (showBy || cardView.dotView?.visibility == View.VISIBLE) View.VISIBLE else View.GONE
             }
             StoryMagazineLayout.MASTHEAD, StoryMagazineLayout.OVERLAP -> {
                 val showBy = byAuthor.isNotBlank()
