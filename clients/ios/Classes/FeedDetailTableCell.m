@@ -1380,8 +1380,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     BOOL showIcon = showSite && ([rowLayout isEqualToString:@"standard"] || ![StoryRowLayout hidesBylineFavicon]);
     BOOL timeTrailing = showTime && [style isEqualToString:@"time"];
     BOOL rightToLeft = self.nb_isRightToLeft;
+    BOOL siteOnly = showSite && ![ReaderAppearance bylineHasAuthorOrTime];
     UIFont *regularFont = [ReaderAppearance bylineFontStrong:NO];
-    UIFont *strongFont = [ReaderAppearance bylineFontStrong:YES];
+    UIFont *strongFont = siteOnly ? regularFont : [ReaderAppearance bylineFontStrong:YES];
     CGFloat lineHeight = MAX(15.0, ceil(regularFont.lineHeight));
     CGFloat lineY = origin.y - floor((lineHeight - 15.0) / 2);
     NSString *date = showTime ? (cell.storyDate ?: [Utilities formatShortDateFromTimestamp:cell.storyTimestamp]) : nil;
@@ -1474,6 +1475,11 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                                              : [strongFont fontWithSize:senderSize];
             site[NSFontAttributeName] = senderFont ?: strongFont;
             site[NSForegroundColorAttributeName] = siteColor;
+        }
+        if (siteOnly) {
+            // ReaderAppearance.swift uses the byline settings directly when only the site remains.
+            BOOL usesSiteInk = isTerminal || [rowLayout isEqualToString:@"tinted"];
+            site[NSForegroundColorAttributeName] = usesSiteInk ? siteColor : metaColor;
         }
         [line appendAttributedString:[[NSAttributedString alloc] initWithString:siteTitle attributes:site]];
     }

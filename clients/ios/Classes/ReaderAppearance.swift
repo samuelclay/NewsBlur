@@ -597,13 +597,17 @@ class ReaderAppearance: NSObject {
         return rowFont(value("st_pweight"), size: scaled)
     }
 
-    /// Whether a row has a byline at all: the site shows only where stories from several sites are mixed.
+    /// FeedDetailTableCell.m gives the site its own emphasis only alongside an author or time.
+    @objc static var bylineHasAuthorOrTime: Bool {
+        isOn("st_author") || (isOn("st_time") && !StoryRowLayout.timeLeavesByline)
+    }
+
+    /// The site shows in the byline only where stories from several sites are mixed.
     @objc(storyMetaVisibleWithRiver:)
     static func storyMetaVisible(river: Bool) -> Bool {
         // Front Page lifts the site out of the byline and Dateline the time (StoryRowLayout.swift).
         let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline
-        let time = isOn("st_time") && !StoryRowLayout.timeLeavesByline
-        return site || isOn("st_author") || time
+        return site || bylineHasAuthorOrTime
     }
 
     /// FeedDetailGridCardStyles.swift gives some site labels and tag pills their own size or color.
@@ -1273,7 +1277,8 @@ class ReaderAppearance: NSObject {
         let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline && !["chip", "terminal"].contains(layout)
         // At Bold, FeedDetailTableCell.m can still emphasize the site with its own color.
         let distinctSiteColor = layout == "tinted" || (layout != "cover" && !bylineColorIsStrong)
-        let bold = site && layout != "inbox" && (value("st_mweight") != "bold" || distinctSiteColor)
+        let bold = site && bylineHasAuthorOrTime && layout != "inbox"
+            && (value("st_mweight") != "bold" || distinctSiteColor)
         let time = isOn("st_time") && !StoryRowLayout.timeLeavesByline
         var styles = [ReaderAppearanceOption]()
         if bold { styles.append(option("site", NBLocalization.text("Site in bold"))) }
@@ -1396,7 +1401,11 @@ class ReaderAppearance: NSObject {
                 case "st_meta":
                     return setting.options.count > 1 && storyMetaVisible(river: river)
                 case "st_msize", "st_mcolor", "st_mweight":
-                    return storyMetaVisible(river: river)
+                    if bylineHasAuthorOrTime { return true }
+                    guard storyMetaVisible(river: river) else { return false }
+                    // FeedDetailTableCell.m preserves the site's ink and Chip's fixed bold face.
+                    if setting.key == "st_mcolor" { return !["chip", "tinted", "terminal"].contains(StoryRowLayout.name) }
+                    return setting.key != "st_mweight" || StoryRowLayout.name != "chip"
                 case "sg_msize", "sg_mcolor":
                     return gridBylineUsesStyle(river: river, color: setting.key == "sg_mcolor")
                 case "sm_msize", "sm_mcolor":
