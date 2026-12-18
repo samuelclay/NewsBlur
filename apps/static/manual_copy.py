@@ -1121,4 +1121,12 @@ COPY = {
             ),
         ),
     },
+    "privacy": {
+        "title": _("Privacy Policy | NewsBlur"),
+        "description": _("NewsBlur Privacy Policy. How we handle your data and protect your privacy."),
+    },
+    "tos": {
+        "title": _("Terms of Service | NewsBlur"),
+        "description": _("NewsBlur Terms of Service."),
+    },
 }

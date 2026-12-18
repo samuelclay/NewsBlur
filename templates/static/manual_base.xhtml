@@ -60,7 +60,7 @@ Styles are in media/css/pages/manual.css and the sidebar filter in media/js/news
                     {% manual_breadcrumb %}
                     {% block manual_eyebrow %}{% endblock %}
                     <h1 class="NB-manual-title">{% block manual_title %}{% endblock %}</h1>
-                    <p class="NB-manual-lede">{% block manual_lede %}{% endblock %}</p>
+                    {% block manual_lede_wrap %}<p class="NB-manual-lede">{% block manual_lede %}{% endblock %}</p>{% endblock %}
                 </div>
                 {% block manual_points %}{% endblock %}
             </div>

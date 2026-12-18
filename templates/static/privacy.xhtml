@@ -1,33 +1,15 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
 
-{% load utils_tags %}
+{% block manual_bodyclass %}NB-manual-privacy{% endblock %}
 
-{% block bodyclass %}NB-static NB-static-press{% endblock %}
+{% block manual_title %}{% trans "Privacy Policy" %}{% endblock %}
 
-{% block title %}Privacy Policy{% endblock %}
+{% block manual_lede_wrap %}{% endblock %}
 
-{% block head %}
-    <meta name="description" content="NewsBlur Privacy Policy. How we handle your data and protect your privacy.">
-    <meta property="og:title" content="NewsBlur Privacy Policy">
-    <meta property="og:description" content="NewsBlur Privacy Policy. How we handle your data and protect your privacy.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Privacy Policy">
-    <meta name="twitter:description" content="NewsBlur Privacy Policy. How we handle your data and protect your privacy.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-{% endblock %}
-
-{% block content %}
-
-  <div class="NB-static-title">
-    Privacy Policy
-  </div>
-
-  <div class="NB-module">
-    <div class="NB-module-content">
+{% block manual_body %}
+{% comment %}privacy.xhtml: the legal text below is kept word for word. Only the page around it changed.{% endcomment %}
+<div class="NB-manual-prose">
             
 <p>This policy applies to all information collected or submitted on
 NewsBlur’s website and our apps for iPhone, Android, and any other devices and
@@ -106,10 +88,5 @@ on this page. Summary of changes so far:</p>
     <li>November 28, 2017: First published.</li>
 </ul>
 
-  </div>
-
-{% endblock content %}
-
-{% block footer %}
-    {% render_footer "" %}
-{% endblock footer %}
+</div>
+{% endblock manual_body %}
