@@ -112,6 +112,7 @@ import com.newsblur.util.executeAsyncTask
 import com.newsblur.view.ReaderToastCardView
 import com.newsblur.view.ReadingScrollView
 import com.newsblur.view.StoryThumbnailView
+import com.newsblur.view.removeChildrenForReuse
 import com.newsblur.viewModel.ReadingItemViewModel
 import com.newsblur.web.NewsblurWebview
 import com.newsblur.web.WebviewActionType
@@ -1226,7 +1227,7 @@ class ReadingItemFragment :
             addedStoryButtonRows += row
         }
         val containers = listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2) + addedStoryButtonRows
-        containers.forEach { it.removeAllViews() }
+        containers.forEach { it.removeChildrenForReuse() }
         containers.forEachIndexed { rowIndex, row ->
             val views = rows.getOrNull(rowIndex).orEmpty()
             views.forEachIndexed { index, view ->

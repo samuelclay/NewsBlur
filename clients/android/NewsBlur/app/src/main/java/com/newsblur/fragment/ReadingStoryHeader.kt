@@ -41,6 +41,7 @@ import com.newsblur.util.StoryHeaderSite
 import com.newsblur.util.UIUtils
 import com.newsblur.view.StoryHeaderGround
 import com.newsblur.view.StoryLeadImageView
+import com.newsblur.view.removeChildrenForReuse
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -540,7 +541,7 @@ class ReadingStoryHeader(
                 else -> sitePieces + datePieces + authors
             } + b.readingItemReadtime
         if ((0 until line.childCount).map(line::getChildAt) != order) {
-            line.removeAllViews()
+            line.removeChildrenForReuse()
             order.forEach(line::addView)
         }
 
