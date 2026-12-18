@@ -600,7 +600,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     }
 
     /* With the time on the right, a long date needs more than its column, so the pill leaves it room. */
-    body.NB-st-row-chip.NB-st-meta-time & .NB-story-feed {
+    body.NB-st-row-chip.NB-st-meta-time:not(.NB-st-time-off) & .NB-story-feed {
         margin-right: 1.8em !important;
     }
 

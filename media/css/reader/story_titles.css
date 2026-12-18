@@ -462,7 +462,10 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
     --st-pad-y: 7px;
     --st-pad-left: 10px;
     --st-pad-right: 12px;
-    --st-cols: var(--st-dot-w) minmax(0, max-content) minmax(48px, 1fr) auto auto 140px 132px;
+    --st-author-col: 140px;
+    --st-date-col: 132px;
+    --st-single-cols: minmax(0, max-content) minmax(48px, 1fr) auto auto var(--st-author-col) var(--st-date-col);
+    --st-cols: var(--st-dot-w) var(--st-single-cols);
     --st-rows: none;
     --st-areas: "dot title preview flags image author date";
     --st-image-w: 30px;
@@ -471,10 +474,13 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
     --st-image-gap: 12px;
     align-items: center;
 
-    &:has(.NB-story-feed) {
-        --st-cols: var(--st-dot-w) 156px minmax(0, max-content) minmax(48px, 1fr) auto auto 140px 132px;
+    body:not(.NB-st-site-off) &:has(.NB-story-feed) {
+        --st-cols: var(--st-dot-w) 156px var(--st-single-cols);
         --st-areas: "dot feed title preview flags image author date";
     }
+
+    body.NB-st-author-off & { --st-author-col: 0px; }
+    body.NB-st-time-off & { --st-date-col: 0px; }
 
     &.read .NB-storytitles-title {
         font-weight: 400;
