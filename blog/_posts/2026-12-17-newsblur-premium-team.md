@@ -9,7 +9,14 @@ image: /assets/team-reader-folder.png
 
 Most teams still share the news the hard way: someone pastes a link into Slack, two other people miss it, three people read the same security advisory without knowing anyone else already looked at it, and nobody is sure whether the blog that went quiet last month stopped publishing or broke its feed. When teams try a shared RSS tool instead, either it starts at over a thousand dollars a month or it turns reading into a maze of admin roles and opt-in folders.
 
-Today I'm launching **NewsBlur Premium Team** and **Premium Team Enterprise**. Your team gets shared folders pinned cleanly above each person's own feeds, live triage and private team comments inside every story, coverage schedules, verified notifications, branded digests, team archive search and AI, integrations, and enterprise security. Every teammate works as an equal, your personal feeds stay strictly private, and you only pay for teammates who actually read a story that month.
+Today I'm launching **NewsBlur Premium Team** and **Premium Team Enterprise**. Your team gets shared folders pinned cleanly above each person's own feeds, where every teammate works as an equal, personal feeds stay strictly private, and you only pay for teammates who actually read a story that month. Here's how different teams put it to work:
+
+- **Security and on-call teams** monitor vulnerability advisories with automatic shift rotations, verified phone, Slack, and PagerDuty alerts, and one-click story claiming so nothing gets missed or triaged twice.
+- **Newsrooms and editorial desks** track beats in shared folders, mark breaking items **Must read**, discuss angles in private story comments, and spot unassigned coverage gaps before deadline.
+- **Competitive intelligence and research teams** watch competitor blogs, pricing pages, and newsletters, pin shared archive searches, and ask AI for cited summaries across 7, 14, or 30 days of stories.
+- **Agencies and analyst groups** organize client feeds into separate workspaces and send branded or white-labeled email digests, weekly PDF and Excel reports, and read-only public pages.
+- **Engineering and product teams** follow release notes, changelogs, and status feeds together, pushing relevant stories straight into Jira, Linear, or Notion with one click.
+- **Automation and AI-assisted teams** connect team folders to Slack, Microsoft Teams, n8n, or Claude and Cursor via NewsBlur's hosted MCP server using scoped team API keys that outlive any single account.
 
 <img src="/assets/team-reader-folder.png" alt="NewsBlur web reader with Harbor Dispatch team folders pinned above personal folders, Security Advisories open showing coverage and notification banners, and an OpenSSL advisory with read receipts, a claim by dev_patel, a Must read acknowledgement bar, emoji reactions, and two private team comments" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
@@ -73,7 +80,7 @@ For larger desks, the **Groups & Workspaces** tab bundles teammates into groups 
 
 <img src="/assets/team-dialog-groups.png" alt="The Groups and Workspaces tab showing Editorial Leads, an IdP-synced Security Desk group, and a color-coded Acme Corp Competitive Desk workspace" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;">
 
-<img src="/assets/team-dialog-usage.png" alt="The Usage Dashboard tab showing 4 of 4 active teammates, 7 team sites, 5 most-read sites, and 2 sites nobody reads" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;">
+<img src="/assets/team-dialog-usage.png" alt="The Usage Dashboard tab showing 4 of 4 active teammates, 7 team sites, 4 most-read sites, and 3 sites nobody reads" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;">
 
 Any team can turn on Google Workspace or Microsoft Entra ID sign-in and require built-in TOTP two-factor authentication. **Premium Team Enterprise** adds SAML 2.0 and OIDC SSO with verified domains, SCIM directory provisioning and IdP group sync, audit log CSV export, real-time SIEM streaming (JSON or CEF), sign-in history, IP allowlists, data retention policies, and one-click full ZIP exports.
 
@@ -84,8 +91,6 @@ Under **Integrations**, teams can create scoped API keys that belong to the team
 <img src="/assets/team-dialog-integrations.png" alt="The Integrations tab showing scoped Team API keys for n8n and Claude Code along with the hosted MCP server URL and JSON config" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 Finance teams can pay monthly by card through Stripe or generate Purchase Order invoices with Net 15, 30, 45, or 60 terms right inside the **Billing** tab. Add EU VAT, US EIN, GST, or other regional Tax IDs once and they print automatically on every invoice and receipt.
-
-<img src="/assets/team-invoice-tax-id.png" alt="A printable NewsBlur Purchase Order invoice showing Harbor Media Labs Inc., EU VAT and US EIN Tax IDs, Net 30 terms, and itemized annual line items totaling $1,920" style="width: 75%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 ### How pricing works
 
