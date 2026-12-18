@@ -52,7 +52,7 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
 
     // story_options_popover.js: keep Full/Split layout switches inside the open Story popover,
     // and hand off List/Magazine/Grid switches to AppearancePopover at the same taskbar anchor.
-    switch_area: function (area_name, view_layout) {
+    switch_area: function (area_name, view_layout, focus_view) {
         if (!this.$popover) return;
         this.view_layout = view_layout || null;
         if (area_name != 'detail') {
@@ -62,6 +62,7 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                 _.pick(this.options, 'anchor', 'placement', 'offset', 'overlay_top', 'overlay_bottom');
             this.close(function () {
                 NEWSBLUR.AppearancePopover.create(_.extend({ area: area_name, view_layout: view_layout }, where));
+                if (focus_view) NEWSBLUR.Appearance.focus_menu(true);
             });
             return;
         }
@@ -84,6 +85,7 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         }
         this.check_height();
         NEWSBLUR.reader.$s.$taskbar_options.addClass('NB-active');
+        if (focus_view) NEWSBLUR.Appearance.focus_menu(true);
     },
 
     // ===========

@@ -923,6 +923,9 @@ NEWSBLUR.Appearance = {
         }
         var $switcher = $.make('div', { className: 'NB-appearance-view-switcher' }, children);
         var apply_layout_choice = function (target_layout, skip_save) {
+            // Both this view and story_options_popover.js rebuild the switcher on a layout change.
+            var focused = document.activeElement;
+            var focus_view = focused && $switcher[0].contains(focused) && focused.matches(':focus-visible');
             var target_area = target_layout == 'full' ? 'detail' :
                 (target_layout == 'split' && area_name == 'detail') ? 'detail' :
                 self.area_for_layout(target_layout);
@@ -947,10 +950,10 @@ NEWSBLUR.Appearance = {
             }
             self.label_triggers();
             if (popover && popover.switch_area) {
-                popover.switch_area(target_area, target_layout);
+                popover.switch_area(target_area, target_layout, focus_view);
             }
         };
-        $switcher.on('keydown', '.NB-appearance-view-option, .NB-appearance-view-default-link', this.press_on_key);
+        $switcher.on('keydown', '.NB-appearance-view-option, .NB-appearance-view-reset, .NB-appearance-view-default-link', this.press_on_key);
         $switcher.on('click', '.NB-appearance-view-option', function (e) {
             e.preventDefault();
             // Prevent jquery.autohide from reading a detached option as an outside click.
@@ -1310,15 +1313,11 @@ NEWSBLUR.Appearance = {
         }
     },
 
-    // reader_popover.js appends the menu at the end of the page and closes it on Escape.
-    // Start keyboard navigation inside it and return to its button before it goes away.
-    focus_menu: function () {
+    // reader_popover.js appends the menu at the end of the page. Start keyboard navigation inside it.
+    focus_menu: function (focus_view) {
         var menu = this.active_popover;
         if (!menu) return;
-        menu.$('.NB-appearance-tab.NB-active').trigger('focus');
-        menu.$el.on('keydown', function (e) {
-            if (e.which == 27) menu.anchor().trigger('focus');
-        });
+        menu.$(focus_view ? '.NB-appearance-view-option.NB-active' : '.NB-appearance-tab.NB-active').trigger('focus');
     },
 
     // appearance_popover.js: the button that opens an area's menu. It names the preset in use, so
@@ -1489,6 +1488,10 @@ NEWSBLUR.Appearance = {
             }, [$(self.icon(tab_icons[name])), $.make('span', area.label)]);
             return $tab.attr({ 'data-area': name, 'tabindex': 0, 'aria-pressed': name == active_tab ? 'true' : 'false' });
         }));
+        // Return keyboard focus before reader_popover.js closes, even if the menu opened by mouse.
+        popover.$el.off('keydown.appearance_escape').on('keydown.appearance_escape', function (e) {
+            if (e.which == 27) popover.anchor().trigger('focus');
+        });
         $tabs.on('keydown', '.NB-appearance-tab', this.press_on_key);
         $tabs.on('click', '.NB-appearance-tab:not(.NB-active)', function () {
             var name = $(this).attr('data-area');
@@ -1646,7 +1649,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
 
     // appearance_popover.js: swap between titles, magazine and grid inside the open popover without
     // tearing down the overlay or triggering autohide; hand off Full layout to StoryOptionsPopover.
-    switch_area: function (area_name, view_layout) {
+    switch_area: function (area_name, view_layout, focus_view) {
         if (!this.$popover) return;
         if (area_name == 'detail') {
             var $cur_anchor = this.anchor();
@@ -1655,6 +1658,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
             );
             this.close(function () {
                 NEWSBLUR.StoryOptionsPopover.create(_.extend({ view_layout: view_layout }, where));
+                if (focus_view) NEWSBLUR.Appearance.focus_menu(true);
             });
             return;
         }
@@ -1663,6 +1667,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
         this.$el.empty().append(NEWSBLUR.Appearance.heading(area_name, this));
         NEWSBLUR.Appearance.attach(this.$el, area_name, this);
         this.fit_area();
+        if (focus_view) NEWSBLUR.Appearance.focus_menu(true);
     },
 
     fit_area: function () {
