@@ -885,6 +885,20 @@ body.NB-sd-header-card .NB-feed-story {
         border-radius: 10px;
     }
 
+    /* headers.css: stack the photo before the text when the square and insets
+     * would leave the headline less than 144px. */
+    @container (width < 350px) {
+        & .NB-has-lead .NB-feed-story-header-info {
+            padding-inline-end: 20px !important;
+        }
+
+        & .NB-has-lead .NB-feed-story-lead-inside {
+            position: static;
+            width: auto;
+            margin-bottom: 12px;
+        }
+    }
+
     & .NB-feed-story-preface {
         margin-bottom: 8px;
         color: var(--sd-meta);
@@ -1096,6 +1110,19 @@ body.NB-sd-header-dateline .NB-feed-story {
         grid-row: 1 / span 3;
         align-self: start;
         margin: 0;
+    }
+
+    /* headers.css: the leaf and gap use 86px of the header's inner width.
+     * Keep the same room for the headline as in Card. */
+    @container (width < 230px) {
+        & .NB-feed-story-header-info {
+            display: block;
+        }
+
+        & .NB-feed-story-preface {
+            width: 58px;
+            margin-bottom: 12px;
+        }
     }
 
     & .NB-feed-story-leaf {
