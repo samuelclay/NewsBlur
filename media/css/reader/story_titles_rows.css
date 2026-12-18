@@ -43,7 +43,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     --st-rule-strong: #d3d0c6;
     --st-fill: #f1f0ea;
     --st-serif: "Palatino Linotype", "Palatino", "URW Palladio L", "Nimbus Roman No9 L", Georgia, serif;
-    --st-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    /* The byline weights in story_titles_options.css need both regular and bold faces. */
+    --st-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
 }
 
 .NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
