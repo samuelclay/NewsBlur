@@ -2,10 +2,13 @@ package com.newsblur.database
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.ShapeDrawable
 import android.os.Build
 import android.text.Layout
 import android.text.TextUtils
@@ -165,11 +168,10 @@ internal object StoryCardChrome {
     ): Float {
         if (!isRead) return 1f
         if (readChoice == "weight") return 0.90f
-        // StoryGridCardBinder.kt and StoryMagazineCardBinder.kt give Cover a minimum opacity.
-        // Keep Dimmer halfway between Faded and that floor so it never looks the same as Faintest.
-        if (minimumOpacity > 0f && readChoice == "dim") return (paletteReadOpacity + minimumOpacity) / 2f
-        val blend = StoryRowStyle.readBlendFor(readChoice)
-        return StoryRowStyle.readOpacity(paletteReadOpacity, true, blend).coerceAtLeast(minimumOpacity)
+        val opacity = StoryRowStyle.readOpacity(paletteReadOpacity, true, StoryRowStyle.readBlendFor(readChoice))
+        // StoryGridCardBinder.kt and StoryMagazineCardBinder.kt fade the whole Cover, including the
+        // shadow behind its text. Scale the fade above that floor so each choice remains distinct.
+        return minimumOpacity + (1f - minimumOpacity) * opacity
     }
 
     /** True when the title typeface should drop to regular weight for a read story. */
@@ -402,11 +404,33 @@ internal object StoryCardChrome {
             override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
 
-    /** Eased 4-stop dark cover scrim for `G14` and `M14`. */
-    fun coverScrimDrawable(): GradientDrawable =
-        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, StoryCardPalette.COVER_SCRIM_COLORS).apply {
-            shape = GradientDrawable.RECTANGLE
-        }
+    /** The first title line can move up to the site badge when a Cover has a long preview. */
+    fun bindCoverScrim(
+        scrim: View,
+        title: View,
+    ) {
+        val shade = ShapeDrawable()
+        scrim.background = shade
+        val update =
+            View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (top == oldTop && bottom == oldBottom) return@OnLayoutChangeListener
+                if (scrim.height == 0 || title.top == 0) return@OnLayoutChangeListener
+                val start = (title.top.toFloat() / scrim.height).coerceAtMost(1f)
+                shade.paint.shader =
+                    LinearGradient(
+                        0f,
+                        0f,
+                        0f,
+                        scrim.height.toFloat(),
+                        StoryCardPalette.COVER_SCRIM_COLORS,
+                        floatArrayOf(0f, start / 2f, start, 1f),
+                        Shader.TileMode.CLAMP,
+                    )
+                shade.invalidateSelf()
+            }
+        scrim.addOnLayoutChangeListener(update)
+        title.addOnLayoutChangeListener(update)
+    }
 
     /** StoryViewAdapter.kt can rebind just the read state. Let the last visible child decide whether a row needs space. */
     fun updateMetadataRows(

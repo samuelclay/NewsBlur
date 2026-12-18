@@ -768,7 +768,6 @@ class StoryMagazineCardBinder(
                     }
                 surface.background = StoryCardChrome.gradientBox(p.coverGradient(s1), GradientDrawable.Orientation.TL_BR, r)
                 surface.elevation = elevFloat
-                cardView.scrimView?.background = StoryCardChrome.coverScrimDrawable()
                 cardView.coverOutlineView?.background =
                     StoryCardChrome.roundedBox(Color.TRANSPARENT, r, StoryCardPalette.COVER_OUTLINE, h)
             }
@@ -2367,7 +2366,6 @@ class StoryMagazineCardBinder(
         host.addView(scrim)
         host.addView(outline)
         cardView.imageView = photo
-        cardView.scrimView = scrim
         cardView.coverOutlineView = outline
 
         val padH = dp(if (isHero && isWide) 20f else if (isWide) 15f else 13f)
@@ -2435,6 +2433,7 @@ class StoryMagazineCardBinder(
         overlay.addView(title)
         overlay.addView(preview)
         overlay.addView(foot)
+        StoryCardChrome.bindCoverScrim(scrim, title)
         cardView.titleView = title
         cardView.previewView = preview
         cardView.footerRow = foot

@@ -601,7 +601,6 @@ class StoryGridCardBinder(
                 host?.minimumHeight = cardMinHeightPx
                 surface.background = StoryCardChrome.gradientBox(p.coverGradient(s1), GradientDrawable.Orientation.TL_BR, r)
                 surface.elevation = elevFloat
-                cardView.scrimView?.background = StoryCardChrome.coverScrimDrawable()
                 cardView.coverOutlineView?.background =
                     StoryCardChrome.roundedBox(Color.TRANSPARENT, r, StoryCardPalette.COVER_OUTLINE, h)
             }
@@ -2054,7 +2053,6 @@ class StoryGridCardBinder(
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         host.addView(scrim)
-        cardView.scrimView = scrim
 
         val outline = View(context).apply {
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -2131,6 +2129,7 @@ class StoryGridCardBinder(
         overlay.addView(title)
         overlay.addView(preview)
         overlay.addView(meta)
+        StoryCardChrome.bindCoverScrim(scrim, title)
         cardView.titleView = title
         cardView.previewView = preview
         cardView.footerLeftView = meta

@@ -149,12 +149,12 @@ object StoryCardPalette {
         intArrayOf(
             0x47000000,
             0x08000000,
-            0x70000000,
+            0xB4000000.toInt(),
             0xE0000000.toInt(),
         )
 
     /** Frosted dark pill backing used atop full-bleed Cover photography (`G14`, `M14`). */
-    const val COVER_PILL_BG: Int = 0x8F0F0F12.toInt()
+    const val COVER_PILL_BG: Int = 0xA30F0F12.toInt()
     const val COVER_PILL_BORDER: Int = 0x2EFFFFFF
     const val COVER_OUTLINE: Int = 0x24FFFFFF
     const val COVER_META_TEXT: Int = 0xBDFFFFFF.toInt()
