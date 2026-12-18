@@ -778,7 +778,7 @@ private fun Pill(
     val ink =
         when {
             isSelected -> colors.onChipSelected
-            role == Role.Switch -> colors.textPrimary.copy(alpha = 0.72f)
+            role == Role.Switch -> colors.textPrimary.copy(alpha = colors.offSwitchLabelAlpha)
             else -> colors.textPrimary
         }
     Row(

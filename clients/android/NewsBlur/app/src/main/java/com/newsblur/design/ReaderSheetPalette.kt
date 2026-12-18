@@ -113,6 +113,7 @@ object ReaderSheetPalette {
         val chip: Color = Color(0x12000000),
         val chipSelected: Color = if (isDark) Color(0xFF4677BC) else selectionAccent,
         val onChipSelected: Color = Color.White,
+        val offSwitchLabelAlpha: Float = 0.72f,
         // ReaderSheetPalette.kt: blue text on the sheet itself, such as the Style sheet's Done. Lighter than
         // the selected pill in dark themes, where the pill's blue is too dim to read as text.
         val action: Color = selectionAccent,
@@ -152,6 +153,7 @@ object ReaderSheetPalette {
                     isDark = false,
                     tints = lightShortcutTints,
                     chip = Color(0x173F3124),
+                    offSwitchLabelAlpha = 0.76f,
                     rule = Color(0x1C523E2A),
                 )
 
