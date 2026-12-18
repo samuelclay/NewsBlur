@@ -134,7 +134,7 @@ const int COUNT_HEIGHT = 18;
                                                     background:background];
         } else {
             UIColor *fill = blueCount ? UIColorFromFixedRGB(0x11448B) : UIColorFromFixedRGB(0x6EA74A);
-            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill];
+            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill background:background];
         }
         [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
             withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
@@ -176,7 +176,7 @@ const int COUNT_HEIGHT = 18;
         } else {
             UIColor *fill = tinted && self.siteColor ? [FeedListLayout markColorForSiteColor:self.siteColor]
                                                      : UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
-            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill];
+            numberColor = [self drawBadgeInRect:rr radius:radius fill:fill background:background];
         }
         [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
             withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
@@ -184,8 +184,8 @@ const int COUNT_HEIGHT = 18;
     CGContextRestoreGState(context);
 }
 
-- (UIColor *)drawBadgeInRect:(CGRect)badgeRect radius:(CGFloat)radius fill:(UIColor *)fill {
-    UIColor *badge = [FeedListLayout countBadgeForFillColor:fill];
+- (UIColor *)drawBadgeInRect:(CGRect)badgeRect radius:(CGFloat)radius fill:(UIColor *)fill background:(UIColor *)background {
+    UIColor *badge = [FeedListLayout countBadgeForFillColor:fill background:background];
     [badge set];
     [UIView drawRoundRectangleInRect:badgeRect withRadius:radius];
     return [FeedListLayout countInkForBadgeColor:badge];

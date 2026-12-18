@@ -165,9 +165,9 @@ final class FeedListLayout: NSObject {
     }
 
     /// UnreadCountView.m applies the chosen strength to the badge, leaving the digit fully legible.
-    @objc(countBadgeForFillColor:)
-    static func countBadge(fillColor: UIColor) -> UIColor {
-        ReaderAppearance.mix(siteBackgroundColor, fillColor, amount: ReaderAppearance.countOpacity)
+    @objc(countBadgeForFillColor:background:)
+    static func countBadge(fillColor: UIColor, background: UIColor) -> UIColor {
+        ReaderAppearance.mix(background, fillColor, amount: ReaderAppearance.countOpacity)
     }
 
     private static func luminance(_ color: UIColor) -> CGFloat {
