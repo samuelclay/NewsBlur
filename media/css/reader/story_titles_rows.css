@@ -761,11 +761,11 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             opacity: 0.8;
         }
 
-        body.NB-st-read-weight &.read { opacity: 1; }
-        body.NB-st-read-soft &.read { opacity: 0.9; }
-        body.NB-st-read-dim &.read { opacity: 0.62; }
-        body.NB-st-read-ghost &.read { opacity: 0.42; }
-        &.read.NB-selected { opacity: 0.95; }
+        body:where(.NB-st-read-weight) &.read { opacity: 1; }
+        body:where(.NB-st-read-soft) &.read { opacity: 0.9; }
+        body:where(.NB-st-read-dim) &.read { opacity: 0.62; }
+        body:where(.NB-st-read-ghost) &.read { opacity: 0.42; }
+        &.read.NB-selected { opacity: 1; }
     }
 
     /* ---- Banner: a bordered card with a wide image across the top, then the site, title and
