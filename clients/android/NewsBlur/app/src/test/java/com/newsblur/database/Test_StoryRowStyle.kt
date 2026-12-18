@@ -1,12 +1,21 @@
 package com.newsblur.database
 
+import android.content.Context
 import android.graphics.Color
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import com.newsblur.R
 import com.newsblur.design.StoryCardPalette
+import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +25,38 @@ import org.junit.Test
  * Terminal mixed-feed domain prefetch scoping in StoryViewAdapter.kt.
  */
 class Test_StoryRowStyle {
+    @Test
+    fun test_tinted_ghost_keeps_all_five_tones_distinct_and_readable_on_the_read_wash() {
+        val context = mockk<Context>()
+        mockkStatic(ContextCompat::class, Color::class)
+        try {
+            // Supply the backgrounds from colors.xml and Android's color channel operations for this JVM test.
+            every { ContextCompat.getColor(context, R.color.story_background) } returns 0xFFF4F4F4.toInt()
+            every { ContextCompat.getColor(context, R.color.dark_story_background) } returns 0xFF4F4F4F.toInt()
+            every { ContextCompat.getColor(context, R.color.story_background_sepia) } returns 0xFFF3E2CB.toInt()
+            every { Color.alpha(any<Int>()) } answers { firstArg<Int>() ushr 24 }
+            every { Color.red(any<Int>()) } answers { firstArg<Int>() ushr 16 and 255 }
+            every { Color.green(any<Int>()) } answers { firstArg<Int>() ushr 8 and 255 }
+            every { Color.blue(any<Int>()) } answers { firstArg<Int>() and 255 }
+            every { Color.argb(any<Int>(), any<Int>(), any<Int>(), any<Int>()) } answers {
+                (arg<Int>(0) shl 24) or (arg<Int>(1) shl 16) or (arg<Int>(2) shl 8) or arg<Int>(3)
+            }
+
+            // With this site color, StoryRowLayoutPalette.kt used to merge Light and Lighter on the dark theme.
+            val site = 0xFF11BBBB.toInt()
+            val tones = listOf("black", "dark", "gray", "light", "lighter")
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
+                val palette = StoryRowLayoutPalette.colors(context, theme)
+                val paper = ColorUtils.compositeColors(palette.wash(site, StoryRowLayoutPalette.TINT_READ), palette.paper)
+                val contrasts = tones.map { ColorUtils.calculateContrast(palette.textOnTint(site, "ghost", it), paper) }
+                assertTrue("$theme $contrasts", contrasts.all { it >= 4.5 })
+                assertTrue("$theme $contrasts", contrasts.zipWithNext().all { (a, b) -> a > b })
+            }
+        } finally {
+            unmockkStatic(ContextCompat::class, Color::class)
+        }
+    }
+
     @Test
     fun test_story_text_preserves_tone_and_read_order_even_at_the_faintest_settings() {
         val tones = listOf("black", "dark", "gray", "light", "lighter")
