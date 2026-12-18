@@ -16,6 +16,7 @@ class StoryBylineView(
     attrs: AttributeSet?,
 ) : AppCompatTextView(context, attrs) {
     private var dateStart = -1
+    private var authorSeparator: IntRange? = null
     private var hasSiteLabel = false
     private var fields = emptyList<String>()
     private var lastWidthSpec = -1
@@ -26,11 +27,13 @@ class StoryBylineView(
         dateStart: Int,
         hasSiteLabel: Boolean,
         caps: Boolean,
+        authorSeparator: IntRange? = null,
     ) {
         fields = emptyList()
         isAllCaps = caps
         original = transformationMethod
         this.dateStart = dateStart
+        this.authorSeparator = authorSeparator
         this.hasSiteLabel = hasSiteLabel
         lastWidthSpec = -1
         text = byline
@@ -57,7 +60,7 @@ class StoryBylineView(
         val display =
             when {
                 fields.size > 1 && (layout.lineCount > 1 || layout.getEllipsisCount(0) > 0) -> wrapFields(space)
-                dateStart in text.indices && layout.getEllipsisCount(0) > 0 -> shorten(space)
+                (dateStart in text.indices || authorSeparator != null || hasSiteLabel) && layout.getEllipsisCount(0) > 0 -> shorten(space)
                 else -> return
             }
         transformationMethod =
@@ -76,39 +79,66 @@ class StoryBylineView(
             val full = line.joinToString(" · ")
             if (paint.measureText(full) <= space) return full
             if (line.size == 1) return ellipsize(full, (space - 1f).coerceAtLeast(0f)).toString()
-            val room = (space - paint.measureText(" · ") - 1f).coerceAtLeast(0f)
-            val first = line.first()
-            val second = line.last()
-            val firstWidth = paint.measureText(first)
-            val secondWidth = paint.measureText(second)
-            // A translated date in StoryBylineView.kt can need more than half a line. Leave room for the other label.
-            val available = maxOf(room / 2, room - 2.5f * paint.textSize)
-            val left =
-                when {
-                    firstWidth < secondWidth && firstWidth <= available -> firstWidth
-                    secondWidth < firstWidth && secondWidth <= available -> room - secondWidth
-                    else -> room / 2
-                }
-            val start = ellipsize(first, left)
-            val end = ellipsize(second, room - left)
-            return listOf(start, end).filter { it.isNotBlank() }.joinToString(" · ")
+            return fitPair(line.first(), " · ", line.last(), space.toFloat()).toString()
         }
         val split = if (fields.size == 3 && paint.measureText(fields.take(2).joinToString(" · ")) <= space) 2 else fields.size / 2
         return fit(fields.take(split)) + "\n" + fit(fields.drop(split))
     }
 
+    private fun fitPair(
+        first: CharSequence,
+        separator: CharSequence,
+        second: CharSequence,
+        space: Float,
+    ): CharSequence {
+        val room = (space - Layout.getDesiredWidth(separator, paint) - 1f).coerceAtLeast(0f)
+        val firstWidth = Layout.getDesiredWidth(first, paint)
+        val secondWidth = Layout.getDesiredWidth(second, paint)
+        // A translated date in StoryBylineView.kt can need more than half a line. Leave room for the other label.
+        val available = maxOf(room / 2, room - 2.5f * paint.textSize)
+        val left =
+            when {
+                firstWidth < secondWidth && firstWidth <= available -> firstWidth
+                secondWidth < firstWidth && secondWidth <= available -> room - secondWidth
+                else -> room / 2
+            }
+        val start = ellipsize(first, left)
+        val end = ellipsize(second, room - left)
+        if (start.isBlank()) return end
+        if (end.isBlank()) return start
+        return TextUtils.concat(start, separator, end)
+    }
+
     private fun shorten(space: Int): CharSequence {
-        val full = original?.getTransformation(text, this) ?: text
-        val suffix = text.subSequence(dateStart, text.length)
-        val date = original?.getTransformation(suffix, this) ?: suffix
-        val body = full.subSequence(0, full.length - date.length)
-        val room = space - Layout.getDesiredWidth(date, paint) - paint.measureText(" ")
+        fun styled(part: CharSequence): CharSequence = original?.getTransformation(part, this) ?: part
+
+        val suffix = styled(text.subSequence(dateStart, text.length))
+        val body = styled(text.subSequence(0, dateStart))
+        val gapWidth = paint.measureText(" ")
+        val tight = space - Layout.getDesiredWidth(suffix, paint) < 8 * paint.textSize
+
+        fun compact(value: CharSequence): CharSequence {
+            if (!tight || value.isEmpty()) return value
+            val joiner = if (value.trimStart().startsWith('·')) "·" else " "
+            return TextUtils.concat(joiner, value.trimStart(' ', '·'))
+        }
+
+        val date = if (authorSeparator != null || hasSiteLabel) compact(suffix) else suffix
+        val room = space - Layout.getDesiredWidth(date, paint) - gapWidth
+        authorSeparator?.let { gap ->
+            val site = styled(text.subSequence(0, gap.first))
+            val author = styled(text.subSequence(gap.last + 1, dateStart))
+            val separator = text.subSequence(gap.first, gap.last + 1)
+            val joiner = if (tight) separator.trim().ifEmpty { " " } else separator
+            val pair = fitPair(site, joiner, author, room)
+            if (pair.isNotBlank()) return TextUtils.concat(pair, date)
+        }
         if (room < 0f) {
             val value = date.trimStart(' ', '·')
             return if (hasSiteLabel && date.trimStart().startsWith('·')) TextUtils.concat("·", value) else value
         }
 
-        var shorter = ellipsize(body, room)
+        var shorter = ellipsize(if (hasSiteLabel) compact(body) else body, room)
         val beforeDots = shorter.trimEnd('…', ' ')
         if (beforeDots.endsWith('·')) shorter = beforeDots.dropLast(1).trimEnd()
         if (!hasSiteLabel && shorter.isBlank()) return date.trimStart(' ', '·')
