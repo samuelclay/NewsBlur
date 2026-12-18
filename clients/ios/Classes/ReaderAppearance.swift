@@ -1361,6 +1361,8 @@ class ReaderAppearance: NSObject {
                 case "st_site":
                     // FeedDetailTableCell.m keeps these two site emblems in single-feed lists.
                     return river || ["timeline", "block"].contains(StoryRowLayout.name)
+                case "sg_site", "sm_site":
+                    return river
                 case "st_place":
                     return StoryRowLayout.forcedMetaPlace == nil && storyMetaVisible(river: river)
                 case "st_meta":

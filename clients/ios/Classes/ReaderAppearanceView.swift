@@ -520,7 +520,7 @@ struct ReaderAppearanceView: View {
         let collection = NewsBlurAppDelegate.shared?.storiesCollection
         let river = collection?.isRiverOrSocial == true || collection?.isTrending == true
         // ReaderAppearance.swift offers the full byline when editing Story titles before opening a feed.
-        let showSites = river || (model.area == .titles && collection?.activeFeed == nil)
+        let showSites = river || (model.area.isStoryTitles && collection?.activeFeed == nil)
         let grouped = ReaderAppearance.groups(for: model.area, compactPhone: compactPhone, river: showSites)
             .map { (group: $0, rows: AppearanceRow.rows(for: $0)) }
         let titles = grouped.flatMap { $0.rows.compactMap(\.columnTitle) } + [NBLocalization.text("Preset")]
