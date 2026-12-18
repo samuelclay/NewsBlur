@@ -352,6 +352,11 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
 
     & .NB-storytitles-author:not(:empty)::before,
     & .story_date::before {
+        /* Keep the separator on the UI side even when dir="auto" in story_title_view.js
+         * picks the opposite direction. utils/rtl_css.py mirrors the float. Terminal in
+         * story_titles_rows.css uses an empty spacer, which needs height to reserve its gap. */
+        float: left;
+        min-height: 1px;
         content: "\00B7";
         margin: 0 0.5em;
         opacity: 0.7;
