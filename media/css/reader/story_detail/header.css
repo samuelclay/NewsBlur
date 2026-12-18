@@ -9,7 +9,7 @@
 /* The story's title, byline and tags each have a size, a color and a weight (appearance_popover.js
  * text_controls). The five colors run lightest to darkest, mixed from the story's own. */
 body .NB-feed-story .NB-feed-story-header {
-    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 70%, transparent);
+    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 86%, transparent);
     --sd-tone-light: var(--sd-meta);
     --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
     --sd-tone-dark: color-mix(in srgb, var(--sd-ink) 78%, var(--sd-meta));
@@ -209,6 +209,10 @@ body.NB-sd-gsize-s .NB-feed-story .NB-feed-story-tag { zoom: 0.91; }
 body.NB-sd-gsize-l .NB-feed-story .NB-feed-story-tag { zoom: 1.1; }
 body.NB-sd-gsize-xl .NB-feed-story .NB-feed-story-tag { zoom: 1.22; }
 body.NB-sd-gcolor-lighter .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: var(--sd-tone-lighter); }
+/* header.css: the filled tag has less contrast than the page behind it. */
+body.NB-sd-tags-pill.NB-sd-gcolor-lighter .NB-feed-story .NB-feed-story-tag {
+    --sd-tag-plain-ink: color-mix(in srgb, var(--sd-tone-lighter), var(--sd-tone-light));
+}
 body.NB-sd-gcolor-light .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: var(--sd-tone-light); }
 body.NB-sd-gcolor-dark .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: var(--sd-tone-dark); }
 body.NB-sd-gcolor-black .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: var(--sd-tone-black); }
@@ -247,6 +251,11 @@ body .NB-feed-story :is(.NB-feed-story-tag, .NB-feed-story-url):is(.NB-score--1,
 body .NB-feed-story .NB-feed-story-date-line .NB-feed-story-url:is(.NB-score-1, .NB-score--1, .NB-score--2) {
     color: var(--sd-tag-ink);
     background-color: var(--sd-tag-fill);
+
+    /* story_detail_view.js shows URL scores without the double thumbs-down used on tags. */
+    &.NB-score--2 {
+        --sd-tag-ink: color-mix(in srgb, var(--sd-tag-dislike-ink) 68%, var(--sd-ink));
+    }
 
     & .NB-feed-story-url-matched {
         color: inherit;
