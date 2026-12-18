@@ -321,7 +321,7 @@ class StoryRowLayoutStyle(
                 kicker.letterSpacing = 0.09f
                 kicker.textSize = typography.feedSp * 0.74f
                 kicker.typeface = ReaderTextStyle.typeface(context, "bold")
-                if (activeVariant == "pill-kicker") {
+                if (activeVariant != "square-kicker") {
                     kicker.setCompoundDrawablesRelative(null, null, null, null)
                     kicker.setPaddingRelative(dp(7f), dp(2f), dp(7f), dp(2f))
                     val pillBg = views.kickerMark ?: GradientDrawable().also { views.kickerMark = it }
@@ -714,7 +714,7 @@ class StoryRowLayoutStyle(
             }
         }
         views.kicker?.takeIf { it.visibility == View.VISIBLE }?.let { kicker ->
-            if (layout == StoryRowLayout.SECTION && activeVariant == "pill-kicker") {
+            if (layout == StoryRowLayout.SECTION && activeVariant != "square-kicker") {
                 val pillFill = palette.wash(site, if (isRead) 0.06f else 0.14f)
                 views.kickerMark?.setColor(pillFill)
                 views.kickerMark?.alpha = 255

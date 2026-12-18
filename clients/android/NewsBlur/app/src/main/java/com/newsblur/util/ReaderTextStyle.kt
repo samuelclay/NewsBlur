@@ -68,6 +68,16 @@ object ReaderTextStyle {
         return (4 * tone + 5 * strength) / 36f
     }
 
+    /** How much of a story's unread ink remains after reading across all five Read stories choices. */
+    internal fun readKeep(read: String?): Float =
+        when (read) {
+            null, "weight" -> 1.0f
+            "soft" -> 0.70f
+            "dim" -> 0.34f
+            "ghost" -> 0.22f
+            else -> 0.50f
+        }
+
     /** StoryRowLayoutPalette.kt and StoryCardPalette.kt compute this range once for each paper color. */
     class StoryInk(
         private val strong: Int,
@@ -75,17 +85,34 @@ object ReaderTextStyle {
     ) {
         private val faint = blendForContrast(paper, strong) { ColorUtils.calculateContrast(it, paper) >= 4.8 }
 
+        private fun unreadTone(color: String): Int {
+            val step =
+                when (color) {
+                    "lighter" -> 4
+                    "light" -> 3
+                    "gray" -> 2
+                    "dark" -> 1
+                    else -> 0
+                }
+            return ColorUtils.blendARGB(strong, faint, step / 4f)
+        }
+
         fun tone(
             color: String,
             read: String?,
-        ): Int = ColorUtils.blendARGB(strong, faint, storyFade(color, read))
+        ): Int {
+            val unread = unreadTone(color)
+            val keep = readKeep(read)
+            return if (keep >= 1f) unread else ColorUtils.blendARGB(paper, unread, keep)
+        }
 
         fun site(
             color: Int,
             read: String?,
         ): Int {
             val ink = blendForContrast(color, strong) { ColorUtils.calculateContrast(it, paper) >= 6.5 }
-            return ColorUtils.blendARGB(ink, faint, storyFade("black", read))
+            val keep = readKeep(read)
+            return if (keep >= 1f) ink else ColorUtils.blendARGB(paper, ink, keep)
         }
     }
 
@@ -101,6 +128,18 @@ object ReaderTextStyle {
             "dark" -> fade(ink, 0.95f)
             else -> ink
         }
+
+    /** Dim white/dark overlay text gently on read Cover rows alongside the shaded photo. */
+    fun overlayReadTone(
+        color: String,
+        read: String?,
+        ink: Int = Color.WHITE,
+    ): Int {
+        val base = overlayTone(color, ink)
+        val keep = readKeep(read)
+        if (keep >= 1f) return base
+        return fade(base, 0.40f + 0.60f * keep)
+    }
 
     /** ReaderTextStyle.kt keeps all five tones legible on a site's color, even when the feed supplies an alpha channel. */
     fun overlayBackground(

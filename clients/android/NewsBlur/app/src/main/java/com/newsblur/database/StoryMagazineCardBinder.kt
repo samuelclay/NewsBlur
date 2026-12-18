@@ -416,7 +416,7 @@ class StoryMagazineCardBinder(
         val p = data.palette
         val cover = layout == StoryMagazineLayout.COVER
         val darkMat = layout == StoryMagazineLayout.LOOKBOOK && variant == "dark-mat"
-        val mastheadSolid = layout == StoryMagazineLayout.MASTHEAD && variant != "tinted-band"
+        val mastheadSolid = layout == StoryMagazineLayout.MASTHEAD && variant == "solid-band"
         val tintedSite = layout == StoryMagazineLayout.MASTHEAD || layout == StoryMagazineLayout.TINTED
 
         fun tone(key: String): Int {
@@ -445,12 +445,12 @@ class StoryMagazineCardBinder(
         card.kickerView?.setTextColor(if (layout == StoryMagazineLayout.QUIET) meta else siteInk())
         card.topTimeView?.setTextColor(if (mastheadSolid) mastBandInk else meta)
         card.indexView?.setTextColor(
-            if (layout == StoryMagazineLayout.INDEX && variant == "tinted-idx") siteInk() else p.ink.tone("lighter", read),
+            if (layout == StoryMagazineLayout.INDEX && variant != "muted-idx") siteInk() else p.ink.tone("lighter", read),
         )
         card.footerLeftView?.setTextColor(meta)
         card.footerTagView?.setTextColor(
             when {
-                layout == StoryMagazineLayout.SWISS && variant == "accent-tag" -> siteInk()
+                layout == StoryMagazineLayout.SWISS && variant != "black-badge" -> siteInk()
                 darkMat -> ReaderTextStyle.overlayTone("gray")
                 else -> p.ink.tone("gray", read)
             },
@@ -795,7 +795,7 @@ class StoryMagazineCardBinder(
                 surface.setPadding(0, pv, 0, pv)
                 surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.ruleStrong, strokePx = h)
                 surface.elevation = 0f
-                if (variant == "tinted-idx") {
+                if (variant != "muted-idx") {
                     cardView.indexView?.setTextColor(p.siteInk(s1))
                 }
             }
@@ -814,9 +814,9 @@ class StoryMagazineCardBinder(
                 StoryCardChrome.applyCardOutline(surface, r)
                 surface.elevation = elevCard
                 cardView.headerBand?.let { band ->
-                    val bandFill = if (variant == "tinted-band") p.siteTint(s1) else p.visibleBarColor(s1)
+                    val bandFill = if (variant != "solid-band") p.siteTint(s1) else p.visibleBarColor(s1)
                     band.setBackgroundColor(bandFill)
-                    val bandInk = if (variant == "tinted-band") p.siteInk(s1) else StoryCardPalette.foregroundOn(bandFill)
+                    val bandInk = if (variant != "solid-band") p.siteInk(s1) else StoryCardPalette.foregroundOn(bandFill)
                     cardView.siteNameView?.setTextColor(bandInk)
                     cardView.topTimeView?.setTextColor(bandInk)
                 }
@@ -1177,7 +1177,7 @@ class StoryMagazineCardBinder(
                 val smVariant = appearance.value("sm_variant")
                 cardView.footerTagView?.let { tv ->
                     if (tagAsPill && showTag) {
-                        val accentTag = layout == StoryMagazineLayout.SWISS && smVariant == "accent-tag"
+                        val accentTag = layout == StoryMagazineLayout.SWISS && smVariant != "black-badge"
                         val darkMat = layout == StoryMagazineLayout.LOOKBOOK && smVariant == "dark-mat"
                         val bg =
                             when {

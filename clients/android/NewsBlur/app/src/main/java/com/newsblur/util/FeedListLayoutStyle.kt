@@ -144,13 +144,19 @@ class FeedListLayoutStyle(
         name: TextView,
         decor: FeedRowDecor,
         palette: FeedListLayoutPalette.Colors,
+        tinted: Boolean = true,
     ) {
-        decor.highlight = palette.accent
+        decor.highlight =
+            if (tinted) {
+                ReaderTextStyle.fade(palette.accent, if (palette.isDark) 0.24f else 0.16f)
+            } else {
+                palette.accent
+            }
         decor.highlightInset = dp(8f).toFloat()
         decor.highlightRadius = dp(7f).toFloat()
 
         name.setTag(R.id.feed_list_layout_label_colors, name.textColors)
-        decor.highlightText(name, Color.WHITE)
+        decor.highlightText(name, if (tinted) palette.accent else Color.WHITE)
         if (appearance.value("fl_counts") != "plain") return
         val strength = FeedListStyle.countStrength(appearance)
 
@@ -159,10 +165,10 @@ class FeedListLayoutStyle(
             tint: Int,
         ) {
             val view = row.findViewById<TextView>(id) ?: return
-            decor.highlightText(view, palette.highlightedCount(tint, strength))
+            decor.highlightText(view, if (tinted) tint else palette.highlightedCount(tint, strength))
         }
         val folder = name.id == R.id.row_foldername
-        count(if (folder) R.id.row_foldersumneu else R.id.row_feedneutral, Color.WHITE)
+        count(if (folder) R.id.row_foldersumneu else R.id.row_feedneutral, if (tinted) palette.accent else Color.WHITE)
         count(if (folder) R.id.row_foldersumpos else R.id.row_feedpositive, FeedListLayoutPalette.HIGHLIGHT_FOCUS)
         if (!folder) count(R.id.row_feedsaved, FeedListLayoutPalette.HIGHLIGHT_SAVED)
     }
@@ -246,10 +252,7 @@ class FeedListLayoutStyle(
                 isDrawn = true
             }
             FeedListLayout.SIDEBAR -> {
-                highlight(row, name, decor, palette)
-                if (variant == "tinted-pill") {
-                    decor.highlight = ReaderTextStyle.fade(palette.accent, 0.22f)
-                }
+                highlight(row, name, decor, palette, tinted = variant != "solid-accent")
                 isDrawn = true
             }
             else -> Unit
@@ -462,10 +465,7 @@ class FeedListLayoutStyle(
                 }
             }
             FeedListLayout.SIDEBAR -> {
-                highlight(row, name, decor, palette)
-                if (variant == "tinted-pill") {
-                    decor.highlight = ReaderTextStyle.fade(palette.accent, 0.22f)
-                }
+                highlight(row, name, decor, palette, tinted = variant != "solid-accent")
                 isDrawn = true
             }
             else -> Unit

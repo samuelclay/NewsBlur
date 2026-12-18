@@ -43,22 +43,20 @@ object StoryRowLayoutPalette {
         ): Int = ink.site(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), read)
 
         /**
-         * StoryRowLayoutStyle.kt washes Tinted rows less after reading, which can make faded ink look stronger.
-         * Fit both controls into the available contrast range together so a strong fade never merges adjacent tones.
-         * The site label keeps its own hue instead of a selectable tone.
+         * StoryRowLayoutStyle.kt washes Tinted rows less after reading; fade the unread ink smoothly
+         * toward the read wash surface using [ReaderTextStyle.readKeep] so read text visibly dims
+         * across Soft / Faded / Dim / Ghost while keeping all five tones strictly ordered.
          */
         fun textOnTint(
             site: Int,
             read: String?,
             tone: String? = null,
         ): Int {
-            if (read == null || read == "weight") return if (tone == null) siteInk(site, null) else ink.tone(tone, null)
-            val strong = if (tone == null) siteInk(site, null) else ink.tone("black", null)
-            val before = ColorUtils.compositeColors(wash(site, TINT_UNREAD), paper)
+            val unread = if (tone == null) siteInk(site, null) else ink.tone(tone, null)
+            val keep = ReaderTextStyle.readKeep(read)
+            if (keep >= 1f) return unread
             val after = ColorUtils.compositeColors(wash(site, TINT_READ), paper)
-            val peak = minOf(ColorUtils.calculateContrast(strong, before), ColorUtils.calculateContrast(strong, after))
-            val target = peak - (peak - 4.75) * ReaderTextStyle.storyFade(tone ?: "black", read)
-            return ReaderTextStyle.blendForContrast(after, strong) { ColorUtils.calculateContrast(it, after) >= target }
+            return ColorUtils.blendARGB(after, unread, keep)
         }
 
         /** The paper washed with [amount] of the site's color (Tinted's block, Timeline's avatar). */

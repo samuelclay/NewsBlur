@@ -38,6 +38,18 @@ object StoryHeaderPalette {
         private val siteInkToward: Int,
         private val siteInkKeeps: Float,
     ) {
+        /** True when [layout] + [variant] washes the header ground in the site's color. */
+        fun usesSiteWash(
+            layout: StoryHeaderLayout,
+            variant: String = "default",
+        ): Boolean =
+            when (layout) {
+                StoryHeaderLayout.TINTED -> true
+                StoryHeaderLayout.STANDARD -> variant == "tinted"
+                StoryHeaderLayout.COVER, StoryHeaderLayout.POSTER, StoryHeaderLayout.NIGHT -> false
+                else -> variant != "untinted"
+            }
+
         /** The background behind the text in ReadingStoryHeader.kt, including the lightest part of a shaded photo. */
         fun textGround(
             layout: StoryHeaderLayout,
@@ -45,10 +57,8 @@ object StoryHeaderPalette {
             variant: String = "default",
         ): Int =
             when {
+                usesSiteWash(layout, variant) -> siteWash(site)
                 layout == StoryHeaderLayout.STANDARD || layout == StoryHeaderLayout.CARD || layout == StoryHeaderLayout.OVERLAP -> panel
-                layout == StoryHeaderLayout.TINTED -> siteWash(site)
-                layout == StoryHeaderLayout.SPLITHERO && variant == "tinted-left" -> siteWash(site)
-                layout == StoryHeaderLayout.SPINE && variant == "tinted-spine" -> siteWash(site)
                 layout == StoryHeaderLayout.COVER -> ColorUtils.compositeColors(COVER_PHOTO_FADES[1], Color.WHITE)
                 layout == StoryHeaderLayout.POSTER -> poster(site)
                 layout == StoryHeaderLayout.NIGHT -> night
@@ -67,7 +77,8 @@ object StoryHeaderPalette {
         fun siteRule(
             layout: StoryHeaderLayout,
             site: Int,
-        ): Int = readable(site, textGround(layout, site), minimumContrast = 3.0)
+            variant: String = "default",
+        ): Int = readable(site, textGround(layout, site, variant), minimumContrast = 3.0)
 
         fun tintedTag(
             site: Int,

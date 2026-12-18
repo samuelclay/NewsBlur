@@ -496,7 +496,7 @@ class StoryGridCardBinder(
         val terminal = layout == StoryGridCardLayout.TERMINAL
         val tinted = layout == StoryGridCardLayout.TINTED
         val darkGlass = layout == StoryGridCardLayout.GLASS && variant == "dark-glass"
-        val solidColorHead = layout == StoryGridCardLayout.COLORHEAD && variant != "soft-tint"
+        val solidColorHead = layout == StoryGridCardLayout.COLORHEAD && variant == "solid-top"
         val colorHeadInk =
             if (solidColorHead) StoryCardPalette.foregroundOn(p.visibleBarColor(data.siteColor)) else 0
 
@@ -531,7 +531,7 @@ class StoryGridCardBinder(
         card.siteNameView?.setTextColor(
             when {
                 solidColorHead -> ReaderTextStyle.overlayTone(appearance.value("sg_mcolor"), colorHeadInk)
-                tinted || layout == StoryGridCardLayout.SPINE || (layout == StoryGridCardLayout.COLORHEAD && variant == "soft-tint") -> siteInk()
+                tinted || layout == StoryGridCardLayout.SPINE || (layout == StoryGridCardLayout.COLORHEAD && variant != "solid-top") -> siteInk()
                 else -> meta
             },
         )
@@ -541,7 +541,7 @@ class StoryGridCardBinder(
         card.kickerLeftView?.setTextColor(if (layout == StoryGridCardLayout.GAZETTE) meta else siteInk())
         card.kickerTagView?.setTextColor(meta)
         card.indexView?.setTextColor(
-            if (layout == StoryGridCardLayout.FOLIO && variant == "tinted-num") siteInk() else p.ink.tone("lighter", read),
+            if (layout == StoryGridCardLayout.FOLIO && variant != "muted-num") siteInk() else p.ink.tone("lighter", read),
         )
         card.footerLeftView?.setTextColor(footer)
         card.footerRightView?.setTextColor(footer)
@@ -664,8 +664,8 @@ class StoryGridCardBinder(
                 surface.background = StoryCardChrome.roundedBox(p.surface, r, p.borderStrong, h)
                 StoryCardChrome.applyCardOutline(surface, r)
                 surface.elevation = 0f
-                val bandFill = if (variant == "tinted-band") p.siteTint(s1) else p.surfaceSoft
-                val bandRule = if (variant == "tinted-band") p.siteTintBorder(s1) else p.border
+                val bandFill = if (variant != "neutral-band") p.siteTint(s1) else p.surfaceSoft
+                val bandRule = if (variant != "neutral-band") p.siteTintBorder(s1) else p.border
                 cardView.ledgerTopBand?.background =
                     StoryCardChrome.edgeRulesDrawable(fillColor = bandFill, bottomColor = bandRule, strokePx = h)
             }
@@ -712,7 +712,7 @@ class StoryGridCardBinder(
                 StoryCardChrome.applyCardOutline(surface, r)
                 surface.elevation = elevCard
                 cardView.colorHeadBand?.background =
-                    if (variant == "soft-tint") {
+                    if (variant != "solid-top") {
                         StoryCardChrome.edgeRulesDrawable(fillColor = p.siteTint(s1), bottomColor = p.siteTintBorder(s1), strokePx = h)
                     } else {
                         GradientDrawable().apply { setColor(p.visibleBarColor(s1)) }
@@ -786,7 +786,7 @@ class StoryGridCardBinder(
             when {
                 layout == StoryGridCardLayout.COVER -> StoryCardPalette.COVER_SAVED_TINT
                 layout == StoryGridCardLayout.POSTER && (!hasImage || cardView.builtVariant == "full-poster") -> StoryCardPalette.foregroundOn(s1)
-                layout == StoryGridCardLayout.COLORHEAD && cardView.builtVariant != "soft-tint" -> StoryCardPalette.foregroundOn(p.visibleBarColor(s1))
+                layout == StoryGridCardLayout.COLORHEAD && cardView.builtVariant == "solid-top" -> StoryCardPalette.foregroundOn(p.visibleBarColor(s1))
                 else -> p.savedTint
             }
         cardView.savedIcon?.apply {

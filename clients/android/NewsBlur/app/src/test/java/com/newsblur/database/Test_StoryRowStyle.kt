@@ -64,17 +64,20 @@ class Test_StoryRowStyle {
             for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
                 val palette = StoryHeaderPalette.colors(context, theme)
                 for (site in listOf(0xFF00183F.toInt(), 0xFF467457.toInt(), 0xFFFFF5E7.toInt())) {
-                    val grounds =
-                        mapOf(
-                            StoryHeaderLayout.NIGHT to palette.night,
-                            StoryHeaderLayout.SPINE to palette.paper,
-                            StoryHeaderLayout.TINTED to palette.siteWash(site),
+                    val cases =
+                        listOf(
+                            Triple(StoryHeaderLayout.NIGHT, "default", palette.night),
+                            Triple(StoryHeaderLayout.SPINE, "default", palette.siteWash(site)),
+                            Triple(StoryHeaderLayout.SPINE, "untinted", palette.paper),
+                            Triple(StoryHeaderLayout.DATELINE, "default", palette.siteWash(site)),
+                            Triple(StoryHeaderLayout.DATELINE, "untinted", palette.paper),
+                            Triple(StoryHeaderLayout.TINTED, "default", palette.siteWash(site)),
                         )
-                    for ((layout, ground) in grounds) {
-                        val rule = palette.siteRule(layout, site)
+                    for ((layout, variant, ground) in cases) {
+                        val rule = palette.siteRule(layout, site, variant)
                         val contrast = ColorUtils.calculateContrast(rule, ground)
-                        assertTrue("$theme $layout $contrast", contrast >= 3.0)
-                        if (ColorUtils.calculateContrast(site, ground) >= 3.0) assertEquals("$theme $layout", site, rule)
+                        assertTrue("$theme $layout/$variant $contrast", contrast >= 3.0)
+                        if (ColorUtils.calculateContrast(site, ground) >= 3.0) assertEquals("$theme $layout/$variant", site, rule)
                     }
                 }
             }
@@ -95,17 +98,39 @@ class Test_StoryRowStyle {
         }
 
     @Test
-    fun test_tinted_ghost_keeps_all_five_tones_distinct_and_readable_on_the_read_wash() =
+    fun test_tinted_ghost_keeps_all_five_tones_distinct_and_visibly_dims_read_text() =
         withAndroidColors { context ->
-            // With this site color, StoryRowLayoutPalette.kt used to merge Light and Lighter on the dark theme.
             val site = 0xFF11BBBB.toInt()
             val tones = listOf("black", "dark", "gray", "light", "lighter")
+            val reads = listOf("weight", "soft", "fade", "dim", "ghost")
             for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
                 val palette = StoryRowLayoutPalette.colors(context, theme)
-                val paper = ColorUtils.compositeColors(palette.wash(site, StoryRowLayoutPalette.TINT_READ), palette.paper)
-                val contrasts = tones.map { ColorUtils.calculateContrast(palette.textOnTint(site, "ghost", it), paper) }
-                assertTrue("$theme $contrasts", contrasts.all { it >= 4.5 })
-                assertTrue("$theme $contrasts", contrasts.zipWithNext().all { (a, b) -> a > b })
+                val unreadPaper = ColorUtils.compositeColors(palette.wash(site, StoryRowLayoutPalette.TINT_UNREAD), palette.paper)
+                val readPaper = ColorUtils.compositeColors(palette.wash(site, StoryRowLayoutPalette.TINT_READ), palette.paper)
+
+                // Unread tones keep strong readability (>= 4.5) and strict tone order.
+                val unreadContrasts = tones.map { ColorUtils.calculateContrast(palette.textOnTint(site, null, it), unreadPaper) }
+                assertTrue("$theme unread $unreadContrasts", unreadContrasts.all { it >= 4.5 })
+                assertTrue("$theme unread $unreadContrasts", unreadContrasts.zipWithNext().all { (a, b) -> a > b })
+
+                // Read stories visibly dim across weight -> soft -> fade -> dim -> ghost while preserving tone order.
+                var prev: List<Double>? = null
+                val titleByRead = mutableMapOf<String, Double>()
+                for (read in reads) {
+                    val contrasts = tones.map { ColorUtils.calculateContrast(palette.textOnTint(site, read, it), readPaper) }
+                    assertTrue("$theme $read $contrasts", contrasts.all { it >= 1.15 })
+                    assertTrue("$theme $read $contrasts", contrasts.zipWithNext().all { (a, b) -> a > b })
+                    prev?.let { previous ->
+                        assertTrue("$theme $read must dim below prior step: $contrasts vs $previous", contrasts.zip(previous).all { (cur, p) -> cur < p })
+                    }
+                    titleByRead[read] = contrasts.first()
+                    prev = contrasts
+                }
+                assertTrue("$theme ghost headline must visibly fade: ${titleByRead["ghost"]}", titleByRead.getValue("ghost") < 3.5)
+                assertTrue(
+                    "$theme fade headline must drop noticeably below weight: ${titleByRead["fade"]} vs ${titleByRead["weight"]}",
+                    titleByRead.getValue("fade") < titleByRead.getValue("weight") * 0.6,
+                )
             }
         }
 
