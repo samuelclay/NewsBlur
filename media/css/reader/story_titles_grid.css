@@ -647,6 +647,7 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
 
 /* Keep the metadata row stable when the action in story_title_view.js appears on hover. */
 body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
+    --sg-site-width: 50px;
     min-height: 14px;
     box-sizing: content-box;
 }
@@ -657,9 +658,8 @@ body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid.read:hove
 
 /* story_title_view.js puts Terminal's site in the footer. On other cards the top row can
  * get much narrower than the card when it shares a line with a tag or date. */
-body:not(.NB-mobile, .NB-sg-card-terminal) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
+body:not(.NB-sg-card-terminal) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
     container: sg-top / inline-size;
-    --sg-site-width: 50px;
 }
 
 /* Leave room for the action when the indicators in story_title_view.js need a second line. */
@@ -685,13 +685,13 @@ body #story_titles.NB-layout-grid .NB-story-title-grid:is(.NB-story-shared, .NB-
 @container sg-top (width < 86px) {
     body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
         --sg-site-width: 30px;
-
-        & .feed_favicon {
-            display: none !important;
-        }
     }
 
-    body.NB-sg-card-spine:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
+    body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top .NB-story-feed .feed_favicon {
+        display: none !important;
+    }
+
+    body.NB-sg-card-spine #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top .NB-story-feed {
         padding-inline: 3px !important;
     }
 }
@@ -2388,6 +2388,24 @@ body.NB-mobile.NB-sg-card-gazette #story_titles.NB-layout-grid {
     --sg-gap-y: 14px;
 }
 
+/* Give Gazette's site and tag room alongside the date on two-column phones. */
+@media (max-width: 430px) {
+    body.NB-mobile.NB-sg-card-gazette:not(.NB-sg-cols-1) #story_titles.NB-layout-grid .NB-story-title-grid {
+        & .NB-story-feed, & .NB-storytitles-tag, & .story_date {
+            letter-spacing: normal;
+        }
+
+        & .NB-storytitles-tag {
+            max-width: calc(100% - 4px);
+            margin-inline: 2px;
+        }
+
+        & .story_date {
+            padding-inline-start: 2px !important;
+        }
+    }
+}
+
 body.NB-mobile.NB-sg-card-folio #story_titles.NB-layout-grid {
     --sg-gap-x: 0px;
     --sg-gap-y: 0px;
@@ -2495,7 +2513,7 @@ body.NB-mobile.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-gri
 
 body.NB-mobile.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
     padding: 0 !important;
-    grid-template-columns: 13px minmax(0, 1fr) auto 13px;
+    grid-template-columns: 13px minmax(0, 1fr) fit-content(50%) 13px;
     grid-template-rows: minmax(min-content, 1fr) auto auto auto auto 12px;
 }
 
