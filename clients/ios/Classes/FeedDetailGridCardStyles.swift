@@ -601,10 +601,8 @@ struct StyledGridStoryCard: View {
         let img = previewImage
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 7)
         let titlePt = (isCompact ? 13.0 : 16.5) * config.titleScale + fontOffset
-        let kickerParts = [
-            isRiver && config.showSite ? (story.feed?.name ?? "") : "",
-            tagText,
-        ].filter { !$0.isEmpty }
+        let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
+        let tag = tagText
         return VStack(alignment: .leading, spacing: 0) {
             // Double top hairline rule (`border-top: 3px double`)
             VStack(spacing: 1.5) {
@@ -615,13 +613,23 @@ struct StyledGridStoryCard: View {
 
             VStack(alignment: .leading, spacing: (isCompact ? 6 : 8) * compactFactor) {
                 HStack(spacing: 5) {
-                    if !kickerParts.isEmpty {
-                        Text(kickerParts.joined(separator: " · ").uppercased())
-                            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(10.0)))
-                            .kerning(isCompact ? 0.35 : 0.85)
-                            .foregroundColor(metaColor)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                    if !site.isEmpty || !tag.isEmpty {
+                        HStack(spacing: 3) {
+                            if !site.isEmpty {
+                                Text(site.uppercased())
+                            }
+                            if !site.isEmpty && !tag.isEmpty {
+                                Text("·").fixedSize()
+                            }
+                            if !tag.isEmpty {
+                                Text(tag.uppercased())
+                            }
+                        }
+                        .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(10.0)))
+                        .kerning(isCompact ? 0.35 : 0.85)
+                        .foregroundColor(metaColor)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     }
                     Spacer(minLength: 4)
                     if config.showDot {
