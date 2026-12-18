@@ -460,6 +460,18 @@ class ReaderAppearance(
     ): ReaderAppearanceSetting? =
         when (setting.key) {
             "sg_site", "sm_site" -> setting.takeUnless { singleFeed }
+            "sg_msize", "sg_mcolor", "sm_msize", "sm_mcolor" -> {
+                val prefix = area.prefix
+                val hasByline =
+                    (!singleFeed && isOn(prefix + "site")) || isOn(prefix + "author") || isOn(prefix + "time") || isOn(prefix + "tag")
+                val sizesIndex =
+                    when (setting.key) {
+                        "sg_msize" -> value("sg_card") == StoryGridCardLayout.FOLIO.value
+                        "sm_msize" -> value("sm_layout") == StoryMagazineLayout.INDEX.value
+                        else -> false
+                    }
+                setting.takeIf { hasByline || sizesIndex }
+            }
             "sg_title" -> setting.fontWeights(StoryGridCardLayout.of(value("sg_card")) == StoryGridCardLayout.GAZETTE)
             "sm_title" -> setting.fontWeights(StoryMagazineLayout.of(value("sm_layout")).hasSerifTitle)
             "sg_psize", "sg_pcolor", "sm_psize", "sm_pcolor" -> setting.takeUnless { value(area.prefix + "preview") == "title" }

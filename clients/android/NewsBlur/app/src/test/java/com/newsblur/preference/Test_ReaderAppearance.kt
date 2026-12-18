@@ -397,6 +397,38 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_card_byline_controls_follow_visible_text_and_keep_the_saved_style() {
+        for (area in listOf(ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE)) {
+            val prefix = area.prefix
+            val byline = setOf(prefix + "msize", prefix + "mcolor")
+
+            fun controls(singleFeed: Boolean = false) =
+                appearance
+                    .groups(area, singleFeed)
+                    .flatMap { it.settings }
+                    .map { it.key }
+                    .intersect(byline)
+
+            appearance.applyPreset("standard", area)
+            appearance.set(prefix + "msize", "xl")
+            appearance.set(prefix + "mcolor", "dark")
+            for (key in listOf("author", "time", "tag")) appearance.set(prefix + key, "off")
+            appearance.set(prefix + "site", "on")
+            assertEquals(byline, controls())
+            assertEquals(emptySet<String>(), controls(singleFeed = true))
+            appearance.set(prefix + "site", "off")
+            assertEquals(emptySet<String>(), controls())
+            appearance.set(prefix + "tag", "on")
+            assertEquals(byline, controls(singleFeed = true))
+            assertEquals("xl", appearance.value(prefix + "msize"))
+            assertEquals("dark", appearance.value(prefix + "mcolor"))
+            appearance.set(prefix + "tag", "off")
+            if (area == ReaderAppearanceArea.GRID) appearance.set("sg_card", "folio") else appearance.set("sm_layout", "index")
+            assertEquals(setOf(prefix + "msize"), controls())
+        }
+    }
+
+    @Test
     fun test_grid_presets_preserve_columns_and_card_height() {
         appearance.set("sg_cols", "3")
         appearance.set("sg_height", "tall")
