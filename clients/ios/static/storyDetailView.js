@@ -78,7 +78,7 @@ function newsblurLayoutShowsLeadImage() {
 }
 
 function newsblurVisibleLeadControl(header) {
-    if (!header || !newsblurLayoutShowsLeadImage()) return null;
+    if (!header || !header.classList.contains('NB-has-lead') || !newsblurLayoutShowsLeadImage()) return null;
     var body = document.body;
     var selector = (body.classList.contains('NB-sd-header-front') || body.classList.contains('NB-sd-header-longform'))
         ? '.NB-feed-story-lead-below'
