@@ -44,25 +44,50 @@ object ReaderTextStyle {
 
     fun isHeavy(weight: String): Boolean = weight == "semibold" || weight == "bold"
 
-    /**
-     * One of the five colors of a story row, from the three the row already draws with: [light] is the
-     * byline's, [gray] the preview's and [black] the title's. Lighter is paler than the byline and dark sits
-     * between the preview and the title.
-     */
-    fun rowTone(
+    /** ReaderTextStyle.kt reserves slightly more of the visible range for read state than for the Color setting. */
+    internal fun storyFade(
         color: String,
-        light: Int,
-        gray: Int,
-        black: Int,
-    ): Int =
-        when (color) {
-            "lighter" -> fade(light, 0.7f)
-            // StoryRowPalette.kt uses identical feed and title colors on unread dark rows.
-            "light" -> if (light == black) fade(gray, 0.89f) else light
-            "gray" -> gray
-            "dark" -> ColorUtils.blendARGB(gray, black, 0.55f)
-            else -> black
+        read: String?,
+    ): Float {
+        val tone =
+            when (color) {
+                "lighter" -> 4
+                "light" -> 3
+                "gray" -> 2
+                "dark" -> 1
+                else -> 0
+            }
+        val strength =
+            when (read) {
+                null, "weight" -> 0
+                "soft" -> 1
+                "dim" -> 3
+                "ghost" -> 4
+                else -> 2
+            }
+        return (4 * tone + 5 * strength) / 36f
+    }
+
+    /** StoryRowLayoutPalette.kt and StoryCardPalette.kt compute this range once for each paper color. */
+    class StoryInk(
+        private val strong: Int,
+        private val paper: Int,
+    ) {
+        private val faint = blendForContrast(paper, strong) { ColorUtils.calculateContrast(it, paper) >= 4.8 }
+
+        fun tone(
+            color: String,
+            read: String?,
+        ): Int = ColorUtils.blendARGB(strong, faint, storyFade(color, read))
+
+        fun site(
+            color: Int,
+            read: String?,
+        ): Int {
+            val ink = blendForContrast(color, strong) { ColorUtils.calculateContrast(it, paper) >= 6.5 }
+            return ColorUtils.blendARGB(ink, faint, storyFade("black", read))
         }
+    }
 
     /** Preserve the contrast of light text on a shaded image or dark text on a bright site color. */
     fun overlayTone(

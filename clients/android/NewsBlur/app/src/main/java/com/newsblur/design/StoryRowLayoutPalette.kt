@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderTextStyle
 
 /**
  * StoryRowLayoutPalette.kt holds every theme's colors for the story row layouts
@@ -33,8 +34,13 @@ object StoryRowLayoutPalette {
         /** How much of the site's color a read Chip's pill keeps over the row's fill. */
         private val fill: Int,
     ) {
-        /** The site's color as a text color that reads on this theme's paper. */
-        fun siteInk(site: Int): Int = ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps)
+        // StoryRowLayoutStyle.kt can wash the paper with a very light or dark favicon.
+        val ink = ReaderTextStyle.StoryInk(siteInkToward, wash(siteInkToward, TINT_UNREAD))
+
+        fun siteInk(
+            site: Int,
+            read: String?,
+        ): Int = ink.site(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), read)
 
         /** The paper washed with [amount] of the site's color (Tinted's block, Timeline's avatar). */
         fun wash(
@@ -43,7 +49,8 @@ object StoryRowLayoutPalette {
         ): Int = ColorUtils.blendARGB(paper, site, amount)
 
         /** A read Chip's pill: a pale tone of the site's color. */
-        fun chipRead(site: Int): Int = ColorUtils.blendARGB(ColorUtils.compositeColors(fill, paper), site, 0.34f)
+        fun chipRead(site: Int): Int =
+            ColorUtils.blendARGB(ColorUtils.compositeColors(fill, paper), ColorUtils.setAlphaComponent(site, 255), 0.34f)
     }
 
     /** The site color a row uses for a site that has none of its own. */
@@ -70,10 +77,15 @@ object StoryRowLayoutPalette {
     fun coverFallbackEnd(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, site, 0.40f)
 
     /** An unread Chip's pill, deep enough for white text. */
-    fun chip(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, site, 0.86f)
+    fun chip(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, ColorUtils.setAlphaComponent(site, 255), 0.86f)
 
-    /** The site's name on an unread Chip's pill: white, or near black on a pill too pale for white to be read. */
-    fun chipText(site: Int): Int = if (ColorUtils.calculateLuminance(chip(site)) > 0.5) 0xE0000000.toInt() else Color.WHITE
+    fun chipText(
+        background: Int,
+        preferred: Int,
+    ): Int {
+        val target = if (ColorUtils.calculateContrast(Color.WHITE, background) >= 4.5) Color.WHITE else Color.BLACK
+        return ReaderTextStyle.blendForContrast(preferred, target) { ColorUtils.calculateContrast(it, background) >= 4.5 }
+    }
 
     fun colors(
         context: Context,

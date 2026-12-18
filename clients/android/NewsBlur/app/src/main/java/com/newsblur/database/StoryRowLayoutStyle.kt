@@ -610,25 +610,26 @@ class StoryRowLayoutStyle(
         val layout = views.layout
         val palette = colors(theme)
         val site = views.siteColor
-        val ink = if (isRead) bylineColor else palette.siteInk(site)
+        val read = if (isRead) appearance.value("st_read") else null
         val canvas = views.canvas
 
         views.label?.takeIf { it.visibility == View.VISIBLE }?.let { label ->
             when (layout) {
                 StoryRowLayout.CHIP -> {
-                    views.labelGround?.setColor(if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site))
-                    label.setTextColor(if (isRead) palette.siteInk(site) else StoryRowLayoutPalette.chipText(site))
+                    val ground = if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site)
+                    views.labelGround?.setColor(ground)
+                    label.setTextColor(StoryRowLayoutPalette.chipText(ground, if (isRead) palette.siteInk(site, read) else Color.WHITE))
                 }
                 StoryRowLayout.INBOX -> {
                     // Who it is from is as dark as the subject until the story is read, when it steps back.
                     label.setTextColor(if (isRead) bylineColor else titleColor)
                     label.typeface = if (isRead) ReaderTextStyle.typeface(context, "medium") else siteTypeface
                 }
-                else -> label.setTextColor(ink)
+                else -> label.setTextColor(palette.siteInk(site, read))
             }
         }
         views.kicker?.takeIf { it.visibility == View.VISIBLE }?.let { kicker ->
-            kicker.setTextColor(ink)
+            kicker.setTextColor(palette.siteInk(site, read))
             views.kickerMark?.let { mark ->
                 mark.setColor(site)
                 mark.alpha = if (isRead) 102 else 255
@@ -647,7 +648,7 @@ class StoryRowLayoutStyle(
 
         canvas.blockColor = if (isRead) ReaderTextStyle.fade(site, 0.3f) else site
         canvas.beadColor = if (isRead) bylineColor else site
-        canvas.numeralColor = ink
+        if (layout == StoryRowLayout.INDEX) canvas.numeralColor = palette.siteInk(site, read)
 
         if (layout.isBlock) {
             val ground = views.blockGround

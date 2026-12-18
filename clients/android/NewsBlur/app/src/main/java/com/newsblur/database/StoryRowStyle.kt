@@ -14,11 +14,10 @@ import android.widget.ImageView
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.ColorUtils
 import com.newsblur.R
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
-import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryRowImage
 import com.newsblur.util.StoryRowLayout
@@ -144,61 +143,26 @@ class StoryRowStyle(
 
     private fun titleScale(): Float = appearance.titleScale()
 
-    /**
-     * How far a read story moves toward the read colors: 1 is fully faded. Dimmer and Faintest go past 1: the
-     * read color itself turns see-through by the overshoot, and images and marks sink with it.
-     */
-    fun readBlend(): Float = readBlendFor(appearance.value("st_read"))
-
-    fun readColor(
-        unread: Int,
-        read: Int,
-        isRead: Boolean,
-    ): Int {
-        if (!isRead) return unread
-        val blend = readBlend()
-        if (blend <= 1f) return ColorUtils.blendARGB(unread, read, blend)
-        val alpha = (Color.alpha(read) * (2f - blend).coerceAtLeast(0.1f)).roundToInt()
-        return ColorUtils.setAlphaComponent(read, alpha)
-    }
-
     /** Opacity (0 to 255) for a read story's image, site icon and marks, given the opacity they have when fully faded. */
     fun readAlpha(
         faded: Int,
         isRead: Boolean,
     ): Int {
         if (!isRead) return 255
-        val blend = readBlend()
+        val blend = readBlendFor(appearance.value("st_read"))
         if (blend <= 1f) return (255 - (255 - faded) * blend).roundToInt()
         return (faded * (2f - blend)).roundToInt().coerceAtLeast(13)
     }
 
-    /** The three colors a row draws with before any color is chosen: the byline's, the preview's and the title's. */
-    class RowColors(
-        val byline: Int,
-        val preview: Int,
-        val title: Int,
-    )
-
-    /**
-     * The color of the row's title ("st_color"), byline ("st_mcolor") or preview ("st_pcolor"). The five colors
-     * are stepped from the row's own three (ReaderTextStyle.kt), once for an unread story and once for a read
-     * one, so a read story keeps its read colors and fades as far as the Read stories choice says.
-     */
     fun textColor(
         key: String,
-        unread: RowColors,
-        read: RowColors,
+        theme: ThemeValue,
         isRead: Boolean,
         isCover: Boolean = false,
     ): Int {
         val choice = appearance.value(key)
         if (isCover) return ReaderTextStyle.overlayTone(choice)
-        return readColor(
-            ReaderTextStyle.rowTone(choice, unread.byline, unread.preview, unread.title),
-            ReaderTextStyle.rowTone(choice, read.byline, read.preview, read.title),
-            isRead,
-        )
+        return layouts.colors(theme).ink.tone(choice, if (isRead) appearance.value("st_read") else null)
     }
 
     fun apply(

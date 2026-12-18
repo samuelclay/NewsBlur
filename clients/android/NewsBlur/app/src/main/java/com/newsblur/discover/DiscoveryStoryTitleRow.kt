@@ -48,7 +48,6 @@ import com.newsblur.database.StoryRowStyle
 import com.newsblur.database.StoryRowViews
 import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.StoryRowLayoutPalette
-import com.newsblur.design.StoryRowPalette
 import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.ImageLoader.PhotoToLoad
@@ -641,14 +640,10 @@ private fun bindDiscoveryStoryRow(
         views.canvas.invalidate()
     }
 
-    val unreadHeading = StoryRowPalette.storyTitleArgb(theme, false)
-    val unreadMetadata = StoryRowPalette.metadataArgb(theme, false)
-    val unreadFeed = StoryRowPalette.feedTitleArgb(theme, false)
-    val unreadColors = StoryRowStyle.RowColors(unreadFeed, unreadMetadata, unreadHeading)
     val isCover = layout == StoryRowLayout.COVER
-    val bylineColor = rowStyle.textColor("st_mcolor", unreadColors, unreadColors, isRead = false, isCover = isCover)
-    val titleColor = rowStyle.textColor("st_color", unreadColors, unreadColors, isRead = false, isCover = isCover)
-    val previewColor = rowStyle.textColor("st_pcolor", unreadColors, unreadColors, isRead = false)
+    val bylineColor = rowStyle.textColor("st_mcolor", theme, isRead = false, isCover = isCover)
+    val titleColor = rowStyle.textColor("st_color", theme, isRead = false, isCover = isCover)
+    val previewColor = rowStyle.textColor("st_pcolor", theme, isRead = false)
     views.byline.setTextColor(bylineColor)
     views.bylineTime.setTextColor(bylineColor)
     views.title.setTextColor(titleColor)

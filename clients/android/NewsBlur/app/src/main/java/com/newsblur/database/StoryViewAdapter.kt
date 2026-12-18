@@ -39,7 +39,6 @@ import com.newsblur.activity.ItemsList
 import com.newsblur.activity.NbActivity
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryRowLayoutPalette
-import com.newsblur.design.StoryRowPalette
 import com.newsblur.delegate.StoryMenuPopover
 import com.newsblur.domain.CustomIcon
 import com.newsblur.domain.Story
@@ -1567,29 +1566,19 @@ class StoryViewAdapter(
             return
         }
         val theme = prefsRepo.getResolvedTheme(context)
-        val feedColor = StoryRowPalette.feedTitleArgb(theme, isRead)
-        val headingColor = StoryRowPalette.storyTitleArgb(theme, isRead)
-        val metadataColor = StoryRowPalette.metadataArgb(theme, isRead)
         val textColors = mutableListOf<Pair<TextView, Int>>()
         var imageAlpha = if (isRead) READ_STORY_ALPHA_B255 else 255
         if (vh is StoryRowViewHolder) {
-            // StoryViewAdapter.kt: rows fade read stories as far as the Read stories style choice says (StoryRowStyle.kt).
-            val unreadHeading = StoryRowPalette.storyTitleArgb(theme, false)
-            val unreadMetadata = StoryRowPalette.metadataArgb(theme, false)
-            val unreadFeed = StoryRowPalette.feedTitleArgb(theme, false)
-            // StoryViewAdapter.kt: the title, byline and preview each take their Color choice, stepped from these colors.
-            val unreadColors = StoryRowStyle.RowColors(unreadFeed, unreadMetadata, unreadHeading)
-            val readColors = StoryRowStyle.RowColors(feedColor, metadataColor, headingColor)
             val rowLayout = vh.rowViews.layout
             // StoryRowCanvas.kt fades the picture behind Cover's text so its colors hold for every read setting.
             val isCover = rowLayout == StoryRowLayout.COVER
-            val byline = rowStyle.textColor("st_mcolor", unreadColors, readColors, isRead, isCover)
-            val title = rowStyle.textColor("st_color", unreadColors, readColors, isRead, isCover)
+            val byline = rowStyle.textColor("st_mcolor", theme, isRead, isCover)
+            val title = rowStyle.textColor("st_color", theme, isRead, isCover)
             vh.storyTitleView?.typeface = rowStyle.titleTypeface(isRead, rowLayout)
             vh.feedTitleView?.let { textColors += it to byline }
             textColors += vh.rowViews.bylineTime to byline
             vh.storyTitleView?.let { textColors += it to title }
-            textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", unreadColors, readColors, isRead)
+            textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", theme, isRead)
             imageAlpha = if (isCover) 255 else rowStyle.readAlpha(READ_STORY_ALPHA_B255, isRead)
             if (!ignoreIntel && story.extern_intelTotalScore == 0) vh.intelDot?.setImageResource(neutralDotResource(rowLayout, isRead))
             // StoryViewAdapter.kt: what the row's layout colors with the site's color or fades when read (StoryRowLayoutStyle.kt).

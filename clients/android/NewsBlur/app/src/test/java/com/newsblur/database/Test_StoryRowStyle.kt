@@ -4,6 +4,7 @@ import android.graphics.Color
 import com.newsblur.design.StoryCardPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
 import org.junit.Assert.assertEquals
@@ -15,6 +16,21 @@ import org.junit.Test
  * Terminal mixed-feed domain prefetch scoping in StoryViewAdapter.kt.
  */
 class Test_StoryRowStyle {
+    @Test
+    fun test_story_text_preserves_tone_and_read_order_even_at_the_faintest_settings() {
+        val tones = listOf("black", "dark", "gray", "light", "lighter")
+        val reads = listOf("weight", "soft", "fade", "dim", "ghost")
+        for (tone in tones) {
+            val fades = reads.map { ReaderTextStyle.storyFade(tone, it) }
+            assertEquals(ReaderTextStyle.storyFade(tone, null), fades.first(), 0f)
+            assertTrue("$tone $fades", fades.all { it in 0f..1f } && fades.zipWithNext().all { (a, b) -> a < b })
+        }
+        for (read in reads) {
+            val fades = tones.map { ReaderTextStyle.storyFade(it, read) }
+            assertTrue("$read $fades", fades.zipWithNext().all { (a, b) -> a < b })
+        }
+    }
+
     @Test
     fun test_read_opacity_scales_by_fade_choice_and_keeps_unread_opaque() {
         val base = StoryCardPalette.colors(ThemeValue.LIGHT).readOpacity
