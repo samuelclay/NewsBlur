@@ -61,19 +61,19 @@ body.NB-sd-mweight-bold .NB-feed-story { --sd-byline-weight: 700; }
 }
 
 body.NB-sd-tweight-medium .NB-feed-story .NB-feed-story-title,
-body.NB-sd-mweight-medium .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime),
+body.NB-sd-mweight-medium .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime, .NB-feed-story-site-inline),
 body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag {
     -webkit-text-stroke-width: 0.015em;
 }
 
 body.NB-sd-tweight-semibold .NB-feed-story .NB-feed-story-title,
-body.NB-sd-mweight-semibold .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime),
+body.NB-sd-mweight-semibold .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime, .NB-feed-story-site-inline),
 body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag {
     -webkit-text-stroke-width: var(--sd-semibold-stroke, 0px);
 }
 
 body.NB-sd-tweight-bold .NB-feed-story .NB-feed-story-title,
-body.NB-sd-mweight-bold .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime),
+body.NB-sd-mweight-bold .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime, .NB-feed-story-site-inline),
 body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag {
     -webkit-text-stroke-width: var(--sd-bold-stroke, 0.015em);
 }

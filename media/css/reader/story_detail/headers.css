@@ -227,9 +227,14 @@ body.NB-sd-meta-author.NB-sd-author-on:is(.NB-sd-header-ledger, .NB-sd-header-se
     opacity: 0.6;
 }
 
-body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story .NB-feed-story-site-inline .NB-feed-story-site-name {
+/* headers.css: a site on its own takes the byline settings. Ledger always has a reading time. */
+body.NB-sd-header-ledger .NB-feed-story .NB-feed-story-site-inline .NB-feed-story-site-name,
+body:is(.NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story
+    .NB-feed-story-date-line:is(.NB-sd-date-on *, .NB-sd-author-on *:has(.NB-feed-story-author-wrapper))
+    .NB-feed-story-site-inline .NB-feed-story-site-name {
     color: var(--sd-ink);
     font-weight: 600;
+    -webkit-text-stroke-width: 0;
 }
 
 /* The date, short. */
