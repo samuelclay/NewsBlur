@@ -47,7 +47,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
         "click .NB-feed-story-toggle-read": "toggle_story_read",
-        "keydown .NB-feed-story-toggle-read, .NB-pill-view-classifier": "native_button_keydown",
+        "keydown .NB-sideoption, .NB-sideoption-listen-queue, .NB-pill-view-classifier": "button_keydown",
         "click .NB-feed-story-save": "toggle_starred",
         "click .NB-story-comments-label": "scroll_to_comments",
         "click .NB-story-content-expander": "expand_story",
@@ -928,21 +928,21 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     sideoptions_template: _.template('\
                     <% if (show_sideoption_email) { %>\
-                        <div class="NB-sideoption NB-feed-story-email" role="button">\
+                        <div class="NB-sideoption NB-feed-story-email" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- gettext("Email") %></div>\
                             <div class="NB-sideoption-icon NB-sideoption-icon-email">&nbsp;</div>\
                         </div>\
                     <% } %>\
                     <% _.each(sharing_services, function(label, key) { %>\
                         <% if (NEWSBLUR.Preferences["story_share_"+key]) { %>\
-                            <div class="NB-sideoption NB-sideoption-sharing NB-sideoption-sharing-<%= key %>" data-service-name="<%= key %>" role="button">\
+                            <div class="NB-sideoption NB-sideoption-sharing NB-sideoption-sharing-<%= key %>" data-service-name="<%= key %>" role="button" tabindex="0">\
                                 <div class="NB-sideoption-title"><%= label %></div>\
                                 <div class="NB-sideoption-icon NB-sideoption-icon-<%= key %>">&nbsp;</div>\
                             </div>\
                         <% } %>\
                     <% }) %>\
                     <% if (show_sideoption_train) { %>\
-                        <div class="NB-sideoption NB-feed-story-train" role="button">\
+                        <div class="NB-sideoption NB-feed-story-train" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- gettext("Train") %></div>\
                             <div class="NB-sideoption-icon NB-sideoption-icon-train">&nbsp;</div>\
                             <div class="NB-sideoption-writerules">\
@@ -952,36 +952,36 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         </div>\
                     <% } %>\
                     <% if (show_sideoption_save) { %>\
-                        <div class="NB-sideoption NB-feed-story-save" role="button">\
+                        <div class="NB-sideoption NB-feed-story-save" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- story.get("starred") ? gettext("Saved") : gettext("Save") %></div>\
                             <div class="NB-sideoption-icon">&nbsp;</div>\
                         </div>\
                         <%= story_save_view %>\
                         <% } %>\
                     <% if (show_sideoption_share) { %>\
-                        <div class="NB-sideoption NB-feed-story-share" role="button">\
+                        <div class="NB-sideoption NB-feed-story-share" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- story.get("shared") ? gettext("Shared") : gettext("Share") %></div>\
                             <div class="NB-sideoption-icon">&nbsp;</div>\
                         </div>\
                         <%= story_share_view %>\
                     <% } %>\
                     <% if (show_sideoption_related) { %>\
-                        <div class="NB-sideoption NB-feed-story-discover" role="button">\
+                        <div class="NB-sideoption NB-feed-story-discover" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- gettext("Related") %></div>\
                             <div class="NB-sideoption-icon">&nbsp;</div>\
                         </div>\
                     <% } %>\
                     <% if (show_sideoption_ask_ai) { %>\
-                        <div class="NB-sideoption NB-feed-story-ask-ai" role="button">\
+                        <div class="NB-sideoption NB-feed-story-ask-ai" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- gettext("Ask AI") %></div>\
                             <div class="NB-sideoption-icon NB-sideoption-icon-ask-ai">&nbsp;</div>\
                         </div>\
                     <% } %>\
                     <% if (show_sideoption_listen) { %>\
-                        <div class="NB-sideoption NB-feed-story-listen <% if (listen_state) { %>NB-listen-current<% } %> <% if (listen_state == "playing") { %>NB-listen-playing<% } %> <% if (listen_queue_state == "can_queue") { %>NB-listen-can-queue<% } %> <% if (listen_queue_state == "queued") { %>NB-listen-queued<% } %>" data-story-hash="<%- story.get("story_hash") %>" role="button">\
+                        <div class="NB-sideoption NB-feed-story-listen <% if (listen_state) { %>NB-listen-current<% } %> <% if (listen_state == "playing") { %>NB-listen-playing<% } %> <% if (listen_queue_state == "can_queue") { %>NB-listen-can-queue<% } %> <% if (listen_queue_state == "queued") { %>NB-listen-queued<% } %>" data-story-hash="<%- story.get("story_hash") %>" role="button" tabindex="0">\
                             <div class="NB-sideoption-title"><%- listen_state == "playing" ? gettext("Pause") : gettext("Listen") %></div>\
                             <div class="NB-sideoption-icon NB-sideoption-icon-listen">&nbsp;</div>\
-                            <div class="NB-sideoption-listen-queue" role="button" title="<%- listen_queue_state == "queued" ? gettext("Queued. Click to remove from Up Next") : gettext("Add to Up Next") %>"></div>\
+                            <div class="NB-sideoption-listen-queue" role="button" tabindex="0" title="<%- listen_queue_state == "queued" ? gettext("Queued. Click to remove from Up Next") : gettext("Add to Up Next") %>"></div>\
                             <% if (listen_is_preview) { %>\
                                 <div class="NB-sideoption-listen-preview-pill"><%- interpolate(gettext("%(seconds)ss preview"), { seconds: listen_preview_seconds }, true) %></div>\
                             <% } %>\
@@ -1512,9 +1512,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // = Actions =
     // ===========
 
-    native_button_keydown: function (e) {
-        // reader.js binds Enter and Space on document. Let the focused button handle its native activation.
-        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    button_keydown: function (e) {
+        // Keep reader.js shortcuts off the focused control. Native buttons already generate a click.
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.stopPropagation();
+        if (e.currentTarget.tagName !== 'BUTTON') {
+            e.preventDefault();
+            e.currentTarget.click();
+        }
     },
 
     toggle_story_read: function (e) {

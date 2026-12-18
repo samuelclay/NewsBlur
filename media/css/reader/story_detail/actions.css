@@ -86,7 +86,12 @@ body .NB-feed-story {
         transition: opacity 0.16s ease-out, filter 0.16s ease-out;
     }
 
-    & .NB-sideoption:hover {
+    & :is(.NB-sideoption, .NB-sideoption-listen-queue):focus-visible {
+        outline: 2px solid var(--sd-ink);
+        outline-offset: 1px;
+    }
+
+    & .NB-sideoption:is(:hover, :focus-visible) {
         border-color: var(--a-line-hover);
         background: var(--a-bg-hover);
         color: var(--sd-ink);
@@ -215,13 +220,13 @@ body.NB-sd-actionrest-ghost .NB-feed-story {
 }
 
 body:is(.NB-sd-actionrest-faded, .NB-sd-actionrest-ghost) .NB-feed-story {
-    & .NB-feed-story-sideoptions .NB-sideoption:hover {
+    & .NB-feed-story-sideoptions .NB-sideoption:is(:hover, :focus-visible) {
         border-color: var(--a-line-hover);
         background: var(--a-bg-hover);
         color: var(--sd-ink);
     }
 
-    & .NB-feed-story-sideoptions .NB-sideoption:hover .NB-sideoption-icon {
+    & .NB-feed-story-sideoptions .NB-sideoption:is(:hover, :focus-visible) .NB-sideoption-icon {
         opacity: 1;
         filter: none;
     }
