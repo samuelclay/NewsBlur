@@ -554,4 +554,24 @@ class Test_ReaderAppearance {
         appearance.set("sd_tint", "none")
         assertEquals("none", appearance.value("sd_tint"))
     }
+
+    @Test
+    fun test_standard_variants_switch_feed_bars_and_every_title_style_keeps_favicons() {
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES, "default")
+        assertEquals("inset", appearance.value("st_bar"))
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES, "full-bar")
+        assertEquals("bar", appearance.value("st_bar"))
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES, "two-tone")
+        assertEquals("two-tone", appearance.value("st_bar"))
+
+        // Every story title style either draws an emblem favicon or shows the site favicon in its byline/kicker.
+        assertFalse(StoryRowLayout.BLOCK.effectiveShowsSiteIcon("default"))
+        assertTrue(StoryRowLayout.BLOCK.effectiveShowsSiteIcon("slim-stripe"))
+        assertTrue(StoryRowLayout.GAZETTE.effectiveShowsSiteIcon("front-page"))
+        for (layout in StoryRowLayout.entries) {
+            if (!layout.showsEmblem) {
+                assertTrue("${layout.name} must keep site favicon visible", layout.effectiveShowsSiteIcon("default"))
+            }
+        }
+    }
 }

@@ -219,18 +219,38 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     /* ---- Site color ---- */
 
-    body:is(.NB-st-bar-bar, .NB-st-bar-hair) & .NB-storytitles-feed-border-outer {
+    body:is(.NB-st-bar-bar, .NB-st-bar-two-tone, .NB-st-bar-hair) & .NB-storytitles-feed-border-outer {
         top: 0;
         left: 0;
         height: 100%;
         border-radius: 0;
     }
 
+    body.NB-st-bar-bar & .NB-storytitles-feed-border-outer {
+        width: 5px;
+    }
+
+    body.NB-st-bar-two-tone & {
+        & .NB-storytitles-feed-border-outer {
+            display: block;
+            width: 4px;
+        }
+
+        & .NB-storytitles-feed-border-inner {
+            display: block;
+            top: 0;
+            left: 4px;
+            width: 4px;
+            height: 100%;
+            border-radius: 0;
+        }
+    }
+
     body.NB-st-bar-hair & .NB-storytitles-feed-border-outer {
         width: 2px;
     }
 
-    body.NB-st-bar-none & .NB-storytitles-feed-border-outer {
+    body.NB-st-bar-none & :is(.NB-storytitles-feed-border-outer, .NB-storytitles-feed-border-inner) {
         display: none;
     }
 
@@ -242,7 +262,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             opacity: 0.78;
         }
 
-        & .NB-storytitles-feed-border-outer {
+        & .NB-storytitles-feed-border-outer,
+        & .NB-storytitles-feed-border-inner {
             opacity: 0.45;
         }
     }
@@ -254,7 +275,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             opacity: 0.32;
         }
 
-        & .NB-storytitles-feed-border-outer {
+        & .NB-storytitles-feed-border-outer,
+        & .NB-storytitles-feed-border-inner {
             opacity: 0.22;
         }
     }
@@ -265,7 +287,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             opacity: 0.16;
         }
 
-        & .NB-storytitles-feed-border-outer {
+        & .NB-storytitles-feed-border-outer,
+        & .NB-storytitles-feed-border-inner {
             opacity: 0.12;
         }
     }

@@ -1180,8 +1180,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     // Dateline's rail and Block's block are this bar, redrawn (StoryRowLayout.swift).
     if (drawsOwnColorBar) barStyle = @"none";
     CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1.0);
-    if ([barStyle isEqualToString:@"bar"]) {
-        // FeedDetailTableCell.m draws the feed color bars on the leading edge.
+    if ([barStyle isEqualToString:@"two-tone"]) {
+        // Classic NewsBlur two-tone feed bar: outer primary + inner fade full-height stripes.
         CGFloat outerFeedBarX = [self nb_directionalX:2.0f + feedBarOffset within:r];
         CGFloat innerFeedBarX = [self nb_directionalX:6.0f + feedBarOffset within:r];
         CGContextSetStrokeColorWithColor(context, cell.feedColorBarTopBorder.CGColor);
@@ -1196,6 +1196,12 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGContextMoveToPoint(context, innerFeedBarX, 0);
         CGContextAddLineToPoint(context, innerFeedBarX, r.size.height);
         CGContextStrokePath(context);
+    } else if ([barStyle isEqualToString:@"bar"]) {
+        // Full-height wider solid feed bar extending top-to-bottom.
+        CGRect barRect = CGRectMake(feedBarOffset, 0, 5.0, r.size.height);
+        UIColor *barColor = cell.feedColorBarTopBorder ?: cell.feedColorBar;
+        CGContextSetFillColorWithColor(context, barColor.CGColor);
+        CGContextFillRect(context, [self nb_directionalRect:barRect within:r]);
     } else if ([barStyle isEqualToString:@"hair"]) {
         CGRect hairRect = CGRectMake(3.0 + feedBarOffset, 0, 1.5, r.size.height);
         CGContextSetFillColorWithColor(context, cell.feedColorBar.CGColor);
@@ -1336,23 +1342,46 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat lineHeight = StoryRowLayout.kickerHeight;
     NSMutableDictionary *attributes = [@{NSForegroundColorAttributeName: color,
                                          NSParagraphStyleAttributeName: style} mutableCopy];
+    BOOL showKickerFavicon = cell.isRiverOrSocial && [ReaderAppearance isOn:@"st_site"] &&
+        (!isSection || cell.storyKickerIsSite);
     if (isSection) {
         UIFont *font = [UIFont fontWithName:@"WhitneySSm-Bold" size:9.5] ?: [UIFont boldSystemFontOfSize:9.5];
         attributes[NSFontAttributeName] = font;
         attributes[NSKernAttributeName] = @0.9;
         kicker = [kicker localizedUppercaseString];
-        CGRect square = CGRectMake(x, origin.y + 3, 7, 7);
-        CGContextRef context = UIGraphicsGetCurrentContext();
-        CGContextSaveGState(context);
-        CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.4] : 1);
-        [siteColor setFill];
-        CGContextFillRect(context, [self nb_directionalRect:square within:r]);
-        CGContextRestoreGState(context);
-        x += 13;
-        width -= 13;
+        if (showKickerFavicon) {
+            UIImage *siteIcon = [cell roundedSiteFaviconImage];
+            if (siteIcon) {
+                CGRect iconRect = [self nb_directionalRect:CGRectMake(x, origin.y + 1, 13, 13) within:r];
+                [siteIcon drawInRect:iconRect blendMode:0
+                               alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                x += 18;
+                width -= 18;
+            }
+        } else {
+            CGRect square = CGRectMake(x, origin.y + 3, 7, 7);
+            CGContextRef context = UIGraphicsGetCurrentContext();
+            CGContextSaveGState(context);
+            CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.4] : 1);
+            [siteColor setFill];
+            CGContextFillRect(context, [self nb_directionalRect:square within:r]);
+            CGContextRestoreGState(context);
+            x += 13;
+            width -= 13;
+        }
     } else {
         UIFont *strong = [ReaderAppearance bylineFontStrong:YES];
         attributes[NSFontAttributeName] = [UIFont fontWithName:@"WhitneySSm-Bold" size:strong.pointSize + 1] ?: strong;
+        if (showKickerFavicon) {
+            UIImage *siteIcon = [cell roundedSiteFaviconImage];
+            if (siteIcon) {
+                CGRect iconRect = [self nb_directionalRect:CGRectMake(x, origin.y + floor((lineHeight - 4 - 14) / 2), 14, 14) within:r];
+                [siteIcon drawInRect:iconRect blendMode:0
+                               alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                x += 19;
+                width -= 19;
+            }
+        }
     }
     UIFont *font = attributes[NSFontAttributeName];
     CGRect frame = CGRectMake(x, origin.y + floor((lineHeight - 4 - font.lineHeight) / 2), width, ceil(font.lineHeight));

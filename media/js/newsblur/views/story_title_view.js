@@ -219,7 +219,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-emblem"><%= $.favicon_html(emblem_feed) %></div>\
         <% } %>\
         <% if (kicker) { %>\
-            <div class="NB-storytitles-kicker <% if (kicker_is_site) { %>NB-storytitles-kicker-site<% } %>" dir="auto"><%- kicker %></div>\
+            <div class="NB-storytitles-kicker <% if (kicker_is_site) { %>NB-storytitles-kicker-site<% } %>" dir="auto"><% if (kicker_is_site && emblem_feed) { %><%= $.favicon_html(emblem_feed) %><% } %><%- kicker %></div>\
         <% } %>\
         <div class="NB-storytitles-clock" dir="auto">\
             <span class="NB-storytitles-clock-lead"><%- clock_lead %></span>\

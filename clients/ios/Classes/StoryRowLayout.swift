@@ -99,9 +99,9 @@ final class StoryRowLayout: NSObject {
     /// Cover is a picture with a title on it, and has no preview.
     static var hidesPreview: Bool { name == "cover" }
 
-    /// The layouts whose byline names the site without its icon, or that draw the icon somewhere else.
+    /// Only layouts that draw the site's favicon in their leading emblem omit the duplicate in the byline.
     static var hidesBylineFavicon: Bool {
-        isOne(of: "inbox", "terminal", "chip", "timeline", "block", "duplex")
+        name == "timeline" || (name == "block" && !blockIsSlim)
     }
 
     /// Dateline's rail, Block's block, Pullquote's rail, Duplex's straight clipped bar, and Wire's dot replace the row bar.

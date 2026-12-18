@@ -327,6 +327,11 @@ class StoryRowLayoutStyle(
                     val pillBg = views.kickerMark ?: GradientDrawable().also { views.kickerMark = it }
                     pillBg.cornerRadius = dp(99f).toFloat()
                     kicker.background = pillBg
+                } else if (StoryRowFacts.isKickerSite(pieces.tags)) {
+                    // Tagless Section promotes the site to the kicker with its favicon beside it, so omit the square mark.
+                    kicker.setPaddingRelative(0, 0, 0, 0)
+                    kicker.background = null
+                    kicker.setCompoundDrawablesRelative(null, null, null, null)
                 } else {
                     kicker.setPaddingRelative(0, 0, 0, 0)
                     kicker.background = null

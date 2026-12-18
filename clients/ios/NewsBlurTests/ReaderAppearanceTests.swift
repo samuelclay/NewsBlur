@@ -810,8 +810,9 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
 /// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
 @MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
-    private let keys = ["st_row", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
-                        "st_meta", "st_mcolor", "st_mweight", "st_msize", "st_read",
+    private let keys = ["st_row", "st_variant", "st_title", "st_size", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
+                        "st_meta", "st_mcolor", "st_mweight", "st_msize", "st_read", "st_image", "st_psize",
+                        "story_list_preview_images_size", "story_list_preview_text_size", "story_title_spacing",
                         "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
     private var saved: [String: Any] = [:]
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
@@ -897,12 +898,14 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         cell.storyTimestamp = timestamp
         cell.siteTitle = "Example"
         cell.siteDomain = domain
-        cell.feedColorBar = .systemBlue
+        cell.feedColorBar = .systemTeal
         cell.feedColorBarTopBorder = .systemBlue
         if !briefing { cell.storyTextLayoutCache = StoryTextLayoutCache() }
         cell.isRead = false
         if let icon {
             cell.isRiverOrSocial = true
+            cell.storyKicker = StoryRowLayout.kicker(story: [:], siteTitle: cell.siteTitle, river: true)
+            cell.storyKickerIsSite = StoryRowLayout.kickerIsSite(story: [:])
             cell.siteFavicon = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { ctx in
                 icon.setFill()
                 ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
@@ -978,6 +981,66 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         ReaderAppearance.set("off", for: "st_site")
         XCTAssertEqual(renderStoryRow(icon: .red).image.pngData(),
                        renderStoryRow(icon: .green).image.pngData())
+    }
+
+    func test_everyStoryTitleStyleDrawsSiteFaviconAndStandardVariantsSwitchFeedBars() {
+        ReaderAppearance.set("on", for: "st_site")
+        // Block: Slim stripe loses the edge emblem so it must draw the byline favicon,
+        // and no non-emblem row layout should hide favicons.
+        let stylesToVerify: [(String, String)] = [
+            ("block", "slim-stripe"),
+            ("inbox", "default"),
+            ("terminal", "default"),
+            ("chip", "default"),
+            ("duplex", "default"),
+            ("gazette", "front-page"),
+        ]
+        for (style, variant) in stylesToVerify {
+            ReaderAppearance.applyStyle(named: style, area: .titles, variantId: variant)
+            XCTAssertFalse(StoryRowLayout.hidesBylineFavicon, "\(style):\(variant) must not hide byline favicon")
+            XCTAssertNotEqual(renderStoryRow(icon: .red).image.pngData(),
+                              renderStoryRow(icon: .green).image.pngData(),
+                              "\(style):\(variant) must draw the site favicon")
+        }
+        // Block default (Edge emblem) draws the favicon in its leading emblem instead of duplicating it in the byline.
+        ReaderAppearance.applyStyle(named: "block", area: .titles, variantId: "default")
+        XCTAssertTrue(StoryRowLayout.hidesBylineFavicon)
+
+        // Standard's three variants select Inset bar, Full bar, and classic Two-tone feed bars.
+        ReaderAppearance.applyStyle(named: "standard", area: .titles, variantId: "default")
+        XCTAssertEqual(ReaderAppearance.value("st_bar"), "inset")
+        let insetPng = renderStoryRow(icon: .blue).image.pngData()
+
+        ReaderAppearance.applyStyle(named: "standard", area: .titles, variantId: "full-bar")
+        XCTAssertEqual(ReaderAppearance.value("st_bar"), "bar")
+        let fullPng = renderStoryRow(icon: .blue).image.pngData()
+
+        ReaderAppearance.applyStyle(named: "standard", area: .titles, variantId: "two-tone")
+        XCTAssertEqual(ReaderAppearance.value("st_bar"), "two-tone")
+        let twoTonePng = renderStoryRow(icon: .blue).image.pngData()
+
+        XCTAssertNotEqual(insetPng, fullPng)
+        XCTAssertNotEqual(fullPng, twoTonePng)
+        XCTAssertNotEqual(insetPng, twoTonePng)
+    }
+
+    func test_unreadCountBadgesUseWhiteDigitsAndPreservePlainHues() {
+        let focusGreen = UIColor(red: 0x6E / 255.0, green: 0xA7 / 255.0, blue: 0x4A / 255.0, alpha: 1)
+        let savedBlue = UIColor(red: 0x11 / 255.0, green: 0x44 / 255.0, blue: 0x8B / 255.0, alpha: 1)
+        let orangeSite = UIColor(red: 0xE6 / 255.0, green: 0x7E / 255.0, blue: 0x22 / 255.0, alpha: 1)
+        let paleYellow = UIColor(red: 0xFE / 255.0, green: 0xF0 / 255.0, blue: 0x8A / 255.0, alpha: 1)
+
+        XCTAssertEqual(FeedListLayout.countInk(badgeColor: focusGreen), .white)
+        XCTAssertEqual(FeedListLayout.countInk(badgeColor: savedBlue), .white)
+        XCTAssertEqual(FeedListLayout.countInk(badgeColor: orangeSite), .white)
+        XCTAssertNotEqual(FeedListLayout.countInk(badgeColor: paleYellow), .white)
+
+        let plainGreen = FeedListLayout.plainCountInk(color: UIColor(red: 0x4F / 255.0, green: 0x8A / 255.0, blue: 0x2C / 255.0, alpha: 1),
+                                                      background: .white)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        plainGreen.getRed(&r, green: &g, blue: &b, alpha: &a)
+        XCTAssertGreaterThan(g, 0.45, "Plain focus count must stay green rather than darkening to black")
+        XCTAssertGreaterThan(g, r + 0.15)
     }
 
     func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {

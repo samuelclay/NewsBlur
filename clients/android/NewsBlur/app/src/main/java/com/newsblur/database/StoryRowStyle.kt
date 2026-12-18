@@ -192,12 +192,20 @@ class StoryRowStyle(
         views.oldMetadata.visibility = View.GONE
 
         val hasLabel = layouts.bindPieces(views, layout, pieces, typography, bylineSp(typography), siteTypeface(), System.currentTimeMillis())
-        val hasByline = bindByline(views, parts, typography, layout, hasLabel, layouts.isSiteInByline(layout, pieces), pieces.textWidth)
+        val siteInByline = layouts.isSiteInByline(layout, pieces)
+        val iconOnKicker =
+            views.kicker?.visibility == View.VISIBLE &&
+                !siteInByline &&
+                !hasLabel &&
+                !parts.site.isNullOrBlank() &&
+                appearance.isOn("st_site") &&
+                layout.effectiveShowsSiteIcon(layouts.variant())
+        val hasByline = bindByline(views, parts, typography, layout, hasLabel, siteInByline, iconOnKicker, pieces.textWidth)
         val edge = (spacing.getStoryContainerMargin(context) + layouts.extraEdge(layout, spacing)).coerceAtLeast(UIUtils.dp2px(context, 2))
         // A layout that places the row's pieces itself decides where the byline goes.
         val place = if (hasByline) layout.effectivePlace(layouts.variant()) ?: appearance.value("st_place") else ""
-        arrange(views, place, edge, layout)
-        views.image?.onImageCollapsed = { arrange(views, place, edge, layout) }
+        arrange(views, place, edge, layout, iconOnKicker)
+        views.image?.onImageCollapsed = { arrange(views, place, edge, layout, iconOnKicker) }
         layouts.placeClock(views)
         styleBars(views, feedColor, layout)
         layouts.decorate(views, layout, typography, theme, edge)
@@ -214,6 +222,7 @@ class StoryRowStyle(
         layout: StoryRowLayout,
         hasLabel: Boolean,
         siteInByline: Boolean,
+        iconOnKicker: Boolean,
         textWidth: Int,
     ): Boolean {
         val style = appearance.value("st_meta")
@@ -257,7 +266,8 @@ class StoryRowStyle(
 
         // With the site in a label of its own, the byline is there for the label to stand beside even when it says nothing.
         val visible = text.isNotEmpty() || hasLabel
-        val showsIcon = visible && layout.effectiveShowsSiteIcon(layouts.variant()) && (site != null || hasLabel)
+        val showsBylineIcon = visible && layout.effectiveShowsSiteIcon(layouts.variant()) && (site != null || hasLabel)
+        val showsIcon = showsBylineIcon || iconOnKicker
         val authorSeparator = if (site != null && author != null) site.length until site.length + separator.length else null
         views.byline.bind(text, dateStart, hasLabel, isCaps, authorSeparator)
         views.byline.visibility = if (visible) View.VISIBLE else View.GONE
@@ -269,7 +279,13 @@ class StoryRowStyle(
             iconParams.width = iconWidth
             views.bylineIcon.layoutParams = iconParams
         }
-        val iconGap = if (showsIcon) UIUtils.dp2px(context, 6) else 0
+        val iconGap = if (showsBylineIcon) UIUtils.dp2px(context, 6) else 0
+        views.kicker?.let { kicker ->
+            val kickerParams = kicker.layoutParams as RelativeLayout.LayoutParams
+            kickerParams.addRule(RelativeLayout.END_OF, if (iconOnKicker) views.bylineIcon.id else views.dotContainer.id)
+            kickerParams.marginStart = if (iconOnKicker) UIUtils.dp2px(context, 6) else 0
+            kicker.layoutParams = kickerParams
+        }
         val bylineParams = views.byline.layoutParams as RelativeLayout.LayoutParams
         val label = views.label
         val timeWidth =
@@ -284,15 +300,15 @@ class StoryRowStyle(
             // Leave room for a date and an author fragment beside StoryRowLayoutStyle.kt's separate site label.
             val authorWidth = if (author != null) (views.byline.textSize * 3f).roundToInt() else 0
             val minimum = (label.textSize * 2f).roundToInt() + label.paddingLeft + label.paddingRight
-            val remaining = textWidth - timeWidth - authorWidth - iconWidth - iconGap
+            val remaining = textWidth - timeWidth - authorWidth - (if (showsBylineIcon) iconWidth + iconGap else 0)
             label.maxWidth = minOf(label.maxWidth, remaining.coerceAtLeast(minimum))
             val labelParams = label.layoutParams as RelativeLayout.LayoutParams
-            labelParams.addRule(RelativeLayout.END_OF, if (showsIcon) views.bylineIcon.id else views.dotContainer.id)
+            labelParams.addRule(RelativeLayout.END_OF, if (showsBylineIcon) views.bylineIcon.id else views.dotContainer.id)
             labelParams.marginStart = iconGap
             bylineParams.addRule(RelativeLayout.END_OF, label.id)
             bylineParams.marginStart = 0
         } else {
-            bylineParams.addRule(RelativeLayout.END_OF, views.bylineIcon.id)
+            bylineParams.addRule(RelativeLayout.END_OF, if (iconOnKicker) views.dotContainer.id else views.bylineIcon.id)
             bylineParams.marginStart = iconGap
         }
 
@@ -356,6 +372,7 @@ class StoryRowStyle(
         place: String,
         edge: Int,
         layout: StoryRowLayout,
+        iconOnKicker: Boolean,
     ) {
         val gap = UIUtils.dp2px(context, 3)
         val hasPreview = views.preview.visibility == View.VISIBLE
@@ -380,6 +397,9 @@ class StoryRowStyle(
         var lineAbove = 0
         var lineTop = 0
         var lineBottom = 0
+        var kickerAbove = 0
+        var kickerTop = 0
+        var kickerBottom = 0
         for (index in 0 until chainSize) {
             val view = chain[index]!!
             val kind = kinds[index]
@@ -428,14 +448,24 @@ class StoryRowStyle(
                 lineTop = top
                 lineBottom = bottom
             } else {
+                if (kind == KICKER) {
+                    kickerAbove = above
+                    kickerTop = top
+                    kickerBottom = bottom
+                }
                 position(view, above, top, bottom)
             }
         }
         // The row's views are not kept past the bind.
         chain.fill(null)
 
-        // The byline's line: the site's icon, its label and the byline share one place in the order.
-        position(views.bylineIcon, lineAbove, lineTop, lineBottom)
+        // The byline's line: the site's icon, its label and the byline share one place in the order,
+        // or the icon leads the site kicker when Gazette: Front Page or tagless Section promotes it there.
+        if (iconOnKicker) {
+            position(views.bylineIcon, kickerAbove, kickerTop, kickerBottom)
+        } else {
+            position(views.bylineIcon, lineAbove, lineTop, lineBottom)
+        }
         if (label != null && line != null) {
             position(label, lineAbove, lineTop, lineBottom)
             // The byline sits on the label's baseline, whatever size the label is set in.
@@ -495,13 +525,24 @@ class StoryRowStyle(
             }
         val one = views.barOne.layoutParams as RelativeLayout.LayoutParams
         when (style) {
+            "two-tone" -> {
+                one.width = UIUtils.dp2px(context, 4)
+                one.marginStart = 0
+                one.topMargin = 0
+                one.bottomMargin = 0
+                val two = views.barTwo.layoutParams as RelativeLayout.LayoutParams
+                two.width = UIUtils.dp2px(context, 4)
+                views.barTwo.layoutParams = two
+                views.barOne.visibility = View.VISIBLE
+                views.barTwo.visibility = View.VISIBLE
+            }
             "bar" -> {
                 one.width = UIUtils.dp2px(context, 5)
                 one.marginStart = 0
                 one.topMargin = 0
                 one.bottomMargin = 0
                 views.barOne.visibility = View.VISIBLE
-                views.barTwo.visibility = View.VISIBLE
+                views.barTwo.visibility = View.GONE
             }
             "hair" -> {
                 one.width = UIUtils.dp2px(context, 2)

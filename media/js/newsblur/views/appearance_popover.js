@@ -283,10 +283,11 @@ NEWSBLUR.Appearance = {
             {
                 name: 'standard', label: gettext('Standard'), group: 'newsblur',
                 variants: [
-                    { id: 'default', label: gettext('Thumb right'), set: { image_preview: 'small-right' } },
-                    { id: 'thumb-left', label: gettext('Thumb left'), set: { image_preview: 'small-left' } }
+                    { id: 'default', label: gettext('Inset bar'), set: { st_bar: 'inset' } },
+                    { id: 'full-bar', label: gettext('Full bar'), set: { st_bar: 'bar' } },
+                    { id: 'two-tone', label: gettext('Two-tone'), set: { st_bar: 'two-tone' } }
                 ],
-                set: { st_row: 'standard', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' }
+                set: { st_row: 'standard', st_bar: 'inset', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' }
             },
             {
                 name: 'wire', label: gettext('Wire'), group: 'newsblur',
@@ -900,7 +901,7 @@ NEWSBLUR.Appearance = {
                     { key: 'pcolor', def: 'gray', values: tones },
                     { key: 'pweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'image', def: 'tall', values: ['tall', 'square', 'wide'] },
-                    { key: 'bar', def: 'inset', values: ['inset', 'bar', 'hair', 'none'] },
+                    { key: 'bar', def: 'inset', values: ['inset', 'bar', 'two-tone', 'hair', 'none'] },
                     { pref: 'image_preview', def: 'small-right', reset: true, values: ['none', 'small-left', 'large-left', 'large-right', 'small-right'] },
                     { pref: 'list_style', def: 'stacked', values: ['stacked', 'single'] }
                 ],
@@ -1547,7 +1548,7 @@ NEWSBLUR.Appearance = {
             var style = this.current_style('titles');
             var variant = this.current_variant('titles');
             var cur_ip = String(NEWSBLUR.Preferences.image_preview || 'small-right');
-            var side = cur_ip.indexOf('-left') !== -1 || (style.name == 'standard' && variant.id == 'thumb-left') ? 'left' : 'right';
+            var side = cur_ip.indexOf('-left') !== -1 ? 'left' : 'right';
             if (value == 'none') {
                 changed.image_preview = 'none';
             } else if (value == 'show') {

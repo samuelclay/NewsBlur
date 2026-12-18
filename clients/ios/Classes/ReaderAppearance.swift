@@ -531,7 +531,7 @@ class ReaderAppearance: NSObject {
             let style = currentStyle(for: .titles)
             let variant = currentVariant(for: .titles)
             let curIp = value(previewImageKey)
-            let side = curIp.hasSuffix("_left") || (style.name == "standard" && variant.id == "thumb-left") ? "left" : "right"
+            let side = curIp.hasSuffix("_left") ? "left" : "right"
             if newValue == "none" {
                 defaults.set("none", forKey: previewImageKey)
             } else if newValue == "show" {
@@ -840,7 +840,8 @@ class ReaderAppearance: NSObject {
         switch value("st_bar") {
         case "none": return 0
         case "hair": return 1.5
-        case "bar": return 4
+        case "bar": return 5
+        case "two-tone": return 8
         default: return 3
         }
     }
@@ -1052,6 +1053,7 @@ class ReaderAppearance: NSObject {
         if drawsOwnColorBar { return 0 }
         switch value("st_bar") {
         case "none": return 0
+        case "two-tone": return 8
         case "bar", "hair": return 6
         default: return 10
         }
@@ -1231,11 +1233,12 @@ class ReaderAppearance: NSObject {
         [
             ReaderAppearancePreset(
                 name: "standard", title: NBLocalization.text("Standard"),
-                values: ["st_row": "standard", previewTextKey: "medium", previewImageKey: "small_right", titleSpacingKey: "comfortable"],
+                values: ["st_row": "standard", "st_bar": "inset", previewTextKey: "medium", previewImageKey: "small_right", titleSpacingKey: "comfortable"],
                 group: "newsblur",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Thumb right"), values: [previewImageKey: "small_right"]),
-                    ReaderStyleVariant(id: "thumb-left", title: NBLocalization.text("Thumb left"), values: [previewImageKey: "small_left"]),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Inset bar"), values: ["st_bar": "inset"]),
+                    ReaderStyleVariant(id: "full-bar", title: NBLocalization.text("Full bar"), values: ["st_bar": "bar"]),
+                    ReaderStyleVariant(id: "two-tone", title: NBLocalization.text("Two-tone"), values: ["st_bar": "two-tone"]),
                 ]
             ),
             ReaderAppearancePreset(

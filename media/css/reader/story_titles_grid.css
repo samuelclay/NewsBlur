@@ -1183,10 +1183,6 @@ body.NB-sg-card-compact #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg
     margin-top: 8px;
 }
 
-body.NB-sg-card-compact #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_favicon {
-    display: none !important;
-}
-
 body.NB-sg-card-compact #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
     font-size: calc(10px * var(--sg-meta-scale)) !important;
     text-transform: uppercase;
@@ -1448,10 +1444,6 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg
     max-width: 100%;
 }
 
-body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_favicon {
-    display: none !important;
-}
-
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
     font-size: calc(10px * var(--sg-meta-scale)) !important;
     font-weight: 700;
@@ -1584,10 +1576,6 @@ body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-i
 
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-index::before {
     content: counter(nb-story, decimal-leading-zero);
-}
-
-body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_favicon {
-    display: none !important;
 }
 
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
@@ -1966,7 +1954,9 @@ body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid .NB-sto
 }
 
 body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_favicon {
-    display: none !important;
+    background: #fff;
+    padding: 1px;
+    border-radius: 3px;
 }
 
 body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment {

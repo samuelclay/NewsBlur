@@ -307,7 +307,7 @@ class ReaderAppearance(
                 val style = currentStyle(ReaderAppearanceArea.TITLES)
                 val variant = currentVariant(ReaderAppearanceArea.TITLES)
                 val curIp = value(PREVIEW_IMAGE)
-                val side = if (curIp.endsWith("_left") || (style.name == "standard" && variant.id == "thumb-left")) "left" else "right"
+                val side = if (curIp.endsWith("_left")) "left" else "right"
                 when (newValue) {
                     "none" -> write(PREVIEW_IMAGE, "none")
                     "show" -> {
@@ -1254,12 +1254,13 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "standard",
                     R.string.reader_style_preset_standard,
-                    mapOf("st_row" to "standard", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
+                    mapOf("st_row" to "standard", "st_bar" to "inset", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
                     family = "newsblur",
                     variants =
                         listOf(
-                            v("default", "Default"),
-                            v("thumb-left", "Image left", mapOf(PREVIEW_IMAGE to "large_left")),
+                            v("default", "Inset bar", mapOf("st_bar" to "inset")),
+                            v("full-bar", "Full bar", mapOf("st_bar" to "bar")),
+                            v("two-tone", "Two-tone", mapOf("st_bar" to "two-tone")),
                         ),
                 ),
                 ReaderAppearancePreset(

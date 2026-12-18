@@ -230,10 +230,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             font-size: calc(var(--st-meta-scale) * 0.97em) !important;
         }
 
-        & .NB-story-feed .feed_favicon {
-            display: none;
-        }
-
         &.read .NB-story-feed {
             font-weight: 500;
         }
@@ -327,10 +323,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         &.read {
             --st-title-weight: 400;
         }
-
-        & .NB-story-feed .feed_favicon {
-            display: none;
-        }
     }
 
     body.NB-st-row-quiet:not(.NB-density-compact) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
@@ -359,7 +351,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             font-weight: 600 !important;
         }
 
-        & .NB-story-feed .feed_favicon,
         & .NB-story-feed:has(.NB-storytitles-domain) .feed_title,
         & .NB-storytitles-date-short {
             display: none !important;
@@ -423,10 +414,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             margin-bottom: 3px !important;
             color: var(--st-site-ink) !important;
             font-weight: 800 !important;
-        }
-
-        & .NB-story-feed .feed_favicon {
-            display: none;
         }
 
         & .NB-storytitles-story-image-container {
@@ -505,6 +492,20 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
                 width: 0.8em;
                 height: 0.8em;
                 background-color: var(--st-site);
+            }
+
+            & .feed_favicon {
+                position: static !important;
+                float: none !important;
+                flex: none;
+                margin: 0 !important;
+                width: 13px;
+                height: 13px;
+                border-radius: 2px;
+            }
+
+            &.NB-storytitles-kicker-site::before {
+                display: none;
             }
         }
 
@@ -738,7 +739,8 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             justify-self: start;
             box-sizing: border-box;
             max-width: 100%;
-            padding: 0.1em 0.8em !important;
+            padding: 0.12em 0.72em 0.12em 0.36em !important;
+            gap: 5px;
             border-radius: 999px;
             /* Keep white type legible on a white or saturated site color. */
             background-color: color-mix(in srgb, var(--st-site) 20%, #000);
@@ -748,10 +750,15 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             color: #fff !important;
             font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 0.92em) !important;
             font-weight: 700 !important;
-        }
 
-        & .NB-story-feed .feed_favicon {
-            display: none;
+            & .feed_favicon {
+                width: 13px;
+                height: 13px;
+                padding: 1px;
+                box-sizing: border-box;
+                border-radius: 3px;
+                background-color: #fff;
+            }
         }
 
         &.read .NB-story-feed {
@@ -833,7 +840,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             }
         }
 
-        & .NB-story-feed .feed_favicon {
+        body:not(.NB-st-variant-slim-stripe) & .NB-story-feed .feed_favicon {
             display: none;
         }
     }
@@ -1060,10 +1067,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             color: var(--st-site-ink) !important;
         }
 
-        & .NB-story-feed .feed_favicon {
-            display: none;
-        }
-
         /* No-image / hidden-image Duplex card: straight vertical site bar clipped cleanly by rounded rect. */
         &:not(.NB-has-image),
         body.NB-image-preview-none & {
@@ -1149,6 +1152,4 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     }
 }
 
-@container story-byline (width < 7.5em) {
-    .NB-storytitles-byline .NB-story-feed .feed_favicon { display: none; }
-}
+/* All story title styles preserve site favicons even in narrow panes. */

@@ -59,23 +59,23 @@ enum class StoryRowLayout(
     STANDARD,
     WIRE(place = "above"),
     READER,
-    INBOX(site = StoryRowSite.LABEL, showsSiteIcon = false),
+    INBOX(site = StoryRowSite.LABEL),
     TIMELINE(place = "above", image = StoryRowImage.BELOW, showsSiteIcon = false, showsEmblem = true),
-    QUIET(showsSiteIcon = false),
-    TERMINAL(site = StoryRowSite.LABEL, showsSiteIcon = false),
-    FRONT(place = "below", image = StoryRowImage.BELOW, site = StoryRowSite.WORDMARK, showsSiteIcon = false),
+    QUIET,
+    TERMINAL(site = StoryRowSite.LABEL),
+    FRONT(place = "below", image = StoryRowImage.BELOW, site = StoryRowSite.WORDMARK),
     GAZETTE,
     SECTION,
     DATELINE(place = "below"),
     INDEX,
-    PULLQUOTE(place = "below", isBlock = true, showsSiteIcon = true),
+    PULLQUOTE(place = "below", isBlock = true),
     TINTED(site = StoryRowSite.LABEL, isBlock = true),
-    CHIP(site = StoryRowSite.LABEL, showsSiteIcon = false),
+    CHIP(site = StoryRowSite.LABEL),
     BLOCK(place = "below", showsSiteIcon = false, showsEmblem = true),
     COVER(place = "between", image = StoryRowImage.BEHIND, isBlock = true),
     BANNER(place = "above", image = StoryRowImage.TOP, isBlock = true),
     CARD(isBlock = true),
-    DUPLEX(place = "above", isBlock = true, showsSiteIcon = false),
+    DUPLEX(place = "above", isBlock = true),
     ;
 
     /** The stored value of the st_row setting, which is also the web's name for the layout. */
@@ -102,7 +102,7 @@ enum class StoryRowLayout(
         }
 
     fun effectiveShowsSiteIcon(variant: String): Boolean =
-        if (this == GAZETTE && variant == "front-page") false else showsSiteIcon
+        if (this == BLOCK && variant == "slim-stripe") true else showsSiteIcon
 
     companion object {
         /** The layout a stored st_row value names. Legacy aliases normalize cleanly. */
