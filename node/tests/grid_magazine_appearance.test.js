@@ -670,6 +670,24 @@ test('hiding the last byline field keeps tag controls and restores the saved byl
     assert.deepEqual(size.map((n) => n.attr('data-value')), ['xl']);
 });
 
+test('the last action can be hidden and restored without resetting its shape', () => {
+    const env = load_appearance_env({ preferences: { sd_actions: 'pill' } });
+    const menu = env.Appearance.attach({ append() {} }, 'detail');
+    const shape = menu.find('.NB-appearance-control-sd_actions').get(0);
+    env.Appearance.change('detail', 'show_sideoption_listen', 'off');
+    env.Appearance.mark(menu, 'detail');
+    assert.equal(shape.visible, false);
+    env.body_classes.add('NB-pref-manual-read');
+    env.Appearance.mark(menu, 'detail');
+    assert.equal(shape.visible, true, 'Mark Read still uses the action style');
+    env.body_classes.delete('NB-pref-manual-read');
+    env.Appearance.change('detail', 'show_sideoption_email', 'on');
+    env.Appearance.mark(menu, 'detail');
+    assert.equal(shape.visible, true);
+    const active = shape.find_all((n) => n.hasClass('NB-active'));
+    assert.deepEqual(active.map((n) => n.attr('data-value')), ['pill']);
+});
+
 test('changing a feed layout keeps unread information visible without applying a preset', () => {
     const env = load_appearance_env({ preferences: { fl_ssize: 'xl', fl_counts: 'round', fl_list: 'standard' } });
     const select = (layout) => env.Appearance.change('feeds', 'fl_list', layout);

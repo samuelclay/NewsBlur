@@ -1124,7 +1124,8 @@ NEWSBLUR.Appearance = {
     mark: function ($root, area_name, pane_width) {
         var self = this;
         var values = {};
-        _.each(this.settings(area_name), function (setting) { values[setting.pref] = self.value(setting); });
+        var settings = this.settings(area_name);
+        _.each(settings, function (setting) { values[setting.pref] = self.value(setting); });
         // story_titles_grid.css fits at most two columns on phones. Only mark the
         // effective count here so the saved desktop choice survives a resize.
         if (area_name == 'grid' && $('body').hasClass('NB-mobile') && _.contains(['3', '4'], values.sg_cols)) {
@@ -1215,6 +1216,13 @@ NEWSBLUR.Appearance = {
                 !_.contains(['standard', 'tinted', 'card', 'spine'], values.sd_header);
             _.each(['msize', 'mcolor', 'mweight'], function (key) {
                 $root.find('.NB-appearance-control-sd_' + key).toggle(byline_text);
+            });
+            // reader.css also shows Mark Read in manual mode, even with every optional button off.
+            var has_actions = $('body').hasClass('NB-pref-manual-read') || _.some(settings, function (setting) {
+                return setting.switched && values[setting.pref] == 'on';
+            });
+            _.each(['actions', 'actionsize', 'actionrest', 'labels'], function (key) {
+                $root.find('.NB-appearance-control-sd_' + key).toggle(has_actions);
             });
             $root.find('.NB-appearance-control-sd_meta').toggle(can_order);
             $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');

@@ -51,6 +51,11 @@ body.NB-narrow-content .NB-feed-story {
     }
 }
 
+/* reader.css hides Mark Read outside manual mode. With no other buttons, drop the empty rule and spacing. */
+body:not(.NB-pref-manual-read) .NB-feed-story .NB-feed-story-sideoptions-container:not(:has(.NB-sideoption:not(.NB-feed-story-toggle-read))) {
+    display: none;
+}
+
 /* Three independent choices style the button, each a body class:
  *   NB-sd-actions-{soft,round,pill,ios}        its shape: filled, filled and round, outlined, bordered
  *   NB-sd-actionsize-{small,regular}           its size
