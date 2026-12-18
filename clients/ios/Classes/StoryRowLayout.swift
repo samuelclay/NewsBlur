@@ -100,11 +100,11 @@ final class StoryRowLayout: NSObject {
         return style
     }
 
-    /// The corner radius of a side image that sits inset in the row.
+    /// Reader rounds even the tall, full-height preview in FeedDetailTableCell.m.
     @objc(sideImageRadius:)
     static func sideImageRadius(_ standard: CGFloat) -> CGFloat {
         switch name {
-        case "reader": return 8
+        case "reader": return 12
         case "section": return 4
         case "card": return 9
         default: return standard

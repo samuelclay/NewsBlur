@@ -826,7 +826,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             CGContextSaveGState(context);
             CGRect drawnImageFrame = [self nb_directionalRect:imageFrame within:r];
             
-            if (isInsetImage) {
+            if (isInsetImage || [rowLayout isEqualToString:@"reader"]) {
                 CGFloat imageRadius = isShapedImage ? 6 : 8;
                 if (layoutActive) imageRadius = [StoryRowLayout sideImageRadius:imageRadius];
                 [[UIBezierPath bezierPathWithRoundedRect:drawnImageFrame cornerRadius:imageRadius] addClip];
