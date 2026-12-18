@@ -590,12 +590,6 @@ class ReaderAppearance: NSObject {
         isValue("st_read", "weight") || StoryRowLayout.readDropsTitleWeight
     }
 
-    /// The preview's face: its weight choice, or Gazette's serif (StoryRowLayout.swift).
-    static var previewFontName: String {
-        guard StoryRowLayout.usesSerif else { return fontName("st_pweight") }
-        return ["semibold", "bold"].contains(value("st_pweight")) ? "Palatino-Bold" : "Palatino-Roman"
-    }
-
     @objc(previewFontWithSize:)
     static func previewFont(size: CGFloat) -> UIFont {
         let scale = textScale("st_psize")

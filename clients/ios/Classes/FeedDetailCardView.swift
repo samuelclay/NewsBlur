@@ -681,7 +681,7 @@ struct CardContentView: View {
     let cache: StoryCache
 
     @ObservedObject var story: Story
-
+    @ScaledMetric(relativeTo: .caption) private var captionScale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -730,8 +730,7 @@ struct CardContentView: View {
                         Text(story.title)
                             // FeedDetailCardView.swift: cards take the title weight and size chosen for story
                             // titles (ReaderAppearance.swift), as the list rows in FeedDetailTableCell.m do.
-                            .font(font(named: ReaderAppearance.titleFont(size: 16, read: story.isRead).fontName,
-                                       size: 16 * ReaderAppearance.titleScale))
+                            .font(font(ReaderAppearance.titleFont(size: 16, read: story.isRead)))
                             .foregroundColor(titleColor)
                             .lineLimit(titleLimit)
                             .truncationMode(.tail)
@@ -751,8 +750,7 @@ struct CardContentView: View {
                         Text(content)
                             // FeedDetailCardView.swift: the preview's own size and weight (ReaderAppearance.swift).
                             // Gazette's serif carries to the cards (StoryRowLayout.swift).
-                            .font(font(named: ReaderAppearance.previewFontName,
-                                       size: 14 * ReaderAppearance.textScale("st_psize")))
+                            .font(font(ReaderAppearance.previewFont(size: 14)))
                             .foregroundColor(contentColor)
                             .lineLimit(contentLimit)
                             .truncationMode(.tail)
@@ -788,6 +786,13 @@ struct CardContentView: View {
         }
     }
     
+    // Keep the descriptor chosen by ReaderAppearance.swift. Gazette's system serif cannot be
+    // reconstructed by passing its private font name to Font.custom.
+    private func font(_ base: UIFont) -> Font {
+        let size = (base.pointSize + cache.settings.fontSize.offset) * captionScale
+        return Font(base.withSize(size))
+    }
+
     func font(named: String, size: CGFloat) -> Font {
         return Font.custom(named, size: size + cache.settings.fontSize.offset, relativeTo: .caption)
     }
