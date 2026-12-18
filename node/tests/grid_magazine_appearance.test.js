@@ -637,6 +637,11 @@ test('story byline order follows the location of the date without resetting the 
     env.reader.story_view = 'feed';
     env.reader.flags.temporary_story_view = true;
     assert.equal(offers_order('band'), false);
+    env.reader.flags.temporary_story_view = false;
+    env.reader.active_story = { inline_story_detail_view: { options: { show_feed_title: true } } };
+    assert.equal(offers_order('band'), false, 'the expanded story puts the date in its own site banner');
+    env.reader.active_story.inline_story_detail_view = null;
+    assert.equal(offers_order('band'), true);
     assert.equal(env.preferences.sd_meta, 'author');
     env.Appearance.change('detail', 'sd_date', 'off');
     assert.equal(offers_order('standard'), false);

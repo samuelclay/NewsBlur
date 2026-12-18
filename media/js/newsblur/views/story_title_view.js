@@ -455,6 +455,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         // story_title_view.js: sync the bottom taskbar Style button to Story once an inline story
         // opens (deferring too so stories.js detect_selected_story has already set active_story).
         if (NEWSBLUR.Appearance) {
+            if (temporary_text) NEWSBLUR.Appearance.refresh_story_controls();
             NEWSBLUR.Appearance.label_triggers();
             _.defer(_.bind(NEWSBLUR.Appearance.label_triggers, NEWSBLUR.Appearance));
         }

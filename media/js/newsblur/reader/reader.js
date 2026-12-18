@@ -5026,11 +5026,7 @@
                 }
             }
 
-            // text_tab_view.js adds a site banner even for one feed, moving Band's date out of the byline.
-            var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
-            if (!options.resize && popover && popover._open && popover.options.area == 'detail') {
-                NEWSBLUR.Appearance.mark(popover.$el, 'detail');
-            }
+            if (!options.resize && NEWSBLUR.Appearance) NEWSBLUR.Appearance.refresh_story_controls();
 
             this.setup_mousemove_on_views();
             // reader.js keeps persistent navigation still between stories, revealing only new or changed controls.
@@ -11485,7 +11481,7 @@
                     }
                 },
                 open_text_view_temp: function () {
-                    if (_.contains(['list', 'grid'],
+                    if (_.contains(['list', 'grid', 'magazine'],
                         NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
                         if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
                         if (self.active_story && self.active_story.story_title_view) {

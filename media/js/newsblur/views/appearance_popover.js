@@ -1113,6 +1113,14 @@ NEWSBLUR.Appearance = {
         $root.find('.NB-appearance-control-sd_tagsat').toggle(header != 'byline' && !margin_column);
     },
 
+    // reader.js and story_title_view.js can switch to Text while the Style menu stays open.
+    refresh_story_controls: function () {
+        var popover = this.active_popover;
+        if (popover && popover._open && popover.options.area == 'detail') {
+            this.mark(popover.$el, 'detail');
+        }
+    },
+
     mark: function ($root, area_name, pane_width) {
         var self = this;
         var values = {};
@@ -1196,7 +1204,10 @@ NEWSBLUR.Appearance = {
         if (area_name == 'detail') {
             var text_view = flags.temporary_story_view ||
                 (reader.story_view == 'text' && !flags.feed_view_showing_story_view);
-            var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view || text_view);
+            // story_detail_view.js also draws the site banner for inline Text and the phone pager.
+            var inline_story = reader.active_story && reader.active_story.inline_story_detail_view;
+            var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view ||
+                text_view || (inline_story && inline_story.options.show_feed_title));
             var can_order = values.sd_date == 'on' && values.sd_author == 'on' &&
                 !named_band && !_.contains(['front', 'byline'], values.sd_header);
             // headers.css keeps a site name or reading time in the other bylines. Tags have their own style.
