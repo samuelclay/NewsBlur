@@ -927,8 +927,12 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-t
     border-radius: 4px;
     background: var(--sm-pill-bg);
     color: var(--sm-text-sec);
+    max-width: min(180px, 100%);
+}
+
+body #story_titles.NB-layout-magazine .NB-story-title-magazine :is(.NB-storytitles-tag, .NB-sm-seam-pill) {
+    box-sizing: border-box;
     white-space: nowrap;
-    max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -2577,6 +2581,7 @@ body.NB-sm-layout-overlap:not(.NB-sm-tag-off) #story_titles.NB-layout-magazine .
     position: absolute;
     top: -11px;
     left: 18px;
+    max-width: calc(100% - 36px);
     background: var(--st-site);
     color: #fff;
     font-size: calc(9.5px * var(--sm-meta-scale));
@@ -2592,6 +2597,7 @@ body.NB-sm-layout-overlap:not(.NB-sm-tag-off) #story_titles.NB-layout-magazine .
 body.NB-sm-layout-overlap.NB-sm-image-none:not(.NB-sm-tag-off) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-seam-pill {
     position: static;
     align-self: flex-start;
+    max-width: 100%;
     box-shadow: none;
 }
 

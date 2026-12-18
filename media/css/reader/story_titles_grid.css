@@ -887,6 +887,16 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag {
     display: none;
     align-self: center;
     justify-self: end;
+    max-width: min(120px, 100%);
+    margin: 12px 0 0 6px;
+}
+
+body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-tag {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
+body #story_titles.NB-layout-grid .NB-story-title-grid :is(.NB-storytitles-tag, .NB-sg-fallback-tag) {
     min-width: 0;
     font-size: calc(9.5px * var(--sg-meta-scale));
     font-weight: 700;
@@ -897,11 +907,9 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag {
     background: var(--sg-pill-bg);
     color: var(--sg-text-sec);
     white-space: nowrap;
-    max-width: min(120px, 100%);
     overflow: hidden;
     text-overflow: ellipsis;
     box-sizing: border-box;
-    margin: 12px 0 0 6px;
 }
 
 body.NB-sg-tag-on #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag {
@@ -1274,18 +1282,6 @@ body.NB-sg-card-borderless:not(.NB-sg-aspect-none) #story_titles.NB-layout-grid 
     padding: 14px;
     box-sizing: border-box;
     overflow: clip;
-}
-
-body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-tag {
-    align-self: flex-start;
-    font-size: calc(9.5px * var(--sg-meta-scale));
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--sg-pill-bg);
-    color: var(--sg-text-sec);
 }
 
 body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-quote {
@@ -2328,18 +2324,6 @@ body.NB-sg-card-gallery:not(.NB-sg-aspect-none) #story_titles.NB-layout-grid .NB
     padding: 14px;
     box-sizing: border-box;
     overflow: clip;
-}
-
-body.NB-sg-card-gallery #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-tag {
-    align-self: flex-start;
-    font-size: calc(9.5px * var(--sg-meta-scale));
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--sg-pill-bg);
-    color: var(--sg-text-sec);
 }
 
 body.NB-sg-card-gallery #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-fallback-quote {
