@@ -224,7 +224,7 @@ class StoryGridCardBinder(
                     text = if (isGallery) data.preview else StoryCardChrome.pullQuote(data.preview)
                     typeface = if (isGallery) typefaces.serifRegular else typefaces.serifItalic
                     textSize = StoryCardChrome.scaledSp(if (isPhone) 10f else 12.2f, sgPsize, data.textScale)
-                    maxLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
+                    previewLines = StoryCardChrome.previewMaxLines(sgPreview, if (isPhone) 3 else 4, 0, true)
                 }
             } else {
                 plate.visibility = View.GONE
@@ -2356,7 +2356,7 @@ class StoryGridCardBinder(
         inner.addView(tag)
         if (!centered) inner.addView(makeSpacer(1f))
         val quote =
-            TextView(context).apply {
+            StoryGridCardView.QuoteView(context).apply {
                 ellipsize = TextUtils.TruncateAt.END
                 includeFontPadding = false
                 setLineSpacing(0f, 1.28f)

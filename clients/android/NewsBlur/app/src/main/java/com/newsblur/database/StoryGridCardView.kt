@@ -6,6 +6,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.view.AspectFrameLayout
 import com.newsblur.view.StoryCardImageView
@@ -32,7 +33,7 @@ class StoryGridCardView(
     internal var imageTopDivider: View? = null
     internal var noImgPlate: AspectFrameLayout? = null
     internal var noImgPlateTag: TextView? = null
-    internal var noImgPlateQuote: TextView? = null
+    internal var noImgPlateQuote: QuoteView? = null
     internal var insetBar: View? = null
     internal var spineBar: View? = null
     internal var siteRow: LinearLayout? = null
@@ -123,5 +124,32 @@ class StoryGridCardView(
         glassQuoteView = null
         folioTopRow = null
         ledgerTopBand = null
+    }
+
+    /** End the preview in StoryGridCardBinder.kt on a whole line within the selected image ratio. */
+    internal class QuoteView(
+        context: Context,
+    ) : AppCompatTextView(context) {
+        var previewLines = 1
+            set(value) {
+                if (field == value) return
+                field = value
+                requestLayout()
+            }
+
+        override fun onMeasure(
+            widthMeasureSpec: Int,
+            heightMeasureSpec: Int,
+        ) {
+            var limit = previewLines
+            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                val height = MeasureSpec.getSize(heightMeasureSpec) - compoundPaddingTop - compoundPaddingBottom
+                val metrics = paint.fontMetricsInt
+                val firstLine = metrics.descent - metrics.ascent
+                limit = minOf(limit, 1 + (height - firstLine).coerceAtLeast(0) / lineHeight.coerceAtLeast(1))
+            }
+            if (maxLines != limit) maxLines = limit
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
     }
 }
