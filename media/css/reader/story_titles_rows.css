@@ -681,8 +681,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-areas:
             "dot title title  title title"
             "dot feed  author date  flags";
-        --st-ink-now: #fff;
-        --st-meta-now: rgba(255, 255, 255, 0.84);
+        --st-tone-lighter: #ccc;
+        --st-tone-light: #d9d9d9;
+        --st-tone-gray: #e6e6e6;
+        --st-tone-dark: #f2f2f2;
+        --st-tone-black: #fff;
+        --st-ink: var(--st-tone-black);
+        --st-meta: var(--st-tone-light);
         --st-row-meta-top: 5px;
         --st-image-w: 100%;
         --st-image-h: 100%;
@@ -713,8 +718,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         &::after {
             content: "";
             position: absolute;
-            inset: 0;
-            background: linear-gradient(transparent 5%, rgba(0, 0, 0, 0.8));
+            /* story_titles_rows.css anchors the fade to the first line even on long titles. */
+            grid-row-start: title;
+            inset: -4em 0 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.7) 4em, rgba(0, 0, 0, 0.84));
             pointer-events: none;
         }
 
@@ -747,13 +754,18 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             display: none !important;
         }
 
+        /* Fade text and photo together for the read styles in story_titles_options.css. */
         &.read {
-            opacity: 0.62;
+            --st-ink-now: var(--st-tone-black);
+            --st-meta-now: var(--st-tone-light);
+            opacity: 0.8;
         }
 
-        &.read.NB-selected {
-            opacity: 0.85;
-        }
+        body.NB-st-read-weight &.read { opacity: 1; }
+        body.NB-st-read-soft &.read { opacity: 0.9; }
+        body.NB-st-read-dim &.read { opacity: 0.62; }
+        body.NB-st-read-ghost &.read { opacity: 0.42; }
+        &.read.NB-selected { opacity: 0.95; }
     }
 
     /* ---- Banner: a bordered card with a wide image across the top, then the site, title and
