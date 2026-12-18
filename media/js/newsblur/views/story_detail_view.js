@@ -448,8 +448,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         // and standalone navigation links without discarding prose in the same cell.
         var skip = 'h1,h2,h3,h4,h5,h6,script,style,pre,svg,figure,figcaption,nav,aside,button,' +
             '[hidden],[aria-hidden=true],.preheader,.pre-header,#preheader';
+        var prose = /[^\s\u200b-\u200d\u2060|·•]/;
         var is_prose = function (node) {
-            if (!/[^\s\u200b-\u200d\u2060]/.test(node.data) || node.parentElement.closest(skip)) return false;
+            if (!prose.test(node.data) || node.parentElement.closest(skip)) return false;
             for (var el = node.parentElement; el !== content; el = el.parentElement) {
                 var style = el.style;
                 if (style.display == 'none' || style.visibility == 'hidden' || style.opacity == '0' ||
@@ -457,9 +458,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             }
             var link = node.parentElement.closest('td a, th a');
             if (!link) return true;
-            var paragraph = link.closest('p');
-            if (paragraph) return paragraph.textContent.trim() != link.textContent.trim();
-            return link.nextSibling && link.nextSibling.nodeType == Node.TEXT_NODE && link.nextSibling.data.trim();
+            // story_detail_view.js: visible prose after a link will select its whole paragraph.
+            if (link.closest('p')) return false;
+            var next = link.nextSibling;
+            return next && next.nodeType == Node.TEXT_NODE && prose.test(next.data);
         };
         var walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
         var first = walker.nextNode();
