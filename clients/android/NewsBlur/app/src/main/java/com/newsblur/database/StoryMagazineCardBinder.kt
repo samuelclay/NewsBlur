@@ -1129,7 +1129,12 @@ class StoryMagazineCardBinder(
                     }
                 cardView.footerLeftView?.apply {
                     text = combined
-                    maxLines = if (showAuthor && showTag && !tagAsPill) 2 else 1
+                    maxLines =
+                        when {
+                            !showAuthor || !showTag || tagAsPill -> 1
+                            role == StoryMagazineSlotRole.MOSAIC_PAIR || role == StoryMagazineSlotRole.MOSAIC_TRIPLE -> 3
+                            else -> 2
+                        }
                     visibility = if (combined.isNotBlank()) View.VISIBLE else View.GONE
                     textSize = metaSp
                     setTextColor(metaTone)
@@ -1290,11 +1295,11 @@ class StoryMagazineCardBinder(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams =
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(topMarginDp)
                 }
             val left = makeMetaText(italicSerif = italicSerif).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 maxWidth = dp(260f)
             }
             val tag = StoryCardChrome.makeTagPill(context, typefaces).apply {
