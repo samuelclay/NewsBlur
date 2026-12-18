@@ -255,6 +255,12 @@ class ReaderAppearance(
             "fl_fcolor" -> if (prefs.getString("fl_folders", null) == "quiet") "gray" else null
             "sd_tsize" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.first
             "sd_tweight" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.second
+            "sd_tint" -> {
+                val rawHeader = prefs.getString("sd_header", null)?.takeIf { it.isNotEmpty() } ?: "standard"
+                val rawVariant = prefs.getString("sd_variant", null)
+                val (style, variant) = resolveStyleAndVariant(ReaderAppearanceArea.DETAIL, rawHeader, rawVariant)
+                variant.values["sd_tint"] ?: style.values["sd_tint"]
+            }
             else -> null
         }
 

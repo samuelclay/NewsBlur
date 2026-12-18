@@ -231,6 +231,22 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             ReaderAppearance.applyPreset(named: style, area: .detail)
             XCTAssertEqual(ReaderAppearance.value("sd_tint"), expectedTint, "\(style) default sd_tint")
         }
+
+        // Pre-upgrade readers who already saved Poster/Night/Tinted/Spine/Terminal without sd_tint keep their header color.
+        for (savedHeader, expectedTint) in [
+            ("poster", "dark"), ("night", "dark"), ("terminal", "dark"),
+            ("tinted", "light"), ("spine", "light"), ("gazette", "none"),
+        ] {
+            UserDefaults.standard.removeObject(forKey: "sd_tint")
+            UserDefaults.standard.removeObject(forKey: "sd_variant")
+            UserDefaults.standard.set(savedHeader, forKey: "sd_header")
+            XCTAssertEqual(ReaderAppearance.value("sd_tint"), expectedTint, "unset sd_tint for legacy \(savedHeader)")
+            XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-tint-\(expectedTint)"))
+        }
+        // Explicit "none" overrides the style default.
+        UserDefaults.standard.set("poster", forKey: "sd_header")
+        ReaderAppearance.set("none", for: "sd_tint")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")
     }
 
     @MainActor

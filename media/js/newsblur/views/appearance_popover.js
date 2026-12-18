@@ -1351,6 +1351,11 @@ NEWSBLUR.Appearance = {
         if (!value && old_title && setting.pref == 'sd_tsize') return old_title[0];
         if (!value && old_title && setting.pref == 'sd_tweight') return old_title[1];
         if (!value && setting.pref == 'fl_fweight' && NEWSBLUR.Preferences.fl_folders == 'quiet') return 'medium';
+        if (!value && setting.pref == 'sd_tint') {
+            var detail_style = this.current_style('detail');
+            var detail_variant = this.current_variant('detail');
+            return this.style_baseline('detail', detail_style, detail_variant).sd_tint || setting.def;
+        }
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         if (setting.pref == 'show_content_preview') {
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';

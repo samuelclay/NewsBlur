@@ -533,5 +533,25 @@ class Test_ReaderAppearance {
         appearance.resetStyle(ReaderAppearanceArea.DETAIL)
         assertEquals("none", appearance.value("sd_tint"))
         assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        // Pre-upgrade readers who already saved Poster/Night/Tinted/Spine/Terminal without sd_tint keep their header color.
+        mapOf(
+            "poster" to "dark",
+            "night" to "dark",
+            "terminal" to "dark",
+            "tinted" to "light",
+            "spine" to "light",
+            "gazette" to "none",
+        ).forEach { (savedHeader, expectedTint) ->
+            values.remove("sd_tint")
+            values.remove("sd_variant")
+            values["sd_header"] = savedHeader
+            assertEquals("unset sd_tint for $savedHeader", expectedTint, appearance.value("sd_tint"))
+            assertTrue("NB-sd-tint-$expectedTint" in appearance.storyBodyClasses().split(" "))
+        }
+        // Explicit "none" overrides the style default.
+        values["sd_header"] = "poster"
+        appearance.set("sd_tint", "none")
+        assertEquals("none", appearance.value("sd_tint"))
     }
 }

@@ -423,6 +423,11 @@ class ReaderAppearance: NSObject {
             return ["medium": "l", "large": "l", "bold": "l", "heavy": "xl"][defaults.string(forKey: "sd_title") ?? ""]
         case "sd_tweight":
             return ["medium": "medium", "large": "semibold", "bold": "bold", "heavy": "bold"][defaults.string(forKey: "sd_title") ?? ""]
+        case "sd_tint":
+            let resolved = resolveStyleAndVariant(area: .detail,
+                                                  rawStyle: defaults.string(forKey: "sd_header"),
+                                                  rawVariant: defaults.string(forKey: "sd_variant"))
+            return resolved.variant.values["sd_tint"] ?? resolved.style.values["sd_tint"]
         case "fl_fweight":
             return defaults.string(forKey: "fl_folders") == "quiet" ? "regular" : nil
         case "sg_cols":
