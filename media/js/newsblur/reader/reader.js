@@ -450,6 +450,10 @@
                 $windows.toggleClass('NB-narrow-content', narrow);
                 var extranarrow = center_width < 666;
                 $windows.toggleClass('NB-extra-narrow-content', extranarrow);
+                var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
+                if (popover && popover._open && popover.options.area == 'magazine') {
+                    NEWSBLUR.Appearance.mark(popover.$el, 'magazine');
+                }
                 var wide = center_width > 980;
                 $windows.toggleClass('NB-wide-content', wide);
                 var extrawide = center_width > 1180;

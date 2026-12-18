@@ -1116,11 +1116,15 @@ NEWSBLUR.Appearance = {
         var list_rows = layout == 'list' || (layout == 'split' && _.contains(['north', 'south'], NEWSBLUR.Preferences.story_pane_anchor));
         var single_line = list_rows && values.list_style == 'single' && !$('body').hasClass('NB-mobile');
         var fixed_position = _.contains(['timeline', 'front', 'dateline', 'block', 'cover', 'banner'], values.st_row);
+        // story_titles_magazine.css stacks photos in narrow panes. The phone's
+        // Lead + Stream layout still has movable thumbnails below the lead.
+        var stacked_photos = area_name == 'magazine' &&
+            ($('body').hasClass('NB-mobile') ? values.sm_layout != 'lead' : $('body').hasClass('NB-extra-narrow-content'));
         var fixed_slot = {
             show_content_preview: single_line,
             image_preview: single_line || _.contains(['timeline', 'front', 'cover', 'banner'], values.st_row),
             sg_aspect: values.sg_height != 'auto' || _.contains(['bento', 'cover', 'glass'], values.sg_card),
-            sm_image: _.contains(['broadsheet', 'review', 'sunday', 'tinted', 'cover', 'mosaic', 'overlap'], values.sm_layout)
+            sm_image: stacked_photos || _.contains(['broadsheet', 'review', 'sunday', 'tinted', 'cover', 'mosaic', 'overlap'], values.sm_layout)
         };
         // story_title_view.js includes the site name in rivers and social lists.
         // Timeline and Block can still show the emblem on a single feed.

@@ -723,6 +723,36 @@ test('a fixed image layout can turn the picture off and restore the previous pla
     assert.equal(choices().find((n) => n.hasClass('NB-active')).attr('data-value'), 'left');
 });
 
+test('turning Magazine photos off and on in a narrow pane restores alternating sides when widened', () => {
+    const env = load_appearance_env({ preferences: { sm_image: 'alt', sm_layout: 'lead' } });
+    const menu = env.Appearance.attach({ append() {} }, 'magazine');
+    function visible_images() {
+        return menu.find_all((n) => n.attr('data-pref') === 'sm_image' && n.visible !== false);
+    }
+    function choose(value) {
+        const option = visible_images().find((n) => n.attr('data-value') === value);
+        assert.ok(option, 'Missing image choice ' + value);
+        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', option);
+    }
+
+    env.body_classes.add('NB-extra-narrow-content');
+    env.Appearance.mark(menu, 'magazine');
+    assert.equal(visible_images().length, 2);
+    choose('none');
+    assert.equal(env.preferences.sm_image, 'none');
+    choose('show');
+    env.body_classes.delete('NB-extra-narrow-content');
+    env.Appearance.mark(menu, 'magazine');
+    assert.equal(env.preferences.sm_image, 'alt');
+    assert.equal(visible_images().find((n) => n.hasClass('NB-active')).attr('data-value'), 'alt');
+
+    env.body_classes.add('NB-extra-narrow-content');
+    env.body_classes.add('NB-mobile');
+    env.Appearance.mark(menu, 'magazine');
+    choose('right');
+    assert.equal(env.preferences.sm_image, 'right', 'the phone stream still has movable thumbnails');
+});
+
 test('legacy st_title=larger falls back to bold + xl when st_size is unset and pins xl on weight change', () => {
     const base_html = fs.readFileSync(path.join(root, 'templates/base.html'), 'utf8');
     assert.ok(
