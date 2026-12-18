@@ -143,6 +143,30 @@ def check_story_modes(ctx, theme):
         )
 
 
+def check_last_story_position(ctx, theme):
+    # On a wide pane the buttons beside a short story can set its height.
+    # Remeasuring them in story_detail_view.js must not pull the reader up.
+    at_end = ctx.evaluate(
+        """(() => {
+            const pane = NEWSBLUR.reader.$s.$feed_scroll[0];
+            const last = $(pane).find(".NB-feed-story:visible").last()[0].nb_story_detail_view.model;
+            const content = last.get("story_content");
+            const anchor = pane.style.overflowAnchor, start = pane.scrollTop;
+            last.set("story_content", "<p>Short update</p>");
+            pane.style.overflowAnchor = "none";
+            pane.scrollTop = pane.scrollHeight;
+            const bottom = pane.scrollTop;
+            last.trigger("change:images_loaded", last, true);
+            const stayed = pane.scrollTop === bottom;
+            pane.style.overflowAnchor = anchor;
+            last.set("story_content", content);
+            pane.scrollTop = start;
+            return stayed;
+        })()"""
+    )
+    ctx.check(f"{theme} image completion keeps the final story at the bottom", at_end)
+
+
 def check_margin_tags(ctx, theme):
     # headers.css folds Margin below the title where reader.css also fills the available story width.
     page = ctx.page
@@ -161,6 +185,7 @@ def check_margin_tags(ctx, theme):
     page.set_viewport_size(dict(original, width=offset + 1100))
     ctx.wait(1100)
     ctx.check(f"the {theme} Margin column fixes tag placement", not inline.is_visible())
+    check_last_story_position(ctx, theme)
     position = ctx.evaluate("NEWSBLUR.assets.preference('story_position')")
     right = page.locator(".NB-appearance-detail [data-pref=story_position][data-value=right]")
     right.click()
