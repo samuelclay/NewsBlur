@@ -111,7 +111,7 @@ object ReaderSheetPalette {
         // menu (media/css/reader/appearance_popover.css): a faint fill at rest, NewsBlur blue when chosen, and a
         // hairline between groups. A new theme sets these beside its other colors below.
         val chip: Color = Color(0x12000000),
-        val chipSelected: Color = selectionAccent,
+        val chipSelected: Color = if (isDark) Color(0xFF4677BC) else selectionAccent,
         val onChipSelected: Color = Color.White,
         // ReaderSheetPalette.kt: blue text on the sheet itself, such as the Style sheet's Done. Lighter than
         // the selected pill in dark themes, where the pill's blue is too dim to read as text.
