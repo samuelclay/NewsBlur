@@ -1137,13 +1137,18 @@ NEWSBLUR.Appearance = {
             var value = values[pref];
             var choice = $option.attr('data-value');
             var active = $option.hasClass('NB-appearance-toggle') ? value == 'on' : String(value) == choice;
-            if (pref == 'fl_counts' && (choice == 'square' || choice == 'hidden')) {
-                var label = choice == 'square' ?
+            var label;
+            if (pref == 'st_place' && choice == 'below') {
+                label = values.show_content_preview == 'title' ? gettext('Bottom') : gettext('Below preview');
+            } else if (pref == 'fl_counts' && (choice == 'square' || choice == 'hidden')) {
+                label = choice == 'square' ?
                     (values.fl_list == 'dots' ? gettext('Dots') : gettext('Square')) :
                     (values.fl_list == 'large' ? gettext('Under title') : gettext('Hidden'));
+                $option.find('svg').toggle(values.fl_list != 'dots');
+            }
+            if (label) {
                 $option.attr({ 'aria-label': label, title: label });
                 $option.find('span').each(function () { this.textContent = label; });
-                $option.find('svg').toggle(values.fl_list != 'dots');
             }
             if (pref == 'st_meta') {
                 $option.toggle(!!styles[choice]);
