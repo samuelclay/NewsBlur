@@ -16,6 +16,13 @@ import com.newsblur.util.StoryHeaderLayout
  * is mixed toward so its name stays readable. A new theme adds one entry to [colors] and nothing else changes.
  */
 object StoryHeaderPalette {
+    /** The ink, fill and edge drawn by ReadingStoryStyle.kt for a tag on a colored header. */
+    class TagTint(
+        val ink: Int,
+        val fill: Int,
+        val line: Int,
+    )
+
     class Colors(
         /** A hairline under or between parts of a header. */
         val rule: Int,
@@ -52,6 +59,16 @@ object StoryHeaderPalette {
 
         /** The header's ground washed in the site's color (Tinted). */
         fun siteWash(site: Int): Int = ColorUtils.blendARGB(paper, ColorUtils.compositeColors(site, paper), 0.11f)
+
+        fun tintedTag(
+            site: Int,
+            style: String,
+        ): TagTint {
+            val fill = ReaderTextStyle.fade(site, 0.16f)
+            val wash = siteWash(site)
+            val ground = if (style == "pill") ColorUtils.compositeColors(fill, wash) else wash
+            return TagTint(siteInk(site, ground), fill, ReaderTextStyle.fade(site, 0.40f))
+        }
     }
 
     /** The site color a header uses for a site that has none of its own. */

@@ -77,13 +77,6 @@ class ReadingStoryStyle(
     val tagLayout: Int
         get() = if (appearance.value("sd_tags") == "pill") R.layout.chip_view else R.layout.chip_view_bare
 
-    /** A tag's ink, fill and edge on a header whose ground is not the theme's own (ReadingStoryHeader.kt tagTint). */
-    class TagTint(
-        val ink: Int,
-        val fill: Int,
-        val line: Int,
-    )
-
     /**
      * A story tag: a filled or outlined pill, or bare text as a hash tag, in capitals or as a link, in the tags'
      * size, color and weight. [ground] is the surface behind bare text and outlined tags.
@@ -95,7 +88,7 @@ class ReadingStoryStyle(
         isTrained: Boolean,
         title: TextView,
         ground: Int,
-        tint: TagTint? = null,
+        tint: StoryHeaderPalette.TagTint? = null,
     ) {
         val style = appearance.value("sd_tags")
         val isBare = style == "hash" || style == "caps" || style == "link"

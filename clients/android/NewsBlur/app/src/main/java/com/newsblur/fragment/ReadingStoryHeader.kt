@@ -141,21 +141,16 @@ class ReadingStoryHeader(
     fun textGround(siteColor: Int?): Int = palette.textGround(layout, siteColor ?: StoryHeaderPalette.SITE_FALLBACK)
 
     /** The ink, fill and edge of a tag on this layout's ground, or null where a tag keeps its own (ReadingStoryStyle.kt). */
-    fun tagTint(siteColor: Int?): ReadingStoryStyle.TagTint? {
+    fun tagTint(siteColor: Int?): StoryHeaderPalette.TagTint? {
         val site = siteColor ?: StoryHeaderPalette.SITE_FALLBACK
         return when {
             layout.isOnDark ->
-                ReadingStoryStyle.TagTint(
+                StoryHeaderPalette.TagTint(
                     ReaderTextStyle.overlayTone(appearance.value("sd_gcolor")),
                     StoryHeaderPalette.overlayTagFill(textGround(site)),
                     StoryHeaderPalette.ON_DARK_TAG_LINE,
                 )
-            layout == StoryHeaderLayout.TINTED -> {
-                val fill = ReaderTextStyle.fade(site, 0.16f)
-                val paper = palette.siteWash(site)
-                val ground = if (appearance.value("sd_tags") == "pill") ColorUtils.compositeColors(fill, paper) else paper
-                ReadingStoryStyle.TagTint(palette.siteInk(site, ground), fill, ReaderTextStyle.fade(site, 0.40f))
-            }
+            layout == StoryHeaderLayout.TINTED -> palette.tintedTag(site, appearance.value("sd_tags"))
             else -> null
         }
     }

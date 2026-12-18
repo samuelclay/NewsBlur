@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.design.StoryCardPalette
+import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
 import com.newsblur.util.PrefConstants.ThemeValue
@@ -21,19 +22,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Test_StoryRowStyle.kt verifies read fades in StoryRowStyle.kt and StoryCardPalette.kt and
- * Terminal mixed-feed domain prefetch scoping in StoryViewAdapter.kt.
+ * Test_StoryRowStyle.kt verifies read fades in StoryRowStyle.kt and StoryCardPalette.kt, tag contrast in
+ * StoryHeaderPalette.kt and Terminal mixed-feed domain prefetch scoping in StoryViewAdapter.kt.
  */
 class Test_StoryRowStyle {
-    @Test
-    fun test_tinted_ghost_keeps_all_five_tones_distinct_and_readable_on_the_read_wash() {
+    private fun withAndroidColors(checks: (Context) -> Unit) {
         val context = mockk<Context>()
         mockkStatic(ContextCompat::class, Color::class)
         try {
-            // Supply the backgrounds from colors.xml and Android's color channel operations for this JVM test.
-            every { ContextCompat.getColor(context, R.color.story_background) } returns 0xFFF4F4F4.toInt()
-            every { ContextCompat.getColor(context, R.color.dark_story_background) } returns 0xFF4F4F4F.toInt()
-            every { ContextCompat.getColor(context, R.color.story_background_sepia) } returns 0xFFF3E2CB.toInt()
             every { Color.alpha(any<Int>()) } answers { firstArg<Int>() ushr 24 }
             every { Color.red(any<Int>()) } answers { firstArg<Int>() ushr 16 and 255 }
             every { Color.green(any<Int>()) } answers { firstArg<Int>() ushr 8 and 255 }
@@ -41,6 +37,34 @@ class Test_StoryRowStyle {
             every { Color.argb(any<Int>(), any<Int>(), any<Int>(), any<Int>()) } answers {
                 (arg<Int>(0) shl 24) or (arg<Int>(1) shl 16) or (arg<Int>(2) shl 8) or arg<Int>(3)
             }
+            checks(context)
+        } finally {
+            unmockkStatic(ContextCompat::class, Color::class)
+        }
+    }
+
+    @Test
+    fun test_tinted_tag_contrast_includes_the_pill_over_the_header_wash() =
+        withAndroidColors { context ->
+            for ((theme, paper) in listOf(ThemeValue.LIGHT to Color.WHITE, ThemeValue.BLACK to Color.BLACK)) {
+                every { ContextCompat.getColor(context, any()) } returns paper
+                val palette = StoryHeaderPalette.colors(context, theme)
+                for (site in listOf(0xFFDD6677.toInt(), 0xFF467457.toInt(), 0xFF888888.toInt())) {
+                    val tag = palette.tintedTag(site, "pill")
+                    val ground = ColorUtils.compositeColors(tag.fill, palette.siteWash(site))
+                    val contrast = ColorUtils.calculateContrast(tag.ink, ground)
+                    assertTrue("$theme ${site.toUInt().toString(16)} $contrast", contrast >= 4.5)
+                }
+            }
+        }
+
+    @Test
+    fun test_tinted_ghost_keeps_all_five_tones_distinct_and_readable_on_the_read_wash() =
+        withAndroidColors { context ->
+            // Supply the backgrounds from colors.xml for this JVM test.
+            every { ContextCompat.getColor(context, R.color.story_background) } returns 0xFFF4F4F4.toInt()
+            every { ContextCompat.getColor(context, R.color.dark_story_background) } returns 0xFF4F4F4F.toInt()
+            every { ContextCompat.getColor(context, R.color.story_background_sepia) } returns 0xFFF3E2CB.toInt()
 
             // With this site color, StoryRowLayoutPalette.kt used to merge Light and Lighter on the dark theme.
             val site = 0xFF11BBBB.toInt()
@@ -52,10 +76,7 @@ class Test_StoryRowStyle {
                 assertTrue("$theme $contrasts", contrasts.all { it >= 4.5 })
                 assertTrue("$theme $contrasts", contrasts.zipWithNext().all { (a, b) -> a > b })
             }
-        } finally {
-            unmockkStatic(ContextCompat::class, Color::class)
         }
-    }
 
     @Test
     fun test_story_text_preserves_tone_and_read_order_even_at_the_faintest_settings() {
