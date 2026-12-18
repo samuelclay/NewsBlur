@@ -277,21 +277,21 @@ body.NB-sm-column-wide #story_titles.NB-layout-magazine > .NB-story-titles {
     margin: 0;
 }
 
-body.NB-sm-column-wide:not(.NB-sm-layout-cover) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-media {
+/* Keep the headline in view on short screens, including landscape phones
+ * where appearance_popover.js has no column alignment to offer. */
+body:not(.NB-sm-layout-cover) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-media {
     max-height: min(520px, 56vh);
 }
 
-body.NB-sm-column-wide.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    max-height: min(520px, 58vh);
+body.NB-sm-column-wide.NB-sm-layout-review:not(.NB-mobile) #story_titles.NB-layout-magazine > .NB-story-titles {
+    container: sm-review / inline-size;
 }
 
-body.NB-sm-column-wide.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 .NB-story-title-magazine {
-    max-height: min(560px, 62vh);
-}
-
-body.NB-sm-column-wide.NB-sm-layout-review #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-title,
-body.NB-sm-column-wide.NB-sm-layout-review #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-content-preview {
-    max-width: 760px;
+/* Wide can expand Review text once the column exceeds its natural measure. */
+@container sm-review (width > 660px) {
+    body.NB-sm-column-wide.NB-sm-layout-review #story_titles.NB-layout-magazine .NB-story-title-magazine :is(.NB-storytitles-title, .NB-storytitles-content-preview) {
+        max-width: 760px;
+    }
 }
 
 #story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container {
@@ -2250,14 +2250,16 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
     border-radius: 15px;
     border: none !important;
     overflow: clip;
-    min-height: auto;
-    aspect-ratio: 4 / 3.1;
+    /* Size the photo from the card width. The text in story_title_view.js can
+     * still make this card taller than its preferred crop on short screens. */
+    container-type: inline-size;
+    --sm-cover-height: min(520px, 58vh, 100cqi * 3.1 / 4);
     box-shadow: var(--sm-shadow-float) !important;
     background-image: linear-gradient(145deg, color-mix(in srgb, var(--st-site) 88%, #18181c), #101014) !important;
 }
 
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 .NB-story-title-magazine {
-    aspect-ratio: 16 / 7.5;
+    --sm-cover-height: min(560px, 62vh, 100cqi * 7.5 / 16);
     border-radius: 18px;
 }
 
@@ -2267,7 +2269,7 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
     display: flex !important;
     flex-direction: column;
     width: 100% !important;
-    height: 100%;
+    min-height: var(--sm-cover-height);
     padding: 13px 16px !important;
     box-sizing: border-box;
 }
@@ -2907,12 +2909,12 @@ body.NB-sm-layout-index:is(.NB-mobile, .NB-extra-narrow-content) #story_titles.N
 }
 
 body.NB-mobile.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 .NB-story-title-magazine {
-    aspect-ratio: 4 / 3.5;
+    --sm-cover-height: min(560px, 62vh, 100cqi * 3.5 / 4);
     border-radius: 15px;
 }
 
 body.NB-mobile.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    aspect-ratio: 16 / 10;
+    --sm-cover-height: min(520px, 58vh, 100cqi * 10 / 16);
 }
 
 body.NB-mobile.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 .NB-storytitles-title {
