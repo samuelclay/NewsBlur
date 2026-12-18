@@ -84,6 +84,7 @@ data class ReaderAppearanceSetting(
         when {
             isSupplemental || options.any { it.value == stored } -> stored
             key == "sg_cols" -> "2"
+            key == "sd_meta" && stored == "stacked" -> "author"
             stored == "semibold" && options.any { it.value == "bold" } -> "bold"
             else -> options.first().value
         }
@@ -334,7 +335,7 @@ class ReaderAppearance(
                             ReaderAppearanceArea.TITLES -> rowSetting(setting, singleFeed == true)
                             ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE ->
                                 cardSetting(setting, area, singleFeed == true, widthDp)
-                            ReaderAppearanceArea.DETAIL -> headerSetting(setting, isSiteBarNamed = singleFeed == false)
+                            ReaderAppearanceArea.DETAIL -> headerSetting(setting, widthDp, isSiteBarNamed = singleFeed == false)
                         }
                     }
                 if (settings.isEmpty()) null else group.copy(settings = settings)
@@ -590,6 +591,7 @@ class ReaderAppearance(
 
     private fun headerSetting(
         setting: ReaderAppearanceSetting,
+        widthDp: Int?,
         isSiteBarNamed: Boolean,
     ): ReaderAppearanceSetting? {
         val header = StoryHeaderLayout.of(value("sd_header"))
@@ -599,7 +601,14 @@ class ReaderAppearance(
         val hasPlainText = author || date || header.showsReadTime || header == StoryHeaderLayout.QUIET
         return when (setting.key) {
             "sd_sticky" -> setting.takeIf { header.site == StoryHeaderSite.BAR }
-            "sd_meta" -> setting.takeIf { author && date && header != StoryHeaderLayout.BYLINE }
+            "sd_meta" ->
+                when {
+                    !author || !date || header == StoryHeaderLayout.BYLINE -> null
+                    // ReadingStoryHeader.kt always stacks Margin's side column, including Author first.
+                    header == StoryHeaderLayout.MARGIN && widthDp != null && widthDp >= StoryHeaderLayout.WIDE_HEADER_DP ->
+                        setting.copy(options = setting.options.filterNot { it.value == "stacked" })
+                    else -> setting
+                }
             "sd_tweight" -> setting.fontWeights(header == StoryHeaderLayout.GAZETTE)
             "sd_msize" -> setting.takeIf { hasPlainText || header.site == StoryHeaderSite.BYLINE }
             "sd_mcolor" -> setting.takeIf { hasPlainText }

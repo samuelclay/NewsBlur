@@ -77,6 +77,9 @@ enum class StoryHeaderLayout(
     fun dateInByline(isSiteBarNamed: Boolean): Boolean = this != FRONT && !(this == BAND && isSiteBarNamed)
 
     companion object {
+        /** ReadingStoryHeader.kt uses this width for Margin's column and Cover's full height. */
+        const val WIDE_HEADER_DP = 560
+
         /** The layout a stored sd_header value names. A value this build does not know draws as Standard. */
         fun of(value: String?): StoryHeaderLayout = entries.firstOrNull { it.value == value } ?: STANDARD
 

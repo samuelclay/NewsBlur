@@ -494,6 +494,24 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_margin_keeps_the_saved_byline_order_when_the_column_forces_stacking() {
+        fun order(widthDp: Int) =
+            appearance
+                .groups(ReaderAppearanceArea.DETAIL, widthDp = widthDp)
+                .flatMap { it.settings }
+                .single { it.key == "sd_meta" }
+
+        appearance.set("sd_header", "margin")
+        appearance.set("sd_meta", "stacked")
+        val column = order(800)
+        assertEquals(false, column.options.any { it.value == "stacked" })
+        assertEquals("author", column.selectedValue(appearance.value("sd_meta")))
+        assertEquals("stacked", order(390).selectedValue(appearance.value("sd_meta")))
+        appearance.set("sd_header", "standard")
+        assertEquals("stacked", order(800).selectedValue(appearance.value("sd_meta")))
+    }
+
+    @Test
     fun test_header_byline_styles_follow_the_remaining_site_or_reading_time() {
         val styles = setOf("sd_msize", "sd_mcolor", "sd_mweight")
 

@@ -151,7 +151,7 @@ class ReadingStoryHeader(
 
     private fun isWide(): Boolean {
         val width = binding.readingItemHeaderFrame.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
-        return width >= dp(WIDE_HEADER_DP)
+        return width >= dp(StoryHeaderLayout.WIDE_HEADER_DP)
     }
 
     fun apply(story: Story) {
@@ -1136,8 +1136,6 @@ class ReadingStoryHeader(
     companion object {
         private const val DEFAULT_TOP_DP = 18
 
-        /** A header at least this wide has room for Margin's column and Cover's full height (the web's 560px container). */
-        private const val WIDE_HEADER_DP = 560
         private const val MARGIN_COLUMN_DP = 150
 
         /** A header narrower than this gives Card a smaller square. */
