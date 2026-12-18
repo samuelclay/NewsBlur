@@ -710,6 +710,7 @@ struct StyledGridStoryCard: View {
         let img = previewImage
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 6)
         let kicker = (isRiver && config.showSite) ? (story.feed?.name ?? "") : ""
+        let compactPair = isCompact && !authorText.isEmpty && !tagText.isEmpty
         return VStack(alignment: .leading, spacing: (isCompact ? 6 : 9) * compactFactor) {
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -753,7 +754,7 @@ struct StyledGridStoryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            HStack(spacing: 5) {
+            HStack(spacing: compactPair ? 3 : 5) {
                 if !authorText.isEmpty {
                     Text(authorText)
                         .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
@@ -769,7 +770,7 @@ struct StyledGridStoryCard: View {
                 }
                 StoryCardSavedBadges(story: story, palette: palette, size: 9)
                     .opacity(fadeOpacity)
-                Spacer(minLength: 4)
+                Spacer(minLength: compactPair ? 0 : 4)
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6)
                 }
