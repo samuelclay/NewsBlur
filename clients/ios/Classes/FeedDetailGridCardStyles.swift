@@ -60,7 +60,14 @@ struct StyledGridStoryCard: View {
     private var baseTitleSize: CGFloat { (isCompact ? 13.0 : 15.0) * config.titleScale + fontOffset }
     private var basePreviewSize: CGFloat { (isCompact ? 11.0 : 12.5) * config.previewScale + fontOffset * 0.6 }
     private var baseSiteSize: CGFloat { (isCompact ? 10.0 : 11.5) * config.metaScale }
-    private var baseMetaSize: CGFloat { (isCompact ? 9.8 : 11.0) * config.metaScale }
+    private var baseMetaSize: CGFloat { metadataSize(11) }
+
+    // Start narrow bylines high enough for XS and S to remain distinct above the 8.5 pt
+    // minimum in StoryCardPalette.swift.
+    private func metadataSize(_ regular: CGFloat) -> CGFloat {
+        (isCompact ? 9.8 : regular) * config.metaScale
+    }
+
     private var faviconSize: CGFloat { isCompact ? 12 : 14 }
     private var compactFactor: CGFloat { config.isCompactSpacing ? 0.78 : 1.0 }
 
@@ -354,10 +361,10 @@ struct StyledGridStoryCard: View {
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      showFavicon: false, faviconSize: 10,
-                                     siteFontSize: (isCompact ? 9.0 : 10.0) * config.metaScale,
+                                     siteFontSize: metadataSize(10.0),
                                      siteWeight: "semibold", siteColor: metaColor,
                                      uppercaseSite: true,
-                                     timeFontSize: (isCompact ? 9.2 : 10.0) * config.metaScale,
+                                     timeFontSize: metadataSize(10.0),
                                      timeColor: metaColor)
                     Text(story.title)
                         .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
@@ -376,7 +383,7 @@ struct StyledGridStoryCard: View {
                     if config.showAuthor && !story.author.isEmpty {
                         Spacer(minLength: 0)
                         Text(story.author)
-                            .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 9.0 : 9.8) * config.metaScale))
+                            .font(StoryCardFonts.sans(weight: "regular", size: metadataSize(9.8)))
                             .foregroundColor(metaColor)
                             .lineLimit(1)
                     }
@@ -612,7 +619,7 @@ struct StyledGridStoryCard: View {
                 HStack(spacing: 5) {
                     if !kickerParts.isEmpty {
                         Text(kickerParts.joined(separator: " · ").uppercased())
-                            .font(StoryCardFonts.sans(weight: "bold", size: (isCompact ? 8.5 : 10.0) * config.metaScale))
+                            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(10.0)))
                             .kerning(isCompact ? 0.35 : 0.85)
                             .foregroundColor(metaColor)
                             .lineLimit(1)
@@ -624,7 +631,7 @@ struct StyledGridStoryCard: View {
                     }
                     if config.showTime && !story.dateString.isEmpty {
                         Text(story.dateString)
-                            .font(StoryCardFonts.sans(weight: "semibold", size: (isCompact ? 8.5 : 9.8) * config.metaScale))
+                            .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(9.8)))
                             .monospacedDigit()
                             .foregroundColor(metaColor)
                             .lineLimit(1)
@@ -657,7 +664,7 @@ struct StyledGridStoryCard: View {
                     HStack(spacing: 6) {
                         if !byline.isEmpty {
                             Text(byline)
-                                .font(StoryCardFonts.serif(weight: "regular", italic: true, size: (isCompact ? 9.5 : 10.5) * config.metaScale))
+                                .font(StoryCardFonts.serif(weight: "regular", italic: true, size: metadataSize(10.5)))
                                 .foregroundColor(metaColor)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -691,7 +698,7 @@ struct StyledGridStoryCard: View {
                     Spacer(minLength: 4)
                     if !kicker.isEmpty {
                         Text(kicker.uppercased())
-                            .font(StoryCardFonts.sans(weight: "bold", size: (isCompact ? 8.5 : 9.5) * config.metaScale))
+                            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(9.8)))
                             .kerning(0.75)
                             .foregroundColor(palette.siteInk(colors.primary))
                             .lineLimit(1)
@@ -732,7 +739,7 @@ struct StyledGridStoryCard: View {
                 }
                 if !tagText.isEmpty {
                     Text(tagText.uppercased())
-                        .font(StoryCardFonts.mono(size: (isCompact ? 8.8 : 10.0) * config.metaScale))
+                        .font(StoryCardFonts.mono(size: metadataSize(10.0)))
                         .foregroundColor(metaColor)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -744,7 +751,7 @@ struct StyledGridStoryCard: View {
                 }
                 if config.showTime && !story.clockString.isEmpty {
                     Text(story.clockString)
-                        .font(StoryCardFonts.mono(size: (isCompact ? 8.8 : 10.0) * config.metaScale))
+                        .font(StoryCardFonts.mono(size: metadataSize(10.0)))
                         .monospacedDigit()
                         .foregroundColor(metaColor)
                         .lineLimit(1)
@@ -840,7 +847,7 @@ struct StyledGridStoryCard: View {
             HStack(spacing: 4) {
                 if !termTag.isEmpty {
                     Text("[\(termTag.uppercased())]")
-                        .font(StoryCardFonts.mono(bold: true, size: (isCompact ? 8.8 : 10.0) * config.metaScale))
+                        .font(StoryCardFonts.mono(bold: true, size: metadataSize(10.0)))
                         .foregroundColor(palette.siteInk(colors.primary))
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -852,7 +859,7 @@ struct StyledGridStoryCard: View {
                 }
                 if config.showTime && !story.clockString.isEmpty {
                     Text(story.clockString)
-                        .font(StoryCardFonts.mono(size: (isCompact ? 8.8 : 10.0) * config.metaScale))
+                        .font(StoryCardFonts.mono(size: metadataSize(10.0)))
                         .monospacedDigit()
                         .foregroundColor(metaColor)
                         .lineLimit(1)
@@ -887,7 +894,7 @@ struct StyledGridStoryCard: View {
                     HStack(spacing: 6) {
                         if !domainText.isEmpty {
                             Text(domainText)
-                                .font(StoryCardFonts.mono(size: (isCompact ? 8.5 : 9.8) * config.metaScale))
+                                .font(StoryCardFonts.mono(size: metadataSize(9.8)))
                                 .foregroundColor(palette.textFaint)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -895,7 +902,7 @@ struct StyledGridStoryCard: View {
                         Spacer(minLength: 4)
                         if !authorText.isEmpty {
                             Text(authorText)
-                                .font(StoryCardFonts.mono(size: (isCompact ? 8.5 : 9.8) * config.metaScale))
+                                .font(StoryCardFonts.mono(size: metadataSize(9.8)))
                                 .foregroundColor(palette.textFaint)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -1021,7 +1028,7 @@ struct StyledGridStoryCard: View {
                         HStack(spacing: 5) {
                             StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
                             Text(story.feed?.name ?? "")
-                                .font(StoryCardFonts.sans(weight: "semibold", size: (isCompact ? 9.5 : 10.5) * config.metaScale))
+                                .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
                                 .foregroundColor(ink)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -1150,7 +1157,7 @@ struct StyledGridStoryCard: View {
                 }
                 if !mastLabel.isEmpty {
                     Text(mastLabel)
-                        .font(StoryCardFonts.sans(weight: "semibold", size: (isCompact ? 9.5 : 10.5) * config.metaScale))
+                        .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
                         .foregroundColor(.white)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -1159,7 +1166,7 @@ struct StyledGridStoryCard: View {
                 Spacer(minLength: 4)
                 if config.showTime && !story.dateString.isEmpty {
                     Text(story.dateString)
-                        .font(StoryCardFonts.sans(weight: "medium", size: (isCompact ? 9.2 : 10.2) * config.metaScale))
+                        .font(StoryCardFonts.sans(weight: "medium", size: metadataSize(10.2)))
                         .monospacedDigit()
                         .foregroundColor(overlayMeta)
                         .lineLimit(1)
@@ -1215,7 +1222,7 @@ struct StyledGridStoryCard: View {
                         HStack(spacing: 5) {
                             StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
                             Text(story.feed?.name ?? "")
-                                .font(StoryCardFonts.sans(weight: "semibold", size: (isCompact ? 9.5 : 10.5) * config.metaScale))
+                                .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
                                 .foregroundColor(.white)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -1269,7 +1276,7 @@ struct StyledGridStoryCard: View {
                     }
                     if !metaItems.isEmpty {
                         Text(metaItems.joined(separator: " · "))
-                            .font(StoryCardFonts.sans(weight: "regular", size: (isCompact ? 9.2 : 10.5) * config.metaScale))
+                            .font(StoryCardFonts.sans(weight: "regular", size: metadataSize(10.5)))
                             .monospacedDigit()
                             .foregroundColor(overlayMeta)
                             .lineLimit(1)
@@ -1328,9 +1335,9 @@ struct StyledGridStoryCard: View {
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
                                      faviconSize: isCompact ? 11 : 13,
-                                     siteFontSize: (isCompact ? 9.2 : 10.5) * config.metaScale,
+                                     siteFontSize: metadataSize(10.5),
                                      siteColor: palette.glassTone(config.metaColor),
-                                     timeFontSize: (isCompact ? 8.8 : 10.0) * config.metaScale,
+                                     timeFontSize: metadataSize(10.0),
                                      timeColor: palette.glassTone(config.metaColor))
                     Text(story.title)
                         .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
@@ -1433,8 +1440,8 @@ struct StyledGridStoryCard: View {
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
                                  faviconSize: isCompact ? 11 : 13,
-                                 siteFontSize: (isCompact ? 9.5 : 10.8) * config.metaScale,
-                                 timeFontSize: (isCompact ? 9.2 : 10.2) * config.metaScale,
+                                 siteFontSize: metadataSize(10.8),
+                                 timeFontSize: metadataSize(10.2),
                                  timeColor: metaColor)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -161,13 +161,13 @@ enum StoryGridLayout {
             return (0, 0)
         }
         if isPhoneOrCompact {
-            let dense = config.isCompactSpacing || config.card == .compact
+            let dense = config.isCompactSpacing
             if config.card == .borderless || config.card == .gazette {
                 return (dense ? 8 : 11, dense ? 11 : 14)
             }
             return (dense ? 8 : 10, dense ? 8 : 10)
         }
-        if config.isCompactSpacing || config.card == .compact {
+        if config.isCompactSpacing {
             return (11, 11)
         }
         switch config.card {
