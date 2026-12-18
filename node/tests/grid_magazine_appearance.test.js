@@ -315,6 +315,7 @@ function load_appearance_env(overrides = {}) {
         interpolate: (fmt, vars) => fmt.replace(/%\((\w+)\)s/g, (_, k) => (vars && k in vars ? vars[k] : '')),
         NEWSBLUR: {
             Globals: { is_premium: true, is_authenticated: true },
+            utils: { is_rtl: () => !!overrides.rtl },
             Preferences: preferences,
             assets: {
                 third_party_sharing_services: {},
@@ -668,6 +669,20 @@ test('hiding the last byline field keeps tag controls and restores the saved byl
     assert.equal(offers_size('sd_author', 'on'), true);
     const size = menu.find_all((n) => n.attr('data-pref') === 'sd_msize' && n.hasClass('NB-active'));
     assert.deepEqual(size.map((n) => n.attr('data-value')), ['xl']);
+});
+
+test('a Magazine image stays on its saved logical side after the language direction changes', () => {
+    const env = load_appearance_env({ rtl: true, preferences: { sm_layout: 'standard', sm_image: 'left' } });
+    const menu = env.Appearance.attach({ append() {} }, 'magazine');
+    const image = (n) => n.attr('data-pref') === 'sm_image';
+    const left = menu.find_all((n) => image(n) && n.attr('aria-label') === 'Left')[0];
+    menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', left);
+    assert.equal(left.attr('aria-pressed'), 'true');
+
+    const ltr = load_appearance_env({ preferences: env.preferences });
+    const reopened = ltr.Appearance.attach({ append() {} }, 'magazine');
+    const selected = reopened.find_all((n) => image(n) && n.hasClass('NB-active'));
+    assert.deepEqual(selected.map((n) => n.attr('aria-label')), ['Right']);
 });
 
 test('the last action can be hidden and restored without resetting its shape', () => {

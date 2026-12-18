@@ -116,6 +116,7 @@ NEWSBLUR.Appearance = {
             'position-right': this.shapes([[13.8, 2, 1.2, 12, .6], [5.6, 4, 7, 8, 1, .7]]),
             pane: this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><path d="M6.5 3v10" ' + line + '/>'),
             'pane-west': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="2.6" y="3.6" width="4" height="8.8" rx="1"/>'),
+            'pane-east': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="9.4" y="3.6" width="4" height="8.8" rx="1"/>'),
             'pane-north': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="2.6" y="3.6" width="10.8" height="3.4" rx="1"/>'),
             'pane-south': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="2.6" y="9" width="10.8" height="3.4" rx="1"/>'),
             stories: this.shapes([[3, 2, 10, 5, 1], [3, 9, 10, 5, 1, .5]]),
@@ -146,6 +147,17 @@ NEWSBLUR.Appearance = {
         // The sharing services are named by the asset model, which loads after the first styling pass.
         var sharing_services = NEWSBLUR.assets && NEWSBLUR.assets.third_party_sharing_services;
         var sizes = [['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
+        // reader_utils.js and rtl_css.py mirror the saved sides. Name and draw the side the reader sees.
+        var rtl = NEWSBLUR.utils.is_rtl();
+        var start = rtl ? 'right' : 'left';
+        var end = rtl ? 'left' : 'right';
+        var start_label = rtl ? gettext('Right') : gettext('Left');
+        var end_label = rtl ? gettext('Left') : gettext('Right');
+        var alignments = [
+            ['left', start_label, 'position-' + start],
+            ['center', gettext('Center'), 'position-center'],
+            ['right', end_label, 'position-' + end]
+        ];
         // Every piece of text has the same three choices: how large, how dark and how heavy.
         var tones = [['lighter', gettext('Lighter')], ['light', gettext('Light')], ['gray', gettext('Gray')], ['dark', gettext('Dark')], ['black', gettext('Black')]];
         var weights = [['regular', gettext('Regular')], ['medium', gettext('Medium')], ['semibold', gettext('Semibold')], ['bold', gettext('Bold')]];
@@ -349,7 +361,7 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Title'), controls: text_controls(['size', 'color', 'title'], ['m', 'black', 'semibold']) },
                     { title: gettext('Byline'), controls: [
                         { key: 'place', def: 'below', label: gettext('Position'), icon: 'place', options: [['below', gettext('Below preview'), 'place-below'], ['between', gettext('Under title'), 'place-between'], ['above', gettext('Above title'), 'place-above']] },
-                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('Plain')], ['time', gettext('Time on right')], ['caps', gettext('Capitals')]] },
+                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('Plain')], ['time', rtl ? gettext('Time') + ' · ' + end_label : gettext('Time on right')], ['caps', gettext('Capitals')]] },
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
@@ -363,10 +375,10 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Image'), controls: [
                         { pref: 'image_preview', reset: true, label: gettext('Placement'), icon: 'image', options: [
                             ['none', gettext('None'), 'image-none'],
-                            ['small-left', '', 'image-small-left', false, gettext('Small left')],
-                            ['large-left', '', 'image-large-left', false, gettext('Large left')],
-                            ['large-right', '', 'image-large-right', false, gettext('Large right')],
-                            ['small-right', '', 'image-small-right', false, gettext('Small right')]
+                            ['small-left', '', 'image-small-' + start, false, rtl ? gettext('Small, right') : gettext('Small left')],
+                            ['large-left', '', 'image-large-' + start, false, rtl ? gettext('Large, right') : gettext('Large left')],
+                            ['large-right', '', 'image-large-' + end, false, rtl ? gettext('Large, left') : gettext('Large right')],
+                            ['small-right', '', 'image-small-' + end, false, rtl ? gettext('Small, left') : gettext('Small right')]
                         ] },
                         { key: 'image', def: 'tall', label: gettext('Shape'), icon: 'image', options: [['tall', gettext('Story height'), 'image-tall'], ['square', gettext('Square'), 'image-square'], ['wide', gettext('Landscape'), 'image-wide']] }
                     ] },
@@ -414,15 +426,10 @@ NEWSBLUR.Appearance = {
                             ['pullcard', gettext('Color Pull-Card')], ['cover', gettext('Cover Story')], ['mosaic', gettext('Flipboard Mosaic')],
                             ['overlap', gettext('Overlapping Card')]
                         ] },
-                        { key: 'column', def: 'center', keep_on_preset: true, label: gettext('Column'), icon: 'position', options: [
-                            ['left', gettext('Left'), 'position-left'],
-                            ['center', gettext('Center'), 'position-center'],
-                            ['right', gettext('Right'), 'position-right'],
-                            ['wide', gettext('Wide'), 'position-stretch']
-                        ] },
+                        { key: 'column', def: 'center', keep_on_preset: true, label: gettext('Column'), icon: 'position', options: alignments.concat([['wide', gettext('Wide'), 'position-stretch']]) },
                         { key: 'image', def: 'right', label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('None'), 'image-none'], ['top', gettext('Top'), 'image-top'],
-                            ['left', gettext('Left'), 'image-large-left'], ['right', gettext('Right'), 'image-large-right'],
+                            ['left', start_label, 'image-large-' + start], ['right', end_label, 'image-large-' + end],
                             ['alt', gettext('Alternating'), 'image-alt']
                         ] },
                         { key: 'bar', def: 'inset', label: gettext('Site color'), icon: 'bar', options: [
@@ -570,7 +577,7 @@ NEWSBLUR.Appearance = {
                         { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
                         { pref: 'story_size', update: 'update_story_font_size', label: gettext('Size'), icon: 'size', options: sizes },
                         { pref: 'story_line_spacing', update: 'update_line_spacing', label: gettext('Line spacing'), icon: 'leading', options: [['xs', '', 'leading-xs', false, gettext('Extra small')], ['s', '', 'leading-s', false, gettext('Small')], ['m', '', 'leading-m', false, gettext('Medium')], ['l', '', 'leading-l', false, gettext('Large')], ['xl', '', 'leading-xl', false, gettext('Extra large')]] },
-                        { pref: 'story_position', update: 'update_story_position', label: gettext('Position'), icon: 'position', options: [['stretch', gettext('Full width'), 'position-stretch'], ['left', gettext('Left'), 'position-left'], ['center', gettext('Center'), 'position-center'], ['right', gettext('Right'), 'position-right']] },
+                        { pref: 'story_position', update: 'update_story_position', label: gettext('Position'), icon: 'position', options: [['stretch', gettext('Full width'), 'position-stretch']].concat(alignments) },
                         { label: gettext('First paragraph'), icon: 'lede', toggles: [{ key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }] }
                     ] },
                     { title: gettext('Title'), controls: text_controls(['tsize', 'tcolor', 'tweight'], ['m', 'black', 'semibold']) },
@@ -603,7 +610,7 @@ NEWSBLUR.Appearance = {
                         }) }
                     ] },
                     { title: gettext('Split layout'), layout: 'split', controls: [
-                        { pref: 'story_pane_anchor', update: 'update_story_titles_pane', label: gettext('Story titles'), icon: 'pane', options: [['west', gettext('Left'), 'pane-west'], ['north', gettext('Top'), 'pane-north'], ['south', gettext('Bottom'), 'pane-south']] },
+                        { pref: 'story_pane_anchor', update: 'update_story_titles_pane', label: gettext('Story titles'), icon: 'pane', options: [['west', start_label, rtl ? 'pane-east' : 'pane-west'], ['north', gettext('Top'), 'pane-north'], ['south', gettext('Bottom'), 'pane-south']] },
                         { pref: 'feed_view_single_story', update: 'update_single_story', label: gettext('Stories'), icon: 'stories', options: [['0', gettext('All stories'), 'stories-all'], ['1', gettext('Single story'), 'stories-single']] }
                     ] }
                 ]
