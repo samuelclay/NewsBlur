@@ -57,7 +57,6 @@ class StoryMagazineCardView(
     internal var footerLeftView: TextView? = null
     internal var footerTagView: TextView? = null
     internal var coverOutlineView: View? = null
-    internal var bodyFadeViews: MutableList<View> = mutableListOf()
 
     internal var lastBindData: StoryCardBindData? = null
     internal var lastReadChoice: String = "fade"
@@ -108,6 +107,5 @@ class StoryMagazineCardView(
         footerLeftView = null
         footerTagView = null
         coverOutlineView = null
-        bodyFadeViews.clear()
     }
 }

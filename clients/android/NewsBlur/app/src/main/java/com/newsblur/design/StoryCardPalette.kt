@@ -26,8 +26,6 @@ object StoryCardPalette {
         val tintBase: Int,
         val text: Int,
         val textSec: Int,
-        val textMuted: Int,
-        val textFaint: Int,
         val border: Int,
         val borderStrong: Int,
         val rule: Int,
@@ -105,16 +103,6 @@ object StoryCardPalette {
 
         /** Placeholder tint behind a loading thumbnail. */
         fun imagePlaceholder(site: Int): Int = ColorUtils.blendARGB(surfaceSoft, site, 0.14f)
-
-        /** Maps `lighter`, `light`, `gray`, `dark`, `black` choices onto this theme's text hierarchy. */
-        fun textTone(choice: String?): Int =
-            when (choice) {
-                "lighter" -> textFaint
-                "light" -> textMuted
-                "gray" -> textSec
-                "dark" -> ColorUtils.blendARGB(textSec, text, 0.55f)
-                else -> text
-            }
 
         private fun posterColor(site: Int): Int = ColorUtils.blendARGB(0xFF111111.toInt(), site, 0.88f)
 
@@ -221,8 +209,6 @@ object StoryCardPalette {
             tintBase = 0xFFFFFFFF.toInt(),
             text = 0xFF1B1B1D.toInt(),
             textSec = 0xFF494843.toInt(),
-            textMuted = 0xFF78766E.toInt(),
-            textFaint = 0xFF9A988F.toInt(),
             border = 0x171B1B1D,
             borderStrong = 0x2E1B1B1D,
             rule = 0xFFDEDCD4.toInt(),
@@ -257,8 +243,6 @@ object StoryCardPalette {
             tintBase = 0xFFFAF2E6.toInt(),
             text = 0xFF2D2318.toInt(),
             textSec = 0xFF564635.toInt(),
-            textMuted = 0xFF826E58.toInt(),
-            textFaint = 0xFF9E8A73.toInt(),
             border = 0x214A361C,
             borderStrong = 0x404A361C,
             rule = 0xFFDCC8AC.toInt(),
@@ -293,8 +277,6 @@ object StoryCardPalette {
             tintBase = 0xFF2D2D31.toInt(),
             text = 0xFFECECEE.toInt(),
             textSec = 0xFFB9B9C0.toInt(),
-            textMuted = 0xFF8B8B93.toInt(),
-            textFaint = 0xFF6B6B73.toInt(),
             border = 0x17FFFFFF,
             borderStrong = 0x2EFFFFFF,
             rule = 0x17FFFFFF,
@@ -329,8 +311,6 @@ object StoryCardPalette {
             tintBase = 0xFF111113.toInt(),
             text = 0xFFF0F0F2.toInt(),
             textSec = 0xFFB2B2B8.toInt(),
-            textMuted = 0xFF818189.toInt(),
-            textFaint = 0xFF606068.toInt(),
             border = 0x1CFFFFFF,
             borderStrong = 0x38FFFFFF,
             rule = 0x1AFFFFFF,
