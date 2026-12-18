@@ -89,9 +89,9 @@ final class FeedListLayout: NSObject {
     static var largeTilesBold: Bool { name == "large" && variant == "solid-icons" }
     static var showsUnreadLine: Bool { isLarge && ReaderAppearance.countsStyle == "hidden" }
 
-    /// Sidebar shows what is open as an inset, rounded highlight in the accent color (or soft tint variant).
+    /// Sidebar shows what is open as an inset, rounded highlight (soft tinted by default, solid accent variant).
     static var isSidebar: Bool { name == "sidebar" }
-    static var sidebarIsTinted: Bool { name == "sidebar" && variant == "tinted-pill" }
+    static var sidebarIsTinted: Bool { name == "sidebar" && variant != "solid-accent" }
 
     /// Cards makes each top folder a rounded card with its sites inside (or outlined variant).
     static var isCards: Bool { name == "cards" }

@@ -402,7 +402,7 @@ struct StyledGridStoryCard: View {
 
     private var colorheadCard: some View {
         let img = previewImage
-        let softTint = config.variant == "soft-tint"
+        let softTint = config.variant != "solid-top"
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 5)
         let padH: CGFloat = (isCompact ? 10 : 14) * min(1.3, compactFactor)
         let padV: CGFloat = (isCompact ? 8 : 11) * min(1.3, compactFactor)
@@ -589,7 +589,7 @@ struct StyledGridStoryCard: View {
                     }
                     .padding(isCompact ? 9 : 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
+                    .background(palette.soft.opacity(fadeOpacity))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.border.opacity(fadeOpacity), lineWidth: 1))
@@ -832,7 +832,7 @@ struct StyledGridStoryCard: View {
                     Text(String(format: "%02d", ordinal))
                         .font(StoryCardFonts.mono(bold: true, size: isCompact ? 14 : 18))
                         .monospacedDigit()
-                        .foregroundColor(config.variant == "tinted-num" ? text.site(colors.primary) : text.tone("lighter"))
+                        .foregroundColor(config.variant != "muted-num" ? text.site(colors.primary) : text.tone("lighter"))
                     Spacer(minLength: 4)
                     if !kicker.isEmpty {
                         Text(kicker.uppercased())
@@ -923,7 +923,7 @@ struct StyledGridStoryCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, isCompact ? 8 : 12)
                 .padding(.vertical, isCompact ? 6 : 8)
-                .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
+                .background((config.variant != "neutral-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
                 .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
 
             HStack(alignment: .top, spacing: 7) {

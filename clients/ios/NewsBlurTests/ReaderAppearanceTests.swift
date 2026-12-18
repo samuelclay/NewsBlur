@@ -563,11 +563,60 @@ final class Test_StoryHeaderLayouts: XCTestCase {
     }
 
     @MainActor
-    private func loadHeader() async throws -> WKWebView {
+    func test_datelineSingleSiteMarginRightAlignedAndCommonTintedHeaderWash() async throws {
+        let webView = try await loadHeader(width: 700, siteColor: "2d7a4f")
+
+        // 1. Dateline must display the site ONLY in the byline (.NB-feed-story-site-inline), never duplicated above.
+        ReaderAppearance.applyPreset(named: "dateline", area: .detail)
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let topSiteDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-feed-story-site')).display"
+        ) as? String
+        let inlineSiteDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-feed-story-site-inline')).display"
+        ) as? String
+        XCTAssertEqual(topSiteDisplay, "none", "Dateline must not repeat the feed title above the headline")
+        XCTAssertNotEqual(inlineSiteDisplay, "none", "Dateline must show the feed title inside the byline")
+
+        // 2. Dateline (and other paper-ground headers) are tinted by default, and Untinted clears the wash.
+        let datelineTintedBg = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-header-inner')).backgroundColor"
+        ) as? String
+        XCTAssertNotEqual(datelineTintedBg, "rgba(0, 0, 0, 0)", "Dateline must carry a tinted header wash by default")
+
+        ReaderAppearance.applyVariant("untinted", area: .detail)
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let datelineUntintedBg = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-header-inner')).backgroundColor"
+        ) as? String
+        XCTAssertEqual(datelineUntintedBg, "rgba(0, 0, 0, 0)", "Untinted variant must remove the header tint")
+
+        // 3. Margin at wide width right-justifies the feed title flush with the byline/date column.
+        ReaderAppearance.applyPreset(named: "margin", area: .detail)
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let marginSiteDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-feed-story-site')).display"
+        ) as? String
+        XCTAssertEqual(marginSiteDisplay, "block", "Margin wide column must override flex so the site right-aligns")
+        let marginDelta = try await webView.evaluateJavaScript("""
+            (() => {
+                const site = document.querySelector('.NB-feed-story-site-name').getBoundingClientRect();
+                const date = document.querySelector('.NB-feed-story-date-line').getBoundingClientRect();
+                const preface = document.querySelector('.NB-feed-story-preface').getBoundingClientRect();
+                return Math.abs((preface.right - 20) - site.right) + (site.left > preface.left + 10 ? 0 : 100);
+            })()
+        """) as? Double
+        XCTAssertLessThan(try XCTUnwrap(marginDelta), 8.0, "Margin feed title must be right-justified flush with the byline")
+    }
+
+    @MainActor
+    private func loadHeader(width: CGFloat = 390, siteColor: String? = nil) async throws -> WKWebView {
         let app = NewsBlurAppDelegate()
         app.storiesCollection = StoriesCollection()
         app.storiesCollection.isRiverView = true
-        app.dictFeeds = ["42": ["id": "42", "feed_title": "Example"]]
+        var feed: [String: Any] = ["id": "42", "feed_title": "Example"]
+        if let siteColor { feed["favicon_color"] = siteColor }
+        app.dictFeeds = ["42": feed]
         let page = StoryDetailViewController()
         page.appDelegate = app
         page.activeStory = [
@@ -578,14 +627,15 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         let cssURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "css"))
         let css = try String(contentsOf: cssURL, encoding: .utf8)
 
-        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 600))
         let navDelegate = HeaderCSSNavigationDelegate()
         webView.navigationDelegate = navDelegate
+        let bodyClass = width >= 560 ? "NB-ipad-wide" : "NB-iphone"
         let html = """
         <!DOCTYPE html>
         <html>
         <head><style>\(css)</style></head>
-        <body id="story_pane" class="NB-iphone NB-river \(ReaderAppearance.storyBodyClasses)">
+        <body id="story_pane" class="\(bodyClass) NB-river \(ReaderAppearance.storyBodyClasses)">
           \(header)
         </body>
         </html>
@@ -743,24 +793,40 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         super.tearDown()
     }
 
-    func test_fadingAReadBylineKeepsItsTonesDistinctAndLegible() {
+    func test_fadingAReadBylineKeepsItsTonesDistinctAndVisiblyDimsReadText() {
         let ground = ReaderAppearance.luminance(ThemeManager.shared.storyListBackgroundColor) + 0.05
+        // Unread tones stay WCAG AA readable (>= 4.5) and strictly ordered from lighter -> black.
+        let unreadContrasts = ["lighter", "light", "gray", "dark", "black"].map { tone -> CGFloat in
+            ReaderAppearance.set(tone, for: "st_mcolor")
+            let color = ReaderAppearance.storyColor("st_mcolor", read: false)
+            let ink = ReaderAppearance.luminance(color) + 0.05
+            return max(ink, ground) / min(ink, ground)
+        }
+        XCTAssertGreaterThanOrEqual(unreadContrasts[0], 4.5, "Unread tones must remain crisp")
+        XCTAssertTrue(zip(unreadContrasts, unreadContrasts.dropFirst()).allSatisfy(<), "Unread tones must stay ordered")
+
+        // Read tones step visibly downward across weight -> soft -> fade -> dim -> ghost while keeping tones distinct.
         var previous: [CGFloat]?
+        var titleContrastsByStyle: [String: CGFloat] = [:]
         for style in ["weight", "soft", "fade", "dim", "ghost"] {
             ReaderAppearance.set(style, for: "st_read")
-            let contrasts = ["lighter", "light", "gray", "dark", "black"].map { tone in
+            let contrasts = ["lighter", "light", "gray", "dark", "black"].map { tone -> CGFloat in
                 ReaderAppearance.set(tone, for: "st_mcolor")
                 let color = ReaderAppearance.storyColor("st_mcolor", read: true)
                 let ink = ReaderAppearance.luminance(color) + 0.05
                 return max(ink, ground) / min(ink, ground)
             }
-            XCTAssertGreaterThanOrEqual(contrasts[0], 4.5, style)
+            XCTAssertGreaterThanOrEqual(contrasts[0], 1.2, "\(style) faintest read tone should stay visible")
             XCTAssertTrue(zip(contrasts, contrasts.dropFirst()).allSatisfy(<), style)
             if let previous {
-                XCTAssertTrue(zip(contrasts, previous).allSatisfy(<), style)
+                XCTAssertTrue(zip(contrasts, previous).allSatisfy(<), "\(style) must dim below previous read style")
             }
+            titleContrastsByStyle[style] = contrasts.last
             previous = contrasts
         }
+        XCTAssertLessThan(titleContrastsByStyle["ghost"] ?? 99, 3.0, "Ghost read headlines must visibly fade, not stay near-black")
+        XCTAssertLessThan(titleContrastsByStyle["fade"] ?? 99, (titleContrastsByStyle["weight"] ?? 0) * 0.5,
+                          "Default Faded read headlines must drop noticeably below unread/weight contrast")
     }
 
     func test_fixedAndEmptyBylinesSuspendTheReadersPositionChoice() {

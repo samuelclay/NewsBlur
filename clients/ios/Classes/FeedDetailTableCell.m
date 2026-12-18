@@ -977,7 +977,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead background:textSurface];
     UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
                                                  tone:@"gray" read:cell.isRead background:textSurface];
-    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"]];
+    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"] read:cell.isRead];
     CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace];
     CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveForPlace:metaPlace];
     // FeedDetailTableCell.m: what a row layout adds around the text (StoryRowLayout.swift): a line over the title
