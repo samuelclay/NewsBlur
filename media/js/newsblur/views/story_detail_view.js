@@ -236,13 +236,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.mark_story_lede();
         this.watch_images_for_story_height();
         this.update_sideoptions_sticky_state();
-        // actions.css can grow or shrink the column without re-rendering the story.
-        if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
-        var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
-        if (sideoptions && window.ResizeObserver) {
-            this.sideoptions_observer = new ResizeObserver(_.bind(this.update_sideoptions_sticky_state, this));
-            this.sideoptions_observer.observe(sideoptions, { box: 'border-box' });
-        }
+        this.observe_sideoptions();
         this.attach_syntax_highlighter_handler();
         this.attach_fitvid_handler();
         this.render_starred_tags();
@@ -251,6 +245,21 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.attach_custom_handler();
         this.attach_media_player_handler();
         this.attach_listen_handler();
+    },
+
+    // actions.css can resize the column without re-rendering. Its keyboard focus ring
+    // also needs to clear the site strip, including any wrapped site name or date.
+    observe_sideoptions: function () {
+        if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
+        if (!sideoptions || !window.ResizeObserver) return;
+        var strip = this.$('.NB-feed-story-header-feed')[0];
+        this.sideoptions_observer = new ResizeObserver(_.bind(function () {
+            sideoptions.style.setProperty('--sd-strip-height', (strip ? strip.offsetHeight : 0) + 'px');
+            this.update_sideoptions_sticky_state();
+        }, this));
+        this.sideoptions_observer.observe(sideoptions, { box: 'border-box' });
+        if (strip) this.sideoptions_observer.observe(strip, { box: 'border-box' });
     },
 
     attach_custom_handler: function () {
@@ -335,6 +344,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
         this.generate_gradients();
         this.mark_lead_image();
+        this.observe_sideoptions();
     },
 
     update_feed_title: function () {

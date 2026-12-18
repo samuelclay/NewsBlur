@@ -51,6 +51,11 @@ body.NB-narrow-content .NB-feed-story {
     }
 }
 
+/* story_detail_view.js measures the sticky strip after the site or date wraps. */
+body.NB-sd-sticky-on .NB-feed-story :is(.NB-sideoption, .NB-sideoption-listen-queue) {
+    scroll-margin-top: calc(4px + var(--sd-strip-height, 0px));
+}
+
 /* reader.css hides Mark Read outside manual mode. With no other buttons, drop the empty rule and spacing. */
 body:not(.NB-pref-manual-read) .NB-feed-story .NB-feed-story-sideoptions-container:not(:has(.NB-sideoption:not(.NB-feed-story-toggle-read))) {
     display: none;
@@ -86,9 +91,13 @@ body .NB-feed-story {
         transition: opacity 0.16s ease-out, filter 0.16s ease-out;
     }
 
-    & :is(.NB-sideoption, .NB-sideoption-listen-queue):focus-visible {
-        outline: 2px solid var(--sd-ink);
-        outline-offset: 1px;
+    & :is(.NB-sideoption, .NB-sideoption-listen-queue) {
+        scroll-margin: 4px;
+
+        &:focus-visible {
+            outline: 2px solid var(--sd-ink);
+            outline-offset: 1px;
+        }
     }
 
     & .NB-sideoption:is(:hover, :focus-visible) {
