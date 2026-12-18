@@ -252,12 +252,13 @@ final class Test_DiscoverStoryPreview: XCTestCase {
 
         // hidesRowSeparator suppresses Terminal's dashed bottom rule on the last card row.
         defaults.set("terminal", forKey: "st_row")
-        let termHeight: CGFloat = 68
         func bottomRuleInk(isLast: Bool) throws -> Int {
+            let configuration = makeConfig(expectsImage: false, isLast: isLast)
+            let termHeight = configuration.measuredHeight(forWidth: 340)
             let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "TerminalRow")
             cell.frame = CGRect(x: 0, y: 0, width: 340, height: termHeight)
             let surface = UIColor.white
-            makeConfig(expectsImage: false, isLast: isLast).apply(to: cell)
+            configuration.apply(to: cell)
             cell.rowBackgroundColor = surface
             cell.layoutIfNeeded()
             let img = UIGraphicsImageRenderer(size: cell.bounds.size, format: format).image { ctx in
