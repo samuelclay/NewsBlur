@@ -1251,10 +1251,10 @@
     BOOL pinsFeedHeader = pagesVC.usesVerticalReaderToolbar ||
         (appDelegate.detailViewController.isPhone && !self.isPhoneOrCompact);
 
-    // StoryDetailObjCViewController.m keeps the pinned article feed header opaque above scrolling article content;
-    // StoryBandFeedBarView (StoryHeaderLayout.swift) keeps its flat solid site color fill.
+    // NewsBlurAppDelegate.m draws the gradient with translucent layers. Back a sticky gradient
+    // with the theme color so article text cannot show through. StoryHeaderLayout.swift fills Band.
     if (![self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
-        self.feedTitleGradient.backgroundColor = (pinsFeedHeader && stickyFeedHeader) ? UIColorFromRGB(NEWSBLUR_WHITE_COLOR) : nil;
+        self.feedTitleGradient.backgroundColor = stickyFeedHeader ? UIColorFromRGB(NEWSBLUR_WHITE_COLOR) : nil;
     }
     [self updateReaderScrollIndicatorInsets:pinsFeedHeader];
 
