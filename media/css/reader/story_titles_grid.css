@@ -523,12 +523,37 @@ body.NB-sg-bar-spine:not(.NB-sg-card-bento):not(.NB-sg-card-gazette):not(.NB-sg-
     grid-column: 3 / 4;
 }
 
-body.NB-sg-bar-spine:is(.NB-sg-card-bento, .NB-sg-card-gazette, .NB-sg-card-folio, .NB-sg-card-ledger, .NB-sg-card-terminal, .NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-spine {
-    display: none;
+/* Cards without tracks for an accent pin it to the card edge or to the title's
+ * grid area. An unassigned track would otherwise add an empty column or row. */
+body:is(.NB-sg-card-bento, .NB-sg-card-gazette, .NB-sg-card-folio, .NB-sg-card-ledger, .NB-sg-card-terminal, .NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-gallery) #story_titles.NB-layout-grid .NB-story-title-grid {
+    & .NB-sg-spine {
+        grid-area: auto;
+        position: absolute;
+        inset-block: 12px;
+        inset-inline-start: 3px;
+        margin: 0;
+        z-index: 3;
+    }
+
+    body:not(.NB-sg-card-bento, .NB-sg-card-ledger) & .NB-sg-head-bar {
+        grid-area: title;
+        position: absolute;
+        inset-block: 2px;
+        inset-inline-start: -9px;
+        margin: 0;
+        z-index: 3;
+    }
+
+    body:not(.NB-sg-card-bento, .NB-sg-card-ledger, .NB-sg-card-poster) & .NB-sg-rail {
+        grid-area: auto;
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 3;
+    }
 }
 
-body:is(.NB-sg-card-cover, .NB-sg-card-glass, .NB-sg-card-poster, .NB-sg-card-gallery, .NB-sg-card-folio, .NB-sg-card-terminal, .NB-sg-card-gazette) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-head-bar {
-    display: none;
+body.NB-sg-card-gazette:is(.NB-sg-bar-inset, .NB-sg-bar-spine) #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title {
+    padding-inline-start: 12px !important;
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-scrim,
