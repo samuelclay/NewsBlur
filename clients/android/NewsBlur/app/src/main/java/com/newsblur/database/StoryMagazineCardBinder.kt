@@ -1254,6 +1254,8 @@ class StoryMagazineCardBinder(
     ): LinearLayout {
         val site = requireNotNull(cardView.siteNameView)
         val time = makeMetaText(tabular = true)
+        val size = ViewGroup.LayoutParams.WRAP_CONTENT
+        val timeParams = LinearLayout.LayoutParams(size, size)
         cardView.topTimeView = time
         return object : LinearLayout(context) {
             override fun onMeasure(
@@ -1264,6 +1266,8 @@ class StoryMagazineCardBinder(
                 if (bothVisible) {
                     measureChild(time, widthMeasureSpec, heightMeasureSpec)
                     val room = (MeasureSpec.getSize(widthMeasureSpec) - time.measuredWidth - gap).coerceAtLeast(0)
+                    // A cached row size can leave the site in StoryMagazineCardBinder.kt measured at the previous width.
+                    row.forceLayout()
                     row.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.EXACTLY), heightMeasureSpec)
                 }
                 val wrap =
@@ -1271,13 +1275,14 @@ class StoryMagazineCardBinder(
                         site.measuredWidth < 2.5f * site.textSize &&
                         site.measuredWidth < Layout.getDesiredWidth(site.text, site.paint)
                 orientation = if (wrap) VERTICAL else HORIZONTAL
+                timeParams.marginStart = if (wrap) 0 else gap
+                timeParams.resolveLayoutDirection(layoutDirection)
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             }
         }.apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val size = ViewGroup.LayoutParams.WRAP_CONTENT
-            addView(time, LinearLayout.LayoutParams(size, size).apply { marginStart = gap })
+            addView(time, timeParams)
         }
     }
 
