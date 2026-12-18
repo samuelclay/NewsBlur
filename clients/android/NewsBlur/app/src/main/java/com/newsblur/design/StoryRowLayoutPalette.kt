@@ -42,6 +42,20 @@ object StoryRowLayoutPalette {
             read: String?,
         ): Int = ink.site(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), read)
 
+        /** StoryRowLayoutStyle.kt washes Tinted rows less after reading, which can make faded ink look stronger. */
+        fun readOnTint(
+            site: Int,
+            unreadInk: Int,
+            read: String?,
+        ): Int {
+            if (read == null || read == "weight") return unreadInk
+            val before = ColorUtils.compositeColors(wash(site, TINT_UNREAD), paper)
+            val after = ColorUtils.compositeColors(wash(site, TINT_READ), paper)
+            val peak = minOf(ColorUtils.calculateContrast(unreadInk, before), ColorUtils.calculateContrast(unreadInk, after))
+            val target = peak - (peak - 4.6) * ReaderTextStyle.storyFade("black", read)
+            return ReaderTextStyle.blendForContrast(after, unreadInk) { ColorUtils.calculateContrast(it, after) >= target }
+        }
+
         /** The paper washed with [amount] of the site's color (Tinted's block, Timeline's avatar). */
         fun wash(
             site: Int,

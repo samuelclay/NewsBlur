@@ -1572,13 +1572,14 @@ class StoryViewAdapter(
             val rowLayout = vh.rowViews.layout
             // StoryRowCanvas.kt fades the picture behind Cover's text so its colors hold for every read setting.
             val isCover = rowLayout == StoryRowLayout.COVER
-            val byline = rowStyle.textColor("st_mcolor", theme, isRead, isCover)
-            val title = rowStyle.textColor("st_color", theme, isRead, isCover)
+            val tint = if (rowLayout == StoryRowLayout.TINTED) vh.rowViews.siteColor else null
+            val byline = rowStyle.textColor("st_mcolor", theme, isRead, isCover, tint)
+            val title = rowStyle.textColor("st_color", theme, isRead, isCover, tint)
             vh.storyTitleView?.typeface = rowStyle.titleTypeface(isRead, rowLayout)
             vh.feedTitleView?.let { textColors += it to byline }
             textColors += vh.rowViews.bylineTime to byline
             vh.storyTitleView?.let { textColors += it to title }
-            textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", theme, isRead)
+            textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", theme, isRead, tint = tint)
             imageAlpha = if (isCover) 255 else rowStyle.readAlpha(READ_STORY_ALPHA_B255, isRead)
             if (!ignoreIntel && story.extern_intelTotalScore == 0) vh.intelDot?.setImageResource(neutralDotResource(rowLayout, isRead))
             // StoryViewAdapter.kt: what the row's layout colors with the site's color or fades when read (StoryRowLayoutStyle.kt).
