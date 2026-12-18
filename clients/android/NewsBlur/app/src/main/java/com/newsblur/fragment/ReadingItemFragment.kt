@@ -1193,7 +1193,7 @@ class ReadingItemFragment :
                 StoryButton.ASK_AI to actions.askAiStoryButton,
                 StoryButton.LISTEN to actions.listenStoryButtonContainer,
             ).filter { (button, _) ->
-                listenPreferences.isStoryButtonVisible(button) && (button != StoryButton.TRAIN || currentStory.feedId != "0")
+                listenPreferences.isStoryButtonVisible(button) && button.availableFor(currentStory.feedId)
             }.map { it.second }
 
         val gap = UIUtils.dp2px(requireContext(), 6)
@@ -1243,6 +1243,7 @@ class ReadingItemFragment :
                 (row.layoutParams as LinearLayout.LayoutParams).topMargin = UIUtils.dp2px(requireContext(), if (isCompact) 6 else 12)
             }
         }
+        updateStoryActionsVisibility()
         // The Listen cell's width changed, so its label may now fit beside the Up Next button or not.
         applyListenButtonLook(listenButtonLook(listenManager.state.value))
         // Names turned back on: restore the labels the fragment sets from the story's state.
@@ -2355,13 +2356,16 @@ class ReadingItemFragment :
         isLoadFinished.set(false)
     }
 
+    private fun updateStoryActionsVisibility() {
+        val actions = readingItemActionsBinding
+        actions.actionsContainer.isVisible =
+            hasCompletedInitialStoryRender &&
+            articleReveal.isVisible &&
+            actions.storyActionButtonsRow.childCount > 0
+    }
+
     private fun syncStoryLoadingUi() {
-        readingItemActionsBinding.actionsContainer.visibility =
-            if (hasCompletedInitialStoryRender && articleReveal.isVisible) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
+        updateStoryActionsVisibility()
         // ReadingItemFragment.kt keeps below-article sections laid out without flashing them under the title.
         val footerVisibility = if (articleReveal.isVisible) View.VISIBLE else View.INVISIBLE
         for (section in listOf(binding.readingStoryClusterDivider, binding.readingStoryClusterContainer)) {

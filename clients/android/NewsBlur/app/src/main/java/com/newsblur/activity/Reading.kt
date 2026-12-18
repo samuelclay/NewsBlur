@@ -703,6 +703,9 @@ abstract class Reading :
         )
     }
 
+    internal val currentStoryFeedId: String?
+        get() = currentReadingStory()?.feedId
+
     private fun currentReadingStory(): Story? {
         val visibleStory = preparedVisibleStory ?: activeReadingStory()
         // Reading.kt keeps the latest read state only for the article that is actually still visible.

@@ -324,6 +324,7 @@ class ReaderAppearance(
         singleFeed: Boolean? = null,
         widthDp: Int? = null,
         hasWidget: Boolean = false,
+        hasStoryActions: Boolean = true,
     ): List<ReaderAppearanceGroup> {
         val groups = Companion.groups(area)
         val visible =
@@ -335,7 +336,8 @@ class ReaderAppearance(
                             ReaderAppearanceArea.TITLES -> rowSetting(setting, singleFeed == true)
                             ReaderAppearanceArea.GRID, ReaderAppearanceArea.MAGAZINE ->
                                 cardSetting(setting, area, singleFeed == true, widthDp)
-                            ReaderAppearanceArea.DETAIL -> headerSetting(setting, widthDp, isSiteBarNamed = singleFeed == false)
+                            ReaderAppearanceArea.DETAIL ->
+                                headerSetting(setting, widthDp, isSiteBarNamed = singleFeed == false, hasStoryActions = hasStoryActions)
                         }
                     }
                 if (settings.isEmpty()) null else group.copy(settings = settings)
@@ -596,6 +598,7 @@ class ReaderAppearance(
         setting: ReaderAppearanceSetting,
         widthDp: Int?,
         isSiteBarNamed: Boolean,
+        hasStoryActions: Boolean,
     ): ReaderAppearanceSetting? {
         val header = StoryHeaderLayout.of(value("sd_header"))
         val author = isOn("sd_author")
@@ -603,6 +606,7 @@ class ReaderAppearance(
         // ReadingStoryHeader.kt gives the site a fixed color and weight except in Quiet.
         val hasPlainText = author || date || header.showsReadTime || header == StoryHeaderLayout.QUIET
         return when (setting.key) {
+            "sd_actions", "sd_actionsize", "sd_actionrest", "sd_labels" -> setting.takeIf { hasStoryActions }
             "sd_sticky" -> setting.takeIf { header.site == StoryHeaderSite.BAR }
             "sd_meta" ->
                 when {

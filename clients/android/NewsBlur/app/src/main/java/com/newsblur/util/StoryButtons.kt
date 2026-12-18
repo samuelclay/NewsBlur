@@ -24,6 +24,8 @@ enum class StoryButton(
     LISTEN("show_sideoption_listen", R.drawable.ic_listen),
     ;
 
+    fun availableFor(feedId: String?): Boolean = this != TRAIN || feedId != "0"
+
     companion object {
         val prefKeys: Set<String> = entries.map { it.prefKey }.toSet()
 
@@ -129,6 +131,22 @@ object StoryButtonLayout {
     private const val SPLIT_COUNT = 5
     private const val FIRST_ROW_WHEN_SPLIT = 3
 
+    /** ReaderStyleSheet.kt can open from Main without a particular story or feed. */
+    fun hasActions(
+        behavior: MarkStoryReadBehavior,
+        feedSet: FeedSet?,
+        feedId: String?,
+        isOn: (String) -> Boolean,
+    ): Boolean =
+        showsReadButton(behavior, feedSet) ||
+            StoryButton.entries.any { it.availableFor(feedId) && isOn(it.prefKey) } ||
+            StorySharingService.prefKeys.any(isOn)
+
+    private fun showsReadButton(
+        behavior: MarkStoryReadBehavior,
+        feedSet: FeedSet?,
+    ): Boolean = behavior == MarkStoryReadBehavior.MANUALLY && feedSet?.canMarkStoryRead() != false
+
     /**
      * [perRow] is set when the buttons show no names: they are then small squares, and each row takes as many
      * as fit instead of three.
@@ -140,7 +158,7 @@ object StoryButtonLayout {
         feedSet: FeedSet,
         perRow: Int? = null,
     ): List<List<T>> {
-        val buttons = if (behavior == MarkStoryReadBehavior.MANUALLY && feedSet.canMarkStoryRead()) listOf(readButton) + visible else visible
+        val buttons = if (showsReadButton(behavior, feedSet)) listOf(readButton) + visible else visible
         return when {
             buttons.isEmpty() -> emptyList()
             perRow != null -> buttons.chunked(perRow.coerceAtLeast(1))

@@ -5,12 +5,17 @@ import com.newsblur.util.ListTextSize
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.FeedListLayout
+import com.newsblur.util.FeedSet
+import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.SpacingStyle
+import com.newsblur.util.StoryButton
+import com.newsblur.util.StoryButtonLayout
 import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.util.StoryHeaderLayout
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryMagazineLayout
 import com.newsblur.util.StoryRowLayout
+import com.newsblur.util.StorySharingService
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -735,6 +740,40 @@ class Test_ReaderAppearance {
         appearance.set("sd_showtags", "on")
         assertEquals(true, groups().any { group -> group.settings.any { it.key == "sd_tags" } })
         assertEquals("hash", appearance.value("sd_tags"))
+    }
+
+    @Test
+    fun test_action_styles_return_when_a_story_has_a_button_to_style() {
+        val enabled = mutableSetOf<String>()
+
+        fun controls(
+            behavior: MarkStoryReadBehavior = MarkStoryReadBehavior.IMMEDIATELY,
+            feeds: FeedSet? = FeedSet.allFeeds(),
+            feedId: String? = null,
+        ): Set<String> {
+            val available = StoryButtonLayout.hasActions(behavior, feeds, feedId, enabled::contains)
+            return appearance
+                .groups(ReaderAppearanceArea.DETAIL, hasStoryActions = available)
+                .flatMap { it.settings }
+                .map { it.key }
+                .toSet()
+        }
+
+        appearance.set("sd_actions", "ios")
+        val empty = controls()
+        assertEquals(true, ReaderAppearance.STORY_BUTTONS in empty && ReaderAppearance.STORY_SHARING in empty)
+        assertEquals(false, empty.any { it.startsWith("sd_action") || it == "sd_labels" })
+        val manual = controls(MarkStoryReadBehavior.MANUALLY)
+        assertEquals(setOf("sd_actions", "sd_actionsize", "sd_actionrest", "sd_labels"), manual - empty)
+        assertEquals(manual, controls(MarkStoryReadBehavior.MANUALLY, feeds = null))
+        assertEquals(empty, controls(MarkStoryReadBehavior.MANUALLY, FeedSet.allSaved()))
+        enabled.add(StoryButton.TRAIN.prefKey)
+        assertEquals(empty, controls(feedId = "0"))
+        assertEquals(manual, controls(feedId = "42"))
+        enabled.clear()
+        enabled.add(StorySharingService.COPY_URL.prefKey)
+        assertEquals(manual, controls())
+        assertEquals("ios", appearance.value("sd_actions"))
     }
 
     @Test

@@ -82,6 +82,7 @@ import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderAppearancePreset
 import com.newsblur.util.ReaderAppearanceSetting
+import com.newsblur.util.StoryButtonLayout
 import com.newsblur.util.StoryListStyle
 import com.newsblur.widget.WidgetStoryRow
 import com.newsblur.widget.WidgetUtils
@@ -169,7 +170,9 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         val startArea =
             ReaderAppearanceArea.entries.getOrElse(arguments?.getInt(ARG_AREA) ?: 0) { ReaderAppearanceArea.TITLES }
         val hostItemsList = activity as? ItemsList
-        val singleFeed = (hostItemsList?.feedSet ?: (activity as? Reading)?.fs)?.isSingleNormal
+        val reader = activity as? Reading
+        val feedSet = hostItemsList?.feedSet ?: reader?.fs
+        val singleFeed = feedSet?.isSingleNormal
         val hasWidget = WidgetUtils.hasActiveAppWidgets(requireContext())
         val initialTitlesArea =
             when {
@@ -194,6 +197,14 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
                             (activity as? ItemsList)?.applyStoryListStyle(chosenStyle)
                         },
                         isStoryChoiceOn = listenPreferences::isStoryChoiceOn,
+                        hasStoryActions = {
+                            StoryButtonLayout.hasActions(
+                                prefsRepo.getMarkStoryReadBehavior(),
+                                feedSet,
+                                reader?.currentStoryFeedId,
+                                listenPreferences::isStoryChoiceOn,
+                            )
+                        },
                         onStoryChoice = { prefKey, on ->
                             listenPreferences.setStoryChoice(prefKey, on)
                             ReaderAppearance.notifyStoryChoiceChanged(prefKey)
@@ -270,6 +281,7 @@ private fun ReaderStyleScreen(
     colors: ReaderSheetPalette.Colors,
     onSelectStoryView: (StoryListStyle) -> Unit,
     isStoryChoiceOn: (String) -> Boolean,
+    hasStoryActions: () -> Boolean,
     onStoryChoice: (String, Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -389,7 +401,13 @@ private fun ReaderStyleScreen(
                 }
                 val groups =
                     remember(area, revision, singleFeed, widthDp, hasWidget) {
-                        appearance.groups(area, singleFeed, widthDp, hasWidget)
+                        appearance.groups(
+                            area,
+                            singleFeed,
+                            widthDp,
+                            hasWidget,
+                            hasStoryActions = area != ReaderAppearanceArea.DETAIL || hasStoryActions(),
+                        )
                     }
                 groups.forEach { group ->
                     Box(
