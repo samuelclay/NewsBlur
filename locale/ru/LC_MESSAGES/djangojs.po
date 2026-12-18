@@ -8847,6 +8847,9 @@ msgstr "Введите хеш статьи для этой расшифровк�
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "Введите 6-значный код из приложения-аутентификатора или 8-символьный код восстановления."
 
+msgid "Enterprise"
+msgstr "Корпоративный тариф"
+
 msgid "Enterprise SSO"
 msgstr "Корпоративный SSO"
 
@@ -12900,6 +12903,9 @@ msgstr "Пн"
 
 msgid "Monday"
 msgstr "Понедельник"
+
+msgid "Monitoring"
+msgstr "Мониторинг"
 
 msgid "Monthly limit"
 msgstr "Месячный лимит"
@@ -21267,6 +21273,9 @@ msgstr "Тихие часы команды"
 
 msgid "Team receipts"
 msgstr "Квитанции команды"
+
+msgid "Team sections"
+msgstr "Разделы команды"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

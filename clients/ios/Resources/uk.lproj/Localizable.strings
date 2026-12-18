@@ -343,6 +343,7 @@
 "%d skipped" = "Пропущено: %d";
 "%d stories" = "%d статей";
 "%d stories pushed" = "Надіслано %d статей";
+"%d teammates" = "%d колег по команді";
 "%d teammates read this" = "Це прочитали колеги по команді: %d";
 "%d transcripts" = "%d транскриптів";
 "%d valid Google Alerts" = "%d дійсних сповіщень Google Alerts";
@@ -375,6 +376,7 @@
 "1 seat" = "1 місце";
 "1 story pushed" = "Надіслано 1 статтю";
 "1 story went unread for %d minutes." = "1 стаття залишалася непрочитаною протягом %d хвилин.";
+"1 teammate" = "1 колега по команді";
 "1,000 stories" = "1 000 статей";
 "10 hours" = "10 годин";
 "10 stories" = "10 статей";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Виберіть підтримуваного постачальника інтеграції.";
 "Choose a supported trigger event." = "Виберіть підтримувану подію-тригер.";
 "Choose a team folder for this AI prompt filter." = "Виберіть папку команди для цього фільтра запитів ШІ.";
+"Choose a team section" = "Виберіть розділ команди";
 "Choose a valid Opsgenie priority." = "Виберіть дійсний рівень пріоритету Opsgenie.";
 "Choose a valid Opsgenie region." = "Виберіть дійсний регіон Opsgenie.";
 "Choose a valid PagerDuty severity." = "Виберіть допустимий рівень серйозності PagerDuty.";
@@ -2330,6 +2333,7 @@
 "Mon" = "Пн";
 "Monday" = "Понеділок";
 "Monitor team feeds for outages" = "Стежити за перебоями у стрічках команди";
+"Monitoring" = "Моніторинг";
 "Monthly limit" = "Місячний ліміт";
 "Monthly listening" = "Прослуховування за місяць";
 "Monthly maximum" = "Місячний максимум";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Командні папки ще не завантажено.";
 "No team folders yet" = "Папок команди поки немає";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Груп команди ще немає. Створіть групу, щоб упорядкувати учасників команди та ділитися з ними папками.";
-"No team groups yet. Create groups in Admin & Security." = "Груп команди ще немає. Створіть групи в розділі «Адміністрування та безпека».";
+"No team groups yet. Create groups in Groups & Workspaces." = "Груп команди ще немає. Створіть групи в розділі «Групи й робочі простори».";
 "No team newsletter addresses configured yet." = "Адреси командної розсилки ще не налаштовано.";
 "No team notifications" = "Немає сповіщень команди";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Сповіщення команди ще не налаштовано. Будь-хто з команди може налаштувати їх для папки в її налаштуваннях.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Термін дії плану цієї команди завершився, тому її папки не можна змінювати, доки команда знову не оплатить план.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Термін дії плану команди завершився. Налаштування адміністратора й безпеки доступні лише для читання, доки команда знову не стане активною.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Термін дії плану цієї команди завершився. Налаштування дайджестів, брендингу, оглядів і публікацій доступні лише для читання, доки команда знову не стане активною.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Термін дії плану цієї команди завершився. Групи й робочі простори клієнтів доступні лише для читання, доки команду знову не буде активовано.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Термін дії плану цієї команди завершився. Інтеграції доступні лише для читання, доки команда знову не стане активною.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Термін дії плану цієї команди завершився. Налаштування рахунків, податкові номери та замовлення на купівлю доступні лише для читання, доки команда знову не стане активною.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Термін дії плану цієї команди завершився. Пошук та інструменти ШІ доступні лише для читання, доки команда знову не стане активною.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Термін дії плану цієї команди завершився. Налаштування безпеки доступні лише для читання, доки команду знову не буде активовано.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Термін дії плану команди завершився. Сайти команди доступні лише для читання, доки команда знову не стане активною.";
 "This week" = "Цього тижня";
 "Three" = "Три";

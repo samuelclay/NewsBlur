@@ -7950,6 +7950,9 @@ msgstr "輸入這份逐字稿所屬文章的雜湊值。"
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "輸入 6 位數驗證器代碼或 8 個字元的復原代碼。"
 
+msgid "Enterprise"
+msgstr "企業版"
+
 msgid "Enterprise SSO"
 msgstr "企業單一登入（SSO）"
 
@@ -11739,6 +11742,9 @@ msgstr "週一"
 
 msgid "Monday"
 msgstr "星期一"
+
+msgid "Monitoring"
+msgstr "監控"
 
 msgid "Monthly limit"
 msgstr "每月上限"
@@ -19537,6 +19543,9 @@ msgstr "團隊安靜時段"
 
 msgid "Team receipts"
 msgstr "團隊收據"
+
+msgid "Team sections"
+msgstr "團隊區段"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

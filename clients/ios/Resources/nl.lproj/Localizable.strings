@@ -343,6 +343,7 @@
 "%d skipped" = "%d overgeslagen";
 "%d stories" = "%d artikelen";
 "%d stories pushed" = "%d artikelen doorgestuurd";
+"%d teammates" = "%d teamleden";
 "%d teammates read this" = "%d teamleden hebben dit gelezen";
 "%d transcripts" = "%d transcripties";
 "%d valid Google Alerts" = "%d geldige Google Alerts";
@@ -375,6 +376,7 @@
 "1 seat" = "1 licentie";
 "1 story pushed" = "1 artikel gepusht";
 "1 story went unread for %d minutes." = "1 artikel bleef %d minuten ongelezen.";
+"1 teammate" = "1 teamlid";
 "1,000 stories" = "1.000 artikelen";
 "10 hours" = "10 uur";
 "10 stories" = "10 artikelen";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Kies een ondersteunde integratieprovider.";
 "Choose a supported trigger event." = "Kies een ondersteunde triggergebeurtenis.";
 "Choose a team folder for this AI prompt filter." = "Kies een teammap voor dit AI-promptfilter.";
+"Choose a team section" = "Kies een teamsectie";
 "Choose a valid Opsgenie priority." = "Kies een geldige Opsgenie-prioriteit.";
 "Choose a valid Opsgenie region." = "Kies een geldige Opsgenie-regio.";
 "Choose a valid PagerDuty severity." = "Kies een geldige PagerDuty-ernstgraad.";
@@ -2330,6 +2333,7 @@
 "Mon" = "ma";
 "Monday" = "maandag";
 "Monitor team feeds for outages" = "Controleer teamfeeds op storingen";
+"Monitoring" = "Monitoring";
 "Monthly limit" = "Maandlimiet";
 "Monthly listening" = "Luistertijd per maand";
 "Monthly maximum" = "Maandelijks maximum";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Er zijn nog geen teammappen geladen.";
 "No team folders yet" = "Nog geen teammappen";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Er zijn nog geen teamgroepen. Maak een groep om teamleden te organiseren en mappen met ze te delen.";
-"No team groups yet. Create groups in Admin & Security." = "Er zijn nog geen teamgroepen. Maak groepen aan bij Beheer en beveiliging.";
+"No team groups yet. Create groups in Groups & Workspaces." = "Er zijn nog geen teamgroepen. Maak groepen aan bij Groepen en werkruimten.";
 "No team newsletter addresses configured yet." = "Er zijn nog geen teamadressen voor nieuwsbrieven ingesteld.";
 "No team notifications" = "Geen teammeldingen";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Er zijn nog geen teammeldingen ingesteld. Iedereen in het team kan meldingen voor een map instellen via de mapinstellingen.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Het abonnement van dit team is afgelopen. De mappen kunnen pas worden gewijzigd wanneer het team opnieuw is betaald.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Het abonnement van dit team is beëindigd. De instellingen voor beheer en beveiliging zijn alleen-lezen totdat het team weer actief is.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Het abonnement van dit team is afgelopen. Digest-e-mails, branding, briefings en publicatie-instellingen zijn alleen-lezen totdat het team weer actief is.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Het abonnement van dit team is verlopen. Groepen en clientwerkruimten zijn alleen-lezen totdat het team weer actief is.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Het abonnement van dit team is afgelopen. Integraties zijn alleen-lezen totdat het team weer actief is.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Het abonnement van dit team is afgelopen. Factuurinstellingen, btw-nummers en inkooporders zijn alleen-lezen totdat het team weer actief is.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Het abonnement van dit team is afgelopen. Zoek- en AI-tools zijn alleen-lezen totdat het team weer actief is.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Het abonnement van dit team is verlopen. De beveiligingsinstellingen zijn alleen-lezen totdat het team weer actief is.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Het abonnement van dit team is afgelopen. Teambronnen zijn alleen-lezen totdat het team weer actief is.";
 "This week" = "Deze week";
 "Three" = "Drie";

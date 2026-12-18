@@ -8509,6 +8509,9 @@ msgstr "Voer de artikelhash voor dit transcript in."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "Voer je code van 6 cijfers uit de authenticator-app of je herstelcode van 8 tekens in."
 
+msgid "Enterprise"
+msgstr "Enterprise"
+
 msgid "Enterprise SSO"
 msgstr "Enterprise-SSO"
 
@@ -12481,6 +12484,9 @@ msgstr "ma"
 
 msgid "Monday"
 msgstr "maandag"
+
+msgid "Monitoring"
+msgstr "Monitoring"
 
 msgid "Monthly limit"
 msgstr "Maandlimiet"
@@ -20752,6 +20758,9 @@ msgstr "Stille uren van het team"
 
 msgid "Team receipts"
 msgstr "Teamontvangstbewijzen"
+
+msgid "Team sections"
+msgstr "Teamsecties"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

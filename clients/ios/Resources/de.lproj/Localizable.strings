@@ -343,6 +343,7 @@
 "%d skipped" = "%d übersprungen";
 "%d stories" = "%d Artikel";
 "%d stories pushed" = "%d Artikel weitergeleitet";
+"%d teammates" = "%d Teammitglieder";
 "%d teammates read this" = "%d Teammitglieder haben das gelesen";
 "%d transcripts" = "%d Transkripte";
 "%d valid Google Alerts" = "%d gültige Google Alerts";
@@ -375,6 +376,7 @@
 "1 seat" = "1 Lizenz";
 "1 story pushed" = "1 Artikel weitergeleitet";
 "1 story went unread for %d minutes." = "1 Artikel war %d Minuten ungelesen.";
+"1 teammate" = "1 Teammitglied";
 "1,000 stories" = "1.000 Artikel";
 "10 hours" = "10 Stunden";
 "10 stories" = "10 Artikel";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Wähle einen unterstützten Integrationsanbieter aus.";
 "Choose a supported trigger event." = "Wähle ein unterstütztes Trigger-Ereignis aus.";
 "Choose a team folder for this AI prompt filter." = "Wähle einen Team-Ordner für diesen KI-Promptfilter aus.";
+"Choose a team section" = "Team-Bereich auswählen";
 "Choose a valid Opsgenie priority." = "Wähle eine gültige Opsgenie-Priorität aus.";
 "Choose a valid Opsgenie region." = "Wähle eine gültige Opsgenie-Region aus.";
 "Choose a valid PagerDuty severity." = "Wähle eine gültige PagerDuty-Schweregradstufe aus.";
@@ -2330,6 +2333,7 @@
 "Mon" = "Mo";
 "Monday" = "Montag";
 "Monitor team feeds for outages" = "Team-Feeds auf Ausfälle überwachen";
+"Monitoring" = "Überwachung";
 "Monthly limit" = "Monatliches Limit";
 "Monthly listening" = "Hördauer pro Monat";
 "Monthly maximum" = "Monatliches Maximum";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Noch keine Teamordner geladen.";
 "No team folders yet" = "Noch keine Teamordner";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Noch keine Teamgruppen. Erstelle eine Gruppe, um Teammitglieder zu organisieren und Ordner mit ihnen zu teilen.";
-"No team groups yet. Create groups in Admin & Security." = "Es gibt noch keine Teamgruppen. Erstelle Gruppen unter „Admin & Sicherheit“.";
+"No team groups yet. Create groups in Groups & Workspaces." = "Es gibt noch keine Teamgruppen. Erstelle Gruppen unter „Gruppen & Arbeitsbereiche“.";
 "No team newsletter addresses configured yet." = "Es sind noch keine Team-Newsletter-Adressen eingerichtet.";
 "No team notifications" = "Keine Teambenachrichtigungen";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Es sind noch keine Teambenachrichtigungen eingerichtet. Jedes Teammitglied kann sie in den Einstellungen eines Ordners festlegen.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Der Teamtarif ist abgelaufen. Die Ordner können erst geändert werden, wenn das Team wieder bezahlt ist.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Die Admin- und Sicherheitseinstellungen sind schreibgeschützt, bis das Team wieder aktiv ist.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Zusammenfassungen, Branding, Briefings und Veröffentlichungseinstellungen sind schreibgeschützt, bis das Team wieder aktiv ist.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Gruppen und Client-Arbeitsbereiche sind schreibgeschützt, bis das Team wieder aktiv ist.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Integrationen sind schreibgeschützt, bis das Team wieder aktiv ist.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Rechnungseinstellungen, Steuernummern und Bestellungen sind schreibgeschützt, bis das Team wieder aktiv ist.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Suche und KI-Tools sind schreibgeschützt, bis das Team wieder aktiv ist.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Die Sicherheitseinstellungen sind schreibgeschützt, bis das Team wieder aktiv ist.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Der Tarif dieses Teams ist abgelaufen. Team-Feeds sind schreibgeschützt, bis das Team wieder aktiv ist.";
 "This week" = "Diese Woche";
 "Three" = "Drei";

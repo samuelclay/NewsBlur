@@ -8865,6 +8865,9 @@ msgstr "Wpisz skrót artykułu, którego dotyczy ten transkrypt."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "Wpisz 6-cyfrowy kod uwierzytelniający lub 8-znakowy kod odzyskiwania."
 
+msgid "Enterprise"
+msgstr "Enterprise"
+
 msgid "Enterprise SSO"
 msgstr "Logowanie jednokrotne SSO dla firm"
 
@@ -12926,6 +12929,9 @@ msgstr "pon."
 
 msgid "Monday"
 msgstr "Poniedziałek"
+
+msgid "Monitoring"
+msgstr "Monitorowanie"
 
 msgid "Monthly limit"
 msgstr "Limit miesięczny"
@@ -21352,6 +21358,9 @@ msgstr "Godziny ciszy zespołu"
 
 msgid "Team receipts"
 msgstr "Potwierdzenia płatności zespołu"
+
+msgid "Team sections"
+msgstr "Sekcje zespołu"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

@@ -343,6 +343,7 @@
 "%d skipped" = "ข้ามไป %d รายการ";
 "%d stories" = "บทความ %d รายการ";
 "%d stories pushed" = "ส่งบทความแล้ว %d รายการ";
+"%d teammates" = "เพื่อนร่วมทีม %d คน";
 "%d teammates read this" = "เพื่อนร่วมทีม %d คนอ่านบทความนี้";
 "%d transcripts" = "บทถอดเสียง %d รายการ";
 "%d valid Google Alerts" = "Google Alerts ที่ถูกต้อง %d รายการ";
@@ -375,6 +376,7 @@
 "1 seat" = "1 ที่นั่ง";
 "1 story pushed" = "ส่งบทความแล้ว 1 รายการ";
 "1 story went unread for %d minutes." = "มีบทความ 1 รายการที่ยังไม่อ่านเป็นเวลา %d นาที";
+"1 teammate" = "เพื่อนร่วมทีม 1 คน";
 "1,000 stories" = "1,000 เรื่อง";
 "10 hours" = "10 ชั่วโมง";
 "10 stories" = "10 เรื่อง";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "เลือกผู้ให้บริการการเชื่อมต่อที่รองรับ";
 "Choose a supported trigger event." = "เลือกเหตุการณ์ทริกเกอร์ที่รองรับ";
 "Choose a team folder for this AI prompt filter." = "เลือกโฟลเดอร์ทีมสำหรับตัวกรองพรอมป์ AI นี้";
+"Choose a team section" = "เลือกส่วนของทีม";
 "Choose a valid Opsgenie priority." = "เลือกความสำคัญของ Opsgenie ที่ถูกต้อง";
 "Choose a valid Opsgenie region." = "เลือกภูมิภาค Opsgenie ที่ถูกต้อง";
 "Choose a valid PagerDuty severity." = "โปรดเลือกความรุนแรงของ PagerDuty ที่ถูกต้อง";
@@ -2330,6 +2333,7 @@
 "Mon" = "จ.";
 "Monday" = "วันจันทร์";
 "Monitor team feeds for outages" = "ตรวจสอบฟีดของทีมเพื่อหาการหยุดให้บริการ";
+"Monitoring" = "การตรวจสอบ";
 "Monthly limit" = "ขีดจำกัดรายเดือน";
 "Monthly listening" = "เวลาฟังรายเดือน";
 "Monthly maximum" = "วงเงินสูงสุดต่อเดือน";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "ยังไม่มีการโหลดโฟลเดอร์ทีม";
 "No team folders yet" = "ยังไม่มีโฟลเดอร์ทีม";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "ยังไม่มีกลุ่มทีม สร้างกลุ่มเพื่อจัดระเบียบสมาชิกทีมและแชร์โฟลเดอร์กับพวกเขา";
-"No team groups yet. Create groups in Admin & Security." = "ยังไม่มีกลุ่มทีม สร้างกลุ่มได้ในส่วนผู้ดูแลระบบและความปลอดภัย";
+"No team groups yet. Create groups in Groups & Workspaces." = "ยังไม่มีกลุ่มทีม สร้างกลุ่มได้ในส่วนกลุ่มและพื้นที่ทำงาน";
 "No team newsletter addresses configured yet." = "ยังไม่ได้ตั้งค่าที่อยู่อีเมลจดหมายข่าวของทีม";
 "No team notifications" = "ไม่มีการแจ้งเตือนจากทีม";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "ยังไม่ได้ตั้งค่าการแจ้งเตือนของทีม สมาชิกทีมทุกคนตั้งค่าการแจ้งเตือนสำหรับโฟลเดอร์ได้ในการตั้งค่าของโฟลเดอร์";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว จึงเปลี่ยนแปลงโฟลเดอร์ไม่ได้จนกว่าจะชำระเงินสำหรับทีมอีกครั้ง";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว การตั้งค่าผู้ดูแลระบบและความปลอดภัยจะเป็นแบบอ่านอย่างเดียวจนกว่าทีมจะกลับมาใช้งานได้";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว การตั้งค่าสรุปข่าว การสร้างแบรนด์ สรุปข่าวประจำวัน และการเผยแพร่เป็นแบบอ่านอย่างเดียว จนกว่าทีมจะกลับมาใช้งานได้";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "แผนของทีมนี้สิ้นสุดแล้ว กลุ่มและพื้นที่ทำงานของไคลเอ็นต์เป็นแบบอ่านอย่างเดียวจนกว่าทีมจะกลับมาใช้งานได้อีกครั้ง";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว การผสานการทำงานเป็นแบบอ่านอย่างเดียวจนกว่าทีมจะกลับมาใช้งานอีกครั้ง";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว การตั้งค่าใบแจ้งหนี้ เลขประจำตัวผู้เสียภาษี และใบสั่งซื้อจะดูได้อย่างเดียวจนกว่าทีมจะกลับมาใช้งานอีกครั้ง";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว เครื่องมือค้นหาและ AI ใช้ได้เฉพาะอ่านอย่างเดียวจนกว่าทีมจะกลับมาใช้งาน";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "แผนของทีมนี้สิ้นสุดแล้ว การตั้งค่าความปลอดภัยเป็นแบบอ่านอย่างเดียวจนกว่าทีมจะกลับมาใช้งานได้อีกครั้ง";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "แพ็กเกจของทีมนี้สิ้นสุดแล้ว แหล่งข้อมูลของทีมจะอ่านได้อย่างเดียวจนกว่าทีมจะกลับมาใช้งานอีกครั้ง";
 "This week" = "สัปดาห์นี้";
 "Three" = "สาม";

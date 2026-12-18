@@ -8514,6 +8514,9 @@ msgstr "Masukkan hash artikel untuk transkrip ini."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "Masukkan kode autentikator 6 digit atau kode pemulihan 8 karakter."
 
+msgid "Enterprise"
+msgstr "Enterprise"
+
 msgid "Enterprise SSO"
 msgstr "SSO Perusahaan"
 
@@ -12514,6 +12517,9 @@ msgstr "Sen"
 
 msgid "Monday"
 msgstr "Senin"
+
+msgid "Monitoring"
+msgstr "Pemantauan"
 
 msgid "Monthly limit"
 msgstr "Batas bulanan"
@@ -20760,6 +20766,9 @@ msgstr "Jam tenang tim"
 
 msgid "Team receipts"
 msgstr "Tanda terima tim"
+
+msgid "Team sections"
+msgstr "Bagian tim"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

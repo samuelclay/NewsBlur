@@ -8181,6 +8181,9 @@ msgstr "Bu transkript için haber özet kodunu girin."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "6 haneli kimlik doğrulama kodunuzu veya 8 karakterlik kurtarma kodunuzu girin."
 
+msgid "Enterprise"
+msgstr "Kurumsal"
+
 msgid "Enterprise SSO"
 msgstr "Kurumsal SSO"
 
@@ -12101,6 +12104,9 @@ msgstr "Pzt"
 
 msgid "Monday"
 msgstr "Pazartesi"
+
+msgid "Monitoring"
+msgstr "İzleme"
 
 msgid "Monthly limit"
 msgstr "Aylık sınır"
@@ -20232,6 +20238,9 @@ msgstr "Ekibin sessiz saatleri"
 
 msgid "Team receipts"
 msgstr "Ekip makbuzları"
+
+msgid "Team sections"
+msgstr "Ekip bölümleri"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

@@ -9649,6 +9649,9 @@ msgstr "أدخل مُعرّف القصة لهذا النص."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "أدخل رمز المصادقة المكوّن من 6 أرقام أو رمز الاسترداد المكوّن من 8 أحرف."
 
+msgid "Enterprise"
+msgstr "المؤسسات"
+
 msgid "Enterprise SSO"
 msgstr "الدخول الموحد للمؤسسات"
 
@@ -13806,6 +13809,9 @@ msgstr "الإثنين"
 
 msgid "Monday"
 msgstr "الاثنين"
+
+msgid "Monitoring"
+msgstr "المراقبة"
 
 msgid "Monthly limit"
 msgstr "الحد الشهري"
@@ -22407,6 +22413,9 @@ msgstr "ساعات الهدوء للفريق"
 
 msgid "Team receipts"
 msgstr "إيصالات الفريق"
+
+msgid "Team sections"
+msgstr "أقسام الفريق"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

@@ -343,6 +343,7 @@
 "%d skipped" = "Se omitieron %d";
 "%d stories" = "%d artículos";
 "%d stories pushed" = "%d artículos enviados";
+"%d teammates" = "%d compañeros de equipo";
 "%d teammates read this" = "%d compañeros del equipo leyeron esto";
 "%d transcripts" = "%d transcripciones";
 "%d valid Google Alerts" = "%d alertas de Google válidas";
@@ -375,6 +376,7 @@
 "1 seat" = "1 puesto";
 "1 story pushed" = "Se envió 1 artículo";
 "1 story went unread for %d minutes." = "1 artículo pasó a estar sin leer durante %d minutos.";
+"1 teammate" = "1 compañero de equipo";
 "1,000 stories" = "1.000 artículos";
 "10 hours" = "10 horas";
 "10 stories" = "10 artículos";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Elige un proveedor de integración compatible.";
 "Choose a supported trigger event." = "Elige un evento de activación compatible.";
 "Choose a team folder for this AI prompt filter." = "Elige una carpeta del equipo para este filtro de instrucciones de IA.";
+"Choose a team section" = "Elige una sección del equipo";
 "Choose a valid Opsgenie priority." = "Elige una prioridad válida de Opsgenie.";
 "Choose a valid Opsgenie region." = "Elige una región válida de Opsgenie.";
 "Choose a valid PagerDuty severity." = "Elige una gravedad de PagerDuty válida.";
@@ -2330,6 +2333,7 @@
 "Mon" = "lun";
 "Monday" = "Lunes";
 "Monitor team feeds for outages" = "Supervisar los feeds del equipo para detectar interrupciones";
+"Monitoring" = "Supervisión";
 "Monthly limit" = "Límite mensual";
 "Monthly listening" = "Tiempo de escucha mensual";
 "Monthly maximum" = "Máximo mensual";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Todavía no se ha cargado ninguna carpeta del equipo.";
 "No team folders yet" = "Aún no hay carpetas de equipo";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Todavía no hay grupos de equipo. Crea un grupo para organizar a tus compañeros y compartir carpetas con ellos.";
-"No team groups yet. Create groups in Admin & Security." = "Todavía no hay grupos en el equipo. Crea grupos en Administración y seguridad.";
+"No team groups yet. Create groups in Groups & Workspaces." = "Todavía no hay grupos de equipo. Crea grupos en Grupos y espacios de trabajo.";
 "No team newsletter addresses configured yet." = "Todavía no se han configurado direcciones de boletines del equipo.";
 "No team notifications" = "No hay notificaciones del equipo";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Aún no hay notificaciones del equipo configuradas. Cualquier persona del equipo puede configurarlas para una carpeta en sus ajustes.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "El plan de este equipo terminó, así que no se pueden cambiar sus carpetas hasta que se vuelva a pagar el equipo.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "El plan de este equipo ha terminado. La configuración de administración y seguridad es de solo lectura hasta que el equipo vuelva a estar activo.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "El plan de este equipo ha terminado. Los resúmenes, la marca, los informes y la configuración de publicación son de solo lectura hasta que el equipo vuelva a estar activo.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "El plan de este equipo terminó. Los grupos y espacios de trabajo de clientes son de solo lectura hasta que el equipo vuelva a estar activo.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "El plan de este equipo ha terminado. Las integraciones son de solo lectura hasta que el equipo vuelva a estar activo.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "El plan de este equipo ha finalizado. La configuración de facturación, los números de identificación fiscal y las órdenes de compra son de solo lectura hasta que el equipo vuelva a estar activo.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "El plan de este equipo ha finalizado. Las herramientas de búsqueda e IA son de solo lectura hasta que el equipo vuelva a estar activo.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "El plan de este equipo terminó. La configuración de seguridad es de solo lectura hasta que el equipo vuelva a estar activo.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "El plan de este equipo ha terminado. Las fuentes del equipo son de solo lectura hasta que vuelva a estar activo.";
 "This week" = "Esta semana";
 "Three" = "Tres";

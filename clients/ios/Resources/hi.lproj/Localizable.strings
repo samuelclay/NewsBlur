@@ -343,6 +343,7 @@
 "%d skipped" = "%d छोड़ दिए गए";
 "%d stories" = "%d लेख";
 "%d stories pushed" = "%d लेख भेजे गए";
+"%d teammates" = "%d टीम-साथी";
 "%d teammates read this" = "%d टीम सदस्यों ने इसे पढ़ा";
 "%d transcripts" = "%d ट्रांसक्रिप्ट";
 "%d valid Google Alerts" = "%d मान्य Google Alerts";
@@ -375,6 +376,7 @@
 "1 seat" = "1 सीट";
 "1 story pushed" = "1 लेख भेजा गया";
 "1 story went unread for %d minutes." = "1 लेख %d मिनट तक अपठित रहा।";
+"1 teammate" = "1 टीम-साथी";
 "1,000 stories" = "1,000 लेख";
 "10 hours" = "10 घंटे";
 "10 stories" = "10 लेख";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "समर्थित इंटीग्रेशन प्रदाता चुनें।";
 "Choose a supported trigger event." = "कृपया समर्थित ट्रिगर इवेंट चुनें।";
 "Choose a team folder for this AI prompt filter." = "इस AI प्रॉम्प्ट फ़िल्टर के लिए टीम फ़ोल्डर चुनें।";
+"Choose a team section" = "टीम अनुभाग चुनें";
 "Choose a valid Opsgenie priority." = "मान्य Opsgenie प्राथमिकता चुनें।";
 "Choose a valid Opsgenie region." = "कोई मान्य Opsgenie क्षेत्र चुनें।";
 "Choose a valid PagerDuty severity." = "मान्य PagerDuty गंभीरता चुनें।";
@@ -2330,6 +2333,7 @@
 "Mon" = "सोम";
 "Monday" = "सोमवार";
 "Monitor team feeds for outages" = "सेवा बाधित होने की निगरानी के लिए टीम फ़ीड देखें";
+"Monitoring" = "निगरानी";
 "Monthly limit" = "मासिक सीमा";
 "Monthly listening" = "मासिक सुनने का समय";
 "Monthly maximum" = "मासिक अधिकतम";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "अभी तक कोई टीम फ़ोल्डर लोड नहीं हुआ है।";
 "No team folders yet" = "अभी तक कोई टीम फ़ोल्डर नहीं";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "अभी तक कोई टीम समूह नहीं है। टीम के सदस्यों को व्यवस्थित करने और उनके साथ फ़ोल्डर साझा करने के लिए समूह बनाएँ।";
-"No team groups yet. Create groups in Admin & Security." = "अभी तक कोई टीम समूह नहीं है। Admin & Security में समूह बनाएँ।";
+"No team groups yet. Create groups in Groups & Workspaces." = "अभी तक कोई टीम समूह नहीं है। समूह और कार्यस्थान में समूह बनाएँ।";
 "No team newsletter addresses configured yet." = "अभी तक टीम के न्यूज़लेटर पते कॉन्फ़िगर नहीं किए गए हैं।";
 "No team notifications" = "टीम की कोई सूचना नहीं";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "अभी तक टीम की कोई सूचना सेट अप नहीं की गई है। टीम का कोई भी सदस्य फ़ोल्डर की सेटिंग्स में सूचनाएँ सेट कर सकता है।";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "इस टीम की योजना समाप्त हो गई है, इसलिए टीम के लिए फिर से भुगतान किए जाने तक इसके फ़ोल्डर बदले नहीं जा सकते।";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "इस टीम की योजना समाप्त हो गई है। टीम के फिर से सक्रिय होने तक व्यवस्थापक और सुरक्षा सेटिंग्स केवल पढ़ने के लिए होंगी।";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "इस टीम का प्लान समाप्त हो गया है। टीम फिर से सक्रिय होने तक डाइजेस्ट, ब्रांडिंग, ब्रीफ़िंग और प्रकाशन सेटिंग्स केवल-पढ़ने के लिए रहेंगी।";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "इस टीम की योजना समाप्त हो गई है। टीम के फिर से सक्रिय होने तक समूह और क्लाइंट कार्यस्थान केवल पढ़ने के लिए होंगे।";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "इस टीम की योजना समाप्त हो गई है। टीम के फिर से सक्रिय होने तक इंटीग्रेशन केवल पढ़ने के लिए उपलब्ध हैं।";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "इस टीम की योजना समाप्त हो गई है। टीम के फिर से सक्रिय होने तक इनवॉइस सेटिंग्स, टैक्स आईडी और खरीद ऑर्डर केवल पढ़ने के लिए उपलब्ध रहेंगे।";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "इस टीम का प्लान समाप्त हो गया है। टीम फिर से सक्रिय होने तक खोज और AI टूल केवल पढ़ने के लिए उपलब्ध रहेंगे।";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "इस टीम की योजना समाप्त हो गई है। टीम के फिर से सक्रिय होने तक सुरक्षा सेटिंग्स केवल पढ़ने के लिए होंगी।";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "इस टीम की योजना समाप्त हो गई है। टीम के स्रोत केवल पढ़ने के लिए उपलब्ध हैं, जब तक टीम फिर से सक्रिय नहीं हो जाती।";
 "This week" = "इस सप्ताह";
 "Three" = "तीन";

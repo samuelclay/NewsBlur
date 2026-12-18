@@ -8461,6 +8461,9 @@ msgstr "इस प्रतिलेख के लिए लेख का है
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "अपने ऑथेंटिकेटर ऐप का 6 अंकों का कोड या 8 वर्णों का रिकवरी कोड दर्ज करें।"
 
+msgid "Enterprise"
+msgstr "एंटरप्राइज़"
+
 msgid "Enterprise SSO"
 msgstr "एंटरप्राइज़ SSO"
 
@@ -12416,6 +12419,9 @@ msgstr "सोम"
 
 msgid "Monday"
 msgstr "सोमवार"
+
+msgid "Monitoring"
+msgstr "निगरानी"
 
 msgid "Monthly limit"
 msgstr "मासिक सीमा"
@@ -20630,6 +20636,9 @@ msgstr "टीम के शांत रहने के घंटे"
 
 msgid "Team receipts"
 msgstr "टीम की रसीदें"
+
+msgid "Team sections"
+msgstr "टीम अनुभाग"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

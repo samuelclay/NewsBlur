@@ -343,6 +343,7 @@
 "%d skipped" = "已跳过 %d";
 "%d stories" = "%d 篇文章";
 "%d stories pushed" = "已推送 %d 篇文章";
+"%d teammates" = "%d 位队友";
 "%d teammates read this" = "%d 位队友读过这篇文章";
 "%d transcripts" = "%d 份转录";
 "%d valid Google Alerts" = "%d 个有效的 Google 快讯";
@@ -375,6 +376,7 @@
 "1 seat" = "1 个席位";
 "1 story pushed" = "已推送 1 篇文章";
 "1 story went unread for %d minutes." = "有 1 篇文章已未读 %d 分钟。";
+"1 teammate" = "1 位队友";
 "1,000 stories" = "1,000 篇文章";
 "10 hours" = "10 小时";
 "10 stories" = "10 篇文章";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "选择受支持的集成服务提供商。";
 "Choose a supported trigger event." = "请选择受支持的触发事件。";
 "Choose a team folder for this AI prompt filter." = "为此 AI 提示词筛选器选择一个团队文件夹。";
+"Choose a team section" = "选择团队版块";
 "Choose a valid Opsgenie priority." = "请选择有效的 Opsgenie 优先级。";
 "Choose a valid Opsgenie region." = "请选择有效的 Opsgenie 区域。";
 "Choose a valid PagerDuty severity." = "请选择有效的 PagerDuty 严重级别。";
@@ -2330,6 +2333,7 @@
 "Mon" = "周一";
 "Monday" = "星期一";
 "Monitor team feeds for outages" = "监控团队订阅源是否中断";
+"Monitoring" = "监控";
 "Monthly limit" = "每月限额";
 "Monthly listening" = "每月收听时长";
 "Monthly maximum" = "每月上限";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "尚未加载团队文件夹。";
 "No team folders yet" = "还没有团队文件夹";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "还没有团队群组。创建一个群组，以便组织队友并与他们分享文件夹。";
-"No team groups yet. Create groups in Admin & Security." = "还没有团队群组。请在“管理与安全”中创建群组。";
+"No team groups yet. Create groups in Groups & Workspaces." = "尚无团队群组。请在“群组与工作区”中创建群组。";
 "No team newsletter addresses configured yet." = "尚未配置团队邮件简报地址。";
 "No team notifications" = "没有团队通知";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "尚未设置团队通知。团队中的任何人都可以在文件夹设置中为其设置通知。";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "此团队的套餐已到期，因此在续费前无法更改团队文件夹。";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "该团队的套餐已到期。团队重新启用前，管理员和安全设置均为只读。";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "此团队的套餐已到期。在团队重新启用前，摘要、品牌设置、简报和发布设置均为只读。";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "此团队的套餐已到期。在团队重新启用前，群组和客户端工作区为只读。";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "此团队的套餐已结束。在团队重新启用之前，集成只能查看，不能修改。";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "此团队的套餐已结束。在团队重新启用之前，发票设置、税号和采购订单均为只读。";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "此团队的方案已结束。团队重新启用前，搜索和 AI 工具只能读取，无法修改。";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "此团队的套餐已到期。在团队重新启用前，安全设置为只读。";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "此团队的套餐已结束。团队重新启用前，团队订阅源只能读取。";
 "This week" = "本周";
 "Three" = "三列";

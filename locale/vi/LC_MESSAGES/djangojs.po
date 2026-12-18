@@ -8157,6 +8157,9 @@ msgstr "Nhập mã bài viết cho bản chép lời này."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "Nhập mã xác thực 6 chữ số hoặc mã khôi phục 8 ký tự."
 
+msgid "Enterprise"
+msgstr "Doanh nghiệp"
+
 msgid "Enterprise SSO"
 msgstr "SSO doanh nghiệp"
 
@@ -12074,6 +12077,9 @@ msgstr "Thứ Hai"
 
 msgid "Monday"
 msgstr "Thứ Hai"
+
+msgid "Monitoring"
+msgstr "Giám sát"
 
 msgid "Monthly limit"
 msgstr "Giới hạn hàng tháng"
@@ -20168,6 +20174,9 @@ msgstr "Giờ yên tĩnh của nhóm"
 
 msgid "Team receipts"
 msgstr "Biên lai của nhóm"
+
+msgid "Team sections"
+msgstr "Mục nhóm"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

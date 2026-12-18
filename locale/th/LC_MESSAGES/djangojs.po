@@ -8093,6 +8093,9 @@ msgstr "ป้อนแฮชของบทความสำหรับบท
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "ป้อนรหัสยืนยัน 6 หลักจากแอปยืนยันตัวตน หรือรหัสกู้คืน 8 อักขระ"
 
+msgid "Enterprise"
+msgstr "องค์กรขนาดใหญ่"
+
 msgid "Enterprise SSO"
 msgstr "SSO สำหรับองค์กร"
 
@@ -11977,6 +11980,9 @@ msgstr "จ."
 
 msgid "Monday"
 msgstr "วันจันทร์"
+
+msgid "Monitoring"
+msgstr "การตรวจสอบ"
 
 msgid "Monthly limit"
 msgstr "วงเงินรายเดือน"
@@ -19983,6 +19989,9 @@ msgstr "ช่วงเวลางดแจ้งเตือนของที
 
 msgid "Team receipts"
 msgstr "ใบเสร็จของทีม"
+
+msgid "Team sections"
+msgstr "ส่วนต่างๆ ของทีม"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

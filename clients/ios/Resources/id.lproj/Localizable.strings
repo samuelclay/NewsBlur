@@ -343,6 +343,7 @@
 "%d skipped" = "%d dilewati";
 "%d stories" = "%d artikel";
 "%d stories pushed" = "%d artikel dikirim";
+"%d teammates" = "%d rekan tim";
 "%d teammates read this" = "%d rekan tim membaca ini";
 "%d transcripts" = "%d transkrip";
 "%d valid Google Alerts" = "%d Google Alerts yang valid";
@@ -375,6 +376,7 @@
 "1 seat" = "1 kursi";
 "1 story pushed" = "1 artikel dikirim";
 "1 story went unread for %d minutes." = "1 artikel belum dibaca selama %d menit.";
+"1 teammate" = "1 rekan tim";
 "1,000 stories" = "1.000 artikel";
 "10 hours" = "10 jam";
 "10 stories" = "10 artikel";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Pilih penyedia integrasi yang didukung.";
 "Choose a supported trigger event." = "Pilih peristiwa pemicu yang didukung.";
 "Choose a team folder for this AI prompt filter." = "Pilih folder tim untuk filter prompt AI ini.";
+"Choose a team section" = "Pilih bagian tim";
 "Choose a valid Opsgenie priority." = "Pilih prioritas Opsgenie yang valid.";
 "Choose a valid Opsgenie region." = "Pilih wilayah Opsgenie yang valid.";
 "Choose a valid PagerDuty severity." = "Pilih tingkat keparahan PagerDuty yang valid.";
@@ -2330,6 +2333,7 @@
 "Mon" = "Sen";
 "Monday" = "Senin";
 "Monitor team feeds for outages" = "Pantau feed tim untuk mengetahui gangguan";
+"Monitoring" = "Pemantauan";
 "Monthly limit" = "Batas bulanan";
 "Monthly listening" = "Durasi mendengarkan bulanan";
 "Monthly maximum" = "Maksimum bulanan";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Belum ada folder tim yang dimuat.";
 "No team folders yet" = "Belum ada folder tim";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Belum ada grup tim. Buat grup untuk mengatur anggota tim dan berbagi folder dengan mereka.";
-"No team groups yet. Create groups in Admin & Security." = "Belum ada grup tim. Buat grup di Admin & Keamanan.";
+"No team groups yet. Create groups in Groups & Workspaces." = "Belum ada grup tim. Buat grup di Grup & Ruang Kerja.";
 "No team newsletter addresses configured yet." = "Alamat buletin tim belum dikonfigurasi.";
 "No team notifications" = "Tidak ada notifikasi tim";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Notifikasi tim belum disiapkan. Siapa pun di tim dapat menyiapkannya untuk folder melalui pengaturannya.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Paket tim ini telah berakhir, jadi foldernya tidak dapat diubah sampai tim membayar lagi.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Paket tim ini telah berakhir. Pengaturan admin dan keamanan hanya dapat dibaca sampai tim aktif kembali.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Paket tim ini telah berakhir. Digest, pencitraan merek, ringkasan, dan pengaturan publikasi hanya dapat dibaca hingga tim kembali aktif.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Paket tim ini telah berakhir. Grup dan ruang kerja klien hanya dapat dibaca sampai tim aktif kembali.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Paket tim ini telah berakhir. Integrasi hanya dapat dibaca sampai tim aktif kembali.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Paket tim ini telah berakhir. Pengaturan faktur, ID Pajak, dan pesanan pembelian hanya dapat dibaca hingga tim aktif kembali.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Paket tim ini telah berakhir. Alat Penelusuran & AI hanya dapat digunakan untuk membaca sampai tim aktif kembali.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Paket tim ini telah berakhir. Pengaturan keamanan hanya dapat dibaca sampai tim aktif kembali.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Paket tim ini telah berakhir. Sumber tim hanya dapat dibaca sampai tim aktif kembali.";
 "This week" = "Minggu ini";
 "Three" = "Tiga";

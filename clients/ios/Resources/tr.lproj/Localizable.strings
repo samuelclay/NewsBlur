@@ -343,6 +343,7 @@
 "%d skipped" = "%d atlandı";
 "%d stories" = "%d haber";
 "%d stories pushed" = "%d haber gönderildi";
+"%d teammates" = "%d ekip arkadaşı";
 "%d teammates read this" = "%d ekip arkadaşı bunu okudu";
 "%d transcripts" = "%d transkript";
 "%d valid Google Alerts" = "%d geçerli Google Alerts";
@@ -375,6 +376,7 @@
 "1 seat" = "1 lisans";
 "1 story pushed" = "1 haber gönderildi";
 "1 story went unread for %d minutes." = "1 haber %d dakika boyunca okunmamış kaldı.";
+"1 teammate" = "1 ekip arkadaşı";
 "1,000 stories" = "1.000 haber";
 "10 hours" = "10 saat";
 "10 stories" = "10 haber";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Desteklenen bir entegrasyon sağlayıcısı seçin.";
 "Choose a supported trigger event." = "Desteklenen bir tetikleyici etkinlik seçin.";
 "Choose a team folder for this AI prompt filter." = "Bu yapay zekâ istemi filtresi için bir ekip klasörü seçin.";
+"Choose a team section" = "Bir ekip bölümü seçin";
 "Choose a valid Opsgenie priority." = "Geçerli bir Opsgenie önceliği seçin.";
 "Choose a valid Opsgenie region." = "Geçerli bir Opsgenie bölgesi seçin.";
 "Choose a valid PagerDuty severity." = "Geçerli bir PagerDuty önem düzeyi seçin.";
@@ -2330,6 +2333,7 @@
 "Mon" = "Pzt";
 "Monday" = "Pazartesi";
 "Monitor team feeds for outages" = "Kesintiler için ekip akışlarını izleyin";
+"Monitoring" = "İzleme";
 "Monthly limit" = "Aylık sınır";
 "Monthly listening" = "Aylık dinleme";
 "Monthly maximum" = "Aylık üst sınır";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Henüz hiçbir ekip klasörü yüklenmedi.";
 "No team folders yet" = "Henüz ekip klasörü yok";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Henüz ekip grubu yok. Ekip arkadaşlarınızı düzenlemek ve onlarla klasör paylaşmak için bir grup oluşturun.";
-"No team groups yet. Create groups in Admin & Security." = "Henüz ekip grubu yok. Yönetim ve Güvenlik bölümünde grup oluşturun.";
+"No team groups yet. Create groups in Groups & Workspaces." = "Henüz ekip grubu yok. Gruplar ve Çalışma Alanları bölümünde grup oluşturun.";
 "No team newsletter addresses configured yet." = "Henüz ekip bülteni adresi yapılandırılmadı.";
 "No team notifications" = "Ekip bildirimi yok";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Henüz ekip bildirimleri ayarlanmamış. Ekipteki herkes, bir klasörün ayarlarından bildirim ayarlayabilir.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Bu ekibin planı sona erdi. Ekip için yeniden ödeme yapılana kadar klasörleri değiştiremezsiniz.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Bu ekibin planı sona erdi. Ekip yeniden etkinleşene kadar yönetici ve güvenlik ayarları salt okunur olacaktır.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Ekibin planı sona erdi. Ekip yeniden etkinleşene kadar özetler, markalama, bilgilendirmeler ve yayınlama ayarları salt okunur olur.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Bu ekibin planı sona erdi. Ekip yeniden etkin olana kadar gruplar ve istemci çalışma alanları salt okunurdur.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Bu ekibin planı sona erdi. Ekip yeniden etkin olana kadar entegrasyonlar salt okunur durumda.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Bu ekibin planı sona erdi. Ekip yeniden etkin olana kadar fatura ayarları, vergi kimlikleri ve satın alma siparişleri salt okunur olacaktır.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Bu ekibin planı sona erdi. Ekip yeniden etkin olana kadar Arama ve Yapay Zekâ araçları salt okunur olacaktır.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Bu ekibin planı sona erdi. Ekip yeniden etkin olana kadar güvenlik ayarları salt okunurdur.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Bu takımın planı sona erdi. Takım yeniden etkin olana kadar takım kaynakları salt okunur olacaktır.";
 "This week" = "Bu hafta";
 "Three" = "Üç";

@@ -343,6 +343,7 @@
 "%d skipped" = "Пропущено: %d";
 "%d stories" = "%d статей";
 "%d stories pushed" = "Отправлено статей: %d";
+"%d teammates" = "%d участников команды";
 "%d teammates read this" = "%d коллег читают это";
 "%d transcripts" = "%d расшифровки";
 "%d valid Google Alerts" = "Действительные оповещения Google: %d";
@@ -375,6 +376,7 @@
 "1 seat" = "1 место";
 "1 story pushed" = "Отправлена 1 статья";
 "1 story went unread for %d minutes." = "1 статья оставалась непрочитанной %d минут.";
+"1 teammate" = "1 участник команды";
 "1,000 stories" = "1 000 статей";
 "10 hours" = "10 часов";
 "10 stories" = "10 статей";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Выберите поддерживаемого поставщика интеграции.";
 "Choose a supported trigger event." = "Выберите поддерживаемое событие-триггер.";
 "Choose a team folder for this AI prompt filter." = "Выберите папку команды для этого фильтра AI-запросов.";
+"Choose a team section" = "Выберите раздел команды";
 "Choose a valid Opsgenie priority." = "Выберите допустимый приоритет Opsgenie.";
 "Choose a valid Opsgenie region." = "Выберите действительный регион Opsgenie.";
 "Choose a valid PagerDuty severity." = "Выберите допустимый уровень важности PagerDuty.";
@@ -2330,6 +2333,7 @@
 "Mon" = "пн";
 "Monday" = "Понедельник";
 "Monitor team feeds for outages" = "Отслеживать сбои в лентах команды";
+"Monitoring" = "Мониторинг";
 "Monthly limit" = "Месячный лимит";
 "Monthly listening" = "Прослушивание за месяц";
 "Monthly maximum" = "Максимум в месяц";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Командные папки пока не загружены.";
 "No team folders yet" = "Папок команды пока нет";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Пока нет групп команды. Создайте группу, чтобы упорядочить участников команды и делиться с ними папками.";
-"No team groups yet. Create groups in Admin & Security." = "Групп команды пока нет. Создайте группы в разделе «Администрирование и безопасность».";
+"No team groups yet. Create groups in Groups & Workspaces." = "Групп команды пока нет. Создайте группы в разделе «Группы и рабочие пространства».";
 "No team newsletter addresses configured yet." = "Адреса для рассылок команды ещё не настроены.";
 "No team notifications" = "Нет уведомлений команды";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Уведомления команды ещё не настроены. Любой участник команды может настроить их для папки в её настройках.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Срок действия плана команды истёк. Изменять папки нельзя, пока команда снова не оплатит план.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Срок действия плана команды истёк. Настройки администратора и безопасности доступны только для чтения, пока команда снова не станет активной.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Срок действия плана команды истёк. Настройки сводок, оформления, брифингов и публикации доступны только для чтения, пока команда снова не станет активной.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Срок действия плана команды истёк. Группы и рабочие пространства клиентов доступны только для чтения, пока команда снова не станет активной.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Срок действия плана этой команды истёк. Интеграции доступны только для чтения, пока команда снова не станет активной.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Срок действия плана этой команды истёк. Настройки счетов, налоговые идентификаторы и заказы на закупку доступны только для чтения, пока команда снова не станет активной.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Срок действия плана команды истёк. Поиск и инструменты ИИ доступны только для чтения, пока команда снова не станет активной.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Срок действия плана команды истёк. Настройки безопасности доступны только для чтения, пока команда снова не станет активной.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Срок действия плана команды истёк. Источники команды доступны только для чтения, пока команда снова не станет активной.";
 "This week" = "На этой неделе";
 "Three" = "Три";

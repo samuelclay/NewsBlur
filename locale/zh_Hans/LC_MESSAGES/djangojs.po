@@ -7950,6 +7950,9 @@ msgstr "输入此文字稿对应的文章哈希值。"
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "输入 6 位身份验证器代码或 8 个字符的恢复代码。"
 
+msgid "Enterprise"
+msgstr "企业版"
+
 msgid "Enterprise SSO"
 msgstr "企业单点登录（SSO）"
 
@@ -11739,6 +11742,9 @@ msgstr "周一"
 
 msgid "Monday"
 msgstr "星期一"
+
+msgid "Monitoring"
+msgstr "监控"
 
 msgid "Monthly limit"
 msgstr "月度限额"
@@ -19537,6 +19543,9 @@ msgstr "团队免打扰时段"
 
 msgid "Team receipts"
 msgstr "团队收据"
+
+msgid "Team sections"
+msgstr "团队版块"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

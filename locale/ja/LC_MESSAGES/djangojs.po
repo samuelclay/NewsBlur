@@ -7950,6 +7950,9 @@ msgstr "この文字起こしの記事ハッシュを入力してください。
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "6桁の認証コードまたは8文字のリカバリーコードを入力してください。"
 
+msgid "Enterprise"
+msgstr "エンタープライズ"
+
 msgid "Enterprise SSO"
 msgstr "エンタープライズSSO"
 
@@ -11743,6 +11746,9 @@ msgstr "月"
 
 msgid "Monday"
 msgstr "月曜日"
+
+msgid "Monitoring"
+msgstr "モニタリング"
 
 msgid "Monthly limit"
 msgstr "月間上限"
@@ -19547,6 +19553,9 @@ msgstr "チームの通知停止時間"
 
 msgid "Team receipts"
 msgstr "チームの領収書"
+
+msgid "Team sections"
+msgstr "チームセクション"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

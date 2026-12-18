@@ -343,6 +343,7 @@
 "%d skipped" = "%d skipped";
 "%d stories" = "%d stories";
 "%d stories pushed" = "%d stories pushed";
+"%d teammates" = "%d teammates";
 "%d teammates read this" = "%d teammates read this";
 "%d transcripts" = "%d transcripts";
 "%d valid Google Alerts" = "%d valid Google Alerts";
@@ -375,6 +376,7 @@
 "1 seat" = "1 seat";
 "1 story pushed" = "1 story pushed";
 "1 story went unread for %d minutes." = "1 story went unread for %d minutes.";
+"1 teammate" = "1 teammate";
 "1,000 stories" = "1,000 stories";
 "10 hours" = "10 hours";
 "10 stories" = "10 stories";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Choose a supported integration provider.";
 "Choose a supported trigger event." = "Choose a supported trigger event.";
 "Choose a team folder for this AI prompt filter." = "Choose a team folder for this AI prompt filter.";
+"Choose a team section" = "Choose a team section";
 "Choose a valid Opsgenie priority." = "Choose a valid Opsgenie priority.";
 "Choose a valid Opsgenie region." = "Choose a valid Opsgenie region.";
 "Choose a valid PagerDuty severity." = "Choose a valid PagerDuty severity.";
@@ -2330,6 +2333,7 @@
 "Mon" = "Mon";
 "Monday" = "Monday";
 "Monitor team feeds for outages" = "Monitor team feeds for outages";
+"Monitoring" = "Monitoring";
 "Monthly limit" = "Monthly limit";
 "Monthly listening" = "Monthly listening";
 "Monthly maximum" = "Monthly maximum";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "No team folders loaded yet.";
 "No team folders yet" = "No team folders yet";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "No team groups yet. Create a group to organize teammates and share folders with them.";
-"No team groups yet. Create groups in Admin & Security." = "No team groups yet. Create groups in Admin & Security.";
+"No team groups yet. Create groups in Groups & Workspaces." = "No team groups yet. Create groups in Groups & Workspaces.";
 "No team newsletter addresses configured yet." = "No team newsletter addresses configured yet.";
 "No team notifications" = "No team notifications";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "This team's plan has ended, so its folders can't be changed until the team is paid for again.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "This team's plan has ended. Admin and security settings are read-only until the team is active again.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "This team's plan has ended. Groups and client workspaces are read-only until the team is active again.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "This team's plan has ended. Integrations are read-only until the team is active again.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "This team's plan has ended. Search & AI tools are read-only until the team is active again.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "This team's plan has ended. Security settings are read-only until the team is active again.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "This team's plan has ended. Team sources are read-only until the team is active again.";
 "This week" = "This week";
 "Three" = "Three";

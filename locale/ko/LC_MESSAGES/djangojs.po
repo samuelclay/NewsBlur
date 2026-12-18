@@ -7964,6 +7964,9 @@ msgstr "이 대본의 스토리 해시를 입력하세요."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "6자리 인증 코드 또는 8자 복구 코드를 입력하세요."
 
+msgid "Enterprise"
+msgstr "엔터프라이즈"
+
 msgid "Enterprise SSO"
 msgstr "엔터프라이즈 SSO"
 
@@ -11769,6 +11772,9 @@ msgstr "월"
 
 msgid "Monday"
 msgstr "월요일"
+
+msgid "Monitoring"
+msgstr "모니터링"
 
 msgid "Monthly limit"
 msgstr "월 한도"
@@ -19591,6 +19597,9 @@ msgstr "팀 알림 중지 시간"
 
 msgid "Team receipts"
 msgstr "팀 영수증"
+
+msgid "Team sections"
+msgstr "팀 섹션"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

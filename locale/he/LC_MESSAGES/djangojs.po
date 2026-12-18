@@ -8344,6 +8344,9 @@ msgstr "הזינו את הגיבוב של הכתבה עבור התמליל הז�
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "יש להזין קוד אימות בן 6 ספרות או קוד שחזור בן 8 תווים."
 
+msgid "Enterprise"
+msgstr "ארגונים"
+
 msgid "Enterprise SSO"
 msgstr "כניסה יחידה (SSO) לארגונים"
 
@@ -12262,6 +12265,9 @@ msgstr "ב׳"
 
 msgid "Monday"
 msgstr "יום שני"
+
+msgid "Monitoring"
+msgstr "מעקב"
 
 msgid "Monthly limit"
 msgstr "מכסה חודשית"
@@ -20346,6 +20352,9 @@ msgstr "שעות שקטות של הצוות"
 
 msgid "Team receipts"
 msgstr "קבלות צוות"
+
+msgid "Team sections"
+msgstr "מדורי צוות"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

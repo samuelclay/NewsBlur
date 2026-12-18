@@ -8494,6 +8494,9 @@ msgstr "Digite o hash do artigo para esta transcrição."
 msgid "Enter your 6-digit authenticator code or an 8-character recovery code."
 msgstr "Digite o código de 6 dígitos do autenticador ou o código de recuperação de 8 caracteres."
 
+msgid "Enterprise"
+msgstr "Empresarial"
+
 msgid "Enterprise SSO"
 msgstr "SSO empresarial"
 
@@ -12471,6 +12474,9 @@ msgstr "seg."
 
 msgid "Monday"
 msgstr "Segunda-feira"
+
+msgid "Monitoring"
+msgstr "Monitoramento"
 
 msgid "Monthly limit"
 msgstr "Limite mensal"
@@ -20715,6 +20721,9 @@ msgstr "Horário de silêncio da equipe"
 
 msgid "Team receipts"
 msgstr "Recibos da equipe"
+
+msgid "Team sections"
+msgstr "Seções da equipe"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."

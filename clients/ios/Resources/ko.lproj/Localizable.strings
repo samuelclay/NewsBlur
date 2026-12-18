@@ -343,6 +343,7 @@
 "%d skipped" = "%d개 건너뜀";
 "%d stories" = "%d개 스토리";
 "%d stories pushed" = "스토리 %d개 푸시됨";
+"%d teammates" = "%d명의 팀원";
 "%d teammates read this" = "%d명의 팀원이 읽음";
 "%d transcripts" = "%d개 녹취록";
 "%d valid Google Alerts" = "유효한 Google 알림 %d개";
@@ -375,6 +376,7 @@
 "1 seat" = "좌석 1개";
 "1 story pushed" = "스토리 1개 전송됨";
 "1 story went unread for %d minutes." = "스토리 1개가 %d분 동안 읽지 않은 상태였습니다.";
+"1 teammate" = "팀원 1명";
 "1,000 stories" = "스토리 1,000개";
 "10 hours" = "10시간";
 "10 stories" = "스토리 10개";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "지원되는 통합 제공업체를 선택하세요.";
 "Choose a supported trigger event." = "지원되는 트리거 이벤트를 선택하세요.";
 "Choose a team folder for this AI prompt filter." = "이 AI 프롬프트 필터에 사용할 팀 폴더를 선택하세요.";
+"Choose a team section" = "팀 섹션 선택";
 "Choose a valid Opsgenie priority." = "유효한 Opsgenie 우선순위를 선택하세요.";
 "Choose a valid Opsgenie region." = "올바른 Opsgenie 리전을 선택하세요.";
 "Choose a valid PagerDuty severity." = "유효한 PagerDuty 심각도를 선택하세요.";
@@ -2330,6 +2333,7 @@
 "Mon" = "월";
 "Monday" = "월요일";
 "Monitor team feeds for outages" = "서비스 중단 여부를 확인하기 위해 팀 피드를 모니터링합니다";
+"Monitoring" = "모니터링";
 "Monthly limit" = "월간 한도";
 "Monthly listening" = "월간 듣기";
 "Monthly maximum" = "월간 최대치";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "아직 불러온 팀 폴더가 없습니다.";
 "No team folders yet" = "아직 팀 폴더가 없습니다";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "아직 팀 그룹이 없습니다. 그룹을 만들어 팀원을 정리하고 폴더를 공유하세요.";
-"No team groups yet. Create groups in Admin & Security." = "아직 팀 그룹이 없습니다. 관리자 및 보안에서 그룹을 만드세요.";
+"No team groups yet. Create groups in Groups & Workspaces." = "아직 팀 그룹이 없습니다. 그룹 및 작업 공간에서 그룹을 만드세요.";
 "No team newsletter addresses configured yet." = "아직 설정된 팀 뉴스레터 주소가 없습니다.";
 "No team notifications" = "팀 알림 없음";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "아직 팀 알림이 설정되지 않았습니다. 팀원 누구나 폴더 설정에서 알림을 설정할 수 있습니다.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "이 팀의 요금제가 종료되어 팀 요금을 다시 결제할 때까지 폴더를 변경할 수 없습니다.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 관리자 및 보안 설정은 읽기 전용입니다.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 요약, 브랜딩, 브리핑 및 게시 설정은 읽기 전용입니다.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 그룹과 클라이언트 작업 공간은 읽기 전용입니다.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 연동 기능은 읽기 전용입니다.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 청구서 설정, 세금 ID 및 구매 주문은 읽기 전용입니다.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 검색 및 AI 도구는 읽기 전용입니다.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 보안 설정은 읽기 전용입니다.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "이 팀의 요금제가 종료되었습니다. 팀이 다시 활성화될 때까지 팀 소스는 읽기 전용입니다.";
 "This week" = "이번 주";
 "Three" = "3열";

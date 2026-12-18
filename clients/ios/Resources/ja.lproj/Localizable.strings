@@ -343,6 +343,7 @@
 "%d skipped" = "%d件をスキップ";
 "%d stories" = "%d件の記事";
 "%d stories pushed" = "%d件の記事をプッシュしました";
+"%d teammates" = "%d人のチームメンバー";
 "%d teammates read this" = "%d人のチームメンバーがこれを読みました";
 "%d transcripts" = "%d件の文字起こし";
 "%d valid Google Alerts" = "有効なGoogleアラート%d件";
@@ -375,6 +376,7 @@
 "1 seat" = "1席";
 "1 story pushed" = "記事を1件プッシュしました";
 "1 story went unread for %d minutes." = "記事 1 件が %d 分間未読のままでした。";
+"1 teammate" = "チームメンバー1人";
 "1,000 stories" = "1,000件の記事";
 "10 hours" = "10時間";
 "10 stories" = "10件の記事";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "対応している連携プロバイダーを選択してください。";
 "Choose a supported trigger event." = "サポートされているトリガーイベントを選択してください。";
 "Choose a team folder for this AI prompt filter." = "このAIプロンプトフィルター用のチームフォルダーを選択してください。";
+"Choose a team section" = "チームセクションを選択";
 "Choose a valid Opsgenie priority." = "有効な Opsgenie の優先度を選択してください。";
 "Choose a valid Opsgenie region." = "有効なOpsgenieリージョンを選択してください。";
 "Choose a valid PagerDuty severity." = "有効なPagerDutyの重大度を選択してください。";
@@ -2330,6 +2333,7 @@
 "Mon" = "月";
 "Monday" = "月曜日";
 "Monitor team feeds for outages" = "チームのフィードを監視して障害を検出";
+"Monitoring" = "モニタリング";
 "Monthly limit" = "月間上限";
 "Monthly listening" = "月間の読み上げ時間";
 "Monthly maximum" = "月間上限";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "チームフォルダーはまだ読み込まれていません。";
 "No team folders yet" = "チームフォルダーはまだありません";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "チームグループはまだありません。グループを作成して、チームメンバーを整理し、フォルダーを共有しましょう。";
-"No team groups yet. Create groups in Admin & Security." = "チームグループはまだありません。「管理とセキュリティ」でグループを作成してください。";
+"No team groups yet. Create groups in Groups & Workspaces." = "チームグループはまだありません。「グループとワークスペース」でグループを作成してください。";
 "No team newsletter addresses configured yet." = "チームのニュースレターアドレスはまだ設定されていません。";
 "No team notifications" = "チーム通知はありません";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "チームの通知はまだ設定されていません。チームのメンバーは誰でも、フォルダーの設定から通知を設定できます。";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "このチームのプランは終了しました。再度支払いが行われるまで、フォルダーを変更できません。";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、管理者設定とセキュリティ設定は読み取り専用です。";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "チームのプランは終了しました。チームが再び有効になるまで、ダイジェスト、ブランディング、ブリーフィング、公開設定は読み取り専用です。";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、グループとクライアントワークスペースは読み取り専用です。";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、連携機能は読み取り専用です。";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、請求設定、納税者番号、発注書は読み取り専用です。";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、検索とAIツールは読み取り専用です。";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、セキュリティ設定は読み取り専用です。";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "このチームのプランは終了しました。チームが再び有効になるまで、チームのソースは読み取り専用です。";
 "This week" = "今週";
 "Three" = "3つ";

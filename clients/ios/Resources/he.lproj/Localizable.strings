@@ -343,6 +343,7 @@
 "%d skipped" = "דילוג על %d";
 "%d stories" = "%d כתבות";
 "%d stories pushed" = "נדחפו %d כתבות";
+"%d teammates" = "%d חברי צוות";
 "%d teammates read this" = "%d חברי צוות קראו את זה";
 "%d transcripts" = "%d תמלולים";
 "%d valid Google Alerts" = "%d התראות Google תקינות";
@@ -375,6 +376,7 @@
 "1 seat" = "מושב אחד";
 "1 story pushed" = "כתבה אחת נדחפה";
 "1 story went unread for %d minutes." = "כתבה אחת לא נקראה במשך %d דקות.";
+"1 teammate" = "חבר צוות אחד";
 "1,000 stories" = "1,000 כתבות";
 "10 hours" = "10 שעות";
 "10 stories" = "10 כתבות";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "יש לבחור ספק אינטגרציה נתמך.";
 "Choose a supported trigger event." = "בחרו אירוע הפעלה נתמך.";
 "Choose a team folder for this AI prompt filter." = "בחרו תיקיית צוות עבור מסנן הנחיות הבינה המלאכותית הזה.";
+"Choose a team section" = "בחירת מדור צוות";
 "Choose a valid Opsgenie priority." = "בחרו רמת עדיפות תקפה של Opsgenie.";
 "Choose a valid Opsgenie region." = "בחרו אזור Opsgenie תקין.";
 "Choose a valid PagerDuty severity." = "יש לבחור רמת חומרה תקפה של PagerDuty.";
@@ -2330,6 +2333,7 @@
 "Mon" = "ב׳";
 "Monday" = "יום שני";
 "Monitor team feeds for outages" = "מעקב אחר פידי הצוות לאיתור תקלות";
+"Monitoring" = "מעקב";
 "Monthly limit" = "מגבלה חודשית";
 "Monthly listening" = "האזנה חודשית";
 "Monthly maximum" = "מקסימום חודשי";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "עדיין לא נטענו תיקיות של הצוות.";
 "No team folders yet" = "עדיין אין תיקיות צוות";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "עדיין אין קבוצות צוות. צרו קבוצה כדי לארגן את חברי הצוות ולשתף איתם תיקיות.";
-"No team groups yet. Create groups in Admin & Security." = "עדיין אין קבוצות צוות. צרו קבוצות ב״ניהול ואבטחה״.";
+"No team groups yet. Create groups in Groups & Workspaces." = "עדיין אין קבוצות צוות. אפשר ליצור קבוצות ב״קבוצות וסביבות עבודה״.";
 "No team newsletter addresses configured yet." = "עדיין לא הוגדרו כתובות ניוזלטר לצוות.";
 "No team notifications" = "אין התראות צוות";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "עדיין לא הוגדרו התראות צוות. כל אחד מחברי הצוות יכול להגדיר אותן לתיקייה בהגדרות שלה.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "תוכנית הצוות הסתיימה, ולכן אי אפשר לשנות את התיקיות עד שהתשלום עבור הצוות יתחדש.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "התוכנית של הצוות הסתיימה. הגדרות הניהול והאבטחה זמינות לקריאה בלבד עד שהצוות יחזור לפעילות.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "תוכנית הצוות הזו הסתיימה. התקצירים, המיתוג, התדריכים והגדרות הפרסום זמינים לקריאה בלבד עד שהצוות יחזור לפעילות.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "תוכנית הצוות הסתיימה. הקבוצות וסביבות העבודה של הלקוחות הן לקריאה בלבד עד שהצוות יחזור לפעילות.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "תוכנית הצוות הזה הסתיימה. האינטגרציות הן לקריאה בלבד עד שהצוות יחזור להיות פעיל.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "התוכנית של הצוות הסתיימה. הגדרות חשבוניות, מזהי מס והזמנות רכש זמינים לקריאה בלבד עד שהצוות יהיה פעיל שוב.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "התוכנית של הצוות הזה הסתיימה. כלי החיפוש והבינה המלאכותית זמינים לקריאה בלבד עד שהצוות יחזור לפעילות.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "תוכנית הצוות הסתיימה. הגדרות האבטחה הן לקריאה בלבד עד שהצוות יחזור לפעילות.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "תוכנית הצוות הסתיימה. מקורות הצוות זמינים לקריאה בלבד עד שהצוות יחזור לפעילות.";
 "This week" = "השבוע";
 "Three" = "שלוש";

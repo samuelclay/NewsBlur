@@ -343,6 +343,7 @@
 "%d skipped" = "Đã bỏ qua %d";
 "%d stories" = "%d bài viết";
 "%d stories pushed" = "Đã đẩy %d bài viết";
+"%d teammates" = "%d thành viên nhóm";
 "%d teammates read this" = "%d đồng đội đã đọc bài viết này";
 "%d transcripts" = "%d bản ghi lời nói";
 "%d valid Google Alerts" = "%d Google Alerts hợp lệ";
@@ -375,6 +376,7 @@
 "1 seat" = "1 chỗ";
 "1 story pushed" = "Đã đẩy 1 bài viết";
 "1 story went unread for %d minutes." = "1 bài viết chưa được đọc trong %d phút.";
+"1 teammate" = "1 thành viên nhóm";
 "1,000 stories" = "1.000 bài viết";
 "10 hours" = "10 giờ";
 "10 stories" = "10 bài viết";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "Chọn nhà cung cấp tích hợp được hỗ trợ.";
 "Choose a supported trigger event." = "Chọn một sự kiện kích hoạt được hỗ trợ.";
 "Choose a team folder for this AI prompt filter." = "Chọn thư mục nhóm cho bộ lọc lời nhắc AI này.";
+"Choose a team section" = "Chọn mục nhóm";
 "Choose a valid Opsgenie priority." = "Chọn mức độ ưu tiên Opsgenie hợp lệ.";
 "Choose a valid Opsgenie region." = "Chọn khu vực Opsgenie hợp lệ.";
 "Choose a valid PagerDuty severity." = "Hãy chọn mức độ nghiêm trọng PagerDuty hợp lệ.";
@@ -2330,6 +2333,7 @@
 "Mon" = "Thứ 2";
 "Monday" = "Thứ Hai";
 "Monitor team feeds for outages" = "Theo dõi nguồn cấp của nhóm để phát hiện sự cố";
+"Monitoring" = "Giám sát";
 "Monthly limit" = "Giới hạn hàng tháng";
 "Monthly listening" = "Thời lượng nghe hàng tháng";
 "Monthly maximum" = "Mức tối đa hàng tháng";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "Chưa tải thư mục nhóm nào.";
 "No team folders yet" = "Chưa có thư mục nhóm";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "Chưa có nhóm nào. Tạo nhóm để sắp xếp các thành viên và chia sẻ thư mục với họ.";
-"No team groups yet. Create groups in Admin & Security." = "Chưa có nhóm nào. Tạo nhóm trong mục Quản trị & Bảo mật.";
+"No team groups yet. Create groups in Groups & Workspaces." = "Chưa có nhóm nào. Tạo nhóm trong mục Nhóm & không gian làm việc.";
 "No team newsletter addresses configured yet." = "Chưa có địa chỉ bản tin email nào của nhóm được cấu hình.";
 "No team notifications" = "Không có thông báo nào từ nhóm";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "Chưa có thông báo nào của nhóm được thiết lập. Bất kỳ ai trong nhóm cũng có thể thiết lập thông báo cho một thư mục trong phần cài đặt của thư mục đó.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "Gói của nhóm này đã hết hạn, vì vậy không thể thay đổi các thư mục cho đến khi nhóm gia hạn thanh toán.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "Gói của nhóm này đã kết thúc. Các tùy chọn quản trị và bảo mật chỉ có thể xem cho đến khi nhóm hoạt động trở lại.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "Gói của nhóm này đã kết thúc. Các bản tổng hợp, thương hiệu, bản tin và cài đặt xuất bản ở chế độ chỉ đọc cho đến khi nhóm hoạt động trở lại.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "Gói của nhóm này đã hết hạn. Các nhóm và không gian làm việc của ứng dụng chỉ có thể xem cho đến khi nhóm hoạt động trở lại.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "Gói của nhóm này đã kết thúc. Các tích hợp chỉ ở chế độ chỉ đọc cho đến khi nhóm hoạt động trở lại.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "Gói của nhóm này đã hết hạn. Bạn chỉ có thể xem cài đặt hóa đơn, mã số thuế và đơn đặt hàng cho đến khi nhóm hoạt động trở lại.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "Gói của nhóm này đã hết hạn. Các công cụ tìm kiếm và AI chỉ ở chế độ chỉ đọc cho đến khi nhóm hoạt động trở lại.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "Gói của nhóm này đã hết hạn. Các tùy chọn bảo mật chỉ có thể xem cho đến khi nhóm hoạt động trở lại.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "Gói của nhóm này đã hết hạn. Các nguồn cấp của nhóm chỉ có thể đọc cho đến khi nhóm hoạt động trở lại.";
 "This week" = "Tuần này";
 "Three" = "Ba";

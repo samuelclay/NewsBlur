@@ -343,6 +343,7 @@
 "%d skipped" = "تم تخطي %d";
 "%d stories" = "%d قصة";
 "%d stories pushed" = "دُفعت %d قصة";
+"%d teammates" = "%d زملاء";
 "%d teammates read this" = "قرأ هذا %d من زملاء الفريق";
 "%d transcripts" = "نصوص %d";
 "%d valid Google Alerts" = "%d من تنبيهات Google الصالحة";
@@ -375,6 +376,7 @@
 "1 seat" = "مقعد واحد";
 "1 story pushed" = "دُفعت قصة واحدة";
 "1 story went unread for %d minutes." = "ظلت قصة واحدة غير مقروءة لمدة %d دقيقة.";
+"1 teammate" = "زميل واحد";
 "1,000 stories" = "1,000 قصة";
 "10 hours" = "10 ساعات";
 "10 stories" = "10 قصص";
@@ -955,6 +957,7 @@
 "Choose a supported integration provider." = "اختر موفر تكامل مدعومًا.";
 "Choose a supported trigger event." = "اختر حدث تشغيل مدعومًا.";
 "Choose a team folder for this AI prompt filter." = "اختر مجلدًا للفريق لاستخدامه مع عامل تصفية مطالبات الذكاء الاصطناعي هذا.";
+"Choose a team section" = "اختر قسمًا للفريق";
 "Choose a valid Opsgenie priority." = "اختر أولوية صالحة في Opsgenie.";
 "Choose a valid Opsgenie region." = "اختر منطقة Opsgenie صالحة.";
 "Choose a valid PagerDuty severity." = "اختر مستوى خطورة صالحًا في PagerDuty.";
@@ -2330,6 +2333,7 @@
 "Mon" = "الإثنين";
 "Monday" = "الاثنين";
 "Monitor team feeds for outages" = "راقب خلاصات الفريق لاكتشاف الانقطاعات";
+"Monitoring" = "المراقبة";
 "Monthly limit" = "الحد الشهري";
 "Monthly listening" = "الاستماع الشهري";
 "Monthly maximum" = "الحد الأقصى الشهري";
@@ -2601,7 +2605,7 @@
 "No team folders loaded yet." = "لم تُحمّل أي مجلدات للفريق بعد.";
 "No team folders yet" = "لا توجد مجلدات للفريق بعد";
 "No team groups yet. Create a group to organize teammates and share folders with them." = "لا توجد مجموعات للفريق بعد. أنشئ مجموعة لتنظيم أعضاء الفريق ومشاركة المجلدات معهم.";
-"No team groups yet. Create groups in Admin & Security." = "لا توجد مجموعات للفريق بعد. أنشئ مجموعات في «الإدارة والأمان».";
+"No team groups yet. Create groups in Groups & Workspaces." = "لا توجد مجموعات للفريق بعد. أنشئ مجموعات في «المجموعات ومساحات العمل».";
 "No team newsletter addresses configured yet." = "لم تُضبط عناوين النشرات البريدية للفريق بعد.";
 "No team notifications" = "لا توجد إشعارات للفريق";
 "No team notifications are set up yet. Anyone on the team can set them for a folder in its settings." = "لم تُعَدّ إشعارات الفريق بعد. يمكن لأي فرد في الفريق إعدادها لمجلد من إعداداته.";
@@ -4356,9 +4360,11 @@
 "This team's plan has ended, so its folders can't be changed until the team is paid for again." = "انتهت خطة هذا الفريق، لذا لا يمكن تغيير مجلداته حتى يُعاد دفع رسوم الفريق.";
 "This team's plan has ended. Admin and security settings are read-only until the team is active again." = "انتهت خطة هذا الفريق. أصبحت إعدادات الإدارة والأمان للقراءة فقط إلى أن يُفعّل الفريق مجددًا.";
 "This team's plan has ended. Digests, branding, briefings, and publishing settings are read-only until the team is active again." = "انتهت صلاحية خطة هذا الفريق. أصبحت إعدادات الملخصات والعلامة التجارية والموجزات والنشر للقراءة فقط إلى أن يُفعّل الفريق مجددًا.";
+"This team's plan has ended. Groups and client workspaces are read-only until the team is active again." = "انتهت صلاحية خطة هذا الفريق. المجموعات ومساحات عمل العملاء للقراءة فقط إلى أن يصبح الفريق نشطًا مجددًا.";
 "This team's plan has ended. Integrations are read-only until the team is active again." = "انتهت خطة هذا الفريق. التكاملات للقراءة فقط إلى أن ينشط الفريق مجددًا.";
 "This team's plan has ended. Invoice settings, Tax IDs, and purchase orders are read-only until the team is active again." = "انتهت خطة هذا الفريق. إعدادات الفواتير والمعرّفات الضريبية وأوامر الشراء للقراءة فقط حتى يعود الفريق نشطًا.";
 "This team's plan has ended. Search & AI tools are read-only until the team is active again." = "انتهت خطة هذا الفريق. أدوات البحث والذكاء الاصطناعي متاحة للقراءة فقط حتى يعود الفريق إلى النشاط.";
+"This team's plan has ended. Security settings are read-only until the team is active again." = "انتهت صلاحية خطة هذا الفريق. إعدادات الأمان للقراءة فقط إلى أن يصبح الفريق نشطًا مجددًا.";
 "This team's plan has ended. Team sources are read-only until the team is active again." = "انتهت صلاحية خطة هذا الفريق. مصادر الفريق للقراءة فقط إلى أن يصبح الفريق نشطًا مجددًا.";
 "This week" = "هذا الأسبوع";
 "Three" = "ثلاثة";

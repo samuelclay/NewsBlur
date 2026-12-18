@@ -8524,6 +8524,9 @@ msgstr ""
 "Introduce el código de 6 dígitos de tu aplicación de autenticación o un código de recuperación de 8 "
 "caracteres."
 
+msgid "Enterprise"
+msgstr "Empresarial"
+
 msgid "Enterprise SSO"
 msgstr "Inicio de sesión único empresarial"
 
@@ -12526,6 +12529,9 @@ msgstr "lun"
 
 msgid "Monday"
 msgstr "lunes"
+
+msgid "Monitoring"
+msgstr "Supervisión"
 
 msgid "Monthly limit"
 msgstr "Límite mensual"
@@ -20815,6 +20821,9 @@ msgstr "Horas de silencio del equipo"
 
 msgid "Team receipts"
 msgstr "Recibos del equipo"
+
+msgid "Team sections"
+msgstr "Secciones del equipo"
 
 #, python-format
 msgid "Team site of %(team)s, in %(folder)s."
