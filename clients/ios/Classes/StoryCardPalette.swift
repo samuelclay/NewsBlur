@@ -226,8 +226,12 @@ struct StoryCardPalette {
         }
     }
 
-    func glassTone(_ name: String) -> Color {
-        glassText.opacity(Double(ReaderAppearance.overlayColor(name).cgColor.alpha))
+    func glassTone(_ name: String, overGradient: Bool = false) -> Color {
+        // FeedDetailGridCardStyles.swift uses small regular type over a translucent drawer.
+        // Limit the transparency of each tone so even the lightest remains legible.
+        let transparency = 1 - Double(ReaderAppearance.overlayColor(name).cgColor.alpha)
+        let scale = isSepia && !overGradient ? 0.50 : 2.0 / 3.0
+        return (overGradient ? Color.white : glassText).opacity(1 - transparency * scale)
     }
 
     var glassBorder: Color {
@@ -366,8 +370,10 @@ struct StoryCardPalette {
     }
 
     func glassNoImageGradient(primary: UIColor, secondary: UIColor) -> LinearGradient {
-        let top = Color(ReaderAppearance.mix(primary, Self.rgb(0x202226), amount: 0.35))
-        let bottom = Color(ReaderAppearance.mix(secondary, Self.rgb(0x0E1012), amount: 0.20))
+        let start = ReaderAppearance.overlayBackground(primary)
+        let end = ReaderAppearance.overlayBackground(secondary)
+        let top = Color(ReaderAppearance.mix(start, Self.rgb(0x202226), amount: 0.35))
+        let bottom = Color(ReaderAppearance.mix(end, Self.rgb(0x0E1012), amount: 0.20))
         return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
@@ -897,7 +903,6 @@ struct StoryCardCoverFade: View {
 struct StoryCardFillImage: View {
     let image: UIImage
     let isRead: Bool
-    var readOpacity: Double = 1.0
     var readSaturation: Double = 0.75
 
     var body: some View {
@@ -907,7 +912,6 @@ struct StoryCardFillImage: View {
                 .scaledToFill()
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .saturation(isRead ? readSaturation : 1.0)
-                .opacity(isRead ? readOpacity : 1.0)
                 .clipped()
         }
     }

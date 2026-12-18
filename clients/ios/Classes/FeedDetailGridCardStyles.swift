@@ -50,7 +50,9 @@ struct StyledGridStoryCard: View {
         return palette.tone(config.titleColor)
     }
 
-    private var metaColor: Color { palette.tone(config.metaColor) }
+    private var metaColor: Color {
+        config.card == .glass ? palette.glassTone(config.metaColor) : palette.tone(config.metaColor)
+    }
     private var previewColor: Color { palette.tone(config.previewColor) }
     private var overlayTitle: Color { Color(ReaderAppearance.overlayColor(config.titleColor)) }
     private var overlayMeta: Color { Color(ReaderAppearance.overlayColor(config.metaColor)) }
@@ -1333,14 +1335,14 @@ struct StyledGridStoryCard: View {
         let cardSurface = ZStack(alignment: .bottom) {
             palette.glassNoImageGradient(primary: colors.primary, secondary: colors.secondary)
             if let img {
-                StoryCardFillImage(image: img, isRead: story.isRead, readOpacity: fadeOpacity, readSaturation: 0.5)
+                StoryCardFillImage(image: img, isRead: story.isRead, readSaturation: 0.5)
             }
+            Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
             VStack(alignment: .leading, spacing: 0) {
                 if img == nil, pLines > 0, !previewText.isEmpty {
                     Text("“\(quote)”")
                         .font(StoryCardFonts.serif(weight: "regular", italic: true, size: (isCompact ? 9.8 : 13.0) * config.previewScale))
-                        .foregroundColor(overlayPreview)
-                        .opacity(fadeOpacity)
+                        .foregroundColor(palette.glassTone(config.previewColor, overGradient: true))
                         .lineSpacing(isCompact ? 1.5 : 2.3)
                         .lineLimit(pLines)
                         .truncationMode(.tail)
@@ -1373,7 +1375,6 @@ struct StyledGridStoryCard: View {
                     }
                     footerAuthorTime(trailingTag: true)
                 }
-                .opacity(fadeOpacity)
                 .padding(.horizontal, isCompact ? 8 : 12)
                 .padding(.vertical, isCompact ? 7 : 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
