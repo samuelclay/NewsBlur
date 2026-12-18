@@ -1421,8 +1421,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         regular[NSKernAttributeName] = @0.7;
     }
 
+    if (remaining <= 0) return;
     if (timeTrailing && date.length) {
-        CGFloat dateWidth = ceil([date sizeWithAttributes:regular].width);
+        CGFloat dateWidth = MIN(remaining, ceil([date sizeWithAttributes:regular].width));
         NSMutableParagraphStyle *trailingStyle = [lineStyle mutableCopy];
         trailingStyle.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
         NSMutableDictionary *trailing = [regular mutableCopy];
@@ -1430,11 +1431,27 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [date drawInRect:[self nb_directionalRect:CGRectMake(x + remaining - dateWidth, lineY, dateWidth, lineHeight) within:r]
           withAttributes:trailing];
         remaining -= dateWidth + 10;
+        if (remaining <= 0) return;
     }
 
     NSMutableAttributedString *line = [NSMutableAttributedString new];
     // Terminal leaves a gap where the other rows have a dot.
     NSAttributedString *separator = [[NSAttributedString alloc] initWithString:(isTerminal ? @"  " : @" · ") attributes:regular];
+    NSAttributedString *siteText = nil;
+    NSAttributedString *authorText = showAuthor ? [[NSAttributedString alloc] initWithString:author attributes:regular] : nil;
+    NSAttributedString *timeText = !timeTrailing && date.length ? [[NSAttributedString alloc] initWithString:date attributes:regular] : nil;
+    // FeedDetailTableCell.m keeps the clock intact and shares the available space between long names.
+    CGFloat gap = ceil(separator.size.width);
+    CGFloat timeWidth = timeText ? ceil(timeText.size.width) : 0;
+    // StoryRowLayout.swift includes the full date in older Terminal stamps. Tighten the two spaces
+    // between fields when the domain and author would have fewer than four characters apiece.
+    if (isTerminal && showSite && showAuthor && remaining - timeWidth < 6 * gap) {
+        gap = floor(gap / 2);
+    }
+    CGFloat namesWidth = remaining;
+    if (timeText) namesWidth -= timeWidth + (isChip && !showAuthor ? 8 : gap);
+    if (showSite && showAuthor) namesWidth -= isChip ? 8 : gap;
+    CGFloat siteLimit = showAuthor ? MAX(floor(namesWidth / 2), namesWidth - ceil(authorText.size.width)) : namesWidth;
     if (showSite && isChip) {
         // Chip: the site is a filled pill in its own color, pale once the story is read.
         UIFont *chipFont = [UIFont fontWithName:@"WhitneySSm-Bold" size:round(regularFont.pointSize * 0.92 * 2) / 2] ?: strongFont;
@@ -1443,7 +1460,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         NSDictionary *chipAttributes = @{NSFontAttributeName: chipFont,
                                          NSForegroundColorAttributeName: (cell.isRead ? chipInk : UIColor.whiteColor),
                                          NSParagraphStyleAttributeName: chipStyle};
-        CGFloat chipWidth = MIN(ceil([cell.siteTitle sizeWithAttributes:chipAttributes].width) + 16, MAX(remaining, 24));
+        CGFloat chipWidth = MIN(ceil([cell.siteTitle sizeWithAttributes:chipAttributes].width) + 16, MAX(siteLimit, 24));
         CGFloat chipHeight = ceil(chipFont.lineHeight) + 3;
         CGRect chipRect = [self nb_directionalRect:CGRectMake(x, origin.y + 7 - chipHeight / 2, chipWidth, chipHeight) within:r];
         [[StoryRowLayout chipColorForSiteColor:chipColor read:cell.isRead] setFill];
@@ -1482,21 +1499,50 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             BOOL usesSiteInk = isTerminal || [rowLayout isEqualToString:@"tinted"];
             site[NSForegroundColorAttributeName] = usesSiteInk ? siteColor : metaColor;
         }
-        [line appendAttributedString:[[NSAttributedString alloc] initWithString:siteTitle attributes:site]];
+        siteText = [[NSAttributedString alloc] initWithString:siteTitle attributes:site];
+        [line appendAttributedString:siteText];
     }
-    if (showAuthor) {
+    if (authorText) {
         if (line.length) [line appendAttributedString:separator];
-        [line appendAttributedString:[[NSAttributedString alloc] initWithString:author attributes:regular]];
+        [line appendAttributedString:authorText];
     }
-    if (showTime && !timeTrailing && date.length) {
+    if (timeText) {
         if (line.length) [line appendAttributedString:separator];
-        [line appendAttributedString:[[NSAttributedString alloc] initWithString:date attributes:regular]];
+        [line appendAttributedString:timeText];
     }
-    if (line.length && remaining > 20) {
-        [line drawWithRect:[self nb_directionalRect:CGRectMake(x, lineY - (isInbox ? 1 : 0), remaining, lineHeight + (isInbox ? 3 : 0)) within:r]
+    if (!line.length || remaining <= 0) return;
+    void (^draw)(NSAttributedString *, CGFloat, CGFloat) = ^(NSAttributedString *text, CGFloat start, CGFloat span) {
+        if (!text.length || span <= 0) return;
+        CGRect rect = CGRectMake(start, lineY - (isInbox ? 1 : 0), span, lineHeight + (isInbox ? 3 : 0));
+        [text drawWithRect:[self nb_directionalRect:rect within:r]
                    options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
-                   context:nil];
+                  context:nil];
+    };
+    if (line.size.width <= remaining || (!authorText && !siteText)) {
+        draw(line, x, remaining);
+        return;
     }
+    if (namesWidth <= 0) {
+        draw(timeText ?: line, x, remaining);
+        return;
+    }
+    // FeedDetailTableCell.m centers the dot explicitly because a separate text run drops trailing spaces in RTL.
+    NSAttributedString *dot = isTerminal ? nil : [[NSAttributedString alloc] initWithString:@"·" attributes:regular];
+    CGFloat dotWidth = dot ? ceil(dot.size.width) : 0;
+    CGFloat dotInset = floor((gap - dotWidth) / 2);
+    if (siteText && authorText) {
+        CGFloat siteWidth = MIN(ceil(siteText.size.width), siteLimit);
+        draw(siteText, x, siteWidth);
+        draw(dot, x + siteWidth + dotInset, dotWidth);
+        x += siteWidth + gap;
+        remaining -= siteWidth + gap;
+    }
+    if (timeText) {
+        remaining -= timeWidth + gap;
+        draw(dot, x + remaining + dotInset, dotWidth);
+        draw(timeText, x + remaining + gap, timeWidth);
+    }
+    draw(authorText ?: siteText, x, remaining);
 }
 
 @end

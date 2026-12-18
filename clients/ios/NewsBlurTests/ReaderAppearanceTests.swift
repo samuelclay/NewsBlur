@@ -621,7 +621,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 /// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
 @MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
     private let keys = ["st_row", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
-                        "st_meta", "st_mcolor", "st_mweight",
+                        "st_meta", "st_mcolor", "st_mweight", "st_msize",
                         "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
     private var saved: [String: Any] = [:]
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
@@ -669,7 +669,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
     }
 
-    private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000,
+    private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000, domain: String = "",
                                 briefing: Bool = false) -> (image: UIImage, leading: Int) {
         let size = CGSize(width: 340, height: 72)
         let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
@@ -678,6 +678,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         cell.storyAuthor = "Reporter"
         cell.storyTimestamp = timestamp
         cell.siteTitle = "Example"
+        cell.siteDomain = domain
         cell.feedColorBar = .systemBlue
         cell.feedColorBarTopBorder = .systemBlue
         if !briefing { cell.storyTextLayoutCache = StoryTextLayoutCache() }
@@ -701,6 +702,22 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             cell.layer.render(in: ctx.cgContext)
         }
         return (image, Int(StoryRowLayout.leadingWidth(fontSize: fontSize)))
+    }
+
+    func test_terminalKeepsTheInlineTimeVisibleAfterALongDomain() {
+        ReaderAppearance.set("terminal", for: "st_row")
+        ReaderAppearance.set("quiet", for: "st_meta")
+        ReaderAppearance.set("xl", for: "st_msize")
+        ReaderAppearance.set("on", for: "st_site")
+        ReaderAppearance.set("on", for: "st_author")
+        func row(_ timestamp: Int) -> Data? {
+            renderStoryRow(icon: .green, timestamp: timestamp, domain: "neighborhood-news.seattle.example").image.pngData()
+        }
+
+        ReaderAppearance.set("on", for: "st_time")
+        XCTAssertNotEqual(row(1_800_000_000), row(1_800_003_600))
+        ReaderAppearance.set("off", for: "st_time")
+        XCTAssertEqual(row(1_800_000_000), row(1_800_003_600))
     }
 
     func test_briefingKeepsTheSiteAndTimeInlineWhenListRowsMoveThemElsewhere() {
