@@ -140,6 +140,21 @@ final class Test_DiscoverStoryPreview: XCTestCase {
     }
 
     @MainActor
+    func test_replacingARenderedStoryRowReleasesItsCell() {
+        weak var discardedCell: FeedDetailTableCell?
+        autoreleasepool {
+            let host = DiscoverStoryRowHostView(frame: CGRect(x: 0, y: 0, width: 340, height: 96))
+            host.cell.storyTitle = "A slower start with fruit and granola"
+            host.layoutIfNeeded()
+            _ = UIGraphicsImageRenderer(bounds: host.bounds).image { context in
+                host.layer.render(in: context.cgContext)
+            }
+            discardedCell = host.cell
+        }
+        XCTAssertNil(discardedCell)
+    }
+
+    @MainActor
     func test_embeddedRowConfigurationMeasuresAllLayoutsAndRendersDirectImageAndSurface() throws {
         let defaults = UserDefaults.standard
         let keys = ["st_row", "story_list_preview_text_size", "story_list_preview_images_size", "st_time", "st_dot", "st_bar"]

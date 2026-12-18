@@ -104,7 +104,7 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 }
 
 @property (nonatomic) NewsBlurAppDelegate *appDelegate;
-@property (nonatomic) FeedDetailTableCell *cell;
+@property (nonatomic, weak) FeedDetailTableCell *cell;
 @property (nonatomic) UIImage *storyImage;
 
 @end
