@@ -3909,6 +3909,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
     NSInteger newStoriesCount = [newStories count];
     NSInteger previousStoryCount = storiesCollection.storyLocationsCount;
+    // FeedDetailViewController.swift can request another page when a style change fits more rows.
+    // Loading that page must not open story zero over an existing list with no selection.
+    BOOL canSelectFirstStory = storiesCollection.feedPage <= 1 || previousStoryCount == 0;
     BOOL premiumRestriction = !appDelegate.isPremium &&
     storiesCollection.isRiverView &&
     !storiesCollection.isDailyBriefing &&
@@ -3944,7 +3947,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self reload];
     }
     
-    if (self.view.window && self.finishedAnimatingIn) {
+    BOOL findingRequestedStory = appDelegate.inFindingStoryMode && appDelegate.tryFeedStoryId != nil;
+    if (self.view.window && self.finishedAnimatingIn && (canSelectFirstStory || findingRequestedStory)) {
         [self testForTryFeed];
     }
     
