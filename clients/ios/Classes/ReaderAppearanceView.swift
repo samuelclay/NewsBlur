@@ -536,17 +536,13 @@ private struct AppearanceRowView: View {
     let revision: Int
 
     var body: some View {
+        let _ = revision
         switch row {
         case .choices(let setting):
             if setting.isShowRow {
                 line(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key)) {
                     ForEach(setting.options) { option in
-                        let isOn = ReaderAppearance.value(option.value) == option.onValue
-                        AppearanceChip(title: option.title, icon: option.iconName,
-                                       isSelected: isOn, dimsWhenOff: true, strikeWhenOff: true) {
-                            ReaderAppearance.set(isOn ? option.offValue : option.onValue, for: option.value)
-                        }
-                        .accessibilityIdentifier("appearance-\(option.value)")
+                        showChip(option: option)
                     }
                 }
             } else if setting.isSpectrum {
@@ -572,12 +568,7 @@ private struct AppearanceRowView: View {
         case .show(let settings):
             line(title: NBLocalization.text("Show"), icon: "show") {
                 ForEach(settings) { setting in
-                    let isOn = ReaderAppearance.isOn(setting.key)
-                    AppearanceChip(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key),
-                                   isSelected: isOn, dimsWhenOff: true) {
-                        ReaderAppearance.set(isOn ? "off" : "on", for: setting.key)
-                    }
-                    .accessibilityIdentifier("appearance-\(setting.key)")
+                    legacyShowChip(setting: setting)
                 }
             }
         case .toggle(let setting):
@@ -607,6 +598,30 @@ private struct AppearanceRowView: View {
         }
     }
 
+    // ReaderAppearanceView.swift: helper methods capture self (and self.revision) so SwiftUI's
+    // ForEach re-evaluates Show chips on every live appearance revision instead of memoizing them.
+    private func showChip(option: ReaderAppearanceOption) -> some View {
+        let _ = revision
+        let isOn = ReaderAppearance.value(option.value) == option.onValue
+        return AppearanceChip(title: option.title, icon: option.iconName,
+                              isSelected: isOn, dimsWhenOff: true, strikeWhenOff: true) {
+            let currentlyOn = ReaderAppearance.value(option.value) == option.onValue
+            ReaderAppearance.set(currentlyOn ? option.offValue : option.onValue, for: option.value)
+        }
+        .accessibilityIdentifier("appearance-\(option.value)")
+    }
+
+    private func legacyShowChip(setting: ReaderAppearanceSetting) -> some View {
+        let _ = revision
+        let isOn = ReaderAppearance.isOn(setting.key)
+        return AppearanceChip(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key),
+                              isSelected: isOn, dimsWhenOff: true) {
+            let currentlyOn = ReaderAppearance.isOn(setting.key)
+            ReaderAppearance.set(currentlyOn ? "off" : "on", for: setting.key)
+        }
+        .accessibilityIdentifier("appearance-\(setting.key)")
+    }
+
     @ViewBuilder
     private func chip(setting: ReaderAppearanceSetting, option: ReaderAppearanceOption) -> some View {
         let fixedImage = setting.key == ReaderAppearance.previewImageKey && StoryRowLayout.imageMode != "side"
@@ -617,7 +632,7 @@ private struct AppearanceRowView: View {
             let isOn = ListenPreferences.isActionOn(option.value)
             AppearanceChip(title: option.title, icon: icon, image: ReaderAppearanceIcon.image(forOption: option.value),
                            showsTitle: showsTitle, isSelected: isOn, dimsWhenOff: true) {
-                ListenPreferences.setAction(option.value, on: !isOn)
+                ListenPreferences.setAction(option.value, on: !ListenPreferences.isActionOn(option.value))
             }
         } else {
             AppearanceChip(title: option.title, icon: icon, showsTitle: showsTitle,
@@ -634,12 +649,14 @@ struct ReaderAppearanceView: View {
     let dismiss: () -> Void
 
     var body: some View {
+        let _ = model.revision
         GeometryReader { geometry in
             content(screenWidth: geometry.size.width)
         }
     }
 
     private func content(screenWidth: CGFloat) -> some View {
+        let revision = model.revision
         let compactPhone = ReaderTitlesViewMode.isCompactPhone
         let collection = NewsBlurAppDelegate.shared?.storiesCollection
         let river = collection?.isRiverOrSocial == true || collection?.isTrending == true
@@ -669,7 +686,7 @@ struct ReaderAppearanceView: View {
                             .foregroundColor(AppearanceColors.secondaryText)
                             .padding(.bottom, 3)
                         ForEach(entry.rows, id: \.0.id) { row, labelWidth in
-                            AppearanceRowView(row: row, labelWidth: labelWidth, revision: model.revision)
+                            AppearanceRowView(row: row, labelWidth: labelWidth, revision: revision)
                                 .padding(.vertical, 2.5)
                         }
                     }
@@ -685,6 +702,7 @@ struct ReaderAppearanceView: View {
     /// ReaderAppearanceView.swift: sticky per-feed/folder View switcher shown at the top of `Story titles`.
     private func viewSwitcher(compactPhone: Bool) -> some View {
         let modes = ReaderTitlesViewMode.modes(compactPhone: compactPhone)
+        let selectedMode = model.titlesViewMode
         return VStack(alignment: .leading, spacing: 4) {
             Text(NBLocalization.text("View").uppercased())
                 .font(.system(size: 10.5, weight: .bold))
@@ -692,7 +710,7 @@ struct ReaderAppearanceView: View {
                 .foregroundColor(AppearanceColors.secondaryText)
             HStack(spacing: 2) {
                 ForEach(modes) { mode in
-                    let isSelected = model.titlesViewMode == mode
+                    let isSelected = selectedMode == mode
                     Button {
                         model.selectTitlesView(mode, compactPhone: compactPhone)
                     } label: {
@@ -1119,7 +1137,8 @@ class ReaderAppearanceRefresher: NSObject {
         guard let appDelegate = NewsBlurAppDelegate.shared else { return }
         let key = changedKey ?? ""
         let all = changedKey == nil
-        let isStory = key.hasPrefix("sd_")
+        let isStoryFont = key == ReaderAppearance.storyFontKey
+        let isStory = key.hasPrefix("sd_") || isStoryFont
         let isFeeds = key.hasPrefix("fl_") || key == ReaderAppearance.feedFontSizeKey || key == ReaderAppearance.feedSpacingKey
 
         if all || isFeeds {
@@ -1129,7 +1148,9 @@ class ReaderAppearanceRefresher: NSObject {
         if all || !isStory {
             appDelegate.feedDetailViewController?.reloadWithSizing()
         }
-        if all || isStory {
+        if isStoryFont {
+            appDelegate.storyPagesViewController?.setFontStyle(ReaderAppearance.value(ReaderAppearance.storyFontKey))
+        } else if all || isStory {
             appDelegate.storyPagesViewController?.applyReaderAppearance()
         }
     }

@@ -347,7 +347,7 @@ class FeedListLayoutStyle(
                 if (!hasUnread) {
                     ReaderTextStyle.originalTypeface(name)
                 } else if (!ReaderTextStyle.isHeavy(appearance.value("fl_sweight"))) {
-                    ReaderTextStyle.typeface(context, "semibold")
+                    ReaderTextStyle.typeface(context, "bold")
                 } else {
                     name.typeface
                 }

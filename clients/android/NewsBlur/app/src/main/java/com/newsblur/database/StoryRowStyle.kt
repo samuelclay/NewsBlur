@@ -104,8 +104,7 @@ class StoryRowStyle(
 
     private val book by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private val medium by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) }
-    private val semibold by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas) }
-    private val bold by lazy { Typeface.create(semibold, Typeface.BOLD) }
+    private val bold by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas) }
 
     /**
      * The title's typeface. The "regular weight" read style changes it for a read story, as Quiet does, and
@@ -122,8 +121,7 @@ class StoryRowStyle(
         return when (weight) {
             "regular" -> book
             "medium" -> medium
-            "bold" -> bold
-            else -> semibold
+            else -> bold
         }
     }
 
@@ -326,7 +324,6 @@ class StoryRowStyle(
     private fun siteTypeface(bylineWeight: String): Typeface? =
         when (bylineWeight) {
             "regular" -> medium
-            "medium" -> semibold
             else -> bold
         }
 

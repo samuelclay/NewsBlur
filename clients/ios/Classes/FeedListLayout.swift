@@ -214,6 +214,19 @@ final class FeedListLayout: NSObject {
         colorIsLight(badgeColor) ? UIColor(white: 0, alpha: 0.78) : .white
     }
 
+    /// UnreadCountView.m keeps white/light digits at full strength and picks whichever ink has higher contrast
+    /// when a reader lowers count strength and fades the badge toward the row background.
+    @objc(badgeInkForBadgeColor:fullStrengthInk:)
+    static func badgeInk(badgeColor: UIColor, fullStrengthInk: UIColor) -> UIColor {
+        if ReaderAppearance.countOpacity >= 0.99 { return fullStrengthInk }
+        let darkInk = UIColor(white: 0, alpha: 0.78)
+        let badgeLum = ReaderAppearance.luminance(badgeColor)
+        let darkComposited = ReaderAppearance.mix(badgeColor, .black, amount: 0.78)
+        let whiteContrast = 1.05 / (badgeLum + 0.05)
+        let darkContrast = (badgeLum + 0.05) / (ReaderAppearance.luminance(darkComposited) + 0.05)
+        return whiteContrast >= darkContrast ? .white : darkInk
+    }
+
     /// UnreadCountView.m draws bare counts directly on a feed, folder, card or selected row. Preserve the
     /// authentic count color (muted gray, green focus, blue saved, or site tint) while nudging only colors
     /// that would otherwise fall below a readable floor against the row background.

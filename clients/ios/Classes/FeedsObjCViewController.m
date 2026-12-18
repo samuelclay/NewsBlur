@@ -3421,6 +3421,14 @@ static BOOL NBBoolPreferenceValue(id value) {
     [self.feedTitlesTable reloadData];
     [self highlightSelection];
     [self prepareVisibleFeedFavicons];
+    // FeedsObjCViewController.m: repaint visible feed rows and folder headers immediately when
+    // feed style options change without altering row heights.
+    for (UITableViewCell *cell in self.feedTitlesTable.visibleCells) {
+        [cell setNeedsDisplay];
+    }
+    for (FolderTitleView *header in self.folderTitleViews.allValues) {
+        [header setNeedsDisplay];
+    }
 }
 
 // FeedsObjCViewController.m flushes realtime reloads or count updates deferred while off-screen or while scrolling story titles.

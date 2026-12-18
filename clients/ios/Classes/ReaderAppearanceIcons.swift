@@ -172,6 +172,7 @@ enum ReaderAppearanceIcon {
         "sd_tags_tier": "tags",
         "sd_spacing": "density",
         "sd_tint": "tint",
+        ReaderAppearance.storyFontKey: "font",
         "sd_lede": "lede",
         "sd_header": "title",
         "sd_sticky": "sticky",
@@ -246,6 +247,7 @@ private struct GlyphLetter {
     let text: String
     let size: CGFloat
     let weight: Font.Weight
+    var design: Font.Design = .default
 }
 
 /// Draws the icon with the given web name in the current foreground color.
@@ -263,7 +265,7 @@ struct ReaderAppearanceGlyph: View {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     ForEach(letters.indices, id: \.self) { index in
                         Text(letters[index].text)
-                            .font(.system(size: letters[index].size * size / 16, weight: letters[index].weight))
+                            .font(.system(size: letters[index].size * size / 16, weight: letters[index].weight, design: letters[index].design))
                     }
                 }
                 .fixedSize()
@@ -323,6 +325,7 @@ struct ReaderAppearanceGlyph: View {
     ]
 
     private static let letters: [String: [GlyphLetter]] = [
+        "font": [GlyphLetter(text: "A", size: 12, weight: .bold, design: .serif), GlyphLetter(text: "a", size: 12, weight: .bold, design: .serif)],
         "size": [GlyphLetter(text: "A", size: 9, weight: .bold), GlyphLetter(text: "A", size: 13.5, weight: .bold)],
         "weight": [GlyphLetter(text: "A", size: 12.5, weight: .light), GlyphLetter(text: "A", size: 12.5, weight: .black)],
     ]

@@ -466,10 +466,7 @@ enum StoryCardFonts {
         case "medium":
             name = "WhitneySSm-Medium"
             fallback = .medium
-        case "semibold":
-            name = "WhitneySSm-Semibold"
-            fallback = .semibold
-        case "bold":
+        case "semibold", "bold":
             name = "WhitneySSm-Bold"
             fallback = .bold
         default:
@@ -484,16 +481,11 @@ enum StoryCardFonts {
 
     static func serif(weight: String, italic: Bool = false, size: CGFloat) -> Font {
         let clamped = max(8.5, (size * 2).rounded() / 2)
-        // StoryCardPalette.swift uses the system serif for the weight Chronicle lacks.
-        if weight == "semibold" {
-            let font = Font.system(size: clamped, weight: .semibold, design: .serif)
-            return italic ? font.italic() : font
-        }
         let candidates: [String]
         let fallbackWeight: Font.Weight
         if italic {
             switch weight {
-            case "bold":
+            case "semibold", "bold":
                 candidates = ["ChronicleSSm-BoldItalic", "ChronicleSSm-MediumItalic", "ChronicleSSm-BookItalic", "Georgia-BoldItalic"]
                 fallbackWeight = .bold
             case "medium":
@@ -505,7 +497,7 @@ enum StoryCardFonts {
             }
         } else {
             switch weight {
-            case "bold":
+            case "semibold", "bold":
                 candidates = ["ChronicleSSm-Bold", "ChronicleSSm-Medium", "Georgia-Bold", "Palatino-Bold"]
                 fallbackWeight = .bold
             case "medium":
@@ -800,7 +792,7 @@ struct StoryCardSiteRow: View {
     var showFavicon: Bool = true
     var faviconSize: CGFloat = 14
     var siteFontSize: CGFloat = 11.5
-    var siteWeight: String = "semibold"
+    var siteWeight: String = "medium"
     var siteColor: Color?
     var uppercaseSite: Bool = false
     var timeFontSize: CGFloat = 11

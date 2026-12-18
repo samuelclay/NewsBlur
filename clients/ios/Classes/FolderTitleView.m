@@ -207,7 +207,7 @@ static NSString *NBAccessibilitySlug(NSString *value) {
                                    size:round(boldFontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_fsize"] * 2) / 2];
     if ([FeedListLayout usesMono]) {
         // Terminal: folders in the same fixed width face as the sites (FeedListLayout.swift).
-        NSDictionary *weights = @{@"medium": @(UIFontWeightMedium), @"semibold": @(UIFontWeightSemibold), @"bold": @(UIFontWeightBold)};
+        NSDictionary *weights = @{@"medium": @(UIFontWeightMedium), @"semibold": @(UIFontWeightBold), @"bold": @(UIFontWeightBold)};
         NSNumber *weight = weights[[ReaderAppearance choiceForKey:@"fl_fweight"]];
         font = [UIFont monospacedSystemFontOfSize:round(font.pointSize * 0.94 * 2) / 2
                                            weight:(weight ? weight.doubleValue : UIFontWeightRegular)];

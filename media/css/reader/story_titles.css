@@ -28,7 +28,7 @@
     /* Reserve space for saved and shared marks before wrapping a long date. */
     --st-date-track: minmax(auto, max-content);
     --st-flags-track: 1fr;
-    --st-title-weight: 600;
+    --st-title-weight: 700;
     --st-title-leading: 1.3;
     --st-title-tracking: 0;
     --st-preview-font: inherit;

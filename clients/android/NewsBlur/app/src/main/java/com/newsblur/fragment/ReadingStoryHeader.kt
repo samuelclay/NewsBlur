@@ -484,7 +484,7 @@ class ReadingStoryHeader(
             StoryHeaderLayout.READER -> below = 12
             StoryHeaderLayout.EMBLEM -> {
                 size = 13.5f
-                weight = "semibold"
+                weight = "bold"
                 color = ink
                 below = 16
                 sizeIcon(b.readingItemSiteIcon, 30, isRound = true, gapAfter = 10)
@@ -540,7 +540,7 @@ class ReadingStoryHeader(
             }
             StoryHeaderLayout.CARD -> {
                 size = 12.5f
-                weight = "semibold"
+                weight = "bold"
                 below = 8
             }
             StoryHeaderLayout.SPINE -> {
@@ -687,7 +687,7 @@ class ReadingStoryHeader(
             view.setTextColor(if (trained) StoryHeaderPalette.readable(view.currentTextColor, ground) else tone)
         }
         // The pieces a layout sets apart: who wrote it, or where it is from, in the title's own ink.
-        val strong = if (isMono) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else ReaderTextStyle.typeface(context, "semibold")
+        val strong = if (isMono) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else ReaderTextStyle.typeface(context, "bold")
         val strongInk = if (isDark) StoryHeaderPalette.ON_DARK_TITLE else ink
         if (layout in AUTHOR_IN_INK && !story.isAuthorTrained) {
             authors.typeface = strong
@@ -1276,7 +1276,7 @@ class ReadingStoryHeader(
                     TextView(context).apply {
                         text = value
                         textSize = 11.5f
-                        typeface = ReaderTextStyle.typeface(context, "semibold")
+                        typeface = ReaderTextStyle.typeface(context, "bold")
                         setTextColor(ink)
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END

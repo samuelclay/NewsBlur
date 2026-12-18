@@ -47,7 +47,7 @@
     --sg-preview-lines: 2;
     --sg-preview-lines-noimg: 6;
     --sg-title-scale: 1;
-    --sg-title-weight: 600;
+    --sg-title-weight: 700;
     --sg-meta-scale: 1;
     --sg-preview-scale: 0.96;
 
@@ -284,7 +284,7 @@ body.NB-sg-size-xl #story_titles.NB-layout-grid { --sg-title-scale: 1.22; }
 
 body.NB-sg-title-regular #story_titles.NB-layout-grid { --sg-title-weight: 400; }
 body.NB-sg-title-medium #story_titles.NB-layout-grid { --sg-title-weight: 500; }
-body.NB-sg-title-semibold #story_titles.NB-layout-grid { --sg-title-weight: 600; }
+body.NB-sg-title-semibold #story_titles.NB-layout-grid { --sg-title-weight: 700; }
 body.NB-sg-title-bold #story_titles.NB-layout-grid { --sg-title-weight: 700; }
 
 /* story_titles_grid.css: photos and dark site panels need white ink in both themes. */

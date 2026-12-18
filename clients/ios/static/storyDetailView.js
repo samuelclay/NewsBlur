@@ -67,20 +67,25 @@ function newsblurIsStoryImage(image) {
         image.complete && image.naturalWidth > 1 && image.naturalHeight > 1;
 }
 
-// storyDetailView.js: only Cover, Front Page, Card and Longform draw the header's lead image (storyDetailView.css).
+// storyDetailView.js: Cover, Front Page, Card, Split Hero, Overlap and Longform draw the header's lead image (storyDetailView.css).
 function newsblurLayoutShowsLeadImage() {
     var body = document.body;
     if (!body || !body.classList) return false;
     return body.classList.contains('NB-sd-header-front') ||
         body.classList.contains('NB-sd-header-cover') ||
         body.classList.contains('NB-sd-header-card') ||
+        body.classList.contains('NB-sd-header-splithero') ||
+        body.classList.contains('NB-sd-header-overlap') ||
         body.classList.contains('NB-sd-header-longform');
 }
 
 function newsblurVisibleLeadControl(header) {
     if (!header || !header.classList.contains('NB-has-lead') || !newsblurLayoutShowsLeadImage()) return null;
     var body = document.body;
-    var selector = (body.classList.contains('NB-sd-header-front') || body.classList.contains('NB-sd-header-longform'))
+    var selector = (body.classList.contains('NB-sd-header-front') ||
+        body.classList.contains('NB-sd-header-splithero') ||
+        body.classList.contains('NB-sd-header-overlap') ||
+        body.classList.contains('NB-sd-header-longform'))
         ? '.NB-feed-story-lead-below'
         : '.NB-feed-story-lead-inside';
     return header.querySelector(selector);
@@ -97,9 +102,10 @@ function newsblurImageOnlyLink(image) {
     return other.length === 0 ? link : null;
 }
 
-// storyDetailView.js: a Header layout that draws the story's lead image (Cover, Front Page, Card, Longform in
-// storyDetailView.css) hides the story's own copy of it, so a tap on the header's image opens that copy. In
-// Cover the image is the header's whole ground; a tap on a link or tag there is still that link's or tag's.
+// storyDetailView.js: a Header layout that draws the story's lead image (Cover, Front Page, Card, Split Hero,
+// Overlap, Longform in storyDetailView.css) hides the story's own copy of it, so a tap on the header's image
+// opens that copy. In Cover the image is the header's whole ground; a tap on a link or tag there is still that
+// link's or tag's.
 function newsblurLeadImageAt(target) {
     if (!target || !target.closest || !newsblurLayoutShowsLeadImage()) return null;
     var header = target.closest('.NB-header[data-lead]');

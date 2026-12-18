@@ -91,7 +91,7 @@ NEWSBLUR.Appearance = {
         var end_label = rtl ? gettext('Left') : gettext('Right');
 
         var sizes = [['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
-        var weights = [['regular', gettext('Regular')], ['medium', gettext('Medium')], ['semibold', gettext('Semibold')], ['bold', gettext('Bold')]];
+        var weights = [['regular', gettext('Regular')], ['medium', gettext('Medium')], ['bold', gettext('Bold')]];
         var tones = ['lighter', 'light', 'gray', 'dark', 'black'];
         var densities = [
             ['tight', gettext('Tight')],
@@ -170,7 +170,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('All sites') },
                     { id: 'unread-only', label: gettext('Fade caught-up') }
                 ],
-                set: { fl_list: 'mail', fl_counts: 'plain', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_sweight: 'semibold' }
+                set: { fl_list: 'mail', fl_counts: 'plain', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_sweight: 'bold' }
             },
             {
                 name: 'dots', label: gettext('Dots'), group: 'plain',
@@ -178,7 +178,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Solid dots') },
                     { id: 'ring', label: gettext('Ring for neutral') }
                 ],
-                set: { fl_list: 'dots', fl_counts: 'square', fl_sweight: 'semibold' }
+                set: { fl_list: 'dots', fl_counts: 'square', fl_sweight: 'medium' }
             },
             {
                 name: 'ledger', label: gettext('Ledger'), group: 'plain',
@@ -194,7 +194,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Bracket [14]') },
                     { id: 'plain', label: gettext('Bare digits') }
                 ],
-                set: { fl_list: 'terminal', fl_sweight: 'regular', fl_favicons: 'off', fl_fcolor: 'black', fl_fweight: 'semibold', fl_counts: 'plain', fl_cweight: 'regular' }
+                set: { fl_list: 'terminal', fl_sweight: 'regular', fl_favicons: 'off', fl_fcolor: 'black', fl_fweight: 'bold', fl_counts: 'plain', fl_cweight: 'regular' }
             },
             {
                 name: 'index', label: gettext('Index'), group: 'plain',
@@ -210,7 +210,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Solid accent') },
                     { id: 'tinted-pill', label: gettext('Soft tinted') }
                 ],
-                set: { fl_list: 'sidebar', fl_scolor: 'black', fl_sweight: 'medium', fl_fsize: 's', fl_fcolor: 'light', fl_fweight: 'semibold', fl_counts: 'plain', fl_cweight: 'medium' }
+                set: { fl_list: 'sidebar', fl_scolor: 'black', fl_sweight: 'medium', fl_fsize: 's', fl_fcolor: 'light', fl_fweight: 'bold', fl_counts: 'plain', fl_cweight: 'medium' }
             },
             {
                 name: 'cards', label: gettext('Cards'), group: 'structure',
@@ -234,7 +234,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Tinted icon tile') },
                     { id: 'solid-icons', label: gettext('Solid icons') }
                 ],
-                set: { fl_list: 'large', fl_ssize: 'l', fl_scolor: 'black', fl_sweight: 'semibold', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_counts: 'hidden' }
+                set: { fl_list: 'large', fl_ssize: 'l', fl_scolor: 'black', fl_sweight: 'bold', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_counts: 'hidden' }
             },
             {
                 name: 'shelf', label: gettext('Shelf'), group: 'structure',
@@ -242,7 +242,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('2-column tiles') },
                     { id: 'compact-3', label: gettext('3-column mini') }
                 ],
-                set: { fl_list: 'shelf', fl_sweight: 'semibold', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_counts: 'round' }
+                set: { fl_list: 'shelf', fl_sweight: 'medium', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_counts: 'round' }
             },
             {
                 name: 'colordots', label: gettext('Color dots'), group: 'color',
@@ -258,7 +258,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Filled pills + ★'), set: { fl_counts: 'round' } },
                     { id: 'tinted-text', label: gettext('Tinted text'), set: { fl_counts: 'plain' } }
                 ],
-                set: { fl_list: 'tintcounts', fl_sweight: 'semibold', fl_counts: 'round' }
+                set: { fl_list: 'tintcounts', fl_sweight: 'medium', fl_counts: 'round' }
             },
             {
                 name: 'spine', label: gettext('Spine'), group: 'color',
@@ -266,7 +266,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Edge spine') },
                     { id: 'inset', label: gettext('Inset pill') }
                 ],
-                set: { fl_list: 'spine', fl_counts: 'plain', fl_sweight: 'semibold' }
+                set: { fl_list: 'spine', fl_counts: 'plain', fl_sweight: 'medium' }
             },
             {
                 name: 'meter', label: gettext('Meter'), group: 'color',
@@ -274,7 +274,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Row wash') },
                     { id: 'underline', label: gettext('Bottom bar') }
                 ],
-                set: { fl_list: 'meter', fl_counts: 'plain', fl_folders: 'caps', fl_fsize: 's', fl_sweight: 'semibold' }
+                set: { fl_list: 'meter', fl_counts: 'plain', fl_folders: 'caps', fl_fsize: 's', fl_sweight: 'medium' }
             }
         ];
 
@@ -295,7 +295,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Inline snippet'), set: { show_content_preview: 'small' } },
                     { id: 'titles-only', label: gettext('Titles only'), set: { show_content_preview: 'title' } }
                 ],
-                set: { st_row: 'wire', st_title: 'semibold', st_bar: 'none', st_author: 'off', st_read: 'weight', show_content_preview: 'small', image_preview: 'none', list_style: 'stacked', story_title_density: 'comfortable' }
+                set: { st_row: 'wire', st_title: 'bold', st_bar: 'none', st_author: 'off', st_read: 'weight', show_content_preview: 'small', image_preview: 'none', list_style: 'stacked', story_title_density: 'comfortable' }
             },
             {
                 name: 'inbox', label: gettext('Inbox'), group: 'plain',
@@ -676,13 +676,13 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Classic strip'), set: { sd_tsize: 'm', sd_meta: 'inline' } },
                     { id: 'band', label: gettext('Flat Band + date'), set: { sd_tsize: 'l', sd_meta: 'author' } }
                 ],
-                set: { sd_header: 'standard', sd_tweight: 'semibold', sd_tags: 'pill', sd_tint: 'none' }
+                set: { sd_header: 'standard', sd_tweight: 'bold', sd_tags: 'pill', sd_tint: 'none' }
             },
             {
                 name: 'reader', label: gettext('Reader'), group: 'plain',
                 variants: [
                     { id: 'default', label: gettext('Clean hairline'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_msize: 'm', sd_tagsat: 'line' } },
-                    { id: 'ledger', label: gettext('Compact ledger'), set: { sd_tsize: 's', sd_tweight: 'semibold', sd_msize: 's', sd_tagsat: 'inline' } }
+                    { id: 'ledger', label: gettext('Compact ledger'), set: { sd_tsize: 's', sd_tweight: 'bold', sd_msize: 's', sd_tagsat: 'inline' } }
                 ],
                 set: { sd_header: 'reader', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_tint: 'none' }
             },
@@ -748,7 +748,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('4-cell spec bar') },
                     { id: 'grid-2x2', label: gettext('2×2 grid') }
                 ],
-                set: { sd_header: 'dossier', sd_tsize: 'xl', sd_tweight: 'bold', sd_tags: 'caps', sd_gweight: 'semibold', sd_tint: 'none' }
+                set: { sd_header: 'dossier', sd_tsize: 'xl', sd_tweight: 'bold', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none' }
             },
             {
                 name: 'tinted', label: gettext('Tinted'), group: 'color',
@@ -756,7 +756,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Thin top bar') },
                     { id: 'strong-bar', label: gettext('Bold top bar') }
                 ],
-                set: { sd_header: 'tinted', sd_tsize: 'l', sd_tweight: 'semibold', sd_tags: 'outline', sd_tint: 'light' }
+                set: { sd_header: 'tinted', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'light' }
             },
             {
                 name: 'poster', label: gettext('Poster'), group: 'color',
@@ -788,7 +788,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Square thumb') },
                     { id: 'wide-thumb', label: gettext('Landscape thumb') }
                 ],
-                set: { sd_header: 'card', sd_tweight: 'semibold', sd_tags: 'pill', sd_tint: 'none' }
+                set: { sd_header: 'card', sd_tweight: 'bold', sd_tags: 'pill', sd_tint: 'none' }
             },
             {
                 name: 'splithero', label: gettext('Split Hero'), group: 'picture',
@@ -920,7 +920,7 @@ NEWSBLUR.Appearance = {
                             ['medium', gettext('Medium')],
                             ['large', gettext('Large')]
                         ] },
-                        { key: 'title', def: 'semibold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
+                        { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'fade', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         title_density,
                         title_size,
@@ -1023,7 +1023,7 @@ NEWSBLUR.Appearance = {
                             ['none', gettext('Hide'), null, false, null, true],
                             ['16x9', '16:9'], ['16x10', '16:10'], ['4x3', '4:3'], ['square', '1:1']
                         ] },
-                        { key: 'title', def: 'semibold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
+                        { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'fade', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'cols', def: 'auto', keep_on_preset: true, spectrum: true, label: gettext('Columns'), icon: 'grid', options: [
@@ -1092,7 +1092,7 @@ NEWSBLUR.Appearance = {
                             ['caps', gettext('Caps')],
                             ['pill', gettext('Filled')]
                         ] },
-                        { key: 'tweight', def: 'semibold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
+                        { key: 'tweight', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
                         { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
                             ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
@@ -1348,7 +1348,7 @@ NEWSBLUR.Appearance = {
         var old_preview = NEWSBLUR.Preferences.st_preview;
         if (!value && setting.pref == 'st_pcolor' && _.contains(['light', 'dark'], old_preview)) return old_preview == 'light' ? 'lighter' : 'dark';
         if (!value && setting.pref == 'st_psize' && old_preview == 'small') return 's';
-        var old_title = { medium: ['l', 'medium'], large: ['l', 'semibold'], bold: ['l', 'bold'], heavy: ['xl', 'bold'] }[NEWSBLUR.Preferences.sd_title];
+        var old_title = { medium: ['l', 'medium'], large: ['l', 'bold'], bold: ['l', 'bold'], heavy: ['xl', 'bold'] }[NEWSBLUR.Preferences.sd_title];
         if (!value && old_title && setting.pref == 'sd_tsize') return old_title[0];
         if (!value && old_title && setting.pref == 'sd_tweight') return old_title[1];
         if (!value && setting.pref == 'fl_fweight' && NEWSBLUR.Preferences.fl_folders == 'quiet') return 'medium';
@@ -1357,6 +1357,7 @@ NEWSBLUR.Appearance = {
             var detail_variant = this.current_variant('detail');
             return this.style_baseline('detail', detail_style, detail_variant).sd_tint || setting.def;
         }
+        if (value == 'semibold' && setting.values && _.contains(setting.values, 'bold') && !_.contains(setting.values, 'semibold')) return 'bold';
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         if (setting.pref == 'show_content_preview') {
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';

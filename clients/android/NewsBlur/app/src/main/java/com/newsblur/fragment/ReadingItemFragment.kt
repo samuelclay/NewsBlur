@@ -435,9 +435,15 @@ class ReadingItemFragment :
     private val storyStyle: ReadingStoryStyle? by lazy { ReadingStoryStyle(requireContext(), readerAppearance) }
     private val appearanceListener =
         ReaderAppearance.Listener { key ->
+            if (view == null || story == null) return@Listener
+            if (key == ReaderAppearance.READING_FONT) {
+                documentRenderer.clear()
+                reloadStoryContent()
+                return@Listener
+            }
             // The story's buttons and sharing services are account preferences the Style screen also changes.
             val isStoryChoice = key != null && (key.startsWith("sd_") || key.startsWith("show_sideoption_") || key.startsWith("story_share_"))
-            if (view != null && story != null && (key == null || isStoryChoice)) applyStoryStyle()
+            if (key == null || isStoryChoice) applyStoryStyle()
         }
 
     private fun applyStoryStyle() {

@@ -30,7 +30,6 @@ class ReadingStoryStyle(
 ) {
     private val book by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private val medium by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) }
-    private val semibold by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas) }
 
     private fun dp(value: Int): Int = UIUtils.dp2px(context, value)
 

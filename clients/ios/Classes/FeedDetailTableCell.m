@@ -133,6 +133,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         self.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
         cellContent = [[FeedDetailTableCellView alloc] initWithFrame:self.frame];
         cellContent.opaque = YES;
+        ((FeedDetailTableCellView *)cellContent).cell = self;
         self.isReadAvailable = YES;
         
         // Clear out half pixel border on top and bottom that the draw code can't touch
@@ -156,6 +157,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     ((FeedDetailTableCellView *)cellContent).storyImage = nil;
     ((FeedDetailTableCellView *)cellContent).appDelegate = (NewsBlurAppDelegate *)[[UIApplication sharedApplication] delegate];
     cellContent.frame = rect;
+    [cellContent setNeedsDisplay];
+}
+
+// FeedDetailTableCell.m: always forward invalidation to cellContent so live style changes
+// repaint immediately even when the row's frame does not change.
+- (void)setNeedsDisplay {
+    [super setNeedsDisplay];
     [cellContent setNeedsDisplay];
 }
 

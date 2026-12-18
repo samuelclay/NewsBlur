@@ -146,8 +146,9 @@ const int COUNT_HEIGHT = 18;
             UIColor *badge = [FeedListLayout countBadgeForFillColor:fill background:background];
             [badge set];
             [UIView drawRoundRectangleInRect:rr withRadius:radius];
-            numberColor = UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR);
-            if (![style isEqualToString:@"round"]) {
+            UIColor *fullInk = UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR);
+            numberColor = [FeedListLayout badgeInkForBadgeColor:badge fullStrengthInk:fullInk];
+            if ([ReaderAppearance countOpacity] >= 0.99 && ![style isEqualToString:@"round"]) {
                 shadowColor = blueCount ? [UIColor colorWithWhite:0 alpha:0.45] : UIColorFromFixedRGB(0x4E872A);
             }
         }
@@ -201,8 +202,9 @@ const int COUNT_HEIGHT = 18;
             UIColor *badge = [FeedListLayout countBadgeForFillColor:fill background:background];
             [badge set];
             [UIView drawRoundRectangleInRect:rr withRadius:radius];
-            numberColor = UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0xF4F4F4, 0xF0F0EC);
-            if (![style isEqualToString:@"round"]) {
+            UIColor *fullInk = UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0xF4F4F4, 0xF0F0EC);
+            numberColor = [FeedListLayout badgeInkForBadgeColor:badge fullStrengthInk:fullInk];
+            if ([ReaderAppearance countOpacity] >= 0.99 && ![style isEqualToString:@"round"]) {
                 shadowColor = UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x4E504B, 0x363834);
             }
         }

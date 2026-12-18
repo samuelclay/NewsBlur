@@ -130,8 +130,16 @@ class ReaderAppearance: NSObject {
     /// Story titles have their own size and spacing. Until a reader sets them they follow the feed list's.
     static let titleFontSizeKey = "story_list_font_size"
     static let titleSpacingKey = "story_list_spacing"
+    static let storyFontKey = "fontStyle"
     static let storyFontSizeKey = "story_font_size"
     static let storyLineSpacingKey = "story_line_spacing"
+
+    private static let weightKeys: Set<String> = [
+        "fl_sweight", "fl_fweight", "fl_cweight",
+        "st_title", "st_mweight", "st_pweight",
+        "sd_tweight", "sd_mweight", "sd_gweight",
+        "sg_title", "sm_title",
+    ]
 
     private static let defaultValues: [String: String] = [
         "fl_list": "standard", "fl_variant": "default",
@@ -144,24 +152,25 @@ class ReaderAppearance: NSObject {
         feedSpacingKey: "comfortable",
         // Story titles (Split/List)
         "st_row": "standard", "st_variant": "default",
-        "st_title": "semibold", "st_size": "m", "st_color": "black",
+        "st_title": "bold", "st_size": "m", "st_color": "black",
         "st_place": "below", "st_meta": "site", "st_site": "on", "st_author": "on",
         "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
         "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
         "st_read": "fade",
         // Story detail
         "sd_header": "standard", "sd_variant": "default", "sd_spacing": "comfortable", "sd_tint": "none",
-        "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "semibold",
+        "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "bold",
         "sd_meta": "inline", "sd_date": "on", "sd_author": "on", "sd_showtags": "on",
         "sd_msize": "m", "sd_mcolor": "light", "sd_mweight": "regular",
         "sd_tags": "pill", "sd_tagsat": "line", "sd_gsize": "m", "sd_gcolor": "gray", "sd_gweight": "regular",
         "sd_actions": "soft", "sd_actionsize": "small",
         "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
         "sd_sticky": "on",
+        storyFontKey: "GothamNarrow-Book",
         // Grid (sg_*)
         "sg_card": "standard", "sg_variant": "default", "sg_cols": "auto", "sg_height": "auto",
         "sg_aspect": "16x10", "sg_preview": "medium", "sg_bar": "inset",
-        "sg_size": "m", "sg_color": "black", "sg_title": "semibold",
+        "sg_size": "m", "sg_color": "black", "sg_title": "bold",
         "sg_site": "on", "sg_author": "on", "sg_time": "on", "sg_dot": "on", "sg_tag": "off",
         "sg_msize": "m", "sg_mcolor": "light",
         "sg_psize": "s", "sg_pcolor": "gray",
@@ -180,7 +189,7 @@ class ReaderAppearance: NSObject {
     private static let presetExcludedKeys: Set<String> = [
         "sg_cols", "sg_height", "sm_width", "sd_sticky",
         "sd_actions", "sd_actionsize", "sd_actionrest", "sd_labels",
-        feedFontSizeKey, titleFontSizeKey, storyFontSizeKey, storyLineSpacingKey,
+        feedFontSizeKey, titleFontSizeKey, storyFontKey, storyFontSizeKey, storyLineSpacingKey,
     ]
 
     /// Legacy retired style IDs mapped onto their canonical (style, variant) pair across all five areas.
@@ -385,9 +394,13 @@ class ReaderAppearance: NSObject {
                                           rawVariant: defaults.string(forKey: key)).variant.id
         }
         if let stored = defaults.string(forKey: key), !stored.isEmpty {
-            // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
-            if key == "st_title", let weight = ["quiet": "semibold", "larger": "bold"][stored] {
+            // Weight and size were one choice before they were two: Quiet and Larger both map to Bold now that Semibold is retired.
+            if key == "st_title", let weight = ["quiet": "bold", "larger": "bold"][stored] {
                 return weight
+            }
+            // Normalize retired "semibold" weight choices onto "bold".
+            if stored == "semibold", weightKeys.contains(key) {
+                return "bold"
             }
             // Folder names had a Medium choice here before they had a weight of their own.
             if key == "fl_folders", stored == "quiet" {
@@ -422,7 +435,7 @@ class ReaderAppearance: NSObject {
         case "sd_tsize":
             return ["medium": "l", "large": "l", "bold": "l", "heavy": "xl"][defaults.string(forKey: "sd_title") ?? ""]
         case "sd_tweight":
-            return ["medium": "medium", "large": "semibold", "bold": "bold", "heavy": "bold"][defaults.string(forKey: "sd_title") ?? ""]
+            return ["medium": "medium", "large": "bold", "bold": "bold", "heavy": "bold"][defaults.string(forKey: "sd_title") ?? ""]
         case "sd_tint":
             let resolved = resolveStyleAndVariant(area: .detail,
                                                   rawStyle: defaults.string(forKey: "sd_header"),
@@ -667,8 +680,7 @@ class ReaderAppearance: NSObject {
         switch value("st_title") {
         case "regular": return UIFont.Weight.regular.rawValue
         case "medium": return UIFont.Weight.medium.rawValue
-        case "bold": return UIFont.Weight.bold.rawValue
-        default: return UIFont.Weight.semibold.rawValue
+        default: return UIFont.Weight.bold.rawValue
         }
     }
 
@@ -703,8 +715,7 @@ class ReaderAppearance: NSObject {
     private static func fontName(weight: String) -> String {
         switch weight {
         case "medium": return "WhitneySSm-Medium"
-        case "semibold": return "WhitneySSm-Semibold"
-        case "bold": return "WhitneySSm-Bold"
+        case "semibold", "bold": return "WhitneySSm-Bold"
         default: return "WhitneySSm-Book"
         }
     }
@@ -794,10 +805,10 @@ class ReaderAppearance: NSObject {
         let size = (11 * textScale("st_msize") * 2).rounded() / 2
         var weight = value("st_mweight")
         if strong {
-            weight = ["regular": "medium", "medium": "semibold"][weight] ?? "bold"
+            weight = weight == "regular" ? "medium" : "bold"
         }
         if StoryRowLayout.usesMonoByline {
-            let weights: [String: UIFont.Weight] = ["medium": .medium, "semibold": .semibold, "bold": .bold]
+            let weights: [String: UIFont.Weight] = ["medium": .medium, "semibold": .bold, "bold": .bold]
             return UIFont.monospacedSystemFont(ofSize: size - 0.5, weight: weights[weight] ?? .regular)
         }
         return cachedFont(named: fontName(weight: weight), size: size, fallbackWeight: .regular)
@@ -808,7 +819,6 @@ class ReaderAppearance: NSObject {
         switch value("fl_cweight") {
         case "regular": weight = .regular
         case "medium": weight = .medium
-        case "semibold": weight = .semibold
         default: weight = .bold
         }
         let size = (12 * textScale("fl_csize") * 2).rounded() / 2
@@ -880,8 +890,7 @@ class ReaderAppearance: NSObject {
         let systemWeight: UIFont.Weight
         switch weight {
         case "medium": systemWeight = .medium
-        case "semibold": systemWeight = .semibold
-        case "bold": systemWeight = .bold
+        case "semibold", "bold": systemWeight = .bold
         default: systemWeight = .regular
         }
         if (layoutActive && StoryRowLayout.usesSerif) || italic {
@@ -1101,7 +1110,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "mail", title: NBLocalization.text("Mail"),
-                values: ["fl_list": "mail", "fl_counts": "plain", "fl_sweight": "semibold", "fl_folders": "caps", "fl_fsize": "s"],
+                values: ["fl_list": "mail", "fl_counts": "plain", "fl_sweight": "bold", "fl_folders": "caps", "fl_fsize": "s"],
                 group: "newsblur",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Blue unread dot")),
@@ -1128,7 +1137,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "terminal", title: NBLocalization.text("Terminal"),
-                values: ["fl_list": "terminal", "fl_sweight": "regular", "fl_favicons": "off", "fl_fcolor": "black", "fl_fweight": "semibold", "fl_counts": "plain", "fl_cweight": "regular"],
+                values: ["fl_list": "terminal", "fl_sweight": "regular", "fl_favicons": "off", "fl_fcolor": "black", "fl_fweight": "bold", "fl_counts": "plain", "fl_cweight": "regular"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Bracket counts")),
@@ -1137,7 +1146,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "index", title: NBLocalization.text("Index"),
-                values: ["fl_list": "index", "fl_sweight": "regular", "fl_favicons": "off", "fl_fcolor": "black", "fl_fweight": "semibold", "fl_counts": "plain", "fl_cweight": "regular"],
+                values: ["fl_list": "index", "fl_sweight": "regular", "fl_favicons": "off", "fl_fcolor": "black", "fl_fweight": "bold", "fl_counts": "plain", "fl_cweight": "regular"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Dotted leaders"), values: ["fl_favicons": "off"]),
@@ -1146,7 +1155,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "sidebar", title: NBLocalization.text("Sidebar"),
-                values: ["fl_list": "sidebar", "fl_scolor": "black", "fl_sweight": "medium", "fl_fsize": "s", "fl_fcolor": "light", "fl_fweight": "semibold", "fl_counts": "plain", "fl_cweight": "medium"],
+                values: ["fl_list": "sidebar", "fl_scolor": "black", "fl_sweight": "medium", "fl_fsize": "s", "fl_fcolor": "light", "fl_fweight": "bold", "fl_counts": "plain", "fl_cweight": "medium"],
                 group: "structure",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Solid accent")),
@@ -1173,7 +1182,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "large", title: NBLocalization.text("Large"),
-                values: ["fl_list": "large", "fl_ssize": "l", "fl_scolor": "black", "fl_sweight": "semibold", "fl_folders": "caps", "fl_fsize": "s", "fl_fcolor": "light", "fl_counts": "hidden"],
+                values: ["fl_list": "large", "fl_ssize": "l", "fl_scolor": "black", "fl_sweight": "bold", "fl_folders": "caps", "fl_fsize": "s", "fl_fcolor": "light", "fl_counts": "hidden"],
                 group: "structure",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Soft tiles")),
@@ -1182,7 +1191,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "shelf", title: NBLocalization.text("Shelf"),
-                values: ["fl_list": "shelf", "fl_sweight": "semibold", "fl_folders": "caps", "fl_fsize": "s", "fl_counts": "round"],
+                values: ["fl_list": "shelf", "fl_sweight": "medium", "fl_folders": "caps", "fl_fsize": "s", "fl_counts": "round"],
                 group: "structure",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Tile cards")),
@@ -1200,7 +1209,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "tintcounts", title: NBLocalization.text("Tinted counts"),
-                values: ["fl_list": "tintcounts", "fl_sweight": "semibold", "fl_counts": "round"],
+                values: ["fl_list": "tintcounts", "fl_sweight": "medium", "fl_counts": "round"],
                 group: "color",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Site badges")),
@@ -1218,7 +1227,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "meter", title: NBLocalization.text("Meter"),
-                values: ["fl_list": "meter", "fl_sweight": "semibold", "fl_folders": "caps", "fl_fsize": "s", "fl_counts": "plain"],
+                values: ["fl_list": "meter", "fl_sweight": "medium", "fl_folders": "caps", "fl_fsize": "s", "fl_counts": "plain"],
                 group: "color",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Volume bar")),
@@ -1243,7 +1252,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "wire", title: NBLocalization.text("Wire"),
-                values: ["st_row": "wire", "st_title": "semibold", "st_bar": "none", "st_author": "off", "st_read": "weight",
+                values: ["st_row": "wire", "st_title": "bold", "st_bar": "none", "st_author": "off", "st_read": "weight",
                          previewTextKey: "short", previewImageKey: "none", titleSpacingKey: "comfortable"],
                 group: "newsblur",
                 variants: [
@@ -1706,7 +1715,7 @@ class ReaderAppearance: NSObject {
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Clean hairline")),
-                    ReaderStyleVariant(id: "ledger", title: NBLocalization.text("Ledger line"), values: ["sd_tsize": "s", "sd_tweight": "semibold", "sd_msize": "s", "sd_tags": "hash", "sd_tagsat": "inline"]),
+                    ReaderStyleVariant(id: "ledger", title: NBLocalization.text("Ledger line"), values: ["sd_tsize": "s", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "hash", "sd_tagsat": "inline"]),
                 ]
             ),
             ReaderAppearancePreset(
@@ -2028,8 +2037,20 @@ class ReaderAppearance: NSObject {
         [
             option("regular", NBLocalization.text("Regular")),
             option("medium", NBLocalization.text("Medium")),
-            option("semibold", NBLocalization.text("Semibold")),
             option("bold", NBLocalization.text("Bold")),
+        ]
+    }
+
+    private static var storyFontOptions: [ReaderAppearanceOption] {
+        [
+            option("NB-avenir", "Avenir"),
+            option("ChronicleSSm-Book", "Chronicle"),
+            option("NB-georgia", "Georgia"),
+            option("GothamNarrow-Book", "Gotham Narrow"),
+            option("NB-helvetica", "Helvetica"),
+            option("NB-palatino", "Palatino"),
+            option("NB-sanfrancisco", "San Francisco"),
+            option("WhitneySSm-Book", "Whitney"),
         ]
     }
 
@@ -2266,6 +2287,7 @@ class ReaderAppearance: NSObject {
                         option("light", NBLocalization.text("Light tint")),
                         option("dark", NBLocalization.text("Dark tint")),
                     ]),
+                    ReaderAppearanceSetting(key: storyFontKey, title: NBLocalization.text("Font"), options: storyFontOptions),
                 ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Actions"), settings: actionRows),
             ]

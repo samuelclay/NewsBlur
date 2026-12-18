@@ -1174,12 +1174,27 @@
     self.feedTitleGradient.hidden = [ReaderAppearance storyHeaderDrawsSite];
 }
 
-// StoryDetailObjCViewController.m: redraws the sticky feed bar live when Style changes affect Standard, Band, or Date.
+// StoryDetailObjCViewController.m: redraws the sticky feed bar live when Style changes affect Standard, Band, Sticky, or Date.
 - (void)readerAppearanceDidChange:(NSNotification *)notification {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self readerAppearanceDidChange:notification];
+        });
+        return;
+    }
+    NSString *changedKey = [notification.object isKindOfClass:[NSString class]] ? (NSString *)notification.object : nil;
+    if (changedKey != nil &&
+        ![changedKey isEqualToString:@"sd_header"] &&
+        ![changedKey isEqualToString:@"sd_variant"] &&
+        ![changedKey isEqualToString:@"sd_date"] &&
+        ![changedKey isEqualToString:@"sd_sticky"]) {
+        return;
+    }
     if (self.activeStory && self.webView) {
         [self drawFeedGradient];
     } else {
         [self updateFeedTitleGradientForHeaderLayout];
+        [self updateFeedTitleGradientPosition];
     }
 }
 
@@ -1528,11 +1543,17 @@
         for (NSTextCheckingResult *match in [fontFaces matchesInString:css ?: @"" options:0 range:NSMakeRange(0, css.length)]) {
             [fonts appendString:[css substringWithRange:match.range]];
         }
-        // StoryDetailObjCViewController.m warms the exact local font bytes without requesting an article or its images.
+        // StoryDetailObjCViewController.m warms the exact local font bytes across Regular, Medium, and Bold without requesting an article or its images.
         html = [NSString stringWithFormat:@"<!DOCTYPE html><html><head><style>%@</style></head><body>"
-                "<span style=\"font-family:ChronicleSSm-Book;font-size:1px\">Aa0</span>"
-                "<span style=\"font-family:GothamNarrow-Book;font-size:1px\">Aa0</span>"
-                "<span style=\"font-family:WhitneySSm-Book;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:ChronicleSSm-Book;font-weight:400;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:ChronicleSSm-Book;font-weight:500;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:ChronicleSSm-Book;font-weight:700;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:GothamNarrow-Book;font-weight:400;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:GothamNarrow-Book;font-weight:500;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:GothamNarrow-Book;font-weight:700;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:WhitneySSm-Book;font-weight:400;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:WhitneySSm-Book;font-weight:500;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:WhitneySSm-Book;font-weight:700;font-size:1px\">Aa0</span>"
                 "</body></html>", fonts];
     });
     return html;

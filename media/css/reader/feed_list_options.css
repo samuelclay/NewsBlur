@@ -212,7 +212,7 @@ body.NB-fl-scolor-gray .NB-feedlist .feed:not(.selected):not(.NB-feed-exception)
 body.NB-fl-scolor-black .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-black); }
 body.NB-fl-sweight-regular .NB-feedlist .feed .feed_title { font-weight: 400; }
 body.NB-fl-sweight-medium .NB-feedlist .feed .feed_title { font-weight: 500; }
-body.NB-fl-sweight-semibold .NB-feedlist .feed .feed_title { font-weight: 600; }
+body.NB-fl-sweight-semibold .NB-feedlist .feed .feed_title { font-weight: 700; }
 
 body.NB-fl-fsize-xs .NB-feedlist .folder_title .folder_title_text { font-size: 0.82em; }
 body.NB-fl-fsize-s .NB-feedlist .folder_title .folder_title_text { font-size: 0.91em; }
@@ -228,7 +228,7 @@ body.NB-fl-fcolor-dark .NB-feedlist .folder_title:not(.NB-selected) { color: var
 body.NB-fl-fcolor-black .NB-feedlist .folder_title:not(.NB-selected) { color: var(--fl-tone-black); }
 body.NB-fl-fweight-regular .NB-feedlist .folder_title { font-weight: 400; letter-spacing: 0; }
 body.NB-fl-fweight-medium .NB-feedlist .folder_title { font-weight: 500; letter-spacing: 0; }
-body.NB-fl-fweight-semibold .NB-feedlist .folder_title { font-weight: 600; letter-spacing: 0; }
+body.NB-fl-fweight-semibold .NB-feedlist .folder_title { font-weight: 700; letter-spacing: 0; }
 
 /* A count is a badge, so its size scales the whole badge and its color is how strongly it shows. */
 body.NB-fl-csize-xs { --fl-count-scale: 0.82; }
@@ -241,17 +241,9 @@ body.NB-fl-ccolor-gray { --fl-count-strength: 76%; }
 body.NB-fl-ccolor-dark { --fl-count-strength: 88%; }
 body.NB-fl-cweight-regular .NB-feedlist .unread_count { font-weight: 400; }
 body.NB-fl-cweight-medium .NB-feedlist .unread_count { font-weight: 500; }
-body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 600; }
+body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 700; }
 
 .NB-feedlist .unread_count {
     zoom: var(--fl-count-scale, 1);
     opacity: var(--fl-count-strength, 100%);
-}
-
-/* As in story_detail/header.css, separate adjacent weights when the font
- * supplies only a regular face and a bold face. */
-body:is(.NB-fl-sweight-medium, .NB-fl-sweight-bold) .NB-feedlist .feed .feed_title,
-body:is(.NB-fl-fweight-medium, .NB-fl-fweight-bold) .NB-feedlist .folder_title .folder_title_text,
-body:is(.NB-fl-cweight-medium, .NB-fl-cweight-bold) .NB-feedlist .unread_count {
-    -webkit-text-stroke-width: 0.015em;
 }

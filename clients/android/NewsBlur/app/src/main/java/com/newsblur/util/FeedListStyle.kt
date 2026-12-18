@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.design.FeedListLayoutPalette
 import kotlin.math.roundToInt
@@ -60,11 +61,15 @@ object FeedListStyle {
             }
         }
 
-        // FeedListStyle.kt keeps NewsBlur's crisp white/light unread count digits and subtle square drop shadow.
+        // FeedListStyle.kt keeps NewsBlur's crisp white/light unread count digits and subtle square drop shadow
+        // at full strength, and switches to legible contrast-checked ink when the badge is faded toward the row.
         val baseFill = if (count == Count.NEUTRAL) palette.neutralBadgeFill else ContextCompat.getColor(context, count.color)
+        val baseShadow = if (count == Count.NEUTRAL) palette.neutralBadgeShadow else ContextCompat.getColor(context, count.shadow)
+        val fullStrengthTextColor = if (count == Count.NEUTRAL) palette.neutralBadgeText else Color.WHITE
         val fill = palette.countFill(baseFill, strength)
-        val textColor = if (count == Count.NEUTRAL) palette.neutralBadgeText else Color.WHITE
-        val shadowColor = if (count == Count.NEUTRAL) palette.neutralBadgeShadow else ContextCompat.getColor(context, count.shadow)
+        val fullStrength = strength >= 0.99f
+        val textColor = badgeTextColor(fill, fullStrengthTextColor, strength)
+        val bevelColor = if (fullStrength) baseShadow else palette.countFill(baseShadow, strength)
         view.setTextColor(textColor)
         view.minWidth = (UIUtils.dp2px(context, 19) * scale).roundToInt()
         if (shape == "round") {
@@ -79,12 +84,27 @@ object FeedListStyle {
             view.setBackgroundResource(count.background)
             val badge = view.background.mutate() as LayerDrawable
             if (badge.numberOfLayers >= 2) {
-                (badge.getDrawable(0) as? GradientDrawable)?.setColor(shadowColor)
+                (badge.getDrawable(0) as? GradientDrawable)?.setColor(bevelColor)
             }
             (badge.getDrawable(badge.numberOfLayers - 1) as GradientDrawable).setColor(fill)
-            view.setShadowLayer(1f, 0f, 1f, shadowColor)
+            if (fullStrength) {
+                view.setShadowLayer(1f, 0f, 1f, baseShadow)
+            }
             view.setPaddingRelative(side, 0, side, 0)
         }
+    }
+
+    /** Full-strength badges keep NewsBlur's white/light digits; faded badges pick whichever ink has higher contrast. */
+    internal fun badgeTextColor(
+        fill: Int,
+        fullStrengthTextColor: Int,
+        strength: Float,
+    ): Int {
+        if (strength >= 0.99f) return fullStrengthTextColor
+        val darkInk = 0xC7000000.toInt()
+        val whiteContrast = ColorUtils.calculateContrast(Color.WHITE, fill)
+        val darkContrast = ColorUtils.calculateContrast(ColorUtils.compositeColors(darkInk, fill), fill)
+        return if (whiteContrast >= darkContrast) Color.WHITE else darkInk
     }
 
     /** A bare number takes the count's own color, lifted where the saved blue would sink into a dark list. */

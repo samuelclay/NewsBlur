@@ -52,19 +52,63 @@
     font-family: "Helvetica";
 }
 
+/* storyDetailView.css: declare real Book (400), Medium (500), and Bold (700) faces for every bundled
+ * family so WebKit never synthesizes faux bold on Gotham Narrow, Whitney, or Chronicle. */
 @font-face {
     font-family: "ChronicleSSm-Book";
     src: url("ChronicleSSm-Book.otf");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "ChronicleSSm-Book";
+    src: url("ChronicleSSm-Medium.otf");
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "ChronicleSSm-Book";
+    src: url("ChronicleSSm-Bold.otf");
+    font-weight: 700;
+    font-style: normal;
 }
 
 @font-face {
     font-family: "GothamNarrow-Book";
     src: url("GothamNarrow-Book.otf");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "GothamNarrow-Book";
+    src: url("GothamNarrow-Medium.otf");
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "GothamNarrow-Book";
+    src: url("GothamNarrow-Bold.otf");
+    font-weight: 700;
+    font-style: normal;
 }
 
 @font-face {
     font-family: "WhitneySSm-Book";
     src: url("WhitneySSm-Book-Bas.otf");
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "WhitneySSm-Book";
+    src: url("WhitneySSm-Medium-Bas.otf");
+    font-weight: 500;
+    font-style: normal;
+}
+@font-face {
+    font-family: "WhitneySSm-Book";
+    src: url("WhitneySSm-Bold-Bas.otf");
+    font-weight: 700;
+    font-style: normal;
 }
 
 /* Line spacing */
@@ -2542,7 +2586,7 @@ body.NB-sd-tcolor-black .NB-story-title:where(:not(.NB-story-title-positive):not
 .NB-story-title .NB-story-permalink { color: inherit; }
 body.NB-sd-tweight-regular .NB-story-title { font-weight: 400; }
 body.NB-sd-tweight-medium .NB-story-title { font-weight: 500; }
-body.NB-sd-tweight-semibold .NB-story-title { font-weight: 600; }
+body.NB-sd-tweight-semibold .NB-story-title,
 body.NB-sd-tweight-bold .NB-story-title { font-weight: 700; }
 
 /* ---- Byline: the date, author, site and reading time sit in .NB-feed-story-date-line
@@ -2563,7 +2607,7 @@ body.NB-sd-mcolor-gray .NB-header { --sd-byline: var(--sd-tone-gray); }
 body.NB-sd-mcolor-dark .NB-header { --sd-byline: var(--sd-tone-dark); }
 body.NB-sd-mcolor-black .NB-header { --sd-byline: var(--sd-tone-black); }
 body.NB-sd-mweight-medium .NB-header { --sd-byline-weight: 500; }
-body.NB-sd-mweight-semibold .NB-header { --sd-byline-weight: 600; }
+body.NB-sd-mweight-semibold .NB-header,
 body.NB-sd-mweight-bold .NB-header { --sd-byline-weight: 700; }
 body .NB-header .NB-feed-story-date-line :is(.NB-story-date, .NB-feed-story-readtime, .NB-feed-story-site-inline, .NB-story-author:where(:not(.NB-story-author-positive):not(.NB-story-author-negative))) {
     color: var(--sd-byline, var(--sd-meta));
@@ -2741,15 +2785,8 @@ body.NB-sd-gcolor-dark .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-t
 body.NB-sd-gcolor-black .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) { color: var(--sd-tone-black); }
 body.NB-sd-gweight-regular .NB-story-tag { font-weight: 400; }
 body.NB-sd-gweight-medium .NB-story-tag { font-weight: 500; }
-body.NB-sd-gweight-semibold .NB-story-tag { font-weight: 600; }
+body.NB-sd-gweight-semibold .NB-story-tag,
 body.NB-sd-gweight-bold .NB-story-tag { font-weight: 700; }
-/* StoryDetailObjCViewController.m embeds one book face per family. WebKit maps 400/500 and 600/700
- * to the same two faces, so add a small amount of ink to the heavier member of each pair. */
-body:is(.NB-sd-tweight-medium, .NB-sd-tweight-bold) .NB-story-title,
-body:is(.NB-sd-mweight-medium, .NB-sd-mweight-bold) .NB-feed-story-date-line :is(.NB-story-date, .NB-feed-story-site-inline, .NB-feed-story-readtime, .NB-story-author),
-body:is(.NB-sd-gweight-medium, .NB-sd-gweight-bold) .NB-story-tag {
-    -webkit-text-stroke-width: 0.015em;
-}
 /* After the byline the tags flow on in the same lines. */
 body.NB-sd-tagsat-inline .NB-story-tags {
     display: inline;
@@ -3920,6 +3957,12 @@ body.NB-sd-header-splithero .NB-has-lead .NB-feed-story-lead-below {
 }
 
 /* ---- Overlap: lifted paper card over hero photo + seam-straddling pill ---- */
+/* storyDetailView.css renders the hero through .NB-feed-story-lead-below (ordered first) so tapping
+ * and VoiceOver activation work on the lead image just like Split Hero and Front Page. */
+body.NB-sd-header-overlap .NB-has-lead {
+    display: flex;
+    flex-direction: column;
+}
 body.NB-sd-header-overlap .NB-has-lead .NB-header-inner {
     margin: 0 var(--sd-card-inset) 0;
     margin-top: -36px;
@@ -3932,14 +3975,12 @@ body.NB-sd-header-overlap .NB-has-lead .NB-header-inner {
     position: relative;
     z-index: 2;
 }
-body.NB-sd-header-overlap .NB-has-lead::before {
-    content: "";
+body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-lead-below {
     display: block;
+    order: -1;
+    flex: none;
     width: 100%;
     height: 190px;
-    background-image: var(--sd-lead);
-    background-size: cover;
-    background-position: center;
 }
 body.NB-sd-header-overlap .NB-header:not(.NB-has-lead) .NB-header-inner {
     margin: 12px var(--sd-card-inset) 0;

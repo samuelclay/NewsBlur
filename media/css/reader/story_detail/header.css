@@ -51,33 +51,8 @@ body.NB-sd-mcolor-gray .NB-feed-story .NB-feed-story-date-line { color: var(--sd
 body.NB-sd-mcolor-dark .NB-feed-story .NB-feed-story-date-line { color: var(--sd-tone-dark); }
 body.NB-sd-mcolor-black .NB-feed-story .NB-feed-story-date-line { color: var(--sd-tone-black); }
 body.NB-sd-mweight-medium .NB-feed-story { --sd-byline-weight: 500; }
-body.NB-sd-mweight-semibold .NB-feed-story { --sd-byline-weight: 600; }
+body.NB-sd-mweight-semibold .NB-feed-story { --sd-byline-weight: 700; }
 body.NB-sd-mweight-bold .NB-feed-story { --sd-byline-weight: 700; }
-
-/* header.css: most reader fonts have two faces. Chronicle's faces are close enough
- * that even the heavier one needs some extra ink to look heavier than Medium. */
-.NB-theme-chronicle .NB-feed-story {
-    --sd-semibold-stroke: 0.02em;
-    --sd-bold-stroke: 0.035em;
-}
-
-body.NB-sd-tweight-medium .NB-feed-story .NB-feed-story-title,
-body.NB-sd-mweight-medium .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime, .NB-feed-story-site-inline),
-body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag {
-    -webkit-text-stroke-width: 0.015em;
-}
-
-body.NB-sd-tweight-semibold .NB-feed-story .NB-feed-story-title,
-body.NB-sd-mweight-semibold .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime, .NB-feed-story-site-inline),
-body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag {
-    -webkit-text-stroke-width: var(--sd-semibold-stroke, 0px);
-}
-
-body.NB-sd-tweight-bold .NB-feed-story .NB-feed-story-title,
-body.NB-sd-mweight-bold .NB-feed-story :is(.NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime, .NB-feed-story-site-inline),
-body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag {
-    -webkit-text-stroke-width: var(--sd-bold-stroke, 0.015em);
-}
 
 /* header.css: the tags share the row, but have their own size. */
 body .NB-feed-story .NB-feed-story-date-line > :is(.NB-feed-story-date, .NB-feed-story-author-wrapper, .NB-feed-story-site-inline, .NB-feed-story-readtime) {
@@ -92,9 +67,7 @@ body:is(.NB-sd-meta-author, .NB-sd-meta-stacked, .NB-sd-meta-caps, .NB-sd-header
     }
 
     & .NB-feed-story-author {
-        font-weight: calc(var(--sd-byline-weight, 400) + 200);
-        /* header.css: emphasized authors start at the heavier face, so step up all four weights. */
-        -webkit-text-stroke-width: calc((var(--sd-byline-weight, 400) - 400) / 100 * 0.015em);
+        font-weight: 700;
     }
 }
 
@@ -218,7 +191,7 @@ body.NB-sd-gcolor-light .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: 
 body.NB-sd-gcolor-dark .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: var(--sd-tone-dark); }
 body.NB-sd-gcolor-black .NB-feed-story .NB-feed-story-tag { --sd-tag-plain-ink: var(--sd-tone-black); }
 body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag { font-weight: 500; }
-body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag { font-weight: 600; }
+body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag { font-weight: 700; }
 body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag { font-weight: 700; }
 
 /* reader.css uses the light theme's colors for matched title words and freshly

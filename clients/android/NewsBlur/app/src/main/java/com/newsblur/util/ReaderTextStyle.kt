@@ -22,12 +22,11 @@ object ReaderTextStyle {
     /** How much of the strongest text color each color lets through, as feed_list_options.css has it. */
     private val STRENGTHS = mapOf("lighter" to 0.40f, "light" to 0.52f, "gray" to 0.61f, "dark" to 0.72f, "black" to 0.92f)
 
-    private var semibold: Typeface? = null
     private var bold: Typeface? = null
 
     fun scale(size: String): Float = SIZE_SCALES[size] ?: 1f
 
-    /** Whitney in the chosen weight. Bold is drawn from semibold, the heaviest weight the app carries. */
+    /** Whitney in the chosen weight using the three bundled OTF faces directly without synthetic bolding. */
     fun typeface(
         context: Context,
         weight: String,
@@ -35,12 +34,11 @@ object ReaderTextStyle {
         when (weight) {
             "regular" -> ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas)
             "medium" -> ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas)
-            "bold" -> bold ?: Typeface.create(semiboldFace(context), Typeface.BOLD).also { bold = it }
-            else -> semiboldFace(context)
+            else -> boldFace(context)
         }
 
-    private fun semiboldFace(context: Context): Typeface? =
-        semibold ?: ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas).also { semibold = it }
+    private fun boldFace(context: Context): Typeface? =
+        bold ?: ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas).also { bold = it }
 
     fun isHeavy(weight: String): Boolean = weight == "semibold" || weight == "bold"
 

@@ -167,6 +167,62 @@ final class Test_ReaderAppearance: XCTestCase {
         let scales = densities.map { ReaderAppearance.densityScale(for: $0) }
         XCTAssertTrue(zip(scales, scales.dropFirst()).allSatisfy(<), "Density scale must increase strictly across 5 steps")
     }
+
+    // ReaderAppearanceTests.swift: Semibold is removed across all weight settings (Regular / Medium / Bold only),
+    // legacy stored "semibold" normalizes to "bold", and Story Detail includes Font without marking Modified.
+    func test_semiboldRemovedAndStoryDetailFontPreservedAcrossStyles() {
+        let defaults = UserDefaults.standard
+        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + [ReaderAppearance.storyFontKey, "st_title", "fl_sweight", "sg_title", "sm_title"]
+        let savedState = Dictionary(uniqueKeysWithValues: detailKeys.compactMap { key in
+            defaults.object(forKey: key).map { (key, $0) }
+        })
+        defer {
+            for key in detailKeys {
+                if let value = savedState[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        // No weight setting in any area offers Semibold.
+        for area in ReaderAppearanceArea.allCases {
+            for setting in ReaderAppearance.groups(for: area).flatMap(\.settings)
+            where ["fl_sweight", "st_title", "sm_title", "sg_title", "sd_tweight"].contains(setting.key) {
+                XCTAssertEqual(setting.options.map(\.value), ["regular", "medium", "bold"],
+                               "\(area).\(setting.key) must only offer Regular, Medium, Bold")
+            }
+        }
+
+        // Legacy saved "semibold" normalizes cleanly to "bold".
+        for weightKey in ["fl_sweight", "st_title", "sm_title", "sg_title", "sd_tweight"] {
+            defaults.set("semibold", forKey: weightKey)
+            XCTAssertEqual(ReaderAppearance.value(weightKey), "bold", "\(weightKey) must normalize legacy semibold to bold")
+        }
+
+        // Story Detail Customize group includes Font with all 8 iOS reading fonts; changing it does not mark Modified
+        // and survives switching Story Detail styles.
+        let fontSetting = ReaderAppearance.groups(for: .detail).first?.settings.first { $0.key == ReaderAppearance.storyFontKey }
+        XCTAssertNotNil(fontSetting, "Story Detail Customize group must include Font")
+        XCTAssertEqual(fontSetting?.options.map(\.value), [
+            "NB-avenir", "ChronicleSSm-Book", "NB-georgia", "GothamNarrow-Book",
+            "NB-helvetica", "NB-palatino", "NB-sanfrancisco", "WhitneySSm-Book",
+        ])
+
+        ReaderAppearance.applyPreset(named: "standard", area: .detail)
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail))
+        ReaderAppearance.set("ChronicleSSm-Book", for: ReaderAppearance.storyFontKey)
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyFontKey), "ChronicleSSm-Book")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail), "Changing Font must not mark Style as modified")
+
+        ReaderAppearance.applyPreset(named: "gazette", area: .detail)
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyFontKey), "ChronicleSSm-Book",
+                       "Switching Story Detail styles must preserve the reader's chosen Font")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail))
+
+        // Bundled Bold OTF faces exist for Gotham Narrow, Chronicle, and Whitney so WebKit never synthesizes faux bold.
+        for resource in ["GothamNarrow-Bold", "GothamNarrow-Medium", "ChronicleSSm-Bold", "WhitneySSm-Bold-Bas"] {
+            XCTAssertNotNil(Bundle.main.path(forResource: resource, ofType: "otf"),
+                            "\(resource).otf must be bundled in Resources")
+        }
+    }
 }
 
 /// ReaderAppearanceTests.swift: the Story header layouts, their presets and the pieces they draw
@@ -211,7 +267,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertFalse(ReaderAppearance.storyHeaderDrawsSite)
 
         let customizeKeys = ReaderAppearance.groups(for: .detail).first?.settings.map(\.key) ?? []
-        XCTAssertEqual(customizeKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"])
+        XCTAssertEqual(customizeKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint", ReaderAppearance.storyFontKey])
         let densityValues = ReaderAppearance.groups(for: .detail).first?.settings
             .first(where: { $0.key == "sd_spacing" })?.options.map(\.value)
         XCTAssertEqual(densityValues, ["tight", "compact", "comfortable", "roomy", "airy"])
@@ -1041,6 +1097,34 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         plainGreen.getRed(&r, green: &g, blue: &b, alpha: &a)
         XCTAssertGreaterThan(g, 0.45, "Plain focus count must stay green rather than darkening to black")
         XCTAssertGreaterThan(g, r + 0.15)
+
+        // Full strength keeps classic white digits; lighter count strength switches to high-contrast ink.
+        let lightNeutral = UIColor(red: 0xB3 / 255.0, green: 0xB6 / 255.0, blue: 0xAD / 255.0, alpha: 1)
+        let darkNeutral = UIColor(red: 0x6C / 255.0, green: 0x6E / 255.0, blue: 0x69 / 255.0, alpha: 1)
+        let blackNeutral = UIColor(red: 0x52 / 255.0, green: 0x55 / 255.0, blue: 0x50 / 255.0, alpha: 1)
+        let themes: [(name: String, ground: UIColor, neutral: UIColor)] = [
+            ("light", UIColor(red: 0xF7 / 255.0, green: 0xF8 / 255.0, blue: 0xF5 / 255.0, alpha: 1), lightNeutral),
+            ("sepia", UIColor(red: 0xF8 / 255.0, green: 0xEC / 255.0, blue: 0xD8 / 255.0, alpha: 1), lightNeutral),
+            ("dark", UIColor(red: 0x48 / 255.0, green: 0x48 / 255.0, blue: 0x4A / 255.0, alpha: 1), darkNeutral),
+            ("black", .black, blackNeutral),
+        ]
+        ReaderAppearance.set("black", for: "fl_ccolor")
+        XCTAssertEqual(FeedListLayout.badgeInk(badgeColor: FeedListLayout.countBadge(fillColor: lightNeutral, background: themes[0].ground),
+                                               fullStrengthInk: .white), .white)
+        ReaderAppearance.set("lighter", for: "fl_ccolor")
+        for theme in themes {
+            for fill in [theme.neutral, focusGreen, savedBlue] {
+                let badge = FeedListLayout.countBadge(fillColor: fill, background: theme.ground)
+                let ink = FeedListLayout.badgeInk(badgeColor: badge, fullStrengthInk: .white)
+                var alpha: CGFloat = 1
+                ink.getWhite(nil, alpha: &alpha)
+                let composited = alpha < 0.99 ? ReaderAppearance.mix(badge, .black, amount: alpha) : ink
+                let l1 = max(ReaderAppearance.luminance(composited), ReaderAppearance.luminance(badge))
+                let l2 = min(ReaderAppearance.luminance(composited), ReaderAppearance.luminance(badge))
+                let contrast = (l1 + 0.05) / (l2 + 0.05)
+                XCTAssertGreaterThanOrEqual(contrast, 4.5, "Faded badge digits must remain readable in \(theme.name) at lighter count strength")
+            }
+        }
     }
 
     func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
@@ -1681,6 +1765,97 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertFalse(sheet.prefersScrollingExpandsWhenScrolledToEdge)
         XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 500), 150)
         XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 800), 200)
+    }
+
+    // ReaderAppearanceTests.swift: reproduces the three live-refresh bugs on iOS & Mac Catalyst:
+    // (1) Show-row chips in ReaderAppearanceView must re-render their selected state when toggled while the sheet stays open,
+    // (2) FeedTableCell & FeedDetailTableCell must forward setNeedsDisplay to their drawing content subview, and
+    // (3) storyDetailView.js newsblurLayoutShowsLeadImage() must recognize splithero & overlap on live style switches.
+    @MainActor
+    func test_liveRefreshUpdatesShowRowChipsTableCellsAndLeadImageLayouts() async throws {
+        let defaults = UserDefaults.standard
+        let trackedKeys = ["sd_header", "sd_variant", "sd_date", "sd_author", "sd_lede", "sd_sticky", "fl_favicons", "fl_lines"]
+        let savedState = Dictionary(uniqueKeysWithValues: trackedKeys.compactMap { key in
+            defaults.object(forKey: key).map { (key, $0) }
+        })
+        defer {
+            for key in trackedKeys {
+                if let value = savedState[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        // 1. Show-row chips (Date, Author, Larger lede, Sticky bar) must update live in an open ReaderAppearanceView.
+        // sd_sticky is user-scoped (does not flip Modified/Reset), so the ONLY visible change in ReaderAppearanceView
+        // when toggling sd_sticky is the Sticky bar chip inside the Show row.
+        ReaderAppearance.applyPreset(named: "standard", area: .detail)
+        ReaderAppearance.set("on", for: "sd_sticky")
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 640)
+        let model = ReaderAppearanceModel(area: .detail)
+        let host = UIHostingController(rootView: ReaderAppearanceView(model: model) {})
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previousWindow?.makeKey()
+        }
+
+        func renderPNG() async -> Data {
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            let renderer = UIGraphicsImageRenderer(bounds: host.view.bounds)
+            return renderer.pngData { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+        }
+
+        let beforeStickyOff = await renderPNG()
+        ReaderAppearance.set("off", for: "sd_sticky")
+        let afterStickyOff = await renderPNG()
+        XCTAssertNotEqual(beforeStickyOff, afterStickyOff,
+                          "Sticky bar chip in Show row must redraw live while Style sheet stays open")
+
+        // 2. FeedTableCell and FeedDetailTableCell must mark their drawing content subview dirty on setNeedsDisplay.
+        let feedCell = FeedTableCell(style: .default, reuseIdentifier: "FeedCellTest")
+        feedCell.frame = CGRect(x: 0, y: 0, width: 320, height: 36)
+        feedCell.layoutIfNeeded()
+        let feedContent = try XCTUnwrap(feedCell.contentView.subviews.first)
+        feedContent.layer.displayIfNeeded()
+        XCTAssertFalse(feedContent.layer.needsDisplay())
+        feedCell.setNeedsDisplay()
+        XCTAssertTrue(feedContent.layer.needsDisplay(), "FeedTableCell.setNeedsDisplay must invalidate its drawing subview")
+
+        let storyCell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCellTest")
+        storyCell.frame = CGRect(x: 0, y: 0, width: 320, height: 96)
+        storyCell.layoutIfNeeded()
+        let storyContent = try XCTUnwrap(storyCell.contentView.subviews.first)
+        storyContent.layer.displayIfNeeded()
+        XCTAssertFalse(storyContent.layer.needsDisplay())
+        storyCell.setNeedsDisplay()
+        XCTAssertTrue(storyContent.layer.needsDisplay(), "FeedDetailTableCell.setNeedsDisplay must invalidate its drawing subview")
+
+        // 3. storyDetailView.js must recognize splithero and overlap as lead-image header layouts on live style switches.
+        let jsURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "js"))
+        let jsSource = try String(contentsOf: jsURL, encoding: .utf8)
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
+        let navDelegate = HeaderCSSNavigationDelegate()
+        webView.navigationDelegate = navDelegate
+        await withCheckedContinuation { continuation in
+            navDelegate.onFinish = { continuation.resume() }
+            webView.loadHTMLString("<html><head><script>\(jsSource)</script></head><body class=\"NB-sd-header-standard\"></body></html>", baseURL: nil)
+        }
+        for header in ["splithero", "overlap", "cover", "card"] {
+            ReaderAppearance.applyPreset(named: header, area: .detail)
+            _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+            let showsLead = try await webView.evaluateJavaScript("newsblurLayoutShowsLeadImage()") as? Bool
+            XCTAssertEqual(showsLead, true, "storyDetailView.js must treat \(header) as a lead-image layout")
+        }
     }
 }
 

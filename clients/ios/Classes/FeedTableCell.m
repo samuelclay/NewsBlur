@@ -44,10 +44,10 @@ static UIFont *textFont = nil;
         
         cellContent = [[FeedTableCellView alloc] initWithFrame:self.frame];
         cellContent.opaque = YES;
+        ((FeedTableCellView *)cellContent).cell = self;
 #if TARGET_OS_MACCATALYST
         cellContent.opaque = NO;
         cellContent.contentMode = UIViewContentModeRedraw;
-        ((FeedTableCellView *)cellContent).cell = self;
 #endif
         
         // Clear out half pixel border on top and bottom that the draw code can't touch
@@ -103,6 +103,16 @@ static UIFont *textFont = nil;
     [cellContent setNeedsDisplay];
 }
 #endif
+
+// FeedTableCell.m: always forward invalidation to cellContent and recompute Mac Catalyst
+// sidebar indentation when feed style options change without resizing the row.
+- (void)setNeedsDisplay {
+    [super setNeedsDisplay];
+#if TARGET_OS_MACCATALYST
+    [self setNeedsLayout];
+#endif
+    [cellContent setNeedsDisplay];
+}
 
 - (void)setHighlighted:(BOOL)highlighted animated:(BOOL)animated {
     [super setHighlighted:highlighted animated:animated];
@@ -456,7 +466,7 @@ static UIFont *textFont = nil;
     }
     if ([FeedListLayout usesMono]) {
         // Terminal: site names in a fixed width face, at the weight chosen for sites with stories.
-        NSDictionary *weights = @{@"medium": @(UIFontWeightMedium), @"semibold": @(UIFontWeightSemibold), @"bold": @(UIFontWeightBold)};
+        NSDictionary *weights = @{@"medium": @(UIFontWeightMedium), @"semibold": @(UIFontWeightBold), @"bold": @(UIFontWeightBold)};
         NSNumber *weight = siteHasCounts ? weights[[ReaderAppearance choiceForKey:@"fl_sweight"]] : nil;
         font = [UIFont monospacedSystemFontOfSize:round(font.pointSize * 0.94 * 2) / 2
                                            weight:(weight ? weight.doubleValue : UIFontWeightRegular)];

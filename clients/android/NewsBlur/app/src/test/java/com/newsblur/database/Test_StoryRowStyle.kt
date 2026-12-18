@@ -10,6 +10,7 @@ import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
+import com.newsblur.util.FeedListStyle
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.StoryHeaderLayout
@@ -240,10 +241,22 @@ class Test_StoryRowStyle {
             assertTrue(FeedListLayoutPalette.countText(0xFFFEF08A.toInt()) != Color.WHITE)
             assertTrue(FeedListLayoutPalette.countText(Color.WHITE) != Color.WHITE)
 
-            // Every theme uses crisp light/white digits on neutral badges (never stark black) and keeps plain green vibrant.
+            // Every theme uses crisp light/white digits on neutral badges at full strength, keeps plain green vibrant,
+            // and switches faded badges (strength 0.5) to high-contrast ink so digits remain legible on light and sepia.
             for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
                 val palette = FeedListLayoutPalette.colors(context, theme)
                 assertTrue("Neutral badge digits must be light/white in $theme", ColorUtils.calculateLuminance(palette.neutralBadgeText) > 0.75)
+                assertEquals(
+                    palette.neutralBadgeText,
+                    FeedListStyle.badgeTextColor(palette.countFill(palette.neutralBadgeFill, 1f), palette.neutralBadgeText, 1f),
+                )
+                for (baseFill in listOf(palette.neutralBadgeFill, 0xFF6EA74A.toInt(), 0xFF11448B.toInt())) {
+                    val fadedFill = palette.countFill(baseFill, 0.5f)
+                    val fadedText = FeedListStyle.badgeTextColor(fadedFill, Color.WHITE, 0.5f)
+                    val composited = ColorUtils.compositeColors(fadedText, fadedFill)
+                    val contrast = ColorUtils.calculateContrast(composited, fadedFill)
+                    assertTrue("Faded badge digits must stay legible in $theme (contrast=$contrast)", contrast >= 4.5)
+                }
                 val plainGreen = palette.plainCount(if (palette.isDark) 0xFF7FC75A.toInt() else 0xFF4F8A2C.toInt(), 1f)
                 assertTrue("Plain focus count must keep its green hue in $theme", Color.green(plainGreen) > Color.red(plainGreen) + 40)
             }

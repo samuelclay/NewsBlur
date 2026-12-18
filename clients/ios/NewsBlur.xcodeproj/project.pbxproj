@@ -219,6 +219,8 @@
 		1757906E2930605500490924 /* ChronicleSSm-MediumItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF41BFBBAC600ADC01A /* ChronicleSSm-MediumItalic.otf */; };
 		B8D4F1212F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DED1BFBBAC600ADC01A /* ChronicleSSm-Bold.otf */; };
 		B8D4F1222F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DEE1BFBBAC600ADC01A /* ChronicleSSm-BoldItalic.otf */; };
+		B8D4F1252F3A4C1000A1B2C3 /* GothamNarrow-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF51BFBBAC600ADC01A /* GothamNarrow-Bold.otf */; };
+		B8D4F1262F3A4C1000A1B2C3 /* GothamNarrow-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF61BFBBAC600ADC01A /* GothamNarrow-BoldItalic.otf */; };
 		1757906F2930605500490924 /* GothamNarrow-Book.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF71BFBBAC600ADC01A /* GothamNarrow-Book.otf */; };
 		175790702930605500490924 /* autoscroll_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 17AACFDE22279A3B00DE6EA4 /* autoscroll_off@2x.png */; };
 		175790712930605500490924 /* GothamNarrow-BookItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF81BFBBAC600ADC01A /* GothamNarrow-BookItalic.otf */; };
@@ -1494,6 +1496,8 @@
 		FF3A3E0C1BFBBB5B00ADC01A /* ChronicleSSm-MediumItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF41BFBBAC600ADC01A /* ChronicleSSm-MediumItalic.otf */; };
 		B8D4F1232F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DED1BFBBAC600ADC01A /* ChronicleSSm-Bold.otf */; };
 		B8D4F1242F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DEE1BFBBAC600ADC01A /* ChronicleSSm-BoldItalic.otf */; };
+		B8D4F1272F3A4C1000A1B2C3 /* GothamNarrow-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF51BFBBAC600ADC01A /* GothamNarrow-Bold.otf */; };
+		B8D4F1282F3A4C1000A1B2C3 /* GothamNarrow-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF61BFBBAC600ADC01A /* GothamNarrow-BoldItalic.otf */; };
 		FF3A3E0D1BFBBB5E00ADC01A /* GothamNarrow-Book.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF71BFBBAC600ADC01A /* GothamNarrow-Book.otf */; };
 		FF3A3E0E1BFBBB6100ADC01A /* GothamNarrow-BookItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF81BFBBAC600ADC01A /* GothamNarrow-BookItalic.otf */; };
 		FF3A3E0F1BFBBB6400ADC01A /* GothamNarrow-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DFB1BFBBAC600ADC01A /* GothamNarrow-Medium.otf */; };
@@ -5219,6 +5223,8 @@
 				1757906E2930605500490924 /* ChronicleSSm-MediumItalic.otf in Resources */,
 				B8D4F1212F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */,
 				B8D4F1222F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */,
+				B8D4F1252F3A4C1000A1B2C3 /* GothamNarrow-Bold.otf in Resources */,
+				B8D4F1262F3A4C1000A1B2C3 /* GothamNarrow-BoldItalic.otf in Resources */,
 				1757906F2930605500490924 /* GothamNarrow-Book.otf in Resources */,
 				175790702930605500490924 /* autoscroll_off@2x.png in Resources */,
 				175790712930605500490924 /* GothamNarrow-BookItalic.otf in Resources */,
@@ -5720,6 +5726,8 @@
 				FF3A3E0C1BFBBB5B00ADC01A /* ChronicleSSm-MediumItalic.otf in Resources */,
 				B8D4F1232F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */,
 				B8D4F1242F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */,
+				B8D4F1272F3A4C1000A1B2C3 /* GothamNarrow-Bold.otf in Resources */,
+				B8D4F1282F3A4C1000A1B2C3 /* GothamNarrow-BoldItalic.otf in Resources */,
 				FF3A3E0D1BFBBB5E00ADC01A /* GothamNarrow-Book.otf in Resources */,
 				17AACFE822279A3C00DE6EA4 /* autoscroll_off@2x.png in Resources */,
 				FF3A3E0E1BFBBB6100ADC01A /* GothamNarrow-BookItalic.otf in Resources */,

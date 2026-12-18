@@ -187,7 +187,7 @@ body.NB-sm-size-xl #story_titles.NB-layout-magazine { --sm-title-scale: 1.18; }
 
 body.NB-sm-title-regular #story_titles.NB-layout-magazine { --sm-title-weight: 400; }
 body.NB-sm-title-medium #story_titles.NB-layout-magazine { --sm-title-weight: 500; }
-body.NB-sm-title-semibold #story_titles.NB-layout-magazine { --sm-title-weight: 600; }
+body.NB-sm-title-semibold #story_titles.NB-layout-magazine { --sm-title-weight: 700; }
 body.NB-sm-title-bold #story_titles.NB-layout-magazine { --sm-title-weight: 700; }
 
 #story_titles.NB-layout-magazine .NB-story-title-magazine {

@@ -21,6 +21,7 @@ import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -343,7 +344,7 @@ class Test_ReaderAppearance {
     fun test_a_story_title_saved_as_one_choice_reads_as_its_size_and_weight() {
         mapOf(
             "medium" to ("l" to "medium"),
-            "large" to ("l" to "semibold"),
+            "large" to ("l" to "bold"),
             "bold" to ("l" to "bold"),
             "heavy" to ("xl" to "bold"),
         ).forEach { (old, now) ->
@@ -495,7 +496,7 @@ class Test_ReaderAppearance {
     @Test
     fun test_detail_tint_control_defaults_and_body_classes() {
         val customizeKeys = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.map { it.key }
-        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"), customizeKeys)
+        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint", ReaderAppearance.READING_FONT), customizeKeys)
         val tintOptions = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.first { it.key == "sd_tint" }.options.map { it.value }
         assertEquals(listOf("none", "light", "dark"), tintOptions)
 
@@ -573,5 +574,53 @@ class Test_ReaderAppearance {
                 assertTrue("${layout.name} must keep site favicon visible", layout.effectiveShowsSiteIcon("default"))
             }
         }
+    }
+
+    @Test
+    fun test_semibold_removed_and_detail_font_preserved_across_styles() {
+        val weightKeys = setOf("fl_sweight", "st_title", "sm_title", "sg_title", "sd_tweight")
+        for (area in ReaderAppearanceArea.entries) {
+            appearance
+                .groups(area)
+                .flatMap { it.settings }
+                .filter { it.key in weightKeys }
+                .forEach { setting ->
+                    assertEquals(
+                        "$area.${setting.key} must only offer Regular, Medium, Bold",
+                        listOf("regular", "medium", "bold"),
+                        setting.options.map { it.value },
+                    )
+                }
+        }
+
+        // Legacy saved "semibold" normalizes cleanly to "bold".
+        for (key in weightKeys) {
+            values[key] = "semibold"
+            assertEquals("$key must normalize legacy semibold to bold", "bold", appearance.value(key))
+        }
+
+        // Story Detail Customize group includes Font with all 8 Android reading fonts; changing it does not mark
+        // Modified and survives switching Story Detail styles.
+        val fontSetting =
+            appearance
+                .groups(ReaderAppearanceArea.DETAIL)
+                .first()
+                .settings
+                .firstOrNull { it.key == ReaderAppearance.READING_FONT }
+        assertNotNull("Story Detail Customize group must include Font", fontSetting)
+        assertEquals(
+            listOf("DEFAULT", "GOTHAM_NARROW", "CHRONICLE", "NOTO_SANS", "NOTO_SERIF", "OPEN_SANS_CONDENSED", "ROBOTO", "ANONYMOUS_PRO"),
+            fontSetting!!.options.map { it.value },
+        )
+
+        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        appearance.set(ReaderAppearance.READING_FONT, "CHRONICLE")
+        assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
+        assertFalse("Changing Font must not mark Style as modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
+        assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
     }
 }

@@ -165,6 +165,10 @@ class ReaderAppearance(
                     value(FEED_SIZE)
                 }
             TITLE_SPACING -> prefs.getString(STORY_LIST_SPACING_PREF, null)?.let { spacingValue(it) } ?: value(FEED_SPACING)
+            READING_FONT -> {
+                val stored = prefs.getString(PrefConstants.READING_FONT, null)
+                if (stored != null && stored in READING_FONT_VALUES) stored else "DEFAULT"
+            }
             else -> {
                 val area = areaForStyleKey(key)
                 if (area != null) {
@@ -179,13 +183,15 @@ class ReaderAppearance(
                         resolveStyleAndVariant(variantArea, rawStyle, rawVariant).second.id
                     } else {
                         val stored = prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: legacyValue(key) ?: DEFAULTS[key].orEmpty()
-                        when (key) {
-                            "st_title" -> LEGACY_TITLE_WEIGHTS[stored] ?: stored
-                            "fl_sweight" -> if (stored == "regular" && value("fl_list") == "mail") "semibold" else stored
-                            "fl_folders" -> if (stored == "quiet") "regular" else stored
-                            "sm_spacing", "sg_spacing", "sd_spacing" -> SpacingStyle.fromStored(stored).prefValue
-                            else -> stored
-                        }
+                        val mapped =
+                            when (key) {
+                                "st_title" -> LEGACY_TITLE_WEIGHTS[stored] ?: stored
+                                "fl_sweight" -> if (stored == "regular" && value("fl_list") == "mail") "bold" else stored
+                                "fl_folders" -> if (stored == "quiet") "regular" else stored
+                                "sm_spacing", "sg_spacing", "sd_spacing" -> SpacingStyle.fromStored(stored).prefValue
+                                else -> stored
+                            }
+                        if (mapped == "semibold" && key in WEIGHT_KEYS) "bold" else mapped
                     }
                 }
             }
@@ -403,6 +409,7 @@ class ReaderAppearance(
             }
             TITLE_SIZE -> prefs.edit { putFloat(STORY_LIST_TEXT_SIZE_PREF, sizeFor(newValue)) }
             TITLE_SPACING -> prefs.edit { putString(STORY_LIST_SPACING_PREF, spacingName(newValue)) }
+            READING_FONT -> prefs.edit { putString(PrefConstants.READING_FONT, newValue) }
             else ->
                 prefs.edit {
                     LEGACY_COMPANIONS[key]?.let { (old, companion, companionVal) ->
@@ -842,6 +849,7 @@ class ReaderAppearance(
                                 option("dark", R.string.reader_style_dark_tint),
                             ),
                         ),
+                        ReaderAppearanceSetting(READING_FONT, R.string.menu_font, readingFontOptions),
                     )
                 val actionRows = buildList {
                     if (hasStoryActions) {
@@ -933,6 +941,21 @@ class ReaderAppearance(
         const val FEED_SPACING = "feed_spacing"
         const val TITLE_SIZE = "title_size"
         const val TITLE_SPACING = "title_spacing"
+        const val READING_FONT = PrefConstants.READING_FONT
+
+        private val WEIGHT_KEYS =
+            setOf(
+                "fl_sweight", "fl_fweight", "fl_cweight",
+                "st_title", "st_mweight", "st_pweight",
+                "sd_tweight", "sd_mweight", "sd_gweight",
+                "sg_title", "sm_title",
+            )
+
+        private val READING_FONT_VALUES =
+            setOf(
+                "DEFAULT", "GOTHAM_NARROW", "CHRONICLE", "NOTO_SANS",
+                "NOTO_SERIF", "OPEN_SANS_CONDENSED", "ROBOTO", "ANONYMOUS_PRO",
+            )
 
         // Rows of the account's on and off choices on the Style screen.
         const val STORY_BUTTONS = "story_buttons"
@@ -1060,7 +1083,7 @@ class ReaderAppearance(
                 "fl_csize" to "m", "fl_ccolor" to "black", "fl_cweight" to "bold",
                 // Story titles (Split/List)
                 "st_row" to "standard", "st_variant" to "default",
-                "st_title" to "semibold", "st_size" to "m", "st_color" to "black",
+                "st_title" to "bold", "st_size" to "m", "st_color" to "black",
                 "st_place" to "below", "st_meta" to "site", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
@@ -1079,7 +1102,7 @@ class ReaderAppearance(
                 "sg_card" to "standard", "sg_variant" to "default",
                 "sg_cols" to "auto", "sg_height" to "auto",
                 "sg_aspect" to "16x10", "sg_preview" to "medium", "sg_bar" to "inset",
-                "sg_size" to "m", "sg_color" to "black", "sg_title" to "semibold",
+                "sg_size" to "m", "sg_color" to "black", "sg_title" to "bold",
                 "sg_site" to "on", "sg_author" to "on", "sg_time" to "on", "sg_dot" to "on", "sg_tag" to "off",
                 "sg_msize" to "m", "sg_mcolor" to "light",
                 "sg_psize" to "s", "sg_pcolor" to "gray",
@@ -1134,7 +1157,7 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "mail",
                     R.string.reader_style_list_mail,
-                    mapOf("fl_list" to "mail", "fl_counts" to "plain", "fl_sweight" to "semibold", FEED_SPACING to "comfortable"),
+                    mapOf("fl_list" to "mail", "fl_counts" to "plain", "fl_sweight" to "bold", FEED_SPACING to "comfortable"),
                     family = "plain",
                     variants = listOf(v("default", "Default"), v("unread-only", "Unread bold")),
                 ),
@@ -1160,7 +1183,7 @@ class ReaderAppearance(
                     R.string.reader_style_header_terminal,
                     mapOf(
                         "fl_list" to "terminal", "fl_sweight" to "regular", "fl_favicons" to "off",
-                        "fl_fcolor" to "black", "fl_fweight" to "semibold", "fl_counts" to "plain",
+                        "fl_fcolor" to "black", "fl_fweight" to "bold", "fl_counts" to "plain",
                         "fl_cweight" to "regular", FEED_SPACING to "comfortable",
                     ),
                     family = "plain",
@@ -1181,7 +1204,7 @@ class ReaderAppearance(
                     R.string.reader_style_list_sidebar,
                     mapOf(
                         "fl_list" to "sidebar", "fl_scolor" to "black", "fl_sweight" to "medium",
-                        "fl_fsize" to "s", "fl_fcolor" to "light", "fl_fweight" to "semibold",
+                        "fl_fsize" to "s", "fl_fcolor" to "light", "fl_fweight" to "bold",
                         "fl_counts" to "plain", "fl_cweight" to "medium", FEED_SPACING to "comfortable",
                     ),
                     family = "structure",
@@ -1205,7 +1228,7 @@ class ReaderAppearance(
                     "large",
                     R.string.reader_style_large,
                     mapOf(
-                        "fl_list" to "large", "fl_ssize" to "l", "fl_scolor" to "black", "fl_sweight" to "semibold",
+                        "fl_list" to "large", "fl_ssize" to "l", "fl_scolor" to "black", "fl_sweight" to "bold",
                         "fl_folders" to "caps", "fl_fsize" to "s", "fl_fcolor" to "light",
                         "fl_counts" to "hidden", FEED_SPACING to "comfortable",
                     ),
@@ -1215,7 +1238,7 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "shelf",
                     R.string.reader_style_list_shelf,
-                    mapOf("fl_list" to "shelf", "fl_sweight" to "semibold", "fl_counts" to "round", FEED_SPACING to "comfortable"),
+                    mapOf("fl_list" to "shelf", "fl_sweight" to "medium", "fl_counts" to "round", FEED_SPACING to "comfortable"),
                     family = "structure",
                     variants = listOf(v("default", "Default"), v("compact-3", "Compact")),
                 ),
@@ -1229,7 +1252,7 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "tintcounts",
                     R.string.reader_style_list_tintcounts,
-                    mapOf("fl_list" to "tintcounts", "fl_sweight" to "semibold", "fl_counts" to "round", FEED_SPACING to "comfortable"),
+                    mapOf("fl_list" to "tintcounts", "fl_sweight" to "medium", "fl_counts" to "round", FEED_SPACING to "comfortable"),
                     family = "color",
                     variants = listOf(v("default", "Default"), v("tinted-text", "Tinted text", mapOf("fl_counts" to "plain"))),
                 ),
@@ -1267,7 +1290,7 @@ class ReaderAppearance(
                     "wire",
                     R.string.reader_style_row_wire,
                     mapOf(
-                        "st_row" to "wire", "st_title" to "semibold", "st_bar" to "none", "st_author" to "off",
+                        "st_row" to "wire", "st_title" to "bold", "st_bar" to "none", "st_author" to "off",
                         "st_read" to "weight", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "none", TITLE_SPACING to "compact",
                     ),
                     family = "plain",
@@ -1950,7 +1973,7 @@ class ReaderAppearance(
 
         private val sizeOptions = ListTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
 
-        private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "semibold", "larger" to "bold")
+        private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "bold", "larger" to "bold")
 
         private val LEGACY_COMPANIONS =
             mapOf(
@@ -1961,7 +1984,7 @@ class ReaderAppearance(
         private val LEGACY_PREVIEW_COLORS = mapOf("light" to "lighter", "dark" to "dark")
 
         private val LEGACY_STORY_TITLES =
-            mapOf("medium" to ("l" to "medium"), "large" to ("l" to "semibold"), "bold" to ("l" to "bold"), "heavy" to ("xl" to "bold"))
+            mapOf("medium" to ("l" to "medium"), "large" to ("l" to "bold"), "bold" to ("l" to "bold"), "heavy" to ("xl" to "bold"))
 
         val TITLE_SCALES = mapOf("xs" to 0.85f, "s" to 0.9f, "m" to 0.95f, "l" to 1f, "xl" to 1.14f)
 
@@ -1969,8 +1992,19 @@ class ReaderAppearance(
             listOf(
                 option("regular", R.string.reader_style_regular),
                 option("medium", R.string.reader_style_medium),
-                option("semibold", R.string.reader_style_semibold),
                 option("bold", R.string.reader_style_bold),
+            )
+
+        private val readingFontOptions =
+            listOf(
+                option("DEFAULT", R.string.default_font),
+                option("GOTHAM_NARROW", R.string.gotham_narrow_font),
+                option("CHRONICLE", R.string.chronicle_font),
+                option("NOTO_SANS", R.string.noto_sans_font),
+                option("NOTO_SERIF", R.string.noto_serif_font),
+                option("OPEN_SANS_CONDENSED", R.string.open_sans_condensed_font),
+                option("ROBOTO", R.string.roboto_font),
+                option("ANONYMOUS_PRO", R.string.anonymous_pro_font),
             )
 
         private val densityOptions =
@@ -2220,6 +2254,7 @@ class ReaderAppearance(
                                     ),
                                     isSpectrum = true,
                                 ),
+                                ReaderAppearanceSetting(READING_FONT, R.string.menu_font, readingFontOptions),
                             ),
                         ),
                         ReaderAppearanceGroup(
