@@ -75,13 +75,22 @@ class StoryBylineView(
         fun fit(line: List<String>): String {
             val full = line.joinToString(" · ")
             if (paint.measureText(full) <= space) return full
-            if (line.size == 1) return TextUtils.ellipsize(full, paint, space.toFloat(), TextUtils.TruncateAt.END).toString()
+            if (line.size == 1) return ellipsize(full, (space - 1f).coerceAtLeast(0f)).toString()
             val room = (space - paint.measureText(" · ") - 1f).coerceAtLeast(0f)
             val first = line.first()
             val second = line.last()
-            val left = minOf(paint.measureText(first), maxOf(room / 2, room - paint.measureText(second)))
-            val start = TextUtils.ellipsize(first, paint, left, TextUtils.TruncateAt.END)
-            val end = TextUtils.ellipsize(second, paint, room - left, TextUtils.TruncateAt.END)
+            val firstWidth = paint.measureText(first)
+            val secondWidth = paint.measureText(second)
+            // A translated date in StoryBylineView.kt can need more than half a line. Leave room for the other label.
+            val available = maxOf(room / 2, room - 2.5f * paint.textSize)
+            val left =
+                when {
+                    firstWidth < secondWidth && firstWidth <= available -> firstWidth
+                    secondWidth < firstWidth && secondWidth <= available -> room - secondWidth
+                    else -> room / 2
+                }
+            val start = ellipsize(first, left)
+            val end = ellipsize(second, room - left)
             return listOf(start, end).filter { it.isNotBlank() }.joinToString(" · ")
         }
         val split = if (fields.size == 3 && paint.measureText(fields.take(2).joinToString(" · ")) <= space) 2 else fields.size / 2
@@ -99,15 +108,25 @@ class StoryBylineView(
             return if (hasSiteLabel && date.trimStart().startsWith('·')) TextUtils.concat("·", value) else value
         }
 
-        var shorter = TextUtils.ellipsize(body, paint, room, TextUtils.TruncateAt.END)
-        // In StoryBylineView.kt a shortened Arabic word can end in a wider, unjoined glyph.
-        if (Layout.getDesiredWidth(shorter, paint) > room) {
-            shorter = TextUtils.ellipsize(body, paint, (room - paint.textSize).coerceAtLeast(0f), TextUtils.TruncateAt.END)
-        }
+        var shorter = ellipsize(body, room)
         val beforeDots = shorter.trimEnd('…', ' ')
         if (beforeDots.endsWith('·')) shorter = beforeDots.dropLast(1).trimEnd()
         if (!hasSiteLabel && shorter.isBlank()) return date.trimStart(' ', '·')
         return TextUtils.concat(shorter, date)
+    }
+
+    private fun ellipsize(
+        value: CharSequence,
+        room: Float,
+    ): CharSequence {
+        // In StoryBylineView.kt a shortened Arabic word can end in a wider, unjoined glyph.
+        var width = room
+        while (width > 0f) {
+            val shorter = TextUtils.ellipsize(value, paint, width, TextUtils.TruncateAt.END)
+            if (Layout.getDesiredWidth(shorter, paint) <= room) return shorter
+            width -= paint.textSize.coerceAtLeast(1f)
+        }
+        return ""
     }
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
