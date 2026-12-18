@@ -1,130 +1,197 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-ask-ai{% endblock %}
-{% block title %}{% trans "Ask AI - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Ask AI" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Ask questions about any story in NewsBlur with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or self-hosted OpenAI-compatible providers like Ollama, vLLM, LM Studio, and OpenRouter.">
-    <meta property="og:title" content="Ask AI - NewsBlur">
-    <meta property="og:description" content="AI-powered story analysis with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, self-hosted providers, and voice dictation.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/ask-ai-models.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Ask AI - NewsBlur">
-    <meta name="twitter:description" content="AI-powered story analysis with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, self-hosted providers, and voice dictation.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/ask-ai-models.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Which AI models and providers are available?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Claude Sonnet 5.5 (Anthropic), GPT-6 Luna (OpenAI), Gemini 3.8 Flash (Google), and Grok 4.7 (SpaceXSI), plus OpenAI-compatible self-hosted providers including Ollama, vLLM, LM Studio, and OpenRouter. You can switch between them at any time."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does Ask AI support voice dictation and audio or video stories?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. You can speak questions with voice dictation, and Ask AI can transcribe audio and video content before answering questions about it."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What are the Ask AI usage quotas by plan?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Free and Premium accounts include 1 Ask AI question per week. Premium Archive ($99/year) and Premium Pro ($29/month) include 100 Ask AI questions per day."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How does Ask AI work with Daily Briefing?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Ask AI lets you ask questions and follow up on any individual story, while Daily Briefing delivers an AI-curated summary across your feeds in NewsBlur and by email."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}feature_ask_ai.xhtml: the Ask AI manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-ask-ai{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Ask AI" %}</span><span class="NB-manual-badge">{% trans "Archive & Pro" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Ask AI about any story in your RSS reader" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Summarize a story, get the backstory, fact check a claim or ask your own question, right where you read. Pick the AI model you like, keep the conversation going, and ask up to 100 questions a day on Premium Archive and Premium Pro.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Ask AI" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Interrogate any story with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or your own OpenAI-compatible model." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/list-bullets-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Summaries in three lengths" %}</b>
+        <span>{% trans "One sentence, bullet points or a full paragraph." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/chats-circle-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Follow up" %}</b>
+        <span>{% trans "Ask again and the conversation keeps its context." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/swap-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Your choice of model" %}</b>
+        <span>{% trans "Switch models any time, or ask the same question of another one." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/shield-check-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Not used for training" %}</b>
+        <span>{% trans "NewsBlur doesn't use your reading or your questions to train models." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-crossbanner">
-        <img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-coral">
-        {% trans "Looking for scheduled AI summaries across all your feeds?" %} <a href="{% url "feature-daily-briefing" %}">{% trans "See Daily Briefing" %} &rarr;</a>
-    </div>
-
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-askai">
-        <div class="NB-feature-detail-screenshots-left">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/ask-ai-models.png" alt="{% trans 'Ask AI model selector showing Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, and OpenAI-compatible providers' %}">
-                <div class="NB-feature-detail-caption">{% trans "Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or self-hosted providers" %}</div>
+{% block manual_body %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-listen" as listen_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Click Ask AI on any story" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open a story and click <b>Ask AI</b> in the story toolbar. The menu offers a summary in three lengths and four questions: the context and background, the key people and how they're connected, the main arguments, and a fact check. Or type your own question, or click the microphone and say it.
+                {% endblocktrans %}</p>
             </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/ask-ai.png" alt="{% trans 'Ask AI conversation answering questions about a story' %}">
-                <div class="NB-feature-detail-caption">{% trans "Ask questions and follow up in context" %}</div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/ask-ai-menu.webp" width="725" height="789" alt="{% trans "The Ask AI menu with Brief, Medium and Detailed summaries, four preset questions, a microphone button and an Ask a question field" %}">
             </div>
         </div>
-        <div class="NB-feature-detail-screenshot NB-feature-detail-screenshot-tall">
-            <img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" alt="{% trans 'Daily Briefing with AI-generated story summaries' %}">
-            <div class="NB-feature-detail-caption">{% trans "Pair with Daily Briefing for scheduled digests" %}</div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Keep the conversation going" %}</h3>
+                <p>{% blocktrans trimmed %}
+                After the first answer, type a follow-up question. Ask AI keeps the conversation's context, so you can dig deeper or ask what a part of the answer means without starting over.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/ask-ai-followup.webp" width="1402" height="927" loading="lazy" alt="{% trans "A follow-up question about a story, the answer with bullet points, and a Follow up field with a Re-ask button" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Pick your model" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7, or connect your own OpenAI-compatible provider. If an answer feels off, click <b>Re-ask</b> to try the same question with a different model. NewsBlur remembers your choice across sessions and devices.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    Ask AI works on the web and in the NewsBlur apps for iPhone, iPad, Mac and Android, where it slides up as a sheet over the story.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Select any story and click "Ask AI"{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "Pick Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or connect an OpenAI-compatible provider like Ollama, vLLM, LM Studio, or OpenRouter" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Use one-click prompts, type custom follow-up questions, or speak with voice dictation" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Transcribe audio and video stories so you can ask questions about podcasts and videos too" %}</li>
-            <li class="NB-feature-detail-step">{% url "feature-daily-briefing" as briefing_url %}{% blocktrans trimmed %}Pair Ask AI with <a href="{{ briefing_url }}">Daily Briefing</a> for scheduled AI summaries across your feeds{% endblocktrans %}</li>
-        </ol>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/clock-counter-clockwise-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Late to the story" %}</b>
+            <span>{% trans "Ask for the context and background when a story assumes you read the last four." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/users-three-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Who's who" %}</b>
+            <span>{% trans "Sort out the names in a story and how they connect." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/scales-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Both sides of a debate" %}</b>
+            <span>{% trans "Ask for the main arguments of an opinion piece or a debate." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/seal-check-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Check a claim" %}</b>
+            <span>{% trans "Fact check this story flags claims that look worth verifying." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/translate-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Read it in your language" %}</b>
+            <span>{% trans "Ask for a translation of a story written in a language you don't read." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/headphones-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Podcasts and videos too" %}</b>
+            <span>{% trans "Ask AI transcribes audio and video stories, so you can ask about an episode." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    For a summary of your top stories across every feed, written on a schedule with the same choice of model, see <a href="{{ briefing_url }}">Daily Briefing</a>. To work with your NewsBlur from your own AI agent, see the <a href="{{ mcp_url }}">MCP server</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "How many questions you get" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Free and Premium accounts get 1 question a week, which resets on Sunday. Premium Archive and Premium Pro get 100 questions a day, which reset at midnight in your time zone. There is no extra charge per question.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Your data stays yours" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The story and your question go to the AI provider you picked so it can answer, and that's all. NewsBlur doesn't use your reading or your questions to train models or for anything else. The provider's own privacy policy applies.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Turn it off" %}</h3>
+                <p>{% blocktrans trimmed %}
+                If you'd rather not see Ask AI at all, turn off <b>Show Ask AI button</b> in Preferences and the button leaves the story toolbar.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Models you can choose" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Model" %}</th><th scope="col">{% trans "From" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Claude Sonnet 5.5" %}</th><td>{% trans "Anthropic" %}</td></tr>
+                            <tr><th scope="row">{% trans "GPT-6 Luna" %}</th><td>{% trans "OpenAI" %}</td></tr>
+                            <tr><th scope="row">{% trans "Gemini 3.8 Flash" %}</th><td>{% trans "Google" %}</td></tr>
+                            <tr><th scope="row">{% trans "Grok 4.7" %}</th><td>{% trans "SpaceXSI" %}</td></tr>
+                            <tr><th scope="row">{% trans "Your own provider" %}</th><td>{% trans "Any OpenAI-compatible service, such as Ollama, vLLM, LM Studio or OpenRouter" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Any story, old or new" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Ask AI answers questions about the story in front of you, including stories in your archive on Premium Archive. To hear a story read aloud instead, use <a href="{{ listen_url }}">Listen</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which AI models and providers are available?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Claude Sonnet 5.5 (Anthropic), GPT-6 Luna (OpenAI), Gemini 3.8 Flash (Google), and Grok 4.7 (SpaceXSI), plus OpenAI-compatible self-hosted providers including Ollama, vLLM, LM Studio, and OpenRouter. You can switch between them at any time." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does Ask AI support voice dictation and audio or video stories?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. You can speak questions with voice dictation, and Ask AI can transcribe audio and video content before answering questions about it." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What are the Ask AI usage quotas by plan?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Free and Premium accounts include 1 Ask AI question per week. Premium Archive ($99/year) and Premium Pro ($29/month) include 100 Ask AI questions per day." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How does Ask AI work with Daily Briefing?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% url "feature-daily-briefing" as briefing_url %}{% blocktrans trimmed %}Ask AI lets you ask questions and follow up on any individual story, while <a href="{{ briefing_url }}">Daily Briefing</a> delivers an AI-curated summary across your feeds in NewsBlur and by email.{% endblocktrans %}</p>
-        </div>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "Ask AI questions" %}</th>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/01/16/ask-ai/">{% trans "From the blog: Ask AI to make sense of the news" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/03/25/daily-briefing/">{% trans "From the blog: Daily Briefing: A personalized summary of your news, delivered on your schedule" %}</a></li>
+        <li><a href="{% url "feature-daily-briefing" %}">{% trans "A daily summary of your top stories" %}</a></li>
+        <li><a href="{% url "feature-intelligence-training" %}">{% trans "Filter your feeds by keyword, author, tag or topic" %}</a></li>
+        <li><a href="{% url "pricing-archive" %}">{% trans "What Premium Archive adds" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

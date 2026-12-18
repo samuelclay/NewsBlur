@@ -1,115 +1,192 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-newsletters{% endblock %}
-{% block title %}{% trans "Email Newsletters - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Email Newsletters" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Read email newsletters from Substack, Beehiiv, Ghost, Buttondown, or Gmail auto-forwarding in NewsBlur using your unique @newsletters.newsblur.com address. Free on all plans.">
-    <meta property="og:title" content="Email Newsletters - NewsBlur">
-    <meta property="og:description" content="Read Substack, Beehiiv, Ghost, Buttondown, and forwarded email newsletters in NewsBlur with your unique @newsletters.newsblur.com address.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/newsletters.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Email Newsletters - NewsBlur">
-    <meta name="twitter:description" content="Read Substack, Beehiiv, Ghost, Buttondown, and forwarded email newsletters in NewsBlur with your unique @newsletters.newsblur.com address.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/newsletters.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Where do I find my unique NewsBlur newsletter email address?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Every NewsBlur account includes a unique @newsletters.newsblur.com address. Open Manage -> Newsletters or Add Site -> Newsletters to copy yours."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Which newsletter platforms and email providers work?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Email newsletters work with Substack, Beehiiv, Ghost, Buttondown, and any other email newsletter, as well as Gmail auto-forwarding rules for subscriptions already landing in your inbox."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I train and search on newsletter content?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Each newsletter sender becomes its own feed, so intelligence training, folders, saved stories, full-text search, and Listen all work on newsletters just like regular RSS feeds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Is this available on the free plan?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, email newsletters work on all plans, including Free."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}feature_newsletters.xhtml: the Email Newsletters manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-newsletters{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Email Newsletters" %}</span><span class="NB-manual-badge">{% trans "All plans" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Read your email newsletters in an RSS reader" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Every NewsBlur account has its own <b>@newsletters.newsblur.com</b> email address. Subscribe to newsletters with it or forward them to it, and each sender shows up as a feed beside your RSS feeds.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Email Newsletters" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Read your email newsletters in your news reader, not your inbox." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/envelope-simple-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Your own address" %}</b>
+        <span>{% trans "Every account, including Free, comes with a unique newsletter email address." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/newspaper-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Any newsletter" %}</b>
+        <span>{% trans "Substack, Beehiiv, Ghost, Buttondown and any other email newsletter work." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/rss-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "One feed per sender" %}</b>
+        <span>{% trans "Each newsletter sender becomes its own feed that you can file in any folder." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/tray-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "A cleaner inbox" %}</b>
+        <span>{% trans "Newsletters land in your reader instead of piling up in your email." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/newsletters.png" alt="{% trans 'Email newsletters appearing as feeds in NewsBlur' %}">
-            <div class="NB-feature-detail-caption">{% trans "Newsletters appearing as feeds" %}</div>
+{% block manual_body %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-search" as search_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Copy your newsletter address" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open <b>Manage</b> and choose <b>Email Newsletters</b>, or click <b>Newsletters</b> in Add Site, to copy your unique <code>@newsletters.newsblur.com</code> address.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/reddit-x-add-site.webp" width="1222" height="648" alt="{% trans "The Add Site popup, with a Newsletters button under Discover more to read" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Subscribe with it, or forward to it" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Sign up for a newsletter on Substack, Beehiiv, Ghost or Buttondown with your NewsBlur address. For newsletters already arriving in Gmail, set up an auto-forwarding rule that sends them to that address.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Read each sender as a feed" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Each sender becomes its own feed, and every issue arrives as an unread story formatted to fit your screen. Group newsletters into folders and train them so the ones you want to read first stand out.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/newsletters-feed.webp" width="1200" height="900" loading="lazy" alt="{% trans "An issue of the Bolt newsletter open as a story in NewsBlur, with the sender's address under its title" %}">
+            </div>
         </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Open Manage &rarr; Newsletters or Add Site &rarr; Newsletters to copy your unique <code>@newsletters.newsblur.com</code> address{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "Subscribe directly on Substack, Beehiiv, Ghost, or Buttondown, or set up Gmail auto-forwarding" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Each newsletter sender automatically becomes its own feed in NewsBlur" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Train, tag, search, listen to, and organize newsletters just like any RSS feed" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Your email inbox stays clean — included on all plans including Free" %}</li>
-        </ol>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/article-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Substack and Beehiiv in one place" %}</b>
+            <span>{% trans "Sign up with your NewsBlur address so new issues skip your inbox." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrow-bend-up-right-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Move what's already in Gmail" %}</b>
+            <span>{% trans "Forward the newsletters you already get with one auto-forwarding rule." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folder-simple-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A Newsletters folder" %}</b>
+            <span>{% trans "Keep every sender in one folder and read them together." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/thumbs-up-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Read the best ones first" %}</b>
+            <span>{% trans "Train newsletters to highlight the ones you care about and fade the rest." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/magnifying-glass-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Find an old issue" %}</b>
+            <span>{% trans "Search the newsletters you've received like any other feed." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/eye-slash-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Hide the boilerplate" %}</b>
+            <span>{% trans "Remove lines like “View this email in your browser” from every issue with Hide Text." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    Training, Hide Text and the rest of the trainer are explained on <a href="{{ training_url }}">Intelligence Training</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Subscribe or forward" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Signing up with your NewsBlur address sends a newsletter straight to NewsBlur. Forwarding keeps your email as the one place that decides where newsletters go, so if you ever change readers you change one filter rule instead of dozens of subscriptions.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Finding newsletters to follow" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The <b>Newsletters</b> tab in <a href="{{ discover_url }}">Add + Discover Sites</a> lists newsletters from Substack, Medium, Ghost, Beehiiv and other platforms, with pills to filter by provider. Click <b>Try</b> on any of them to see its stories before you subscribe.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What you can do with a newsletter feed" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Feature" %}</th><th scope="col">{% trans "Plan" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Folders and saved stories" %}</th><td>{% trans "All plans" %}</td></tr>
+                            <tr><th scope="row">{% trans "Train by author, tag and title" %}</th><td>{% trans "All plans" %}</td></tr>
+                            <tr><th scope="row">{% trans "Search and saved story tags" %}</th><td>{% trans "Premium and up" %}</td></tr>
+                            <tr><th scope="row">{% trans "Hide Text and full-text training" %}</th><td>{% trans "Premium Archive and Pro" %}</td></tr>
+                            <tr><th scope="row">{% trans "Listen to an issue read aloud" %}</th><td>{% trans "Premium Archive and Pro" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Searching your newsletters works the same as <a href="{{ search_url }}">full-text search</a> on any feed.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Where do I find my unique NewsBlur newsletter email address?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Every NewsBlur account includes a unique <code>@newsletters.newsblur.com</code> address. Open Manage &rarr; Newsletters or Add Site &rarr; Newsletters to copy yours.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which newsletter platforms and email providers work?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Email newsletters work with Substack, Beehiiv, Ghost, Buttondown, and any other email newsletter, as well as Gmail auto-forwarding rules for subscriptions already landing in your inbox." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I train and search on newsletter content?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Each newsletter sender becomes its own feed, so intelligence training, folders, saved stories, full-text search, and Listen all work on newsletters just like regular RSS feeds." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is this available on the free plan?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, email newsletters work on all plans, including Free." %}</p>
-        </div>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "Email newsletters" %}</th>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Search newsletters" %}</th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2016/07/01/newsletters-in-your-newsblur/">{% trans "From the blog: Newsletters in your NewsBlur" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/">{% trans "From the blog: Remove repeated text from your feeds without hiding the stories" %}</a></li>
+        <li><a href="{% url "feature-reddit-and-x" %}">{% trans "Follow subreddits and X accounts" %}</a></li>
+        <li><a href="{% url "feature-web-feeds" %}">{% trans "Turn any website into an RSS feed" %}</a></li>
+        <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+    </ul>
+</section>
+{% endblock %}
