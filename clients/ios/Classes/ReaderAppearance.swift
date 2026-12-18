@@ -1271,7 +1271,9 @@ class ReaderAppearance: NSObject {
         // emphasizes the sender, and only Reader and Gazette capitalize the entire byline.
         let layout = StoryRowLayout.name
         let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline && !["chip", "terminal"].contains(layout)
-        let bold = site && layout != "inbox"
+        // At Bold, FeedDetailTableCell.m can still emphasize the site with its own color.
+        let distinctSiteColor = layout == "tinted" || (layout != "cover" && !bylineColorIsStrong)
+        let bold = site && layout != "inbox" && (value("st_mweight") != "bold" || distinctSiteColor)
         let time = isOn("st_time") && !StoryRowLayout.timeLeavesByline
         var styles = [ReaderAppearanceOption]()
         if bold { styles.append(option("site", NBLocalization.text("Site in bold"))) }
