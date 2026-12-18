@@ -628,11 +628,40 @@ test('story byline order follows the location of the date without resetting the 
     assert.equal(offers_order('band'), false);
     env.reader.flags.river_view = false;
     assert.equal(offers_order('band'), true);
+    env.reader.story_view = 'text';
+    assert.equal(offers_order('band'), false);
+    env.reader.story_view = 'feed';
+    env.reader.flags.temporary_story_view = true;
+    assert.equal(offers_order('band'), false);
     assert.equal(env.preferences.sd_meta, 'author');
     env.Appearance.change('detail', 'sd_date', 'off');
     assert.equal(offers_order('standard'), false);
     env.Appearance.change('detail', 'sd_date', 'on');
     assert.equal(offers_order('standard'), true);
+});
+
+test('a fixed image layout can turn the picture off and restore the previous placement', () => {
+    const env = load_appearance_env({ preferences: { sm_image: 'left', sm_layout: 'standard' } });
+    const menu = env.Appearance.attach({ append() {} }, 'magazine');
+    function choices() {
+        return menu.find_all((n) => n.attr('data-pref') === 'sm_image' && n.visible !== false);
+    }
+    function choose(option) {
+        menu.trigger_delegated('click', '.NB-appearance-option[data-pref]', option);
+    }
+    function change_layout(layout) {
+        env.Appearance.change('magazine', 'sm_layout', layout);
+        env.Appearance.mark(menu, 'magazine');
+    }
+
+    change_layout('cover');
+    assert.equal(choices().length, 2);
+    choose(choices().find((n) => !n.hasClass('NB-active')));
+    assert.equal(env.preferences.sm_image, 'none');
+    choose(choices().find((n) => !n.hasClass('NB-active')));
+    change_layout('standard');
+    assert.equal(env.preferences.sm_image, 'left');
+    assert.equal(choices().find((n) => n.hasClass('NB-active')).attr('data-value'), 'left');
 });
 
 test('legacy st_title=larger falls back to bold + xl when st_size is unset and pins xl on weight change', () => {

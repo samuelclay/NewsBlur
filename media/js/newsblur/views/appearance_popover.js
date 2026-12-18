@@ -357,11 +357,17 @@ NEWSBLUR.Appearance = {
                             { key: 'dot', def: 'on', label: gettext('Unread mark'), icon: 'dot' }
                         ] }
                     ].concat(text_controls(['msize', 'mcolor', 'mweight'], ['m', 'light', 'regular'])) },
-                    { title: gettext('Preview'), controls: [
+                    { title: gettext('Preview'), key: 'preview', controls: [
                         { pref: 'show_content_preview', reset: true, label: gettext('Length'), icon: 'preview', options: [['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'], ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']] }
                     ].concat(text_controls(['psize', 'pcolor', 'pweight'], ['s', 'gray', 'regular'])) },
                     { title: gettext('Image'), controls: [
-                        { pref: 'image_preview', reset: true, label: gettext('Placement'), icon: 'image', options: [['none', gettext('None'), 'image-none'], ['small-left', '', 'image-small-left'], ['large-left', '', 'image-large-left'], ['large-right', '', 'image-large-right'], ['small-right', '', 'image-small-right']] },
+                        { pref: 'image_preview', reset: true, label: gettext('Placement'), icon: 'image', options: [
+                            ['none', gettext('None'), 'image-none'],
+                            ['small-left', '', 'image-small-left', false, gettext('Small left')],
+                            ['large-left', '', 'image-large-left', false, gettext('Large left')],
+                            ['large-right', '', 'image-large-right', false, gettext('Large right')],
+                            ['small-right', '', 'image-small-right', false, gettext('Small right')]
+                        ] },
                         { key: 'image', def: 'tall', label: gettext('Shape'), icon: 'image', options: [['tall', gettext('Story height'), 'image-tall'], ['square', gettext('Square'), 'image-square'], ['wide', gettext('Landscape'), 'image-wide']] }
                     ] },
                     { title: gettext('Row'), controls: [
@@ -1026,6 +1032,11 @@ NEWSBLUR.Appearance = {
                         if (choice[4]) $choice.attr({ 'title': choice[4], 'aria-label': choice[4] });
                         $options.append($choice);
                     });
+                    // Some layouts place the picture themselves. Keep a real placement behind On
+                    // so turning it back on restores the reader's choice (appearance_popover.js mark).
+                    if (_.contains(['image_preview', 'sg_aspect', 'sm_image'], pref)) {
+                        $options.append(option(pref, 'show', gettext('On')).attr('data-placement', control.def || 'large-right'));
+                    }
                 }
                 var $row = row(control.label, control.icon, $options);
                 if (control.pref || control.key) {
@@ -1054,6 +1065,7 @@ NEWSBLUR.Appearance = {
             var pref = $option.attr('data-pref');
             var value = $option.attr('data-value');
             if (value == 'toggle') value = $option.hasClass('NB-active') ? 'off' : 'on';
+            if (value == 'show') value = $option.attr('data-placement');
             self.change(area_name, pref, value);
             self.mark($root, area_name);
         });
@@ -1066,10 +1078,34 @@ NEWSBLUR.Appearance = {
         var self = this;
         var values = {};
         _.each(this.settings(area_name), function (setting) { values[setting.pref] = self.value(setting); });
+        var layout = NEWSBLUR.reader.story_layout;
+        var single_line = layout == 'list' && values.list_style == 'single' && !$('body').hasClass('NB-mobile');
+        var fixed_image = {
+            image_preview: single_line || _.contains(['timeline', 'front', 'cover', 'banner'], values.st_row),
+            sg_aspect: values.sg_height != 'auto' || _.contains(['bento', 'glass'], values.sg_card),
+            sm_image: _.contains(['broadsheet', 'review', 'sunday', 'tinted', 'cover', 'mosaic', 'overlap'], values.sm_layout)
+        };
         $root.find('.NB-appearance-option[data-pref]').each(function () {
             var $option = $(this);
-            var value = values[$option.attr('data-pref')];
-            var active = $option.hasClass('NB-appearance-toggle') ? value == 'on' : String(value) == $option.attr('data-value');
+            var pref = $option.attr('data-pref');
+            var value = values[pref];
+            var choice = $option.attr('data-value');
+            var active = $option.hasClass('NB-appearance-toggle') ? value == 'on' : String(value) == choice;
+            if (pref == 'fl_counts' && (choice == 'square' || choice == 'hidden')) {
+                var label = choice == 'square' ?
+                    (values.fl_list == 'dots' ? gettext('Dots') : gettext('Square')) :
+                    (values.fl_list == 'large' ? gettext('Under title') : gettext('Hidden'));
+                $option.attr({ 'aria-label': label, title: label });
+                $option.find('span').each(function () { this.textContent = label; });
+                $option.find('svg').toggle(values.fl_list != 'dots');
+            }
+            if (pref in fixed_image && choice != 'none') {
+                var show = choice == 'show';
+                var visible = fixed_image[pref] == show;
+                $option.toggle(visible);
+                if (show && value && value != 'none') $option.attr('data-placement', value);
+                active = visible && (show ? value != 'none' : active);
+            }
             $option.toggleClass('NB-active', active).attr('aria-pressed', active ? 'true' : 'false');
         });
         var preset = this.current_preset(area_name);
@@ -1079,23 +1115,43 @@ NEWSBLUR.Appearance = {
         });
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
         // appearance_popover.js: keep choices saved while the layout has no use for them.
-        var layout = NEWSBLUR.reader.story_layout;
         if (area_name == 'detail') {
             var flags = NEWSBLUR.reader.flags || {};
-            var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view);
+            var text_view = NEWSBLUR.reader.story_view == 'text' || flags.temporary_story_view;
+            var named_band = values.sd_header == 'band' && (flags.river_view || flags.social_view || text_view);
             var can_order = values.sd_date == 'on' && values.sd_author == 'on' &&
                 !named_band && !_.contains(['front', 'byline'], values.sd_header);
             $root.find('.NB-appearance-control-sd_meta').toggle(can_order);
             $root.find('.NB-appearance-control-sd_sticky').toggle(values.sd_header == 'standard' || values.sd_header == 'band');
             $root.find('.NB-appearance-group-tags').toggle(values.sd_showtags == 'on');
-            $root.find('.NB-appearance-control-sd_tagsat').toggle(values.sd_header != 'byline');
+            var margin_column = values.sd_header == 'margin' && $('.NB-feed-story-header-info:visible').first().css('display') == 'grid';
+            $root.find('.NB-appearance-control-sd_tagsat').toggle(values.sd_header != 'byline' && !margin_column);
             $root.find('.NB-appearance-group-layout-split').toggle(layout == 'split');
-        } else if (area_name == 'titles') {
-            var single_line = layout == 'list' && values.list_style == 'single';
-            var fixed_position = _.contains(['timeline', 'front', 'dateline', 'block', 'cover', 'banner'], values.st_row);
-            var has_byline = values.st_site == 'on' || values.st_author == 'on' || values.st_time == 'on';
-            $root.find('.NB-appearance-control-list_style').toggle(layout == 'list');
-            $root.find('.NB-appearance-control-st_place').toggle(has_byline && !single_line && !fixed_position);
+        } else if (area_name == 'feeds') {
+            var dots = values.fl_list == 'dots' && values.fl_counts == 'square';
+            _.each(['csize', 'ccolor', 'cweight'], function (key) {
+                var applies = values.fl_counts != 'hidden' && !(dots && key == 'cweight');
+                $root.find('.NB-appearance-control-fl_' + key).toggle(applies);
+            });
+            $root.find('.NB-appearance-control-feed_font').toggle(values.fl_list != 'terminal');
+        } else if (this.is_titles_area(area_name)) {
+            var prefix = this.areas()[area_name].prefix + '_';
+            var has_byline = values[prefix + 'site'] == 'on' || values[prefix + 'author'] == 'on' || values[prefix + 'time'] == 'on';
+            var preview = area_name == 'titles' ? values.show_content_preview : values[prefix + 'preview'];
+            _.each(['msize', 'mcolor', 'mweight'], function (key) {
+                $root.find('.NB-appearance-control-' + prefix + key).toggle(has_byline);
+            });
+            _.each(['psize', 'pcolor', 'pweight'], function (key) {
+                $root.find('.NB-appearance-control-' + prefix + key).toggle(preview != 'title');
+            });
+            if (area_name == 'titles') {
+                var fixed_position = _.contains(['timeline', 'front', 'dateline', 'block', 'cover', 'banner'], values.st_row);
+                $root.find('.NB-appearance-control-list_style').toggle(layout == 'list');
+                $root.find('.NB-appearance-control-st_place').toggle(has_byline && !single_line && !fixed_position);
+                $root.find('.NB-appearance-control-st_meta').toggle(has_byline && !single_line);
+                $root.find('.NB-appearance-control-st_image').toggle(!fixed_image.image_preview && values.image_preview != 'none');
+                $root.find('.NB-appearance-group-preview').toggle(single_line || values.st_row != 'cover');
+            }
         }
     },
 
