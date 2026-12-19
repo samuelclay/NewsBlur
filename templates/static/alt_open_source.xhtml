@@ -1,225 +1,220 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-alt-open-source{% endblock %}
-{% block title %}{% trans "Best Open Source RSS Readers (2026): Licenses, Features & Privacy Compared" %}{% endblock %}
-{% block nav_title %}{% trans "Open Source RSS Readers" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Compare top open source RSS readers (2026): NewsBlur (MIT), FreshRSS (AGPL-3.0), Miniflux (Apache 2.0), and Tiny Tiny RSS (GPL-3.0). Licenses, transparency, hosted options, AI, Listen, and native iOS/Mac/Android apps.">
-    <meta property="og:title" content="Best Open Source RSS Readers (2026): Licenses, Features &amp; Privacy Compared">
-    <meta property="og:description" content="Compare NewsBlur (MIT), FreshRSS, Miniflux, and Tiny Tiny RSS on open-source licensing, hosted options, filtering, AI, Listen, and native iOS, Mac &amp; Android apps.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Best Open Source RSS Readers (2026): Licenses, Features &amp; Privacy Compared">
-    <meta name="twitter:description" content="Compare open source RSS readers side by side: MIT vs AGPL/Apache/GPL, hosted vs self-hosted, intelligence training, AI, Listen, and native apps.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Is NewsBlur really 100% open source?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur is licensed under the permissive MIT license on GitHub, covering the web app, Mobile Web, native iOS, iPad, macOS, and Android apps, backend services, MCP Server, and CLI."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Which open source RSS readers also offer an official hosted service?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur (newsblur.com) and Miniflux (miniflux.app) both offer official hosted services alongside self-hosting. NewsBlur is the only MIT-licensed full-featured open source RSS reader combining an official hosted service (with a free tier), Docker self-hosting, official native iOS, iPad, macOS, and Android apps, Listen audio, and built-in AI tools."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do the open source licenses compare across NewsBlur, FreshRSS, Miniflux, and Tiny Tiny RSS?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0, and FreshRSS uses AGPL-3.0. All four let you inspect the source code and avoid proprietary vendor lock-in."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Do I have to run my own server to use an open source RSS reader?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "No. With NewsBlur, you can sign up on the hosted service at newsblur.com in seconds (free up to 64 sites + 30-day Premium trial) while still getting full open-source transparency, OPML export, and the option to self-host with Docker Compose whenever you like."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}alt_open_source.xhtml: NewsBlur as an open source RSS reader: its license, what the repository holds, how to contribute, and how it compares with FreshRSS, Miniflux and Tiny Tiny RSS. Running it on your own server is alt_self_hosted.xhtml. Its search title, description and questions are in apps/static/manual_copy.py. The wide vs table is styled in media/css/pages/manual.css.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-alt-open-source{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>{% trans "Open source readers" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and Tiny Tiny RSS compared" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur is open source under the MIT license, from the web reader to the iPhone, iPad, Mac and Android apps. Here is what that covers, how to contribute, and how NewsBlur compares with FreshRSS, Miniflux and Tiny Tiny RSS.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "Best Open Source RSS Readers (2026)" %}</h1>
-        <p class="NB-static-compare-subtitle">{% blocktrans trimmed %}Comparing open-source licenses, transparency, and capabilities across NewsBlur, FreshRSS, Miniflux, and Tiny Tiny RSS. Looking for Docker setup instructions? See our <a href="/alternative/self-hosted-rss-reader">Self-Hosted Docker Guide</a>.{% endblocktrans %}</p>
-    </div>
+{% block manual_points %}
+{% url "feature-native-apps" as apps_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "features" as features_url %}
+{% url "feature-import" as import_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/code-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ apps_url }}">{% trans "The whole service is open" %}</a></b>
+        <span>{% trans "The web reader, the native apps, the MCP server, the CLI and every backend service." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/hard-drives-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ self_hosted_url }}">{% trans "Hosted, or on your server" %}</a></b>
+        <span>{% trans "Use newsblur.com with a free plan, or run your own copy with Docker Compose." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ features_url }}">{% trans "Not a bare-bones reader" %}</a></b>
+        <span>{% trans "Training, Listen, Ask AI, Web Feeds, Story Clustering and an MCP server are all in the open code." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/export-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ import_url }}">{% trans "No lock-in" %}</a></b>
+        <span>{% trans "Download your sites as OPML any time, and fork the code if you ever want to." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <table class="NB-compare-table">
-        <thead>
-            <tr>
-                <th>{% trans "Feature" %}</th>
-                <th>NewsBlur</th>
-                <th>FreshRSS</th>
-                <th>Miniflux</th>
-                <th>Tiny Tiny RSS</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{% trans "License" %}</td>
-                <td>MIT</td>
-                <td>AGPL-3.0</td>
-                <td>Apache 2.0</td>
-                <td>GPL-3.0</td>
-            </tr>
-            <tr>
-                <td>{% trans "Official Hosted Service" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "newsblur.com (Free + full suite)" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Self-host only" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "miniflux.app (minimal, $15/yr)" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Self-host only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Self-Hosted Option" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker Compose" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker or manual" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker or binary" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker or manual" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Official Open-Source Native Apps" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "iOS, iPad, macOS, Android + Mobile Web" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Third-party only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Third-party only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Third-party only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Filtering & Intelligence Training" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Visual training, Hide, NL text/image AI & regex" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Basic filters & labels" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Regex block/keep rules" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Label-based filter rules" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "AI Features (Ask AI, Briefing, Describe)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Claude, GPT, Gemini, Grok + Briefing, Describe & Reorganize" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Listen (TTS & Podcasts)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Natural-voice TTS (21 languages), podcasts & over music" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Audio enclosure link only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Audio enclosure link only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Plugin only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "MCP Server & CLI" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "28-tool MCP Server & CLI" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Full-Text Search" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Elasticsearch-powered" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Database search" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "PostgreSQL search" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Database search" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Social & Sharing" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public/private blurblog & comments" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Shared articles" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Email Newsletters & Web Feeds" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address + AI Web Feeds + Reddit/X" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "RSS/XPath scraping" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "RSS/Atom/JSON only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "RSS/Atom only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Third-Party App Support" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, NetNewsWire, etc." %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Google Reader API, Fever API</td>
-                <td><span class="NB-compare-check">&#10003;</span> Fever API, Google Reader API</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Own API, Fever plugin" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Active Development" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Over 17 years since 2009" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Active community" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Active maintainer" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Solo maintainer" %}</td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Why open-source licensing matters for your news reader" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Your news reader sees everything you read, search, and save. Choosing an open-source reader means you can audit how your data is handled, contribute improvements, or fork the code if priorities ever change. NewsBlur is released under the permissive <strong>MIT license</strong> on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> &mdash; covering the web reader, Mobile Web, native iOS, iPad, macOS, and Android apps, MCP Server, CLI, and all backend services.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Hosted convenience without sacrificing open source" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}FreshRSS and Tiny Tiny RSS require you to provision and maintain your own server. Miniflux offers a minimalist hosted plan at <code>miniflux.app</code>, focused strictly on lightweight feed reading. NewsBlur is the only MIT-licensed full-featured reader combining an official hosted service (with a free tier at newsblur.com), Docker self-hosting, official native iOS, iPad, macOS, and Android apps, and built-in AI tools. Want to run your own server? Check our <a href="/alternative/self-hosted-rss-reader">Docker Compose self-hosting guide</a>.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Open source doesn't have to mean bare-bones" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "Lightweight open-source readers intentionally keep features minimal. NewsBlur brings the full modern reading stack into open source: visual intelligence training with Hide rules and Jev 1.14 natural-language text & image classifiers, regex filtering across titles, authors, text, and URLs, multi-model Ask AI (Claude, GPT, Gemini, Grok), Daily Briefing, Story Clustering, Listen TTS & podcasts over music, Describe Feeds, Reorganize with AI, Web Feeds for sites without RSS, email newsletters, Reddit & X feeds, 21 UI languages with RTL, and a 28-tool MCP Server & CLI." %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is NewsBlur really 100% open source?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur is licensed under the permissive MIT license on GitHub, covering the web app, Mobile Web, native iOS, iPad, macOS, and Android apps, backend services, MCP Server, and CLI." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which open source RSS readers also offer an official hosted service?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur (newsblur.com) and Miniflux (miniflux.app) both offer official hosted services alongside self-hosting. NewsBlur is the only MIT-licensed full-featured open source RSS reader combining an official hosted service (with a free tier), Docker self-hosting, official native iOS, iPad, macOS, and Android apps, Listen audio, and built-in AI tools." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do the open source licenses compare across NewsBlur, FreshRSS, Miniflux, and Tiny Tiny RSS?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0, and FreshRSS uses AGPL-3.0. All four let you inspect the source code and avoid proprietary vendor lock-in." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Do I have to run my own server to use an open source RSS reader?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "No. With NewsBlur, you can sign up on the hosted service at newsblur.com in seconds (free up to 64 sites + 30-day Premium trial) while still getting full open-source transparency, OPML export, and the option to self-host with Docker Compose whenever you like." %}</p>
+{% block manual_body %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "pricing" as pricing_url %}
+{% url "features" as features_url %}
+<section class="NB-manual-section" id="license">
+    <h2>{% trans "The license and the repository" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <p>{% blocktrans trimmed %}
+                All of NewsBlur's code is in one repository, <a href="https://github.com/samuelclay/NewsBlur">github.com/samuelclay/NewsBlur</a>, under the permissive MIT license. You can read it, change it, run it and build on it, in personal or commercial work, as long as the copyright notice stays with it.
+                {% endblocktrans %}</p>
+                <p>{% blocktrans trimmed %}
+                Your news reader sees everything you read, search and save. With the code open, you can audit how your data is handled, contribute improvements, or fork the code if priorities ever change. To run it on a server of your own, see <a href="{{ self_hosted_url }}">the self-hosted guide</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/open-source-github.webp" width="604" height="712" alt="{% trans "The About panel of NewsBlur's GitHub repository, with its topics and the MIT license" %}">
+            </div>
         </div>
     </div>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="whats-open">
+    <h2>{% trans "What is open" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "The web reader" %}</b>
+            <span>{% trans "A Django application with a Backbone.js front end, and the Mobile Web layout for phone browsers." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span>
+            <b><a href="{{ apps_url }}">{% trans "iPhone, iPad and Mac" %}</a></b>
+            <span>{% trans "The native apps for Apple devices, with Listen, training, widgets and offline reading." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/android-logo-fill.svg)" aria-hidden="true"></span>
+            <b><a href="{{ apps_url }}">{% trans "Android" %}</a></b>
+            <span>{% trans "The native Android app, with the same Listen, training, widgets and offline reading." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/mcp-agent.svg)" aria-hidden="true"></span>
+            <b><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></b>
+            <span>{% trans "The 28 tool MCP server for AI agents and the newsblur command line tool." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/database-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Every backend service" %}</b>
+            <span>{% trans "Feed fetching on Celery, Node.js services for text and images, and PostgreSQL, MongoDB, Redis and Elasticsearch." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/robot-fill.svg)" aria-hidden="true"></span>
+            <b><a href="{{ training_url }}">{% trans "Training and AI" %}</a></b>
+            <span>{% trans "Intelligence training, natural language text and image classifiers, Ask AI, Daily Briefing and Listen." %}</span>
+        </li>
+    </ul>
+</section>
 
-    {% include "static/_feature_crosslinks.xhtml" %}
+<section class="NB-manual-section" id="contribute">
+    <h2>{% trans "How to contribute" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Run it locally" %}</h3>
+                <p>{% blocktrans trimmed %}
+                With Docker and Docker Compose installed, clone the repository and run <code>make</code>. The <a href="{{ self_hosted_url }}">self-hosted guide</a> walks through it. The web and Node servers restart on their own when you change code, and running <code>make</code> after a <code>git pull</code> applies new migrations.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Follow the conventions" %}</h3>
+                <p>{% blocktrans trimmed %}
+                <code>AGENTS.md</code> in the repository covers code style and development conventions. <code>make test</code> runs the tests and <code>make lint</code> formats the code.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Talk it over and send it" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Questions, suggestions and bugs go to <a href="https://forum.newsblur.com">forum.newsblur.com</a>. When your change is ready, open a pull request on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
 
-</div>
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs FreshRSS, Miniflux and Tiny Tiny RSS" %}</h2>
+    <p>{% blocktrans trimmed %}
+    All four are open source and let you inspect the code. They differ in license, in whether there is an official hosted service, and in how much they do beyond reading feeds.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs NB-manual-vs-wide">
+            <thead><tr><th scope="col">{% trans "Feature" %}</th><th scope="col">NewsBlur</th><th scope="col">FreshRSS</th><th scope="col">Miniflux</th><th scope="col">Tiny Tiny RSS</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "License" %}</th><td>MIT</td><td>AGPL-3.0</td><td>Apache 2.0</td><td>GPL-3.0</td></tr>
+                <tr><th scope="row"><a href="{{ pricing_url }}">{% trans "Official hosted service" %}</a></th><td>{% trans "newsblur.com, with a free plan" %}</td><td>{% trans "No, self-host only" %}</td><td>{% trans "miniflux.app, minimal, $15 a year" %}</td><td>{% trans "No, self-host only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ self_hosted_url }}">{% trans "Self-hosting" %}</a></th><td>{% trans "Docker Compose" %}</td><td>{% trans "Docker or manual" %}</td><td>{% trans "Docker or a single binary" %}</td><td>{% trans "Docker or manual" %}</td></tr>
+                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official open source apps" %}</a></th><td>{% trans "iPhone, iPad, Mac and Android, plus Mobile Web" %}</td><td>{% trans "Third-party only" %}</td><td>{% trans "Third-party only" %}</td><td>{% trans "Third-party only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Filtering" %}</a></th><td>{% trans "Visual training, Hide, natural language classifiers and regex" %}</td><td>{% trans "Basic filters and labels" %}</td><td>{% trans "Regex block and keep rules" %}</td><td>{% trans "Label-based filter rules" %}</td></tr>
+                <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "AI features" %}</a></th><td>{% trans "Ask AI, Daily Briefing, Describe Feeds and Reorganize with AI" %}</td><td>{% trans "No" %}</td><td>{% trans "No" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></th><td>{% trans "Natural voices in 21 languages, podcasts and Listen over music" %}</td><td>{% trans "Audio enclosure link only" %}</td><td>{% trans "Audio enclosure link only" %}</td><td>{% trans "Plugin only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools, and a CLI" %}</td><td>{% trans "No" %}</td><td>{% trans "No" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Elasticsearch" %}</td><td>{% trans "Database search" %}</td><td>{% trans "PostgreSQL search" %}</td><td>{% trans "Database search" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#blurblog">{% trans "Sharing" %}</a></th><td>{% trans "A public or private blurblog with comments" %}</td><td>{% trans "No" %}</td><td>{% trans "No" %}</td><td>{% trans "Shared articles" %}</td></tr>
+                <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Beyond RSS" %}</a></th><td>{% trans "Email newsletters, Web Feeds, Reddit and X" %}</td><td>{% trans "RSS and XPath scraping" %}</td><td>{% trans "RSS, Atom and JSON only" %}</td><td>{% trans "RSS and Atom only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ integrations_url }}">{% trans "Third-party apps" %}</a></th><td>{% trans "Reeder, ReadKit, Unread, NetNewsWire and more" %}</td><td>{% trans "Google Reader API, Fever API" %}</td><td>{% trans "Fever API, Google Reader API" %}</td><td>{% trans "Its own API, Fever plugin" %}</td></tr>
+                <tr><th scope="row">{% trans "Development" %}</th><td>{% trans "Over 17 years, since 2009" %}</td><td>{% trans "Active community" %}</td><td>{% trans "Active maintainer" %}</td><td>{% trans "Solo maintainer" %}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "compare" %}
-{% endblock footer %}
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Hosted, without giving up open source" %}</h3>
+                <p>{% blocktrans trimmed %}
+                FreshRSS and Tiny Tiny RSS need a server you set up and maintain. Miniflux offers a minimal hosted plan at miniflux.app, focused on lightweight feed reading. NewsBlur runs newsblur.com, with a free plan for 64 sites and paid plans from $36 a year, and you can still <a href="{{ self_hosted_url }}">self-host</a> whenever you like.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Open source doesn't have to mean bare-bones" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Lightweight readers keep their features minimal on purpose. NewsBlur's open code includes training with Hide rules, natural language text and image classifiers and regex, Ask AI with Claude, GPT, Gemini or Grok, Daily Briefing, Story Clustering, Listen and podcasts, Web Feeds, newsletters, Reddit and X feeds, 21 interface languages and the MCP server and CLI.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Moving over" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Export an OPML file from the reader you use now, then in NewsBlur open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b>. The <a href="{{ import_url }}">import guide</a> has the details.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Your list stays yours" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On every plan, <b>Download OPML</b> in Account or Preferences gives you every site and folder you follow in one file, ready for any other reader.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/">{% trans "From the blog: The NewsBlur CLI Tool, AI Skill, and MCP Server" %}</a></li>
+        <li><a href="{% url "alt-self-hosted" %}">{% trans "Run NewsBlur on your own server" %}</a></li>
+        <li><a href="{% url "compare-feedbin" %}">{% trans "NewsBlur vs Feedbin" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "NewsBlur pricing and plans" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

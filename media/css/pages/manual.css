@@ -1366,6 +1366,33 @@ body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group th {
     color: var(--nbm-mute);
 }
 
+/* alt_*.xhtml and compare_*.xhtml: the NewsBlur vs table, its NewsBlur column tinted like the highlighted
+   plan of a plans table. On a phone the columns share the width evenly, the cells tighten and a long word
+   wraps, so a three column table fits a 390px screen. A table that compares four readers
+   (.NB-manual-vs-wide) keeps a minimum width and scrolls inside its card, like the plans table. */
+body.NB-static.NB-manual .NB-manual-vs tr > :nth-child(2) {
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual table.NB-manual-vs-wide {
+    min-width: 680px;
+}
+
+@media (max-width: 600px) {
+    body.NB-static.NB-manual table.NB-manual-vs {
+        table-layout: fixed;
+    }
+
+    body.NB-static.NB-manual .NB-manual-vs th,
+    body.NB-static.NB-manual .NB-manual-vs td {
+        padding: 10px 8px;
+        font-size: 14px;
+        overflow-wrap: break-word;
+        hyphens: auto;
+    }
+}
+
 /* ---- Phones: the article comes first and the sidebar follows it ---- */
 
 @media (max-width: 820px) {

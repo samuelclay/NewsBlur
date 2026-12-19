@@ -1708,4 +1708,520 @@ COPY = {
             ),
         ),
     },
+    "alt-feedly": {
+        "title": _("Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"),
+        "description": _(
+            "NewsBlur vs Feedly: training you control, Premium at $36 a year against $72 for Feedly Pro, open "
+            "source and a native Mac app. Bring your Feedly OPML file."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("What is the best Feedly alternative?"),
+                _(
+                    "That depends on what you want from a reader. If you want to decide for yourself what to "
+                    "read, with native apps for iPhone, iPad, Mac and Android, Listen, a choice of AI models and "
+                    "open source code, NewsBlur does all of that for half the price of Feedly Pro: $36 a year "
+                    "against $72."
+                ),
+            ),
+            (
+                _("Is NewsBlur cheaper than Feedly?"),
+                _(
+                    "Yes. Premium is $36 a year for 1,024 sites, half the price of Feedly Pro at $72, and Premium "
+                    "Archive is $99 a year against $144 for Feedly Pro+. Premium Pro is $29 a month for 10,000 "
+                    "sites, each fetched every 5 to 15 minutes."
+                ),
+            ),
+            (
+                _("Is there a free Feedly alternative?"),
+                _(
+                    "NewsBlur's free plan follows up to 64 sites on the web, Mobile Web, iOS, Mac and Android, "
+                    "with training by author, tag, title and site. Every new account also starts with a 30 day "
+                    "Premium trial, with no credit card needed."
+                ),
+            ),
+            (
+                _("How do I move my feeds from Feedly to NewsBlur?"),
+                _(
+                    "In Feedly, open Settings, then Organize Sources, and click Export OPML. In NewsBlur, open the "
+                    "Manage menu, choose Import or upload sites and click Upload OPML File. Your sites and folders "
+                    "come over, and NewsBlur emails you when the import is done."
+                ),
+            ),
+            (
+                _("How is NewsBlur's intelligence training different from Feedly AI?"),
+                _(
+                    "NewsBlur puts you in control: you Like, Dislike or Hide authors, tags, titles and sites, and on "
+                    "paid plans URLs, full text, natural language text and image classifiers and regular "
+                    "expressions. The rule that matched is highlighted in each story, so you always know why it "
+                    "is shown or hidden. Feedly emphasizes algorithmic topic prioritization."
+                ),
+            ),
+            (
+                _("Is there a Feedly alternative with AI?"),
+                _(
+                    "NewsBlur's Ask AI answers questions about any story with Claude, GPT, Gemini or Grok, up to "
+                    "100 a day on Premium Archive and Premium Pro, and Daily Briefing writes up your top stories on "
+                    "a schedule. NewsBlur doesn't use your reading or your questions to train models."
+                ),
+            ),
+            (
+                _("What does NewsBlur Premium Pro offer compared to Feedly?"),
+                _(
+                    "Premium Pro is $29 a month. It follows up to 10,000 sites and fetches every one of them every "
+                    "5 to 15 minutes, with 10 hours of Listen a week, 1,000 credits a month for natural language "
+                    "classifiers and X feeds, regex classifiers, OAuth applications and priority support. Feedly's "
+                    "Enterprise plan follows 2,500 sources."
+                ),
+            ),
+            (
+                _("Is Feedly open source?"),
+                _(
+                    "No. Feedly is proprietary and closed source. NewsBlur is open source under the MIT license, "
+                    "and you can use it at newsblur.com or run your own copy with Docker Compose."
+                ),
+            ),
+        ),
+    },
+    "alt-inoreader": {
+        "title": _("Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"),
+        "description": _(
+            "NewsBlur vs Inoreader: visual training beside regex rules, four AI models to choose from, open "
+            "source and a native Mac app. Bring your Inoreader OPML file."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("How do I move my feeds from Inoreader to NewsBlur?"),
+                _(
+                    "In Inoreader, open Preferences, then Import/Export, and click Export Subscriptions to download "
+                    "your OPML file. In NewsBlur, open the Manage menu, choose Import or upload sites and click "
+                    "Upload OPML File. Your sites and folders come over, and NewsBlur emails you when the import "
+                    "is done."
+                ),
+            ),
+            (
+                _("Why switch from Inoreader to NewsBlur?"),
+                _(
+                    "NewsBlur combines visual intelligence training with natural language text and image "
+                    "classifiers, a choice of AI models in Ask AI, Listen and podcasts, Describe Feeds, Reorganize "
+                    "with AI, an MCP server with 28 tools and a CLI. It has its own apps for iPhone, iPad, Mac and "
+                    "Android plus Mobile Web, and all of it is open source under the MIT license."
+                ),
+            ),
+            (
+                _("How do NewsBlur and Inoreader compare on price?"),
+                _(
+                    "NewsBlur's free plan follows 64 sites and every new account starts with a 30 day Premium "
+                    "trial, while Inoreader's free plan follows 150 sources. Premium is $36 a year for 1,024 sites "
+                    "against $30 a year for 500 sources on Inoreader Supporter, Premium Archive is $99 a year for "
+                    "4,096 sites, and Premium Pro is $29 a month for 10,000 sites."
+                ),
+            ),
+            (
+                _("How does Premium Archive compare with Inoreader Pro?"),
+                _(
+                    "Premium Archive is $99 a year, slightly less than Inoreader Pro at $99.99. It keeps every "
+                    "story forever with back-fill and includes Ask AI with a choice of models, Daily Briefing, an "
+                    "hour of Listen a month, Web Feeds, Describe Feeds, Reorganize with AI, the MCP server and CLI, "
+                    "and 100 credits a month. For more speed, Premium Pro fetches every one of up to 10,000 feeds "
+                    "every 5 to 15 minutes."
+                ),
+            ),
+            (
+                _("Does NewsBlur support regex filters and web feeds like Inoreader?"),
+                _(
+                    "Yes. Premium Pro has regex classifiers that match story titles, authors, text and URLs, beside "
+                    "Like, Dislike and Hide and natural language classifiers. Premium Archive and Premium Pro "
+                    "include Web Feeds, which typically find 3 to 5 story patterns on a site without RSS, and full "
+                    "text, folder and global training."
+                ),
+            ),
+            (
+                _("How does NewsBlur's AI compare to Inoreader's AI?"),
+                _(
+                    "NewsBlur lets you choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7 for up "
+                    "to 100 Ask AI questions a day, with natural language text and image classifiers, Daily "
+                    "Briefing, Describe Feeds, Reorganize with AI and an MCP server with 28 tools. Inoreader offers "
+                    "built-in AI summaries and topic monitoring from a single provider, without a choice of model "
+                    "or an official MCP server."
+                ),
+            ),
+            (
+                _("Is Inoreader open source?"),
+                _(
+                    "No. Inoreader is closed source, with no native Mac app and no self-hosted option. NewsBlur is "
+                    "open source under the MIT license, from the apps to every backend service, and you can run "
+                    "your own copy with Docker Compose."
+                ),
+            ),
+            (
+                _("Is there a free Inoreader alternative?"),
+                _(
+                    "NewsBlur's free plan follows up to 64 sites, with training by author, tag, title and site, "
+                    "Reddit feeds, email newsletters and the apps for iPhone, iPad, Mac and Android. New accounts "
+                    "also get a 30 day Premium trial, with no credit card needed."
+                ),
+            ),
+        ),
+    },
+    "alt-google-reader": {
+        "title": _("Google Reader Alternative, Running Since 2009 | NewsBlur"),
+        "description": _(
+            "NewsBlur launched in 2009 and outlasted Google Reader. It keeps folders, the River of News, "
+            "Google Reader keys and sharing, and imports your old subscriptions."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("What is the closest Google Reader replacement still being developed?"),
+                _(
+                    "NewsBlur launched in 2009, four years before Google Reader shut down, and has been developed "
+                    "independently for over 17 years. It keeps Google Reader's chronological River of News, "
+                    "folders, keyboard shortcuts and shared stories, and adds intelligence training, Listen and "
+                    "podcasts, Ask AI, Daily Briefing, Web Feeds, Story Clustering and native apps for iPhone, "
+                    "iPad, Mac and Android."
+                ),
+            ),
+            (
+                _("Can I still import an old Google Reader Takeout OPML file?"),
+                _(
+                    "Yes. In NewsBlur, open the Manage menu, choose Import or upload sites and click Upload OPML "
+                    "File, then pick your subscriptions.xml or .opml file. NewsBlur imports your folders and feeds "
+                    "and skips dead sites."
+                ),
+            ),
+            (
+                _("Why won't NewsBlur disappear like Google Reader did?"),
+                _(
+                    "NewsBlur is an independent business paid for by its readers, running continuously since 2009, "
+                    "and it is open source under the MIT license. You can download your OPML file any time from "
+                    "Account or Preferences, or run your own copy with Docker Compose."
+                ),
+            ),
+            (
+                _("Is NewsBlur free like Google Reader?"),
+                _(
+                    "NewsBlur has a free plan for up to 64 sites, and every new account starts with a 30 day "
+                    "Premium trial. Paid plans are Premium at $36 a year for 1,024 sites, Premium Archive at $99 a "
+                    "year for 4,096 sites and Premium Pro at $29 a month for 10,000 sites."
+                ),
+            ),
+            (
+                _("Can I use Google Reader's keyboard shortcuts in NewsBlur?"),
+                _(
+                    "Yes. Press ? on the web and pick the Google Reader preset, which brings back g then a for "
+                    "everything, g then s for saved stories, g then h for the dashboard and u for the sidebar. "
+                    "Changing keys and presets is part of Premium, Premium Archive and Premium Pro."
+                ),
+            ),
+            (
+                _("Does NewsBlur have Google Reader's River of News and sharing?"),
+                _(
+                    "Yes. The River of News reads a whole folder as one stream on Premium and up. Shared stories "
+                    "go on your blurblog, a public page with comments that friends can follow on every plan, and "
+                    "Premium can make it private."
+                ),
+            ),
+        ),
+    },
+    "compare-feedbin": {
+        "title": _("Feedbin Alternative: NewsBlur vs Feedbin Compared | NewsBlur"),
+        "description": _(
+            "NewsBlur vs Feedbin: both are open source, and NewsBlur adds training, Listen, its own apps and a "
+            "free plan. Premium is $36 a year against $50 for Feedbin."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("How do NewsBlur and Feedbin compare on price?"),
+                _(
+                    "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, and its paid plans are "
+                    "Premium at $36 a year for 1,024 sites, Premium Archive at $99 a year for 4,096 sites and "
+                    "Premium Pro at $29 a month for 10,000 sites. Feedbin has no free plan and charges $50 a year "
+                    "for a single plan."
+                ),
+            ),
+            (
+                _("Does NewsBlur support podcast playback like Feedbin?"),
+                _(
+                    "Yes. NewsBlur plays podcasts on every plan, in the same player as Listen, which reads your "
+                    "stories aloud on the web, Mobile Web, iPhone, iPad, Mac and Android with voice rotation and "
+                    "over your music."
+                ),
+            ),
+            (
+                _("Does NewsBlur have official native apps while Feedbin relies on third-party apps?"),
+                _(
+                    "Yes. NewsBlur builds its own apps for iPhone, iPad, Mac and Android plus Mobile Web, and also "
+                    "syncs with Reeder, NetNewsWire, Unread and ReadKit. Feedbin relies on third-party apps for "
+                    "native mobile and desktop reading."
+                ),
+            ),
+            (
+                _("How do I move my feeds from Feedbin to NewsBlur?"),
+                _(
+                    "Export your OPML file from Feedbin's Import & Export settings. In NewsBlur, open the Manage "
+                    "menu, choose Import or upload sites and click Upload OPML File. Your sites and folders come "
+                    "over, and NewsBlur emails you when the import is done."
+                ),
+            ),
+            (
+                _("Is Feedbin open source like NewsBlur?"),
+                _(
+                    "Yes, both are open source under the MIT license. Self-hosting Feedbin is possible but "
+                    "unsupported, while NewsBlur documents a Docker Compose install of the whole service."
+                ),
+            ),
+            (
+                _("Can I keep using Reeder or NetNewsWire with NewsBlur?"),
+                _(
+                    "Yes. Reeder, NetNewsWire, ReadKit, Unread and other apps sync with your NewsBlur account on "
+                    "every plan, including Free. Add your NewsBlur account in the app and your sites, folders and "
+                    "read stories stay in step with NewsBlur's own apps."
+                ),
+            ),
+        ),
+    },
+    "compare-the-old-reader": {
+        "title": _("NewsBlur vs The Old Reader: Features and Prices | NewsBlur"),
+        "description": _(
+            "NewsBlur vs The Old Reader: training, Story Clustering, Listen, AI and its own apps for iPhone, "
+            "iPad, Mac and Android, all open source. Bring your feeds over."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("How do NewsBlur and The Old Reader compare?"),
+                _(
+                    "The Old Reader stays focused on a simple Google Reader style reader on the web. NewsBlur keeps "
+                    "that fast, chronological reading and adds intelligence training, natural language "
+                    "classifiers, Story Clustering, Ask AI, Daily Briefing, Listen and podcasts, Web Feeds, "
+                    "Describe Feeds, Reorganize with AI, an MCP server and CLI, and its own apps for iPhone, iPad, "
+                    "Mac and Android."
+                ),
+            ),
+            (
+                _("Does The Old Reader have official mobile or Mac apps?"),
+                _(
+                    "No. The Old Reader has no official native apps and limited third-party support. NewsBlur has "
+                    "its own apps for iPhone, iPad, Mac and Android plus Mobile Web, and syncs with Reeder, "
+                    "NetNewsWire, Unread and ReadKit."
+                ),
+            ),
+            (
+                _("How do NewsBlur and The Old Reader compare on pricing?"),
+                _(
+                    "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a year "
+                    "for 1,024 sites, Premium Archive at $99 a year for 4,096 sites and Premium Pro at $29 a month "
+                    "for 10,000 sites. The Old Reader offers 100 free feeds and a $30 a year Premium plan."
+                ),
+            ),
+            (
+                _("How do I move from The Old Reader to NewsBlur?"),
+                _(
+                    "Export your OPML file from The Old Reader's settings. In NewsBlur, open the Manage menu, "
+                    "choose Import or upload sites and click Upload OPML File. Your sites and folders come over, "
+                    "and NewsBlur emails you when the import is done."
+                ),
+            ),
+            (
+                _("Can I follow friends and share stories on NewsBlur?"),
+                _(
+                    "Yes. Stories you share go on your blurblog, a public page with comments that friends can "
+                    "follow, on every plan, and Premium can make it private. If you would rather read alone, turn "
+                    "sharing off with Disable Social."
+                ),
+            ),
+            (
+                _("Is The Old Reader open source?"),
+                _(
+                    "No. The Old Reader is proprietary. NewsBlur is open source under the MIT license, from the "
+                    "apps to every backend service, and you can run your own copy with Docker Compose."
+                ),
+            ),
+        ),
+    },
+    "compare-readwise": {
+        "title": _("Readwise Reader Alternative: NewsBlur vs Readwise | NewsBlur"),
+        "description": _(
+            "NewsBlur vs Readwise Reader: an RSS reader with training, Web Feeds and podcasts against a "
+            "read-later app. $36 a year against $96, and how to use both."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("What is the main difference between NewsBlur and Readwise Reader?"),
+                _(
+                    "NewsBlur is an RSS reader built for following many sites, with intelligence training, natural "
+                    "language classifiers, Story Clustering, Web Feeds, Listen and podcasts, and an MCP server and "
+                    "CLI, and it is open source under the MIT license. Readwise Reader is a proprietary read-later "
+                    "app centered on PDFs, EPUBs, deep highlighting and Readwise review."
+                ),
+            ),
+            (
+                _("How do NewsBlur Web Feeds differ from Readwise Reader's URL saving?"),
+                _(
+                    "Readwise Reader clips and saves web pages one at a time. NewsBlur's Web Feeds turn a site "
+                    "without RSS into a subscription that keeps updating, after finding the repeating story "
+                    "patterns on the page. Web Feeds are part of Premium Archive and Premium Pro."
+                ),
+            ),
+            (
+                _("How do NewsBlur and Readwise Reader compare on pricing?"),
+                _(
+                    "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a year, "
+                    "Premium Archive at $99 a year and Premium Pro at $29 a month. Readwise Reader has no free plan "
+                    "and costs $96 a year."
+                ),
+            ),
+            (
+                _("Can I use NewsBlur and Readwise together?"),
+                _(
+                    "Yes. Triage your feeds in NewsBlur with intelligence training, then send saved or focused "
+                    "stories to Readwise with IFTTT or Zapier, which work on every plan. A saved story tag also has "
+                    "its own RSS feed on Premium and up."
+                ),
+            ),
+            (
+                _("Does NewsBlur read PDFs and EPUBs?"),
+                _(
+                    "No. NewsBlur is built for feeds: RSS, Web Feeds, newsletters, Reddit, X, YouTube and podcasts. "
+                    "If your reading is mostly PDFs and books, Readwise Reader handles those, and you can still "
+                    "follow your sites in NewsBlur."
+                ),
+            ),
+            (
+                _("Is Readwise Reader open source?"),
+                _(
+                    "No. Readwise Reader is proprietary and works only in its own apps. NewsBlur is open source "
+                    "under the MIT license, syncs with third-party apps like Reeder and NetNewsWire, and you can run "
+                    "your own copy with Docker Compose."
+                ),
+            ),
+        ),
+    },
+    "alt-open-source": {
+        "title": _("Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"),
+        "description": _(
+            "NewsBlur is MIT licensed, from the web reader to its iPhone, iPad, Mac and Android apps. How it "
+            "compares with FreshRSS, Miniflux and Tiny Tiny RSS."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Is NewsBlur really 100% open source?"),
+                _(
+                    "Yes. NewsBlur is under the permissive MIT license on GitHub, covering the web reader, Mobile "
+                    "Web, the iPhone, iPad, Mac and Android apps, the MCP server, the CLI and every backend "
+                    "service."
+                ),
+            ),
+            (
+                _("Which open source RSS readers also offer an official hosted service?"),
+                _(
+                    "NewsBlur at newsblur.com and Miniflux at miniflux.app both offer an official hosted service "
+                    "beside self-hosting. NewsBlur's hosted service has a free plan, and it pairs Docker "
+                    "self-hosting with its own iPhone, iPad, Mac and Android apps, Listen and AI tools."
+                ),
+            ),
+            (
+                _(
+                    "How do the open source licenses compare across NewsBlur, FreshRSS, Miniflux, and Tiny Tiny RSS?"
+                ),
+                _(
+                    "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0 "
+                    "and FreshRSS uses AGPL-3.0. All four let you inspect the source code and avoid proprietary "
+                    "lock-in."
+                ),
+            ),
+            (
+                _("Do I have to run my own server to use an open source RSS reader?"),
+                _(
+                    "No. You can sign up for NewsBlur at newsblur.com, free for up to 64 sites with a 30 day "
+                    "Premium trial, and still get the open source code, OPML export and the option to self-host "
+                    "with Docker Compose whenever you like."
+                ),
+            ),
+            (
+                _("How can I contribute to NewsBlur?"),
+                _(
+                    "Clone the repository from GitHub and run make to start it locally with Docker Compose, then "
+                    "follow the code style in AGENTS.md. Bring questions, suggestions and bugs to "
+                    "forum.newsblur.com, and open a pull request on GitHub when your change is ready."
+                ),
+            ),
+            (
+                _("Are NewsBlur's iPhone, Mac and Android apps open source too?"),
+                _(
+                    "Yes. The native apps for iPhone, iPad, Mac and Android live in the same GitHub repository as "
+                    "the web reader and backend, under the same MIT license."
+                ),
+            ),
+        ),
+    },
+    "alt-self-hosted": {
+        "title": _("Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"),
+        "description": _(
+            "Run NewsBlur on your own server with Docker Compose: what you need, the install commands, settings, "
+            "AI on your own keys, and how it compares with FreshRSS."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("How do I start a self-hosted NewsBlur instance with Docker?"),
+                _(
+                    "Clone https://github.com/samuelclay/NewsBlur and run make, or docker compose up, from the "
+                    "repository root. Docker Compose starts the Django web app, Celery workers, Node.js services, "
+                    "PostgreSQL, MongoDB, Redis, Elasticsearch, HAProxy and Nginx, and applies the migrations."
+                ),
+            ),
+            (
+                _(
+                    "How do I fix 'the host 127.0.0.1:8000 does not belong to the domain example.com' when "
+                    "self-hosting NewsBlur?"
+                ),
+                _(
+                    "Django's Site record starts as example.com. Set DOMAIN and ALLOWED_HOSTS in "
+                    "newsblur_web/local_settings.py to your hostname, or update the django_site row from "
+                    "manage.py shell, then restart the web container."
+                ),
+            ),
+            (
+                _("How do AI features work on a self-hosted NewsBlur server?"),
+                _(
+                    "A self-hosted server has no credits or usage billing. Configure your own API keys and the "
+                    "natural language text and image classifiers, Ask AI, Daily Briefing, Describe Feeds and "
+                    "Reorganize with AI run straight against your provider, with no NewsBlur credit limit. "
+                    "ASK_AI_MODELS and BRIEFING_MODELS can also point at your own model, such as Ollama or any "
+                    "OpenAI-compatible server."
+                ),
+            ),
+            (
+                _("How much RAM does self-hosting NewsBlur require compared to FreshRSS or Miniflux?"),
+                _(
+                    "NewsBlur runs a full stack of Django, Celery, Node.js, PostgreSQL, MongoDB, Redis and "
+                    "Elasticsearch, and needs 2 to 4 GB of RAM. Miniflux, a Go binary with PostgreSQL at about 128 "
+                    "MB, and FreshRSS, PHP with SQLite at about 256 MB, are much lighter if you want a minimal "
+                    "server."
+                ),
+            ),
+            (
+                _("How do I update a self-hosted NewsBlur?"),
+                _(
+                    "Run git pull in the repository, then make. make starts or updates the containers and applies "
+                    "any new database migrations. make log shows the web and Node logs if something looks wrong."
+                ),
+            ),
+            (
+                _("Can I move between newsblur.com and my own server?"),
+                _(
+                    "Yes. Download OPML from your Account on newsblur.com and upload it to your server under "
+                    "Manage, Import or upload sites, Upload OPML File. The same file takes you back to the hosted "
+                    "service if you tire of server upkeep."
+                ),
+            ),
+        ),
+    },
 }
