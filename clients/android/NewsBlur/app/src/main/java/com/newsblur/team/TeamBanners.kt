@@ -42,7 +42,7 @@ object TeamBanners {
         return TeamReadStatus.banner(true, folder, mode, people, 0, team, viewerId)
     }
 
-    /** What StoryViewAdapter.kt draws for a banner: its words in the reader's language, and the assigned faces. */
+    /** What StoryViewAdapter.kt draws for the F4 quiet status bar, `?` explainer, and conditional alert strip. */
     data class Content(
         val title: String,
         val sentence: String,
@@ -64,7 +64,59 @@ object TeamBanners {
         val dutyFallback: Boolean = false,
         val shiftEndPromptText: String? = null,
         val handoffNote: TeamHandoffNote? = null,
+        // TeamBanners.kt: F4 compact status bar identity + read mode + conditional schedule/rotation signals.
+        val teamName: String = "",
+        val compactMode: String = "",
+        val scheduleGapNow: Boolean = false,
+        val scheduleGapHours: Double = 0.0,
+        val canHandItOn: Boolean = false,
+        val eligibleForHandOn: List<TeamMember> = emptyList(),
     )
+
+    /** Pure F4 Tier 2 decision: whether the conditional hairline alert strip appears and which signals populate it. */
+    data class AlertSignals(
+        val unackedMustReads: Int = 0,
+        val hasScheduleGap: Boolean = false,
+        val hasShiftEndPrompt: Boolean = false,
+        val hasHandoffNote: Boolean = false,
+        val hasRotationHandOn: Boolean = false,
+        val hasPresence: Boolean = false,
+        val rankedForTeam: Boolean = false,
+    ) {
+        val visible: Boolean
+            get() =
+                unackedMustReads > 0 ||
+                    hasScheduleGap ||
+                    hasShiftEndPrompt ||
+                    hasHandoffNote ||
+                    hasRotationHandOn ||
+                    hasPresence ||
+                    rankedForTeam
+    }
+
+    /** Decides whether the F4 conditional alert strip should show for this folder header. */
+    fun evaluateAlerts(
+        content: Content,
+        unackedMustReads: Int = 0,
+        rankedForTeam: Boolean = false,
+    ): AlertSignals =
+        AlertSignals(
+            unackedMustReads = unackedMustReads.coerceAtLeast(0),
+            hasScheduleGap = content.scheduleGapNow || content.scheduleGapHours > 0.0,
+            hasShiftEndPrompt = !content.shiftEndPromptText.isNullOrBlank(),
+            hasHandoffNote = content.handoffNote != null,
+            hasRotationHandOn = content.canHandItOn,
+            hasPresence = !content.presenceText.isNullOrBlank(),
+            rankedForTeam = rankedForTeam,
+        )
+
+    /** Paragraphs shown inside the `?` explainer dialog for a team folder or site header. */
+    fun explainerParagraphs(content: Content): List<String> =
+        listOfNotNull(
+            content.sentence.takeIf { it.isNotBlank() },
+            content.assigned?.takeIf { it.isNotBlank() },
+            content.dutyText?.takeIf { it.isNotBlank() },
+        )
 
     /** What a team folder's notifications line is read for: the team, the folder and the folders holding it, nearest first. */
     data class Notify(
@@ -128,6 +180,25 @@ object TeamBanners {
                     context.getString(com.newsblur.R.string.team_handoff_shift_ending_soon)
                 }
             }
+        val scheduleGapNow = targetFolder?.schedule != null && targetFolder.onDuty.isEmpty()
+        val scheduleGapHours =
+            if (targetFolder?.schedule != null && targetFolder.schedule.kind == "timetable") {
+                TeamScheduleRules.buildDaysGrid(targetFolder.schedule.shifts) { uid ->
+                    team.member(uid)?.username ?: "#$uid"
+                }.gapHours
+            } else {
+                0.0
+            }
+        val canHandItOn =
+            targetFolder?.schedule?.kind == "rotation" &&
+                (team.canEdit || (viewerId != null && viewerId in targetFolder.onDuty))
+        val eligibleForHandOn =
+            if (canHandItOn) {
+                val aud = targetFolder?.audience
+                if (aud == null) team.members else team.members.filter { it.userId in aud }
+            } else {
+                emptyList()
+            }
         return Content(
             title = text.bannerTitle(banner.title),
             sentence = text.bannerSentence(banner.sentence),
@@ -144,6 +215,12 @@ object TeamBanners {
             dutyFallback = targetFolder?.scheduleFallback == true && targetFolder.onDuty.isEmpty(),
             shiftEndPromptText = shiftPromptText,
             handoffNote = handoffNote,
+            teamName = banner.title.team,
+            compactMode = text.compactReadMode(banner.sentence),
+            scheduleGapNow = scheduleGapNow,
+            scheduleGapHours = scheduleGapHours,
+            canHandItOn = canHandItOn,
+            eligibleForHandOn = eligibleForHandOn,
         )
     }
 }

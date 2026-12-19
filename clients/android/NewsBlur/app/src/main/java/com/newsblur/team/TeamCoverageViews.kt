@@ -233,15 +233,19 @@ class TeamCoverageViews(
         pane.assignRefusal(folder.id)?.let { parent.addView(views.error(string(R.string.team_coverage_refusal, folder.title, it))) }
     }
 
-    // TeamCoverageViews.kt: a folder called out is marked by an amber edge at its start, nothing louder.
+    // TeamCoverageViews.kt: a folder called out is marked by a crisp square amber swatch beside its title, never a thick left accent border.
     private fun flaggedEdge(
         block: LinearLayout,
         flagged: Boolean,
     ): LinearLayout {
+        if (!flagged) return block
         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(
-            View(activity).apply { setBackgroundColor(if (flagged) colors.warningBorder else android.graphics.Color.TRANSPARENT) },
-            LinearLayout.LayoutParams(dp(3), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginEnd = dp(8) },
+            View(activity).apply { setBackgroundColor(colors.warningBorder) },
+            LinearLayout.LayoutParams(dp(6), dp(6)).apply {
+                topMargin = dp(6)
+                marginEnd = dp(8)
+            },
         )
         row.addView(block, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         return row

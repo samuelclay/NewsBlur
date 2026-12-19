@@ -1,183 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- row_team_banner.xml: the banner over a team folder's or a team site's stories (StoryViewAdapter.kt): whose it is,
-     how reading is shared there, and who is assigned. It is the list's first row, so it scrolls away with the stories,
-     as the web's banner does. -->
+<!-- row_team_banner.xml: F4 ("Quiet Status Bar + Conditional Alert Line") header over a team folder's or team site's
+     stories (StoryViewAdapter.kt). All colors resolve at runtime from AiClassifierPalette.colors(theme) across light,
+     sepia, dark, and black with zero raw hex color literals and zero curved left accent borders. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/team_banner_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/teamBannerBackgroundColor"
-    android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="11dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="12dp">
+    android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/team_banner_icon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_marginTop="1dp"
-        android:layout_marginEnd="10dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_team_people"
-        android:tint="?attr/teamAccentColor" />
-
-    <LinearLayout
-        android:layout_width="0dp"
+    <!-- Permanent compact top status bar (F4 Tier 1): faces + team name · read mode + ? on left, bell + gear on right. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/team_banner_status_bar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/team_banner_text"
-            style="?defaultText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:lineSpacingExtra="2dp"
-            android:textAlignment="viewStart"
-            android:textDirection="firstStrong"
-            android:textSize="13sp" />
+        android:minHeight="36dp"
+        android:paddingStart="12dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="5dp">
 
         <LinearLayout
-            android:id="@+id/team_banner_assigned_row"
+            android:id="@+id/team_banner_faces"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:visibility="gone">
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/team_banner_status_text"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintHorizontal_chainStyle="packed"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-            <LinearLayout
-                android:id="@+id/team_banner_faces"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
+        <TextView
+            android:id="@+id/team_banner_status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrong"
+            android:textSize="12.5sp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/team_banner_info_btn"
+            app:layout_constraintStart_toEndOf="@id/team_banner_faces"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <FrameLayout
+            android:id="@+id/team_banner_info_btn"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/team_banner_info_description"
+            android:focusable="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/team_banner_actions_end"
+            app:layout_constraintStart_toEndOf="@id/team_banner_status_text"
+            app:layout_constraintTop_toTopOf="parent">
 
             <TextView
-                android:id="@+id/team_banner_assigned"
+                android:id="@+id/team_banner_info_glyph"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:text="@string/team_banner_info_symbol"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/team_banner_actions_end"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <LinearLayout
+                android:id="@+id/team_banner_notify_btn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAlignment="viewStart"
-                android:textColor="?attr/teamAccentTextColor"
-                android:textDirection="firstStrong"
-                android:textSize="12sp" />
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/team_banner_notify_description"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="28dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/team_banner_notify_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_notifications" />
+
+                <TextView
+                    android:id="@+id/team_banner_notify_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="3dp"
+                    android:maxLines="1"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/team_banner_settings_btn"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/team_banner_settings"
+                android:focusable="true"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_settings"
+                android:visibility="gone" />
 
         </LinearLayout>
 
-        <!-- row_team_banner.xml: a team folder's notifications line (team/TeamRuleEditor.kt bannerLine), with Checkup or
-             Set them up under it. Both stay gone until the team's rules are read. -->
-        <TextView
-            android:id="@+id/team_banner_notify"
-            style="?defaultText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:lineSpacingExtra="2dp"
-            android:textAlignment="viewStart"
-            android:textDirection="firstStrong"
-            android:textSize="12sp"
-            android:visibility="gone" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <TextView
-            android:id="@+id/team_banner_notify_action"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:background="?attr/selectableItemBackground"
-            android:paddingVertical="4dp"
-            android:textColor="?attr/teamAccentTextColor"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+    <View
+        android:id="@+id/team_banner_divider_top"
+        android:layout_width="match_parent"
+        android:layout_height="1dp" />
 
-        <!-- row_team_banner.xml: teammates reading this folder right now (Step 17 presence) and unacked must-read prompt. -->
-        <TextView
-            android:id="@+id/team_banner_presence"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:textAlignment="viewStart"
-            android:textDirection="firstStrong"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+    <!-- Conditional flat hairline-bounded alert strip (F4 Tier 2): shown ONLY when active alerts exist. -->
+    <LinearLayout
+        android:id="@+id/team_banner_alert_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/team_banner_must_read"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="?attr/selectableItemBackground"
-            android:paddingVertical="3dp"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <!-- row_team_banner.xml: Step 18 on-duty status, shift-end prompt, pinned handoff card, and handoff button. -->
-        <TextView
-            android:id="@+id/team_banner_duty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:textAlignment="viewStart"
-            android:textDirection="firstStrong"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/team_banner_shift_prompt"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="?attr/selectableItemBackground"
-            android:paddingVertical="3dp"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/team_banner_handoff"
-            style="?defaultText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:background="?attr/selectableItemBackground"
-            android:lineSpacingExtra="2dp"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="6dp"
-            android:textAlignment="viewStart"
-            android:textDirection="firstStrong"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/team_banner_handoff_action"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:background="?attr/selectableItemBackground"
-            android:paddingVertical="3dp"
-            android:textColor="?attr/teamAccentTextColor"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/team_banner_settings"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="?attr/selectableItemBackground"
-            android:paddingVertical="4dp"
-            android:text="@string/team_banner_settings"
-            android:textColor="?attr/teamAccentTextColor"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-    </LinearLayout>
+    <View
+        android:id="@+id/team_banner_divider_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:visibility="gone" />
 
 </LinearLayout>

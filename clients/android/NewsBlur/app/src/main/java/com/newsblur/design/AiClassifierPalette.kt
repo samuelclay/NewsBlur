@@ -126,6 +126,14 @@ object AiClassifierPalette {
         val sidebarBackground: Int,
         val sidebarActiveBackground: Int,
         val sidebarActiveBorder: Int,
+        // team/TeamBanners.kt (F4 quiet status bar + conditional alert strip) and team/TeamStoryViews.kt (S10 quiet stream).
+        val hairline: Int,
+        val statusBarBackground: Int,
+        val alertStripBackground: Int,
+        val mustReadAccent: Int,
+        val mustReadBorder: Int,
+        val destructiveBackground: Int,
+        val destructiveText: Int,
         val navAccents: Map<NavAccent, NavAccentColors> = lightNavAccents,
         val accent: Int = 0xFF709E5D.toInt(),
         val accentText: Int = 0xFFFFFFFF.toInt(),
@@ -185,6 +193,13 @@ object AiClassifierPalette {
             sidebarBackground = 0xFFF4F5F3.toInt(),
             sidebarActiveBackground = 0xFFFFFFFF.toInt(),
             sidebarActiveBorder = 0xFFD0D2CC.toInt(),
+            hairline = 0xFFE2E4DF.toInt(),
+            statusBarBackground = 0xFFF7F7F5.toInt(),
+            alertStripBackground = 0xFFF1F2EE.toInt(),
+            mustReadAccent = 0xFF946200.toInt(),
+            mustReadBorder = 0xFFC9A04C.toInt(),
+            destructiveBackground = 0xFFC0392B.toInt(),
+            destructiveText = 0xFFFFFFFF.toInt(),
             navAccents = lightNavAccents,
         )
 
@@ -208,6 +223,13 @@ object AiClassifierPalette {
             sidebarBackground = 0xFFEDE5D5.toInt(),
             sidebarActiveBackground = 0xFFFAF5ED.toInt(),
             sidebarActiveBorder = 0xFFD4C8B8.toInt(),
+            hairline = 0xFFDED3C3.toInt(),
+            statusBarBackground = 0xFFF4EDE0.toInt(),
+            alertStripBackground = 0xFFECE3D4.toInt(),
+            mustReadAccent = 0xFF835500.toInt(),
+            mustReadBorder = 0xFFB88E3C.toInt(),
+            destructiveBackground = 0xFFB03326.toInt(),
+            destructiveText = 0xFFFFFFFF.toInt(),
             navAccents = sepiaNavAccents,
         )
 
@@ -257,6 +279,13 @@ object AiClassifierPalette {
             sidebarBackground = 0xFF232528.toInt(),
             sidebarActiveBackground = 0xFF36383D.toInt(),
             sidebarActiveBorder = 0xFF4D5057.toInt(),
+            hairline = 0xFF3A3A3D.toInt(),
+            statusBarBackground = 0xFF232427.toInt(),
+            alertStripBackground = 0xFF2A2B2F.toInt(),
+            mustReadAccent = 0xFFE8BE55.toInt(),
+            mustReadBorder = 0xFF9E7D2E.toInt(),
+            destructiveBackground = 0xFFD94A38.toInt(),
+            destructiveText = 0xFFFFFFFF.toInt(),
             navAccents = darkNavAccents,
         )
 
@@ -280,6 +309,13 @@ object AiClassifierPalette {
             sidebarBackground = 0xFF0E0E10.toInt(),
             sidebarActiveBackground = 0xFF1E1E22.toInt(),
             sidebarActiveBorder = 0xFF38383E.toInt(),
+            hairline = 0xFF262629.toInt(),
+            statusBarBackground = 0xFF101012.toInt(),
+            alertStripBackground = 0xFF17171B.toInt(),
+            mustReadAccent = 0xFFEDC665.toInt(),
+            mustReadBorder = 0xFF8C6E26.toInt(),
+            destructiveBackground = 0xFFD94A38.toInt(),
+            destructiveText = 0xFFFFFFFF.toInt(),
             navAccents = darkNavAccents,
         )
 

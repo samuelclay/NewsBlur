@@ -49,11 +49,6 @@ import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.Reading
 import com.newsblur.askai.AskAiBottomSheetFragment
 import com.newsblur.database.BlurDatabaseHelper
-import com.newsblur.team.TeamReadStatus
-import com.newsblur.team.TeamReads
-import com.newsblur.team.TeamState
-import com.newsblur.team.TeamStateStore
-import com.newsblur.team.TeamText
 import com.newsblur.databinding.FragmentReadingitemBinding
 import com.newsblur.databinding.ReadingItemActionsBinding
 import com.newsblur.delegate.ReadingStoryMenuPopup
@@ -1360,53 +1355,20 @@ class ReadingItemFragment :
         animateHeaderEntrance()
     }
 
-    // ReadingItemFragment.kt: who on the team read the story and when, first reader first, in shared and read receipts
-    // sites (TeamReadStatus.kt readByLine). A personal site, a story nobody on the team has read, and every story of an
-    // account on no team show nothing.
+    // ReadingItemFragment.kt: in the S10 Quiet Stream layout, TeamStoryViews.kt renders the quiet Read by / N of M read
+    // indicator inline inside the horizontal action row, so the standalone header row stays hidden whenever a team is active.
     private fun bindTeamReadBy() {
         val view = binding.readingItemTeamReadBy
-        val story = story
-        val team = TeamStateStore.peek()
-        val viewerId = prefsRepo.getUserId()?.toLongOrNull()
-        val mode = team?.siteMode(story?.feedId)
-        val readers =
-            if (team == null || story?.teamReads == null) {
-                emptyList()
-            } else {
-                TeamReadStatus.readByLine(
-                    TeamReads.toList(story.teamReads),
-                    team.members,
-                    viewerId,
-                    mode,
-                    team.siteReceivers[story.feedId],
-                    TeamStateStore.formerReaders(),
-                )
-            }
-        if (readers.isEmpty()) {
-            view.visibility = View.GONE
-            view.text = null
-            return
-        }
-        val text = TeamText(requireContext())
-        val now = System.currentTimeMillis() / 1000L
-        val line = SpannableStringBuilder(getString(R.string.team_read_by_label))
-        line.setSpan(StyleSpan(Typeface.BOLD), 0, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        line.append("  ").append(readers.joinToString(READ_BY_SEPARATOR) { text.readByEntry(it, now) })
-        view.text = line
-        view.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (mode == TeamState.MODE_RECEIPTS) R.drawable.ic_team_receipts_small else R.drawable.ic_team_shared_small,
-            0,
-            0,
-            0,
-        )
-        view.visibility = View.VISIBLE
+        view.visibility = View.GONE
+        view.text = null
     }
 
-    // ReadingItemFragment.kt: Reading together (Step 17) team bar, shared note, and inline comment thread right under
-    // the team bar above the story body (team/TeamStoryViews.kt).
+    // ReadingItemFragment.kt: S10 Quiet Stream team action line, must-read line, shared note, and inline/collapsed
+    // comment thread right above the story body (team/TeamStoryViews.kt).
     private fun bindTeamStoryArea() {
         val currentStory = story
         val theme = prefsRepo.getResolvedTheme(requireContext())
+        val dark = theme == ThemeValue.DARK || theme == ThemeValue.BLACK
         val colors = com.newsblur.design.AiClassifierPalette.colors(theme)
         com.newsblur.team.TeamStoryViews.bind(
             binding.readingItemTeamArea,
@@ -1418,6 +1380,8 @@ class ReadingItemFragment :
                 override val viewerId = prefsRepo.getUserId()?.toLongOrNull()
                 override val viewerUsername = prefsRepo.getUserName()
                 override val colors = colors
+                override val dark = dark
+                override val iconLoader = this@ReadingItemFragment.iconLoader
 
                 override fun onStoryStateUpdated(
                     teamStoryJson: String?,
@@ -2900,9 +2864,6 @@ class ReadingItemFragment :
     }
 
     companion object {
-        // ReadingItemFragment.kt: between readers on the "Read by" line, "devon, 2 hours ago · priya, just now".
-        private const val READ_BY_SEPARATOR = "  ·  "
-
         // How long ReadingItemFragment.kt ignores photo taps while StoryImageViewerHost.kt starts.
         private const val STORY_IMAGE_HOST_LAUNCH_GUARD_MS = 2_000L
 

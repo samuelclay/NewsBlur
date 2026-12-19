@@ -3,45 +3,64 @@ package com.newsblur.team
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextWatcher
-import android.text.format.DateUtils
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.Gravity
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.text.HtmlCompat
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.newsblur.R
 import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.design.AiClassifierPalette
 import com.newsblur.domain.Story
+import com.newsblur.util.ImageLoader
 import com.newsblur.util.UIUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * TeamStoryViews.kt renders the Reading together (Step 17 A1–A3) controls inside an open story
- * (ReadingItemFragment.kt): team bar (Claim/Release/Take over, Status, Assign/Send, Must read, Reactions + custom
- * Unicode emoji picker Q3), Must-read bar line with explicit "Got it" (Q4), Assignment/Sent bar line with Done/Reopen,
- * shared team note naming team_notes_by (Q8), and the inline team comment thread right under the team bar, above the
- * story body (Sam's prototype override) with @mention autocomplete, Earlier comments, Edit, and Delete. Uses
- * AiClassifierPalette.Colors so light, sepia (Sapia), dark, and black themes all render coherently.
+ * TeamStoryViews.kt renders the S10 ("Quiet Stream") team header and comments inside an open story
+ * (ReadingItemFragment.kt):
+ *  1. Action Line: one calm understated horizontal row of flat borderless text/icon actions (Claim /
+ *     `<name> has this`, `In review ▾`, Assign, Must read, Translate, Send to…, compact reactions,
+ *     and quiet `Read by` / `1 of 4 read`).
+ *  2. Must Read Line: flat horizontal hairline-bounded row with zero rounded amber box and zero
+ *     curved left accent border, plus a clean flat outlined `Got it` button (`✓ You got it` when acked).
+ *  3. Assignment / Sent line and Shared team note, both flat and hairline-bounded.
+ *  4. Team Comments: when >=1 comment, an inline quiet stream with 18dp circular avatars, bold author
+ *     name on the same baseline as the comment text (via SpannableStringBuilder), and a minimal
+ *     underline-style entry row; when 0 comments, collapsed into a single quiet clickable line
+ *     (`Comment for <folder>…`).
+ *
+ * Every color resolves from AiClassifierPalette.Colors across light, sepia, dark, and black with zero
+ * raw hex literals.
  */
 object TeamStoryViews {
     interface Host {
@@ -51,6 +70,8 @@ object TeamStoryViews {
         val viewerId: Long?
         val viewerUsername: String?
         val colors: AiClassifierPalette.Colors
+        val dark: Boolean get() = false
+        val iconLoader: ImageLoader? get() = null
 
         fun onStoryStateUpdated(
             teamStoryJson: String?,
@@ -79,7 +100,8 @@ object TeamStoryViews {
         val sb = SpannableStringBuilder()
         fun toneColor(tone: TeamStoryRules.WordTone): Int =
             when (tone) {
-                TeamStoryRules.WordTone.MUST, TeamStoryRules.WordTone.OVERDUE -> colors.pausedText
+                TeamStoryRules.WordTone.MUST -> colors.mustReadAccent
+                TeamStoryRules.WordTone.OVERDUE -> colors.pausedText
                 TeamStoryRules.WordTone.FOR_YOU, TeamStoryRules.WordTone.ACCENT -> colors.scopeActive
                 TeamStoryRules.WordTone.DONE -> colors.matchText
                 TeamStoryRules.WordTone.QUIET -> colors.textSecondary
@@ -122,7 +144,7 @@ object TeamStoryViews {
         return sb.takeIf { it.isNotEmpty() }
     }
 
-    /** Renders the open story's team area right under the header and above the story body. */
+    /** Renders the S10 Quiet Stream open story team area right under the header and above the story body. */
     fun bind(
         container: LinearLayout,
         story: Story?,
@@ -143,158 +165,395 @@ object TeamStoryViews {
 
         container.removeAllViews()
         container.visibility = View.VISIBLE
-        container.background =
-            GradientDrawable().apply {
-                setColor(colors.billingBackground)
-                setStroke(dp(1), colors.billingBorder)
-                cornerRadius = dp(10).toFloat()
-            }
-        container.setPadding(dp(12), dp(10), dp(12), dp(10))
+        container.background = null
+        container.setPadding(0, 0, 0, 0)
 
-        // Private story (Q10): offer Send to a teammate & Add to team board when not yet carrying team state.
+        // Private story (Q10): quiet single-line hairline-bounded Send to a teammate / Add to team board.
         if (!isTeamSite && parsedState == null) {
-            val row = ChipGroup(context).apply { chipSpacingHorizontal = dp(6) }
-            row.addView(pillChip(context, context.getString(R.string.team_story_send), false, false, colors) {
-                showPickerDialog(context, story, team, handed = true, host = host)
-            })
-            row.addView(pillChip(context, context.getString(R.string.team_board_add), false, false, colors) {
-                addToTeamBoard(context, story, host)
-            })
+            addHairline(container, colors, dp)
+            val row =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(6), dp(16), dp(6))
+                }
+            row.addView(
+                quietAction(context, context.getString(R.string.team_story_send), colors.textSecondary, bold = false, dp = dp) {
+                    showPickerDialog(context, story, team, handed = true, host = host)
+                },
+            )
+            row.addView(
+                quietAction(context, context.getString(R.string.team_board_add), colors.textSecondary, bold = false, dp = dp) {
+                    addToTeamBoard(context, story, host)
+                }.apply {
+                    (layoutParams as? LinearLayout.LayoutParams)?.marginStart = dp(14)
+                },
+            )
             container.addView(row)
+            addHairline(container, colors, dp)
             return
         }
 
         val state = parsedState ?: TeamStoryState()
         val viewerId = host.viewerId
         val former = TeamStateStore.formerReaders()
+        val teamText = TeamText(context)
+        val nowSec = System.currentTimeMillis() / 1000L
 
-        // 1. Primary team bar
+        // 1. S10 Action Line (one calm understated horizontal row of flat borderless text/icon actions)
+        addHairline(container, colors, dp)
+        val actionScroll =
+            HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                clipToPadding = false
+            }
         val bar =
-            ChipGroup(context).apply {
-                chipSpacingHorizontal = dp(6)
-                chipSpacingVertical = dp(4)
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(6), dp(16), dp(6))
             }
 
-        // Claim / Release / Take over
+        fun addBarItem(
+            view: View,
+            gapDp: Int = 12,
+        ) {
+            val lp =
+                (view.layoutParams as? LinearLayout.LayoutParams)
+                    ?: LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            if (bar.childCount > 0) lp.marginStart = dp(gapDp)
+            bar.addView(view, lp)
+        }
+
+        fun addBarSeparator() {
+            if (bar.childCount == 0) return
+            val sep =
+                View(context).apply {
+                    setBackgroundColor(colors.hairline)
+                }
+            bar.addView(
+                sep,
+                LinearLayout.LayoutParams(dp(1), dp(12)).apply {
+                    marginStart = dp(10)
+                    marginEnd = dp(2)
+                },
+            )
+        }
+
+        // 1a. Claim / Release / "<name> has this"
         when {
             state.claimedBy == null -> {
-                bar.addView(pillChip(context, context.getString(R.string.team_story_claim), false, false, colors) {
-                    sendStoryAction(story, "/team/stories/claim", listOf("story_hash" to story.storyHash), host)
-                })
+                addBarItem(
+                    quietAction(context, context.getString(R.string.team_story_claim), colors.textSecondary, bold = false, dp = dp) {
+                        sendStoryAction(story, "/team/stories/claim", listOf("story_hash" to story.storyHash), host)
+                    },
+                )
             }
             viewerId != null && state.claimedBy == viewerId -> {
-                bar.addView(pillChip(context, context.getString(R.string.team_story_release), true, false, colors) {
-                    sendStoryAction(story, "/team/stories/release", listOf("story_hash" to story.storyHash), host)
-                })
+                addBarItem(
+                    quietAction(context, context.getString(R.string.team_story_release), colors.scopeActive, bold = true, dp = dp) {
+                        sendStoryAction(story, "/team/stories/release", listOf("story_hash" to story.storyHash), host)
+                    },
+                )
             }
             else -> {
-                val claimer = TeamStoryRules.personName(state.claimedBy, team.members, viewerId, former)
-                val label = "$claimer · ${context.getString(R.string.team_story_take_over)}"
-                bar.addView(pillChip(context, label, true, false, colors) {
-                    AlertDialog
-                        .Builder(context)
-                        .setTitle(R.string.team_story_take_over_title)
-                        .setMessage(context.getString(R.string.team_story_take_over_body, claimer))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.team_story_take_over) { _, _ ->
-                            sendStoryAction(story, "/team/stories/claim", listOf("story_hash" to story.storyHash, "take" to "1"), host)
-                        }.show()
-                })
+                val claimText = TeamStoryRules.claimWords(state, team.members, viewerId, former).orEmpty()
+                val claimerName = TeamStoryRules.personName(state.claimedBy, team.members, viewerId, former)
+                val claimerMember = team.member(state.claimedBy)
+                val claimView =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(4), 0, dp(4))
+                        applyBorderlessRipple(context)
+                        isClickable = true
+                        isFocusable = true
+                        if (claimerMember != null) {
+                            addView(
+                                avatarView(context, claimerMember.username, claimerMember.photoUrl, 16, host.dark, host.iconLoader, dp),
+                                LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(5) },
+                            )
+                        }
+                        addView(
+                            TextView(context).apply {
+                                text = claimText
+                                textSize = 12.5f
+                                maxLines = 1
+                                setTypeface(typeface, Typeface.BOLD)
+                                setTextColor(colors.textPrimary)
+                            },
+                        )
+                        setOnClickListener {
+                            AlertDialog
+                                .Builder(context)
+                                .setTitle(R.string.team_story_take_over_title)
+                                .setMessage(context.getString(R.string.team_story_take_over_body, claimerName))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.team_story_take_over) { _, _ ->
+                                    sendStoryAction(story, "/team/stories/claim", listOf("story_hash" to story.storyHash, "take" to "1"), host)
+                                }.show()
+                        }
+                    }
+                addBarItem(claimView)
             }
         }
 
-        // Status
+        // 1b. Status ("In review ▾" / "Status ▾")
         val statusActive = !state.status.isNullOrEmpty() && state.status != "new"
-        val statusLabel = if (statusActive) TeamStoryRules.statusLabel(state.status) else context.getString(R.string.team_story_status)
-        bar.addView(pillChip(context, statusLabel, statusActive, false, colors) {
-            showStatusDialog(context, story, state, host)
-        })
+        val statusLabel =
+            if (statusActive) {
+                "${TeamStoryRules.statusLabel(state.status)} ▾"
+            } else {
+                "${context.getString(R.string.team_story_status)} ▾"
+            }
+        val statusColor =
+            when (state.status) {
+                "done" -> colors.matchText
+                "in_review" -> colors.scopeActive
+                else -> colors.textSecondary
+            }
+        addBarItem(
+            quietAction(context, statusLabel, statusColor, bold = statusActive, dp = dp) {
+                showStatusDialog(context, story, state, host)
+            },
+        )
 
-        // Assign
+        // 1c. Assign
         val assign = TeamStoryRules.assignmentWords(state, team.members, viewerId, former)
-        bar.addView(pillChip(context, assign?.short ?: context.getString(R.string.team_story_assign), assign != null, false, colors) {
-            showPickerDialog(context, story, team, handed = false, host = host)
-        })
+        val assignColor =
+            when {
+                assign == null -> colors.textSecondary
+                assign.dueState == TeamStoryRules.DueState.OVERDUE -> colors.pausedText
+                assign.dueState == TeamStoryRules.DueState.DONE -> colors.matchText
+                else -> colors.scopeActive
+            }
+        addBarItem(
+            quietAction(context, assign?.short ?: context.getString(R.string.team_story_assign), assignColor, bold = assign != null, dp = dp) {
+                showPickerDialog(context, story, team, handed = false, host = host)
+            },
+        )
 
-        // Must read (managers/owners)
+        // 1d. Must read (flat-team active members)
         if (team.isManagerOrOwner) {
             val on = state.mustRead != null
-            val mrLabel = context.getString(if (on) R.string.team_story_must_read_on else R.string.team_story_must_read)
-            bar.addView(pillChip(context, mrLabel, on, on, colors) {
-                sendStoryAction(
-                    story,
-                    "/team/stories/must_read",
-                    listOf("story_hash" to story.storyHash, "on" to if (on) "0" else "1"),
-                    host,
-                )
-            })
+            val mrLabel =
+                if (on) {
+                    "⚑ ${context.getString(R.string.team_story_must_read)}"
+                } else {
+                    context.getString(R.string.team_story_must_read)
+                }
+            addBarItem(
+                quietAction(context, mrLabel, if (on) colors.mustReadAccent else colors.textSecondary, bold = on, dp = dp) {
+                    sendStoryAction(
+                        story,
+                        "/team/stories/must_read",
+                        listOf("story_hash" to story.storyHash, "on" to if (on) "0" else "1"),
+                        host,
+                    )
+                },
+            )
         }
 
-        // Reactions + "+" picker (Q3)
-        TeamStoryRules.sortedReactions(state).forEach { entry ->
+        // 1e. Translate
+        addBarItem(
+            quietAction(context, context.getString(R.string.team_search_ai_translate_story), colors.textSecondary, bold = false, dp = dp) {
+                showTranslateDialog(context, story, team, host)
+            },
+        )
+
+        // 1f. Send to… (connectors: Jira, Linear, Asana, Trello, Notion, Sheets, Salesforce, HubSpot)
+        addBarItem(
+            quietAction(context, context.getString(R.string.team_story_send_to), colors.textSecondary, bold = false, dp = dp) {
+                TeamIntegrationsViews.showPushStoryDialog(
+                    context = context,
+                    scope = host.scope,
+                    teamId = team.teamId,
+                    storyHash = story.storyHash,
+                    storyTitle = story.title,
+                    colors = colors,
+                    dark = host.dark,
+                    send = { req -> host.teamApi.send(req) },
+                )
+            },
+        )
+
+        // 1g. Compact reactions ("👀 2  ✅ 1  +")
+        addBarSeparator()
+        val reactions = TeamStoryRules.sortedReactions(state)
+        reactions.forEachIndexed { idx, entry ->
             val mine = viewerId != null && viewerId in entry.userIds
-            bar.addView(pillChip(context, "${entry.emoji} ${entry.userIds.size}", mine, false, colors) {
-                sendStoryAction(
-                    story,
-                    "/team/stories/react",
-                    listOf("story_hash" to story.storyHash, "reaction" to entry.emoji, "on" to if (mine) "0" else "1"),
-                    host,
-                )
-            })
+            addBarItem(
+                quietAction(
+                    context = context,
+                    label = "${entry.emoji} ${entry.userIds.size}",
+                    color = if (mine) colors.scopeActive else colors.textSecondary,
+                    bold = mine,
+                    dp = dp,
+                ) {
+                    sendStoryAction(
+                        story,
+                        "/team/stories/react",
+                        listOf("story_hash" to story.storyHash, "reaction" to entry.emoji, "on" to if (mine) "0" else "1"),
+                        host,
+                    )
+                },
+                gapDp = if (idx == 0) 8 else 10,
+            )
         }
-        bar.addView(pillChip(context, "+", false, false, colors) {
-            showEmojiPickerDialog(context, story, host)
-        })
-        container.addView(bar)
+        addBarItem(
+            quietAction(context, "+", colors.textSecondary, bold = true, dp = dp) {
+                showEmojiPickerDialog(context, story, host)
+            }.apply {
+                contentDescription = context.getString(R.string.team_story_react_add_description)
+            },
+            gapDp = if (reactions.isEmpty()) 8 else 8,
+        )
 
-        // 2. Must-read bar line (Q4: explicit "Got it")
+        // 1h. Quiet Read by / "1 of 4 read" inline (replaces heavy blue Read by box)
+        val siteMode = team.siteMode(story.feedId)
+        val readList = TeamReads.toList(story.teamReads)
+        val readPill =
+            TeamReadStatus.pill(
+                teamReads = readList,
+                members = team.members,
+                viewerId = viewerId,
+                mode = siteMode,
+                receivers = team.siteReceivers[story.feedId],
+                formerNames = former,
+            )
+        if (readPill != null) {
+            val readers =
+                TeamReadStatus.readByLine(
+                    teamReads = readList,
+                    members = team.members,
+                    viewerId = viewerId,
+                    mode = siteMode,
+                    receivers = team.siteReceivers[story.feedId],
+                    formerNames = former,
+                )
+            addBarSeparator()
+            val readByView =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(4), 0, dp(4))
+                    applyBorderlessRipple(context)
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = teamText.pillDescription(readPill)
+                    addView(
+                        ImageView(context).apply {
+                            setImageResource(
+                                if (readPill is TeamReadStatus.Pill.Receipts) {
+                                    R.drawable.ic_team_receipts_small
+                                } else {
+                                    R.drawable.ic_team_shared_small
+                                },
+                            )
+                            imageTintList = ColorStateList.valueOf(colors.textSecondary)
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        },
+                        LinearLayout.LayoutParams(dp(12), dp(12)).apply { marginEnd = dp(4) },
+                    )
+                    addView(
+                        TextView(context).apply {
+                            text = teamText.pill(readPill)
+                            textSize = 12f
+                            maxLines = 1
+                            setTextColor(colors.textSecondary)
+                        },
+                    )
+                    setOnClickListener { showReadByDialog(context, readers, colors) }
+                }
+            addBarItem(readByView, gapDp = 8)
+        }
+
+        actionScroll.addView(bar)
+        container.addView(actionScroll)
+
+        // 2. Must Read Line (flat hairline-bounded row, ZERO rounded amber box, ZERO curved left border!)
         val viewerIds = team.siteViewers(story.feedId, state.privateStory).map { it.userId }
         TeamStoryRules.mustReadInfo(state, team.members, viewerId, former, viewerIds)?.let { mr ->
-            addDivider(container, colors, dp)
+            addHairline(container, colors, dp)
             val line =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(7), dp(16), dp(7))
                 }
-            val label =
+            val mrText = SpannableStringBuilder()
+            val headText = "⚑ ${context.getString(R.string.team_story_must_read_by, mr.byName)}"
+            mrText.append(headText)
+            mrText.setSpan(StyleSpan(Typeface.BOLD), 0, headText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            mrText.setSpan(
+                ForegroundColorSpan(if (mr.acked) colors.textSecondary else colors.mustReadAccent),
+                0,
+                headText.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            val metaStart = mrText.length
+            mr.at?.let { flaggedAt ->
+                mrText.append(" · ").append(teamText.compactAgo(TeamReadStatus.ago(nowSec - flaggedAt)))
+            }
+            mrText.append(" · ").append(mr.countWords)
+            mrText.setSpan(ForegroundColorSpan(colors.textSecondary), metaStart, mrText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+            line.addView(
                 TextView(context).apply {
-                    text = "${context.getString(R.string.team_story_must_read_from, mr.byName)} · ${mr.countWords}"
+                    text = mrText
                     textSize = 12f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(colors.pausedText)
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                    textDirection = View.TEXT_DIRECTION_FIRST_STRONG
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     setOnClickListener { showAcksDialog(context, state, team, viewerId, viewerIds) }
-                }
-            line.addView(label)
+                },
+            )
             if (!mr.acked) {
-                line.addView(actionPill(context, context.getString(R.string.team_must_read_got_it), colors.pausedText, 0xFFFFFFFF.toInt(), dp) {
-                    sendStoryAction(story, "/team/stories/acknowledge", listOf("story_hash" to story.storyHash), host)
-                })
+                line.addView(
+                    outlinedButton(
+                        context = context,
+                        label = context.getString(R.string.team_must_read_got_it),
+                        textColor = colors.mustReadAccent,
+                        borderColor = colors.mustReadBorder,
+                        dp = dp,
+                    ) {
+                        sendStoryAction(story, "/team/stories/acknowledge", listOf("story_hash" to story.storyHash), host)
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(10)
+                    },
+                )
             } else {
                 line.addView(
                     TextView(context).apply {
-                        text = context.getString(R.string.team_must_read_you_got_it)
-                        textSize = 11f
+                        text = "✓ ${context.getString(R.string.team_must_read_you_got_it)}"
+                        textSize = 12f
                         setTypeface(typeface, Typeface.BOLD)
                         setTextColor(colors.matchText)
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(10)
                     },
                 )
             }
             container.addView(line)
         }
 
-        // 3. Assignment / Sent bar line
+        // 3. Assignment / Sent line (flat hairline-bounded row)
         if (assign != null) {
-            addDivider(container, colors, dp)
+            addHairline(container, colors, dp)
             val line =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(7), dp(16), dp(7))
                 }
-            val detail = buildString {
-                append(assign.long)
-                if (!state.note.isNullOrEmpty()) append(" — ${state.note}")
-            }
+            val detail =
+                buildString {
+                    append(assign.long)
+                    if (!state.note.isNullOrEmpty()) append(" — ${state.note}")
+                }
             line.addView(
                 TextView(context).apply {
                     text = detail
@@ -307,26 +566,38 @@ object TeamStoryViews {
             if (viewerId != null && (state.assignee == viewerId || state.assignedBy == viewerId || team.isManagerOrOwner)) {
                 val isDone = state.assignDoneAt != null
                 val toggleText = context.getString(if (isDone) R.string.team_story_reopen else R.string.team_story_done)
-                line.addView(actionPill(context, toggleText, colors.scopeActive, 0xFFFFFFFF.toInt(), dp) {
-                    sendStoryAction(
-                        story,
-                        "/team/stories/assignment_done",
-                        listOf("story_hash" to story.storyHash, "done" to if (isDone) "0" else "1"),
-                        host,
-                    )
-                })
+                line.addView(
+                    outlinedButton(
+                        context = context,
+                        label = toggleText,
+                        textColor = colors.scopeActive,
+                        borderColor = colors.cardBorder,
+                        dp = dp,
+                    ) {
+                        sendStoryAction(
+                            story,
+                            "/team/stories/assignment_done",
+                            listOf("story_hash" to story.storyHash, "done" to if (isDone) "0" else "1"),
+                            host,
+                        )
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(10)
+                    },
+                )
             }
             container.addView(line)
         }
 
-        // 4. Shared team note (Q8)
+        // 4. Shared team note (flat hairline-bounded row)
         val notesBy = story.teamNotesBy?.trim().orEmpty()
         if (story.starred || notesBy.isNotEmpty()) {
-            addDivider(container, colors, dp)
+            addHairline(container, colors, dp)
             val noteRow =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(6), dp(16), dp(6))
                 }
             val headText =
                 if (notesBy.isNotEmpty()) {
@@ -343,246 +614,556 @@ object TeamStoryViews {
                 },
             )
             noteRow.addView(
-                TextView(context).apply {
-                    text = context.getString(R.string.team_story_note_edit)
-                    textSize = 12f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(colors.scopeActive)
-                    setPadding(dp(8), dp(2), dp(2), dp(2))
-                    setOnClickListener { showNoteDialog(context, story, host) }
+                quietAction(context, context.getString(R.string.team_story_note_edit), colors.scopeActive, bold = true, dp = dp) {
+                    showNoteDialog(context, story, host)
                 },
             )
             container.addView(noteRow)
         }
 
-        // 5. Inline team comment thread right under the team bar, above the story body (Sam's prototype override)
-        addDivider(container, colors, dp)
-        if (state.commentThreadMore) {
+        // 5. Team Comments (S10: inline quiet stream when >=1 comment; collapsed single clickable line when 0 comments)
+        addHairline(container, colors, dp)
+        val folderLabel = TeamStoryRules.commentFolderLabel(team, story.feedId)
+        if (!TeamStoryRules.hasCommentsToStream(state)) {
+            val collapsedLabel =
+                if (!folderLabel.isNullOrBlank()) {
+                    context.getString(R.string.team_story_comment_for_folder, folderLabel)
+                } else {
+                    context.getString(R.string.team_story_comment_add)
+                }
             container.addView(
                 TextView(context).apply {
-                    text = context.getString(R.string.team_story_comment_earlier)
-                    textSize = 12f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(colors.scopeActive)
-                    setPadding(0, dp(2), 0, dp(6))
-                    setOnClickListener { loadAllComments(story, host) }
+                    text = collapsedLabel
+                    textSize = 12.5f
+                    setTextColor(colors.textSecondary)
+                    applySelectableRipple(context)
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dp(16), dp(8), dp(16), dp(8))
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                    textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    setOnClickListener { showCommentDialog(context, story, team, null, host) }
                 },
             )
-        }
-
-        val nowMs = System.currentTimeMillis()
-        state.commentThread.forEach { comment ->
-            if (comment.removed) {
-                container.addView(
-                    TextView(context).apply {
-                        text = context.getString(R.string.team_story_comment_deleted)
-                        textSize = 12f
-                        setTypeface(typeface, Typeface.ITALIC)
-                        setTextColor(colors.textSecondary)
-                        setPadding(0, dp(3), 0, dp(3))
-                    },
-                )
-                return@forEach
-            }
-            val block =
+        } else {
+            val stream =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(0, dp(4), 0, dp(4))
+                    setPadding(dp(16), dp(6), dp(16), dp(4))
                 }
-            val author = TeamStoryRules.personName(comment.userId, team.members, viewerId, former, capitalize = true)
-            val whenStr =
-                if (comment.createdAt > 0L) {
-                    DateUtils.getRelativeTimeSpanString(comment.createdAt * 1000L, nowMs, DateUtils.MINUTE_IN_MILLIS).toString()
-                } else {
-                    ""
-                }
-            val editedSuffix = if (comment.editedAt != null) " · ${context.getString(R.string.team_story_comment_edited)}" else ""
-
-            val metaRow =
-                LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-            metaRow.addView(
-                TextView(context).apply {
-                    text = "$author  $whenStr$editedSuffix".trim()
-                    textSize = 11f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(colors.textSecondary)
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                },
-            )
-            val canEdit = viewerId == comment.userId
-            val canDelete = canEdit || team.isManagerOrOwner
-            if (canEdit) {
-                metaRow.addView(
-                    TextView(context).apply {
-                        text = context.getString(R.string.team_story_note_edit)
-                        textSize = 11f
-                        setTypeface(typeface, Typeface.BOLD)
-                        setTextColor(colors.scopeActive)
-                        setPadding(dp(8), 0, dp(4), 0)
-                        setOnClickListener { showCommentDialog(context, story, team, comment, host) }
-                    },
-                )
-            }
-            if (canDelete) {
-                metaRow.addView(
-                    TextView(context).apply {
-                        text = context.getString(R.string.team_story_delete)
-                        textSize = 11f
-                        setTypeface(typeface, Typeface.BOLD)
-                        setTextColor(colors.pausedText)
-                        setPadding(dp(6), 0, 0, 0)
-                        setOnClickListener { confirmDeleteComment(context, story, comment.id, host) }
-                    },
-                )
-            }
-            block.addView(metaRow)
-
-            if (!comment.highlight.isNullOrEmpty()) {
-                block.addView(
-                    TextView(context).apply {
-                        text = "“${comment.highlight}”"
-                        textSize = 12f
-                        setTextColor(colors.textSecondary)
-                        setBackgroundColor(colors.warningBackground)
-                        setPadding(dp(8), dp(4), dp(8), dp(4))
+            if (state.commentThreadMore) {
+                stream.addView(
+                    quietAction(context, context.getString(R.string.team_story_comment_earlier), colors.scopeActive, bold = true, dp = dp) {
+                        loadAllComments(story, host)
                     },
                 )
             }
 
-            val styledBody = SpannableStringBuilder()
-            TeamStoryRules.parseMentions(comment.text, team.members, viewerId).forEach { seg ->
-                val start = styledBody.length
-                styledBody.append(seg.text)
-                if (seg.isMention && seg.isActive) {
-                    styledBody.setSpan(ForegroundColorSpan(colors.scopeActive), start, styledBody.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    styledBody.setSpan(StyleSpan(Typeface.BOLD), start, styledBody.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    if (seg.isYou) {
-                        styledBody.setSpan(BackgroundColorSpan(colors.focusBackground), start, styledBody.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            state.commentThread.forEach { comment ->
+                if (comment.removed) {
+                    stream.addView(
+                        TextView(context).apply {
+                            text = context.getString(R.string.team_story_comment_deleted)
+                            textSize = 12f
+                            setTypeface(typeface, Typeface.ITALIC)
+                            setTextColor(colors.textSecondary)
+                            setPadding(0, dp(3), 0, dp(3))
+                        },
+                    )
+                    return@forEach
+                }
+
+                val row =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.TOP
+                        setPadding(0, dp(4), 0, dp(4))
+                    }
+
+                // 18dp circular avatar
+                val author = TeamStoryRules.personName(comment.userId, team.members, viewerId, former, capitalize = true)
+                val member = team.member(comment.userId)
+                val avatarName = member?.username ?: author
+                row.addView(
+                    avatarView(context, avatarName, member?.photoUrl, 18, host.dark, host.iconLoader, dp),
+                    LinearLayout.LayoutParams(dp(18), dp(18)).apply {
+                        topMargin = dp(1)
+                        marginEnd = dp(8)
+                    },
+                )
+
+                val bodyCol =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                    }
+
+                // Optional highlight quote: flat straight unrounded 2dp left rule (zero rounded amber box!)
+                if (!comment.highlight.isNullOrEmpty()) {
+                    val quoteRow =
+                        LinearLayout(context).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            setPadding(0, 0, 0, dp(3))
+                        }
+                    quoteRow.addView(
+                        View(context).apply { setBackgroundColor(colors.cardBorder) },
+                        LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginEnd = dp(6) },
+                    )
+                    quoteRow.addView(
+                        TextView(context).apply {
+                            text = "“${comment.highlight}”"
+                            textSize = 12f
+                            setTypeface(typeface, Typeface.ITALIC)
+                            setTextColor(colors.textSecondary)
+                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        },
+                    )
+                    bodyCol.addView(quoteRow)
+                }
+
+                // Inline bold author name on the SAME baseline as comment text + muted relative timestamp
+                val inlineLine = SpannableStringBuilder()
+                inlineLine.append(author)
+                inlineLine.setSpan(StyleSpan(Typeface.BOLD), 0, author.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                inlineLine.setSpan(ForegroundColorSpan(colors.textPrimary), 0, author.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                inlineLine.append(' ')
+
+                TeamStoryRules.parseMentions(comment.text, team.members, viewerId).forEach { seg ->
+                    val start = inlineLine.length
+                    inlineLine.append(seg.text)
+                    if (seg.isMention && seg.isActive) {
+                        inlineLine.setSpan(ForegroundColorSpan(colors.scopeActive), start, inlineLine.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        inlineLine.setSpan(StyleSpan(Typeface.BOLD), start, inlineLine.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        if (seg.isYou) {
+                            inlineLine.setSpan(BackgroundColorSpan(colors.focusBackground), start, inlineLine.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
                     }
                 }
+
+                val whenStr =
+                    if (comment.createdAt > 0L) {
+                        teamText.compactAgo(TeamReadStatus.ago(nowSec - comment.createdAt))
+                    } else {
+                        ""
+                    }
+                val editedSuffix = if (comment.editedAt != null) " · ${context.getString(R.string.team_story_comment_edited)}" else ""
+                val metaText = "$whenStr$editedSuffix".trim()
+                if (metaText.isNotEmpty()) {
+                    val metaStart = inlineLine.length
+                    inlineLine.append("  ").append(metaText)
+                    inlineLine.setSpan(ForegroundColorSpan(colors.textSecondary), metaStart, inlineLine.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    inlineLine.setSpan(RelativeSizeSpan(0.88f), metaStart, inlineLine.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+
+                bodyCol.addView(
+                    TextView(context).apply {
+                        text = inlineLine
+                        textSize = 13f
+                        setTextColor(colors.textPrimary)
+                        setLineSpacing(0f, 1.15f)
+                        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                        textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                    },
+                )
+
+                row.addView(bodyCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+                // Subtle overflow button for Edit / Delete so author + body stay tight on one baseline
+                val canEdit = viewerId == comment.userId
+                val canDelete = canEdit || team.isManagerOrOwner
+                if (canEdit || canDelete) {
+                    val moreBtn =
+                        ImageView(context).apply {
+                            setImageResource(R.drawable.ic_more_vertical)
+                            imageTintList = ColorStateList.valueOf(colors.textSecondary)
+                            alpha = 0.7f
+                            setPadding(dp(4), dp(2), 0, dp(2))
+                            applyBorderlessRipple(context)
+                            isClickable = true
+                            isFocusable = true
+                            contentDescription = context.getString(R.string.team_story_comment_actions_description)
+                            setOnClickListener { anchor ->
+                                val menu = PopupMenu(context, anchor)
+                                if (canEdit) menu.menu.add(Menu.NONE, MENU_COMMENT_EDIT, 0, R.string.team_story_note_edit)
+                                if (canDelete) menu.menu.add(Menu.NONE, MENU_COMMENT_DELETE, 1, R.string.team_story_delete)
+                                menu.setOnMenuItemClickListener { item ->
+                                    when (item.itemId) {
+                                        MENU_COMMENT_EDIT -> {
+                                            showCommentDialog(context, story, team, comment, host)
+                                            true
+                                        }
+                                        MENU_COMMENT_DELETE -> {
+                                            confirmDeleteComment(context, story, comment.id, host)
+                                            true
+                                        }
+                                        else -> false
+                                    }
+                                }
+                                menu.show()
+                            }
+                        }
+                    row.addView(
+                        moreBtn,
+                        LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginStart = dp(4) },
+                    )
+                }
+
+                stream.addView(row)
             }
-            block.addView(
+
+            // Minimal underline-style comment entry row (zero rounded card box)
+            val replyLabel =
+                if (!folderLabel.isNullOrBlank()) {
+                    context.getString(R.string.team_story_comment_reply_for_folder, folderLabel)
+                } else {
+                    context.getString(R.string.team_story_comment_reply)
+                }
+            stream.addView(
                 TextView(context).apply {
-                    text = styledBody
-                    textSize = 13f
-                    setTextColor(colors.textPrimary)
-                    setPadding(0, dp(2), 0, 0)
+                    text = replyLabel
+                    textSize = 12.5f
+                    setTextColor(colors.textSecondary)
+                    applySelectableRipple(context)
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(0, dp(7), 0, dp(6))
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                    textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                    layoutParams =
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            topMargin = dp(2)
+                        }
+                    setOnClickListener { showCommentDialog(context, story, team, null, host) }
                 },
             )
-            container.addView(block)
+            stream.addView(
+                View(context).apply { setBackgroundColor(colors.cardBorder) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                    bottomMargin = dp(6)
+                },
+            )
+            container.addView(stream)
         }
 
-        // Compose button
-        val composeLabel =
-            context.getString(
-                if (state.comments > 0) R.string.team_story_comment_reply else R.string.team_story_comment_add,
-            )
-        container.addView(
-            TextView(context).apply {
-                text = composeLabel
-                textSize = 12f
-                setTextColor(colors.textSecondary)
-                background =
-                    GradientDrawable().apply {
-                        setColor(colors.cardBackground)
-                        setStroke(dp(1), colors.cardBorder)
-                        cornerRadius = dp(8).toFloat()
-                    }
-                setPadding(dp(10), dp(8), dp(10), dp(8))
-                layoutParams =
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        topMargin = dp(6)
-                    }
-                setOnClickListener { showCommentDialog(context, story, team, null, host) }
-            },
-        )
+        addHairline(container, colors, dp)
     }
 
     // ===== UI helpers =====
 
-    private fun pillChip(
-        context: Context,
-        label: String,
-        active: Boolean,
-        must: Boolean,
-        colors: AiClassifierPalette.Colors,
-        onClick: () -> Unit,
-    ): Chip =
-        Chip(context).apply {
-            text = label
-            textSize = 12f
-            isCheckable = false
-            setEnsureMinTouchTargetSize(false)
-            chipMinHeight = UIUtils.dp2px(context, 28).toFloat()
-            chipBackgroundColor =
-                ColorStateList.valueOf(
-                    when {
-                        must -> colors.pausedBackground
-                        active -> colors.focusBackground
-                        else -> colors.cardBackground
-                    },
-                )
-            chipStrokeColor =
-                ColorStateList.valueOf(
-                    when {
-                        must -> colors.pausedBorder
-                        active -> colors.scopeActive
-                        else -> colors.cardBorder
-                    },
-                )
-            chipStrokeWidth = UIUtils.dp2px(context, 1).toFloat()
-            setTextColor(
-                when {
-                    must -> colors.pausedText
-                    else -> colors.scopeActive
-                },
-            )
-            setOnClickListener { onClick() }
-        }
+    private const val MENU_COMMENT_EDIT = 1
+    private const val MENU_COMMENT_DELETE = 2
 
-    private fun actionPill(
+    private fun quietAction(
         context: Context,
         label: String,
-        bgColor: Int,
-        fgColor: Int,
+        color: Int,
+        bold: Boolean,
         dp: (Int) -> Int,
         onClick: () -> Unit,
     ): TextView =
         TextView(context).apply {
             text = label
-            textSize = 11f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(fgColor)
-            background =
-                GradientDrawable().apply {
-                    setColor(bgColor)
-                    cornerRadius = dp(12).toFloat()
-                }
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            textSize = 12.5f
+            maxLines = 1
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            setTextColor(color)
+            setPadding(0, dp(4), 0, dp(4))
+            applyBorderlessRipple(context)
+            isClickable = true
+            isFocusable = true
             setOnClickListener { onClick() }
         }
 
-    private fun addDivider(
+    private fun outlinedButton(
+        context: Context,
+        label: String,
+        textColor: Int,
+        borderColor: Int,
+        dp: (Int) -> Int,
+        onClick: () -> Unit,
+    ): TextView =
+        TextView(context).apply {
+            text = label
+            textSize = 12f
+            maxLines = 1
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(textColor)
+            background =
+                GradientDrawable().apply {
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(1), borderColor)
+                    cornerRadius = dp(4).toFloat()
+                }
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+
+    private fun avatarView(
+        context: Context,
+        username: String,
+        photoUrl: String?,
+        sizeDp: Int,
+        dark: Boolean,
+        iconLoader: ImageLoader?,
+        dp: (Int) -> Int,
+    ): ShapeableImageView {
+        val sizePx = dp(sizeDp)
+        return ShapeableImageView(context).apply {
+            shapeAppearanceModel = ShapeAppearanceModel.builder().setAllCornerSizes(sizePx / 2f).build()
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setImageDrawable(TeamFaces.drawable(username, dark, sizePx))
+            if (!photoUrl.isNullOrBlank() && iconLoader != null) {
+                iconLoader.displayImage(photoUrl, this)
+            }
+        }
+    }
+
+    private fun addHairline(
         container: LinearLayout,
         colors: AiClassifierPalette.Colors,
         dp: (Int) -> Int,
     ) {
         container.addView(
             View(container.context).apply {
-                setBackgroundColor(colors.billingBorder)
-                layoutParams =
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                        topMargin = dp(8)
-                        bottomMargin = dp(6)
-                    }
+                setBackgroundColor(colors.hairline)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
             },
         )
     }
 
+    private fun View.applyBorderlessRipple(context: Context) {
+        val out = TypedValue()
+        if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, out, true) && out.resourceId != 0) {
+            setBackgroundResource(out.resourceId)
+        }
+    }
+
+    private fun View.applySelectableRipple(context: Context) {
+        val out = TypedValue()
+        if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true) && out.resourceId != 0) {
+            setBackgroundResource(out.resourceId)
+        }
+    }
+
     // ===== Dialogs =====
+
+    private fun showReadByDialog(
+        context: Context,
+        readers: List<TeamReadStatus.Reader>,
+        colors: AiClassifierPalette.Colors,
+    ) {
+        if (readers.isEmpty()) return
+        val teamText = TeamText(context)
+        val now = System.currentTimeMillis() / 1000L
+        val sheet = TeamSheetViews(context, colors)
+        val dp = { v: Int -> UIUtils.dp2px(context, v) }
+        val body =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(colors.cardBackground)
+                setPadding(dp(20), dp(12), dp(20), dp(8))
+            }
+        readers.forEachIndexed { idx, reader ->
+            body.addView(
+                sheet.text(teamText.readByEntry(reader, now), 14f, colors.textPrimary).apply {
+                    if (idx > 0) setPadding(0, dp(6), 0, 0)
+                },
+            )
+        }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.team_read_by_label)
+            .setView(ScrollView(context).apply { setBackgroundColor(colors.cardBackground); addView(body) })
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun showTranslateDialog(
+        context: Context,
+        story: Story,
+        team: TeamState,
+        host: Host,
+    ) {
+        val colors = host.colors
+        val sheet = TeamSheetViews(context, colors)
+        val dp = { v: Int -> UIUtils.dp2px(context, v) }
+        var languages: List<TeamTranslationLanguage> = TeamSearchAIRules.DEFAULT_LANGUAGES
+        var selectedCode = languages.firstOrNull()?.code ?: "es"
+        var cachedTranslations: List<TeamStoryTranslation> = emptyList()
+        var activeResult: TeamStoryTranslationRunResult? = null
+        var loading = false
+        var errorMessage: String? = null
+
+        val body =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(colors.cardBackground)
+                setPadding(dp(18), dp(12), dp(18), dp(10))
+            }
+        val scroll =
+            ScrollView(context).apply {
+                setBackgroundColor(colors.cardBackground)
+                addView(body)
+            }
+
+        lateinit var rebuild: () -> Unit
+
+        fun runTranslate(code: String) {
+            selectedCode = code
+            loading = true
+            errorMessage = null
+            rebuild()
+            host.scope.launch {
+                val ans =
+                    host.teamApi.send(
+                        TeamSearchAIRequests.runTranslation(
+                            teamId = team.teamId,
+                            storyHash = story.storyHash,
+                            targetLanguage = code,
+                            feedId = story.feedId?.toLongOrNull(),
+                        ),
+                    )
+                loading = false
+                val parsed = if (ans.ok) TeamStoryTranslationRunResult.from(ans.body) else null
+                if (parsed != null) {
+                    activeResult = parsed
+                    if (cachedTranslations.none { it.targetLanguage == parsed.translation.targetLanguage }) {
+                        cachedTranslations = listOf(parsed.translation) + cachedTranslations
+                    }
+                } else {
+                    errorMessage = ans.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.team_story_translate_failed)
+                }
+                rebuild()
+            }
+        }
+
+        rebuild = {
+            body.removeAllViews()
+            val langName = languages.firstOrNull { it.code == selectedCode }?.name ?: selectedCode
+            val pickerRow =
+                sheet.line(
+                    sheet.fill(context.getString(R.string.team_search_ai_translate_language_label), 13f, colors.textSecondary, bold = true),
+                    sheet.picker(langName, enabled = !loading) {
+                        val labels = languages.map { it.name }.toTypedArray()
+                        val checkedIdx = languages.indexOfFirst { it.code == selectedCode }.coerceAtLeast(0)
+                        MaterialAlertDialogBuilder(context)
+                            .setTitle(R.string.team_search_ai_translate_choose_language)
+                            .setSingleChoiceItems(labels, checkedIdx) { dlg, which ->
+                                dlg.dismiss()
+                                runTranslate(languages[which].code)
+                            }.setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                    },
+                )
+            body.addView(pickerRow)
+
+            if (cachedTranslations.isNotEmpty()) {
+                body.addView(
+                    sheet.text(context.getString(R.string.team_search_ai_translate_cached_heading), 12f, colors.textSecondary, bold = true).apply {
+                        setPadding(0, dp(10), 0, dp(2))
+                    },
+                )
+                sheet.chips(
+                    body,
+                    cachedTranslations.map { tr ->
+                        TeamSheetViews.ChipItem(
+                            label = tr.targetLanguageName.ifBlank { tr.targetLanguage },
+                            checked = activeResult?.translation?.targetLanguage == tr.targetLanguage,
+                            enabled = !loading,
+                        ) { checked ->
+                            if (checked) {
+                                selectedCode = tr.targetLanguage
+                                activeResult = TeamStoryTranslationRunResult(tr, cached = true)
+                                errorMessage = null
+                                rebuild()
+                            }
+                        }
+                    },
+                    dark = host.dark,
+                    single = true,
+                )
+            }
+
+            if (loading) {
+                body.addView(
+                    sheet.secondary(context.getString(R.string.team_search_ai_translate_translating)).apply {
+                        setPadding(0, dp(10), 0, 0)
+                    },
+                )
+            }
+            errorMessage?.let { body.addView(sheet.error(it)) }
+
+            activeResult?.let { res ->
+                val tr = res.translation
+                body.addView(
+                    View(context).apply { setBackgroundColor(colors.hairline) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                        topMargin = dp(10)
+                        bottomMargin = dp(8)
+                    },
+                )
+                val badge =
+                    context.getString(
+                        if (res.cached) R.string.team_search_ai_translate_cached_badge else R.string.team_search_ai_translate_fresh_badge,
+                    )
+                val meta =
+                    listOfNotNull(
+                        badge,
+                        tr.sourceLanguage.takeIf { it.isNotBlank() }?.let { context.getString(R.string.team_search_ai_translate_meta_source, it) },
+                        tr.translatedBy?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.team_search_ai_translate_meta_by, it) },
+                    ).joinToString(" · ")
+                body.addView(sheet.secondary(meta))
+                if (tr.translatedTitle.isNotBlank()) {
+                    body.addView(
+                        sheet.text(tr.translatedTitle, 15f, colors.textPrimary, bold = true).apply {
+                            setPadding(0, dp(6), 0, dp(4))
+                        },
+                    )
+                }
+                if (tr.translatedHtml.isNotBlank()) {
+                    body.addView(
+                        sheet.text(
+                            HtmlCompat.fromHtml(tr.translatedHtml, HtmlCompat.FROM_HTML_MODE_COMPACT),
+                            13.5f,
+                            colors.textPrimary,
+                        ),
+                    )
+                }
+            }
+        }
+
+        rebuild()
+        val dialog =
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.team_story_translate_title)
+                .setView(scroll)
+                .setPositiveButton(R.string.team_search_ai_translate_button, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+                if (!loading) runTranslate(selectedCode)
+            }
+        }
+        dialog.show()
+
+        host.scope.launch {
+            val ans = host.teamApi.send(TeamSearchAIRequests.listTranslations(team.teamId, story.storyHash))
+            val listed = if (ans.ok) TeamStoryTranslationListPayload.from(ans.body) else null
+            if (listed != null && dialog.isShowing) {
+                languages = listed.languages
+                cachedTranslations = listed.translations
+                if (cachedTranslations.isNotEmpty() && activeResult == null) {
+                    val first = cachedTranslations.first()
+                    selectedCode = first.targetLanguage
+                    activeResult = TeamStoryTranslationRunResult(first, cached = true)
+                }
+                rebuild()
+            }
+        }
+    }
 
     private fun showStatusDialog(
         context: Context,

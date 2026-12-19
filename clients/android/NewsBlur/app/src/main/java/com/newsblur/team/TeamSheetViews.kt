@@ -161,8 +161,8 @@ class TeamSheetViews(
                     strokeWidth = 0
                 }
                 Kind.DESTRUCTIVE -> {
-                    backgroundTintList = ColorStateList.valueOf(0xFFC0392B.toInt())
-                    setTextColor(0xFFFFFFFF.toInt())
+                    backgroundTintList = ColorStateList.valueOf(colors.destructiveBackground)
+                    setTextColor(colors.destructiveText)
                     strokeWidth = 0
                 }
                 Kind.PLAIN -> {

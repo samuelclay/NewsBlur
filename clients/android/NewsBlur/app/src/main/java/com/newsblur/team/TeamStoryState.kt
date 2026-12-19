@@ -295,6 +295,7 @@ object TeamStoryRules {
         val countWords: String,
         val byName: String,
         val waitingIds: List<Long>,
+        val at: Long? = null,
     )
 
     data class ReactionEntry(
@@ -470,6 +471,7 @@ object TeamStoryRules {
             countWords = "${ackIds.size} of $total got it",
             byName = byName,
             waitingIds = waiting,
+            at = mr.at,
         )
     }
 
@@ -478,6 +480,18 @@ object TeamStoryRules {
             .filterValues { it.isNotEmpty() }
             .map { (emoji, users) -> ReactionEntry(emoji, users) }
             .sortedWith(compareByDescending<ReactionEntry> { it.userIds.size }.thenBy { it.emoji })
+
+    /** S10 Quiet Stream: collapses the comment thread + composer into one line when 0 comments exist. */
+    fun hasCommentsToStream(state: TeamStoryState): Boolean =
+        state.comments > 0 || state.commentThreadMore || state.commentThread.any { !it.removed }
+
+    /** Folder (or team) label used in S10's collapsed "Comment for <folder>…" line. */
+    fun commentFolderLabel(
+        team: TeamState,
+        feedId: String?,
+    ): String? =
+        feedId?.let { team.foldersHolding(it).firstOrNull()?.title?.takeIf(String::isNotBlank) }
+            ?: team.teamName.takeIf(String::isNotBlank)
 
     fun threadMentionsViewer(
         state: TeamStoryState,

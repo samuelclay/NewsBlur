@@ -221,15 +221,14 @@
 
                 </RelativeLayout>
 
-                <!-- fragment_readingitem.xml: Reading together (Step 17) team bar, shared note, and inline comment
-                     thread right under the team bar above the story body (team/TeamStoryViews.kt). -->
+                <!-- fragment_readingitem.xml: S10 Quiet Stream team action line, must-read line, shared note, and
+                     inline/collapsed team comments right above the story body (team/TeamStoryViews.kt). Full-width
+                     hairline-bounded with zero rounded card box. -->
                 <LinearLayout
                     android:id="@+id/reading_item_team_area"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="12dp"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp"
                     android:orientation="vertical"
                     android:visibility="gone" />

@@ -217,26 +217,40 @@ object TeamReadStatus {
     const val MODE_OWN = "own"
     const val MODE_SHARED_BY_SITE = "shared_by_site"
 
+    /** Compact read-mode label shown on the F4 quiet status bar (TeamText.compactReadMode). */
+    enum class CompactMode { SHARED, RECEIPTS, PERSONAL, MIXED, OWN }
+
+    fun compactMode(sentence: Sentence): CompactMode =
+        when (sentence) {
+            is Sentence.Shared, Sentence.SharedBySite -> CompactMode.SHARED
+            is Sentence.Receipts -> CompactMode.RECEIPTS
+            is Sentence.Personal -> CompactMode.PERSONAL
+            is Sentence.Mixed, Sentence.MixedFolders -> CompactMode.MIXED
+            is Sentence.Own -> CompactMode.OWN
+        }
+
     sealed interface Title {
+        val team: String
+
         /** "The team folders of Harbor Dispatch." */
         data class TopFolder(
-            val team: String,
+            override val team: String,
         ) : Title
 
         /** "Team folder of Harbor Dispatch." */
         data class Folder(
-            val team: String,
+            override val team: String,
         ) : Title
 
         /** "Team site of Harbor Dispatch, in City Hall." */
         data class SiteIn(
-            val team: String,
+            override val team: String,
             val folder: String,
         ) : Title
 
         /** "Team site of Harbor Dispatch." for a site placed straight in the top level folder. */
         data class Site(
-            val team: String,
+            override val team: String,
         ) : Title
     }
 

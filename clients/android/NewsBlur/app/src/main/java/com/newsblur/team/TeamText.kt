@@ -82,6 +82,15 @@ class TeamText(
             is Ago.Days -> resources.getQuantityString(R.plurals.team_read_days_ago, ago.count.toInt(), ago.count)
         }
 
+    /** Compact relative timestamp ("52m ago", "3h ago", "2d ago") for S10 quiet stream metadata. */
+    fun compactAgo(ago: Ago): String =
+        when (ago) {
+            Ago.JustNow -> context.getString(R.string.team_time_ago_just_now)
+            is Ago.Minutes -> context.getString(R.string.team_time_ago_minutes, ago.count)
+            is Ago.Hours -> context.getString(R.string.team_time_ago_hours, ago.count)
+            is Ago.Days -> context.getString(R.string.team_time_ago_days, ago.count)
+        }
+
     /** One reader on the open story's "Read by" line: "devon, 2 hours ago". */
     fun readByEntry(
         reader: TeamReadStatus.Reader,
@@ -113,6 +122,8 @@ class TeamText(
             is Sentence.Mixed -> resources.getQuantityString(R.plurals.team_banner_mixed, sentence.sharedSites, sentence.sharedSites)
             Sentence.MixedFolders -> context.getString(R.string.team_banner_mixed_folders)
         }
+
+    fun compactReadMode(sentence: Sentence): String = context.getString(compactReadModeRes(sentence))
 
     fun bannerAssigned(assigned: List<Name>): String? =
         if (assigned.isEmpty()) null else context.getString(R.string.team_banner_assigned, names(assigned.map(::name)))
@@ -186,4 +197,15 @@ class TeamText(
             is UndoResult.Refused -> result.message ?: context.getString(R.string.team_undo_refused)
             UndoResult.NoAnswer -> context.getString(R.string.team_undo_no_answer)
         }
+
+    companion object {
+        fun compactReadModeRes(sentence: Sentence): Int =
+            when (TeamReadStatus.compactMode(sentence)) {
+                TeamReadStatus.CompactMode.SHARED -> R.string.team_read_mode_shared
+                TeamReadStatus.CompactMode.RECEIPTS -> R.string.team_read_mode_receipts
+                TeamReadStatus.CompactMode.PERSONAL -> R.string.team_read_mode_personal
+                TeamReadStatus.CompactMode.MIXED -> R.string.team_read_mode_mixed
+                TeamReadStatus.CompactMode.OWN -> R.string.team_read_mode_own
+            }
+    }
 }

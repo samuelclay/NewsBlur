@@ -194,7 +194,18 @@ object TeamRuleEditor {
         val reach: Sentence?,
         // TeamRuleEditor.kt: whether someone the rule is for can't get it, which draws the reach as a problem.
         val failing: Boolean,
-    )
+        // TeamRuleEditor.kt: compact reach counts (e.g. 2/2) for the F4 quiet status bar bell indicator.
+        val reachingCount: Int? = null,
+        val totalCount: Int? = null,
+    ) {
+        val compactReach: Pair<Int, Int>?
+            get() =
+                if (reachingCount != null && totalCount != null && totalCount > 0) {
+                    reachingCount to totalCount
+                } else {
+                    null
+                }
+    }
 
     // ==============
     // = Which rule =
@@ -728,7 +739,15 @@ object TeamRuleEditor {
         if (rule.sendsToTeammates) TeamNotifyRules.alsoPostedSentence(rule)?.let { sentences += it }
         if (fromAbove) sentences += Sentence(text = R.string.team_banner_rule_of, args = listOf(Arg.Text(place)))
         val reach = ruleReach(checkup, rule, fmt)
-        return BannerLine(rule.ruleId, true, sentences, reach?.let(::reachSentence), reach?.failing?.isNotEmpty() == true)
+        return BannerLine(
+            ruleId = rule.ruleId,
+            sends = true,
+            sentences = sentences,
+            reach = reach?.let(::reachSentence),
+            failing = reach?.failing?.isNotEmpty() == true,
+            reachingCount = reach?.reaching,
+            totalCount = reach?.count,
+        )
     }
 
     private fun bannerWhat(

@@ -39,7 +39,8 @@ object TeamStringsXml {
         }
     }
 
-    private fun unescape(text: String): String = text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n")
+    private fun unescape(text: String): String =
+        text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n").replace("\\?", "?")
 
     private fun name(
         type: Class<*>,
