@@ -4004,6 +4004,10 @@ msgstr "סמל תיקייה"
 msgid "Folder RSS Feed Address"
 msgstr "כתובת RSS של תיקייה"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "פידי RSS בתיקיות דורשים %(link_start)sPremium Archive%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "הגדרות תיקייה"
 
@@ -7093,10 +7097,6 @@ msgstr "פוסט מצוטט"
 
 msgid "RSS Feed"
 msgstr "פיד RSS"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "פידי RSS של תיקיות הם תכונת %(link_start)sPremium%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

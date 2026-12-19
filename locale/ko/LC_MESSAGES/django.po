@@ -8159,6 +8159,8 @@ msgid ""
 "Stories, article text, and images sync in the background for offline reading on flights and subways, with "
 "automatic cache cleanup so NewsBlur stays within your chosen storage limit."
 msgstr ""
+"스토리, 기사 본문, 이미지가 백그라운드에서 동기화되어 비행기나 지하철에서도 오프라인으로 읽을 수 있습니다. 자동으로 캐시를 정리해 NewsBlur가 선택한 저장 공간 한도를 넘지 않도록 "
+"합니다."
 
 msgid "Story"
 msgstr "스토리"

@@ -4034,6 +4034,10 @@ msgstr "फ़ोल्डर आइकन"
 msgid "Folder RSS Feed Address"
 msgstr "फ़ोल्डर RSS फ़ीड का पता"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "फ़ोल्डर RSS फ़ीड के लिए %(link_start)sPremium Archive%(link_end)s आवश्यक है।"
+
 msgid "Folder Settings"
 msgstr "फ़ोल्डर सेटिंग"
 
@@ -7133,10 +7137,6 @@ msgstr "उद्धृत पोस्ट"
 
 msgid "RSS Feed"
 msgstr "RSS फ़ीड"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "फ़ोल्डरों के RSS फ़ीड एक %(link_start)sप्रीमियम सुविधा%(link_end)s हैं।"
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

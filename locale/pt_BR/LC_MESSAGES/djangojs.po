@@ -4038,6 +4038,10 @@ msgstr "Ícone da pasta"
 msgid "Folder RSS Feed Address"
 msgstr "Endereço RSS da pasta"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "Feeds RSS de pastas exigem o %(link_start)sPremium Archive%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "Configurações da pasta"
 
@@ -7147,10 +7151,6 @@ msgstr "Artigo citado"
 
 msgid "RSS Feed"
 msgstr "Feed RSS"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "Feeds RSS de pastas são um recurso %(link_start)spremium%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

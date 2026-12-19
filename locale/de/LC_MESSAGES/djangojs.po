@@ -4070,6 +4070,10 @@ msgstr "Ordnersymbol"
 msgid "Folder RSS Feed Address"
 msgstr "RSS-Feed-Adresse des Ordners"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "RSS-Feeds in Ordnern erfordern %(link_start)sPremium Archive%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "Ordnereinstellungen"
 
@@ -7200,10 +7204,6 @@ msgstr "Zitierter Beitrag"
 
 msgid "RSS Feed"
 msgstr "RSS-Feed"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "RSS-Feeds für Ordner sind eine %(link_start)sPremium-Funktion%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

@@ -3832,6 +3832,10 @@ msgstr "文件夹图标"
 msgid "Folder RSS Feed Address"
 msgstr "文件夹 RSS 订阅源地址"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "文件夹 RSS 订阅源需要 %(link_start)sPremium Archive%(link_end)s。"
+
 msgid "Folder Settings"
 msgstr "文件夹设置"
 
@@ -6856,10 +6860,6 @@ msgstr "引用的帖子"
 
 msgid "RSS Feed"
 msgstr "RSS 源"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "文件夹 RSS 源是 %(link_start)s高级功能%(link_end)s。"
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."
