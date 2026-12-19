@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "NewsBlur integrations: third-party apps, IFTTT, Zapier and more" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Read your NewsBlur in apps like Reeder and NetNewsWire, send stories to other services with IFTTT and Zapier, and connect AI agents, scripts and your own apps through the MCP server, the CLI and the open API.
+Read NewsBlur in apps like Reeder and NetNewsWire, send stories onward with IFTTT and Zapier, and connect AI agents, scripts and your own apps through the MCP server, the CLI and the open API.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_body %}
@@ -51,10 +51,10 @@ Read your NewsBlur in apps like Reeder and NetNewsWire, send stories to other se
         <div class="NB-manual-step">
             <div class="NB-manual-step-text">
                 <p>{% blocktrans trimmed %}
-                NewsBlur has its own <a href="{{ apps_url }}">apps for the web, iPhone, iPad, Mac and Android</a>, and its open sync API works in other readers too. Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire and dozens of other apps support NewsBlur.
+                Besides NewsBlur's own <a href="{{ apps_url }}">apps for the web, iPhone, iPad, Mac and Android</a>, its open sync API works in Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire and dozens of other apps.
                 {% endblocktrans %}</p>
                 <p>{% blocktrans trimmed %}
-                Your subscriptions, read stories, saved stories and intelligence training stay in sync between them, so you can read in one app and pick up in another. It works on every plan, including Free.
+                Your subscriptions, read stories, saved stories and intelligence training stay in sync between them, on every plan including Free.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -70,10 +70,10 @@ Read your NewsBlur in apps like Reeder and NetNewsWire, send stories to other se
         <div class="NB-manual-step">
             <div class="NB-manual-step-text">
                 <p>{% blocktrans trimmed %}
-                Connect NewsBlur to dozens of other services with IFTTT and Zapier, on every plan. Send saved or focused stories to Readwise, Instapaper, Notion, Slack, email or a webhook when new stories arrive or match your training.
+                IFTTT and Zapier connect NewsBlur to dozens of services on every plan. Send saved or focused stories to Readwise, Notion, Slack or a webhook as they arrive or match your training.
                 {% endblocktrans %}</p>
                 <p>{% blocktrans trimmed %}
-                An IFTTT trigger can watch one saved story tag, blurblog, folder or site, and it can use only your unread focus stories, the ones your <a href="{{ training_url }}">training</a> marks green.
+                An IFTTT trigger watches one saved story tag, blurblog, folder or site, and can take only your unread focus stories, the ones your <a href="{{ training_url }}">training</a> marks green.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -86,18 +86,18 @@ Read your NewsBlur in apps like Reeder and NetNewsWire, send stories to other se
 <section class="NB-manual-section" id="rss-feeds-out">
     <h2>{% trans "RSS feeds out of NewsBlur" %}</h2>
     <p>{% blocktrans trimmed %}
-    Every <a href="{{ saved_url }}">saved story tag</a> has its own RSS feed on Premium and up, so a tag can feed another reader, a website or an automation. Premium Archive and Premium Pro can also export the trained stories of any folder as an RSS feed, and anyone can follow a public blurblog by RSS.
+    Every <a href="{{ saved_url }}">saved story tag</a> has its own RSS feed on Premium and up, ready for another reader or an automation. Premium Archive and Premium Pro can also export any folder's trained stories as an RSS feed, and anyone can follow a public blurblog by RSS.
     {% endblocktrans %}</p>
 </section>
 
 <section class="NB-manual-section" id="mcp-and-cli">
     <h2>{% trans "AI agents and the terminal" %}</h2>
     <p>{% blocktrans trimmed with url="https://newsblur.com/mcp/" %}
-    On Premium Archive and Premium Pro, the hosted <a href="{{ mcp_url }}">MCP server</a> at <code>{{ url }}</code> connects Claude, Cursor, Windsurf, Codex or any other Model Context Protocol client to your feeds, with 28 tools and OAuth 2.0 sign-in. In Claude Code it is one command:
+    On Premium Archive and Premium Pro, the hosted <a href="{{ mcp_url }}">MCP server</a> at <code>{{ url }}</code> connects Claude, Cursor, Windsurf, Codex or any other MCP client to your feeds, with 28 tools and OAuth 2.0 sign-in. In Claude Code it is one command:
     {% endblocktrans %}</p>
 <pre class="NB-manual-code"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/</code></pre>
     <p>{% blocktrans trimmed %}
-    For shell scripts and terminal work, install the <a href="{{ cli_url }}">NewsBlur CLI</a> to read stories, train classifiers and pipe <code>--json</code> output into <code>jq</code>:
+    For scripts and the terminal, install the <a href="{{ cli_url }}">NewsBlur CLI</a> to read stories, train classifiers and pipe <code>--json</code> output into <code>jq</code>:
     {% endblocktrans %}</p>
 <pre class="NB-manual-code"><code>uv pip install newsblur-cli
 newsblur auth login</code></pre>
@@ -106,17 +106,17 @@ newsblur auth login</code></pre>
 <section class="NB-manual-section" id="api-and-oauth">
     <h2>{% trans "The API and OAuth apps" %}</h2>
     <p>{% blocktrans trimmed %}
-    Build your own apps and bots on the <a href="{{ api_url }}">NewsBlur REST API</a>, the same API that runs NewsBlur's own web and mobile apps. It is free on every plan.
+    Build your own apps and bots on the <a href="{{ api_url }}">NewsBlur REST API</a>, the same one behind NewsBlur's own web and mobile apps, free on every plan.
     {% endblocktrans %}</p>
     <p>{% blocktrans trimmed %}
-    With <a href="{{ pro_url }}">Premium Pro</a> you can register an OAuth 2.0 application yourself under <b>Account</b>, <b>OAuth applications</b> on the web, and get a client ID and secret right away. The people who connect their NewsBlur accounts to your app can be on any plan, including Free.
+    With <a href="{{ pro_url }}">Premium Pro</a>, register an OAuth 2.0 application yourself under <b>Account</b>, <b>OAuth applications</b> on the web and get a client ID and secret right away. People who connect their NewsBlur accounts to it can be on any plan, including Free.
     {% endblocktrans %}</p>
 </section>
 
 <section class="NB-manual-section" id="opml">
     <h2>{% trans "OPML import and export" %}</h2>
     <p>{% blocktrans trimmed %}
-    Bring your sites and folders from Feedly, Inoreader, Feedbin or The Old Reader by uploading an OPML file, and download your own OPML file whenever you like. The <a href="{{ import_url }}">import and export guide</a> has the steps for each reader.
+    Upload an OPML file to bring your sites and folders from Feedly, Inoreader, Feedbin or The Old Reader, and download your own any time. The <a href="{{ import_url }}">import and export guide</a> has the steps for each reader.
     {% endblocktrans %}</p>
 </section>
 

@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "NewsBlur API documentation" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur's open source REST API returns a reader's sites and folders, unread counts, stories, saved stories and intelligence classifiers. NewsBlur's own web, iPhone, iPad, Mac and Android apps run on it, it works on every plan, and it needs no API key.
+NewsBlur's open source REST API returns a reader's sites and folders, unread counts, stories, saved stories and intelligence classifiers. NewsBlur's own web, iPhone, iPad, Mac and Android apps run on it, and it works on every plan with no API key.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_body %}
@@ -20,23 +20,23 @@ NewsBlur's open source REST API returns a reader's sites and folders, unread cou
 {% url "integrations" as integrations_url %}
 <section class="NB-manual-section" id="introduction">
     <h2>{% trans "Introduction to the API" %}</h2>
-    <p>{% trans "NewsBlur's API allows users to retrieve their feeds, feed counts, feed icons, feed statistics, and individual feed stories. No API key is required, but you are required to authenticate before using any of the API endpoints. Please be considerate, and don't hammer our servers." %}</p>
-    <p>{% blocktrans trimmed with reader_path="/reader/" social_path="/social/" feeds_path="/rss_feeds/" %}We're quite pleased to point out that this entire API is open-source, including the implementation of the endpoints. You can find the source of the
+    <p>{% trans "NewsBlur's API lets you retrieve your feeds, feed counts, feed icons, feed statistics and individual stories. No API key is required, but you must authenticate before using any endpoint. Please be considerate, and don't hammer our servers." %}</p>
+    <p>{% blocktrans trimmed with reader_path="/reader/" social_path="/social/" feeds_path="/rss_feeds/" %}The entire API is open source, including the code behind each endpoint. Read the
     <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/reader/views.py">{{ reader_path }} views source</a>,
     <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/social/views.py">{{ social_path }} views source</a>,
-    <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/rss_feeds/views.py">{{ feeds_path }} views source</a>, as well as
+    <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/rss_feeds/views.py">{{ feeds_path }} views source</a> and
     <a href="https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml">the API definitions in YAML</a>.{% endblocktrans %}</p>
-    <p>{% blocktrans trimmed %}We love pull requests. If you want to add an endpoint, modify output, or make something better, <a href="https://github.com/samuelclay/NewsBlur">NewsBlur's repo on GitHub</a> is the place to make that happen.{% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}We love pull requests. To add an endpoint, change output or make something better, send one to <a href="https://github.com/samuelclay/NewsBlur">NewsBlur's repo on GitHub</a>.{% endblocktrans %}</p>
 </section>
 
 <section class="NB-manual-section" id="oauth">
     <h2>{% trans "Authentication and OAuth applications" %}</h2>
-    <p>{% blocktrans trimmed %}With an active <a href="{{ pro_url }}">Premium Pro</a> account, you can <a href="/account/applications/register/">create a self-serve OAuth application</a>. Enter the application name, website, and redirect URL to receive a client ID and secret. People who connect their accounts can use any NewsBlur plan.{% endblocktrans %}</p>
-    <p>{% blocktrans trimmed with authorize_path="/oauth/authorize" token_path="/oauth/token" %}To use OAuth when authenticating requests, be sure to pass the Bearer HTTP header with every request, just as you would on any other OAuth API. Use the <code>{{ authorize_path }}</code>
-        endpoint to begin the OAuth authentication procedure. Use the <code>{{ token_path }}</code>
-        endpoint to receive your authorized token, which you can pass in with every request.{% endblocktrans %}</p>
-    <p>{% blocktrans trimmed with cookie_name="newsblur_sessionid" %}You are not required to use OAuth, in which case you will need to pass the <code>{{ cookie_name }}</code>
-        cookie with every request. This cookie is set on <a href="#/api/login">login</a>.{% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}With an active <a href="{{ pro_url }}">Premium Pro</a> account, you can <a href="/account/applications/register/">create a self-serve OAuth application</a>. Enter its name, website and redirect URL to get a client ID and secret. People who connect their accounts can be on any NewsBlur plan.{% endblocktrans %}</p>
+    <p>{% blocktrans trimmed with authorize_path="/oauth/authorize" token_path="/oauth/token" %}With OAuth, start at the <code>{{ authorize_path }}</code>
+        endpoint, get your token from <code>{{ token_path }}</code>
+        and pass it in the Bearer HTTP header with every request, as on any other OAuth API.{% endblocktrans %}</p>
+    <p>{% blocktrans trimmed with cookie_name="newsblur_sessionid" %}OAuth is optional: without it, pass the <code>{{ cookie_name }}</code>
+        cookie with every request. The cookie is set on <a href="#/api/login">login</a>.{% endblocktrans %}</p>
     <figure class="NB-manual-figure">
         <img class="NB-manual-shot" src="{{ MEDIA_URL }}img/features/api-oauth-consent.webp" width="1480" height="713" loading="lazy" alt="{% trans "Consent screen preview for an example app called Book Club Reader, asking to view new unread stories, saved stories and shared stories, with Authorize and Deny buttons" %}">
         <figcaption>{% blocktrans trimmed with post_url="https://blog.newsblur.com/2026/11/25/connect-your-app-to-newsblur-with-self-serve-oauth/" %}

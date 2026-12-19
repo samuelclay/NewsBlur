@@ -30,12 +30,12 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/frequency.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Every feed every 5 to 15 minutes" %}</b>
-        <span>{% trans "Every feed in your account is checked at least every 15 minutes, most every 5, however often it publishes." %}</span>
+        <span>{% trans "At least every 15 minutes and most every 5, however often a feed publishes." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/subscribers.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Follow up to 10,000 sites" %}</b>
-        <span>{% trans "The highest limit available, for every newsroom, regulatory feed, industry blog and niche source." %}</span>
+        <span>{% trans "The highest limit available, for every newsroom, industry blog and niche source." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
@@ -45,7 +45,7 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span></span>
         <b>{% trans "10 hours of Listen a week" %}</b>
-        <span>{% trans "Stories read aloud on the web and in every app, with podcasts in the same player." %}</span>
+        <span>{% trans "Stories read aloud on the web and in every app." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -61,14 +61,14 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
 <section class="NB-manual-section" id="what-you-get">
     <h2>{% trans "What you get" %}</h2>
     <p>{% blocktrans trimmed %}
-    Everything in <a href="{{ archive_plan_url }}">Premium Archive</a>, plus the features below.
+    Everything in <a href="{{ archive_plan_url }}">Premium Archive</a>, plus these features.
     {% endblocktrans %}</p>
     <div class="NB-manual-steps">
         <div class="NB-manual-step">
             <div class="NB-manual-step-text">
                 <h3>{% trans "All feeds fetched every 5 to 15 minutes" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On other plans, how often NewsBlur checks a site depends on how often it publishes and how many people follow it. On Premium Pro, every feed in your account is checked at least every 15 minutes and most every 5, so a quiet blog is as fresh as a busy newsroom.
+                On other plans, how often NewsBlur checks a site depends on how often it publishes and how many people follow it. On Premium Pro, every feed is checked at least every 15 minutes and most every 5, so a quiet blog stays as fresh as a busy newsroom.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -79,7 +79,7 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
             <div class="NB-manual-step-text">
                 <h3>{% trans "Train stories with regular expressions" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Write regex patterns that match titles, authors, story text and URLs, from CVE IDs to ticker symbols or a sponsor line. The trainer checks each pattern and shows whether it matches the story. See <a href="{{ training_url }}">Intelligence Training</a>.
+                Write regex patterns for titles, authors, story text and URLs, from CVE IDs to ticker symbols or a sponsor line. The trainer checks each pattern and shows whether it matches the story. See <a href="{{ training_url }}">Intelligence Training</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -90,7 +90,7 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
             <div class="NB-manual-step-text">
                 <h3>{% trans "Listen to 10 hours of stories a week" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Hear your stories read aloud on the web, iPhone, iPad, Mac and Android, with an Up Next queue, podcasts in the same player, voice rotation, listening over your music and voices in 21 languages. See <a href="{{ listen_url }}">Listen</a>.
+                Hear stories read aloud on the web, iPhone, iPad, Mac and Android, with an Up Next queue, podcasts in the same player, voice rotation, listening over your music and voices in 21 languages. See <a href="{{ listen_url }}">Listen</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -101,7 +101,7 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
             <div class="NB-manual-step-text">
                 <h3>{% trans "1,000 credits a month for natural language classifiers and X feeds" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Run natural language classifiers and X feeds at high volume. A credit covers 50 stories through a text classifier or 10 through an image classifier, and an X post costs 1 credit, 2 with photos or video and 1 more for a quoted post. See <a href="{{ reddit_url }}">Reddit &amp; X Feeds</a>.
+                A credit covers 50 stories through a text classifier or 10 through an image classifier. An X post costs 1 credit, 2 with photos or video and 1 more for a quoted post. See <a href="{{ reddit_url }}">Reddit &amp; X Feeds</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -112,7 +112,7 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
             <div class="NB-manual-step-text">
                 <h3>{% trans "Create OAuth applications" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Register and manage OAuth 2.0 applications on the web, so people can connect their NewsBlur accounts to your app or integration. The people who connect can be on any plan, including Free. See <a href="{{ api_url }}">the API</a>.
+                Register and manage OAuth 2.0 applications on the web, so people can connect their NewsBlur accounts to your app. People who connect can be on any plan, including Free. See <a href="{{ api_url }}">the API</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -128,7 +128,7 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
         <li>
             <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/lifebuoy-fill.svg)" aria-hidden="true"></span></span>
             <b>{% trans "Priority support" %}</b>
-            <span>{% trans "Get faster responses from the NewsBlur team when you need help." %}</span>
+            <span>{% trans "Faster answers from the NewsBlur team when you need help." %}</span>
         </li>
         <li>
             <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/archive.svg)" aria-hidden="true"></span></span>
@@ -211,13 +211,13 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
             <div class="NB-manual-know-item">
                 <h3>{% trans "Billed monthly" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Premium Pro is $29 a month. Its fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating costs, so it is billed by the month rather than the year.
+                Premium Pro is $29 a month, billed monthly because its fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating costs.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "What 5 to 15 minutes means" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Every feed in your account is checked at least every 15 minutes, and most every 5 minutes, however often the feed publishes. A site's statistics show when it was last fetched and when the next fetch is due.
+                Every feed is checked at least every 15 minutes and most every 5, however often it publishes. A site's statistics show when it was last fetched and when the next fetch is due.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -225,13 +225,13 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
             <div class="NB-manual-know-item">
                 <h3>{% trans "Credits past 1,000" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Your 1,000 credits a month are spent first. Usage billing keeps natural language classifiers and X feeds running past them at 1 cent a credit, with a monthly spending limit if you want one.
+                Your 1,000 credits a month are spent first. Usage billing keeps natural language classifiers and X feeds running past them at 1 cent a credit, with an optional monthly spending limit.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Moving down" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Switch to Premium Archive, Premium or Free at any time. Your feeds and saved stories are never deleted. Apps you registered need Premium Pro to manage, and the people who connect to them can be on any plan.
+                Switch to Premium Archive, Premium or Free any time, and your feeds and saved stories are never deleted. Apps you registered need Premium Pro to manage, but people who connect to them can be on any plan.
                 {% endblocktrans %}</p>
             </div>
         </div>

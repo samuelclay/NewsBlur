@@ -1112,10 +1112,10 @@ COPY = {
             (
                 _("What can NewsBlur do?"),
                 _(
-                    "NewsBlur follows RSS feeds, websites without feeds, email newsletters, YouTube channels, "
-                    "Reddit and X, and puts them all in one place. You train it to highlight the stories you want "
-                    "and hide the rest, and it can search, save, archive and read stories aloud. It runs on the "
-                    "web, iPhone, iPad, Mac and Android."
+                    "NewsBlur follows RSS feeds, websites without feeds, email newsletters, YouTube "
+                    "channels, Reddit and X. Train it to highlight the stories you want and hide the rest. "
+                    "It also searches, saves, archives and reads stories aloud, on the web, iPhone, iPad, "
+                    "Mac and Android."
                 ),
             ),
             (
@@ -1129,50 +1129,49 @@ COPY = {
             (
                 _("Does NewsBlur have keyboard shortcuts?"),
                 _(
-                    "Yes. Press ? on the web to see every shortcut: j and k move between stories, n and p jump to "
-                    "the next and previous unread story, s saves, shift+s shares and t trains. On Premium you can "
-                    "change any key, or switch to the keys of Google Reader, Feedly, Inoreader or Vim."
+                    "Yes. Press ? on the web to see every shortcut: j and k move between stories, n and p "
+                    "jump to the next and previous unread story, s saves, shift+s shares and t trains. On "
+                    "Premium, change any key or use the keys of Google Reader, Feedly, Inoreader or Vim."
                 ),
             ),
             (
                 _("Does NewsBlur have a dark mode?"),
                 _(
-                    "Yes. The web has Light, Warm, Gray and Dark themes, plus Auto, which switches between a light "
-                    "and a dark theme you pick. Auto follows your system appearance on the web, iOS, Mac and "
-                    "Android."
+                    "Yes. The web has Light, Warm, Gray and Dark themes. Auto switches between a light and a "
+                    "dark theme you pick to follow your system appearance, on the web, iOS, Mac and Android."
                 ),
             ),
             (
                 _("Can NewsBlur notify me when a site posts a new story?"),
                 _(
-                    "Yes, on Premium and up. Turn on notifications for a site to hear about new stories in the "
-                    "browser, by email or on iOS, Mac and Android, for every story or only the ones your training "
-                    "likes. Premium Archive and Premium Pro can also notify you when a story matches one training "
-                    "rule."
+                    "Yes, on Premium and up. Turn on notifications for a site and they arrive in the "
+                    "browser, by email or on iOS, Mac and Android, for every story or only the ones your "
+                    "training likes. Premium Archive and Premium Pro can also notify you when one training "
+                    "rule matches."
                 ),
             ),
             (
                 _("Can I read the full article when a feed only shows a summary?"),
                 _(
-                    "Yes. Text view, on Premium and up, fetches the full story from the original website and shows "
-                    "it in NewsBlur with clean formatting. Original Site view, on every plan, shows the website "
-                    "itself inside NewsBlur."
+                    "Yes. On Premium and up, Text view fetches the full story from the original website and "
+                    "formats it cleanly. On every plan, Original Site view shows the website itself inside "
+                    "NewsBlur."
                 ),
             ),
             (
                 _("Can I see what changed in an article after it was published?"),
                 _(
-                    "Yes. Track Changes shows how a story was revised after it was first published, with additions "
-                    "in green and removals in red. It helps with developing news stories, corrected articles and "
-                    "product announcements."
+                    "Yes. Track Changes shows how a story was revised after it was first published, with "
+                    "additions in green and removals in red, which helps with developing news and corrected "
+                    "articles."
                 ),
             ),
             (
                 _("How do I share stories with friends in NewsBlur?"),
                 _(
-                    "Share a story, with your own comment if you like, and it goes on your blurblog, a public page "
-                    "anyone can follow on the web or by RSS. Follow friends to see what they share and comment on "
-                    "their stories. On Premium you can make your blurblog private."
+                    "Share a story, with a comment if you like, and it goes on your blurblog, a public page "
+                    "anyone can follow on the web or by RSS. Follow friends to see and comment on what they "
+                    "share. On Premium, your blurblog can be private."
                 ),
             ),
         ),
@@ -1188,48 +1187,48 @@ COPY = {
             (
                 _("Are RSS feeds free?"),
                 _(
-                    "Yes. RSS is an open web standard, and following a feed costs nothing. NewsBlur's free plan "
-                    "follows up to 64 sites, new accounts get a 30 day Premium trial, and Premium is $36 a year for "
-                    "up to 1,024 sites, full-text search and River of News."
+                    "Yes. RSS is an open standard and following a feed costs nothing. NewsBlur's free plan "
+                    "follows up to 64 sites, new accounts get a 30 day Premium trial, and Premium is $36 a "
+                    "year for up to 1,024 sites, full-text search and River of News."
                 ),
             ),
             (
                 _("Does every website have an RSS feed?"),
                 _(
-                    "Most blogs, news sites, podcasts, Substacks and YouTube channels publish an RSS or Atom feed, "
-                    "but some sites don't. On Premium Archive and Premium Pro, Web Feeds analyzes any public web "
-                    "page and finds 3 to 5 story patterns, so you can follow it like a feed."
+                    "Most blogs, news sites, podcasts and YouTube channels publish an RSS or Atom feed, but "
+                    "some don't. On Premium Archive and Premium Pro, Web Feeds analyzes any public web page "
+                    "and finds 3 to 5 story patterns you can follow like a feed."
                 ),
             ),
             (
                 _("How do I find a website's RSS feed URL?"),
                 _(
-                    "Usually you don't need to. Paste the site's regular address into Add Site in NewsBlur and it "
-                    "finds the RSS or Atom feed for you, or browse over 63,000 sites in Add + Discover Sites."
+                    "Paste the site's regular address into Add Site in NewsBlur and it finds the RSS or Atom "
+                    "feed, or browse over 63,000 sites in Add + Discover Sites."
                 ),
             ),
             (
                 _("What is the difference between RSS and Atom?"),
                 _(
-                    "Both are formats a website uses to publish a feed of its new posts. NewsBlur reads both, so "
-                    "you can paste a site's address without checking which one it uses."
+                    "RSS and Atom are both formats a website uses to publish a feed of its new posts. "
+                    "NewsBlur reads both, so it doesn't matter which one a site uses."
                 ),
             ),
             (
                 _("What is an RSS subscription or OPML file?"),
                 _(
-                    "Subscribing to a feed tells your reader to check that site for new posts. An OPML file is a "
-                    "list of all your subscriptions and folders that any reader can import, so you can move between "
-                    "readers. In NewsBlur, upload one from the Manage menu under Import or upload sites, and "
-                    "download yours with Download OPML in Account or Preferences."
+                    "Subscribing to a feed tells your reader to check that site for new posts. An OPML file "
+                    "lists all your subscriptions and folders, and any reader can import it. In NewsBlur, "
+                    "upload one from the Manage menu under Import or upload sites, and download yours with "
+                    "Download OPML in Account or Preferences."
                 ),
             ),
             (
                 _("Can I sync RSS feeds across web, mobile web, iPhone, iPad, Mac and Android?"),
                 _(
-                    "Yes. NewsBlur keeps your sites, unread counts, saved stories and training in sync on the web, "
-                    "the mobile web, the iPhone, iPad, Mac and Android apps, and third-party apps like Reeder, "
-                    "NetNewsWire, Unread and ReadKit."
+                    "Yes. NewsBlur syncs your sites, unread counts, saved stories and training across the "
+                    "web, the mobile web, the iPhone, iPad, Mac and Android apps, and third-party apps like "
+                    "Reeder, NetNewsWire and Unread."
                 ),
             ),
             (
@@ -1261,48 +1260,48 @@ COPY = {
             (
                 _("Which third-party RSS apps work with NewsBlur?"),
                 _(
-                    "Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire and other readers sync with NewsBlur "
-                    "through its open API, on every plan including Free. Your subscriptions, read stories, saved "
-                    "stories and training stay in sync between them and NewsBlur's own apps."
+                    "Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire and other readers sync with "
+                    "NewsBlur through its open API, on every plan including Free. Your subscriptions, read "
+                    "stories, saved stories and training stay in sync with NewsBlur's own apps."
                 ),
             ),
             (
                 _("Does Reeder or NetNewsWire sync with NewsBlur?"),
                 _(
-                    "Yes. Both apps support NewsBlur's sync API, so you can read your NewsBlur sites in them on any "
-                    "plan, including Free, and what you read stays in sync with NewsBlur."
+                    "Yes. Reeder and NetNewsWire both support NewsBlur's sync API on any plan, including "
+                    "Free, and what you read in them stays in sync with NewsBlur."
                 ),
             ),
             (
                 _("Does NewsBlur work with IFTTT and Zapier?"),
                 _(
-                    "Yes, on every plan. Connect NewsBlur to dozens of other services and send saved or focused "
-                    "stories to Readwise, Instapaper, Notion, Slack, email or a webhook when new stories arrive or "
-                    "match your training."
+                    "Yes, on every plan. IFTTT and Zapier connect NewsBlur to dozens of services, sending "
+                    "saved or focused stories to Readwise, Instapaper, Notion, Slack, email or a webhook as "
+                    "they arrive or match your training."
                 ),
             ),
             (
                 _("How do I send RSS stories to Slack?"),
                 _(
-                    "Use IFTTT or Zapier with NewsBlur. A trigger can watch a saved story tag, a blurblog, a folder "
-                    "or a site, or only your unread focus stories, and send each new story to Slack. Both work on "
-                    "every NewsBlur plan."
+                    "Use IFTTT or Zapier with NewsBlur, on any plan. A trigger can watch a saved story tag, "
+                    "blurblog, folder or site, or only your unread focus stories, and send each new story to "
+                    "Slack."
                 ),
             ),
             (
                 _("Does NewsBlur support OPML import and export?"),
                 _(
-                    "Yes, on every plan including Free. Open the Manage menu, choose Import or upload sites, then "
-                    "Upload OPML File to bring in a file from Feedly, Inoreader, Feedbin or any other reader. To "
+                    "Yes, on every plan including Free. Open the Manage menu, choose Import or upload sites, "
+                    "then Upload OPML File to import from Feedly, Inoreader, Feedbin or any other reader. To "
                     "export, click Download OPML in Account or Preferences."
                 ),
             ),
             (
                 _("Does NewsBlur have an API and self-serve OAuth?"),
                 _(
-                    "Yes. NewsBlur's REST API is free on every plan and documented at newsblur.com/api. Registering "
-                    "OAuth applications needs Premium Pro, and the people who connect their accounts to your app "
-                    "can be on any plan, including Free."
+                    "Yes. NewsBlur's REST API is free on every plan and documented at newsblur.com/api. "
+                    "Registering OAuth applications needs Premium Pro, and people who connect their accounts "
+                    "to your app can be on any plan."
                 ),
             ),
             (
@@ -1316,8 +1315,8 @@ COPY = {
             (
                 _("Can I export RSS feeds from my saved stories or trained folders?"),
                 _(
-                    "Yes. Every saved story tag has its own RSS feed on Premium and up, and Premium Archive and "
-                    "Premium Pro can also export the trained stories of any folder as an RSS feed."
+                    "Yes. Every saved story tag has its own RSS feed on Premium and up, and Premium Archive "
+                    "and Premium Pro can also export any folder's trained stories as an RSS feed."
                 ),
             ),
         ),
@@ -1333,9 +1332,9 @@ COPY = {
             (
                 _("Does NewsBlur have an API?"),
                 _(
-                    "Yes. NewsBlur has an open source REST API for a reader's sites, folders, unread counts, "
-                    "stories, saved stories and intelligence classifiers. NewsBlur's own apps use it, it works on "
-                    "every plan, and it needs no API key, though every request must be signed in."
+                    "Yes. NewsBlur's open source REST API covers a reader's sites, folders, unread counts, "
+                    "stories, saved stories and intelligence classifiers. NewsBlur's own apps use it, and it "
+                    "works on every plan with no API key, though every request must be signed in."
                 ),
             ),
             (
@@ -1349,9 +1348,10 @@ COPY = {
             (
                 _("How do I register a NewsBlur OAuth application?"),
                 _(
-                    "With Premium Pro, open Account on the web, choose OAuth applications and create a new one "
-                    "with your app's name, website and redirect URL. You get a client ID and secret right away; "
-                    "copy the secret, because NewsBlur shows it once. People who connect can use any plan."
+                    "With Premium Pro, open Account on the web, choose OAuth applications and create one "
+                    "with your app's name, website and redirect URL. You get a client ID and secret right "
+                    "away; copy the secret, since NewsBlur shows it once. People who connect can use any "
+                    "plan."
                 ),
             ),
             (
@@ -1365,17 +1365,17 @@ COPY = {
             (
                 _("Does the NewsBlur API have rate limits?"),
                 _(
-                    "The API guidelines ask you to be considerate and not hammer NewsBlur's servers. Poll "
-                    "/reader/refresh_feeds for unread counts no more than once a minute. Apps that break the "
+                    "The API guidelines ask you to be considerate and not hammer NewsBlur's servers: poll "
+                    "/reader/refresh_feeds for unread counts at most once a minute. Apps that break the "
                     "spirit of the guidelines can be blocked without advance warning."
                 ),
             ),
             (
                 _("Can I use NewsBlur as the RSS reader API for my app?"),
                 _(
-                    "Yes. NewsBlur fetches every site for you, and your app reads the results through the API: "
-                    "sites and folders, unread counts, stories and the original text. Reeder, NetNewsWire and "
-                    "other readers sync with NewsBlur this way."
+                    "Yes. NewsBlur fetches every site, and your app reads the sites and folders, unread "
+                    "counts, stories and original text through the API. Reeder, NetNewsWire and other "
+                    "readers sync with NewsBlur this way."
                 ),
             ),
             (
@@ -1398,35 +1398,36 @@ COPY = {
             (
                 _("Is NewsBlur free? What are the free tier limits?"),
                 _(
-                    "Yes. The free plan follows up to 64 sites, with real-time RSS updates, training on each site "
-                    "including Hide, email newsletters, Reddit feeds, X feeds with usage billing, podcast playback "
-                    "and 60-second Listen previews, blurblog sharing, 21 languages, and the web, mobile web, iOS, "
-                    "iPad, macOS and Android apps. Every new account also starts with a free 30 day trial of "
-                    "NewsBlur Premium."
+                    "Yes. The free plan follows up to 64 sites, with real-time RSS updates, training on each "
+                    "site including Hide, email newsletters, Reddit feeds, X feeds with usage billing, "
+                    "podcast playback and 60-second Listen previews, blurblog sharing, 21 languages, and the "
+                    "web, mobile web, iOS, iPad, macOS and Android apps. New accounts also get a free 30 day "
+                    "Premium trial."
                 ),
             ),
             (
                 _("Can I try premium features before paying?"),
                 _(
-                    "Yes. Every new account starts with a free 30 day Premium trial with no credit card required. "
-                    "You get every Premium feature during the trial."
+                    "Yes. Every new account starts with a free 30 day Premium trial, with every Premium "
+                    "feature and no credit card required."
                 ),
             ),
             (
                 _("Can I switch between plans?"),
                 _(
-                    "Yes. You can upgrade or downgrade at any time, and an upgrade is prorated so you only pay the "
-                    "difference. Heavy Listen users on Premium Archive can also choose Premium Archive Extra, $159 "
-                    "a year, for 10 hours a month of Listen."
+                    "Yes. Upgrade or downgrade any time, and an upgrade is prorated so you only pay the "
+                    "difference. Heavy Listen users can also choose Premium Archive Extra, $159 a year, for "
+                    "10 hours a month of Listen."
                 ),
             ),
             (
                 _("What happens to my data if I downgrade?"),
                 _(
-                    "Your feeds and saved stories are never deleted. If you downgrade from Premium Archive, your "
-                    "unread window returns to 30 days on Premium or 14 days on Free, date range filtering and "
-                    "permanent back-fill pause, and archived stories remain available if you upgrade again. If you "
-                    "follow more sites than a lower plan allows, you'll be asked to mute the extra ones."
+                    "Your feeds and saved stories are never deleted. Downgrading from Premium Archive "
+                    "returns your unread window to 30 days on Premium or 14 days on Free and pauses date "
+                    "range filtering and permanent back-fill, and archived stories remain available if you "
+                    "upgrade again. If you follow more sites than the lower plan allows, you'll be asked to "
+                    "mute the extras."
                 ),
             ),
             (
@@ -1439,43 +1440,43 @@ COPY = {
             (
                 _("Can I import my feeds from another reader?"),
                 _(
-                    "Yes. Open the Manage menu, choose Import or upload sites and upload an OPML file. NewsBlur "
-                    "brings over your feeds and folders from Feedly, Inoreader, Feedbin, Google Reader archives or "
-                    "any other RSS reader in seconds."
+                    "Yes. Open the Manage menu, choose Import or upload sites and upload an OPML file from "
+                    "Feedly, Inoreader, Feedbin, Google Reader archives or any other RSS reader. Your feeds "
+                    "and folders come over in seconds."
                 ),
             ),
             (
                 _("Is there a self-hosted option?"),
                 _(
-                    "Yes. NewsBlur is open source under the MIT license and can be self-hosted with Docker Compose, "
-                    "by running make or docker compose up. The GitHub repository at github.com/samuelclay/NewsBlur "
-                    "has the instructions."
+                    "Yes. NewsBlur is open source under the MIT license and can be self-hosted with Docker "
+                    "Compose by running make or docker compose up. The instructions are in the GitHub "
+                    "repository at github.com/samuelclay/NewsBlur."
                 ),
             ),
             (
                 _("What makes Premium Pro worth $29 a month?"),
                 _(
-                    "Every feed in your account, up to 10,000 sites, is fetched every 5 to 15 minutes. Premium Pro "
-                    "also includes 10 hours a week of Listen, 1,000 credits a month for natural language classifiers "
-                    "and X feeds, regex classifiers on titles, authors, story text and URLs, self-serve OAuth "
-                    "application registration and priority support."
+                    "Premium Pro fetches every feed in your account, up to 10,000 sites, every 5 to 15 "
+                    "minutes. It also includes 10 hours a week of Listen, 1,000 credits a month for natural "
+                    "language classifiers and X feeds, regex classifiers on titles, authors, story text and "
+                    "URLs, self-serve OAuth application registration and priority support."
                 ),
             ),
             (
                 _("Which NewsBlur plan should I choose?"),
                 _(
-                    "Start with how many sites you follow and the features you want. Free follows 64 sites. Premium "
-                    "follows 1,024 and adds River of News, search and Text view. Premium Archive follows 4,096 and "
-                    "adds the story archive, Ask AI, Daily Briefing, Listen and Web Feeds. Premium Pro follows "
-                    "10,000 and fetches every one of them every 5 to 15 minutes."
+                    "Choose by how many sites you follow and the features you want. Free follows 64 sites. "
+                    "Premium follows 1,024 and adds River of News, search and Text view. Premium Archive "
+                    "follows 4,096 and adds the story archive, Ask AI, Daily Briefing, Listen and Web Feeds. "
+                    "Premium Pro follows 10,000 and fetches every one of them every 5 to 15 minutes."
                 ),
             ),
             (
                 _("How do I cancel my NewsBlur subscription?"),
                 _(
-                    "Open Manage, then Account, and change or cancel your plan there, or in the Apple App Store or "
-                    "Google Play if you subscribed in an app. If you cancel, your account returns to the free plan "
-                    "and your feeds and saved stories are never deleted."
+                    "Open Manage, then Account, and cancel your plan there, or in the Apple App Store or "
+                    "Google Play if you subscribed in an app. Your account returns to the free plan and your "
+                    "feeds and saved stories are never deleted."
                 ),
             ),
         ),
@@ -1491,26 +1492,26 @@ COPY = {
             (
                 _("How long is the free trial?"),
                 _(
-                    "30 days, with no credit card required. You get every NewsBlur Premium feature during the "
-                    "trial."
+                    "NewsBlur's free trial lasts 30 days, with every Premium feature and no credit card "
+                    "required."
                 ),
             ),
             (
                 _("Can I upgrade to Archive or Pro later?"),
                 _(
-                    "Yes, you can upgrade at any time. The rest of your Premium subscription is prorated "
+                    "Yes, upgrade any time and the rest of your Premium subscription is prorated "
                     "automatically."
                 ),
             ),
             (
                 _("How do the 10 monthly usage credits work?"),
                 _(
-                    "Premium includes 10 credits a month, spent first on natural language classifiers and X feeds. "
-                    "A credit is 1 cent and covers 50 stories through a text classifier or 10 stories through an "
-                    "image classifier. An X post costs 1 credit, 2 with photos or video and 1 more for a quoted "
-                    "post, and profile lookups and empty checks are free. Usage billing keeps your classifiers and "
-                    "X feeds running past your credits at 1 cent a credit (100 credits is $1), with an optional "
-                    "monthly spending limit."
+                    "Premium includes 10 credits a month, spent first on natural language classifiers and X "
+                    "feeds. A credit is 1 cent and covers 50 stories through a text classifier or 10 through "
+                    "an image classifier. An X post costs 1 credit, 2 with photos or video and 1 more for a "
+                    "quoted post, and profile lookups and empty checks are free. Usage billing keeps classifiers "
+                    "and X feeds running past your credits at 1 cent a credit (100 credits is $1), with an "
+                    "optional monthly spending limit."
                 ),
             ),
             (
@@ -1523,9 +1524,9 @@ COPY = {
             (
                 _("Does NewsBlur Premium include search?"),
                 _(
-                    "Yes. Premium searches your stories by keyword or phrase in one site, a folder or everything "
-                    "you follow, and searches your saved stories and tags. On Premium, search covers your recent "
-                    "stories. Premium Archive and Premium Pro keep every story, so search reaches all of them."
+                    "Yes. Premium searches your recent stories by keyword or phrase in one site, a folder or "
+                    "everything you follow, plus your saved stories and tags. Premium Archive and Premium "
+                    "Pro keep every story, so search reaches all of them."
                 ),
             ),
             (
@@ -1559,31 +1560,32 @@ COPY = {
             (
                 _("Need more than 1 hour of Listen per month? What is Premium Archive Extra?"),
                 _(
-                    "Premium Archive Extra is $159 a year and includes every Premium Archive feature plus 10 hours "
-                    "a month of Listen. If you listen even more, Premium Pro ($29 a month) includes 10 hours a week."
+                    "Premium Archive Extra is $159 a year: every Premium Archive feature plus 10 hours a "
+                    "month of Listen. For even more, Premium Pro ($29 a month) includes 10 hours a week."
                 ),
             ),
             (
                 _("How far back does the archive go?"),
                 _(
-                    "When you subscribe to a site, NewsBlur back-fills as much of its history as the site makes "
-                    "available. From then on every story is kept and searchable forever, and you can set "
+                    "When you subscribe to a site, NewsBlur back-fills as much of its history as the site "
+                    "makes available. From then on every story is kept and searchable forever, with "
                     "auto-mark-read timers for each site or folder from 1 to 365 days or Never."
                 ),
             ),
             (
                 _("What happens if I downgrade from Premium Archive?"),
                 _(
-                    "Your feeds and saved stories are never deleted. Your unread window returns to 30 days on "
-                    "Premium or 14 days on Free, date range filtering and permanent back-fill pause, and stories "
-                    "already archived remain available if you upgrade again."
+                    "Your feeds and saved stories are never deleted. Your unread window returns to 30 days "
+                    "on Premium or 14 days on Free, date range filtering and permanent back-fill pause, and "
+                    "archived stories remain available if you upgrade again."
                 ),
             ),
             (
                 _("Can I use Ask AI on any story?"),
                 _(
-                    "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.5, GPT-6 "
-                    "Luna, Gemini 3.8 Flash and Grok 4.7, on any story in your feeds, including archived stories."
+                    "Yes. Premium Archive includes up to 100 Ask AI questions a day, with Claude Sonnet 5.5, "
+                    "GPT-6 Luna, Gemini 3.8 Flash and Grok 4.7, on any story in your feeds, archived ones "
+                    "included."
                 ),
             ),
             (
@@ -1603,9 +1605,9 @@ COPY = {
             (
                 _("Does NewsBlur keep every story forever?"),
                 _(
-                    "On Premium Archive and Premium Pro, yes. Every story from every site you follow is archived and "
-                    "searchable forever, and stories can stay unread as long as you like. On Free and Premium, "
-                    "stories stay unread for 14 and 30 days."
+                    "On Premium Archive and Premium Pro, yes. Every story from every site you follow is "
+                    "archived and searchable forever and can stay unread as long as you like. On Free and "
+                    "Premium, stories stay unread for 14 and 30 days."
                 ),
             ),
         ),
@@ -1637,31 +1639,31 @@ COPY = {
             (
                 _("What does 5 to 15 minute fetching mean?"),
                 _(
-                    "Every feed in your account is checked at least every 15 minutes, with most feeds checked every "
-                    "5 minutes, however often the feed publishes."
+                    "On Premium Pro, every feed in your account is checked at least every 15 minutes and "
+                    "most every 5, however often the feed publishes."
                 ),
             ),
             (
                 _("Do users connecting to my OAuth app need Premium Pro?"),
                 _(
-                    "No. Only registering and managing OAuth applications requires Premium Pro. People connecting "
-                    "their NewsBlur accounts to your OAuth app can be on any plan, including Free."
+                    "No. Only registering and managing OAuth applications requires Premium Pro. People "
+                    "connecting their NewsBlur accounts to your app can be on any plan, including Free."
                 ),
             ),
             (
                 _("Can I downgrade from Pro?"),
                 _(
-                    "Yes, you can switch to Premium Archive, Premium or Free at any time. Your feeds and saved "
+                    "Yes, switch to Premium Archive, Premium or Free any time, and your feeds and saved "
                     "stories are never deleted."
                 ),
             ),
             (
                 _("What is the difference between Premium Pro and Premium Archive?"),
                 _(
-                    "Premium Archive is $99 a year for 4,096 sites. Premium Pro is $29 a month and adds 10,000 "
-                    "sites, every feed fetched every 5 to 15 minutes, regex training, 10 hours a week of Listen in "
-                    "place of 1 hour a month, 1,000 credits a month in place of 100, OAuth application registration "
-                    "and priority support."
+                    "Premium Archive is $99 a year for 4,096 sites. Premium Pro is $29 a month and adds "
+                    "10,000 sites, every feed fetched every 5 to 15 minutes, regex training, 10 hours a week "
+                    "of Listen instead of 1 hour a month, 1,000 credits a month instead of 100, OAuth "
+                    "application registration and priority support."
                 ),
             ),
             (
