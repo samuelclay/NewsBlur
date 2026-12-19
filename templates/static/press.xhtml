@@ -1,260 +1,203 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-about NB-static-press{% endblock %}
-{% block title %}{% trans "NewsBlur Press Kit & Coverage" %}{% endblock %}
-{% block nav_title %}{% trans "Press Kit" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="NewsBlur press kit, official logos, 2026 product screenshots, fast facts, founder contact information, and selected press coverage.">
-    <meta property="og:title" content="NewsBlur Press Kit &amp; Coverage">
-    <meta property="og:description" content="Download official NewsBlur logos and 2026 screenshots, read fast facts and founder contact details, and browse selected press coverage.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Press Kit &amp; Coverage">
-    <meta name="twitter:description" content="Official NewsBlur logos, 2026 product screenshots, press facts, founder contact details, and selected coverage.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+{% comment %}press.xhtml: the press kit, with the founder's press contact, fast facts, logo and screenshot downloads and selected coverage. Its search title, description and questions are in apps/static/manual_copy.py. The contact card (.NB-manual-people), the download cards (.NB-manual-assets) and the quote links (.NB-manual-quote-link) are styled in media/css/pages/manual.css. The press quotes stay word for word, so they are not translated.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-press{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Press" %}</span><span class="NB-manual-badge">{% trans "Press kit" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur press kit and coverage" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Official logos, 2026 product screenshots, company facts, the founder's contact details and selected press coverage of NewsBlur, the independent personal news reader Samuel Clay has built since 2009.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <h1 class="NB-feature-detail-title">{% trans "NewsBlur Press Kit & Coverage" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Official logos, high-resolution 2026 screenshots, company facts, founder contact information, and selected press coverage." %}</p>
+{% block manual_body %}
+{% url "ios-static" as ios_url %}
+{% url "mac-static" as mac_url %}
+{% url "android-static" as android_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "api" as api_url %}
+{% url "pricing" as pricing_url %}
+<section class="NB-manual-section" id="press-contact">
+    <h2>{% trans "Press contact" %}</h2>
+    <p>{% blocktrans trimmed %}
+    NewsBlur is built and run independently by founder <a href="https://www.samuelclay.com">Samuel Clay</a> in San Francisco and Western Massachusetts. Contact Samuel directly for interviews, podcasts, product demos, review accounts, or commentary on RSS, personal news readers, and the open web.
+    {% endblocktrans %}</p>
+    <ul class="NB-manual-people">
+        <li>
+            <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" width="600" height="491" alt="{% trans "Samuel Clay, founder of NewsBlur" %}">
+            <b>Samuel Clay</b>
+            <span class="NB-manual-people-role">{% trans "Founder" context "job title in a contact list" %}</span>
+            <div class="NB-manual-people-links">
+                <a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a>
+                <a href="https://www.samuelclay.com">samuelclay.com</a>
+                <a href="https://x.com/samuelclay">@samuelclay</a>
+                <a href="https://x.com/newsblur">@newsblur</a>
+                <a href="https://github.com/samuelclay/NewsBlur">{% trans "GitHub" %}</a>
+            </div>
+        </li>
+    </ul>
+</section>
+
+<section class="NB-manual-section" id="facts">
+    <h2>{% trans "Press facts and boilerplate" %}</h2>
+    <p>{% blocktrans trimmed %}
+    NewsBlur is an independent, open source personal news reader founded in 2009 by Samuel Clay. Built for people who want to read the web without social algorithms, NewsBlur brings together RSS feeds, email newsletters, podcasts, YouTube channels, Reddit, X, and websites without RSS into one calm, chronological inbox. It adds intelligence training, full text Story Archive search, Listen text to speech, Ask AI, and personalized Daily Briefings across the web, iPhone, iPad, Mac, and Android.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table">
+            <thead><tr><th scope="col">{% trans "Fast fact" %}</th><th scope="col">{% trans "Details" %}</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Founded" %}</th><td>{% trans "2009 by Samuel Clay (Y Combinator, 2012)" %}</td></tr>
+                <tr><th scope="row">{% trans "Open source" %}</th><td>{% blocktrans trimmed %}MIT license. The web backend and the iOS, macOS, and Android clients are available on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>{% endblocktrans %}</td></tr>
+                <tr><th scope="row">{% trans "Platforms" %}</th><td>{% blocktrans trimmed %}Web (desktop and mobile web), native <a href="{{ ios_url }}">iPhone and iPad</a>, <a href="{{ mac_url }}">Mac</a>, and <a href="{{ android_url }}">Android</a> apps, plus an <a href="{{ mcp_url }}">MCP server</a>, a <a href="{{ cli_url }}">CLI</a>, and an open <a href="{{ api_url }}">REST API</a>{% endblocktrans %}</td></tr>
+                <tr><th scope="row">{% trans "Languages" %}</th><td>{% trans "21 interface languages, with right to left layouts for Arabic and Hebrew" %}</td></tr>
+                <tr><th scope="row">{% trans "Headline features" %}</th><td>{% trans "Intelligence Training, Story Archive and full text search, Listen and Podcasts, Ask AI, Daily Briefing, Web Feeds, Discover and Describe Feeds, Reorganize with AI, Story Clustering, Email Newsletters, and Reddit and X feeds" %}</td></tr>
+                <tr><th scope="row">{% trans "Business model" %}</th><td>{% blocktrans trimmed %}Funded by readers with no ads. Free (up to 64 sites), <a href="{{ pricing_url }}">Premium ($36 a year), Premium Archive ($99 a year), and Premium Pro ($29 a month)</a>{% endblocktrans %}</td></tr>
+            </tbody>
+        </table>
     </div>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Press contact" %}</h2>
-        <div class="NB-about-team" style="align-items: center;">
-            <div class="NB-about-person" style="flex: 0 0 180px;">
-                <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" class="NB-about-person-photo" alt="Samuel Clay, founder of NewsBlur">
-                <div class="NB-about-person-name">Samuel Clay</div>
-                <div class="NB-about-person-role">{% trans "Founder" context "job title in a contact list" %}</div>
+<section class="NB-manual-section" id="logos">
+    <h2>{% trans "Official logos and icons" %}</h2>
+    <ul class="NB-manual-assets">
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/brand/badge-with-type.svg"><img src="{{ MEDIA_URL }}img/brand/badge-with-type.svg" width="100" height="100" loading="lazy" alt="{% trans "NewsBlur app icon" %}"></a>
+            <b>{% trans "App icon and badge" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/badge-with-type.svg">{% trans "Badge SVG" %}</a>
+                <a href="{{ MEDIA_URL }}img/brand/mark.svg">{% trans "Mark SVG" %}</a>
+                <a href="{{ MEDIA_URL }}img/logo_newsblur_512.png">{% trans "512×512 PNG" %}</a>
             </div>
-            <div style="flex: 1; min-width: 240px;">
-                <p class="NB-compare-section-text">
-                    {% blocktrans trimmed %}NewsBlur is built and run independently by founder <a href="https://www.samuelclay.com">Samuel Clay</a> in San Francisco and Western Massachusetts. Contact Samuel directly for interviews, podcasts, product demos, review accounts, or commentary on RSS, personal news readers, and the open web.{% endblocktrans %}
-                </p>
-                <div class="NB-about-tech-pills" style="margin-top: 16px;">
-                    <a href="mailto:samuel@newsblur.com" class="NB-about-tech-pill">samuel@newsblur.com</a>
-                    <a href="https://www.samuelclay.com" class="NB-about-tech-pill">samuelclay.com</a>
-                    <a href="https://x.com/samuelclay" class="NB-about-tech-pill">@samuelclay</a>
-                    <a href="https://x.com/newsblur" class="NB-about-tech-pill">@newsblur</a>
-                    <a href="https://github.com/samuelclay/NewsBlur" class="NB-about-tech-pill NB-about-tech-pill-github">
-                        <img src="{{ MEDIA_URL }}img/reader/github-mark.svg" class="NB-about-github-icon" alt="">
-                        {% trans "GitHub" %}
-                    </a>
-                </div>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/brand/mark.svg"><img src="{{ MEDIA_URL }}img/brand/mark.svg" width="100" height="100" loading="lazy" alt="{% trans "NewsBlur sun mark" %}"></a>
+            <b>{% trans "Window Light Mark" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/mark.svg">SVG</a>
+                <a href="{{ MEDIA_URL }}img/favicon_64.png">{% trans "64×64 Favicon" %}</a>
+                <a href="{{ MEDIA_URL }}img/favicon.png">{% trans "16×16 Favicon" %}</a>
             </div>
-        </div>
-    </div>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview NB-manual-asset-on-light" href="{{ MEDIA_URL }}img/brand/horizontal-light.svg"><img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" width="408" height="100" loading="lazy" alt="{% trans "NewsBlur logo for light backgrounds" %}"></a>
+            <b>{% trans "Wordmark for light backgrounds" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/horizontal-light.svg">SVG</a>
+            </div>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview NB-manual-asset-on-dark" href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg"><img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" width="408" height="100" loading="lazy" alt="{% trans "NewsBlur logo for dark backgrounds" %}"></a>
+            <b>{% trans "Wordmark for dark backgrounds" %}</b>
+            <div class="NB-manual-asset-links">
+                <a href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg">SVG</a>
+            </div>
+        </li>
+    </ul>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Press facts & boilerplate" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "NewsBlur is an independent, open-source personal news reader founded in 2009 by Samuel Clay. Built for people who want to read the web without social algorithms, NewsBlur brings together RSS feeds, email newsletters, podcasts, YouTube channels, Reddit, X, and websites without RSS into one calm, chronological inbox—enhanced with intelligence training, full-text Story Archive search, Listen text-to-speech, Ask AI, and personalized Daily Briefings across web, iPhone, iPad, Mac, and Android." %}
-        </p>
-    </div>
+<section class="NB-manual-section" id="screenshots">
+    <h2>{% trans "Product screenshots (2026)" %}</h2>
+    <p>{% trans "Click a screenshot to open the full size file." %}</p>
+    <ul class="NB-manual-assets NB-manual-assets-shots">
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/themes-2026.jpg"><img src="{{ MEDIA_URL }}img/features/themes-2026.jpg" width="2132" height="1332" loading="lazy" alt="{% trans "NewsBlur web reader displaying Light, Warm, Gray, and Dark reading themes" %}"></a>
+            <span>{% trans "Web reader themes: Light, Warm, Gray, and Dark" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/listen.jpg"><img src="{{ MEDIA_URL }}img/features/listen.jpg" width="1600" height="1000" loading="lazy" alt="{% trans "NewsBlur Listen text to speech playing across Mac, iPad, iPhone, and Android" %}"></a>
+            <span>{% trans "Listen text to speech across web, iPad, iPhone, Mac, and Android" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/ask-ai-models.png"><img src="{{ MEDIA_URL }}img/features/ask-ai-models.png" width="1464" height="1596" loading="lazy" alt="{% trans "NewsBlur Ask AI showing one-sentence summaries of the same story from four AI models" %}"></a>
+            <span>{% trans "Ask AI comparing four AI models" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/daily-briefing-summary.png"><img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" width="1532" height="1954" loading="lazy" alt="{% trans "NewsBlur Daily Briefing personalized AI summary organized into sections" %}"></a>
+            <span>{% trans "Daily Briefing personalized AI news summary" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png"><img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" width="2360" height="1640" loading="lazy" alt="{% trans "NewsBlur v17 for iPad showing Magazine view with story cards and feed sidebar" %}"></a>
+            <span>{% trans "NewsBlur v17 for iPad in Magazine view" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/macos-widgets.jpg"><img src="{{ MEDIA_URL }}img/features/macos-widgets.jpg" width="900" height="1588" loading="lazy" alt="{% trans "NewsBlur for Mac Notification Center widgets displaying multiple folders" %}"></a>
+            <span>{% trans "NewsBlur for Mac Notification Center widgets" %}</span>
+        </li>
+        <li>
+            <a class="NB-manual-asset-preview" href="{{ MEDIA_URL }}img/features/android-story-list.png"><img src="{{ MEDIA_URL }}img/features/android-story-list.png" width="720" height="1560" loading="lazy" alt="{% trans "NewsBlur v17 for Android story list with thumbnails and floating toolbar" %}"></a>
+            <span>{% trans "NewsBlur v17 for Android story list" %}</span>
+        </li>
+    </ul>
+</section>
 
-    <table class="NB-compare-table">
-        <thead>
-            <tr>
-                <th>{% trans "Fast Fact" %}</th>
-                <th>{% trans "Details" %}</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{% trans "Founded" %}</td>
-                <td>{% trans "2009 by Samuel Clay (Y Combinator, 2012)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Open source" %}</td>
-                <td>{% blocktrans trimmed %}MIT license — web backend, iOS, macOS, and Android clients available on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>{% endblocktrans %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Platforms" %}</td>
-                <td>{% blocktrans trimmed %}Web (desktop &amp; mobile web), native <a href="/ios">iPhone &amp; iPad</a>, <a href="/mac">Mac</a>, and <a href="/android">Android</a> apps, plus <a href="/features/mcp">MCP Server</a>, <a href="/features/cli">CLI</a>, and open <a href="/api">REST API</a>{% endblocktrans %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Languages" %}</td>
-                <td>{% trans "21 interface languages, including right-to-left support for Arabic and Hebrew" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Headline features" %}</td>
-                <td>{% trans "Intelligence Training, Story Archive & full-text search, Listen & Podcasts, Ask AI, Daily Briefing, Web Feeds, Discover & Describe Feeds, Reorganize with AI, Story Clustering, Email Newsletters, and Reddit & X feeds" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Business model" %}</td>
-                <td>{% blocktrans trimmed %}Reader-funded with zero ads — Free (up to 64 sites), <a href="/pricing">Premium ($36/year), Premium Archive ($99/year), and Premium Pro ($29/month)</a>{% endblocktrans %}</td>
-            </tr>
-        </tbody>
-    </table>
+<section class="NB-manual-section" id="coverage">
+    <h2>{% trans "Selected press coverage" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <b>WIRED</b>
+            <span>&ldquo;A refreshingly simple old-school RSS reader.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.wired.com/story/best-rss-feed-readers/" target="_blank" rel="noopener">{% trans "Read on WIRED" %} &rarr;</a>
+        </li>
+        <li>
+            <b>PCWorld &middot; Erez Zukerman</b>
+            <span>&ldquo;NewsBlur is everything Google Reader should have been.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.pcworld.com/article/452315/review-newsblur-is-a-worthy-powerful-google-reader-replacement.html" target="_blank" rel="noopener">{% trans "Read on PCWorld" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Popular Science</b>
+            <span>&ldquo;Still got plenty to offer,&rdquo; &ldquo;from story tagging and filtering to a comprehensive search tool, and wide support for third-party integrations.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.popsci.com/diy/rss-apps/" target="_blank" rel="noopener">{% trans "Read on Popular Science" %} &rarr;</a>
+        </li>
+        <li>
+            <b>How-To Geek</b>
+            <span>&ldquo;The best way to get started with RSS is probably to set up a cloud-based RSS reader like NewsBlur.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.howtogeek.com/282547/how-to-get-started-with-rss-feeds/" target="_blank" rel="noopener">{% trans "Read on How-To Geek" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Zapier</b>
+            <span>&ldquo;NewsBlur&rsquo;s most interesting feature is its sophisticated AI filtering, which can automatically highlight or hide stories based on certain criteria.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://zapier.com/blog/best-rss-feed-reader-apps/" target="_blank" rel="noopener">{% trans "Read on Zapier" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Cory Doctorow &middot; Pluralistic</b>
+            <span>&ldquo;I have nothing but praise for NewsBlur. The $36 I send them every year is a very good investment.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://pluralistic.net/2024/10/16/keep-it-really-simple-stupid/" target="_blank" rel="noopener">{% trans "Read on Pluralistic" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Federico Viticci &middot; MacStories</b>
+            <span>&ldquo;NewsBlur&rsquo;s Focus view is a great way to catch up on important items only.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://x.com/viticci/status/667785896838737920" target="_blank" rel="noopener">{% trans "Read post" %} &rarr;</a>
+        </li>
+        <li>
+            <b>Linux.com</b>
+            <span>&ldquo;The Open Source Feed Reader with Brains.&rdquo;</span>
+            <a class="NB-manual-quote-link" href="https://www.linux.com/training-tutorials/newsblur-open-source-feed-reader-brains/" target="_blank" rel="noopener">{% trans "Read on Linux.com" %} &rarr;</a>
+        </li>
+    </ul>
+</section>
 
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "Official logos & icons" %}</h2>
-        <div class="NB-about-cards">
-            <div class="NB-about-card">
-                <a href="{{ MEDIA_URL }}img/brand/badge-with-type.svg">
-                    <img src="{{ MEDIA_URL }}img/brand/badge-with-type.svg" alt="{% trans "NewsBlur app icon" %}" style="width: 72px; height: 72px; display: block; margin-bottom: 12px; border-radius: 12px;">
-                </a>
-                <h3 class="NB-about-card-title">{% trans "App Icon & Badge" %}</h3>
-                <p class="NB-about-card-text" style="margin-top: 6px;">
-                    <a href="{{ MEDIA_URL }}img/brand/badge-with-type.svg">Badge SVG</a> &middot;
-                    <a href="{{ MEDIA_URL }}img/brand/mark.svg">Mark SVG</a> &middot;
-                    <a href="{{ MEDIA_URL }}img/logo_newsblur_512.png">512&times;512 PNG</a>
-                </p>
-            </div>
-            <div class="NB-about-card">
-                <a href="{{ MEDIA_URL }}img/brand/mark.svg">
-                    <img src="{{ MEDIA_URL }}img/brand/mark.svg" alt="{% trans "NewsBlur sun mark" %}" style="width: 72px; height: 72px; display: block; margin-bottom: 12px;">
-                </a>
-                <h3 class="NB-about-card-title">{% trans "Window Light Mark" %}</h3>
-                <p class="NB-about-card-text" style="margin-top: 6px;">
-                    <a href="{{ MEDIA_URL }}img/brand/mark.svg">SVG</a> &middot;
-                    <a href="{{ MEDIA_URL }}img/favicon_64.png">64&times;64 Favicon</a> &middot;
-                    <a href="{{ MEDIA_URL }}img/favicon.png">16&times;16 Favicon</a>
-                </p>
-            </div>
-            <div class="NB-about-card">
-                <a href="{{ MEDIA_URL }}img/brand/horizontal-light.svg" style="display: inline-block; background: #F5F2EA; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px;">
-                    <img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" alt="{% trans 'NewsBlur logo for light backgrounds' %}" style="max-height: 36px; max-width: 100%; width: auto; height: auto; display: block;">
-                </a>
-                <h3 class="NB-about-card-title">{% trans "Wordmark for Light Backgrounds" %}</h3>
-                <p class="NB-about-card-text" style="margin-top: 6px;">
-                    <a href="{{ MEDIA_URL }}img/brand/horizontal-light.svg">SVG</a>
-                </p>
-            </div>
-            <div class="NB-about-card">
-                <a href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" style="display: inline-block; background: #1B2028; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px;">
-                    <img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" alt="{% trans 'NewsBlur logo for dark backgrounds' %}" style="max-height: 36px; max-width: 100%; width: auto; height: auto; display: block;">
-                </a>
-                <h3 class="NB-about-card-title">{% trans "Wordmark for Dark Backgrounds" %}</h3>
-                <p class="NB-about-card-text" style="margin-top: 6px;">
-                    <a href="{{ MEDIA_URL }}img/brand/horizontal-dark.svg">SVG</a>
-                </p>
-            </div>
-        </div>
-    </div>
+<section class="NB-manual-section" id="archived-coverage">
+    <h2>{% trans "Archived coverage and release notes" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Since launching publicly in 2010 and welcoming readers migrating from Google Reader in 2013, NewsBlur has also been featured in <a href="https://searchengineland.com/google-reader-alternative-newsblur-151541" target="_blank" rel="noopener">Search Engine Land</a>, <a href="https://www.linux-magazine.com/Online/Blogs/Productivity-Sauce/Read-and-Manage-RSS-Feeds-with-NewsBlur" target="_blank" rel="noopener">Linux Magazine</a>, VentureBeat, Lifehacker, The Next Web, and international technology outlets. For current product announcements and release notes, visit the <a href="https://blog.newsblur.com">NewsBlur Blog</a>.
+    {% endblocktrans %}</p>
+</section>
+{% endblock %}
 
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "Product screenshots (2026)" %}</h2>
-
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/themes-2026.jpg">
-                    <img src="{{ MEDIA_URL }}img/features/themes-2026.jpg" alt="{% trans "NewsBlur web reader displaying Light, Warm, Gray, and Dark reading themes" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "Web reader themes: Light, Warm, Gray, and Dark" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/listen.jpg">
-                    <img src="{{ MEDIA_URL }}img/features/listen.jpg" alt="{% trans "NewsBlur Listen text-to-speech playing across Mac, iPad, iPhone, and Android" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "Listen text-to-speech across web, iPad, iPhone, Mac, and Android" %}</div>
-            </div>
-        </div>
-
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/ask-ai-models.png">
-                    <img src="{{ MEDIA_URL }}img/features/ask-ai-models.png" alt="{% trans "NewsBlur Ask AI dialog showing Claude, GPT, Gemini, and Grok model options" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "Ask AI with Claude, GPT, Gemini, and Grok" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/daily-briefing-summary.png">
-                    <img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" alt="{% trans "NewsBlur Daily Briefing personalized AI summary organized into sections" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "Daily Briefing personalized AI news summary" %}</div>
-            </div>
-        </div>
-
-        <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png">
-                    <img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" alt="{% trans "NewsBlur v17 for iPad showing Magazine view with story cards and feed sidebar" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "NewsBlur v17 for iPad in Magazine view" %}</div>
-            </div>
-        </div>
-
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/macos-widgets.jpg">
-                    <img src="{{ MEDIA_URL }}img/features/macos-widgets.jpg" alt="{% trans "NewsBlur for Mac Notification Center widgets displaying multiple folders" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "NewsBlur for Mac Notification Center widgets" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <a href="{{ MEDIA_URL }}img/features/android-story-list.png">
-                    <img src="{{ MEDIA_URL }}img/features/android-story-list.png" alt="{% trans "NewsBlur v17 for Android story list with thumbnails and floating toolbar" %}">
-                </a>
-                <div class="NB-feature-detail-caption">{% trans "NewsBlur v17 for Android story list" %}</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "Selected press coverage" %}</h2>
-        <div class="NB-about-cards">
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">WIRED</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;A refreshingly simple old-school RSS reader.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://www.wired.com/story/best-rss-feed-readers/" target="_blank" rel="noopener">{% trans "Read on WIRED" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">PCWorld &middot; Erez Zukerman</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;NewsBlur is everything Google Reader should have been.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://www.pcworld.com/article/452315/review-newsblur-is-a-worthy-powerful-google-reader-replacement.html" target="_blank" rel="noopener">{% trans "Read on PCWorld" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">Popular Science</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;Still got plenty to offer &mdash; from story tagging and filtering to a comprehensive search tool, and wide support for third-party integrations.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://www.popsci.com/diy/rss-apps/" target="_blank" rel="noopener">{% trans "Read on Popular Science" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">How-To Geek</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;The best way to get started with RSS is probably to set up a cloud-based RSS reader like NewsBlur.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://www.howtogeek.com/282547/how-to-get-started-with-rss-feeds/" target="_blank" rel="noopener">{% trans "Read on How-To Geek" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">Zapier</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;NewsBlur’s most interesting feature is its sophisticated AI filtering, which can automatically highlight or hide stories based on certain criteria.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://zapier.com/blog/best-rss-feed-reader-apps/" target="_blank" rel="noopener">{% trans "Read on Zapier" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">Cory Doctorow &middot; Pluralistic</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;I have nothing but praise for NewsBlur. The $36 I send them every year is a very good investment.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://pluralistic.net/2024/10/16/keep-it-really-simple-stupid/" target="_blank" rel="noopener">{% trans "Read on Pluralistic" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">Federico Viticci &middot; MacStories</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;NewsBlur’s Focus view is a great way to catch up on important items only.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://x.com/viticci/status/667785896838737920" target="_blank" rel="noopener">{% trans "Read post" %} &rarr;</a></p>
-            </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">Linux.com</h3>
-                <p class="NB-about-card-text" style="margin-top: 8px;">&ldquo;The Open Source Feed Reader with Brains.&rdquo;</p>
-                <p class="NB-about-card-text" style="margin-top: 10px;"><a href="https://www.linux.com/training-tutorials/newsblur-open-source-feed-reader-brains/" target="_blank" rel="noopener">{% trans "Read on Linux.com" %} &rarr;</a></p>
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Archived coverage & release notes" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Since launching publicly in 2010 and welcoming readers migrating from Google Reader in 2013, NewsBlur has also been featured in <a href="https://searchengineland.com/google-reader-alternative-newsblur-151541" target="_blank" rel="noopener">Search Engine Land</a>, <a href="https://www.linux-magazine.com/Online/Blogs/Productivity-Sauce/Read-and-Manage-RSS-Feeds-with-NewsBlur" target="_blank" rel="noopener">Linux Magazine</a>, VentureBeat, Lifehacker, The Next Web, and international technology outlets. For current product announcements and release notes, visit the <a href="https://blog.newsblur.com">NewsBlur Blog</a>.{% endblocktrans %}
-        </p>
-    </div>
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "press" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/">{% trans "From the blog: Everything moves into place" %}</a></li>
+        <li><a href="{% url "about" %}">{% trans "About NewsBlur and its story since 2009" %}</a></li>
+        <li><a href="{% url "features" %}">{% trans "Everything NewsBlur does" %}</a></li>
+        <li><a href="{% url "feature-native-apps" %}">{% trans "The native apps for iPhone, iPad, Mac and Android" %}</a></li>
+        <li><a href="{% url "contact" %}">{% trans "Contact NewsBlur" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

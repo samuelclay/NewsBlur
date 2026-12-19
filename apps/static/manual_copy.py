@@ -2224,4 +2224,339 @@ COPY = {
             ),
         ),
     },
+    "ios-static": {
+        "title": _("RSS Reader for iPhone and iPad, Free Download | NewsBlur"),
+        "description": _(
+            "NewsBlur is a free, native RSS reader for iPhone and iPad with offline reading, a widget, Listen and "
+            "Ask AI, in sync with the web, Mac and Android."
+        ),
+        "image": "features/ios-ipad-magazine.png",
+        "faq": (
+            (
+                _("Is the NewsBlur iPhone app free?"),
+                _(
+                    "Yes. NewsBlur is free to download from the App Store for iPhone and iPad, and a free account "
+                    "follows up to 64 sites. Every new account starts with a 30 day Premium trial with no credit "
+                    "card, and your plan comes with you to every device."
+                ),
+            ),
+            (
+                _("Does NewsBlur have an iPhone widget?"),
+                _(
+                    "Yes. Add the NewsBlur widget to your home screen to see three to six of your stories without "
+                    "opening the app."
+                ),
+            ),
+            (
+                _("Does the NewsBlur iPhone app sync with the web?"),
+                _(
+                    "Yes. Sign in with the same account on iPhone, iPad, the web, Mac and Android, and your sites, "
+                    "folders, training, read stories and saved stories stay in sync. What you read or save offline "
+                    "syncs when you reconnect."
+                ),
+            ),
+            (
+                _("Can I read RSS feeds offline on my iPhone?"),
+                _(
+                    "Yes. NewsBlur downloads stories, article text and images in the background. It keeps them "
+                    "within the Stories to store limit you set, and Delete offline stories in Preferences gives the "
+                    "space back."
+                ),
+            ),
+            (
+                _("What does NewsBlur look like on iPad?"),
+                _(
+                    "On iPad your feeds, stories and the open story sit side by side in three columns, and you can "
+                    "drag the divider to resize them. The story list can be a List, a Magazine or a Grid."
+                ),
+            ),
+            (
+                _("Can I use another RSS app on iPhone with my NewsBlur account?"),
+                _(
+                    "Yes. Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds sync with your NewsBlur account "
+                    "through its open API, on every plan including Free."
+                ),
+            ),
+            (
+                _("Is the NewsBlur iOS app open source?"),
+                _(
+                    "Yes. The iPhone, iPad and Mac app is open source under the MIT license, in the same GitHub "
+                    "repository as the rest of NewsBlur."
+                ),
+            ),
+        ),
+    },
+    "mac-static": {
+        "title": _("RSS Reader for Mac with Widgets and Notifications | NewsBlur"),
+        "description": _(
+            "NewsBlur for Mac is a free, native RSS reader with desktop and Notification Center widgets, "
+            "notifications for the sites you pick and full keyboard control."
+        ),
+        "image": "features/macos-widgets.jpg",
+        "faq": (
+            (
+                _("Is there a free RSS reader for Mac?"),
+                _(
+                    "Yes. NewsBlur for Mac is free on the Mac App Store, and a free account follows up to 64 sites. "
+                    "Every new account starts with a 30 day Premium trial with no credit card."
+                ),
+            ),
+            (
+                _("Does NewsBlur have a Mac widget?"),
+                _(
+                    "Yes. Add NewsBlur widgets to Notification Center or your desktop and give each one its own "
+                    "folder or site. Medium widgets show three stories and large widgets show six, and stories you "
+                    "trained away stay out."
+                ),
+            ),
+            (
+                _("How do I add a NewsBlur widget on my Mac?"),
+                _(
+                    "Click the date and time in the menu bar, click Edit Widgets, search for NewsBlur and pick a "
+                    "size. Then right click the widget, choose Edit Widget and pick a folder or site."
+                ),
+            ),
+            (
+                _("Can NewsBlur send Mac notifications for new stories?"),
+                _(
+                    "Yes. Open a site, choose Site, Notifications from the menu bar, pick every unread story or only "
+                    "Focus stories and turn on iOS, which covers the Mac app too. Notifications are on Premium and "
+                    "up, and per-classifier notifications are on Premium Archive and Premium Pro."
+                ),
+            ),
+            (
+                _("What keyboard shortcuts does NewsBlur for Mac have?"),
+                _(
+                    "Space and Shift Space page through a story and move on to the next or previous unread one, n "
+                    "and p open the next or previous unread story, and y starts Listen. Command W hides the window "
+                    "while NewsBlur keeps running, and Command Shift N opens your notification settings."
+                ),
+            ),
+            (
+                _("Does NewsBlur for Mac sync with my iPhone?"),
+                _(
+                    "Yes. Your read stories, saved stories and training sync between the Mac, iPhone, iPad, Android "
+                    "and the web, and new stories stream in as they're published."
+                ),
+            ),
+            (
+                _("Is NewsBlur for Mac open source?"),
+                _(
+                    "Yes. NewsBlur for Mac is open source under the MIT license, in the same GitHub repository as the "
+                    "iPhone, iPad and Android apps and the web reader."
+                ),
+            ),
+        ),
+    },
+    "android-static": {
+        "title": _("RSS Reader App for Android, Free with Widgets | NewsBlur"),
+        "description": _(
+            "NewsBlur for Android is a free, native RSS reader with home screen widgets, a tablet and foldable "
+            "layout, offline reading, Listen and Ask AI, synced everywhere."
+        ),
+        "image": "features/android-tablet.png",
+        "faq": (
+            (
+                _("Is the NewsBlur Android app free?"),
+                _(
+                    "Yes. NewsBlur is free on Google Play, and a free account follows up to 64 sites. Every new "
+                    "account starts with a 30 day Premium trial with no credit card, and you can subscribe to "
+                    "Premium Archive or Premium Pro right in the app."
+                ),
+            ),
+            (
+                _("Does NewsBlur have an Android widget?"),
+                _(
+                    "Yes. The NewsBlur home screen widget shows headlines from the sites you choose in Widget Sites, "
+                    "on a Default card or a Transparent background. It refreshes in the background, and tapping a "
+                    "headline opens the story."
+                ),
+            ),
+            (
+                _("Can I read RSS feeds offline on Android?"),
+                _(
+                    "Yes. NewsBlur for Android loads your feeds and stories from its local cache, so they show up "
+                    "right away even with no connection, and it syncs in the background."
+                ),
+            ),
+            (
+                _("Does NewsBlur work on Android tablets and foldables?"),
+                _(
+                    "Yes. On a tablet or an unfolded foldable, the story list and the story you're reading sit side "
+                    "by side in portrait and landscape, and your feeds slide in over them when you need them."
+                ),
+            ),
+            (
+                _("Does NewsBlur have a black theme for OLED screens?"),
+                _(
+                    "Yes. The Black theme uses true black backgrounds, made for OLED screens. You can also read in "
+                    "Light, Warm or Gray, or leave the theme on Auto to follow your phone."
+                ),
+            ),
+            (
+                _("Does the Android app sync with NewsBlur on the web and iPhone?"),
+                _(
+                    "Yes. Sign in with the same account and your sites, folders, training, read stories and saved "
+                    "stories stay in sync between Android, the web, iPhone, iPad and Mac."
+                ),
+            ),
+            (
+                _("Is the NewsBlur Android app open source?"),
+                _(
+                    "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the "
+                    "rest of NewsBlur."
+                ),
+            ),
+        ),
+    },
+    "about": {
+        "title": _("About NewsBlur: An Independent News Reader Since 2009"),
+        "description": _(
+            "NewsBlur is an independent, open source personal news reader built by Samuel Clay since 2009. Meet "
+            "the team, read the story so far and see what it's built with."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Who makes NewsBlur?"),
+                _(
+                    "Samuel Clay founded NewsBlur and still builds and runs it independently, in San Francisco and "
+                    "Western Massachusetts. Lyric, a dog, is the Chief Morale Officer."
+                ),
+            ),
+            (
+                _("When did NewsBlur start?"),
+                _(
+                    "Samuel built the first version in 2009, almost entirely underground on the A train in New York "
+                    "City. NewsBlur launched to the public in 2010, and Premium accounts followed that October."
+                ),
+            ),
+            (
+                _("Is NewsBlur open source?"),
+                _(
+                    "Yes. The server, the web reader and the iPhone, iPad, Mac and Android apps are all open source "
+                    "under the MIT license on GitHub, and you can run your own copy with Docker."
+                ),
+            ),
+            (
+                _("How is NewsBlur paid for?"),
+                _(
+                    "Readers pay for it, and there are no ads. A free account follows up to 64 sites, and Premium "
+                    "($36 a year), Premium Archive ($99 a year) and Premium Pro ($29 a month) pay for the servers."
+                ),
+            ),
+            (
+                _("Is NewsBlur still being developed?"),
+                _(
+                    "Yes. NewsBlur 17 came out for iPhone, iPad, Mac and Android in November 2026, and the web "
+                    "reader keeps adding features, like restyling feeds and stories and custom keyboard shortcuts in "
+                    "December 2026."
+                ),
+            ),
+            (
+                _("What is NewsBlur built with?"),
+                _(
+                    "The server runs on Django, Celery, Elasticsearch, MongoDB, PostgreSQL, Redis and Node.js. The "
+                    "web reader uses jQuery, Backbone.js and Underscore.js, the iPhone, iPad and Mac apps are written "
+                    "in Swift and Objective-C, and the Android app in Kotlin."
+                ),
+            ),
+        ),
+    },
+    "press": {
+        "title": _("NewsBlur Press Kit: Logos, Screenshots and Coverage"),
+        "description": _(
+            "Download official NewsBlur logos and 2026 screenshots, read fast facts and the boilerplate, reach "
+            "the founder for interviews and browse selected coverage."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Where can I download the NewsBlur logo?"),
+                _(
+                    "The press kit links the app icon and badge and the sun mark as SVG files, a 512 by 512 PNG, "
+                    "64 and 16 pixel favicons, and wordmarks for light and dark backgrounds."
+                ),
+            ),
+            (
+                _("Where can I find NewsBlur screenshots?"),
+                _(
+                    "The press kit has 2026 screenshots of the web reader's four themes, Listen, Ask AI, the Daily "
+                    "Briefing, the iPad app, the Mac widgets and the Android app. Click a screenshot to open the full "
+                    "size file."
+                ),
+            ),
+            (
+                _("Who do I contact for an interview about NewsBlur?"),
+                _(
+                    "Contact Samuel Clay, NewsBlur's founder, directly for interviews, podcasts, product demos and "
+                    "commentary on RSS, personal news readers and the open web. Samuel's contact details are at the "
+                    "top of the press kit."
+                ),
+            ),
+            (
+                _("Can I get a NewsBlur review account?"),
+                _("Yes. Ask Samuel Clay through the press contact at the top of the press kit."),
+            ),
+            (
+                _("When was NewsBlur founded?"),
+                _(
+                    "Samuel Clay founded NewsBlur in 2009. It launched to the public in 2010 and went through Y "
+                    "Combinator in 2012."
+                ),
+            ),
+            (
+                _("How does NewsBlur make money?"),
+                _(
+                    "Readers pay for it, and there are no ads. Free accounts follow up to 64 sites, and Premium is $36 "
+                    "a year, Premium Archive $99 a year and Premium Pro $29 a month."
+                ),
+            ),
+        ),
+    },
+    "contact": {
+        "title": _("Contact NewsBlur: Support by Email and Forum"),
+        "description": _(
+            "Contact NewsBlur support by email with questions about NewsBlur or your account, reach the Android "
+            "team, or ask on the NewsBlur support forum."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("How do I contact NewsBlur support?"),
+                _(
+                    "Email general support from this page with questions about NewsBlur or your account. Samuel "
+                    "Clay, NewsBlur's developer, answers it. You can also ask on the NewsBlur support forum."
+                ),
+            ),
+            (
+                _("How do I get help with the NewsBlur Android app?"),
+                _("Email the Android support address on this page to reach the NewsBlur Android team."),
+            ),
+            (
+                _("Where is the NewsBlur support forum?"),
+                _(
+                    "The NewsBlur support forum is at forum.newsblur.com. Ask questions, report problems or suggest "
+                    "features there."
+                ),
+            ),
+            (
+                _("Where can I report a bug in NewsBlur?"),
+                _(
+                    "Report it on the support forum or by email from this page. NewsBlur is open source, so you can "
+                    "also open an issue on GitHub."
+                ),
+            ),
+            (
+                _("Who runs NewsBlur?"),
+                _("NewsBlur is developed by Samuel Clay at NewsBlur, Inc."),
+            ),
+            (
+                _("How can journalists contact NewsBlur?"),
+                _(
+                    "The press kit has the founder's press contact, along with logos, screenshots and fast facts."
+                ),
+            ),
+        ),
+    },
 }

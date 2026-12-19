@@ -1,21 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-ios{% endblock %}
-{% block title %}{% trans "NewsBlur for iPhone & iPad (v17) — Native iOS RSS Reader App" %}{% endblock %}
-{% block nav_title %}{% trans "NewsBlur for iOS" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Download NewsBlur v17 for iPhone and iPad. A native Swift and Objective-C RSS reader with iPad 3-column split &amp; Magazine views, offline reading, Listen &amp; Podcasts, Ask AI, Daily Briefing, and 21 languages.">
-    <meta property="og:title" content="NewsBlur for iPhone &amp; iPad (v17) — Native iOS RSS Reader App">
-    <meta property="og:description" content="A fast, open-source native iPhone and iPad RSS reader with offline reading, Listen &amp; Podcasts, Ask AI, Daily Briefing, intelligence training, and 24 custom app icons.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/ios-ipad-magazine.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur for iPhone &amp; iPad (v17) — Native iOS RSS Reader App">
-    <meta name="twitter:description" content="Native iPhone &amp; iPad RSS reader with iPad 3-column split &amp; Magazine views, offline reading, Listen &amp; Podcasts, Ask AI, and Daily Briefing.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/ios-ipad-magazine.png">
+{% comment %}ios.xhtml: NewsBlur for iPhone and iPad, the page the App Store listing and the apps link to. Its search title, description and questions are in apps/static/manual_copy.py. Phone screenshots sit in the narrow .NB-manual-step-tall column from media/css/pages/manual.css. feature_native_apps.xhtml is the overview of all three apps.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-ios{% endblock %}
+
+{% block manual_head %}
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -41,139 +29,265 @@
     </script>
 {% endblock %}
 
-{% block content %}
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "iPhone & iPad" %}</span><span class="NB-manual-badge">{% trans "Free download" %}</span></div>
+{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_title %}{% trans "RSS reader for iPhone and iPad" %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "iOS & iPadOS · v17" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "NewsBlur for iPhone & iPad" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "A native Swift and Objective-C RSS reader built for iPhone and iPad—never a web wrapper. Fast story lists, offline reading, Listen & Podcasts, Ask AI, Daily Briefing, and full intelligence training." %}</p>
-        <div class="NB-feature-detail-cta" style="padding: 24px 0 0;">
-            <a href="https://apps.apple.com/app/newsblur/id463981119" class="NB-feature-detail-cta-primary">{% trans "Download on the App Store" %}</a>
-            <a href="https://github.com/samuelclay/NewsBlur" class="NB-feature-detail-cta-secondary">{% trans "Open Source on GitHub" %}</a>
-        </div>
-    </div>
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, Listen, Ask AI and Daily Briefing. Sign in and your sites, folders, training and saved stories stay in sync with the web, Mac and Android.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" alt="{% trans "NewsBlur v17 on iPad showing the Magazine view with rich story cards, thumbnails, and the feed sidebar" %}">
-            <div class="NB-feature-detail-caption">{% trans "iPad Magazine view alongside your feed list and reading controls" %}</div>
-        </div>
-    </div>
-
-    <div class="NB-feature-detail-screenshots">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/ios-story-list.png" alt="{% trans "NewsBlur v17 on iPhone showing the story list with article thumbnails and floating glass bottom toolbar" %}">
-            <div class="NB-feature-detail-caption">{% trans "Fast iPhone story list with the floating glass bottom toolbar" %}</div>
-        </div>
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/ios-reader.png" alt="{% trans "NewsBlur v17 article reader on iPhone displaying crisp typography and auto-hiding reading controls" %}">
-            <div class="NB-feature-detail-caption">{% trans "Distraction-free iPhone reader with native image zoom and full-text view" %}</div>
-        </div>
-    </div>
-
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "Everything built natively for iPhone & iPad" %}</h2>
-        <div class="NB-about-cards">
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/lightning-bolt.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Native Swift & Objective-C" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Built directly on UIKit and Swift—not a web wrapper—with sub-second feed loading, smooth v17 motion (plus Reduce Motion support), floating glass toolbars, and native long-press menus." %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/layout-magazine.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "iPad 3-Column Split, Magazine & Grid" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Use iPad's full canvas with a 3-column split view, Magazine view, or Grid view. Tap any photo for a full-screen pinch-to-zoom image viewer across all three columns, or long press for alt text." %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/archive.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Offline Reading & Background Sync" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Stories, article text, and images sync in the background for offline reading on flights and subways, with automatic cache cleanup so NewsBlur stays within your chosen storage limit." %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Listen & Podcasts" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% blocktrans trimmed %}Have any story read aloud in 21 languages or play podcast episodes in the shared <a href="/features/listen">Listen</a> player—with Listen over your music, lock screen and Control Center controls, AirPlay, and a synced Up Next queue.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/ai-brain.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Ask AI & Daily Briefing" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% blocktrans trimmed %}Open <a href="/features/ask-ai">Ask AI</a> on any story using Claude, GPT, Gemini, or Grok, and catch up with your scheduled <a href="/features/daily-briefing">Daily Briefing</a> right in your sidebar.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/discover.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Add + Discover + Describe" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% blocktrans trimmed %}Browse 63,000+ curated RSS feeds, YouTube channels, subreddits, newsletters, and podcasts, Try any site before subscribing, or use <a href="/features/discover">Describe Feeds</a> in plain English.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Intelligence Training, Themes & 24 Icons" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Train authors, tags, titles, and full text right on iOS. Read in Light, Sepia, Gray, or Dark themes, and customize your home screen with 24 app icons across 12 color flavors." %}</p>
-            </div>
-            <div class="NB-about-card">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/world.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "21 Languages, Sign In & Open Source" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Localized in 21 languages including right-to-left Arabic and Hebrew, with Sign in with Apple and Google, and MIT-licensed open source code on GitHub." %}</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Independent and open source" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur for iPhone and iPad is free to download on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and built in the open under the MIT license by <a href="https://www.samuelclay.com">Samuel Clay</a> in San Francisco and Western Massachusetts. Inspect the code or contribute on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-pricing-crosslinks">
-        <h2>{% trans "NewsBlur on every platform" %}</h2>
-        <div class="NB-pricing-crosslinks-grid">
-            <a href="{% url "mac-static" %}" class="NB-pricing-crosslink NB-pricing-crosslink-premium">
-                <div class="NB-pricing-crosslink-header">
-                    <span class="NB-pricing-crosslink-name">{% trans "NewsBlur for Mac" %}</span>
-                </div>
-                <div class="NB-pricing-crosslink-desc">{% trans "Desktop & Notification Center widgets, native macOS alerts, and full keyboard navigation." %}</div>
-                <div class="NB-pricing-crosslink-arrow">{% trans "Explore Mac app" %} &rarr;</div>
-            </a>
-            <a href="{% url "android-static" %}" class="NB-pricing-crosslink NB-pricing-crosslink-archive">
-                <div class="NB-pricing-crosslink-header">
-                    <span class="NB-pricing-crosslink-name">{% trans "NewsBlur for Android" %}</span>
-                </div>
-                <div class="NB-pricing-crosslink-desc">{% trans "Home screen news widgets, tablet & foldable split layouts, and OLED Black theme." %}</div>
-                <div class="NB-pricing-crosslink-arrow">{% trans "Explore Android app" %} &rarr;</div>
-            </a>
-            <a href="{% url "feature-native-apps" %}" class="NB-pricing-crosslink NB-pricing-crosslink-pro">
-                <div class="NB-pricing-crosslink-header">
-                    <span class="NB-pricing-crosslink-name">{% trans "All Native Apps" %}</span>
-                </div>
-                <div class="NB-pricing-crosslink-desc">{% trans "See how NewsBlur syncs seamlessly across web, iPhone, iPad, Mac, and Android." %}</div>
-                <div class="NB-pricing-crosslink-arrow">{% trans "Native Apps overview" %} &rarr;</div>
-            </a>
-        </div>
-    </div>
-
-    {% include "static/_feature_crosslinks.xhtml" %}
-
+{% block manual_lede_wrap %}{{ block.super }}
+<div class="NB-manual-actions">
+    <a class="NB-manual-cta" href="https://apps.apple.com/app/newsblur/id463981119">{% trans "Download on the App Store" %}</a>
+    <a class="NB-manual-button" href="https://github.com/samuelclay/NewsBlur">{% trans "Open Source on GitHub" %}</a>
 </div>
+{% endblock %}
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "ios" %}
-{% endblock footer %}
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/device-mobile-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Native, not a web wrapper" %}</b>
+        <span>{% trans "Written in Swift and Objective-C for iPhone and iPad." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-clockwise-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "In sync everywhere" %}</b>
+        <span>{% trans "A story you read on your iPhone is already read on the web, Mac and Android." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/wifi-slash-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Reads offline" %}</b>
+        <span>{% trans "Stories, article text and images download in the background." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/squares-four-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "A home screen widget" %}</b>
+        <span>{% trans "Three to six of your stories, without opening the app." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "integrations" as integrations_url %}
+{% url "alt-open-source" as open_source_url %}
+<section class="NB-manual-section" id="whats-in-the-app">
+    <h2>{% trans "What's in the app" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Three columns on iPad" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On iPad your feeds, your stories and the open story sit side by side in three columns. Drag the divider to resize the feeds and stories columns, and show the story list as a List, a Magazine or a Grid. Tap any photo and it opens full screen over all three columns.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" width="2360" height="1640" alt="{% trans "NewsBlur on iPad with the feed list beside the Cooking folder's stories in the Magazine layout" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "A fast story list with a glass toolbar" %}</h3>
+                <p>{% blocktrans trimmed %}
+                New stories load in place as you scroll, and All Site Stories opens in about 0.2 seconds. The toolbar floats at the bottom of the screen with Related Sites, story order and search on the left, and Add and Mark as read on the right. You can move it back to the top in Preferences.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot NB-manual-step-tall">
+                <img src="{{ MEDIA_URL }}img/features/ios-story-list.png" width="720" height="1558" loading="lazy" alt="{% trans "An Engadget story list on iPhone with thumbnails and the floating glass toolbar at the bottom" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "A reader that gets out of the way" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The reading controls hide as you scroll down and come back when you scroll up, and the Text view shows a story's full article text. Tap an image to open it full screen, pinch or double tap to zoom, and swipe to go back. Long press an image to see its hover text, where comics like xkcd hide the punchline, with Copy, Save and Share Image beside it.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot NB-manual-step-tall">
+                <img src="{{ MEDIA_URL }}img/features/ios-reader.png" width="720" height="1558" loading="lazy" alt="{% trans "An Engadget story open on iPhone, with the Story, share and Next buttons floating at the bottom" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Ask AI and Daily Briefing" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open <a href="{{ ask_ai_url }}">Ask AI</a> on any story to summarize it, get the background, find the main arguments or fact check it. Pick the AI model you like and keep going with follow-up questions. Your scheduled <a href="{{ briefing_url }}">Daily Briefing</a> is right in the feed list.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot NB-manual-step-tall">
+                <img src="{{ MEDIA_URL }}img/features/ios-ask-ai.webp" width="720" height="1565" loading="lazy" alt="{% trans "Ask AI open under a story on iPhone, with summary lengths, suggested questions and a box for your own question" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Add + Discover Sites" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The + button opens Add + Discover Sites. Paste an address or search, or browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts by category. Each site shows its latest stories, and <b>Try</b> lets you read it before you subscribe. To find sites by what they cover, describe it in your own words with <a href="{{ discover_url }}">Describe Feeds</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot NB-manual-step-tall">
+                <img src="{{ MEDIA_URL }}img/features/ios-discover.webp" width="720" height="1465" loading="lazy" alt="{% trans "Add + Discover Sites on iPhone, showing The Verge's latest stories in the Popular tab with Try and Subscribed buttons" %}">
+            </div>
+        </div>
+    </div>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Listen and podcasts" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Have any story read aloud in 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. It plays over your music, works from the lock screen, Control Center and AirPlay, and keeps one Up Next queue on all your devices.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Training, themes and app icons" %}</h3>
+                <p>{% blocktrans trimmed %}
+                <a href="{{ training_url }}">Train</a> stories by author, tag, title and full text right in the app. Read in the Light, Warm, Gray or Dark theme, or leave it on Auto to follow your iPhone. Premium adds 24 app icons in 12 colors, each in a light and a dark version.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "21 languages" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The app follows your iPhone's language, or you can pick one under Language at the top of Preferences. Arabic and Hebrew read right to left, and your stories stay in the language they were published in.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Sign in your way" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Sign in with Apple, with Google or with your NewsBlur account. The Share extension saves stories and subscribes to sites from other apps.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Your plan comes with you" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The app is free to download, and a free account follows up to 64 sites. Every new account starts with a 30 day Premium trial with no credit card, and whatever plan you have applies on every device.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Offline reading" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Stories, article text and images download in the background for flights and subways. NewsBlur keeps them within the Stories to store limit you set, and <b>Delete offline stories</b> in Preferences gives the space back. What you read and save offline syncs when you reconnect.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Less motion" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Stories and menus move into place as they load. Turn on <b>Reduce motion</b> under Appearance in Preferences and nothing slides, though things still fade in. NewsBlur also follows your iPhone's own Reduce Motion setting.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Notifications" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On Premium and up, NewsBlur can notify you about new stories from the sites you pick, or only their Focus stories. Each notification shows the site's icon, so you know where a story is from before you open it.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Other apps work too" %}</h3>
+                <p>{% blocktrans trimmed %}
+                You can also read in another app. Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds sync with your NewsBlur account through its open API, on every plan. See <a href="{{ integrations_url }}">integrations</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Open source" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The iPhone, iPad and Mac app is built in the open under the MIT license by <a href="https://www.samuelclay.com">Samuel Clay</a> in San Francisco and Western Massachusetts. Read the code or contribute on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>, or see <a href="{{ open_source_url }}">what is open source</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "NewsBlur for iPhone and iPad" %}</th>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Listen to stories read aloud" %}</th>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "1 hour a month" %}</td>
+                    <td>{% trans "10 hours a week" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Ask AI questions about stories" %}</th>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Daily Briefing" %}</th>
+                    <td>{% trans "Preview" %}</td>
+                    <td>{% trans "Preview" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "24 custom app icons" %}</th>
+                    <td>{% trans "Not included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                    <td>{% trans "Included" %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+
+<section class="NB-manual-section" id="every-platform">
+    <h2>{% trans "On every platform" %}</h2>
+    <ul class="NB-manual-hub NB-manual-hub-plain">
+        <li>
+            <a href="{% url "mac-static" %}">
+                <b>{% trans "NewsBlur for Mac" %}</b>
+                <span class="NB-manual-hub-text">{% trans "Desktop and Notification Center widgets, native notifications and full keyboard control." %}</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url "android-static" %}">
+                <b>{% trans "NewsBlur for Android" %}</b>
+                <span class="NB-manual-hub-text">{% trans "Home screen widgets, a split layout for tablets and foldables, and a true black theme." %}</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url "feature-native-apps" %}">
+                <b>{% trans "All the native apps" %}</b>
+                <span class="NB-manual-hub-text">{% trans "How NewsBlur stays in sync on the web, iPhone, iPad, Mac and Android." %}</span>
+            </a>
+        </li>
+    </ul>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/">{% trans "From the blog: Everything moves into place" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/10/03/newsblur-15-for-ios/">{% trans "From the blog: NewsBlur 15 for iOS and Mac: faster story lists, a glass toolbar, and Add + Discover Sites" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/03/05/newsblur-v14-for-ios-and-mac/">{% trans "From the blog: NewsBlur iOS 26 and macOS Tahoe updates: Major redesign, discover related sites, new story toolbar, and much, much more" %}</a></li>
+        <li><a href="{% url "feature-listen" %}">{% trans "Listen to stories and podcasts" %}</a></li>
+        <li><a href="{% url "feature-intelligence-training" %}">{% trans "Train NewsBlur to show what you like" %}</a></li>
+    </ul>
+</section>
+{% endblock %}
