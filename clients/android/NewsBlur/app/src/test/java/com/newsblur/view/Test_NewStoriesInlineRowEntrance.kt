@@ -4,9 +4,15 @@ import android.animation.Animator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroupOverlay
 import android.view.ViewTreeObserver
 import android.view.animation.LinearInterpolator
 import android.widget.TextView
@@ -18,6 +24,7 @@ import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.realtime.RealtimeUpdates.NewStories.Placement
 import com.newsblur.util.FeedSet
 import io.mockk.Runs
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -27,6 +34,11 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,7 +54,9 @@ class Test_NewStoriesInlineRowEntrance {
         mockkStatic(SystemClock::class, ReaderMotion::class)
         every { SystemClock.uptimeMillis() } returns 1_000L
         every { ReaderMotion.canSlide(any()) } returns true
-        mockkConstructor(ValueAnimator::class, LinearInterpolator::class, Rect::class)
+        mockkConstructor(ValueAnimator::class, LinearInterpolator::class, Rect::class, Paint::class)
+        every { anyConstructed<Paint>().alpha = any() } just Runs
+        every { anyConstructed<Paint>().color = any() } just Runs
         every { anyConstructed<ValueAnimator>().setFloatValues(*anyFloatVararg()) } just Runs
         every { anyConstructed<ValueAnimator>().setDuration(any()) } answers {
             self as ValueAnimator
@@ -320,6 +334,280 @@ class Test_NewStoriesInlineRowEntrance {
         )
     }
 
+    // While the tapped top inline row collapses from H_row -> 0, existing stories below must start at y = H_row
+    // (never snapping to 0) and touch every arriving new row above them on every 5ms frame until settling at 0.
+    @Test
+    fun test_pushOffsetsWithCollapsingRow_startsExistingRowsAtPillHeightWithZeroSnapAndTouchesEveryFrame() {
+        val pillHeight = 144f
+        val heights = floatArrayOf(200f, 200f, 180f)
+        val newHeight = 400f
+        val total = NewStoriesTimeline.totalMs(2)
+
+        val startProgress = floatArrayOf(0f, 0f, 1f)
+        val startOffsets = NewStoriesTimeline.pushOffsetsWithCollapsingRow(heights, startProgress, pillHeight, 0f)
+        assertEquals(
+            "existing row 1 must have upward offset H_new - H_row so it starts at y = H_row without snapping to 0",
+            newHeight - pillHeight,
+            startOffsets[2],
+            0.01f,
+        )
+        assertEquals(
+            "existing row 1 must render at exact pill height at t = 0",
+            pillHeight,
+            newHeight - startOffsets[2],
+            0.01f,
+        )
+
+        var elapsed = 0f
+        while (elapsed <= total) {
+            val newProgress = NewStoriesTimeline.rowProgress(2, elapsed)
+            val progress = floatArrayOf(newProgress[0], newProgress[1], 1f)
+            val offsets = NewStoriesTimeline.pushOffsetsWithCollapsingRow(heights, progress, pillHeight, elapsed)
+            val remaining = NewStoriesTimeline.remainingCollapsingHeight(pillHeight, elapsed)
+
+            var edge = remaining
+            var finalTop = 0f
+            for (row in heights.indices) {
+                val hidden = heights[row] * (1f - progress[row])
+                val visibleTop = finalTop - offsets[row] + hidden
+                assertEquals("row $row visible top at ${elapsed}ms must touch above edge", edge, visibleTop, 0.01f)
+                edge = finalTop + heights[row] - offsets[row]
+                finalTop += heights[row]
+            }
+
+            val revealedNew = heights[0] * progress[0] + heights[1] * progress[1]
+            val existingRowTop = newHeight - offsets[2]
+            assertEquals(
+                "existing row 1 top at ${elapsed}ms must equal remainingPillHeight + revealed new rows",
+                remaining + revealedNew,
+                existingRowTop,
+                0.01f,
+            )
+            elapsed += 5f
+        }
+
+        val endOffsets = NewStoriesTimeline.pushOffsetsWithCollapsingRow(heights, floatArrayOf(1f, 1f, 1f), pillHeight, total)
+        assertEquals(0f, NewStoriesTimeline.remainingCollapsingHeight(pillHeight, total), 0.01f)
+        endOffsets.forEach { assertEquals(0f, it, 0.01f) }
+
+        // Even when a single compact new story is shorter than the collapsing pill (H_new < H_row), existing row 1
+        // must still start at y = H_row (negative offset, positive translationY) and glide down-to-up smoothly to H_new.
+        val shortHeights = floatArrayOf(90f, 180f)
+        val shortStart = NewStoriesTimeline.pushOffsetsWithCollapsingRow(shortHeights, floatArrayOf(0f, 1f), pillHeight, 0f)
+        assertEquals(90f - pillHeight, shortStart[1], 0.01f)
+        assertEquals(pillHeight, 90f - shortStart[1], 0.01f)
+        val shortEnd =
+            NewStoriesTimeline.pushOffsetsWithCollapsingRow(
+                shortHeights,
+                floatArrayOf(1f, 1f),
+                pillHeight,
+                NewStoriesTimeline.totalMs(1),
+            )
+        shortEnd.forEach { assertEquals(0f, it, 0.01f) }
+    }
+
+    // Starting NewStoriesEntrance with a CollapsingInlineRow must translate existing story rows from y = H_row
+    // (NOT 0), clip arriving new rows directly beneath the collapsing pill, attach the overlay, and clean up on finish.
+    @Test
+    fun test_entranceWithCollapsingRow_translatesExistingRowsFromPillHeightAndClipsNewRowsBelowCollapsingPill() {
+        val pillHeight = 144
+        val fixture =
+            EntranceFixture(
+                spanCount = 1,
+                listHeight = 900,
+                rows =
+                    listOf(
+                        FakeChild(position = 0, left = 0, top = 0, width = 400, height = 200, bottom = 200, storyHash = "s:new0"),
+                        FakeChild(position = 1, left = 0, top = 200, width = 400, height = 200, bottom = 400, storyHash = "s:new1"),
+                        FakeChild(position = 2, left = 0, top = 400, width = 400, height = 200, bottom = 600, storyHash = "s:old0"),
+                    ),
+                newStoryHashes = setOf("s:new0", "s:new1"),
+            )
+        val collapsingBitmap = mockk<Bitmap>(relaxed = true)
+        every { collapsingBitmap.isRecycled } returns false
+        val collapsingRow =
+            NewStoriesEntrance.CollapsingInlineRow(
+                bitmap = collapsingBitmap,
+                left = 0,
+                top = 0,
+                width = 400,
+                height = pillHeight,
+                decoratedHeight = pillHeight,
+                backgroundColor = Color.TRANSPARENT,
+            )
+
+        val entrance =
+            NewStoriesEntrance.start(
+                fixture.list,
+                fixture.adapter,
+                setOf("s:new0", "s:new1"),
+                atTop = true,
+                collapsingRow = collapsingRow,
+            )
+        assertNotNull("start with collapsingRow must return an active entrance", entrance)
+        assertTrue(fixture.firePreDraw())
+
+        val overlaySlot = slot<Drawable>()
+        verify(exactly = 1) { fixture.overlay.add(capture(overlaySlot)) }
+
+        val startCanvas = mockk<Canvas>(relaxed = true)
+        overlaySlot.captured.draw(startCanvas)
+        verify(exactly = 1) { startCanvas.clipRect(0f, 0f, 400f, pillHeight.toFloat()) }
+        verify(exactly = 1) { startCanvas.drawBitmap(collapsingBitmap, 0f, 0f, any()) }
+
+        val new0 = fixture.rows[0]
+        val new1 = fixture.rows[1]
+        val old0 = fixture.rows[2]
+
+        // At t = 0ms: existing story starts at y = 400 + (-256) = 144 (exact pill height, zero snap to 0!).
+        assertEquals(-(400f - pillHeight), old0.translationY, 0.01f)
+        assertEquals(pillHeight.toFloat(), old0.top + old0.translationY, 0.01f)
+        assertEquals(0f, new0.alpha, 0.01f)
+        assertEquals(0f, new1.alpha, 0.01f)
+        assertEquals(200, new0.clipBounds?.top)
+        assertEquals(200, new1.clipBounds?.top)
+
+        // Mid-animation: collapsing pill sits at [0, remaining], new rows emerge directly underneath, old row touches below.
+        val midMs = NewStoriesTimeline.DURATION_MS / 2f
+        fixture.advanceTo(midMs)
+        val remainingMid = NewStoriesTimeline.remainingCollapsingHeight(pillHeight.toFloat(), midMs)
+        val newProgressMid = NewStoriesTimeline.rowProgress(2, midMs)
+        val revealedMid = 200f * newProgressMid[0] + 200f * newProgressMid[1]
+        assertEquals(remainingMid + revealedMid, old0.top + old0.translationY, 0.01f)
+        val new0VisibleTop = new0.top + new0.translationY + (new0.clipBounds?.top ?: 0)
+        assertEquals(remainingMid, new0VisibleTop, 1.0f)
+        val new1VisibleTop = new1.top + new1.translationY + (new1.clipBounds?.top ?: 0)
+        assertEquals(remainingMid + 200f * newProgressMid[0], new1VisibleTop, 1.0f)
+
+        val midCanvas = mockk<Canvas>(relaxed = true)
+        overlaySlot.captured.draw(midCanvas)
+        verify(exactly = 1) { midCanvas.clipRect(0f, 0f, 400f, remainingMid) }
+        verify(exactly = 1) { midCanvas.drawBitmap(collapsingBitmap, 0f, -(pillHeight - remainingMid), any()) }
+
+        // At t = total: all rows reach final layout positions, clips clear, and finish() removes the overlay cleanly.
+        val totalMs = NewStoriesTimeline.totalMs(2)
+        fixture.advanceTo(totalMs)
+        assertEquals(0f, new0.translationY, 0.01f)
+        assertEquals(0f, new1.translationY, 0.01f)
+        assertEquals(0f, old0.translationY, 0.01f)
+        assertEquals(1f, new0.alpha, 0.01f)
+        assertEquals(1f, new1.alpha, 0.01f)
+        assertNull(new0.clipBounds)
+        assertNull(new1.clipBounds)
+
+        val endCanvas = mockk<Canvas>(relaxed = true)
+        overlaySlot.captured.draw(endCanvas)
+        verify(exactly = 0) { endCanvas.drawBitmap(any<Bitmap>(), any<Float>(), any<Float>(), any()) }
+
+        fixture.finishAnimation()
+        verify(exactly = 1) { fixture.overlay.remove(overlaySlot.captured) }
+        assertEquals(0, fixture.extraEndSpacePx)
+    }
+
+    // Tapping the top inline row must defer removing the row from the adapter while RealtimeUpdates IO and story
+    // commit are in flight, then clear cleanly on commit handoff or immediately if TapResult.None is returned.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun test_tappingInlineRowDefersRemovalUntilCommitOrNone() =
+        runTest {
+            mockkObject(NewStoriesPill.Companion)
+            every { NewStoriesPill.style(any()) } just Runs
+            every { ReaderMotion.visibility(any(), any()) } answers {
+                firstArg<View>().visibility = secondArg()
+            }
+
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val feedSet = FeedSet.singleFeed("42")
+            val pillView = mockk<TextView>(relaxed = true)
+            val resources = mockk<Resources>(relaxed = true)
+            every { resources.getQuantityString(any(), any(), *anyVararg()) } returns "2 new stories"
+            every { pillView.resources } returns resources
+            every { pillView.layoutParams } returns null
+            every { pillView.isAttachedToWindow } returns true
+
+            val realtimeUpdates = mockk<RealtimeUpdates>(relaxed = true)
+            every { realtimeUpdates.readingSession() } returns 7L
+
+            val inlineRowCounts = mutableListOf<Int>()
+            val addedBatches = mutableListOf<List<String>>()
+            var beforeTapCalls = 0
+            lateinit var controller: NewStoriesPill
+            controller =
+                NewStoriesPill(
+                    fragment = mockk<Fragment>(relaxed = true),
+                    pill = pillView,
+                    bottomAnchor = mockk<View>(relaxed = true),
+                    realtimeUpdates = realtimeUpdates,
+                    dbHelper = mockk<BlurDatabaseHelper>(relaxed = true),
+                    feedSet = { feedSet },
+                    onStoriesAdded = { hashes, _ -> addedBatches.add(hashes) },
+                    onReplacedWithNewest = {},
+                    onInlineRowChanged = { count, _ ->
+                        inlineRowCounts.add(count)
+                        if (count > 0) controller.setInlineRowOnScreen(true)
+                    },
+                    onBeforeTapInlineRow = { beforeTapCalls += 1 },
+                )
+            controller.ioDispatcher = dispatcher
+            controller.tapScope = this
+
+            // Case 1: TapResult.Insert defers inline-row removal through IO and onStoriesAdded until commit handoff.
+            controller.render(RealtimeUpdates.NewStories(feedSet, listOf("42:1", "42:2"), Placement.TOP, 0))
+            assertEquals(listOf(2), inlineRowCounts)
+            inlineRowCounts.clear()
+
+            val tapGate = CompletableDeferred<RealtimeUpdates.TapResult>()
+            coEvery { realtimeUpdates.takeNewStoriesForTap(feedSet) } coAnswers {
+                // RealtimeUpdates clears _newStories to NONE inside takeNewStoriesForTap before returning.
+                controller.render(RealtimeUpdates.NewStories.NONE)
+                tapGate.await()
+            }
+            every { realtimeUpdates.addToOpenList(listOf("42:1", "42:2"), 7L) } returns true
+
+            controller.tap()
+            assertEquals("onBeforeTapInlineRow must run before tap IO starts", 1, beforeTapCalls)
+
+            // Let takeNewStoriesForTap start and emit render(NONE) while IO is still suspended on tapGate.
+            testScheduler.runCurrent()
+            assertTrue(
+                "inline row must NOT be removed while tap IO is in flight",
+                inlineRowCounts.isEmpty(),
+            )
+
+            // Complete tap IO with Insert: onStoriesAdded runs, and removal stays deferred until commit handoff!
+            tapGate.complete(RealtimeUpdates.TapResult.Insert(listOf("42:1", "42:2"), Placement.TOP))
+            advanceUntilIdle()
+            assertEquals(listOf(listOf("42:1", "42:2")), addedBatches)
+            assertTrue(
+                "inline row removal must stay deferred until ItemSetFragment commits the added stories",
+                inlineRowCounts.isEmpty(),
+            )
+
+            // Once ItemSetFragment commits and calls finishDeferredInlineRowRemoval(), the inline row clears once.
+            controller.finishDeferredInlineRowRemoval()
+            assertEquals(listOf(0), inlineRowCounts)
+
+            // Case 2: TapResult.None also suppresses early removal during IO, then clears cleanly on completion.
+            inlineRowCounts.clear()
+            controller.render(RealtimeUpdates.NewStories(feedSet, listOf("42:3"), Placement.TOP, 0))
+            assertEquals(listOf(1), inlineRowCounts)
+            inlineRowCounts.clear()
+
+            val noneGate = CompletableDeferred<RealtimeUpdates.TapResult>()
+            coEvery { realtimeUpdates.takeNewStoriesForTap(feedSet) } coAnswers {
+                controller.render(RealtimeUpdates.NewStories.NONE)
+                noneGate.await()
+            }
+
+            controller.tap()
+            testScheduler.runCurrent()
+            assertTrue("inline row must NOT clear early while TapResult.None IO is in flight", inlineRowCounts.isEmpty())
+
+            noneGate.complete(RealtimeUpdates.TapResult.None)
+            advanceUntilIdle()
+            assertEquals("TapResult.None must immediately release deferral and remove the inline row", listOf(0), inlineRowCounts)
+        }
+
     private class FakeChild(
         val position: Int,
         val left: Int,
@@ -327,6 +615,7 @@ class Test_NewStoriesInlineRowEntrance {
         val width: Int,
         val height: Int,
         val bottom: Int,
+        val storyHash: String? = null,
     ) {
         var translationX = 0f
         var translationY = 0f
@@ -354,12 +643,14 @@ class Test_NewStoriesInlineRowEntrance {
         spanCount: Int,
         listHeight: Int,
         val rows: List<FakeChild>,
+        newStoryHashes: Set<String> = emptySet(),
     ) {
         val list: RecyclerView = mockk(relaxed = true)
         val layoutManager: StoryGridLayoutManager = mockk(relaxed = true)
         val adapter: StoryViewAdapter = mockk(relaxed = true)
         val itemAnimator: RecyclerView.ItemAnimator = mockk(relaxed = true)
         val viewTreeObserver: ViewTreeObserver = mockk(relaxed = true)
+        val overlay: ViewGroupOverlay = mockk(relaxed = true)
         private val preDrawSlot = slot<ViewTreeObserver.OnPreDrawListener>()
         private val updateListenerSlot = slot<ValueAnimator.AnimatorUpdateListener>()
         private val animatorListenerSlot = slot<Animator.AnimatorListener>()
@@ -372,6 +663,7 @@ class Test_NewStoriesInlineRowEntrance {
             every { list.adapter } returns adapter
             every { list.itemAnimator } returns itemAnimator
             every { list.viewTreeObserver } returns viewTreeObserver
+            every { list.overlay } returns overlay
             every { viewTreeObserver.isAlive } returns true
             every { viewTreeObserver.addOnPreDrawListener(capture(preDrawSlot)) } just Runs
             every { list.isAttachedToWindow } returns true
@@ -393,7 +685,15 @@ class Test_NewStoriesInlineRowEntrance {
                 every { layoutManager.getDecoratedBottom(row.view) } returns row.bottom
             }
             every { adapter.itemCount } returns rows.size
-            every { adapter.newStoriesRowPosition } returns 0
+            every { adapter.newStoriesRowPosition } returns if (newStoryHashes.isEmpty()) 0 else -1
+            every { adapter.storyHashAtDisplayPosition(any()) } answers {
+                val pos = firstArg<Int>()
+                rows.firstOrNull { it.position == pos }?.storyHash
+            }
+            every { adapter.displayPositionsOfStories(any()) } answers {
+                val target = firstArg<Set<String>>()
+                rows.filter { it.storyHash != null && it.storyHash in target }.map { it.position }
+            }
             every { anyConstructed<ValueAnimator>().addUpdateListener(capture(updateListenerSlot)) } just Runs
             every { anyConstructed<ValueAnimator>().addListener(capture(animatorListenerSlot)) } just Runs
         }

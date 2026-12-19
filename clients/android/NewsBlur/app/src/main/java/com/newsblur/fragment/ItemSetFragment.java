@@ -170,6 +170,8 @@ public class ItemSetFragment extends NbFragment {
     @Nullable
     private RealtimeUpdates.NewStories.Placement pendingNewStoryPlacement;
     @Nullable
+    private NewStoriesEntrance.CollapsingInlineRow pendingCollapsingInlineRow;
+    @Nullable
     private NewStoriesEntrance newStoriesEntrance;
     @Nullable
     private Runnable cancelInlineRowFade;
@@ -434,6 +436,9 @@ public class ItemSetFragment extends NbFragment {
                     return kotlin.Unit.INSTANCE;
                 }, (count, placement) -> {
                     // NewStoriesPill.kt stepped aside: the stories it still offers wait in a row at the list's edge.
+                    if (count == 0 && pendingNewStoryHashes == null) {
+                        pendingCollapsingInlineRow = null;
+                    }
                     if (adapter != null) {
                         boolean wasAbsent = adapter.getNewStoriesRowPosition() < 0;
                         boolean atTop = placement == RealtimeUpdates.NewStories.Placement.TOP;
@@ -456,9 +461,15 @@ public class ItemSetFragment extends NbFragment {
                         if (binding != null) binding.itemgridfragmentGrid.post(this::updateNewStoriesRowOnScreen);
                     }
                     return kotlin.Unit.INSTANCE;
+                }, () -> {
+                    prepareInlineRowTapHandoff();
+                    return kotlin.Unit.INSTANCE;
                 });
         adapter.setOnNewStoriesRowClick(() -> {
-            if (newStoriesPill != null) newStoriesPill.tap();
+            if (newStoriesPill != null) {
+                newStoriesPill.setInlineRowOnScreen(true);
+                newStoriesPill.tap();
+            }
         });
         newStoriesPill.start();
 
@@ -482,6 +493,7 @@ public class ItemSetFragment extends NbFragment {
         ReaderAppearance.Companion.removeListener(appearanceListener);
         if (newStoriesPill != null) newStoriesPill.stop();
         newStoriesPill = null;
+        pendingCollapsingInlineRow = null;
         finishNewStoriesEntrance();
         if (floatingStoryHeader != null) {
             floatingStoryHeader.removeOnLayoutChangeListener(floatingStoryHeaderLayoutListener);
@@ -546,6 +558,8 @@ public class ItemSetFragment extends NbFragment {
         initialPageMeasured = false;
         skipBackFillingStories = false;
         pendingNewStoryHashes = null;
+        pendingCollapsingInlineRow = null;
+        if (newStoriesPill != null) newStoriesPill.finishDeferredInlineRowRemoval();
         finishNewStoriesEntrance();
         // Restarting with new filters can change which buffered stories would show.
         FeedSet fs = getFeedSet();
@@ -555,12 +569,58 @@ public class ItemSetFragment extends NbFragment {
     }
 
     /**
+     * Captures the laid-out top inline "N new stories" row before NewStoriesPill.kt clears it so
+     * NewStoriesEntrance.kt can collapse it into the top edge on the same pass the arriving stories expand.
+     */
+    private void prepareInlineRowTapHandoff() {
+        pendingCollapsingInlineRow = null;
+        if (!isAdded() || binding == null || adapter == null || layoutManager == null) return;
+        RecyclerView grid = binding.itemgridfragmentGrid;
+        if (adapter.getNewStoriesRowPosition() != 0 ||
+                grid.canScrollVertically(-1) ||
+                !NewStoriesEntrance.isEnabled(grid.getContext())) {
+            return;
+        }
+        View rowView = layoutManager.findViewByPosition(0);
+        if (rowView == null) return;
+        int width = rowView.getWidth();
+        int height = rowView.getHeight();
+        int decoratedTop = layoutManager.getDecoratedTop(rowView);
+        int decoratedHeight = layoutManager.getDecoratedBottom(rowView) - decoratedTop;
+        if (width <= 0 || height <= 0 || decoratedHeight <= 0 || (long) width * height > 1_000_000L) {
+            return;
+        }
+        Bitmap snapshot = null;
+        try {
+            snapshot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(snapshot);
+            rowView.draw(canvas);
+        } catch (OutOfMemoryError ignored) {
+            if (snapshot != null) snapshot.recycle();
+            return;
+        }
+        pendingCollapsingInlineRow = new NewStoriesEntrance.CollapsingInlineRow(
+                snapshot,
+                rowView.getLeft(),
+                rowView.getTop(),
+                width,
+                height,
+                decoratedHeight,
+                Color.TRANSPARENT
+        );
+    }
+
+    /**
      * NewStoriesPill.kt added these stories to the reading session. The adapter normally holds back
      * stories newer than the ones on screen after a resume (skipBackFillingStories), so let them in,
      * then bring them into view.
      */
     private void showAddedNewStories(@NonNull List<String> hashes, @NonNull RealtimeUpdates.NewStories.Placement placement) {
-        if (!isAdded() || binding == null || hashes.isEmpty()) return;
+        if (!isAdded() || binding == null || hashes.isEmpty() || getFeedSet() == null) {
+            pendingCollapsingInlineRow = null;
+            if (newStoriesPill != null) newStoriesPill.finishDeferredInlineRowRemoval();
+            return;
+        }
         finishNewStoriesEntrance();
         skipBackFillingStories = false;
         storyHashesBeforeNewStories = new HashSet<>();
@@ -587,6 +647,15 @@ public class ItemSetFragment extends NbFragment {
         }
         if (firstIndex < 0) return;
         pendingNewStoryHashes = null;
+        NewStoriesEntrance.CollapsingInlineRow collapsingRow = pendingCollapsingInlineRow;
+        pendingCollapsingInlineRow = null;
+        if (newStoriesPill != null) {
+            newStoriesPill.finishDeferredInlineRowRemoval();
+        }
+        if (adapter.getNewStoriesRowPosition() >= 0) {
+            // Fresh stories arrived mid-tap and put a live inline row back at position 0.
+            collapsingRow = null;
+        }
         boolean atTop = pendingNewStoryPlacement == RealtimeUpdates.NewStories.Placement.TOP;
         if (atTop) {
             // A newest-first list also lets in the stories it held back above the ones on screen
@@ -607,8 +676,15 @@ public class ItemSetFragment extends NbFragment {
             scrollingToAddedStory = true;
             binding.itemgridfragmentGrid.smoothScrollToPosition(adapter.getDisplayPositionForStoryIndex(firstIndex));
         }
+        finishNewStoriesEntrance();
         // NewStoriesEntrance.kt slides them in during the frame that first lays them out.
-        newStoriesEntrance = NewStoriesEntrance.start(binding.itemgridfragmentGrid, adapter, added, atTop);
+        newStoriesEntrance = NewStoriesEntrance.start(
+                binding.itemgridfragmentGrid,
+                adapter,
+                added,
+                atTop,
+                atTop ? collapsingRow : null
+        );
     }
 
     /**
@@ -846,8 +922,8 @@ public class ItemSetFragment extends NbFragment {
             themeContentCommitted = true;
             submittedGrid.setVisibility(empty ? View.INVISIBLE : View.VISIBLE);
             com.newsblur.view.ReaderMotion.visibility(binding.emptyView, empty ? View.VISIBLE : View.INVISIBLE);
-            storyThawCompleted(lastUnreadIndex);
             scrollToAddedNewStory();
+            storyThawCompleted(lastUnreadIndex);
             submittedGrid.post(this::updateNewStoriesRowOnScreen);
             ensureSufficientStories();
             updateLoadingIndicators();

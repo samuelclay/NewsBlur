@@ -455,6 +455,337 @@ import WebKit
         }
     }
 
+    // Verifies the continuous tap handoff from the top inline "N new stories" row into arriving new stories:
+    // existing Story 1 starts at y = H_row (never jumping to y = 0), never forces snapshotView(afterScreenUpdates: true),
+    // clips new rows with bottom-anchored masks touching the collapsing overlay at every frame, and cleans up on finish.
+    func test_tappingInlineNewStoriesRowTransitionsContinuouslyFromRowHeightToNewStories() throws {
+        // 1. Verify exact continuous frame geometry across t ∈ [0, total] via NewStoriesTableArrival.frameOffsets.
+        let sampleHeights: [CGFloat] = [92, 114, 86]
+        let sampleCollapsingHeight = NewStoriesRowCell.height
+        let duration = NewStoriesArrivalTiming.duration
+        let stagger = NewStoriesArrivalTiming.stagger(count: sampleHeights.count)
+        let delays = sampleHeights.indices.map { Double(sampleHeights.count - 1 - $0) * stagger }
+        let total = (delays.max() ?? 0) + duration
+        let totalSampleNewHeight = sampleHeights.reduce(0, +)
+
+        let startFrame = NewStoriesTableArrival.frameOffsets(
+            rowHeights: sampleHeights,
+            collapsingHeight: sampleCollapsingHeight,
+            delays: delays,
+            duration: duration,
+            at: 0
+        )
+        XCTAssertEqual(startFrame.remainingPillHeight, sampleCollapsingHeight, accuracy: 0.01)
+        XCTAssertEqual(startFrame.existingRowOffset, sampleCollapsingHeight - totalSampleNewHeight, accuracy: 0.01,
+                       "At t = 0, existing Story 1 offset must equal H_row - H_new")
+        XCTAssertEqual(totalSampleNewHeight + startFrame.existingRowOffset, sampleCollapsingHeight, accuracy: 0.01,
+                       "At t = 0, existing Story 1 must start at exact pre-tap y = H_row, never y = 0")
+
+        var previousStory1Top = totalSampleNewHeight + startFrame.existingRowOffset
+        let sampleCount = 40
+        for step in 0...sampleCount {
+            let time = total * Double(step) / Double(sampleCount)
+            let frame = NewStoriesTableArrival.frameOffsets(
+                rowHeights: sampleHeights,
+                collapsingHeight: sampleCollapsingHeight,
+                delays: delays,
+                duration: duration,
+                at: time
+            )
+            var revealedHeight: CGFloat = 0
+            var finalMaxY: CGFloat = 0
+            var previousVisibleBottom = frame.remainingPillHeight
+            for (index, height) in sampleHeights.enumerated() {
+                finalMaxY += height
+                let progress = NewStoriesArrivalTiming.ease((time - delays[index]) / duration)
+                let maskHeight = height * CGFloat(progress)
+                revealedHeight += maskHeight
+                let visibleBottom = finalMaxY + frame.newRowOffsets[index]
+                let visibleTop = visibleBottom - maskHeight
+                XCTAssertEqual(visibleTop, previousVisibleBottom, accuracy: 0.01,
+                               "New row \(index) visible top must touch the collapsing row / row above at t=\(time)")
+                XCTAssertGreaterThanOrEqual(visibleTop, -0.01,
+                                            "New row \(index) must never bleed above y = 0 behind the header bar")
+                previousVisibleBottom = visibleBottom
+            }
+            let story1RenderedTop = totalSampleNewHeight + frame.existingRowOffset
+            XCTAssertEqual(frame.remainingPillHeight + revealedHeight, story1RenderedTop, accuracy: 0.01,
+                           "remainingPillHeight + revealedNewHeight must equal existing Story 1 top at t=\(time)")
+            XCTAssertEqual(previousVisibleBottom, story1RenderedTop, accuracy: 0.01,
+                           "Bottom-most new row must touch existing Story 1 with zero gap or overlap at t=\(time)")
+            XCTAssertGreaterThanOrEqual(story1RenderedTop, previousStory1Top - 0.01,
+                                        "Existing Story 1 must glide monotonically downward when H_new > H_row")
+            previousStory1Top = story1RenderedTop
+        }
+        let endFrame = NewStoriesTableArrival.frameOffsets(
+            rowHeights: sampleHeights,
+            collapsingHeight: sampleCollapsingHeight,
+            delays: delays,
+            duration: duration,
+            at: total
+        )
+        XCTAssertEqual(endFrame.remainingPillHeight, 0, accuracy: 0.01)
+        XCTAssertEqual(endFrame.existingRowOffset, 0, accuracy: 0.01)
+        for offset in endFrame.newRowOffsets {
+            XCTAssertEqual(offset, 0, accuracy: 0.01)
+        }
+
+        // 2. Verify end-to-end UITableView tap handoff, collapsing overlay, masks, leaving rows, and cleanup.
+        try withGeometryPreferences {
+            let defaults = UserDefaults.standard
+            let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+            let previousRealtimeSetting = defaults.object(forKey: RealtimeNewStories.settingKey)
+            defaults.set(false, forKey: "reduce_motion")
+            defaults.set(true, forKey: RealtimeNewStories.settingKey)
+            defer {
+                if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+                else { defaults.removeObject(forKey: "reduce_motion") }
+                if let previousRealtimeSetting { defaults.set(previousRealtimeSetting, forKey: RealtimeNewStories.settingKey) }
+                else { defaults.removeObject(forKey: RealtimeNewStories.settingKey) }
+            }
+
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 6)
+            let window = UIWindow(frame: fixture.table.frame)
+            window.addSubview(fixture.controller.view)
+            window.makeKeyAndVisible()
+            defer {
+                fixture.controller.cancelNewStoriesArrival()
+                fixture.controller.view.removeFromSuperview()
+                window.isHidden = true
+            }
+
+            // Present the top inline "2 new stories" row and finish its initial entrance.
+            fixture.controller.showNewStoriesPill(count: 2, atBottom: false)
+            fixture.controller.newStoriesRowGrowth?.finish(cancelled: true)
+            fixture.table.layoutIfNeeded()
+
+            let rowFrameBeforeTap = fixture.table.rectForRow(at: IndexPath(row: 0, section: 0))
+            let rowHeight = rowFrameBeforeTap.height
+            XCTAssertEqual(rowHeight, NewStoriesRowCell.height, accuracy: 0.5)
+            XCTAssertTrue(fixture.table.cellForRow(at: IndexPath(row: 0, section: 0)) is NewStoriesRowCell)
+            let preTapStory1MinY = fixture.table.rectForRow(at: IndexPath(row: 1, section: 0)).minY
+            XCTAssertEqual(preTapStory1MinY, rowHeight, accuracy: 0.5)
+
+            // Tap the inline row and immediately run the synchronous arrival handoff as RealtimeUpdates does.
+            fixture.table.afterScreenUpdatesSnapshotCount = 0
+            fixture.controller.didTapNewStoriesRow()
+
+            let newStories: [[String: Any]] = (0..<2).map { index in
+                [
+                    "story_hash": "arriving-\(index)",
+                    "story_feed_id": 1,
+                    "read_status": 0,
+                    "story_title": "Arriving headline \(index)",
+                    "story_content": "Arriving preview copy for seamless tap handoff verification.",
+                    "short_parsed_date": "1m",
+                    "story_authors": "Reporter",
+                    "image_urls": [],
+                    "intelligence": ["feed": 0, "author": 0, "tags": 0, "title": 0],
+                    "cluster_stories": []
+                ]
+            }
+            fixture.controller.presentNewStories(atBottom: false, insert: {
+                let existing = fixture.controller.storiesCollection.activeFeedStories as? [[String: Any]] ?? []
+                fixture.controller.storiesCollection.setStories(newStories + existing)
+                return ["arriving-0", "arriving-1"]
+            }, reload: {
+                if let rows = fixture.controller.perform(NSSelectorFromString("buildVisibleStoryRows"))?.takeUnretainedValue() as? [[String: Any]] {
+                    fixture.controller.setValue(rows, forKey: "visibleStoryRows")
+                }
+                fixture.table.reloadData()
+            })
+
+            XCTAssertEqual(fixture.table.afterScreenUpdatesSnapshotCount, 0,
+                           "Tapping the inline row must never call snapshotView(afterScreenUpdates: true), which paints a y = 0 flash")
+
+            let newRow0Height = fixture.table.rectForRow(at: IndexPath(row: 0, section: 0)).height
+            let newRow1Height = fixture.table.rectForRow(at: IndexPath(row: 1, section: 0)).height
+            let totalNewHeight = newRow0Height + newRow1Height
+            XCTAssertGreaterThan(totalNewHeight, rowHeight)
+
+            // Existing Story 1 (now at row 2, layout minY = totalNewHeight) must start at y = rowHeight (zero jump to 0).
+            let existingStory1Cell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 2, section: 0)) as? FeedDetailTableCell)
+            let existingGroup = try XCTUnwrap(existingStory1Cell.layer.animation(forKey: "newStoryArrival") as? CAAnimationGroup)
+            let existingSlide = try XCTUnwrap(existingGroup.animations?.compactMap { $0 as? CAKeyframeAnimation }.first { $0.keyPath == "transform.translation.y" })
+            let existingOffsets = try XCTUnwrap(existingSlide.values as? [NSNumber]).map { CGFloat($0.doubleValue) }
+            let startOffset = try XCTUnwrap(existingOffsets.first)
+            XCTAssertEqual(startOffset, rowHeight - totalNewHeight, accuracy: 0.01,
+                           "Existing Story 1 must start at H_row - H_new so its rendered top stays at H_row")
+            XCTAssertEqual(totalNewHeight + startOffset, rowHeight, accuracy: 0.01,
+                           "Existing Story 1 must never jump to y = 0 on tap")
+            XCTAssertEqual(try XCTUnwrap(existingOffsets.last), 0, accuracy: 0.01)
+
+            // New story cells must carry bottom-anchored clip masks growing 0 -> row.height.
+            for (index, expectedHeight) in [newRow0Height, newRow1Height].enumerated() {
+                let cell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: index, section: 0)) as? FeedDetailTableCell)
+                let mask = try XCTUnwrap(cell.layer.mask, "New row \(index) must have a bottom-anchored clip mask")
+                XCTAssertEqual(mask.anchorPoint.y, 1, accuracy: 0.001)
+                XCTAssertEqual(mask.position.y, expectedHeight, accuracy: 0.5)
+                let reveal = try XCTUnwrap(mask.animation(forKey: "newStoryArrival") as? CAKeyframeAnimation)
+                XCTAssertEqual(reveal.keyPath, "bounds.size.height")
+                let heights = try XCTUnwrap(reveal.values as? [NSNumber]).map { CGFloat($0.doubleValue) }
+                XCTAssertEqual(try XCTUnwrap(heights.first), 0, accuracy: 0.01)
+                XCTAssertEqual(try XCTUnwrap(heights.last), expectedHeight, accuracy: 0.01)
+            }
+
+            // Collapsing overlay must sit in table with top-anchored mask (H_row -> 0) and snapshot slide/fade.
+            let arrival = try XCTUnwrap(fixture.controller.newStoriesTableArrival)
+            let collapsingOverlay = try XCTUnwrap(arrival.collapsingOverlay,
+                                                  "Tapping the inline row must add a collapsing row overlay")
+            XCTAssertTrue(collapsingOverlay.superview === fixture.table)
+            XCTAssertEqual(collapsingOverlay.frame, rowFrameBeforeTap)
+            let collapsingMask = try XCTUnwrap(collapsingOverlay.layer.mask)
+            XCTAssertEqual(collapsingMask.anchorPoint.y, 0, accuracy: 0.001)
+            let collapseAnim = try XCTUnwrap(collapsingMask.animation(forKey: "newStoryArrival") as? CABasicAnimation)
+            XCTAssertEqual(collapseAnim.keyPath, "bounds.size.height")
+            XCTAssertEqual((collapseAnim.fromValue as? NSNumber)?.doubleValue ?? -1, Double(rowHeight), accuracy: 0.01)
+            XCTAssertEqual((collapseAnim.toValue as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.01)
+
+            let snapshotView = try XCTUnwrap(collapsingOverlay.subviews.first)
+            let snapshotGroup = try XCTUnwrap(snapshotView.layer.animation(forKey: "newStoryArrival") as? CAAnimationGroup)
+            let snapshotSlide = try XCTUnwrap(snapshotGroup.animations?.compactMap { $0 as? CABasicAnimation }.first { $0.keyPath == "transform.translation.y" })
+            XCTAssertEqual((snapshotSlide.fromValue as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.01)
+            XCTAssertEqual((snapshotSlide.toValue as? NSNumber)?.doubleValue ?? 1, -Double(rowHeight), accuracy: 0.01)
+            let snapshotFade = try XCTUnwrap(snapshotGroup.animations?.compactMap { $0 as? CABasicAnimation }.first { $0.keyPath == "opacity" })
+            XCTAssertEqual((snapshotFade.fromValue as? NSNumber)?.doubleValue ?? -1, 1, accuracy: 0.01)
+            XCTAssertEqual((snapshotFade.toValue as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.01)
+            XCTAssertEqual(snapshotFade.duration, duration * 0.75, accuracy: 0.005)
+
+            // Verify finish(cancelled:) cleans up overlay and all new cell masks.
+            arrival.finish(cancelled: false)
+            XCTAssertNil(collapsingOverlay.superview, "finish(cancelled:) must remove the collapsing overlay")
+            XCTAssertNil(arrival.collapsingOverlay)
+            for index in 0..<2 {
+                let cell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: index, section: 0)) as? FeedDetailTableCell)
+                XCTAssertNil(cell.layer.mask, "finish(cancelled:) must clear clip masks from new story cells")
+            }
+
+            // 3. Verify addLeavingRows with preInsertTopHeight: only adds leaving rows when totalNewHeight > preInsertTopHeight,
+            //    and positions them at their exact pre-tap bottom pixel position.
+            let rows = [
+                NewStoriesTableArrival.Row(hash: "arriving-0", location: 0, minY: 0, height: newRow0Height),
+                NewStoriesTableArrival.Row(hash: "arriving-1", location: 1, minY: newRow0Height, height: newRow1Height)
+            ]
+            let pushArrival = NewStoriesTableArrival(
+                table: fixture.table,
+                rows: rows,
+                motion: .push,
+                reduceMotion: false,
+                target: 0,
+                collapsingRow: (snapshot: UIView(frame: rowFrameBeforeTap), frame: rowFrameBeforeTap)
+            )
+            pushArrival.addLeavingRows(UIView(frame: fixture.table.bounds), oldOffset: 0, preInsertTopHeight: rowHeight)
+            let leaving = try XCTUnwrap(pushArrival.leavingRows,
+                                        "Leaving rows must be added when totalNewHeight exceeds preInsertTopHeight")
+            let netPush = totalNewHeight - rowHeight
+            let expectedTop = max(rowHeight, fixture.table.bounds.height - netPush)
+            XCTAssertEqual(leaving.frame.minY, expectedTop + netPush, accuracy: 0.01)
+            XCTAssertEqual(leaving.frame.height, fixture.table.bounds.height - expectedTop, accuracy: 0.01)
+            pushArrival.start { _ in }
+            let leavingGroup = try XCTUnwrap(leaving.layer.animation(forKey: "newStoryArrival") as? CAAnimationGroup)
+            let leavingSlide = try XCTUnwrap(leavingGroup.animations?.compactMap { $0 as? CAKeyframeAnimation }.first { $0.keyPath == "transform.translation.y" })
+            let leavingStartOffset = CGFloat((try XCTUnwrap((leavingSlide.values as? [NSNumber])?.first)).doubleValue)
+            XCTAssertEqual(leaving.frame.minY + leavingStartOffset, expectedTop, accuracy: 0.01,
+                           "Leaving rows must start at their exact pre-tap pixel position")
+            pushArrival.finish(cancelled: true)
+            XCTAssertNil(leaving.superview)
+            XCTAssertNil(pushArrival.collapsingOverlay)
+
+            let smallRow = [NewStoriesTableArrival.Row(hash: "arriving-0", location: 0, minY: 0, height: rowHeight - 8)]
+            let noLeavingArrival = NewStoriesTableArrival(
+                table: fixture.table,
+                rows: smallRow,
+                motion: .push,
+                reduceMotion: false,
+                target: 0,
+                collapsingRow: (snapshot: UIView(frame: rowFrameBeforeTap), frame: rowFrameBeforeTap)
+            )
+            noLeavingArrival.addLeavingRows(UIView(frame: fixture.table.bounds), oldOffset: 0, preInsertTopHeight: rowHeight)
+            XCTAssertNil(noLeavingArrival.leavingRows,
+                         "No rows leave the bottom when totalNewHeight <= preInsertTopHeight")
+        }
+    }
+
+    // If tapping the top inline row inserts nothing (insert() returns nil), the captured handoff must smoothly collapse
+    // via NewStoriesRowGrowth instead of snapping away.
+    func test_tappingInlineNewStoriesRowCollapsesSmoothlyWhenInsertReturnsNil() throws {
+        try withGeometryPreferences {
+            let defaults = UserDefaults.standard
+            let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+            let previousRealtimeSetting = defaults.object(forKey: RealtimeNewStories.settingKey)
+            defaults.set(false, forKey: "reduce_motion")
+            defaults.set(true, forKey: RealtimeNewStories.settingKey)
+            defer {
+                if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+                else { defaults.removeObject(forKey: "reduce_motion") }
+                if let previousRealtimeSetting { defaults.set(previousRealtimeSetting, forKey: RealtimeNewStories.settingKey) }
+                else { defaults.removeObject(forKey: RealtimeNewStories.settingKey) }
+            }
+
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 6)
+            let window = UIWindow(frame: fixture.table.frame)
+            window.addSubview(fixture.controller.view)
+            window.makeKeyAndVisible()
+            defer {
+                fixture.controller.cancelNewStoriesArrival()
+                fixture.controller.view.removeFromSuperview()
+                window.isHidden = true
+            }
+
+            fixture.controller.showNewStoriesPill(count: 2, atBottom: false)
+            fixture.controller.newStoriesRowGrowth?.finish(cancelled: true)
+            fixture.table.layoutIfNeeded()
+
+            fixture.controller.didTapNewStoriesRow()
+            fixture.controller.presentNewStories(atBottom: false, insert: { nil }, reload: {})
+
+            XCTAssertNotNil(fixture.controller.newStoriesRowGrowth,
+                            "When insert() returns nil after a top inline row tap, the row must smoothly collapse")
+            let firstStory = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 0, section: 0)) as? FeedDetailTableCell)
+            let pullUp = try XCTUnwrap(firstStory.layer.animation(forKey: "newStoriesRowGrowth") as? CABasicAnimation)
+            XCTAssertEqual(pullUp.keyPath, "transform.translation.y")
+            XCTAssertEqual((pullUp.fromValue as? NSNumber)?.doubleValue ?? 0, Double(NewStoriesRowCell.height), accuracy: 0.01)
+            XCTAssertEqual((pullUp.toValue as? NSNumber)?.doubleValue ?? 1, 0, accuracy: 0.01)
+        }
+    }
+
+    // In SwiftUI Grid/Magazine layouts, tapping the top inline row defers clearing storyCache.newStoriesRow until
+    // presentNewStoriesInCards runs its arrival transaction so collapse and card expansion animate simultaneously.
+    func test_tappingTopInlineRowInCardsDefersRowRemovalIntoArrivalTransaction() {
+        let defaults = UserDefaults.standard
+        let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+        let previousRealtimeSetting = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.set(false, forKey: "reduce_motion")
+        defaults.set(true, forKey: RealtimeNewStories.settingKey)
+        defer {
+            if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+            else { defaults.removeObject(forKey: "reduce_motion") }
+            if let previousRealtimeSetting { defaults.set(previousRealtimeSetting, forKey: RealtimeNewStories.settingKey) }
+            else { defaults.removeObject(forKey: RealtimeNewStories.settingKey) }
+        }
+
+        let controller = StoryListReloadController()
+        controller.legacyTableForTest = false
+        let cache = StoryListReloadCache()
+        controller.storyCache = cache
+        controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 780))
+
+        controller.showNewStoriesPill(count: 3, atBottom: false)
+        XCTAssertEqual(cache.newStoriesRow?.count, 3)
+
+        controller.didTapNewStoriesRow()
+        XCTAssertNotNil(cache.newStoriesRow,
+                        "Tapping the top inline row in Grid/Magazine must not snap storyCache.newStoriesRow to nil before the arrival transaction")
+
+        var rowWasClearedInsideReload = false
+        controller.presentNewStories(atBottom: false, insert: { ["card-new-0"] }, reload: {
+            rowWasClearedInsideReload = (cache.newStoriesRow == nil)
+        })
+        XCTAssertTrue(rowWasClearedInsideReload,
+                      "presentNewStoriesInCards must clear storyCache.newStoriesRow inside the same transaction as reload()")
+        XCTAssertNil(cache.newStoriesRow)
+    }
+
     func test_scrollingPreservesClusterMarkReadPreference() throws {
         try withGeometryPreferences {
             for clusterMarkRead in [true, false] {
@@ -528,8 +859,8 @@ import WebKit
     var marked = [String]()
     var newStoriesRowForTest: NewStoriesRowState?
     var runRealWillDisplay = false
-    override var newStoriesRowCount: Int { newStoriesRowForTest?.count ?? 0 }
-    override var newStoriesRowAtBottom: Bool { newStoriesRowForTest?.atBottom ?? false }
+    override var newStoriesRowCount: Int { newStoriesRowForTest?.count ?? super.newStoriesRowCount }
+    override var newStoriesRowAtBottom: Bool { newStoriesRowForTest?.atBottom ?? super.newStoriesRowAtBottom }
     override var isLegacyTable: Bool { true }
     override var isMarkReadOnScroll: Bool { true }
     override func viewDidLoad() {}
@@ -563,6 +894,7 @@ import WebKit
 @MainActor private final class StoryListGeometryTable: UITableView {
     var reloadCount = 0
     var rowReloadCount = 0
+    var afterScreenUpdatesSnapshotCount = 0
     override func reloadData() {
         reloadCount += 1
         super.reloadData()
@@ -570,6 +902,10 @@ import WebKit
     override func reloadRows(at indexPaths: [IndexPath], with animation: UITableView.RowAnimation) {
         rowReloadCount += 1
         super.reloadRows(at: indexPaths, with: animation)
+    }
+    override func snapshotView(afterScreenUpdates afterUpdates: Bool) -> UIView? {
+        if afterUpdates { afterScreenUpdatesSnapshotCount += 1 }
+        return super.snapshotView(afterScreenUpdates: afterUpdates)
     }
 }
 

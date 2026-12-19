@@ -27,6 +27,7 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
         this.at_bottom = false;
         this.row_animations = [];
         this.row_growing = false;
+        this.row_collapsing = false;
         this.reset_scrolling();
         this.last_scroll_at = 0;
         this.last_scroll_top = null;
@@ -86,11 +87,34 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
         }
     },
 
-    hide: function () {
+    hide: function (options) {
+        var should_collapse = options && options.animate_collapse && !this.row_collapsing &&
+            this.$row && this.$row[0].isConnected && !this.at_bottom &&
+            this.current_scroll_top() <= 1 && this.can_animate_row_collapse();
         this.count = 0;
         this.reset_scrolling();
         this.$el.removeClass('NB-visible');
+        if (should_collapse) {
+            this.collapse_row_and_detach();
+            return;
+        }
+        if (this.row_collapsing) {
+            if (options && options.immediate) {
+                this.cancel_row_animation();
+                this.place_row();
+            }
+            return;
+        }
         this.place_row();
+    },
+
+    can_animate_row_collapse: function () {
+        if (!this.$row || !this.$row[0] || !this.$row[0].animate) return false;
+        if (NEWSBLUR.motion && !NEWSBLUR.motion.fade_duration(150)) return false;
+        var reduced = NEWSBLUR.motion ?
+            NEWSBLUR.motion.reduced() :
+            (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        return !reduced;
     },
 
     scroll_container: function () {
@@ -106,15 +130,65 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
         var animations = this.row_animations || [];
         this.row_animations = [];
         this.row_growing = false;
+        this.row_collapsing = false;
+        if (this.$row && this.$row[0]) this.$row[0].style.pointerEvents = '';
         _.each(animations, function (animation) {
             animation.cancel();
         });
     },
 
+    // new_stories_indicator_view.js: collapses the tapped inline row upward at the same 320ms pace motion.js
+    // unfolds the arriving story rows downward, so the list below never snaps to y=0 between click and arrival.
+    collapse_row_and_detach: function () {
+        var row = this.$row && this.$row[0];
+        if (!row) return;
+        var inner = this.$row.children('.NB-new-stories-row-inner')[0];
+        var height = row.getBoundingClientRect().height;
+        var computed = getComputedStyle(row);
+        var border_width = computed.borderBottomWidth || '1px';
+        var start_opacity = parseFloat(computed.opacity);
+        if (!_.isFinite(start_opacity)) start_opacity = 1;
+        this.cancel_row_animation();
+        if (!height || !row.animate) {
+            this.$row.detach();
+            return;
+        }
+        this.row_collapsing = true;
+        row.style.pointerEvents = 'none';
+        var timing = {
+            duration: 320,
+            easing: 'cubic-bezier(.22, 1, .36, 1)',
+            fill: 'forwards'
+        };
+        var row_anim = row.animate([
+            { height: height + 'px', opacity: start_opacity, borderBottomWidth: border_width },
+            { height: '0px', opacity: 0, borderBottomWidth: '0px' }
+        ], timing);
+        var animations = [row_anim];
+        if (inner && inner.animate) {
+            animations.push(inner.animate([
+                { transform: 'translateY(0)' },
+                { transform: 'translateY(' + (-height) + 'px)' }
+            ], timing));
+        }
+        this.row_animations = animations;
+        var finish = _.bind(function () {
+            if (this.row_animations !== animations) return;
+            this.row_collapsing = false;
+            this.row_animations = [];
+            row.style.pointerEvents = '';
+            _.each(animations, function (animation) {
+                animation.cancel();
+            });
+            this.$row.detach();
+        }, this);
+        row_anim.addEventListener('finish', finish);
+    },
+
     // new_stories_indicator_view.js: grows the inline row from the top edge while its inner content slides down
     // inside the overflow clip, matching motion.js's ARRIVAL_DURATION (320ms) and ARRIVAL_EASING so the story
     // titles below push down smoothly instead of snapping.
-    animate_row_in: function () {
+    animate_row_in: function (resume_from) {
         var row = this.$row && this.$row[0];
         if (!row || !row.animate) return;
         if (NEWSBLUR.motion && !NEWSBLUR.motion.fade_duration(150)) return;
@@ -142,9 +216,12 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
         if (!height) return;
         var border_prop = this.at_bottom ? 'borderTopWidth' : 'borderBottomWidth';
         var border_width = getComputedStyle(row)[border_prop] || '1px';
-        var row_from = { height: '0px', opacity: 0 };
+        var start_height = resume_from ? Math.min(Math.max(resume_from.height, 0), height) : 0;
+        var start_opacity = resume_from && _.isFinite(resume_from.opacity) ? resume_from.opacity : 0;
+        var start_border = resume_from ? resume_from.border_width : '0px';
+        var row_from = { height: start_height + 'px', opacity: start_opacity };
         var row_to = { height: height + 'px', opacity: 1 };
-        row_from[border_prop] = '0px';
+        row_from[border_prop] = start_border;
         row_to[border_prop] = border_width;
         var timing = {
             duration: 320,
@@ -156,7 +233,7 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
         var animations = [row_anim];
         if (inner && inner.animate) {
             animations.push(inner.animate([
-                { transform: 'translateY(' + (-height) + 'px)' },
+                { transform: 'translateY(' + (-(height - start_height)) + 'px)' },
                 { transform: 'translateY(0)' }
             ], timing));
         }
@@ -174,12 +251,23 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
     // the stories being read keeps them where they are on screen.
     place_row: function () {
         var wanted = !!this.count;
+        if (!wanted && this.row_collapsing) return;
         var $titles = this.$container.find('.NB-story-titles').first();
         var placed = this.$row[0].isConnected;
         var in_place = placed && (this.at_bottom ? this.$row.parent().is($titles) : this.$row.next().is($titles));
-        if (wanted == placed && (!wanted || in_place)) {
+        var was_collapsing = this.row_collapsing;
+        if (wanted == placed && (!wanted || in_place) && !was_collapsing) {
             if (!wanted) this.cancel_row_animation();
             return;
+        }
+        var resume_from = null;
+        if (was_collapsing && wanted && !this.at_bottom && placed) {
+            var computed = getComputedStyle(this.$row[0]);
+            resume_from = {
+                height: this.$row[0].getBoundingClientRect().height,
+                opacity: parseFloat(computed.opacity),
+                border_width: computed.borderBottomWidth || '0px'
+            };
         }
         var titles_top = $titles.length ? $titles[0].getBoundingClientRect().top : 0;
         var $scroller = this.scroll_container();
@@ -203,9 +291,9 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
         // isn't the reader scrolling, so note_scroll lets it pass.
         var settled_top = this.current_scroll_top();
         this.own_scroll_top = settled_top != scroll_top ? settled_top : null;
-        if (wanted && $titles.length && !placed &&
+        if (wanted && $titles.length && (!placed || was_collapsing) &&
                 ((!this.at_bottom && scroll_top <= 0) || (this.at_bottom && this.row_on_screen()))) {
-            this.animate_row_in();
+            this.animate_row_in(resume_from);
         }
     },
 
@@ -304,7 +392,7 @@ NEWSBLUR.Views.NewStoriesIndicatorView = Backbone.View.extend({
     on_click: function (e) {
         e.preventDefault();
         if (!this.count) return;
-        this.hide();
+        this.hide({ animate_collapse: true });
         NEWSBLUR.reader.insert_realtime_new_stories();
     },
 
