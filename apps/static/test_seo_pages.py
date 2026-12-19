@@ -153,11 +153,6 @@ class Test_StaticSeoPages(TestCase):
 class Test_ManualPages(TestCase):
     """Pages on templates/static/manual_base.xhtml, whose shared parts come from apps/static/manual.py."""
 
-    def _pages_with_copy(self):
-        pages = [page for page in manual.ORDERED_PAGES if page.title]
-        self.assertTrue(pages, "no manual page has search copy in apps/static/manual_copy.py")
-        return pages
-
     def test_sidebar_and_sitemap_list_the_same_pages(self):
         """A page in the sitemap but not the sidebar can only be reached from a search, and a page in the
         sidebar but not the sitemap is one search engines are never told about."""
@@ -176,8 +171,9 @@ class Test_ManualPages(TestCase):
             self.assertNotIn(path, buttons, f"{url_name} has a button that links to itself")
 
     def test_search_titles_and_descriptions_are_never_shared_between_pages(self):
-        """Two pages with the same title or description compete for the same search, so each must be its own."""
-        pages = self._pages_with_copy()
+        """Two pages with the same title or description compete for the same search, so each must be its own.
+        A page added to the sidebar without copy in apps/static/manual_copy.py has neither and fails here."""
+        pages = manual.ORDERED_PAGES
         for field in ("title", "description"):
             seen = {}
             for page in pages:
@@ -189,7 +185,7 @@ class Test_ManualPages(TestCase):
     def test_page_shows_its_own_title_sidebar_entry_and_breadcrumb_trail(self):
         """A manual page must serve its registry title, highlight itself alone in the sidebar, and publish a
         BreadcrumbList that ends at its own address."""
-        for page in self._pages_with_copy():
+        for page in manual.ORDERED_PAGES:
             response = self.client.get(page.url)
             self.assertEqual(response.status_code, 200, f"{page.url} returned {response.status_code}")
             page_html = response.content.decode("utf-8")
@@ -216,7 +212,7 @@ class Test_ManualPages(TestCase):
     def test_questions_on_the_page_match_the_faqpage_answers(self):
         """The visible answers and the FAQPage answers come from one list, so a page can never tell search
         engines something its readers do not see."""
-        for page in self._pages_with_copy():
+        for page in manual.ORDERED_PAGES:
             if not page.faq:
                 continue
             page_html = self.client.get(page.url).content.decode("utf-8")
