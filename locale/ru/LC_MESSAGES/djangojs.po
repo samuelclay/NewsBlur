@@ -4200,6 +4200,10 @@ msgstr "Значок папки"
 msgid "Folder RSS Feed Address"
 msgstr "Адрес RSS-ленты папки"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "Для RSS-лент в папках требуется %(link_start)sPremium Archive%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "Настройки папки"
 
@@ -7346,10 +7350,6 @@ msgstr "Цитируемая публикация"
 
 msgid "RSS Feed"
 msgstr "RSS-лента"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "RSS-ленты папок — это %(link_start)sпремиум-функция%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

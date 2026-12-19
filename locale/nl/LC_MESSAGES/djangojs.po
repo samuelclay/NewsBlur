@@ -4035,6 +4035,10 @@ msgstr "Mappictogram"
 msgid "Folder RSS Feed Address"
 msgstr "RSS-feedadres van map"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "Voor RSS-feeds in mappen is %(link_start)sPremium Archive%(link_end)s vereist."
+
 msgid "Folder Settings"
 msgstr "Mapinstellingen"
 
@@ -7150,10 +7154,6 @@ msgstr "Geciteerd bericht"
 
 msgid "RSS Feed"
 msgstr "RSS-feed"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "RSS-feeds voor mappen zijn een %(link_start)spremiumfunctie%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

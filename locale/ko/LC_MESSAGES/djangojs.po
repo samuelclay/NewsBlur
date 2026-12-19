@@ -3838,6 +3838,10 @@ msgstr "폴더 아이콘"
 msgid "Folder RSS Feed Address"
 msgstr "폴더 RSS 피드 주소"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "폴더 RSS 피드를 사용하려면 %(link_start)sPremium Archive%(link_end)s가 필요합니다."
+
 msgid "Folder Settings"
 msgstr "폴더 설정"
 
@@ -6864,10 +6868,6 @@ msgstr "인용된 게시물"
 
 msgid "RSS Feed"
 msgstr "RSS 피드"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "폴더별 RSS 피드는 %(link_start)s프리미엄 기능%(link_end)s입니다."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

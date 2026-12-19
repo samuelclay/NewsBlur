@@ -3891,6 +3891,10 @@ msgstr "Biểu tượng thư mục"
 msgid "Folder RSS Feed Address"
 msgstr "Địa chỉ RSS của thư mục"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "Nguồn cấp RSS trong thư mục yêu cầu %(link_start)sPremium Archive%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "Cài đặt thư mục"
 
@@ -6957,10 +6961,6 @@ msgstr "Bài đăng được trích dẫn"
 
 msgid "RSS Feed"
 msgstr "Nguồn cấp RSS"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "Nguồn cấp RSS cho thư mục là một %(link_start)stính năng cao cấp%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

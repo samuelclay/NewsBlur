@@ -4061,6 +4061,10 @@ msgstr "Icône de dossier"
 msgid "Folder RSS Feed Address"
 msgstr "Adresse du flux RSS du dossier"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "Les flux RSS des dossiers nécessitent %(link_start)sPremium Archive%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "Paramètres du dossier"
 
@@ -7190,10 +7194,6 @@ msgstr "Publication citée"
 
 msgid "RSS Feed"
 msgstr "Flux RSS"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "Les flux RSS des dossiers sont une fonctionnalité %(link_start)spremium%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."

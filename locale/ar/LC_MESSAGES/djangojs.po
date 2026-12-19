@@ -4583,6 +4583,10 @@ msgstr "أيقونة مجلد"
 msgid "Folder RSS Feed Address"
 msgstr "عنوان خلاصة RSS للمجلد"
 
+#, python-format
+msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
+msgstr "تتطلب خلاصات RSS في المجلد %(link_start)sالأرشيف المميز%(link_end)s."
+
 msgid "Folder Settings"
 msgstr "إعدادات المجلد"
 
@@ -7802,10 +7806,6 @@ msgstr "منشور مقتبس"
 
 msgid "RSS Feed"
 msgstr "خلاصة RSS"
-
-#, python-format
-msgid "RSS feeds for folders is a %(link_start)spremium feature%(link_end)s."
-msgstr "خلاصات RSS للمجلدات ميزة %(link_start)sمدفوعة%(link_end)s."
 
 #, python-format
 msgid "RSS feeds for saved story tags is a %(link_start)spremium feature%(link_end)s."
