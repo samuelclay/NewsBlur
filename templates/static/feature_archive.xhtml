@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "An RSS reader that keeps every story, forever" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-With Premium Archive, NewsBlur keeps every story from every site you follow and never deletes them. When you subscribe, it fetches the older stories a feed makes available, and stories can stay unread for as long as you want.
+With Premium Archive, NewsBlur keeps every story from every site you follow, forever. Subscribing fetches the older stories a feed makes available, and stories stay unread as long as you want.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -18,12 +18,12 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/archive-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Every story, forever" %}</b>
-        <span>{% trans "Stories from every site you follow are archived and never expire." %}</span>
+        <span>{% trans "Every site's stories are archived and never expire." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/clock-counter-clockwise-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Back-filled history" %}</b>
-        <span>{% trans "Feeds that support paging are filled in with their older stories." %}</span>
+        <span>{% trans "Feeds that support paging get their older stories filled in." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-dots-fill.svg)" aria-hidden="true"></span></span>
@@ -46,7 +46,7 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
 <section class="NB-manual-section" id="how-it-works">
     <h2>{% trans "How it works" %}</h2>
     <p>{% blocktrans trimmed %}
-    To find a story by the words in it, open All Site Stories, a folder or a site and type in the search bar, or press <b>/</b>. On Premium Archive and Premium Pro, <a href="{{ search_url }}">full-text search</a> covers every story in your archive, and you can combine a search with a date range or save it as its own feed.
+    To find a story by its words, search All Site Stories, a folder or a site, or press <b>/</b>. On Premium Archive and Premium Pro, <a href="{{ search_url }}">full-text search</a> covers your whole archive, and a search can take a date range or be saved as a feed.
     {% endblocktrans %}</p>
     <div class="NB-manual-steps">
         <div class="NB-manual-step">
@@ -54,7 +54,7 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Subscribe and the history fills in" %}</h3>
                 <p>{% blocktrans trimmed %}
-                From the moment you upgrade, every new story is kept for good. NewsBlur also goes back for the stories that have already dropped out of each feed you follow, and emails you when it's done to show how much your archive grew. Here a blog's first posts from March 2000 are back in the feed, sorted oldest first.
+                From the moment you upgrade, every new story is kept. NewsBlur also fetches stories that already dropped out of each feed, and emails you when done with how much your archive grew. Here a blog's first posts from March 2000 are back, sorted oldest first.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -66,7 +66,7 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Choose when stories are marked read" %}</h3>
                 <p>{% blocktrans trimmed %}
-                In <b>Preferences</b>, <b>Days of unreads</b> sets how long a story waits before NewsBlur marks it read for you. Pick anything from 1 to 365 days, or <b>Manually mark every story as read</b> so stories stay unread until you read them. A feed or folder can have its own timer, and the feeds in a folder follow its timer unless you give them their own.
+                In <b>Preferences</b>, <b>Days of unreads</b> sets how long a story waits before NewsBlur marks it read: 1 to 365 days, or never. A feed or folder can have its own timer, and feeds follow their folder's unless you set one.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -78,7 +78,7 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Filter by date range" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open the feed options popover and use <b>Filter by date range</b>. Type a date under <b>Newer</b>, <b>Older</b> or both, or click 1d, 1w, 1m or 1y. It works on a single feed, a folder, All Site Stories, saved stories and read stories. The range doesn't carry over when you switch to another feed.
+                In the feed options popover, use <b>Filter by date range</b>: type a date under <b>Newer</b>, <b>Older</b> or both, or click 1d, 1w, 1m or 1y. It works on feeds, folders, All Site Stories, saved and read stories, and resets when you switch feeds.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -90,7 +90,7 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Find related stories from years back" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Click <b>Related</b> under any story to see other stories on the same topic, from the same site, its folder or all your sites. On Premium Archive and Premium Pro, those stories come from your whole archive, not just the last month.
+                Click <b>Related</b> under any story for other stories on the same topic, from its site, its folder or all your sites. On Premium Archive and Premium Pro they come from your whole archive, not just the last month.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -106,36 +106,36 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/book-open-text-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Read a blog from the start" %}</b>
-            <span>{% trans "Sort a back-filled feed oldest first and work through it from its first post." %}</span>
+            <span>{% trans "Sort a back-filled feed oldest first and start at its first post." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-heart-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "The news from a day you missed" %}</b>
-            <span>{% trans "Set both dates to the same day and see what every site you follow published then." %}</span>
+            <span>{% trans "Set both dates to one day and see what every site published then." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/suitcase-rolling-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Catch up after time away" %}</b>
-            <span>{% trans "Stories wait for you unread, then a date range narrows them to the weeks you were gone." %}</span>
+            <span>{% trans "Stories wait unread, and a date range finds the weeks you were gone." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/newspaper-clipping-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Research how a story was covered" %}</b>
-            <span>{% trans "Search for a topic, then filter by date to see how it was reported at the time." %}</span>
+            <span>{% trans "Search a topic, then filter by date to see how it was reported then." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/infinity-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A folder that never expires" %}</b>
-            <span>{% trans "Set a folder of long essays to Never, so its stories stay unread until you get to them." %}</span>
+            <span>{% trans "Set a folder of long essays to Never so its stories wait for you." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/brain-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A personal knowledge base" %}</b>
-            <span>{% trans "Stories stay searchable long after they have dropped out of the site's feed." %}</span>
+            <span>{% trans "Stories stay searchable long after they leave the site's feed." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    Stories you want to keep apart from the rest belong in <a href="{{ saved_url }}">saved stories</a>, which are never deleted on any plan.
+    Keep stories apart in <a href="{{ saved_url }}">saved stories</a>, which are never deleted on any plan.
     {% endblocktrans %}</p>
 </section>
 
@@ -157,13 +157,13 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                On Premium Archive and Premium Pro you can also mark any story as unread again, however old it is.
+                Premium Archive and Premium Pro can also mark any story unread again, however old.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "If you downgrade" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Your feeds and saved stories are never deleted. Your unread window goes back to 30 days on Premium or 14 days on Free, and date range filtering and back-filling pause. The stories already in your archive are kept, and they're there again if you upgrade later.
+                Your feeds and saved stories are never deleted. The unread window returns to 30 days on Premium or 14 on Free, and date filtering and back-filling pause. Your archive is kept for when you upgrade again.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -171,13 +171,13 @@ With Premium Archive, NewsBlur keeps every story from every site you follow and 
             <div class="NB-manual-know-item">
                 <h3>{% trans "How back-filling works" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur tries two ways to reach stories that are no longer in a feed. It asks for the feed's second page and beyond with <code>?page=2</code> and <code>?paged=2</code>, which gives a full archive for WordPress and a few other publishing tools. It also follows the links to older pages that some feeds publish under RFC 5005. It tries both on every feed you follow, so how far back a feed goes depends on what its site makes available.
+                NewsBlur reaches stories no longer in a feed two ways, on every feed you follow. It asks for page 2 and beyond with <code>?page=2</code> and <code>?paged=2</code>, which gives a full archive for WordPress and a few other publishing tools, and follows the older page links some feeds publish under RFC 5005. How far back a feed goes depends on its site.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Trained stories as a feed" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Premium Archive and Premium Pro can also export the trained stories in any folder as an RSS feed of their own. See <a href="{{ training_url }}">intelligence training</a> for how training works.
+                Premium Archive and Premium Pro can also export any folder's trained stories as an RSS feed. See <a href="{{ training_url }}">intelligence training</a> for how it works.
                 {% endblocktrans %}</p>
             </div>
         </div>

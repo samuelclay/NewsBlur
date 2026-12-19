@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Ask AI about any story in your RSS reader" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Summarize a story, get the backstory, fact check a claim or ask your own question, right where you read. Pick the AI model you like, keep the conversation going, and ask up to 100 questions a day on Premium Archive and Premium Pro.
+Summarize a story, get the backstory, fact check a claim or ask your own question where you read. Pick your model, follow up, and ask up to 100 questions a day on Premium Archive and Premium Pro.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -23,17 +23,17 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/chats-circle-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Follow up" %}</b>
-        <span>{% trans "Ask again and the conversation keeps its context." %}</span>
+        <span>{% trans "Follow-ups keep the conversation's context." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/swap-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Your choice of model" %}</b>
-        <span>{% trans "Switch models any time, or ask the same question of another one." %}</span>
+        <span>{% trans "Switch any time, or ask another model the same question." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/shield-check-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Not used for training" %}</b>
-        <span>{% trans "NewsBlur doesn't use your reading or your questions to train models." %}</span>
+        <span>{% trans "NewsBlur doesn't use your reading or questions to train models." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -50,7 +50,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Click Ask AI on any story" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open a story and click <b>Ask AI</b> in the story toolbar. The menu offers a summary in three lengths and four questions: the context and background, the key people and how they're connected, the main arguments, and a fact check. Or type your own question, or click the microphone and say it.
+                Click <b>Ask AI</b> in the story toolbar for a summary in three lengths or four questions: context and background, key people and how they connect, the main arguments, and a fact check. Or type your own, or say it with the microphone.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -62,7 +62,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Keep the conversation going" %}</h3>
                 <p>{% blocktrans trimmed %}
-                After the first answer, type a follow-up question. Ask AI keeps the conversation's context, so you can dig deeper or ask what a part of the answer means without starting over.
+                After the first answer, ask a follow-up. Ask AI keeps the context, so you never start over.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -74,13 +74,13 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Pick your model" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7. If an answer feels off, click <b>Re-ask</b> to try the same question with a different model. NewsBlur remembers your choice across sessions and devices.
+                Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7. If an answer feels off, <b>Re-ask</b> tries another model. Your choice carries across sessions and devices.
                 {% endblocktrans %}</p>
             </div>
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    Ask AI works on the web and in the NewsBlur apps for iPhone, iPad, Mac and Android, where it slides up as a sheet over the story.
+    It works on the web and in the iPhone, iPad, Mac and Android apps, sliding up over the story.
     {% endblocktrans %}</p>
 </section>
 
@@ -90,17 +90,17 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/clock-counter-clockwise-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Late to the story" %}</b>
-            <span>{% trans "Ask for the context and background when a story assumes you read the last four." %}</span>
+            <span>{% trans "Get the background when a story assumes you read the last four." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/users-three-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Who's who" %}</b>
-            <span>{% trans "Sort out the names in a story and how they connect." %}</span>
+            <span>{% trans "Sort out a story's names and how they connect." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/scales-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Both sides of a debate" %}</b>
-            <span>{% trans "Ask for the main arguments of an opinion piece or a debate." %}</span>
+            <span>{% trans "Get the main arguments of an opinion piece or debate." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/seal-check-fill.svg)" aria-hidden="true"></span>
@@ -110,16 +110,16 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/translate-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Read it in your language" %}</b>
-            <span>{% trans "Ask for a translation of a story written in a language you don't read." %}</span>
+            <span>{% trans "Translate a story written in a language you don't read." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/headphones-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Podcasts and videos too" %}</b>
-            <span>{% trans "Ask AI transcribes audio and video stories, so you can ask about an episode." %}</span>
+            <span>{% trans "Audio and video stories are transcribed, so you can ask about an episode." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    For a summary of your top stories across every feed, written on a schedule with the same choice of model, see <a href="{{ briefing_url }}">Daily Briefing</a>. To work with your NewsBlur from your own AI agent, see the <a href="{{ mcp_url }}">MCP server</a>.
+    For a scheduled summary of your top stories, with the same models, see <a href="{{ briefing_url }}">Daily Briefing</a>. To use NewsBlur from your own AI agent, see the <a href="{{ mcp_url }}">MCP server</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -130,19 +130,19 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
             <div class="NB-manual-know-item">
                 <h3>{% trans "How many questions you get" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Free and Premium accounts get 1 question a week, which resets on Sunday. Premium Archive and Premium Pro get 100 questions a day, which reset at midnight in your time zone. There is no extra charge per question.
+                Free and Premium get 1 question a week, reset on Sunday. Premium Archive and Premium Pro get 100 a day, reset at midnight in your time zone. There's no charge per question.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your data stays yours" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The story and your question go to the AI provider you picked so it can answer, and that's all. NewsBlur doesn't use your reading or your questions to train models or for anything else. The provider's own privacy policy applies.
+                The story and your question go only to the AI provider you picked. NewsBlur doesn't use your reading or questions to train models or for anything else, and the provider's privacy policy applies.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Turn it off" %}</h3>
                 <p>{% blocktrans trimmed %}
-                If you'd rather not see Ask AI at all, open Preferences and turn off <b>Ask AI</b> under <b>Story buttons</b>. The button leaves the story toolbar.
+                Turn off <b>Ask AI</b> under <b>Story buttons</b> in Preferences to remove it from the story toolbar.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -165,7 +165,7 @@ Summarize a story, get the backstory, fact check a claim or ask your own questio
             <div class="NB-manual-know-item">
                 <h3>{% trans "Any story, old or new" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Ask AI answers questions about the story in front of you, including stories in your archive on Premium Archive. To hear a story read aloud instead, use <a href="{{ listen_url }}">Listen</a>.
+                It works on any story you open, including archived ones on Premium Archive. To hear a story read aloud, use <a href="{{ listen_url }}">Listen</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>

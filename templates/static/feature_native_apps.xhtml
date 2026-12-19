@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "RSS reader apps for iPhone, iPad, Mac and Android" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com becomes a mobile reader in any phone's browser. Sign in once and your sites, folders, training and saved stories stay in sync on every device.
+NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any phone's browser. Your sites, folders, training and saved stories stay in sync everywhere.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -23,7 +23,7 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-clockwise-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Always in sync" %}</b>
-        <span>{% trans "Read on one device and pick up where you left off on another." %}</span>
+        <span>{% trans "Pick up on one device where you left off on another." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/wifi-slash-fill.svg)" aria-hidden="true"></span></span>
@@ -47,14 +47,14 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
 <section class="NB-manual-section" id="how-it-works">
     <h2>{% trans "How it works" %}</h2>
     <p>{% blocktrans trimmed %}
-    Download the app for your device, or open newsblur.com in your phone's browser, and sign in with Apple, Google or your NewsBlur account. The apps are free to download, and your plan comes with you to every device. Live updates keep your feeds, folders, training and saved stories the same everywhere.
+    Download the app, or open newsblur.com in your phone's browser, and sign in with Apple, Google or your NewsBlur account. The apps are free and your plan comes with you.
     {% endblocktrans %}</p>
     <div class="NB-manual-steps">
         <div class="NB-manual-step">
             <div class="NB-manual-step-text">
                 <h3>{% trans "iPhone and iPad" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A native app written in Swift and Objective-C. On iPad it has a three column split view with Magazine and Grid layouts, and on both you get widgets, Listen, Ask AI and Daily Briefing. See <a href="{{ ios_url }}">NewsBlur for iPhone &amp; iPad</a>.
+                Written in Swift and Objective-C. iPad has a three column split view with Magazine and Grid layouts, and both get widgets, Listen, Ask AI and Daily Briefing. See <a href="{{ ios_url }}">NewsBlur for iPhone &amp; iPad</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -65,7 +65,7 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
             <div class="NB-manual-step-text">
                 <h3>{% trans "Mac" %}</h3>
                 <p>{% blocktrans trimmed %}
-                One translucent sidebar and toolbar around the reading area, with all three panes in every new window. Desktop and Notification Center widgets show a folder or site at a glance, native notifications tell you about the stories you pick, and the whole reader works from the keyboard. See <a href="{{ mac_url }}">NewsBlur for Mac</a>.
+                A translucent sidebar and toolbar around the reading area, with all three panes in every window. Desktop and Notification Center widgets show a folder or site, native notifications flag the stories you pick, and the whole reader works from the keyboard. See <a href="{{ mac_url }}">NewsBlur for Mac</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -76,7 +76,7 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
             <div class="NB-manual-step-text">
                 <h3>{% trans "Android" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Home screen widgets, a split layout for tablets and foldables, Light, Warm, Gray and true Black themes, and <a href="{{ listen_url }}">Listen</a> that plays over your music. See <a href="{{ android_url }}">NewsBlur for Android</a>.
+                Home screen widgets, a split layout for tablets and foldables, Light, Warm, Gray and true Black themes, and <a href="{{ listen_url }}">Listen</a> over your music. See <a href="{{ android_url }}">NewsBlur for Android</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -87,7 +87,7 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
             <div class="NB-manual-step-text">
                 <h3>{% trans "Any phone's browser" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On a screen 768 pixels wide or narrower, or a phone held sideways, newsblur.com switches to its mobile version. Screens slide over each other, you swipe between stories, and your browser's back gesture works. It's the same reader, so there's no separate <code>/m/</code> site and nothing to install.
+                At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: sliding screens, swiping between stories and your browser's back gesture. There's no separate <code>/m/</code> site and nothing to install.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -103,32 +103,32 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/subway-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Read underground" %}</b>
-            <span>{% trans "Stories download ahead of time, and what you read syncs when you're back online." %}</span>
+            <span>{% trans "Stories download ahead and sync when you're back online." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/squares-four-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "News on your home screen" %}</b>
-            <span>{% trans "Widgets on iPhone, Mac and Android put your newest stories where you'll see them." %}</span>
+            <span>{% trans "Widgets on iPhone, Mac and Android show your newest stories." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/device-mobile-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Start at your desk, finish on the couch" %}</b>
-            <span>{% trans "Stories you read on the Mac are already read on your phone." %}</span>
+            <span>{% trans "What you read on the Mac is read on your phone." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/headphones-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Listen on a walk" %}</b>
-            <span>{% trans "Have stories read aloud and play podcasts in every app, and in the phone website's player bar." %}</span>
+            <span>{% trans "Hear stories and podcasts in every app and on the phone website." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-simple-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A borrowed phone" %}</b>
-            <span>{% trans "Sign in at newsblur.com in its browser and read as you would at home." %}</span>
+            <span>{% trans "Sign in at newsblur.com in its browser and read as usual." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/app-window-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Keep the app you like" %}</b>
-            <span>{% trans "Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds sync with NewsBlur too." %}</span>
+            <span>{% trans "Reeder, NetNewsWire and other apps sync with NewsBlur too." %}</span>
         </li>
     </ul>
 </section>
@@ -146,13 +146,13 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
                     <li>{% trans "24 custom app icons on Premium and up" %}</li>
                 </ul>
                 <p>{% blocktrans trimmed %}
-                Which of these you can use depends on your plan, not your device.
+                Your plan, not your device, decides what you can use.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Offline reading" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The apps download stories in the background so you can read without a connection. On iPhone and iPad that includes article text and images, and old ones are cleaned up to stay within the storage limit you choose. What you read and save syncs as soon as you reconnect.
+                The apps download stories in the background for reading offline. On iPhone and iPad that includes article text and images, trimmed to a storage limit you choose. What you read and save syncs when you reconnect.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -160,13 +160,13 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com b
             <div class="NB-manual-know-item">
                 <h3>{% trans "Third-party apps" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur's open API lets other readers sync with your account on every plan, including Free. Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds all support it, and your subscriptions, read stories, saved stories and training stay in sync. See <a href="{{ integrations_url }}">integrations</a> for the full list.
+                On every plan, including Free, NewsBlur's open API syncs your subscriptions, read and saved stories and training with Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds. See <a href="{{ integrations_url }}">integrations</a> for the full list.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Open source" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The iPhone, iPad, Mac and Android apps are open source and developed in the open on GitHub, under the same MIT license as the rest of NewsBlur.
+                The apps are developed in the open on GitHub, under the same MIT license as the rest of NewsBlur.
                 {% endblocktrans %}</p>
             </div>
         </div>

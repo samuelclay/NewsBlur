@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Full-text search across all your RSS feeds" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Search the titles, full text, authors and tags of every story in a site, a folder or everything you follow, and save any search as a feed of its own. Search is part of Premium and every plan above it.
+Search the titles, full text, authors and tags of every story in a site, a folder or everything you follow, and save any search as a feed. Search comes with Premium and up.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -23,7 +23,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folders-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "One site or all of them" %}</b>
-        <span>{% trans "Search a single site, a folder or every site at once." %}</span>
+        <span>{% trans "A single site, a folder or every site at once." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/star-fill.svg)" aria-hidden="true"></span></span>
@@ -33,7 +33,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/floppy-disk-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Saved searches" %}</b>
-        <span>{% trans "Keep a search as a feed that fills with new matching stories." %}</span>
+        <span>{% trans "Keep a search as a feed that fills with new matches." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -47,7 +47,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
 <section class="NB-manual-section" id="how-it-works">
     <h2>{% trans "How it works" %}</h2>
     <p>{% blocktrans trimmed %}
-    How far back search reaches depends on what NewsBlur keeps. On Premium it covers your recent stories. On Premium Archive and Premium Pro, <a href="{{ archive_url }}">Story Archive</a> keeps every story forever, so search covers all of them.
+    Search reaches as far back as NewsBlur keeps stories: recent ones on Premium, and every story forever on Premium Archive and Premium Pro with <a href="{{ archive_url }}">Story Archive</a>.
     {% endblocktrans %}</p>
     <div class="NB-manual-steps">
         <div class="NB-manual-step">
@@ -55,7 +55,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Search a site, a folder or everything" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open All Site Stories, a folder or a single site and type in the search bar at the top, or press <b>/</b>. NewsBlur looks for your words in the story titles, the full text, the authors and the tags, and shows the matching stories with a preview of each.
+                Open All Site Stories, a folder or a site and type in the search bar at the top, or press <b>/</b>. Each match shows with a preview.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -67,7 +67,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Or search for words you select" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Select a few words in any story and choose <b>Search site</b> or <b>Search folder</b> to search that site, or its whole folder, for them.
+                Select words in any story and choose <b>Search site</b> or <b>Search folder</b> to search for them there.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -79,7 +79,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Narrow it to a stretch of time" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On Premium Archive and Premium Pro, open the feed options popover and set <b>Filter by date range</b>. Together with a search, it shows only the stories on your topic published between two dates, or newer or older than one.
+                On Premium Archive and Premium Pro, set <b>Filter by date range</b> in the feed options popover to limit a search to stories between two dates, or newer or older than one.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -91,7 +91,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Save the search as a feed" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Click <b>Save Search</b> above the results. The search becomes a feed under <b>Saved Searches</b> in your feed list, and new stories that match it show up there as they arrive, from every site it covers.
+                Click <b>Save Search</b> above the results. It becomes a feed under <b>Saved Searches</b> in your feed list, where new matches from every site it covers arrive.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -104,36 +104,36 @@ Search the titles, full text, authors and tags of every story in a site, a folde
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/binoculars-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Follow a topic across every site" %}</b>
-            <span>{% trans "Save a search for a company, a person or a project, and every new story that mentions it collects in one place." %}</span>
+            <span>{% trans "Save a search for a company, person or project and every new mention collects there." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/quotes-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Find the article you half remember" %}</b>
-            <span>{% trans "Search for a phrase you remember from it, then narrow the results to the month you read it." %}</span>
+            <span>{% trans "Search a phrase you remember, then narrow to the month you read it." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/squares-four-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A topic on your dashboard" %}</b>
-            <span>{% trans "Point one of the dashboard's rivers at a saved search to see its newest stories at a glance." %}</span>
+            <span>{% trans "Point a dashboard river at a saved search to see its newest stories." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/bookmark-simple-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Dig through your research" %}</b>
-            <span>{% trans "Search your saved stories and their tags to pull up everything you kept on a subject." %}</span>
+            <span>{% trans "Search saved stories and tags for everything you kept on a subject." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/envelope-simple-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Newsletters and Reddit too" %}</b>
-            <span>{% trans "Email newsletters, subreddits and X accounts are feeds like any other, so search covers them." %}</span>
+            <span>{% trans "Email newsletters, subreddits and X accounts are feeds, so search covers them." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/terminal-window-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Search from the terminal" %}</b>
-            <span>{% trans "On Premium Archive and Premium Pro, the NewsBlur CLI and MCP server can search your stories for you or your AI assistant." %}</span>
+            <span>{% trans "On Premium Archive and Premium Pro, the CLI and MCP server search your stories for you or your AI assistant." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    See <a href="{{ saved_url }}">saved stories</a> for tagging what you find, <a href="{{ newsletters_url }}">newsletters</a> for reading email in NewsBlur, and the <a href="{{ cli_url }}">CLI</a> and <a href="{{ mcp_url }}">MCP server</a> for searching outside the reader.
+    See <a href="{{ saved_url }}">saved stories</a> for tagging finds, <a href="{{ newsletters_url }}">newsletters</a> for email in NewsBlur, and the <a href="{{ cli_url }}">CLI</a> and <a href="{{ mcp_url }}">MCP server</a> for searching outside the reader.
     {% endblocktrans %}</p>
 </section>
 
@@ -158,7 +158,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
             <div class="NB-manual-know-item">
                 <h3>{% trans "What you can type" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Search by a single keyword, a phrase or a combination of words. Search runs on Elasticsearch and looks through the full text of each story, not just its title.
+                Search by a keyword, a phrase or a combination of words. It runs on Elasticsearch and reads each story's full text, not just its title.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -166,13 +166,13 @@ Search the titles, full text, authors and tags of every story in a site, a folde
             <div class="NB-manual-know-item">
                 <h3>{% trans "Saved searches" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A saved search keeps the words you typed and the site or folder you searched. It updates on its own with new matching stories, so it works well for keeping an eye on a topic across all your subscriptions.
+                A saved search keeps your words and the site or folder you searched, and updates on its own with new matches, good for watching a topic everywhere.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Search in the apps" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The iPhone, iPad, Mac and Android apps all have search, and so does NewsBlur in a phone's browser.
+                The iPhone, iPad, Mac and Android apps have search, and so does NewsBlur in a phone's browser.
                 {% endblocktrans %}</p>
             </div>
         </div>

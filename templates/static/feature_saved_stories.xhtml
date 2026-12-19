@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Save, tag and highlight articles from your RSS feeds" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Press Save on any story and it waits in Saved Stories for as long as you want it. Highlight the passages that matter, write yourself a private note, and on Premium sort it all with tags that each get their own RSS feed.
+Press Save on any story and it waits in Saved Stories as long as you want. Highlight passages, add a private note, and on Premium sort it with tags, each with an RSS feed.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -23,12 +23,12 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/highlighter-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Highlights and notes" %}</b>
-        <span>{% trans "Mark passages in any story and keep a private note on why you saved it." %}</span>
+        <span>{% trans "Mark passages and keep a private note on why you saved it." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/tag-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Tags by topic" %}</b>
-        <span>{% trans "Sort saved stories with your own tags, listed under Saved Stories in your feed list." %}</span>
+        <span>{% trans "Your own tags, listed under Saved Stories in your feed list." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/rss-fill.svg)" aria-hidden="true"></span></span>
@@ -52,7 +52,7 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Save a story and tag it" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Press <b>Save</b> with the story buttons, or <b>s</b> on the keyboard. The story goes into <b>Saved Stories</b> in your feed list, already tagged with the folders its site is in. Type more tags and NewsBlur suggests the ones you've used before, or add the story's own tags with one click.
+                Press <b>Save</b> with the story buttons, or <b>s</b>. The story goes into <b>Saved Stories</b>, tagged with its site's folders, and you can add more tags.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -64,7 +64,7 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Highlight what matters" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Select text in a story and choose <b>Highlight</b>. Every story with a highlight is collected under a <b>Highlights</b> tag, so the passages you marked are one click away. The <b>Private notes</b> box sits with the tags and holds anything you want to remember about the story.
+                Select text in a story and choose <b>Highlight</b>. Stories with highlights collect under a <b>Highlights</b> tag. The <b>Private notes</b> box beside the tags holds anything you want to remember.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -76,7 +76,7 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Quote a passage when you share" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Choose <b>Quote</b> instead and the passage drops into the share dialog as a blockquote, ready for your comment underneath. It's shared to your blurblog with the quote set apart from what you wrote. Quote works on the web.
+                Choose <b>Quote</b> instead and the passage drops into the share dialog as a blockquote above your comment, and your blurblog shows it set apart. Quote works on the web.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -85,7 +85,7 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    Saving and tags work in the NewsBlur apps for iPhone, iPad, Mac and Android too. Reading apps that sync with NewsBlur, such as Reeder and NetNewsWire, see the same saved stories.
+    Saving and tags work in the iPhone, iPad, Mac and Android apps too, and synced apps like Reeder and NetNewsWire see the same saved stories.
     {% endblocktrans %}</p>
 </section>
 
@@ -95,22 +95,22 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/books-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A weekend reading list" %}</b>
-            <span>{% trans "Tag long reads with read later during the week and work through the tag on Saturday." %}</span>
+            <span>{% trans "Tag long reads read later and work through them on Saturday." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/flask-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A research file" %}</b>
-            <span>{% trans "Give each project a tag and use private notes to say why each story matters." %}</span>
+            <span>{% trans "A tag per project, with private notes on why each story matters." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/chef-hat-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Recipes worth keeping" %}</b>
-            <span>{% trans "Save recipes from food blogs under a Cooking tag instead of hunting for them later." %}</span>
+            <span>{% trans "Save recipes under a Cooking tag instead of hunting later." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/share-network-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A reading list you share" %}</b>
-            <span>{% trans "Give a tag's RSS feed to a friend or your team, and they follow along as you tag." %}</span>
+            <span>{% trans "Give a tag's RSS feed to a friend or your team to follow as you tag." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/export-fill.svg)" aria-hidden="true"></span>
@@ -120,11 +120,11 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/quotes-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Quotes for your writing" %}</b>
-            <span>{% trans "Highlight lines as you read, then find them all under the Highlights tag when you sit down to write." %}</span>
+            <span>{% trans "Highlight lines as you read and find them under the Highlights tag later." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    Anything in NewsBlur can be saved, including <a href="{{ newsletters_url }}">email newsletters</a> and posts from <a href="{{ reddit_x_url }}">subreddits and X accounts</a>.
+    You can save anything, including <a href="{{ newsletters_url }}">email newsletters</a> and posts from <a href="{{ reddit_x_url }}">subreddits and X accounts</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -146,13 +146,13 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                Premium Archive and Premium Pro can also turn the trained stories in any folder into an RSS feed. See <a href="{{ integrations_url }}">integrations</a> for the full list.
+                Premium Archive and Premium Pro can also make an RSS feed of any folder's trained stories. See <a href="{{ integrations_url }}">integrations</a> for the full list.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Kept for good" %}</h3>
                 <p>{% blocktrans trimmed %}
-                There's no limit on how many stories you save. Saved stories are never deleted, even if you change plans, and your highlights and notes stay with them.
+                Save as many as you like. They're never deleted, even if you change plans, and your highlights and notes stay with them.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -160,19 +160,19 @@ Press Save on any story and it waits in Saved Stories for as long as you want it
             <div class="NB-manual-know-item">
                 <h3>{% trans "Finding a saved story" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On Premium and up, <a href="{{ search_url }}">search</a> covers your saved stories and their tags. Set the filter at the bottom of the feed list to <b>Saved</b> and each site and folder shows how many stories you've saved from it. Open one to see just those.
+                On Premium and up, <a href="{{ search_url }}">search</a> covers saved stories and their tags. Set the filter at the bottom of the feed list to <b>Saved</b> and each site and folder shows its saved count, and opening one shows just those.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Where tags come from" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A new save starts with the names of its site's folders as tags, which you can keep or remove. The tag box suggests tags from the story, its folders and the tags you've used before. A button adds all of the tags the site gave the story at once.
+                A new save starts with its site's folder names as tags, to keep or remove. The tag box suggests tags from the story, its folders and your past tags, and one button adds all the story's own tags.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Saving versus training" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Saving keeps one story. To see more stories like it, <a href="{{ training_url }}">train NewsBlur</a> on its author, tags or title, and matching stories are highlighted as they arrive.
+                Saving keeps one story. For more like it, <a href="{{ training_url }}">train NewsBlur</a> on its author, tags or title, and matches are highlighted as they arrive.
                 {% endblocktrans %}</p>
             </div>
         </div>

@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Organize your RSS feeds into folders with AI" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-An AI model looks at your sites and folders and proposes a better arrangement, flags feeds that stopped publishing and suggests new sites for your folders. You go through every move, and nothing changes until you press Apply.
+An AI model proposes a better arrangement of your sites and folders, flags feeds that stopped publishing and suggests new sites. You review every move, and nothing changes until you Apply.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -18,22 +18,22 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/lock-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Lock what you like" %}</b>
-        <span>{% trans "Locked folders stay as they are, and their names are never sent to the AI." %}</span>
+        <span>{% trans "Locked folders stay put, and their names never go to the AI." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/list-checks-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Approve every move" %}</b>
-        <span>{% trans "Three views of the proposal, and a button to turn down any single change." %}</span>
+        <span>{% trans "Three views, and you can turn down any single change." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/broom-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Clear out dead feeds" %}</b>
-        <span>{% trans "Sites that stopped publishing or keep failing start out muted or unsubscribed." %}</span>
+        <span>{% trans "Stopped or failing sites start out muted or unsubscribed." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrow-counter-clockwise-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Undo for 30 days" %}</b>
-        <span>{% trans "And an email with a backup of your subscriptions from before the change." %}</span>
+        <span>{% trans "Plus an email backup of your subscriptions from before." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -50,7 +50,7 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Lock folders and pick how much to change" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open <b>Organize Sites</b> and it starts on <b>Reorganize with AI</b>. Lock the folders you want left alone, choose <b>Tidy</b>, <b>Reorganize</b> or <b>Start fresh</b>, and set the size above which a folder gets split. If there's something the AI should know, like which folders you think of as one subject, write it in the box. Then press <b>Propose changes</b>.
+                <b>Organize Sites</b> opens on <b>Reorganize with AI</b>. Lock folders to leave alone, choose <b>Tidy</b>, <b>Reorganize</b> or <b>Start fresh</b>, and set the size above which a folder splits. Add notes for the AI in the box, like which folders are one subject, then press <b>Propose changes</b>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -62,7 +62,7 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Go through the proposal" %}</h3>
                 <p>{% blocktrans trimmed %}
-                <b>By folder</b> shows what arrives in and leaves each folder, <b>All moves</b> lists every move once, and <b>Final preview</b> shows your folders as they'll be. Every change has an X to turn it down, and suggested sites say why they were picked. The sidebar counts your decisions and holds the switches for dead sites and suggested sites.
+                <b>By folder</b> shows what enters and leaves each folder, <b>All moves</b> lists every move once, and <b>Final preview</b> shows your folders as they'll be. Every change has an X to turn it down. The sidebar counts decisions and holds the dead and suggested site switches.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -74,7 +74,7 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Move a site, or ask for a change" %}</h3>
                 <p>{% blocktrans trimmed %}
-                If a site belongs somewhere else, click the folder on its row and pick another. The list holds every folder you'll have afterwards, including new ones. For a bigger change, type it into <b>Ask AI to revise</b>, like <i>Give the Apple blogs a folder of their own</i>. It makes just that change in about ten seconds and keeps your other decisions.
+                To move a site, click the folder on its row and pick another, even a new one. For a bigger change, type it into <b>Ask AI to revise</b>, like <i>Give the Apple blogs a folder of their own</i>. It makes that change in about ten seconds, keeping your other decisions.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -86,7 +86,7 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Check the final preview and apply" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Final preview marks where each site comes from and which ones you skipped. Press <b>Apply</b> and your folders change all at once, in every app. You get an email with a backup of your subscriptions from before the change, and <b>Undo</b> puts everything back for 30 days.
+                Final preview marks where each site came from and which you skipped. Press <b>Apply</b> and your folders change at once in every app, a backup arrives by email, and <b>Undo</b> puts everything back for 30 days.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -95,7 +95,7 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. Reorganize with AI runs on the web, and the folders it applies show up right away in the <a href="{{ apps_url }}">NewsBlur apps</a>.
+    Find Organize Sites under the gear at the bottom of the sidebar or in the dashboard's Manage NewsBlur box. It runs on the web, and its folders show up right away in the <a href="{{ apps_url }}">NewsBlur apps</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -105,36 +105,36 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/scissors-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Split a folder that got too big" %}</b>
-            <span>{% trans "Set the slider and the setup screen tells you which folders are over it now." %}</span>
+            <span>{% trans "Set the slider and setup shows which folders are over it." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/ghost-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Clean out years of quiet feeds" %}</b>
-            <span>{% trans "Mute or unsubscribe from sites with no new stories in two years, all in one switch." %}</span>
+            <span>{% trans "Mute or unsubscribe from sites quiet for two years with one switch." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folders-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Merge folders that overlap" %}</b>
-            <span>{% trans "Reorganize can add, rename, merge, nest and remove folders, and each of those is a change you can turn down." %}</span>
+            <span>{% trans "Reorganize can merge, nest and rename folders, each a change you can turn down." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/lock-key-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Keep a folder private" %}</b>
-            <span>{% trans "Lock a folder and its name never goes to the AI, and neither does any site that's only in it." %}</span>
+            <span>{% trans "A locked folder's name never goes to the AI, nor do sites only in it." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/plus-circle-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Fill out a folder" %}</b>
-            <span>{% trans "Get a few new sites for each folder, each with the reason it was picked." %}</span>
+            <span>{% trans "A few new sites per folder, each with a reason." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/palette-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Give folders icons" %}</b>
-            <span>{% trans "Folders without an icon get a suggested icon and color, marked as new so you can say no." %}</span>
+            <span>{% trans "Iconless folders get a suggested icon and color you can turn down." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    Suggested sites come from NewsBlur's Discover index, and the Suggested sites switch shows none, a few, some or many of them without running the proposal again. To look for more sites yourself, open <a href="{{ discover_url }}">Add + Discover Sites</a>.
+    Suggested sites come from NewsBlur's Discover index, and their switch shows none, a few, some or many without rerunning the proposal. To find more yourself, open <a href="{{ discover_url }}">Add + Discover Sites</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -158,13 +158,13 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
             <div class="NB-manual-know-item">
                 <h3>{% trans "What the AI sees" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Each site's name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder's name is never sent, and neither is any site that's only in locked folders. A proposal for 700 sites takes about a minute and a half, and less for fewer.
+                Each site's name, hostname, tagline, tags and a few recent headlines, plus your folder names. Locked folder names are never sent, nor are sites only in locked folders. A proposal for 700 sites takes about a minute and a half.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Organizing by hand" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The organizer you know is right beside it under <b>Manually Organize</b>. In the feed list you can also drag feeds between folders, right-click a folder to rename it or nest subfolders, and right-click a site and choose <b>Change folders</b>. More in the <a href="{{ faq_url }}">FAQ</a>.
+                The familiar organizer is beside it under <b>Manually Organize</b>. In the feed list, drag feeds between folders, right-click a folder to rename it or nest subfolders, or right-click a site and choose <b>Change folders</b>. More in the <a href="{{ faq_url }}">FAQ</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -181,13 +181,13 @@ An AI model looks at your sites and folders and proposes a better arrangement, f
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                Each group has a switch for Keep, Mute or Unsubscribe, and you can still change any single site.
+                Each group has a Keep, Mute or Unsubscribe switch, and single sites can differ.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Applying and undoing" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A folder that's renamed or moved keeps its icon, saved searches and other settings. <b>Undo</b> works for 30 days, until you apply another proposal. It brings back muted sites and drops the suggested sites you subscribed to, but it can't resubscribe you to sites you unsubscribed from. The backup email still lists those.
+                A renamed or moved folder keeps its icon, saved searches and other settings. <b>Undo</b> works for 30 days, until you apply another proposal. It unmutes sites and drops suggested sites you added, but can't resubscribe you to sites you left, which the backup email still lists.
                 {% endblocktrans %}</p>
             </div>
         </div>

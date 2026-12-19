@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Group duplicate stories across your RSS feeds" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-When several of your feeds publish the same story, NewsBlur shows it once and folds the other versions underneath. You still see who else reported it, and you can read any version with a click.
+When several of your feeds publish the same story, NewsBlur shows it once and folds the other versions underneath, each still a click away.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -28,12 +28,12 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-merge-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Catches rewritten headlines" %}</b>
-        <span>{% trans "Fuzzy title matching and related story matching find the same event under different titles." %}</span>
+        <span>{% trans "Fuzzy title and related story matching catch the same event under new titles." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/checks-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Read one, clear the rest" %}</b>
-        <span>{% trans "Optionally mark the duplicates as read when you read one version." %}</span>
+        <span>{% trans "Optionally mark duplicates read when you read one." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -49,7 +49,7 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Duplicates fold under one story" %}</h3>
                 <p>{% blocktrans trimmed %}
-                In the story titles list, the other sources of a story sit right below it, each with its site's icon, its own title and how long ago it was published. Click any source to read that version instead.
+                In the story titles list, a story's other sources sit below it, each with its site icon, title and age. Click one to read that version.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -61,7 +61,7 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "See who else published it" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open a clustered story and the bottom of it lists every other site that published it, as cards with the site's icon, the story title, a preview of the text, its image, the author and the date. Click a card to jump to that version.
+                A clustered story ends with a card for every other site that published it: icon, title, text preview, image, author and date. Click one to jump to that version.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -73,7 +73,7 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Choose how clusters look" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open the feed options popover and find its Story clustering section. Choose <b>Cluster related stories</b> or <b>Keep stories separate</b>, a <b>Single line</b> or <b>Expanded</b> preview of the other sources, and whether reading one version marks the others as read.
+                In the feed options popover's Story clustering section, choose <b>Cluster related stories</b> or <b>Keep stories separate</b>, a <b>Single line</b> or <b>Expanded</b> preview, and whether reading one version marks the others read.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -85,7 +85,7 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Or change it in Preferences" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Clustering is on by default for everyone. In <b>Preferences</b>, pick <b>Disable story clustering</b> to show every story on its own, or tick <b>Mark duplicates as read</b>.
+                Clustering is on by default. In <b>Preferences</b>, pick <b>Disable story clustering</b> to turn it off, or tick <b>Mark duplicates as read</b>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -101,31 +101,31 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/newspaper-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Follow lots of news sites" %}</b>
-            <span>{% trans "When a story breaks across five, ten or twenty of your feeds, you read it once." %}</span>
+            <span>{% trans "A story breaking across twenty of your feeds is read once." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/scales-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Compare the coverage" %}</b>
-            <span>{% trans "Jump to another outlet's version when you want a different take on the same news." %}</span>
+            <span>{% trans "Jump to another outlet's version for a different take." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/checks-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Clear a story everywhere" %}</b>
-            <span>{% trans "Turn on Mark all as read and every copy of a story is done once you read one." %}</span>
+            <span>{% trans "With Mark all as read on, reading one copy clears the rest." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/rows-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A shorter river" %}</b>
-            <span>{% trans "The stories you haven't read yet stop getting buried under the same headline." %}</span>
+            <span>{% trans "Unread stories stop getting buried under the same headline." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/trend-up-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "See how big a story is" %}</b>
-            <span>{% trans "The count of other sites that published it tells you how widely it's being covered." %}</span>
+            <span>{% trans "Its count of other sites shows how widely it's covered." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    <a href="{{ briefing_url }}">Daily Briefing</a> uses clustering for its Widely covered section, the stories that appear in 3 or more of your feeds. For other stories on the same topic, use <a href="{{ discover_url }}">related stories in Discover</a>.
+    <a href="{{ briefing_url }}">Daily Briefing</a>'s Widely covered section uses clustering for stories in 3 or more of your feeds. For other stories on a topic, see <a href="{{ discover_url }}">related stories in Discover</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -145,7 +145,7 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                Fuzzy matching is why <i>Apple Announces New iPhone</i> and <i>Apple Reveals the New iPhone at WWDC</i> end up together. Title and related matches combine into a single cluster.
+                Fuzzy matching is why <i>Apple Announces New iPhone</i> and <i>Apple Reveals the New iPhone at WWDC</i> end up together. Title and related matches merge into one cluster.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -153,19 +153,19 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
             <div class="NB-manual-know-item">
                 <h3>{% trans "When it runs" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Clustering runs in the background every time a feed updates, and results are kept for 14 days, so clusters are ready as soon as you load your river.
+                Clustering runs in the background whenever a feed updates and keeps results for 14 days, so clusters are ready when you load.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Nothing gets deleted" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Duplicates fold underneath, they don't disappear. Every version stays one click away, and choosing <b>Keep stories separate</b> shows each story on its own again.
+                Duplicates fold underneath rather than disappear, one click away, and <b>Keep stories separate</b> shows each story separately again.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Free and Premium" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On Free and Premium you see clusters on popular feeds that already have cluster data, most often widely subscribed news feeds. Premium Archive and Premium Pro cluster across all your feeds and unlock the matching, preview and mark as read settings. Story clustering is on the web.
+                Free and Premium show clusters on popular feeds with existing cluster data, mostly widely subscribed news. Premium Archive and Premium Pro cluster all your feeds and unlock the matching, preview and mark as read settings. Clustering is on the web.
                 {% endblocktrans %}</p>
             </div>
         </div>

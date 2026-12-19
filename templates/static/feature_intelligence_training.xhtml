@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Filter your RSS feeds by keyword, author, tag or topic" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Like, Dislike or Hide any author, tag, title word or site, or describe a topic in plain language, and NewsBlur sorts every new story for you. Stories you like turn green and show in Focus, and the ones you hide stay out of your way.
+Like, Dislike or Hide any author, tag, title word or site, or describe a topic in plain language, and NewsBlur sorts every new story: likes go to Focus and hides stay gone.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -18,22 +18,22 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/thumbs-up-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Like, Dislike or Hide" %}</b>
-        <span>{% trans "One like beats any number of dislikes. Hide beats everything, even likes." %}</span>
+        <span>{% trans "One like beats any dislikes, and Hide beats everything." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/tag-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Free on every plan" %}</b>
-        <span>{% trans "Train authors, tags, title words and whole sites on any account, including Free." %}</span>
+        <span>{% trans "Authors, tags, title words and sites, on any account." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/sparkle-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Rules in plain language" %}</b>
-        <span>{% trans "Describe a topic or what's in a photo, and AI checks each new story against it." %}</span>
+        <span>{% trans "Describe a topic or a photo, and AI checks each new story against it." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "One rule for every site" %}</b>
-        <span>{% trans "On Premium Archive, a rule can cover a folder or all of your sites." %}</span>
+        <span>{% trans "On Premium Archive, a rule can cover a folder or all your sites." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -49,7 +49,7 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Train from any story" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open a story and click <b>Train this story</b>, or press <b>t</b>. The trainer lists the story's author, tags, title words and site, ready to train. On Premium Archive and Premium Pro, you can also select any phrase in the story and click <b>Train</b> to train on its full text.
+                Click <b>Train this story</b> or press <b>t</b> to train its author, tags, title words or site. On Premium Archive and Premium Pro, select any phrase and click <b>Train</b> to train on full text.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -61,7 +61,7 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Choose Like, Dislike or Hide" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Liked stories turn green and show in <b>Focus</b>. Disliked stories are hidden unless a like also matches. <b>Hide</b> keeps a story hidden even when it matches a like, so a topic you never want to see stays gone.
+                Liked stories turn green and show in <b>Focus</b>. Disliked ones hide unless a like also matches. <b>Hide</b> wins even over a like.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -73,7 +73,7 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Or type a rule yourself" %}</h3>
                 <p>{% blocktrans trimmed %}
-                You don't have to wait for a story. In <b>Manage Training</b>, the <b>Add a classifier</b> panel takes a title, author, tag, text or URL rule. Type the phrase, choose where it applies and press <b>Add</b>. On Premium Pro, click <b>.*</b> at the end of the field to write a regular expression instead.
+                In <b>Manage Training</b>, <b>Add a classifier</b> takes a title, author, tag, text or URL rule: type it, choose where it applies and press <b>Add</b>. On Premium Pro, <b>.*</b> at the end of the field makes it a regular expression.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -85,7 +85,7 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Describe it in plain language" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The <b>Natural Language Text Classifier</b> in the trainer takes a description like <i>practical cooking techniques, not restaurant reviews</i>. The image classifier looks at a story's photos instead. Test your wording on the story in front of you, then set the rule to focus or hide.
+                The trainer's <b>Natural Language Text Classifier</b> takes a description like <i>practical cooking techniques, not restaurant reviews</i>, and the image classifier checks photos. Test it on the open story, then set it to focus or hide.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -94,7 +94,7 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    New stories are scored as they arrive, and the word, author or tag that matched is highlighted in the story so you can see why. To check a rule first, click <b>View matching stories</b> next to any tag, author or URL and see every story on that site that carries it, read ones included.
+    New stories are scored on arrival, with the match highlighted. <b>View matching stories</b> next to any tag, author or URL shows every story on that site that carries it, read ones included.
     {% endblocktrans %}</p>
 </section>
 
@@ -104,17 +104,17 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/prohibit-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Mute a word everywhere" %}</b>
-            <span>{% trans "Hide sponsored in titles across all of your sites with one rule." %}</span>
+            <span>{% trans "One rule hides sponsored in titles on every site." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/user-focus-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Follow a writer across sites" %}</b>
-            <span>{% trans "Like a journalist's name for all sites and get notified wherever they publish." %}</span>
+            <span>{% trans "Like a journalist's name on all sites and get notified when they publish." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/text-aa-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Only the vegan recipes" %}</b>
-            <span>{% trans "Like vegan in the full text of a food blog that covers everything." %}</span>
+            <span>{% trans "Like vegan in a general food blog's full text." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/link-fill.svg)" aria-hidden="true"></span>
@@ -124,16 +124,16 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/chart-bar-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Stories with charts" %}</b>
-            <span>{% trans "Focus on stories whose images show charts and data visualizations." %}</span>
+            <span>{% trans "Focus on stories whose images show charts." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/shield-warning-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Alerts by idea, not keyword" %}</b>
-            <span>{% trans "A text classifier for security holes in open source libraries catches stories however they phrase it." %}</span>
+            <span>{% trans "A text classifier for security holes in open source libraries catches any phrasing." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    To cut a repeated line, like a sponsor message, out of stories without hiding them, use <a href="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/">Hide Text</a> on Premium Archive and Premium Pro.
+    To cut a repeated line like a sponsor message without hiding the story, use <a href="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/">Hide Text</a> on Premium Archive and Premium Pro.
     {% endblocktrans %}</p>
 </section>
 
@@ -144,19 +144,19 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
             <div class="NB-manual-know-item">
                 <h3>{% trans "Which rule wins" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A story that matches no rules stays neutral, shown in yellow. One like makes it green, however many dislikes also match. A Hide wins over everything. Switch to <b>Focus</b> to read only your green stories.
+                A story matching no rules stays neutral, in yellow. One like makes it green despite any dislikes, and a Hide wins over everything. <b>Focus</b> shows only green stories.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Where a rule applies" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Every rule starts on one site. With <a href="{{ archive_url }}">Premium Archive</a> or Premium Pro, set it to a folder or to all of your sites instead. A folder rule stays with the folder even if you move a site out of it. <b>Manage Training</b> lists every rule you've made, with filters for likes, dislikes and type.
+                Every rule starts on one site. With <a href="{{ archive_url }}">Premium Archive</a> or Premium Pro, set it to a folder or all your sites. A folder rule stays with the folder when a site moves out. <b>Manage Training</b> lists every rule, filtered by likes, dislikes and type.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Notifications for one rule" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On Premium Archive and Premium Pro, the bell on any rule sends an email, web, iOS or Android notification when a new story matches, while the rest of the site stays quiet.
+                On Premium Archive and Premium Pro, the bell on a rule sends email, web, iOS or Android notifications for its matches only.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -180,7 +180,7 @@ Like, Dislike or Hide any author, tag, title word or site, or describe a topic i
             <div class="NB-manual-know-item">
                 <h3>{% trans "How credits work" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A credit is 1 cent. It covers 50 stories through a text classifier or 10 stories through an image classifier. Premium includes 10 credits a month, Premium Archive 100 and Premium Pro 1,000, shared with <a href="{{ reddit_url }}">X feeds</a>. Usage billing keeps classifiers running past your credits at 1 cent a credit, with an optional monthly limit.
+                A credit is 1 cent: 50 stories through a text classifier or 10 through an image classifier. Premium includes 10 credits a month, Premium Archive 100 and Premium Pro 1,000, shared with <a href="{{ reddit_url }}">X feeds</a>. Usage billing keeps classifiers running past that, with an optional monthly limit.
                 {% endblocktrans %}</p>
             </div>
         </div>

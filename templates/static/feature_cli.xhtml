@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "A command-line RSS reader for your terminal and scripts" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-The NewsBlur CLI manages your NewsBlur account from the terminal with 25 commands. Read feeds, search stories, manage subscriptions, train classifiers and pipe structured JSON into scripts, with a readonly mode for when an AI agent is at the keyboard.
+The NewsBlur CLI runs your NewsBlur account from the terminal with 25 commands: read feeds, search stories, manage subscriptions, train classifiers and pipe JSON into scripts, with a readonly mode for AI agents.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -45,7 +45,7 @@ The NewsBlur CLI manages your NewsBlur account from the terminal with 25 command
 <section class="NB-manual-section" id="how-it-works">
     <h2>{% trans "How it works" %}</h2>
     <p>{% blocktrans trimmed %}
-    The CLI is for your terminal and your scripts. To connect Claude, Codex or another AI assistant straight to your account, use the hosted <a href="{{ mcp_url }}">MCP server</a> instead.
+    The CLI is for your terminal and scripts. To connect Claude, Codex or another AI assistant straight to your account, use the hosted <a href="{{ mcp_url }}">MCP server</a>.
     {% endblocktrans %}</p>
     <div class="NB-manual-steps">
         <div class="NB-manual-step">
@@ -64,7 +64,7 @@ pip install newsblur-cli</code></pre>
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Read and search your feeds" %}</h3>
                 <p>{% blocktrans trimmed with command="newsblur stories search esp32" %}
-                Run a command like <code>{{ command }}</code> and the matching stories print in your terminal, each with its author or site, date, opening text and story hash.
+                Run a command like <code>{{ command }}</code> and matching stories print with their author or site, date, opening text and story hash.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -76,7 +76,7 @@ pip install newsblur-cli</code></pre>
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Add the AI skill" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Install the NewsBlur CLI skill to give your AI agent full knowledge of every command and flag. Works with Claude Code, Cursor, Windsurf, and any tool that supports the Skills standard.
+                The NewsBlur CLI skill teaches your AI agent every command and flag. It works with Claude Code, Cursor, Windsurf and any tool that supports the Skills standard.
                 {% endblocktrans %}</p>
 <pre class="NB-manual-code"><code>npx skills add samuelclay/newsblur-cli-skill</code></pre>
             </div>
@@ -86,7 +86,7 @@ pip install newsblur-cli</code></pre>
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Ask your agent" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Ask about your feeds in your own words. Your agent loads the skill and runs the CLI for you, then answers from the stories it prints.
+                Your agent loads the skill, runs the CLI and answers from the stories it prints.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -163,27 +163,27 @@ newsblur stories list --folder Tech --json | \
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/sun-horizon-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Your briefing at the prompt" %}</b>
-            <span>{% trans "Run newsblur briefing when you open a terminal to see today's top stories, infrequent site gems and long reads." %}</span>
+            <span>{% trans "Run newsblur briefing in a new terminal for today's top stories, infrequent site gems and long reads." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/funnel-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "One folder, five stories" %}</b>
-            <span>{% trans "Keep a short command for the latest few stories from the folder you care about most." %}</span>
+            <span>{% trans "A short command for the latest stories from your favorite folder." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/brackets-curly-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Feed your own tools" %}</b>
-            <span>{% trans "Pipe the JSON output to jq and on to whatever script, dashboard or notes app you use." %}</span>
+            <span>{% trans "Pipe the JSON to jq and on to any script, dashboard or notes app." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/robot-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Let an agent read, not write" %}</b>
-            <span>{% trans "Turn readonly on before handing the CLI to an agent. It can read and search your stories but can't change anything." %}</span>
+            <span>{% trans "Turn readonly on before handing the CLI to an agent, so it can read and search but change nothing." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/tag-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Save from anywhere" %}</b>
-            <span>{% trans "Save stories with tags from a script, and they show up in your saved stories on every device." %}</span>
+            <span>{% trans "Save tagged stories from a script and they appear on every device." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/hard-drives-fill.svg)" aria-hidden="true"></span>
@@ -192,7 +192,7 @@ newsblur stories list --folder Tech --json | \
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    See <a href="{{ briefing_url }}">Daily Briefing</a> and <a href="{{ training_url }}">intelligence training</a> for what the briefing and train commands work with.
+    See <a href="{{ briefing_url }}">Daily Briefing</a> and <a href="{{ training_url }}">intelligence training</a> for what the briefing and train commands use.
     {% endblocktrans %}</p>
 </section>
 
@@ -203,7 +203,7 @@ newsblur stories list --folder Tech --json | \
             <div class="NB-manual-know-item">
                 <h3>{% trans "Readonly safety mode" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Readonly blocks all write operations (saving, sharing, training, subscribing, and marking read), so any write command returns an error instead of running. Turning readonly off logs you out and requires browser re-authentication, so an AI agent can't quietly switch it off. Only a person at a browser can give write access back.
+                Readonly blocks every write (saving, sharing, training, subscribing and marking read), so write commands return an error. Turning it off logs you out and needs a browser login, so an AI agent can't quietly switch it off.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
@@ -215,14 +215,14 @@ newsblur stories list --folder Tech --json | \
             <div class="NB-manual-know-item">
                 <h3>{% trans "The CLI, the skill and the MCP server" %}</h3>
                 <p>{% blocktrans trimmed with json_flag="--json" %}
-                The CLI (<code>newsblur-cli</code>) is a standalone terminal tool with 25 commands, structured <code>{{ json_flag }}</code> output, and a readonly safety mode for scripts and local agents. The hosted <a href="{{ mcp_url }}">MCP server</a> exposes 28 tools directly to AI clients like Claude and Codex, including Reading Archive search, shared and trending stories, and notification management. In testing, the skill answered a saved stories query with 11,735 tokens where the MCP server used 39,553, so if your tool supports skills, use the skill.
+                The CLI (<code>newsblur-cli</code>) is a standalone terminal tool with 25 commands, <code>{{ json_flag }}</code> output and a readonly mode for scripts and local agents. The hosted <a href="{{ mcp_url }}">MCP server</a> gives AI clients like Claude and Codex 28 tools, including Reading Archive search, shared and trending stories, and notifications. In testing, the skill answered a saved stories query in 11,735 tokens to the MCP server's 39,553, so use the skill if your tool supports it.
                 {% endblocktrans %}</p>
                 <p>{% trans "Skill source:" %} <a href="https://github.com/samuelclay/newsblur-cli-skill">github.com/samuelclay/newsblur-cli-skill</a></p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Ideas for new commands" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Have an idea for a new command or workflow? Post it on the <a href="https://forum.newsblur.com">NewsBlur support forum</a> and we'll consider it for a future release.
+                Post ideas for new commands or workflows on the <a href="https://forum.newsblur.com">NewsBlur support forum</a> and we'll consider them for a future release.
                 {% endblocktrans %}</p>
             </div>
         </div>

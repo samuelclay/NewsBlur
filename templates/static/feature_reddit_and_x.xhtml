@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Follow subreddits and X accounts in your RSS reader" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it becomes a feed beside your other sites. Reddit feeds work on every plan at no extra cost, and X feeds work on every plan with credits.
+Paste a subreddit, a Reddit user or a public X profile and it becomes a feed beside your other sites. Reddit feeds cost nothing extra and X feeds use credits, on every plan.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -18,12 +18,12 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/reddit-logo-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Any public Reddit address" %}</b>
-        <span>{% trans "Subreddits, users, multireddits, comment threads and Reddit searches all become feeds." %}</span>
+        <span>{% trans "Subreddits, users, multireddits, comment threads and Reddit searches become feeds." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-clockwise-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Working after Reddit's blocks" %}</b>
-        <span>{% trans "NewsBlur gets Reddit posts from RedListen, so subreddit feeds update again." %}</span>
+        <span>{% trans "Reddit posts come from RedListen, so subreddit feeds update again." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/x-logo-fill.svg)" aria-hidden="true"></span></span>
@@ -33,7 +33,7 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/coins-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Pay only for X posts you get" %}</b>
-        <span>{% trans "X posts are billed in credits, and a credit is 1 cent. Paid plans include credits every month." %}</span>
+        <span>{% trans "X posts are billed in credits of 1 cent, and paid plans include some every month." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -50,7 +50,7 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Paste a Reddit address" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open <b>Add Site</b> with the <b>+</b> at the bottom of the sidebar and paste any public Reddit URL, such as <code>https://www.reddit.com/r/programming</code>. NewsBlur turns it into a feed. To browse instead, click <b>Reddit</b> to see subreddits by category in <a href="{{ discover_url }}">Add + Discover Sites</a>.
+                Paste any public Reddit URL, such as <code>https://www.reddit.com/r/programming</code>, into <b>Add Site</b>, the <b>+</b> at the bottom of the sidebar. Or click <b>Reddit</b> there to browse subreddits by category in <a href="{{ discover_url }}">Add + Discover Sites</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -62,7 +62,7 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Turn on usage billing, then add an X profile" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On the web, open <b>Account</b>, choose <b>Usage credits</b> and click <b>Set up usage billing</b> to save a card on Stripe. Then paste a public profile address like <code>https://x.com/newsblur</code> into Add Site. Old <code>twitter.com</code> links work too.
+                In <b>Account</b> on the web, choose <b>Usage credits</b>, then <b>Set up usage billing</b> to save a card on Stripe. Then paste a profile like <code>https://x.com/newsblur</code>, or an old <code>twitter.com</code> link, into Add Site.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -74,7 +74,7 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Read it like any other site" %}</h3>
                 <p>{% blocktrans trimmed %}
-                New posts arrive as unread stories with their links, photos and videos. Train, search, save and listen to them as you would any feed, on the web and in the iPhone, iPad, Mac and Android apps.
+                New posts arrive as unread stories with their links, photos and videos. Train, search, save and listen to them like any feed.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -83,7 +83,7 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    Fetching happens on NewsBlur's servers, so your Reddit and X feeds update on the web and in every app without an app update.
+    NewsBlur's servers do the fetching, so these feeds update everywhere without an app update.
     {% endblocktrans %}</p>
 </section>
 
@@ -93,36 +93,36 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/reddit-logo-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Subreddits next to blogs" %}</b>
-            <span>{% trans "Read r/programming or r/sourdough in the same folders as the sites you already follow." %}</span>
+            <span>{% trans "Read r/programming or r/sourdough in the folders beside your other sites." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/user-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "One person's posts" %}</b>
-            <span>{% trans "Follow a Reddit user's profile or an X account and see each new post as a story." %}</span>
+            <span>{% trans "Follow a Reddit user or an X account, one story per post." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/stack-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A multireddit" %}</b>
-            <span>{% trans "Subscribe to a multireddit to read several subreddits as one feed." %}</span>
+            <span>{% trans "Read several subreddits as one feed." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/chat-text-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A comment thread" %}</b>
-            <span>{% trans "Keep up with new comments on a Reddit thread that is less than 30 days old." %}</span>
+            <span>{% trans "New comments on a Reddit thread under 30 days old." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/magnifying-glass-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A Reddit search" %}</b>
-            <span>{% trans "Paste a Reddit search URL to follow new posts about a topic." %}</span>
+            <span>{% trans "Paste a Reddit search URL to follow a topic." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/thumbs-up-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Train out the noise" %}</b>
-            <span>{% trans "Like or hide Reddit and X stories by author, title or tag, the same as any other feed." %}</span>
+            <span>{% trans "Like or hide Reddit and X stories by author, title or tag." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    See <a href="{{ training_url }}">Intelligence Training</a> for every way to train a feed and which plan includes it.
+    See <a href="{{ training_url }}">Intelligence Training</a> for every way to train a feed, by plan.
     {% endblocktrans %}</p>
 </section>
 
@@ -133,19 +133,19 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
             <div class="NB-manual-know-item">
                 <h3>{% trans "How Reddit feeds update" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Subreddits are checked about once an hour. Quiet subreddits get every post, and the busiest get a share of their posts that grows with the number of NewsBlur readers following them. Comment thread and search feeds update at most twice a day, and less often while they're quiet. Refreshing a Reddit feed yourself fetches it right away, and so does adding a new one.
+                Subreddits are checked about once an hour. Quiet ones get every post, and the busiest a share that grows with their NewsBlur readers. Comment thread and search feeds update at most twice a day, less when quiet. Refreshing or adding a Reddit feed fetches it right away.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "What's different on Reddit" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Hot and Top feeds read the same as New. Reddit's front page, r/all and r/popular aren't available, and those feeds say so. Posts keep their paragraphs, links, emphasis, code, quotes, lists and images. Personal Reddit RSS feeds, the ones with <code>?feed=</code> in the address, still come straight from Reddit for as long as Reddit serves them.
+                Hot and Top read the same as New. Reddit's front page, r/all and r/popular aren't available, and those feeds say so. Posts keep their formatting, links and images. Personal Reddit RSS feeds with <code>?feed=</code> in the address still come straight from Reddit while it serves them.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Which X accounts work" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Individual public profiles only. Lists, search feeds and protected accounts aren't supported. Long posts, expanded links, photos and videos all come through. Feeds check at most every two hours, back off up to 24 hours when an account is quiet, and stop at 50 posts per feed a day.
+                Individual public profiles only, not lists, search feeds or protected accounts. Long posts, expanded links, photos and videos come through. Feeds check at most every two hours, back off up to 24 hours for quiet accounts, and stop at 50 posts a day.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -164,19 +164,19 @@ Paste a subreddit, a Reddit user or a public X profile into NewsBlur and it beco
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                A credit is 1 cent, so 100 credits is $1. Paid plans spend their included monthly credits first: 10 on Premium, 100 on Premium Archive and 1,000 on Premium Pro. Usage billing must be on to add or fetch X feeds on any plan, including Free.
+                100 credits is $1. Paid plans spend their monthly credits first: 10 on Premium, 100 on Premium Archive, 1,000 on Premium Pro. Every plan, Free included, needs usage billing on to add or fetch X feeds.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Charges and limits" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Your first card charge runs once unbilled usage reaches $5, and later charges run at $10. At the end of the month a balance of at least $5 is billed, and anything smaller rolls over. If you set a monthly limit and reach it, X feeds and natural language classifiers pause until the 1st of the next month unless you raise or clear it.
+                Your card is first charged when unbilled usage reaches $5, then at $10. At month's end a balance of $5 or more is billed and anything smaller rolls over. If you hit a monthly limit you set, X feeds and natural language classifiers pause until the 1st unless you raise or clear it.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Old X feeds stay paused" %}</h3>
                 <p>{% blocktrans trimmed %}
-                X feeds left paused in your sidebar won't start charging on their own. Refresh one yourself or add it again once usage billing is on. Every Reddit and X feed counts toward your plan's site limit, and there is no separate cap on X accounts. For a site with no feed at all, try <a href="{{ web_feeds_url }}">Web Feeds</a>.
+                Paused X feeds won't start charging on their own: once usage billing is on, refresh or re-add one. Every Reddit and X feed counts toward your plan's site limit, with no separate X cap. For a site with no feed at all, try <a href="{{ web_feeds_url }}">Web Feeds</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>

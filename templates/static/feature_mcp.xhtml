@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Connect AI agents to your RSS feeds with the NewsBlur MCP server" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed with url="https://newsblur.com/mcp/" %}
-Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}</code> and your AI agent can read your feeds, triage stories, train classifiers, search your Reading Archive and manage your subscriptions, with 28 tools.
+Point Claude, Codex, Cursor, Windsurf or any MCP client at <code>{{ url }}</code> and your AI agent gets 28 tools to read your feeds, triage stories, train classifiers, search your Reading Archive and manage subscriptions.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -23,7 +23,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/check-square-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Take action" %}</b>
-        <span>{% trans "Mark stories read, save them with tags and notes, subscribe and share." %}</span>
+        <span>{% trans "Mark read, save with tags and notes, subscribe and share." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/thumbs-up-fill.svg)" aria-hidden="true"></span></span>
@@ -33,7 +33,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/lock-key-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "OAuth sign in" %}</b>
-        <span>{% trans "You authorize access in your browser and can revoke it any time." %}</span>
+        <span>{% trans "Authorize in your browser and revoke any time." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -45,7 +45,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
 <section class="NB-manual-section" id="how-it-works">
     <h2>{% trans "How it works" %}</h2>
     <p>{% blocktrans trimmed %}
-    The MCP server is for AI agents and assistants. To read and script your feeds from the terminal yourself, use the <a href="{{ cli_url }}">NewsBlur CLI</a>, which comes with an AI skill of its own.
+    The MCP server is for AI agents. To read and script your feeds from the terminal yourself, use the <a href="{{ cli_url }}">NewsBlur CLI</a>, which has its own AI skill.
     {% endblocktrans %}</p>
     <div class="NB-manual-steps">
         <div class="NB-manual-step">
@@ -53,7 +53,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Add NewsBlur to your AI client" %}</h3>
                 <p>{% blocktrans trimmed %}
-                In Claude Code it's one command. The settings for Claude Desktop, Codex, Cursor, Windsurf and any other MCP client are below.
+                In Claude Code it's one command. Settings for Claude Desktop, Codex, Cursor, Windsurf and other clients are below.
                 {% endblocktrans %}</p>
 <pre class="NB-manual-code"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/</code></pre>
             </div>
@@ -63,7 +63,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Log in from your browser" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On first use, a browser window opens for you to log in and authorize access. Authentication uses OAuth 2.0, and your client handles the flow automatically. Your account needs Premium Archive or Premium Pro.
+                On first use, a browser window opens to log in and authorize access over OAuth 2.0, which your client handles. Your account needs Premium Archive or Premium Pro.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -72,7 +72,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Ask in your own words" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Ask your agent about your feeds the way you'd ask a person. It picks the tool to call, here <code>newsblur_get_saved_stories</code> with a search for esp32.
+                Your agent picks the tool to call, here <code>newsblur_get_saved_stories</code> with a search for esp32.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -84,7 +84,7 @@ Point Claude, Codex, Cursor, Windsurf or any other MCP client at <code>{{ url }}
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Get answers from your own feeds" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The agent reads the stories and answers from them, with each story's title, site and a line on what it says.
+                The agent answers from the stories, with each one's title, site and a line on what it says.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -155,7 +155,7 @@ url = "https://newsblur.com/mcp/"</code></pre>
                 <h3>{% trans "Any MCP client" %}</h3>
                 <p>{% trans "Point your client at the streamable HTTP endpoint (with the trailing slash):" %}</p>
 <pre class="NB-manual-code"><code>https://newsblur.com/mcp/</code></pre>
-                <p>{% trans "Authentication uses OAuth 2.0, and your client handles the flow automatically." %}</p>
+                <p>{% trans "Your client handles the OAuth 2.0 login." %}</p>
             </div>
         </div>
     </div>
@@ -238,13 +238,13 @@ url = "https://newsblur.com/mcp/"</code></pre>
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    Training covers the full range of levels, including the super dislike that overrides every positive score. The Reading Archive holds every page the NewsBlur browser extension captured from your web browsing.
+    Training covers every level, including the super dislike that overrides every positive score. The Reading Archive holds every page the NewsBlur browser extension captured as you browsed.
     {% endblocktrans %}</p>
 </section>
 
 <section class="NB-manual-section" id="examples">
     <h2>{% trans "See it in action" %}</h2>
-    <p>{% trans "Real examples of what it looks like when an AI agent connects to your NewsBlur." %}</p>
+    <p>{% trans "Real examples of an AI agent connected to your NewsBlur." %}</p>
     <div class="NB-manual-know">
         <div>
             <div class="NB-manual-card">
@@ -301,7 +301,7 @@ url = "https://newsblur.com/mcp/"</code></pre>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/magnifying-glass-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Research a topic" %}</b>
-            <span>{% trans "Use the topic research template, or have your agent search your stories and pull full articles from the source." %}</span>
+            <span>{% trans "Use the topic research template, or have your agent search stories and pull full articles." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/heartbeat-fill.svg)" aria-hidden="true"></span>
@@ -311,21 +311,21 @@ url = "https://newsblur.com/mcp/"</code></pre>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/sun-horizon-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Your briefing in chat" %}</b>
-            <span>{% trans "Get the AI-curated daily briefing with top stories, infrequent site gems, long reads and stories matching your classifiers." %}</span>
+            <span>{% trans "Get the daily briefing's top stories, infrequent site gems, long reads and classifier matches." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/thumbs-down-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Train while you talk" %}</b>
-            <span>{% trans "Tell your agent to dislike a sponsor tag or like an author, and it updates your classifiers." %}</span>
+            <span>{% trans "Ask your agent to dislike a sponsor tag or like an author." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/users-three-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Read the community" %}</b>
-            <span>{% trans "Browse Global Shared Stories, your friends' shares, and the widely-read, long reads and good reads lists." %}</span>
+            <span>{% trans "Browse Global Shared Stories, friends' shares and the widely-read, long reads and good reads lists." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    See <a href="{{ briefing_url }}">Daily Briefing</a> and <a href="{{ training_url }}">intelligence training</a> for what those tools work with.
+    See <a href="{{ briefing_url }}">Daily Briefing</a> and <a href="{{ training_url }}">intelligence training</a> for what those tools use.
     {% endblocktrans %}</p>
 </section>
 
@@ -336,19 +336,19 @@ url = "https://newsblur.com/mcp/"</code></pre>
             <div class="NB-manual-know-item">
                 <h3>{% trans "What MCP is" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The Model Context Protocol is an open standard for connecting AI agents to external tools and data. It lets Claude, Codex and other AI assistants work with NewsBlur on your behalf.
+                The Model Context Protocol is an open standard for connecting AI agents to tools and data, so Claude, Codex and other assistants can work with NewsBlur for you.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your account stays yours" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The MCP server uses OAuth 2.0, the same authentication used by third-party apps. You authorize access through your browser, you can revoke it at any time, and the MCP server never stores your credentials.
+                The MCP server uses OAuth 2.0, like third-party apps. You authorize access in your browser, can revoke it any time, and the server never stores your credentials.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "MCP server or CLI skill" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The MCP server returns raw JSON into your agent's context window. In testing, a saved stories query used 39,553 tokens over MCP and 11,735 through the CLI's AI skill, which returns formatted text. If your tool supports skills, use the skill. If it only supports MCP, use the MCP server. The <a href="{{ cli_url }}">CLI</a> also has a readonly mode for agents.
+                The MCP server returns raw JSON into your agent's context window. In testing, a saved stories query used 39,553 tokens over MCP and 11,735 through the CLI's AI skill, which returns formatted text. Use the skill if your tool supports skills, and the MCP server if not. The <a href="{{ cli_url }}">CLI</a> also has a readonly mode for agents.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -361,13 +361,13 @@ url = "https://newsblur.com/mcp/"</code></pre>
                 <ol class="NB-manual-list">
                     <li>{% trans "Your account has an active Premium Archive or Premium Pro subscription." %}</li>
                     <li>{% blocktrans trimmed with url="https://newsblur.com/mcp/" %}The server URL is <code>{{ url }}</code> with the trailing slash.{% endblocktrans %}</li>
-                    <li>{% trans "Remove and re-add the connector so your client completes a fresh OAuth 2.0 login in the browser." %}</li>
+                    <li>{% trans "Remove and re-add the connector for a fresh OAuth 2.0 login in the browser." %}</li>
                 </ol>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Ideas for new tools" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Have an idea for a new tool or workflow? Post it on the <a href="https://forum.newsblur.com">NewsBlur support forum</a> and we'll consider it for a future release.
+                Post ideas for new tools or workflows on the <a href="https://forum.newsblur.com">NewsBlur support forum</a> and we'll consider them for a future release.
                 {% endblocktrans %}</p>
             </div>
         </div>

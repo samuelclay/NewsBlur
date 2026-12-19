@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Find RSS feeds by topic, or describe what you want to read" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts by category in Add + Discover Sites. With Premium Archive or Premium Pro, write what you want to read in a sentence and NewsBlur finds the feeds.
+Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts by category in Add + Discover Sites. On Premium Archive or Premium Pro, describe what you want and NewsBlur finds the feeds.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -18,12 +18,12 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/compass-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "63,000 feeds to browse" %}</b>
-        <span>{% trans "Every feed in the catalog is real, verified and sorted into categories." %}</span>
+        <span>{% trans "Every feed is real, verified and sorted into categories." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/magnifying-glass-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "One search for every kind of feed" %}</b>
-        <span>{% trans "Type a topic and get blogs, YouTube channels, subreddits and podcasts about it." %}</span>
+        <span>{% trans "A topic returns blogs, YouTube channels, subreddits and podcasts." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/sparkle-fill.svg)" aria-hidden="true"></span></span>
@@ -33,7 +33,7 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/eye-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Try before you subscribe" %}</b>
-        <span>{% trans "Every feed card has a Try button that shows the feed's actual stories." %}</span>
+        <span>{% trans "Every card's Try button shows the feed's actual stories." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -51,7 +51,7 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Search or pick a tab" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open <b>Add + Discover Sites</b> from the <b>+</b> at the bottom of the sidebar. Type a topic, a site name or an address into <b>Search</b>, or open a tab for Popular sites, YouTube, Reddit, Newsletters, Podcasts or Google News. Click <b>Try</b> on any card to read its stories before you subscribe.
+                Open <b>Add + Discover Sites</b> from the <b>+</b> at the bottom of the sidebar. <b>Search</b> for a topic, site name or address, or open a tab: Popular sites, YouTube, Reddit, Newsletters, Podcasts or Google News. <b>Try</b> on any card shows its stories before you subscribe.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -63,7 +63,7 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Browse by category" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Most tabs sort their feeds into categories and subcategories. Click a category pill to filter, then a subcategory to narrow it down. Switch between grid and list views with the style button, and each tab remembers your choice.
+                Most tabs sort feeds into category and subcategory pills. The style button switches grid and list views, remembered per tab.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -75,7 +75,7 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Describe what you want to read" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Choose the <b>Describe</b> tab, write a sentence like <i>Long essays about cities, housing and public transit</i> and press <b>Find feeds</b>. In about a minute you get feeds marked <b>Strong match</b>, <b>Good match</b> or <b>Weak match</b>, each with a sentence saying why. Describe is part of Premium Archive and Premium Pro.
+                In the <b>Describe</b> tab, write a sentence like <i>Long essays about cities, housing and public transit</i> and press <b>Find feeds</b>. In about a minute you get feeds marked <b>Strong match</b>, <b>Good match</b> or <b>Weak match</b>, each saying why.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -87,7 +87,7 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Find sites like one you read" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Click <b>Related sites</b> at the top of any feed or folder for a scrolling list of related sites, each with its five most recent stories. Try a story, add the site to a folder or check its statistics without leaving the list.
+                <b>Related sites</b> at the top of any feed or folder lists similar sites, each with its five latest stories. Try a story, add a site to a folder or check its statistics right there.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -103,17 +103,17 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/youtube-logo-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "YouTube without the algorithm" %}</b>
-            <span>{% trans "Subscribe to YouTube channels and playlists as feeds and see every upload." %}</span>
+            <span>{% trans "Follow channels and playlists as feeds and see every upload." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/microphone-stage-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A new podcast" %}</b>
-            <span>{% trans "Browse podcasts by genre and play episodes right inside NewsBlur." %}</span>
+            <span>{% trans "Browse podcasts by genre and play episodes in NewsBlur." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/newspaper-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "A Google News topic" %}</b>
-            <span>{% trans "Subscribe to World, Business, Technology, Sports and other topics in one click." %}</span>
+            <span>{% trans "Subscribe to World, Business, Sports and more in one click." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/wrench-fill.svg)" aria-hidden="true"></span>
@@ -123,16 +123,16 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/map-pin-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Local news" %}</b>
-            <span>{% trans "Describe your city, like local news and events in Portland, Oregon." %}</span>
+            <span>{% trans "Describe your city: local news and events in Portland, Oregon." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/users-three-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "What other readers read" %}</b>
-            <span>{% trans "Open Widely Read Stories or Long Reads in the sidebar to see what NewsBlur readers spend time on." %}</span>
+            <span>{% trans "Widely Read Stories and Long Reads in the sidebar show what readers spend time on." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    Subreddits work through <a href="{{ reddit_url }}">Reddit feeds</a>, newsletters can also come in by email to your own <a href="{{ newsletters_url }}">newsletter address</a>, and podcasts play in <a href="{{ listen_url }}">Listen</a>.
+    Subreddits work through <a href="{{ reddit_url }}">Reddit feeds</a>, newsletters also arrive at your own <a href="{{ newsletters_url }}">newsletter address</a>, and podcasts play in <a href="{{ listen_url }}">Listen</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -162,7 +162,7 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
             <div class="NB-manual-know-item">
                 <h3>{% trans "How search ranks feeds" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Search finds feeds by name with fuzzy matching and looks across every feed type at once. Type cooking and you get cooking blogs, YouTube channels, subreddits and podcasts. Below the results, trending feeds are ranked by how fast they gain subscribers, how much they are read and how many subscribers they have.
+                Search matches feed names fuzzily, across every feed type at once. Below the results, trending feeds rank by subscriber growth, reading and subscriber count.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -173,21 +173,21 @@ Browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts
                     <table class="NB-manual-table">
                         <thead><tr><th scope="col">{% trans "Step" %}</th><th scope="col">{% trans "What happens" %}</th></tr></thead>
                         <tbody>
-                            <tr><th scope="row">{% trans "Reading" %}</th><td>{% trans "An AI model turns your description into a handful of search phrases, listed so you can see how it understood you." %}</td></tr>
-                            <tr><th scope="row">{% trans "Searching feeds" %}</th><td>{% trans "Those phrases run against NewsBlur's index of feeds." %}</td></tr>
-                            <tr><th scope="row">{% trans "Judging" %}</th><td>{% trans "The model checks every candidate and its recent headlines against what you wrote." %}</td></tr>
-                            <tr><th scope="row">{% trans "Searching the web" %}</th><td>{% trans "It looks on the open web for sites NewsBlur has never seen." %}</td></tr>
+                            <tr><th scope="row">{% trans "Reading" %}</th><td>{% trans "An AI model turns your description into a handful of search phrases, shown so you see how it understood you." %}</td></tr>
+                            <tr><th scope="row">{% trans "Searching feeds" %}</th><td>{% trans "The phrases run against NewsBlur's feed index." %}</td></tr>
+                            <tr><th scope="row">{% trans "Judging" %}</th><td>{% trans "The model checks each candidate's recent headlines against what you wrote." %}</td></tr>
+                            <tr><th scope="row">{% trans "Searching the web" %}</th><td>{% trans "It searches the open web for sites NewsBlur hasn't seen." %}</td></tr>
                         </tbody>
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                Feeds appear as they're found, so there is something to look through before the search is done. The tab opens with eleven example descriptions to click if you don't know what to type.
+                Feeds appear as they're found. The tab opens with eleven example descriptions to click if you're stuck.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Describe from the Add Site box" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The Add Site box also takes a description. Type a few words and the suggestion above the box offers to find feeds about them. A single word still autocompletes site names, and an address still subscribes. Describe works in the iPhone, iPad, Mac and Android apps too.
+                In the Add Site box, a few words bring a suggestion to find feeds about them. A single word still autocompletes site names, and an address still subscribes. Describe works in the iPhone, iPad, Mac and Android apps too.
                 {% endblocktrans %}</p>
             </div>
         </div>

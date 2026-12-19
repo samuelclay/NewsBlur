@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Import OPML from any RSS reader, and export it any time" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Export an OPML file from Feedly, Inoreader or any other reader, upload it to NewsBlur, and your sites and folders come over. Your own OPML file is one click away in NewsBlur whenever you want it.
+Export an OPML file from Feedly, Inoreader or any other reader, upload it to NewsBlur, and your sites and folders come over. Exporting your own is one click.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -23,17 +23,17 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folders-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Folders come along" %}</b>
-        <span>{% trans "Your folders, the folders inside them and the names you gave your sites come over too." %}</span>
+        <span>{% trans "Folders, folders inside them and your site names come over too." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/checks-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Nothing added twice" %}</b>
-        <span>{% trans "Sites you already follow stay as they are, and folders with the same name merge." %}</span>
+        <span>{% trans "Sites you follow stay put, and folders with the same name merge." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/download-simple-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Export any time" %}</b>
-        <span>{% trans "Download every site and folder you follow as an OPML file, on every plan." %}</span>
+        <span>{% trans "Download every site and folder as OPML, on every plan." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -56,7 +56,7 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Export an OPML file from your old reader" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Almost every RSS reader can save your subscriptions as an OPML file. In Feedly it's under <b>Settings</b>, <b>Organize Sources</b>, <b>Export OPML</b>. In Inoreader it's <b>Preferences</b>, <b>Import/Export</b>, <b>Export Subscriptions</b>. The table under Good to know lists a few more.
+                Almost every RSS reader saves subscriptions as OPML. In Feedly it's <b>Settings</b>, <b>Organize Sources</b>, <b>Export OPML</b>. In Inoreader, <b>Preferences</b>, <b>Import/Export</b>, <b>Export Subscriptions</b>. Good to know lists a few more.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -65,7 +65,7 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Upload it to NewsBlur" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On the web, open the <b>Manage</b> menu and choose <b>Import or upload sites</b>, then click <b>Upload OPML File</b> and pick the file. NewsBlur adds your sites in the background and emails you when the import is done.
+                On the web, open <b>Manage</b>, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur adds your sites in the background and emails you when done.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -77,7 +77,7 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Or import on your phone" %}</h3>
                 <p>{% blocktrans trimmed %}
-                When you create an account in the iPhone, iPad or Android app, the setup screen starts with <b>Import OPML</b>. Save the file somewhere your phone can reach and pick it there. If you already have an account, open <b>Import or upload sites</b> from the iOS menu or <b>Import and feed bundles</b> from the Android menu.
+                New accounts in the iPhone, iPad or Android app start setup with <b>Import OPML</b>: pick a file your phone can reach. With an existing account, open <b>Import or upload sites</b> from the iOS menu or <b>Import and feed bundles</b> from the Android menu.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -89,13 +89,13 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Export from NewsBlur whenever you like" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> next to <b>Backup your sites</b>. You get one file with every site you follow and every folder, ready for any other reader or to keep as a backup.
+                Open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> next to <b>Backup your sites</b>. One file holds every site and folder, for another reader or a backup.
                 {% endblocktrans %}</p>
             </div>
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    If you're starting from nothing, browse thousands of feeds by topic in <a href="{{ discover_url }}">Add + Discover Sites</a>, or read <a href="{{ rss_url }}">what RSS is</a> first.
+    Starting from nothing? Browse thousands of feeds by topic in <a href="{{ discover_url }}">Add + Discover Sites</a>, or read <a href="{{ rss_url }}">what RSS is</a> first.
     {% endblocktrans %}</p>
 </section>
 
@@ -105,12 +105,12 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/swap-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Switch readers in a minute" %}</b>
-            <span>{% trans "Export from your old reader, upload the file, and your folders are waiting in NewsBlur." %}</span>
+            <span>{% trans "Export, upload, and your folders are waiting in NewsBlur." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/floppy-disk-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Keep a backup" %}</b>
-            <span>{% trans "Download your OPML now and then so you always have a copy of every site you follow." %}</span>
+            <span>{% trans "Download your OPML now and then for a copy of every site you follow." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/archive-fill.svg)" aria-hidden="true"></span>
@@ -120,21 +120,21 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-merge-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Combine two readers" %}</b>
-            <span>{% trans "Import one file, then another. Folders with the same name merge, and no site is added twice." %}</span>
+            <span>{% trans "Import one file, then another, and the lists merge." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/device-mobile-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Set up on your phone" %}</b>
-            <span>{% trans "Import during the app's first setup, then add interest bundles from 50 categories on top." %}</span>
+            <span>{% trans "Import during the app's first setup, then add interest bundles from 50 categories." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-check-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Try NewsBlur with your real feeds" %}</b>
-            <span>{% trans "New accounts get a 30 day Premium trial, so up to 1,024 imported sites update while you decide." %}</span>
+            <span>{% trans "New accounts get a 30 day Premium trial: up to 1,024 imported sites update while you decide." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    OPML moves your list of sites. To read NewsBlur in another app, or send stories to other services, see <a href="{{ integrations_url }}">Integrations</a>.
+    To read NewsBlur in another app or send stories elsewhere, see <a href="{{ integrations_url }}">Integrations</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -157,13 +157,13 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                Each name links to a side by side comparison with NewsBlur, and there is one for <a href="{{ readwise_url }}">Readwise Reader</a> too.
+                Each name links to a side by side comparison, and there's one for <a href="{{ readwise_url }}">Readwise Reader</a> too.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "What an OPML file is" %}</h3>
                 <p>{% blocktrans trimmed %}
-                OPML is a plain text file that lists your RSS subscriptions and the folders they're in, so any reader can read it. Upload the <b>.opml</b> or <b>.xml</b> file itself, not a zip file.
+                A plain text file listing your RSS subscriptions and their folders, readable by any reader. Upload the <b>.opml</b> or <b>.xml</b> file itself, not a zip.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -171,19 +171,19 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
             <div class="NB-manual-know-item">
                 <h3>{% trans "What an import keeps" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The sites and folders in the file, including folders inside folders, and any name you gave a site in your old reader. An import only adds: the sites you already follow stay put, a folder with the same name as one of yours merges into it, and a site you already follow is not added a second time.
+                The file's sites and folders, including folders inside folders, and any names you gave sites in your old reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added twice.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "How many sites come over" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Free follows 64 sites, Premium 1,024, Premium Archive 4,096 and Premium Pro 10,000. New accounts start with a 30 day Premium trial with no credit card, and when it ends a Free account keeps up to 64 of your sites.
+                Free follows 64 sites, Premium 1,024, Premium Archive 4,096 and Premium Pro 10,000. New accounts get a 30 day Premium trial with no credit card, then a Free account keeps up to 64 sites.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "What an export holds" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Each site's name, its web address and its feed address, in your folders. The file is named after your username and the date. Email newsletters and Web Feeds only work inside NewsBlur, so another reader can't follow those from the file. A very large export may come to you by email instead of downloading.
+                Each site's name, web address and feed address, in your folders, in a file named after your username and the date. Email newsletters and Web Feeds only work inside NewsBlur, so other readers can't follow them. A very large export may arrive by email instead.
                 {% endblocktrans %}</p>
             </div>
         </div>

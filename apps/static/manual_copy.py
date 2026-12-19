@@ -72,43 +72,42 @@ COPY = {
             (
                 _("How do I get an RSS feed for a subreddit?"),
                 _(
-                    "Open Add Site with the + at the bottom of the sidebar and paste the subreddit's address, "
-                    "like https://www.reddit.com/r/programming. NewsBlur turns it into a feed on every plan, "
-                    "including Free. User profiles, multireddits, comment threads and Reddit search URLs work "
-                    "the same way."
+                    "Paste the subreddit's address, like https://www.reddit.com/r/programming, into Add "
+                    "Site, the + at the bottom of the sidebar. It works on every plan, including Free, as do "
+                    "user profiles, multireddits, comment threads and Reddit searches."
                 ),
             ),
             (
                 _("Why did my Reddit RSS feed stop working?"),
                 _(
-                    "In October 2026 Reddit started refusing feed requests with 403 and 429 errors and "
-                    '"You\'ve been blocked by network security" responses. Since November 10, NewsBlur gets '
-                    "Reddit posts from RedListen, so subreddit, user, multireddit, comment and search feeds "
-                    "update again without any change on your side."
+                    "Reddit began refusing feed requests in October 2026 with 403 and 429 errors and "
+                    '"You\'ve been blocked by network security" pages. Since November 10, NewsBlur gets '
+                    "Reddit posts from RedListen, so subreddit, user and search feeds update again with "
+                    "nothing to change on your side."
                 ),
             ),
             (
                 _("Can I follow r/all or the Reddit front page?"),
                 _(
-                    "No. Reddit's front page, r/all and r/popular aren't available, and those feeds say so. Hot "
-                    "and Top feeds read the same as New."
+                    "No. Reddit's front page, r/all and r/popular aren't available, and those feeds say so. "
+                    "Hot and Top read the same as New."
                 ),
             ),
             (
                 _("Can I follow X (Twitter) accounts in an RSS reader?"),
                 _(
-                    "Yes. NewsBlur follows any public X profile on any plan, including Free. Turn on usage "
-                    "billing in Account, Usage credits on the web, then paste an x.com or twitter.com profile "
-                    "address into Add Site."
+                    "Yes, any public X profile, on any plan including Free. Turn on usage billing in "
+                    "Account, Usage credits on the web, then paste an x.com or twitter.com address into Add "
+                    "Site."
                 ),
             ),
             (
                 _("How much do X feeds cost?"),
                 _(
-                    "Each X post delivered costs 1 credit, and a credit is 1 cent, so 100 credits is $1. A post "
-                    "with photos or video costs 2 credits, a quoted post adds 1 more, and profile lookups and "
-                    "empty checks are free. Paid plans spend their included monthly credits first: 10 on "
-                    "Premium, 100 on Premium Archive and 1,000 on Premium Pro."
+                    "Each X post costs 1 credit, or 1 cent, so 100 credits is $1. Photos or video make it 2, "
+                    "a quoted post adds 1, and profile lookups and empty checks are free. Paid plans use "
+                    "their monthly credits first: 10 on Premium, 100 on Premium Archive, 1,000 on Premium "
+                    "Pro."
                 ),
             ),
         ),
@@ -124,9 +123,9 @@ COPY = {
             (
                 _("How do I read newsletters in an RSS reader?"),
                 _(
-                    "In NewsBlur, every account has a unique @newsletters.newsblur.com email address. Subscribe "
-                    "to newsletters with it or forward them to it, and each sender appears as its own feed beside "
-                    "your RSS feeds."
+                    "Every NewsBlur account has a unique @newsletters.newsblur.com email address. Subscribe "
+                    "or forward newsletters to it and each sender appears as its own feed beside your RSS "
+                    "feeds."
                 ),
             ),
             (
@@ -139,31 +138,31 @@ COPY = {
             (
                 _("Can I read Substack newsletters in NewsBlur?"),
                 _(
-                    "Yes. Subscribe to the newsletter on Substack with your @newsletters.newsblur.com address and "
-                    "new issues arrive as stories in their own feed. Beehiiv, Ghost, Buttondown and any other "
-                    "email newsletter work the same way."
+                    "Yes. Subscribe on Substack with your @newsletters.newsblur.com address and new issues "
+                    "arrive as stories in their own feed. Beehiiv, Ghost, Buttondown and any other email "
+                    "newsletter work the same way."
                 ),
             ),
             (
                 _("How do I forward newsletters from Gmail to NewsBlur?"),
                 _(
                     "Set up a Gmail auto-forwarding rule that sends your newsletters to your "
-                    "@newsletters.newsblur.com address. Each sender then shows up in NewsBlur as its own feed."
+                    "@newsletters.newsblur.com address. Each sender then shows up as its own feed."
                 ),
             ),
             (
                 _("Do I need a separate newsletter to RSS service?"),
                 _(
-                    "No. Every NewsBlur account, including Free, comes with its own newsletter address, and the "
-                    "newsletters sent to it appear in NewsBlur as feeds."
+                    "No. Every NewsBlur account, including Free, has its own newsletter address, and "
+                    "newsletters sent to it appear as feeds."
                 ),
             ),
             (
                 _("Can I train and search my newsletters?"),
                 _(
-                    "Yes. Each sender is its own feed, so intelligence training, folders, saved stories, search "
-                    "and Listen all work on newsletters the same as on RSS feeds. Search needs Premium, and Listen "
-                    "beyond 60-second previews needs Premium Archive or Premium Pro."
+                    "Yes. Each sender is its own feed, so intelligence training, folders, saved stories, "
+                    "search and Listen all work on newsletters as on RSS feeds. Search needs Premium, and "
+                    "Listen beyond 60-second previews needs Premium Archive or Premium Pro."
                 ),
             ),
             (
@@ -183,49 +182,49 @@ COPY = {
             (
                 _("How do I find RSS feeds about a topic?"),
                 _(
-                    "Open Add + Discover Sites from the + at the bottom of the sidebar and type the topic into "
-                    "Search. It looks across every feed type, so cooking returns cooking blogs, YouTube "
-                    "channels, subreddits and podcasts. You can also browse the Popular tab by category."
+                    "Open Add + Discover Sites from the + at the bottom of the sidebar and search for the "
+                    "topic. It covers every feed type, so cooking returns blogs, YouTube channels, "
+                    "subreddits and podcasts. Or browse the Popular tab by category."
                 ),
             ),
             (
                 _("Does NewsBlur have an RSS feed directory?"),
                 _(
-                    "Yes. Add + Discover Sites holds over 63,000 real, verified and categorized feeds, including "
-                    "14,000 RSS feeds, 32,000 podcasts, 7,300 newsletters, 6,600 subreddits and 2,000 YouTube "
-                    "channels. Browsing it is free on every plan."
+                    "Yes. Add + Discover Sites holds over 63,000 verified, categorized feeds: 14,000 RSS "
+                    "feeds, 32,000 podcasts, 7,300 newsletters, 6,600 subreddits and 2,000 YouTube channels. "
+                    "Browsing is free on every plan."
                 ),
             ),
             (
                 _("How do I find sites similar to one I already read?"),
                 _(
-                    "Click Related sites at the top of any feed or folder. It shows a scrolling list of related "
-                    "sites with their five most recent stories, so you can try or add one on the spot. Related "
-                    "sites are part of Premium."
+                    "Click Related sites at the top of any feed or folder for a scrolling list of related "
+                    "sites, each with its five latest stories to try or add. Related sites are part of "
+                    "Premium."
                 ),
             ),
             (
                 _("How does Describe find feeds from a description?"),
                 _(
-                    "An AI model turns your sentence into search phrases, runs them against NewsBlur's index of "
-                    "feeds, judges every candidate and its recent headlines against what you wrote, then looks "
-                    "on the open web for sites NewsBlur has never seen. Each feed is marked Strong match, Good "
-                    "match or Weak match with a sentence saying why."
+                    "An AI model turns your sentence into search phrases, runs them against NewsBlur's feed "
+                    "index, judges each candidate's recent headlines against what you wrote, then searches "
+                    "the open web for sites NewsBlur hasn't seen. Each feed is marked Strong, Good or Weak "
+                    "match, with a reason."
                 ),
             ),
             (
                 _("Can I find YouTube channels and podcasts as feeds?"),
                 _(
-                    "Yes. The YouTube tab has over 2,000 verified channels and the Podcasts tab has 32,000 "
-                    "podcasts, sorted by category and genre. Click Try to see the latest videos or episodes, "
-                    "then subscribe to read them like any other feed."
+                    "Yes. The YouTube tab has over 2,000 verified channels and the Podcasts tab 32,000 "
+                    "podcasts, by category and genre. Click Try to preview the latest videos or episodes, "
+                    "then subscribe."
                 ),
             ),
             (
                 _("What plan do I need for Describe?"),
                 _(
-                    "Describe is part of Premium Archive ($99 a year) and Premium Pro ($29 a month). Browsing "
-                    "Add + Discover Sites is free on every plan, and related sites come with Premium."
+                    "Describe is part of Premium Archive ($99 a year) and Premium Pro ($29 a month). "
+                    "Browsing is free on every plan, and related sites come with Premium."
                 ),
             ),
         ),
@@ -241,47 +240,47 @@ COPY = {
             (
                 _("How do I filter an RSS feed by keyword?"),
                 _(
-                    "Open a story and click Train this story, or press t, then Dislike or Hide a word in the "
-                    "title. Matching stories are hidden from then on. In Manage Training you can also type a "
-                    "keyword before any story with it shows up."
+                    "Open a story, click Train this story or press t, and Dislike or Hide a word in the "
+                    "title. Matching stories stay hidden. In Manage Training you can add a keyword before "
+                    "any story has it."
                 ),
             ),
             (
                 _("Can I hide stories by keyword across all my feeds?"),
                 _(
-                    "Yes, with Premium Archive or Premium Pro. Set a rule to all sites and it applies to every "
-                    "feed you follow, or set it to one folder. On Free and Premium, each rule covers one site."
+                    "Yes, with Premium Archive or Premium Pro: set a rule to all sites or to one folder. On "
+                    "Free and Premium, each rule covers one site."
                 ),
             ),
             (
                 _("What is the difference between Like, Dislike and Hide?"),
                 _(
-                    "Like turns matching stories green and shows them in Focus. Dislike hides matching stories "
-                    "unless a like also matches. Hide keeps a story hidden even when it matches a like."
+                    "Like turns matching stories green and shows them in Focus. Dislike hides them unless a "
+                    "like also matches. Hide keeps a story hidden even when a like matches."
                 ),
             ),
             (
                 _("How do natural language text and image classifiers work?"),
                 _(
-                    "You describe a topic, or what a story's photos should show, in plain language, and AI "
-                    "checks each new story against it. One credit covers 50 stories through a text classifier "
-                    "or 10 through an image classifier. Premium includes 10 credits a month, Premium Archive 100 "
-                    "and Premium Pro 1,000, and a credit is 1 cent."
+                    "You describe a topic, or what a story's photos should show, and AI checks each new story "
+                    "against it. One credit, 1 cent, covers 50 stories through a text classifier or 10 "
+                    "through an image classifier. Premium includes 10 credits a month, Premium Archive 100 "
+                    "and Premium Pro 1,000."
                 ),
             ),
             (
                 _("Can I filter RSS feeds with regular expressions?"),
                 _(
                     "Yes, on Premium Pro. Title, author, text and URL rules can be regular expressions, like "
-                    "iPhone|iPad|Mac to match any of the three. Matching ignores upper and lower case."
+                    "iPhone|iPad|Mac to match any of the three, and matching ignores case."
                 ),
             ),
             (
                 _("Is intelligence training free?"),
                 _(
                     "Yes. Like, Dislike and Hide on authors, tags, title words and sites work on every plan, "
-                    "including Free, one site at a time. URL rules start at Premium, and full text, folder "
-                    "and global training at Premium Archive."
+                    "one site at a time. URL rules start at Premium, and full text, folder and global "
+                    "training at Premium Archive."
                 ),
             ),
         ),
@@ -297,55 +296,52 @@ COPY = {
             (
                 _("How do I ask AI about an article in NewsBlur?"),
                 _(
-                    "Open the story and click Ask AI in the story toolbar, or tap Ask AI in the iPhone, iPad, Mac "
-                    "and Android apps. Pick a summary or a preset question, or type your own, then keep asking "
-                    "follow-up questions."
+                    "Click Ask AI in the story toolbar, on the web or in the iPhone, iPad, Mac and Android "
+                    "apps. Pick a summary or preset question, or type your own, then follow up."
                 ),
             ),
             (
                 _("Can NewsBlur summarize articles with AI?"),
                 _(
-                    "Yes. Ask AI summarizes any story in one sentence, as bullet points or as a full paragraph. "
-                    "For a summary of your top stories across all your feeds, Daily Briefing writes one on a "
-                    "schedule."
+                    "Yes. Ask AI summarizes any story in one sentence, bullet points or a full paragraph. "
+                    "Daily Briefing summarizes your top stories across all feeds on a schedule."
                 ),
             ),
             (
                 _("Which AI models does NewsBlur use?"),
                 _(
                     "Ask AI offers Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash and Grok 4.7. NewsBlur "
-                    "remembers your choice, and Re-ask tries the same question with another model. If you host "
-                    "NewsBlur yourself, you can point Ask AI at any OpenAI-compatible server, such as Ollama, "
-                    "vLLM, LM Studio or OpenRouter."
+                    "remembers your choice, and Re-ask tries another model. If you host NewsBlur yourself, "
+                    "point Ask AI at any OpenAI-compatible server, such as Ollama, vLLM, LM Studio or "
+                    "OpenRouter."
                 ),
             ),
             (
                 _("Can AI fact check a news story?"),
                 _(
-                    "Fact check this story is one of Ask AI's preset questions. It flags the claims in a story "
-                    "that look worth verifying, so you know what to check for yourself."
+                    "Fact check this story is one of Ask AI's preset questions. It flags the claims in a "
+                    "story that look worth verifying."
                 ),
             ),
             (
                 _("How many Ask AI questions do I get?"),
                 _(
-                    "Free and Premium accounts get 1 question a week, reset on Sunday. Premium Archive ($99 a "
-                    "year) and Premium Pro ($29 a month) include 100 questions a day, reset at midnight in your "
-                    "time zone."
+                    "Free and Premium get 1 question a week, reset on Sunday. Premium Archive ($99 a year) "
+                    "and Premium Pro ($29 a month) get 100 a day, reset at midnight in your time zone."
                 ),
             ),
             (
                 _("Does NewsBlur use my reading to train AI?"),
                 _(
-                    "No. The story and your question go to the AI provider you picked so it can answer. NewsBlur "
-                    "doesn't use your reading or your questions to train models or for anything else."
+                    "No. The story and your question go only to the AI provider you picked. NewsBlur doesn't "
+                    "use your reading or questions to train models or for anything else."
                 ),
             ),
             (
                 _("Can I turn Ask AI off?"),
                 _(
-                    "Yes. Open Preferences and turn off Ask AI under Story buttons, and the button disappears "
-                    "from the story toolbar."
+                    "Yes. Open Preferences and turn off Ask AI under Story buttons, and the button leaves "
+                    "the story toolbar."
                 ),
             ),
         ),
@@ -361,56 +357,55 @@ COPY = {
             (
                 _("How do I get an AI summary of my RSS feeds every morning?"),
                 _(
-                    "Click Daily Briefing in the NewsBlur sidebar, choose Daily and Morning, and generate it. A "
-                    "new briefing arrives at 8:30 AM in your time zone as a feed in your sidebar, and in your "
-                    "inbox too if you turn on email notifications."
+                    "Click Daily Briefing in the sidebar, choose Daily and Morning, and generate it. New "
+                    "briefings arrive at 8:30 AM your time in your sidebar, and by email if you turn that "
+                    "on."
                 ),
             ),
             (
                 _("Can I get a daily email digest of my RSS feeds?"),
                 _(
-                    "Yes. Turn on email notifications for your Daily Briefing and each one arrives as a formatted "
-                    "email with site icons, section icons and classifier pills. It looks right in Gmail, Apple "
-                    "Mail and Outlook."
+                    "Yes. Turn on email notifications and each briefing arrives as a formatted email with "
+                    "site icons, section icons and classifier pills, built for Gmail, Apple Mail and "
+                    "Outlook."
                 ),
             ),
             (
                 _("Can I schedule when my news summary arrives?"),
                 _(
-                    "Yes. Choose once, twice or three times a day, or weekly on the day you pick. Briefings "
-                    "arrive at 8:30 AM, 12:30 PM and 5:00 PM in your time zone, and a story never repeats across "
-                    "briefings on the same day."
+                    "Yes: once, twice or three times a day, or weekly on the day you pick. Briefings arrive "
+                    "at 8:30 AM, 12:30 PM and 5:00 PM your time, and no story repeats on the same day."
                 ),
             ),
             (
                 _("How does NewsBlur decide what goes in my briefing?"),
                 _(
-                    "It scores your stories by trending read time, feed engagement, how often you read each "
-                    "site, your intelligence training and how recent they are. You choose which of the six "
-                    "sections appear and in what order, and you can add up to five keyword sections."
+                    "It scores stories by trending read time, feed engagement, how often you read each site, "
+                    "your intelligence training and recency. You pick which of the six sections appear, "
+                    "their order, and up to five keyword sections."
                 ),
             ),
             (
                 _("Which AI models can write my Daily Briefing?"),
                 _(
-                    "Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7, the same choice as Ask AI. "
-                    "Story content goes to the provider you pick, and NewsBlur doesn't use your data to train "
+                    "Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7, as in Ask AI. Story "
+                    "content goes to the provider you pick, and NewsBlur doesn't use your data to train "
                     "models."
                 ),
             ),
             (
                 _("Does Daily Briefing work in the NewsBlur apps?"),
                 _(
-                    "Yes. It works on the web and in the iPhone, iPad, Mac and Android apps, where it reads like "
-                    "a regular feed. Push notifications for new briefings work on the web, iOS, Mac and Android."
+                    "Yes, on the web and in the iPhone, iPad, Mac and Android apps, where it reads like a "
+                    "regular feed. Push notifications for new briefings work on all of them."
                 ),
             ),
             (
                 _("What plan do I need for Daily Briefing?"),
                 _(
-                    "Every plan, including Free, can open Daily Briefing for a preview with a handful of top "
-                    "stories. Full briefings with every section, keyword sections and scheduled delivery come "
-                    "with Premium Archive ($99 a year) and Premium Pro ($29 a month)."
+                    "Every plan, including Free, can preview Daily Briefing with a few top stories. Full "
+                    "briefings with every section, keyword sections and scheduled delivery need Premium "
+                    "Archive ($99 a year) or Premium Pro ($29 a month)."
                 ),
             ),
         ),
@@ -426,58 +421,55 @@ COPY = {
             (
                 _("How do I organize my RSS feeds into folders?"),
                 _(
-                    "In NewsBlur you can drag feeds between folders in the feed list, right-click a folder to "
-                    "rename it or nest subfolders, or right-click a site and choose Change folders. To sort "
-                    "everything at once, Reorganize with AI proposes a new arrangement of all your sites for "
-                    "you to approve."
+                    "Drag feeds between folders in the feed list, right-click a folder to rename it or nest "
+                    "subfolders, or right-click a site and choose Change folders. Reorganize with AI "
+                    "proposes a whole new arrangement for you to approve."
                 ),
             ),
             (
                 _("Can AI organize my RSS feeds?"),
                 _(
-                    "Yes. Open Organize Sites, lock the folders you want left alone, choose Tidy, Reorganize or "
-                    "Start fresh, and press Propose changes. A proposal for 700 sites takes about a minute and a "
-                    "half, and nothing changes until you press Apply."
+                    "Yes. In Organize Sites, lock folders to leave alone, choose Tidy, Reorganize or Start "
+                    "fresh, and press Propose changes. 700 sites take about a minute and a half, and nothing "
+                    "changes until you Apply."
                 ),
             ),
             (
                 _("How do I clean up dead RSS feeds?"),
                 _(
-                    "Reorganize with AI finds sites that are failing to fetch and haven't had a story in six "
-                    "months, which start out set to unsubscribe, and sites with no new stories in two years, "
-                    "which start out muted. Switch either group, or any single site, to Keep, Mute or "
-                    "Unsubscribe before you apply."
+                    "Reorganize with AI finds sites failing to fetch with no story in six months, set to "
+                    "unsubscribe, and sites quiet for two years, set to mute. Switch either group, or any "
+                    "site, to Keep, Mute or Unsubscribe before applying."
                 ),
             ),
             (
                 _("What can I do when a folder has too many feeds?"),
                 _(
                     "Set the slider in Reorganize with AI to the most sites a folder should hold, and the "
-                    "proposal splits the folders over it. The setup screen shows which folders are over that "
-                    "size now."
+                    "proposal splits larger folders. Setup shows which folders are over it now."
                 ),
             ),
             (
                 _("Can I rename and merge feed folders?"),
                 _(
-                    "Yes. Right-click a folder in the feed list to rename it. Reorganize with AI in Reorganize "
-                    "mode can also add, rename, merge, nest and remove folders, and a renamed or moved folder "
-                    "keeps its icon, saved searches and other settings."
+                    "Yes. Right-click a folder in the feed list to rename it. Reorganize with AI, in "
+                    "Reorganize mode, can also add, rename, merge, nest and remove folders, and moved or "
+                    "renamed folders keep their icon, saved searches and settings."
                 ),
             ),
             (
                 _("Can I undo folder changes?"),
                 _(
-                    "Yes. After you apply a reorganization, Undo puts your folders back for 30 days, until you "
-                    "apply another proposal. It brings back muted sites and drops suggested sites, but it can't "
-                    "resubscribe you to sites you unsubscribed from. The backup email lists those."
+                    "Yes. After you apply, Undo puts your folders back for 30 days, until another proposal "
+                    "is applied. It unmutes sites and drops suggested ones, but can't resubscribe you to "
+                    "sites you unsubscribed from. The backup email lists those."
                 ),
             ),
             (
                 _("What plan do I need for Reorganize with AI?"),
                 _(
-                    "Anyone, including Free accounts, can ask for one proposal a month and review it. Applying "
-                    "a proposal takes Premium Archive ($99 a year) or Premium Pro ($29 a month)."
+                    "Any account, including Free, can get and review one proposal a month. Applying it takes "
+                    "Premium Archive ($99 a year) or Premium Pro ($29 a month)."
                 ),
             ),
         ),
@@ -493,48 +485,47 @@ COPY = {
             (
                 _("How do I get rid of duplicate stories in my RSS reader?"),
                 _(
-                    "NewsBlur's story clustering groups the same story from different feeds, so it shows once "
-                    "with the other versions folded underneath. It's on by default, and on Premium Archive and "
-                    "Premium Pro you can have the duplicates marked as read when you read one."
+                    "Story clustering shows the same story from different feeds once, with the other "
+                    "versions folded underneath. It's on by default, and Premium Archive and Premium Pro can "
+                    "mark duplicates read when you read one."
                 ),
             ),
             (
                 _("Does NewsBlur deduplicate RSS stories across feeds?"),
                 _(
-                    "Yes. It groups duplicates instead of deleting them, so the highest-scoring version leads "
-                    "and you can still open any other site's version. Clustering runs every time a feed "
+                    "Yes. It groups duplicates rather than deleting them: the highest-scoring version leads "
+                    "and any other site's version stays a click away. Clustering runs whenever a feed "
                     "updates."
                 ),
             ),
             (
                 _("How does NewsBlur know two stories are the same?"),
                 _(
-                    "Title only matching groups titles that are the same once lowercased and stripped of "
+                    "Title only matching groups titles identical once lowercased and stripped of "
                     "punctuation, plus fuzzy matches on overlapping significant words. Title + related also "
-                    "searches your feeds for stories about the same event with completely different headlines."
+                    "finds the same event under different headlines."
                 ),
             ),
             (
                 _("Can I mark duplicate stories as read automatically?"),
                 _(
-                    "Yes, on Premium Archive and Premium Pro. Choose Mark all as read under Story clustering in "
-                    "the feed options popover, or tick Mark duplicates as read in Preferences. It's off by "
-                    "default."
+                    "Yes, on Premium Archive and Premium Pro: Mark all as read under Story clustering in the "
+                    "feed options popover, or Mark duplicates as read in Preferences. It's off by default."
                 ),
             ),
             (
                 _("Can I turn story clustering off?"),
                 _(
-                    "Yes. Choose Keep stories separate in the feed options popover, or Disable story clustering "
-                    "in Preferences, and every story appears on its own again."
+                    "Yes. Choose Keep stories separate in the feed options popover, or Disable story "
+                    "clustering in Preferences."
                 ),
             ),
             (
                 _("What plan do I need for story clustering?"),
                 _(
-                    "Free and Premium accounts see clusters on popular feeds that already have cluster data, "
-                    "mostly widely subscribed news feeds. Premium Archive ($99 a year) and Premium Pro ($29 a "
-                    "month) cluster across all your feeds and unlock every clustering setting."
+                    "Free and Premium see clusters on popular feeds that already have cluster data, mostly "
+                    "widely subscribed news feeds. Premium Archive ($99 a year) and Premium Pro ($29 a "
+                    "month) cluster all your feeds and unlock every setting."
                 ),
             ),
         ),
@@ -550,57 +541,55 @@ COPY = {
             (
                 _("Can an RSS reader read articles aloud?"),
                 _(
-                    "Yes. Press Listen on any story in NewsBlur, or the y key on the web, and it reads the "
-                    "headline and then each paragraph, highlighting it as it goes. When the story ends, the "
-                    "next one starts."
+                    "Yes. Press Listen on any story in NewsBlur, or y on the web, and it reads the headline, "
+                    "then each paragraph, highlighting as it goes, then starts the next story."
                 ),
             ),
             (
                 _("Can I listen to my newsletters?"),
                 _(
-                    "Yes. Newsletters sent to your NewsBlur address are stories like any other, so the Listen "
-                    "button reads them aloud. If a feed only publishes a summary, Listen fetches the full "
-                    "article and reads that."
+                    "Yes. Newsletters sent to your NewsBlur address are stories like any other, so Listen "
+                    "reads them aloud. For summary-only feeds, it fetches and reads the full article."
                 ),
             ),
             (
                 _("Does NewsBlur have a podcast player?"),
                 _(
-                    "Yes. Podcast episodes in your feeds play in NewsBlur's player with Play, Play Next and "
-                    "Play Last, in the same Up Next queue as Listen. Your place is saved to your account, and "
-                    "podcast playback works on every plan, including Free."
+                    "Yes. Podcast episodes play in NewsBlur's player with Play, Play Next and Play Last, "
+                    "sharing Listen's Up Next queue. Your place is saved to your account, and playback works "
+                    "on every plan, including Free."
                 ),
             ),
             (
                 _("Which voices does Listen use?"),
                 _(
-                    "Voices from ElevenLabs. Each of NewsBlur's 21 languages has ten recommended voices, and "
-                    "you can search the rest by gender, age, accent and style. Speed goes from 0.5× to 3× "
-                    "without changing the pitch."
+                    "Voices from ElevenLabs: ten recommended for each of 21 languages, and the rest "
+                    "searchable by gender, age, accent and style. Speed goes from 0.5× to 3× without "
+                    "changing the pitch."
                 ),
             ),
             (
                 _("Can Listen play over my music?"),
                 _(
-                    "Yes, on iPhone, iPad and Android. Turn on Play over other audio in Now Playing, and Listen "
-                    "reads over Apple Music or Spotify, lowering the music while it speaks. On the Mac, apps "
-                    "already play over each other."
+                    "Yes, on iPhone, iPad and Android: turn on Play over other audio in Now Playing and "
+                    "Listen reads over Apple Music or Spotify, lowering the music. Mac apps already play "
+                    "over each other."
                 ),
             ),
             (
                 _("How much listening is included?"),
                 _(
-                    "Free and Premium accounts get 60-second previews. Premium Archive ($99 a year) includes "
-                    "1 hour a month, Premium Archive Extra ($159 a year) 10 hours a month, and Premium Pro "
-                    "($29 a month) 10 hours a week. Audio that has already been made doesn't count."
+                    "Free and Premium get 60-second previews. Premium Archive ($99 a year) includes 1 hour a "
+                    "month, Premium Archive Extra ($159 a year) 10 hours a month, and Premium Pro ($29 a "
+                    "month) 10 hours a week. Audio already made doesn't count."
                 ),
             ),
             (
                 _("Does Listen keep playing with the screen off?"),
                 _(
-                    "Yes. On iPhone, iPad and Android it keeps going when you lock your phone or switch apps, "
-                    "with controls on the lock screen, in Control Center and in Android's media controls. "
-                    "Headphone buttons play and pause."
+                    "Yes, on iPhone, iPad and Android, even when you lock your phone or switch apps, with "
+                    "lock screen, Control Center and Android media controls. Headphone buttons play and "
+                    "pause."
                 ),
             ),
         ),
@@ -616,51 +605,50 @@ COPY = {
             (
                 _("Can I save articles to read later in NewsBlur?"),
                 _(
-                    "Yes. Press Save on any story, or s on the keyboard, and it goes into Saved Stories in "
-                    "your feed list. Saving works on every plan, including Free."
+                    "Yes. Press Save or s on any story and it goes into Saved Stories in your feed list, on "
+                    "every plan including Free."
                 ),
             ),
             (
                 _("Is there a limit on saved stories?"),
                 _(
-                    "No. Save as many stories as you want. They're never deleted, even if you change plans, "
-                    "and your highlights and private notes stay with them."
+                    "No. Save as many as you want, and they're never deleted, even if you change plans. "
+                    "Highlights and private notes stay with them."
                 ),
             ),
             (
                 _("How do I tag saved stories?"),
                 _(
-                    "On Premium and up, type tags in the box that opens when you save. A new save starts with "
-                    "its site's folder names as tags, and a button adds the tags the site gave the story."
+                    "On Premium and up, type tags in the box that opens when you save. It starts with the "
+                    "site's folder names, and a button adds the story's own tags."
                 ),
             ),
             (
                 _("Can I highlight text in articles?"),
                 _(
-                    "Yes. Select text in any story and choose Highlight. Stories with highlights are collected "
-                    "under a Highlights tag, and you can keep a private note on any saved story."
+                    "Yes. Select text in any story and choose Highlight. Highlighted stories collect under a "
+                    "Highlights tag, and any saved story can hold a private note."
                 ),
             ),
             (
                 _("Can I get an RSS feed of my saved stories?"),
                 _(
-                    "Yes, on Premium and up. Every tag has its own RSS feed, so you can share a collection or "
-                    "send it to IFTTT, Zapier or another reader."
+                    "Yes, on Premium and up. Every tag has its own RSS feed to share or send to IFTTT, "
+                    "Zapier or another reader."
                 ),
             ),
             (
                 _("How do I export my saved stories?"),
                 _(
-                    "Use a tag's RSS feed, or connect IFTTT or Zapier to send saved or tagged stories to "
-                    "Instapaper, Readwise, Notion or Evernote. Reading apps that sync with NewsBlur, and the "
-                    "NewsBlur API, see the same saved stories."
+                    "Use a tag's RSS feed, or IFTTT or Zapier to send saved or tagged stories to Instapaper, "
+                    "Readwise, Notion or Evernote. Synced reading apps and the NewsBlur API see them too."
                 ),
             ),
             (
                 _("What plan do I need?"),
                 _(
-                    "Saving, highlights and private notes work on every plan, including Free. Tags, an RSS feed "
-                    "for each tag and searching your saved stories need Premium ($36 a year) or higher."
+                    "Saving, highlights and private notes work on every plan, including Free. Tags, tag RSS "
+                    "feeds and saved story search need Premium ($36 a year) or higher."
                 ),
             ),
         ),
@@ -676,54 +664,50 @@ COPY = {
             (
                 _("How do I get an RSS feed for a YouTube channel?"),
                 _(
-                    "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ followed by its "
-                    "ID, into Add Site in NewsBlur. NewsBlur turns it into a feed and each new video arrives as a "
-                    "story. YouTube's own feed address works too."
+                    "Paste the channel's address, like youtube.com/@name or youtube.com/channel/ and its ID, "
+                    "into Add Site. Each new video then arrives as a story. YouTube's own feed address works "
+                    "too."
                 ),
             ),
             (
                 _("Can I follow a YouTube playlist by RSS?"),
                 _(
-                    "Yes. Paste the playlist's address, the one with playlist?list= in it, into Add Site. Each "
-                    "video added to the playlist shows up as a new story."
+                    "Yes. Paste the playlist's address, with playlist?list= in it, into Add Site, and each "
+                    "video added becomes a new story."
                 ),
             ),
             (
                 _("Can I watch YouTube videos in my RSS reader?"),
                 _(
-                    "Yes. Every video story in NewsBlur has the YouTube player in it, with the video's length, "
-                    "view count and description. On the web, the mini media player keeps a video playing while "
-                    "you read other stories."
+                    "Yes. Every video story has the YouTube player, the length, view count and description. "
+                    "On the web, the mini media player keeps a video playing as you read."
                 ),
             ),
             (
                 _("Do I need a YouTube account to follow channels?"),
-                _(
-                    "No. NewsBlur fetches each channel's new videos for you, so following a channel only takes a "
-                    "NewsBlur account."
-                ),
+                _("No. NewsBlur fetches each channel's new videos, so you only need a NewsBlur account."),
             ),
             (
                 _("How do I turn on captions for YouTube videos?"),
                 _(
-                    "Open Preferences, choose Stories and check YouTube Captions. Every YouTube video in your "
-                    "stories then starts with captions showing, as long as the video has them."
+                    "Open Preferences, choose Stories and check YouTube Captions. Every YouTube video in "
+                    "your stories then starts with captions, if it has them."
                 ),
             ),
             (
                 _("Can I hide short videos from a YouTube channel?"),
                 _(
-                    "Yes. NewsBlur tags every video under three minutes with short video. Hide that tag in the "
-                    "intelligence trainer and those videos stay hidden. On Premium Archive and Premium Pro, one "
-                    "rule can cover every channel you follow."
+                    "Yes. Every video under three minutes is tagged short video. Hide that tag in the "
+                    "intelligence trainer and they stay hidden. On Premium Archive and Premium Pro, one rule "
+                    "can cover every channel."
                 ),
             ),
             (
                 _("Is following YouTube channels free?"),
                 _(
-                    "Yes. YouTube channels and playlists work on every plan, including Free, and each one counts "
-                    "as one site. Free follows up to 64 sites, Premium ($36 a year) 1,024 and Premium Archive "
-                    "($99 a year) 4,096."
+                    "Yes, on every plan including Free, and each channel or playlist counts as one site. "
+                    "Free follows up to 64 sites, Premium ($36 a year) 1,024 and Premium Archive ($99 a "
+                    "year) 4,096."
                 ),
             ),
         ),
@@ -739,62 +723,58 @@ COPY = {
             (
                 _("How do I import an OPML file into NewsBlur?"),
                 _(
-                    "On the web, open the Manage menu, choose Import or upload sites and click Upload OPML File. "
-                    "NewsBlur adds your sites and folders in the background and emails you when the import is "
-                    "done."
+                    "On the web, open Manage, Import or upload sites and click Upload OPML File. NewsBlur "
+                    "adds your sites and folders in the background and emails you when done."
                 ),
             ),
             (
                 _("How do I switch from Feedly to another RSS reader?"),
                 _(
-                    "In Feedly, open Settings, then Organize Sources, and click Export OPML. Upload that file in "
-                    "NewsBlur under Manage, Import or upload sites, and your feeds and folders come over."
+                    "In Feedly, open Settings, Organize Sources and click Export OPML. Upload it in NewsBlur "
+                    "under Manage, Import or upload sites, and your feeds and folders come over."
                 ),
             ),
             (
                 _("How do I export my Inoreader subscriptions as OPML?"),
                 _(
-                    "In Inoreader, open Preferences, then Import/Export, and click Export Subscriptions to save "
-                    "an .opml file. Upload it in NewsBlur under Manage, Import or upload sites."
+                    "In Inoreader, open Preferences, Import/Export and click Export Subscriptions to save an "
+                    ".opml file. Upload it in NewsBlur under Manage, Import or upload sites."
                 ),
             ),
             (
                 _("What is an OPML file?"),
                 _(
-                    "A plain text file that lists your RSS subscriptions and the folders they're in. Almost every "
-                    "RSS reader can export one and import one, which is how you move your feeds from one reader "
-                    "to another."
+                    "A plain text file listing your RSS subscriptions and their folders. Almost every RSS "
+                    "reader exports and imports one, which is how feeds move between readers."
                 ),
             ),
             (
                 _("Do my folders come over when I import?"),
                 _(
-                    "Yes, including folders inside folders and any names you gave your sites. A folder with the "
-                    "same name as one you already have merges into it, and a site you already follow isn't added "
-                    "twice."
+                    "Yes, including folders inside folders and your site names. A folder matching one of "
+                    "yours merges into it, and no site is added twice."
                 ),
             ),
             (
                 _("How do I export my feeds from NewsBlur?"),
                 _(
-                    "Open Account or Preferences and click Download OPML next to Backup your sites. The file "
-                    "holds every site you follow and every folder, ready for any other reader or to keep as a "
-                    "backup."
+                    "Open Account or Preferences and click Download OPML next to Backup your sites. You get "
+                    "every site and folder, ready for another reader or as a backup."
                 ),
             ),
             (
                 _("Can I import OPML on my iPhone or Android phone?"),
                 _(
-                    "Yes. The setup screen for a new account in the iPhone, iPad and Android apps starts with "
-                    "Import OPML. With an account already, open Import or upload sites from the iOS menu or "
-                    "Import and feed bundles from the Android menu."
+                    "Yes. New accounts in the iPhone, iPad and Android apps start setup with Import OPML. "
+                    "Otherwise open Import or upload sites from the iOS menu or Import and feed bundles from "
+                    "the Android menu."
                 ),
             ),
             (
                 _("Is OPML import and export free?"),
                 _(
-                    "Yes, on every plan, including Free. Free follows up to 64 sites, and every new account "
-                    "starts with a 30 day Premium trial that follows up to 1,024, with no credit card."
+                    "Yes, on every plan. Free follows up to 64 sites, and every new account starts with a 30 "
+                    "day Premium trial for up to 1,024, no credit card needed."
                 ),
             ),
         ),
@@ -810,46 +790,45 @@ COPY = {
             (
                 _("Is there an RSS reader that keeps all stories?"),
                 _(
-                    "Yes. NewsBlur Premium Archive keeps every story from every site you follow, forever, and "
-                    "back-fills the older stories a feed makes available when you subscribe. Stories never expire."
+                    "Yes. NewsBlur Premium Archive keeps every story from every site you follow, forever, "
+                    "and back-fills a feed's available older stories when you subscribe."
                 ),
             ),
             (
                 _("How long does NewsBlur keep stories unread?"),
                 _(
-                    "14 days on Free and 30 days on Premium. On Premium Archive and Premium Pro you choose 1 to "
-                    "365 days for each feed or folder, or Never, so stories stay unread forever."
+                    "14 days on Free and 30 on Premium. Premium Archive and Premium Pro let you choose 1 to "
+                    "365 days per feed or folder, or Never."
                 ),
             ),
             (
                 _("How far back does the archive go?"),
                 _(
-                    "When you subscribe to a feed, NewsBlur back-fills its entire available history. Going "
-                    "forward, every story is kept forever."
+                    "Subscribing back-fills a feed's entire available history, and every story after that is "
+                    "kept forever."
                 ),
             ),
             (
                 _("Can NewsBlur back-fill old stories from a feed?"),
                 _(
-                    "Yes, on Premium Archive and Premium Pro. NewsBlur asks for a feed's older pages, which works "
-                    "for WordPress and a few other blogging tools, and follows the older page links some feeds "
-                    "publish under RFC 5005. When it's done, you get an email showing how much your archive grew."
+                    "Yes, on Premium Archive and Premium Pro. NewsBlur requests a feed's older pages, which "
+                    "works for WordPress and a few other blogging tools, and follows older page links "
+                    "published under RFC 5005. An email then shows how much your archive grew."
                 ),
             ),
             (
                 _("Can I see stories from a specific date?"),
                 _(
-                    "Yes. Open the feed options popover and set Filter by date range: a Newer date, an Older "
-                    "date or both, or a quick 1d, 1w, 1m or 1y. It works on feeds, folders, saved stories and "
-                    "read stories."
+                    "Yes. In the feed options popover, set Filter by date range: a Newer date, an Older date "
+                    "or both, or 1d, 1w, 1m or 1y. It works on feeds, folders, saved and read stories."
                 ),
             ),
             (
                 _("What happens if I downgrade from Archive?"),
                 _(
-                    "Your unread window returns to 30 days on Premium or 14 days on Free, and date range filters "
-                    "and back-filling pause. Stories already in your archive are kept and available again if you "
-                    "re-upgrade, and your feeds and saved stories are never deleted."
+                    "Your unread window returns to 30 days on Premium or 14 on Free, and date filters and "
+                    "back-filling pause. Your archive is kept for when you upgrade again, and feeds and "
+                    "saved stories are never deleted."
                 ),
             ),
             (
@@ -869,49 +848,48 @@ COPY = {
             (
                 _("Is there an RSS reader with full-text search?"),
                 _(
-                    "Yes. NewsBlur searches the titles, full text, authors and tags of the stories in a site, a "
-                    "folder or all your sites at once. Search is part of Premium ($36 a year) and every plan "
-                    "above it."
+                    "Yes. NewsBlur searches the titles, full text, authors and tags of stories in a site, a "
+                    "folder or all your sites. Search comes with Premium ($36 a year) and up."
                 ),
             ),
             (
                 _("How do I search across all my feeds?"),
                 _(
-                    "Open All Site Stories and type in the search bar at the top, or press /. Open a folder or a "
-                    "single site first to search just that."
+                    "Open All Site Stories and type in the search bar, or press /. Open a folder or site "
+                    "first to search just that."
                 ),
             ),
             (
                 _("Can I search for a phrase?"),
                 _(
-                    "Yes. You can search by a keyword, a phrase or a combination of words, within a single site, "
-                    "a folder or everything you follow."
+                    "Yes: a keyword, a phrase or a combination of words, in a site, a folder or everything "
+                    "you follow."
                 ),
             ),
             (
                 _("How do I find an old article in my RSS reader?"),
                 _(
-                    "On Premium Archive ($99 a year) and Premium Pro ($29 a month), every story ever archived is "
-                    "searchable, and you can add a date range to narrow the results. On Premium, search covers "
-                    "your recent stories."
+                    "On Premium Archive ($99 a year) and Premium Pro ($29 a month), every archived story is "
+                    "searchable, and a date range narrows the results. On Premium, search covers recent "
+                    "stories."
                 ),
             ),
             (
                 _("Can I search saved stories?"),
-                _("Yes. Saved stories and their tags are searchable on Premium and every plan above it."),
+                _("Yes. Saved stories and their tags are searchable on Premium and up."),
             ),
             (
                 _("Can I save a search as a feed?"),
                 _(
-                    "Yes. Click Save Search above the results and the search becomes a feed under Saved "
-                    "Searches in your feed list. It updates on its own as new stories match."
+                    "Yes. Click Save Search above the results and it becomes a feed under Saved Searches, "
+                    "updating as new stories match."
                 ),
             ),
             (
                 _("What plan do I need for search?"),
                 _(
-                    "Full-text search requires Premium ($36 a year) or higher. Premium Archive and Premium Pro "
-                    "search every story ever archived, with date range filters."
+                    "Full-text search needs Premium ($36 a year) or higher. Premium Archive and Premium Pro "
+                    "search every archived story, with date range filters."
                 ),
             ),
         ),
@@ -927,45 +905,43 @@ COPY = {
             (
                 _("Which platforms have native NewsBlur apps?"),
                 _(
-                    "NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. On a "
-                    "phone's browser, newsblur.com switches to a mobile reader at 768 pixels wide or narrower, "
-                    "with no separate /m/ site."
+                    "NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. In a phone's browser, newsblur.com "
+                    "becomes a mobile reader at 768 pixels wide or narrower, with no separate /m/ site."
                 ),
             ),
             (
                 _("Is there an RSS reader that syncs across devices?"),
                 _(
-                    "Yes. Sign in to NewsBlur on the web, iPhone, iPad, Mac and Android with the same account, "
-                    "and live updates keep your feeds, folders, training and saved stories in sync everywhere."
+                    "Yes. Sign in on the web, iPhone, iPad, Mac and Android with one account, and live "
+                    "updates keep everything in sync."
                 ),
             ),
             (
                 _("Are the apps free?"),
                 _(
-                    "Yes. The iPhone, iPad, Mac and Android apps are free to download, and your plan carries "
-                    "across every device. Free accounts follow up to 64 sites."
+                    "Yes. The apps are free to download, and your plan carries across every device. Free "
+                    "accounts follow up to 64 sites."
                 ),
             ),
             (
                 _("Do the apps work offline?"),
                 _(
-                    "Yes. Stories download in the background so you can read offline, and what you read and "
-                    "save syncs automatically when you reconnect."
+                    "Yes. Stories download in the background for offline reading, and what you read and save "
+                    "syncs when you reconnect."
                 ),
             ),
             (
                 _("Is there a mobile website?"),
                 _(
-                    "Yes. Open newsblur.com on any phone and it switches to a mobile version with sliding "
-                    "screens, swiping between stories and your browser's back gesture. There's nothing to "
-                    "install."
+                    "Yes. newsblur.com on any phone switches to a mobile version with sliding screens, story "
+                    "swiping and the browser's back gesture, with nothing to install."
                 ),
             ),
             (
                 _("Can I use third-party apps instead?"),
                 _(
-                    "Yes. NewsBlur's open API lets Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds "
-                    "sync with your account, on every plan including Free."
+                    "Yes. Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds sync through NewsBlur's "
+                    "open API, on every plan including Free."
                 ),
             ),
             (
@@ -987,34 +963,32 @@ COPY = {
             (
                 _("What is MCP?"),
                 _(
-                    "The Model Context Protocol is an open standard for connecting AI agents to external tools "
-                    "and data. It lets Claude, Codex, and other AI assistants interact with NewsBlur on your "
-                    "behalf."
+                    "The Model Context Protocol is an open standard for connecting AI agents to tools and "
+                    "data, so Claude, Codex and other assistants can work with NewsBlur for you."
                 ),
             ),
             (
                 _("How do I connect Claude to my RSS feeds?"),
                 _(
-                    "In Claude Code, run claude mcp add --transport http newsblur https://newsblur.com/mcp/. In "
-                    "Claude Desktop, add a newsblur server with the URL https://newsblur.com/mcp/ to "
-                    "claude_desktop_config.json under mcpServers. On first use, a browser window opens for you "
-                    "to log in and authorize access."
+                    "In Claude Code, run claude mcp add --transport http newsblur https://newsblur.com/mcp/. "
+                    "In Claude Desktop, add a newsblur server with the URL https://newsblur.com/mcp/ to "
+                    "claude_desktop_config.json under mcpServers. On first use, a browser window opens to "
+                    "log in and authorize access."
                 ),
             ),
             (
                 _("What can an AI agent do with my NewsBlur?"),
                 _(
-                    "The MCP server exposes 28 tools: read stories and read history, save and tag articles, mark "
-                    "stories read, train intelligence classifiers, manage per-feed notifications, search your "
-                    "Reading Archive, browse shared and trending stories, and subscribe to new feeds."
+                    "The MCP server gives it 28 tools: read stories and history, save and tag articles, mark stories read, "
+                    "train classifiers, manage notifications, search your Reading Archive, browse shared and "
+                    "trending stories, and subscribe to feeds."
                 ),
             ),
             (
                 _("Is my data safe?"),
                 _(
-                    "The MCP server uses OAuth 2.0, the same authentication used by third-party apps. You "
-                    "authorize access through your browser, and you can revoke access at any time. The MCP "
-                    "server never stores your credentials."
+                    "The MCP server uses OAuth 2.0, like third-party apps: you authorize access in your "
+                    "browser, can revoke it any time, and the server never stores your credentials."
                 ),
             ),
             (
@@ -1027,24 +1001,23 @@ COPY = {
             (
                 _("Troubleshooting: 'Authorization with the MCP server failed'"),
                 _(
-                    "Check three things: your account has an active Premium Archive or Premium Pro subscription, "
-                    "the server URL is https://newsblur.com/mcp/ with the trailing slash, and you've removed and "
-                    "re-added the connector so your client completes a fresh OAuth 2.0 login in the browser."
+                    "Check three things: an active Premium Archive or Premium Pro subscription, the server "
+                    "URL https://newsblur.com/mcp/ with the trailing slash, and removing and re-adding the "
+                    "connector for a fresh OAuth 2.0 login in the browser."
                 ),
             ),
             (
                 _("Should I use the MCP server or the CLI skill?"),
                 _(
-                    "If your tool supports skills, use the NewsBlur CLI skill, which returns formatted text and "
-                    "used about a third of the tokens in testing. If your tool only supports MCP, use the MCP "
-                    "server."
+                    "Use the NewsBlur CLI skill if your tool supports skills: it returns formatted text and "
+                    "used about a third of the tokens in testing. Otherwise use the MCP server."
                 ),
             ),
             (
                 _("Want more MCP features?"),
                 _(
-                    "Have an idea for a new tool or workflow? Post it on the NewsBlur support forum at "
-                    "forum.newsblur.com and we'll consider it for a future release."
+                    "Post ideas for new tools or workflows on the NewsBlur support forum at "
+                    "forum.newsblur.com and we'll consider them for a future release."
                 ),
             ),
         ),
@@ -1060,25 +1033,25 @@ COPY = {
             (
                 _("Is there a command-line RSS reader?"),
                 _(
-                    "Yes. Install the NewsBlur CLI with uv pip install newsblur-cli or pip install newsblur-cli, "
-                    "log in with newsblur auth login, and newsblur stories list shows your unread stories. It "
-                    "needs Premium Archive or Premium Pro."
+                    "Yes. Install it with uv pip install newsblur-cli or pip install newsblur-cli, log in "
+                    "with newsblur auth login, and newsblur stories list shows your unread stories. It needs "
+                    "Premium Archive or Premium Pro."
                 ),
             ),
             (
                 _("How does authentication and readonly safety mode work?"),
                 _(
-                    "Running newsblur auth login opens your browser for OAuth authorization, storing your token "
-                    "locally at ~/.config/newsblur/. Turn on newsblur auth readonly --on to block all write "
-                    "commands (saving, sharing, training, subscribing, marking read). Turning readonly off logs "
-                    "you out and requires browser re-authentication."
+                    "Running newsblur auth login opens your browser for OAuth and stores your token at "
+                    "~/.config/newsblur/. newsblur auth readonly --on blocks all writes (saving, sharing, "
+                    "training, subscribing, marking read), and turning it off logs you out and requires a "
+                    "browser login."
                 ),
             ),
             (
                 _("Can I get my RSS stories as JSON?"),
                 _(
-                    "Yes. Every command supports --json for structured output you can pipe to jq or use in "
-                    "scripts, and --raw for unformatted text."
+                    "Yes. Every command takes --json for structured output and --raw for unformatted text, "
+                    "ready for jq or scripts."
                 ),
             ),
             (
@@ -1098,25 +1071,24 @@ COPY = {
             (
                 _("What's the difference between the CLI and the MCP server?"),
                 _(
-                    "The CLI (newsblur-cli) is a standalone terminal tool with 25 commands, structured --json "
-                    "output, and a readonly safety mode for scripts and local agents. The hosted MCP server at "
-                    "https://newsblur.com/mcp/ exposes 28 tools directly to AI clients like Claude and Codex, "
-                    "including Reading Archive search, shared and trending stories, and notification management."
+                    "The CLI (newsblur-cli) is a standalone terminal tool with 25 commands, --json output "
+                    "and a readonly mode for scripts and local agents. The hosted MCP server at "
+                    "https://newsblur.com/mcp/ gives AI clients like Claude and Codex 28 tools, including "
+                    "Reading Archive search, shared and trending stories, and notifications."
                 ),
             ),
             (
                 _("How do I teach my AI agent the CLI?"),
                 _(
-                    "Run npx skills add samuelclay/newsblur-cli-skill. The skill gives your agent full knowledge "
-                    "of every command and flag, and works with Claude Code, Cursor, Windsurf and any tool that "
-                    "supports the Skills standard."
+                    "Run npx skills add samuelclay/newsblur-cli-skill to teach your agent every command and "
+                    "flag, in Claude Code, Cursor, Windsurf or any tool supporting the Skills standard."
                 ),
             ),
             (
                 _("Want more CLI features?"),
                 _(
-                    "Have an idea for a new command or workflow? Post it on the NewsBlur support forum at "
-                    "forum.newsblur.com and we'll consider it for a future release."
+                    "Post ideas for new commands or workflows on the NewsBlur support forum at "
+                    "forum.newsblur.com and we'll consider them for a future release."
                 ),
             ),
         ),

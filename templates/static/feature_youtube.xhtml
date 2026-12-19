@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Follow any YouTube channel as an RSS feed" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Paste a YouTube channel or playlist address into NewsBlur and every new video arrives as a story, with the player right in it. You don't need a YouTube account, and it works on every plan.
+Paste a YouTube channel or playlist address and every new video arrives as a story with the player in it. No YouTube account needed, and it works on every plan.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -18,22 +18,22 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/youtube-logo-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Channels and playlists" %}</b>
-        <span>{% trans "Paste a channel, an @handle or a playlist address and NewsBlur turns it into a feed." %}</span>
+        <span>{% trans "Paste a channel, an @handle or a playlist address to make a feed." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/play-circle-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Watch in the story" %}</b>
-        <span>{% trans "Each video story has the player, the length, the view count and the description." %}</span>
+        <span>{% trans "Each video story has the player, length, view count and description." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/subtitles-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Captions when you want them" %}</b>
-        <span>{% trans "Turn on one preference and YouTube videos start with captions showing." %}</span>
+        <span>{% trans "One preference starts YouTube videos with captions showing." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/queue-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Keep it playing" %}</b>
-        <span>{% trans "On the web, the mini media player keeps a video going while you read other stories." %}</span>
+        <span>{% trans "On the web, the mini media player keeps a video going as you read." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -50,7 +50,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Paste a channel or playlist address" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Click the <b>+</b> at the bottom of the sidebar and paste the address of a YouTube channel or playlist into <b>Add any site or feed</b>. Pick a folder and add it. The channel's videos show up as stories like any other feed's.
+                Click the <b>+</b> at the bottom of the sidebar, paste a channel or playlist address into <b>Add any site or feed</b>, pick a folder and add it.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -62,7 +62,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Or browse the YouTube tab" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The <b>YouTube</b> button opens a tab of over 2,000 verified channels in <a href="{{ discover_url }}">Add + Discover Sites</a>. Search for a channel by name or pick a category, then click <b>Try</b> on any card to see its latest videos before you subscribe.
+                The <b>YouTube</b> button opens over 2,000 verified channels in <a href="{{ discover_url }}">Add + Discover Sites</a>. Search by name or pick a category, then click <b>Try</b> on a card to preview its latest videos.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -74,7 +74,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Watch it in the story" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Each new video is a story titled with the video's title and credited to the channel. The story holds the YouTube player, a link to the channel, the video's length and view count, and the full description with its links.
+                Each video story holds the YouTube player, a link to the channel, the length and view count, and the full description with its links.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -86,7 +86,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Keep watching while you read" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On the web, a YouTube video in any story has <b>Play in Mini Media Player</b>, <b>Play Next</b> and <b>Play Last</b> buttons. The mini player sits in the sidebar and keeps playing as you move between feeds and folders.
+                On the web, a YouTube video in any story has <b>Play in Mini Media Player</b>, <b>Play Next</b> and <b>Play Last</b> buttons. The mini player sits in the sidebar and keeps playing as you change feeds.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -95,7 +95,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    In the iPhone, iPad and Android apps, the <b>+</b> button opens Add Site with the same YouTube shortcut, and videos play inside the story.
+    In the iPhone, iPad and Android apps, <b>+</b> opens Add Site with the same YouTube shortcut, and videos play in the story.
     {% endblocktrans %}</p>
 </section>
 
@@ -105,36 +105,36 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/television-simple-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Subscriptions without the algorithm" %}</b>
-            <span>{% trans "See every upload from the channels you follow, and only those, in your feed reader." %}</span>
+            <span>{% trans "Every upload from the channels you follow, and only those." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/playlist-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Follow a playlist" %}</b>
-            <span>{% trans "Subscribe to a series or a course by its playlist address and get each video as it's added." %}</span>
+            <span>{% trans "Get each new video in a series or course from its playlist address." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/eye-slash-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Skip the short ones" %}</b>
-            <span>{% trans "Videos under three minutes carry a short video tag. Hide that tag and they stay out of your way." %}</span>
+            <span>{% trans "Videos under three minutes carry a short video tag. Hide the tag to skip them." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/subtitles-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Follow along in another language" %}</b>
-            <span>{% trans "Turn on captions to read along with a language you're learning, or to watch somewhere noisy." %}</span>
+            <span>{% trans "Captions help you follow a language you're learning, or watch somewhere noisy." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/queue-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Line up an evening of videos" %}</b>
-            <span>{% trans "Press Play Last on a few videos as you read, and the mini player plays them one after another." %}</span>
+            <span>{% trans "Press Play Last on a few videos and the mini player plays them in order." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folder-simple-fill.svg)" aria-hidden="true"></span>
             <b>{% trans "Channels beside your blogs" %}</b>
-            <span>{% trans "Put a cooking channel in the same folder as your cooking blogs and read them together." %}</span>
+            <span>{% trans "Put a cooking channel in the folder with your cooking blogs." %}</span>
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    A channel is a feed like any other, so <a href="{{ training_url }}">intelligence training</a> works on it: like or hide a channel, a word in a video's title or the short video tag. Podcasts have their own player in <a href="{{ listen_url }}">Listen</a>.
+    As with any feed, <a href="{{ training_url }}">intelligence training</a> works on channels: like or hide a channel, a title word or the short video tag. Podcasts have their own player in <a href="{{ listen_url }}">Listen</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -157,7 +157,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
                     </table>
                 </div>
                 <p>{% blocktrans trimmed %}
-                A channel page opened on one of its tabs, such as its Videos tab, works too. Each channel or playlist you follow counts as one of the sites your plan lets you follow.
+                A channel page on one of its tabs, like Videos, works too. Each channel or playlist counts as one site toward your plan's limit.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -167,13 +167,13 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
             <div class="NB-manual-know-item">
                 <h3>{% trans "What a video story holds" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The title is the video's title and the author is the channel. The video's thumbnail becomes the story's image in the story list. A live stream or premiere appears once it starts, not while it's still scheduled.
+                The title is the video's title, the author is the channel and the thumbnail is the story's image in the list. A live stream or premiere appears once it starts, not while scheduled.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Captions" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open <b>Preferences</b>, choose <b>Stories</b> and check <b>YouTube Captions</b>. Any YouTube video in any story then starts with captions showing when you play it, as long as the video has them. That includes videos embedded in blog posts, not only the ones from channels you follow. It's off until you turn it on.
+                Open <b>Preferences</b>, choose <b>Stories</b> and check <b>YouTube Captions</b>, which is off by default. Any YouTube video in any story then plays with captions if it has them, including videos embedded in blog posts.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -181,7 +181,7 @@ Paste a YouTube channel or playlist address into NewsBlur and every new video ar
             <div class="NB-manual-know-item">
                 <h3>{% trans "The mini media player" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The web's mini player plays audio, video and YouTube from any story. Play Next puts a video at the top of the queue and Play Last at the end, and you can drag to reorder. The History tab keeps your last 10 items with where you left off. Your queue and history are saved to your account, so they come back when you reload.
+                The web's mini player plays audio, video and YouTube from any story. Play Next puts a video at the top of the queue, Play Last at the end, and you can drag to reorder. The History tab keeps your last 10 items and where you left off. Both are saved to your account and survive a reload.
                 {% endblocktrans %}</p>
             </div>
         </div>
