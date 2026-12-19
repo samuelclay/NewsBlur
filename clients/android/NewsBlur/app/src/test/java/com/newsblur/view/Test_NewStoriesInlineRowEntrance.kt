@@ -524,6 +524,11 @@ class Test_NewStoriesInlineRowEntrance {
             every { pillView.resources } returns resources
             every { pillView.layoutParams } returns null
             every { pillView.isAttachedToWindow } returns true
+            val postedTimeouts = mutableListOf<Runnable>()
+            every { pillView.postDelayed(any(), eq(1_500L)) } answers {
+                postedTimeouts.add(firstArg())
+                true
+            }
 
             val realtimeUpdates = mockk<RealtimeUpdates>(relaxed = true)
             every { realtimeUpdates.readingSession() } returns 7L
@@ -584,8 +589,15 @@ class Test_NewStoriesInlineRowEntrance {
             )
 
             // Once ItemSetFragment commits and calls finishDeferredInlineRowRemoval(), the inline row clears once.
-            controller.finishDeferredInlineRowRemoval()
+            assertTrue(
+                "finishDeferredInlineRowRemoval must report true when deferral was still active at commit time",
+                controller.finishDeferredInlineRowRemoval(),
+            )
             assertEquals(listOf(0), inlineRowCounts)
+            assertFalse(
+                "a second finishDeferredInlineRowRemoval call must report false",
+                controller.finishDeferredInlineRowRemoval(),
+            )
 
             // Case 2: TapResult.None also suppresses early removal during IO, then clears cleanly on completion.
             inlineRowCounts.clear()
@@ -606,6 +618,33 @@ class Test_NewStoriesInlineRowEntrance {
             noneGate.complete(RealtimeUpdates.TapResult.None)
             advanceUntilIdle()
             assertEquals("TapResult.None must immediately release deferral and remove the inline row", listOf(0), inlineRowCounts)
+
+            // Case 3: If the 1.5s deferral timeout fires before DiffUtil commits, the inline row is removed early
+            // and the late commit's finishDeferredInlineRowRemoval() returns false so no stale snapshot replays.
+            inlineRowCounts.clear()
+            postedTimeouts.clear()
+            controller.render(RealtimeUpdates.NewStories(feedSet, listOf("42:4"), Placement.TOP, 0))
+            assertEquals(listOf(1), inlineRowCounts)
+            inlineRowCounts.clear()
+
+            coEvery { realtimeUpdates.takeNewStoriesForTap(feedSet) } coAnswers {
+                controller.render(RealtimeUpdates.NewStories.NONE)
+                RealtimeUpdates.TapResult.Insert(listOf("42:4"), Placement.TOP)
+            }
+            every { realtimeUpdates.addToOpenList(listOf("42:4"), 7L) } returns true
+
+            controller.tap()
+            advanceUntilIdle()
+            assertTrue("inline row stays deferred waiting for DiffUtil commit", inlineRowCounts.isEmpty())
+            assertEquals("tap must schedule the 1.5s deferral timeout", 1, postedTimeouts.size)
+
+            // Simulate the slow-reload timeout firing before DiffUtil finishes committing.
+            postedTimeouts.single().run()
+            assertEquals("timeout must remove the deferred inline row immediately", listOf(0), inlineRowCounts)
+            assertFalse(
+                "late commit after timeout must see finishDeferredInlineRowRemoval() == false so stale snapshot is dropped",
+                controller.finishDeferredInlineRowRemoval(),
+            )
         }
 
     private class FakeChild(

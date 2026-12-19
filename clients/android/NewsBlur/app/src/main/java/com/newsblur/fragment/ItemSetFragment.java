@@ -436,7 +436,9 @@ public class ItemSetFragment extends NbFragment {
                     return kotlin.Unit.INSTANCE;
                 }, (count, placement) -> {
                     // NewStoriesPill.kt stepped aside: the stories it still offers wait in a row at the list's edge.
-                    if (count == 0 && pendingNewStoryHashes == null) {
+                    // If the row is removed before scrollToAddedNewStory() consumes the snapshot (e.g. via the
+                    // deferral timeout), discard the stale snapshot so it never replays after the row is gone.
+                    if (count == 0) {
                         pendingCollapsingInlineRow = null;
                     }
                     if (adapter != null) {
@@ -649,11 +651,11 @@ public class ItemSetFragment extends NbFragment {
         pendingNewStoryHashes = null;
         NewStoriesEntrance.CollapsingInlineRow collapsingRow = pendingCollapsingInlineRow;
         pendingCollapsingInlineRow = null;
-        if (newStoriesPill != null) {
-            newStoriesPill.finishDeferredInlineRowRemoval();
-        }
-        if (adapter.getNewStoriesRowPosition() >= 0) {
-            // Fresh stories arrived mid-tap and put a live inline row back at position 0.
+        boolean hadInlineRowAtTop = adapter.getNewStoriesRowPosition() == 0;
+        boolean wasDeferring = newStoriesPill != null && newStoriesPill.finishDeferredInlineRowRemoval();
+        if (!hadInlineRowAtTop || !wasDeferring || adapter.getNewStoriesRowPosition() >= 0) {
+            // Either the deferral timeout already removed the row before the commit landed, or fresh stories
+            // arrived mid-tap and put a live inline row back at position 0.
             collapsingRow = null;
         }
         boolean atTop = pendingNewStoryPlacement == RealtimeUpdates.NewStories.Placement.TOP;

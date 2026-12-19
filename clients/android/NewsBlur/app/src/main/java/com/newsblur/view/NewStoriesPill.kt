@@ -131,14 +131,18 @@ class NewStoriesPill(
     /**
      * Releases a deferred inline-row removal once ItemSetFragment.java commits the added stories (or aborts
      * the handoff) so the inline row leaves on the same frame the arriving stories enter.
+     *
+     * @return true if deferral was still active (the inline row was still held in place until now), or false
+     * if it had already been released (e.g. by the 1.5s timeout or a feed switch).
      */
-    fun finishDeferredInlineRowRemoval() {
+    fun finishDeferredInlineRowRemoval(): Boolean {
         pill.removeCallbacks(deferredInlineRowTimeout)
-        if (!deferInlineRowRemoval) return
+        if (!deferInlineRowRemoval) return false
         deferInlineRowRemoval = false
         deferredFeedSet = null
         updateInlineRow()
         setShown(scrollAway.pillShows(storiesWaiting, rowOnScreen))
+        return true
     }
 
     /** ItemSetFragment.java's "N new stories" row came into view or left it; the pill makes way for it. */
