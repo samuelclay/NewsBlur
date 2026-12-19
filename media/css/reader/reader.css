@@ -36005,15 +36005,13 @@ body.NB-mobile .NB-feedlist li.folder:not(.NB-folder-collapsed) > .folder_title 
     white-space: nowrap;
 }
 
-/* reader.css: the team's part of the feed list sits on a band of the team's blue with a rail down its edge, so it
- * can't be mistaken for the person's own folders. Its folders keep their plain icons. */
+/* reader.css: the team's part of the feed list sits on a soft band of the team's blue (no curved left accent bar). */
 .NB-feedlist li.folder.NB-team-root {
     position: relative;
     margin: 2px 6px 6px 4px;
     padding-bottom: 4px;
     border-radius: 10px;
     background-color: var(--nb-team-tint);
-    box-shadow: inset 3px 0 0 var(--nb-team-accent);
 }
 
 .NB-feedlist li.folder.NB-team-root > .folder_title.NB-sticky-sidebar-folder {
@@ -36053,11 +36051,10 @@ body.NB-mobile .NB-feedlist li.folder:not(.NB-folder-collapsed) > .folder_title 
 /* reader.css: a folder or site lights once where something just moved to (reader.js light_feed_list_row). */
 @keyframes NB-team-row-focus {
     from {
-        background-color: rgba(92, 137, 201, 0.28);
-        box-shadow: inset 3px 0 0 var(--nb-team-accent);
+        background-color: rgba(92, 137, 201, 0.24);
     }
     60% {
-        box-shadow: inset 3px 0 0 var(--nb-team-accent);
+        background-color: rgba(92, 137, 201, 0.12);
     }
 }
 
@@ -36495,19 +36492,19 @@ body.NB-dark {
 .NB-team-icon-gear { --nb-team-glyph: url('/media/img/icons/phosphor-fill/gear-six-fill.svg'); }
 .NB-team-icon-close { --nb-team-glyph: url('/media/img/icons/remix-fill/close-large-fill.svg'); }
 
-/* reader.css: the line at the top of a team folder's stories saying it is the team's, how its reading is shared, and
- * who is assigned. It scrolls away with the stories. */
+/* reader.css: F4 Quiet Status Bar + Conditional Alert Line at top of team folder stories
+ * (views/story_titles_view.js render_team_banner). Scrolls away with the stories. */
 .NB-team-folder-banner {
-    --nb-team-ring: color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 8%);
+    --nb-team-ring: color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 4%);
     position: relative;
     display: flex;
-    gap: 10px;
-    padding: 11px 14px 12px 14px;
-    background-color: color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 8%);
-    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 22%);
+    flex-direction: column;
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
     color: inherit;
     font-size: 12px;
-    line-height: 18px;
+    line-height: 17px;
 }
 
 .NB-layout-grid .NB-team-folder-banner {
@@ -36515,24 +36512,135 @@ body.NB-dark {
     grid-column-end: -1;
 }
 
-.NB-team-folder-banner-icon {
-    position: relative;
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
-    color: var(--nb-team-accent);
+.NB-team-folder-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    background-color: rgba(28, 28, 26, 0.032);
+    border-bottom: 1px solid var(--nb-team-line);
 }
 
-.NB-team-folder-banner-icon .NB-team-icon {
-    width: 18px;
-    height: 18px;
+.NB-sepia .NB-team-folder-bar {
+    background-color: rgba(74, 55, 28, 0.055);
 }
 
-.NB-team-folder-banner-text {
-    flex: 1 1 auto;
+.NB-dark .NB-team-folder-bar {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.NB-team-folder-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     min-width: 0;
+    flex: 1 1 auto;
+}
+
+.NB-team-folder-bar-team {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-folder-bar-sep {
+    color: var(--nb-team-muted);
+    opacity: 0.6;
+}
+
+.NB-team-folder-bar-mode {
+    color: var(--nb-team-muted);
+    white-space: nowrap;
+}
+
+.NB-team-folder-info-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--nb-team-muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out, border-color 0.12s ease-out;
+}
+
+.NB-team-folder-info-toggle::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+
+.NB-team-folder-info-toggle:hover,
+.NB-team-folder-info-toggle.NB-active {
+    background-color: var(--nb-team-tint);
+    border-color: transparent;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-folder-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+}
+
+.NB-team-folder-bar-right .NB-team-notify-banner-slot {
+    display: inline-flex;
+    align-items: center;
+}
+
+.NB-team-folder-notify-pill {
+    gap: 4px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-folder-notify-pill.NB-team-notify-banner-none {
+    color: var(--nb-team-muted);
+}
+
+.NB-team-folder-settings-btn {
+    color: var(--nb-team-muted);
+}
+
+.NB-team-folder-settings-btn:hover {
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-folder-info-panel {
+    display: none;
+    padding: 8px 12px 9px;
+    background-color: rgba(28, 28, 26, 0.018);
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 11.5px;
+    line-height: 16px;
     text-wrap: pretty;
+}
+
+.NB-dark .NB-team-folder-info-panel {
+    background-color: rgba(255, 255, 255, 0.025);
+}
+
+.NB-team-folder-info-panel.NB-open {
+    display: block;
+}
+
+.NB-team-folder-info-assigned {
+    margin-top: 4px;
+    color: var(--nb-team-muted);
 }
 
 .NB-team-folder-banner-title {
@@ -36543,40 +36651,52 @@ body.NB-dark {
     color: var(--nb-team-muted);
 }
 
-.NB-team-folder-banner-assigned {
+/* Conditional Alert Strip: collapses to 0px when all clear; flat hairline strip when attention is needed. */
+.NB-team-folder-alerts {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 12px;
+    background-color: rgba(28, 28, 26, 0.015);
+    border-bottom: 1px solid var(--nb-team-line);
+}
+
+.NB-team-folder-alerts:has(.NB-team-notify-banner-line, .NB-team-alert-item, .NB-team-handoff-composer, .NB-team-handoff-history) {
+    display: flex;
+}
+
+.NB-team-folder-alerts:has(.NB-team-must-line, .NB-team-duty-fallback) {
+    background-color: var(--nb-read-must-tint, rgba(186, 130, 32, 0.09));
+    border-bottom-color: var(--nb-read-must-edge, rgba(186, 130, 32, 0.22));
+}
+
+.NB-team-notify-banner-line {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 6px;
-}
-
-.NB-team-folder-banner-assignees {
-    min-width: 0;
-}
-
-.NB-team-folder-banner-settings {
-    flex: none;
-    margin-left: auto;
-    padding-left: 12px;
-}
-
-/* reader.css: the banner's notifications line (views/story_titles_view.js make_team_notify_line). Its slot is empty
- * until the team's rules come, so the line moves the stories below by its own height alone. */
-.NB-team-notify-banner-line {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--nb-team-line);
+    margin: 0;
+    padding: 1px 0;
+    border-top: none;
+    font-size: 11.5px;
+    line-height: 16px;
 }
 
 .NB-team-notify-banner-line > .NB-team-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
-    margin-top: 2px;
+    width: 12px;
+    height: 12px;
+    margin-top: 0;
     color: var(--nb-team-accent-text);
+}
+
+.NB-team-notify-banner-line.NB-team-must-line > .NB-team-icon,
+.NB-team-notify-banner-line.NB-team-must-line b {
+    color: var(--nb-read-must, #9b5a08);
+}
+
+.NB-team-notify-banner-line.NB-team-duty-fallback > .NB-team-icon,
+.NB-team-notify-banner-line.NB-team-duty-fallback b {
+    color: var(--nb-read-overdue, #a44914);
 }
 
 .NB-team-notify-banner-none > .NB-team-icon,
@@ -36587,6 +36707,9 @@ body.NB-dark {
 .NB-team-notify-banner-text {
     flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .NB-team-notify-banner-short {
@@ -36597,7 +36720,8 @@ body.NB-dark {
 .NB-team-notify-banner-line > .NB-team-link {
     flex: none;
     margin-left: auto;
-    padding-left: 12px;
+    padding-left: 8px;
+    font-size: 11.5px;
 }
 
 /* reader.css: "Notifications for the team" over the person's own in a team site's story list options
@@ -36678,19 +36802,19 @@ body.NB-dark {
     text-overflow: ellipsis;
 }
 
-/* reader.css: under an open story's date, who has read it and when. */
+/* reader.css: under an open story's date, who has read it and when — S10 Quiet Stream metadata line (no blue pill box). */
 .NB-team-read-by {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 14px;
-    margin: 10px 0 0;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background-color: var(--nb-team-tint);
+    gap: 4px 10px;
+    margin: 5px 0 0;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
     --nb-team-ring: transparent;
-    color: #333333;
-    font-size: 12px;
+    color: var(--nb-team-muted);
+    font-size: 11.5px;
     line-height: 16px;
     font-variant-numeric: tabular-nums;
 }
@@ -36698,15 +36822,22 @@ body.NB-dark {
 .NB-team-read-by-label {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    color: var(--nb-team-accent-text);
-    font-weight: bold;
+    gap: 4px;
+    color: var(--nb-team-muted);
+    font-weight: 500;
 }
 
 .NB-team-read-by-person {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    color: inherit;
+}
+
+.NB-team-read-by-person .NB-team-face {
+    width: 15px;
+    height: 15px;
+    font-size: 8.5px;
 }
 
 .NB-team-read-by-time {
@@ -36714,11 +36845,11 @@ body.NB-dark {
 }
 
 .NB-sepia .NB-team-read-by {
-    color: var(--nb-sepia-900);
+    color: var(--nb-team-muted);
 }
 
 .NB-dark .NB-team-read-by {
-    color: var(--nb-dark-text);
+    color: var(--nb-dark-muted);
 }
 
 /* reader.css: the feed bar's question (reader.js show_mark_read_confirm) when a mark as read reaches teammates: it
@@ -61928,7 +62059,7 @@ body.NB-dark {
 
 .NB-team-area {
     --nb-team-ring: transparent;
-    margin-top: 10px;
+    margin-top: 6px;
     text-align: left;
     color: var(--nb-read-text);
     font-size: 12px;
@@ -61936,21 +62067,22 @@ body.NB-dark {
 }
 
 .NB-team-read-by + .NB-team-area {
-    margin-top: 8px;
+    margin-top: 5px;
 }
 
+/* S10 Quiet Stream action row: understated borderless text links, zero pill soup. */
 .NB-team-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
+    gap: 2px 4px;
 }
 
 .NB-team-bar-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 2px 1px;
 }
 
 .NB-team-bar-item {
@@ -61963,36 +62095,37 @@ body.NB-dark {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 26px;
+    gap: 3px;
+    height: 24px;
     margin: 0;
-    padding: 0 10px;
+    padding: 0 4px;
     border: none;
-    border-radius: 13px;
-    background-color: var(--nb-read-surface);
-    box-shadow: inset 0 0 0 1px var(--nb-read-line);
-    color: var(--nb-read-text);
+    border-radius: 4px;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--nb-read-quiet);
     font-family: inherit;
-    font-size: 12px;
-    font-weight: bold;
+    font-size: 11.5px;
+    font-weight: 500;
     line-height: 16px;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.12s ease-out, box-shadow 0.12s ease-out, transform 0.12s ease-out;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out, transform 0.12s ease-out;
 }
 
 .NB-team-bar-button::before,
 .NB-team-reaction::before {
     content: "";
     position: absolute;
-    inset: -7px -3px;
+    inset: -6px -2px;
 }
 
 .NB-team-bar-button:hover,
 .NB-team-reaction:hover,
 .NB-team-bar-comments:hover {
     background-color: var(--nb-read-raised);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-read-line), var(--nb-team-accent) 35%);
+    color: var(--nb-read-text);
+    box-shadow: none;
 }
 
 .NB-team-bar-button:active,
@@ -62008,37 +62141,46 @@ body.NB-dark {
 }
 
 .NB-team-bar-button .NB-team-icon {
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
     color: var(--nb-read-quiet);
 }
 
 .NB-team-bar-button .NB-team-bar-caret {
     width: 9px;
     height: 9px;
-    margin: 0 -3px 0 -2px;
-    opacity: 0.7;
+    margin: 0 -2px 0 -1px;
+    opacity: 0.65;
 }
 
 .NB-team-bar-button > span {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
 }
 
 .NB-team-bar-button:has(> span > .NB-team-face) {
-    padding-left: 4px;
+    padding-left: 2px;
 }
 
 .NB-team-bar-button .NB-team-face {
     margin: 0;
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
 }
 
 .NB-team-bar-button.NB-active,
 .NB-team-bar-button.NB-pressed {
-    background-color: var(--nb-team-tint);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-team-accent) 35%, transparent);
+    background-color: transparent;
+    box-shadow: none;
     color: var(--nb-team-accent-text);
+    font-weight: 600;
+}
+
+.NB-team-bar-button.NB-active:hover,
+.NB-team-bar-button.NB-pressed {
+    background-color: var(--nb-team-tint);
 }
 
 .NB-team-bar-button.NB-active .NB-team-icon {
@@ -62061,15 +62203,17 @@ body.NB-dark {
 }
 
 .NB-team-bar-assign.NB-team-assign-today {
-    background-color: var(--nb-read-must-tint);
-    box-shadow: inset 0 0 0 1px var(--nb-read-must-edge);
+    background-color: transparent;
+    box-shadow: none;
     color: var(--nb-read-must);
+    font-weight: 600;
 }
 
 .NB-team-bar-assign.NB-team-assign-overdue {
-    background-color: var(--nb-read-overdue-tint);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-read-overdue) 40%, transparent);
+    background-color: transparent;
+    box-shadow: none;
     color: var(--nb-read-overdue);
+    font-weight: 600;
 }
 
 .NB-team-bar-assign.NB-team-assign-overdue .NB-team-icon,
@@ -62079,15 +62223,16 @@ body.NB-dark {
 }
 
 .NB-team-bar-assign.NB-team-assign-done {
-    background-color: var(--nb-read-done-tint);
+    background-color: transparent;
     box-shadow: none;
     color: var(--nb-read-done);
 }
 
 .NB-team-bar-must.NB-active {
-    background-color: var(--nb-read-must-tint);
-    box-shadow: inset 0 0 0 1px var(--nb-read-must-edge);
+    background-color: transparent;
+    box-shadow: none;
     color: var(--nb-read-must);
+    font-weight: 600;
 }
 
 .NB-team-bar-must.NB-active .NB-team-icon,
@@ -62096,12 +62241,13 @@ body.NB-dark {
 }
 
 .NB-team-bar-reactions {
-    gap: 4px;
+    gap: 1px;
+    margin-left: 2px;
 }
 
 .NB-team-reaction {
-    gap: 4px;
-    padding: 0 8px;
+    gap: 2px;
+    padding: 0 4px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -62110,57 +62256,68 @@ body.NB-dark {
 }
 
 .NB-team-reaction.NB-active {
-    background-color: var(--nb-team-tint);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-team-accent) 45%, transparent);
+    background-color: transparent;
+    box-shadow: none;
     color: var(--nb-team-accent-text);
+    font-weight: 600;
 }
 
 .NB-team-reaction-add {
     gap: 0;
-    padding: 0 7px;
+    padding: 0 5px;
     color: var(--nb-read-quiet);
 }
 
 .NB-team-reaction-add > .NB-team-icon-smiley {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
 }
 
+/* S10 flat hairline-bounded Must Read & Assignment lines — ZERO curved left borders, ZERO rounded alert boxes. */
 .NB-team-bar-line {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background-color: var(--nb-team-tint);
+    gap: 7px;
+    margin-top: 6px;
+    padding: 7px 0;
+    border-radius: 0;
+    background-color: transparent;
+    border-top: 1px solid var(--nb-read-line);
+    border-bottom: 1px solid var(--nb-read-line);
+    box-shadow: none;
     text-wrap: pretty;
+}
+
+.NB-team-bar-line + .NB-team-bar-line {
+    margin-top: 0;
+    border-top: none;
 }
 
 .NB-team-bar-line > .NB-team-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     color: var(--nb-team-accent);
 }
 
 .NB-team-bar-line-text {
     flex: 1 1 auto;
     min-width: 0;
+    color: var(--nb-read-quiet);
 }
 
 .NB-team-bar-line .NB-modal-submit-button {
     flex: none;
     margin: 0;
-    padding: 3px 12px;
-    font-size: 11px;
-    line-height: 16px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    line-height: 15px;
 }
 
 .NB-team-line-must {
-    background-color: var(--nb-read-must-tint);
-    box-shadow: inset 3px 0 0 var(--nb-read-must-glyph);
+    background-color: transparent;
+    box-shadow: none;
 }
 
 .NB-team-line-must > .NB-team-icon {
@@ -62171,9 +62328,25 @@ body.NB-dark {
     color: var(--nb-read-must);
 }
 
+.NB-team-line-must .NB-team-got-it {
+    background-color: transparent;
+    background-image: none;
+    color: var(--nb-read-done);
+    border: 1px solid color-mix(in srgb, var(--nb-read-done) 45%, transparent);
+    border-radius: 5px;
+    box-shadow: none;
+    text-shadow: none;
+    font-weight: 600;
+}
+
+.NB-team-line-must .NB-team-got-it:hover {
+    background-color: var(--nb-read-done-tint);
+    border-color: var(--nb-read-done);
+}
+
 .NB-team-line-must.NB-acked {
     background-color: transparent;
-    box-shadow: inset 0 0 0 1px var(--nb-read-must-edge);
+    box-shadow: none;
 }
 
 .NB-team-acks-link {
@@ -62685,96 +62858,91 @@ body.NB-dark {
     height: 11px;
 }
 
-/* Team comment thread: placed right under the team bar, above the story body */
+/* S10 Quiet Stream comment thread: hairline top divider, inline baseline comments, 0-comment collapse. */
 .NB-team-thread {
-    margin-top: 10px;
-    padding-top: 10px;
+    margin-top: 6px;
+    padding: 7px 0 4px;
     border-top: 1px solid var(--nb-read-line);
 }
 
-.NB-team-thread-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 6px;
+.NB-team-bar-line + .NB-team-thread {
+    margin-top: 0;
+    border-top: none;
 }
 
-.NB-team-thread-title {
+.NB-team-thread.NB-team-thread-collapsed {
+    padding: 5px 0;
+    border-bottom: none;
+}
+
+.NB-team-thread-add-trigger {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-.NB-team-thread-title .NB-team-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--nb-team-accent);
-}
-
-.NB-team-thread-count {
-    padding: 0 6px;
-    border-radius: 8px;
-    background-color: color-mix(in srgb, var(--nb-team-tint), var(--nb-team-accent) 10%);
-    color: var(--nb-team-accent-text);
-    font-size: 10px;
-    line-height: 15px;
-    font-variant-numeric: tabular-nums;
-}
-
-.NB-team-thread-private {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: auto;
-    color: var(--nb-read-quiet);
-    font-size: 11px;
-}
-
-.NB-team-thread-private .NB-team-icon {
-    width: 10px;
-    height: 10px;
-}
-
-.NB-team-thread-earlier {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin: 2px 0 4px 32px;
-    padding: 4px 0;
+    margin: 0;
+    padding: 2px 0;
     border: none;
     background: none;
-    color: var(--nb-team-accent-text);
+    color: var(--nb-read-quiet);
     font-family: inherit;
     font-size: 12px;
-    font-weight: bold;
     cursor: pointer;
+    transition: color 0.12s ease-out;
 }
 
-.NB-team-thread-earlier .NB-team-icon {
-    width: 10px;
-    height: 10px;
+.NB-team-thread-add-trigger:hover {
+    color: var(--nb-team-accent-text);
 }
 
-.NB-team-thread-empty {
-    padding: 4px 0 2px;
-    color: var(--nb-read-quiet);
+.NB-team-thread-add-trigger .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    opacity: 0.7;
 }
 
 .NB-team-comment {
     position: relative;
     display: flex;
-    gap: 10px;
-    padding: 7px 8px 7px 0;
-    border-radius: 8px;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+    border-radius: 0;
 }
 
 .NB-team-comment > .NB-team-face {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     margin-top: 1px;
-    font-size: 11px;
+    font-size: 9.5px;
+}
+
+.NB-team-comment-line {
+    font-size: 12.5px;
+    line-height: 18px;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-comment-line .NB-team-comment-name {
+    margin-right: 6px;
+    font-weight: 700;
+    color: var(--nb-read-text);
+}
+
+.NB-team-comment-line .NB-team-comment-text {
+    display: inline;
+    margin-top: 0;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre-wrap;
+}
+
+.NB-team-comment-line .NB-team-comment-time {
+    margin-left: 7px;
+}
+
+.NB-team-comment-line .NB-team-comment-actions {
+    margin-left: 8px;
 }
 
 .NB-team-comment-body {
@@ -62830,12 +62998,13 @@ body.NB-dark {
 
 .NB-team-comment-highlight-quote {
     margin: 4px 0;
-    padding: 4px 8px;
-    border-left: 3px solid var(--nb-read-must-glyph);
-    border-radius: 0 6px 6px 0;
-    background-color: var(--nb-read-must-tint);
-    color: var(--nb-read-text);
+    padding: 3px 8px;
+    border-left: 2px solid var(--nb-read-line);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--nb-read-quiet);
     font-size: 12px;
+    font-style: italic;
     line-height: 17px;
 }
 
@@ -62844,10 +63013,10 @@ body.NB-dark {
     align-items: center;
     gap: 6px;
     margin-bottom: 6px;
-    padding: 5px 8px;
-    border-left: 3px solid var(--nb-read-must-glyph);
-    border-radius: 0 6px 6px 0;
-    background-color: var(--nb-read-must-tint);
+    padding: 4px 8px;
+    border-left: none;
+    border-radius: 4px;
+    background-color: var(--nb-read-raised);
     font-size: 11px;
 }
 
@@ -62937,15 +63106,16 @@ body.NB-dark {
 
 .NB-team-composer {
     display: flex;
-    gap: 10px;
-    margin-top: 8px;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 5px;
 }
 
 .NB-team-composer > .NB-team-face {
-    width: 22px;
-    height: 22px;
-    margin-top: 5px;
-    font-size: 11px;
+    width: 18px;
+    height: 18px;
+    margin-top: 4px;
+    font-size: 9.5px;
 }
 
 .NB-team-composer-box {
@@ -62954,8 +63124,82 @@ body.NB-dark {
     min-width: 0;
 }
 
+.NB-team-composer-inline {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    border-bottom: 1px solid var(--nb-read-line);
+    padding-bottom: 3px;
+    transition: border-color 0.12s ease-out;
+}
+
+.NB-team-composer-inline:focus-within {
+    border-bottom-color: var(--nb-team-accent);
+}
+
+.NB-team-composer-inline .NB-team-composer-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 22px;
+    margin: 0;
+    padding: 3px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--nb-read-text);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 17px;
+    resize: none;
+    outline: none;
+}
+
+.NB-team-composer-inline .NB-team-composer-input:focus {
+    box-shadow: none;
+    outline: none;
+}
+
+.NB-team-post-quiet {
+    flex: none;
+    margin: 0;
+    padding: 2px 6px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--nb-team-accent-text);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 16px;
+    cursor: pointer;
+    transition: opacity 0.12s ease-out, background-color 0.12s ease-out;
+}
+
+.NB-team-post-quiet:hover:not(:disabled) {
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-post-quiet.NB-disabled,
+.NB-team-post-quiet:disabled {
+    opacity: 0.35;
+    cursor: default;
+    color: var(--nb-read-quiet);
+}
+
 .NB-team-composer-foot {
-    margin-top: 6px;
+    margin-top: 4px;
+}
+
+.NB-team-composer-foot .NB-team-pop-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.NB-team-composer-foot .NB-team-pop-hint .NB-team-icon {
+    width: 10px;
+    height: 10px;
 }
 
 .NB-team-composer-failed .NB-team-composer-input {
@@ -64010,6 +64254,12 @@ body.NB-dark {
 .NB-black .NB-team-duty-fallback {
     background-color: rgba(242, 178, 92, 0.14);
     color: #f3c178;
+}
+
+.NB-team-folder-alerts .NB-team-duty-fallback,
+.NB-dark .NB-team-folder-alerts .NB-team-duty-fallback,
+.NB-black .NB-team-folder-alerts .NB-team-duty-fallback {
+    background-color: transparent;
 }
 
 /* Days grid (7 rows Mon–Sun x 24h bar, W1) */

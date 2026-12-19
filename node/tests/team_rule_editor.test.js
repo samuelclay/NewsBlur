@@ -424,16 +424,15 @@ test('a team folder\'s banner asks for the team\'s rules once and keeps them for
     const { dialog, place, context } = editor({ folder_id: 3 });
     const { requests, banner, asked } = page(dialog, context, []);
 
-    // The first team folder's banner draws without the line, and asks for the rules and their checkup once.
+    // The first team folder's banner draws without the indicator, and asks for the rules and their checkup once.
     const courts = banner('Harbor Dispatch - Courts');
     assert.deepEqual([courts(), asked()], ['', 2]);
     requests[0].success(rules_listing());
     requests[1].success(Object.assign(checkup(), { code: 1 }));
-    assert.equal(courts(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+    assert.equal(courts(), '2/2');
 
-    // Labor, inside Port and Shipping, draws its line at once from what is kept.
-    assert.equal(banner('Harbor Dispatch - Port and Shipping - Labor')(), 'Team notifications: every new story, in a summary every 6 hours. ' +
-        'For everyone who gets Labor. It is the rule of Port and Shipping. Reaching 3 of 3 teammates. Checkup');
+    // Labor, inside Port and Shipping, draws its indicator at once from what is kept.
+    assert.equal(banner('Harbor Dispatch - Port and Shipping - Labor')(), '3/3');
     assert.equal(asked(), 2);
 
     // This page changes Courts' rule: the next banner asks again.
@@ -470,21 +469,27 @@ test('a rule this page changes draws the line of a team folder banner on screen 
         return reads(from);
     };
 
-    // The reader's story list shows Courts' banner.
+    // The reader's story list shows Courts' F4 quiet banner notification trigger.
     const view = story_list();
     const slot = view.team_notify_slot({ kind: 'folder', entry: assets.team_folders['Harbor Dispatch - Courts'], team: assets.team_root() });
     view.on_screen = Object.assign(slot, { length: 1 });
     const line = () => slot.text().replace(/\s+/g, ' ').trim();
+    const summary_title = () => {
+        const btn = slot.kids && slot.kids[0];
+        return (btn && btn.attrs && btn.attrs.title) || '';
+    };
     answer(reads(0), 'immediately');
-    assert.equal(line(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+    assert.equal(line(), '2/2');
+    assert.equal(summary_title(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates.');
 
-    // A change while it shows: the banner asks again before the dialog does, and its line stays until the answer
-    // comes, then the new line takes its place in the same slot.
+    // A change while it shows: the banner asks again before the dialog does, and its summary stays until the answer
+    // comes, then the updated summary takes its place in the same slot.
     let asked = save('hour_6');
     assert.equal(asked.length, 4);
-    assert.equal(line(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+    assert.equal(summary_title(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates.');
     answer(asked, 'hour_6');
-    assert.equal(line(), 'Team notifications: only Focus stories, in a summary every 6 hours. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+    assert.equal(line(), '2/2');
+    assert.equal(summary_title(), 'Team notifications: only Focus stories, in a summary every 6 hours. For everyone who gets Courts. Reaching 2 of 2 teammates.');
     answer(asked.slice(2), 'hour_6');
 
     // A site is open now, so no banner is on screen: only the dialog reads again.

@@ -46,6 +46,15 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             e.preventDefault();
             NEWSBLUR.reader.open_team_folder_settings(parseInt($(e.currentTarget).attr('data-folder-id'), 10));
         },
+        "click .NB-team-folder-info-toggle": function (e) {
+            e.preventDefault();
+            var $btn = $(e.currentTarget);
+            var $banner = $btn.closest('.NB-team-folder-banner');
+            var $panel = $banner.find('.NB-team-folder-info-panel');
+            var open = !$panel.hasClass('NB-open');
+            $panel.toggleClass('NB-open', open);
+            $btn.toggleClass('NB-active', open).attr('aria-expanded', open ? 'true' : 'false');
+        },
         // story_titles_view.js: the notifications line's Checkup opens the team dialog's checkup with the rule's
         // column lit, and its "Set them up" the folder's settings at the Notifications group (reader_team.js).
         "click .NB-team-notify-banner-checkup": function (e) {
@@ -319,49 +328,83 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var assignees = _.compact(_.map(banner.assignee_ids, function (user_id) {
             return _.find(team.members || [], function (member) { return member.user_id == user_id; });
         }));
-        var $detail = (banner.assigned || banner.settings) && $.make('div', { className: 'NB-team-folder-banner-assigned' }, _.compact([
-            banner.assigned && assignees.length && $.make('span', { className: 'NB-team-faces' }, _.map(assignees.slice(0, 3), function (member) {
-                return NEWSBLUR.Views.Folder.make_face(member, 'small');
-            })),
-            banner.assigned && $.make('span', { className: 'NB-team-folder-banner-assignees', dir: 'auto' }).text(banner.assigned),
-            banner.settings && $.make('span', { className: 'NB-team-folder-banner-settings' }, [
-                $.make('button', { type: 'button', className: 'NB-team-link', 'data-folder-id': entry.id }, [
-                    $.make('span', { className: 'NB-team-icon NB-team-icon-gear', 'aria-hidden': 'true' }),
-                    gettext('Folder settings')
-                ])
-            ])
-        ]));
-        // story_titles_view.js: in relevance order the team's taste ranks the place, which the banner says in a line
-        // of its own (common/relevance_order.js).
-        var $ranked = this.collection.relevance && $.make('div', { className: 'NB-relevance-team-line' }, [
-            $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-sort', 'aria-hidden': 'true' }),
-            $.make('span', [
-                $.make('b', gettext('Ranked for the team.')),
+        var mode_key = place.mode || (entry && entry.read_mode) || 'shared';
+        var mode_label = mode_key === 'receipts' ? gettext('Read receipts') :
+            mode_key === 'personal' ? gettext('Personal') :
+            mode_key === 'mixed' || mode_key === 'own' ? gettext('Mixed') :
+            gettext('Shared');
+
+        var $info_panel = $.make('div', { className: 'NB-team-folder-info-panel', role: 'region' }, _.compact([
+            $.make('div', { className: 'NB-team-folder-banner-sentence' }, [
+                $.make('span', { className: 'NB-team-folder-banner-title', dir: 'auto' }).text(banner.title),
                 ' ',
-                $.make('span', gettext("One order for everyone here, taught by anyone's More, Less, training and saves.")),
+                $.make('span', { className: 'NB-team-folder-banner-detail' }).text(banner.sentences.join(' '))
+            ]),
+            banner.assigned && $.make('div', { className: 'NB-team-folder-info-assigned', dir: 'auto' }).text(banner.assigned)
+        ]));
+
+        // story_titles_view.js: F4 Quiet Status Bar — single calm permanent strip with assignees, team name,
+        // read-mode label, compact "?" info toggle, compact notifications checkup, and settings gear.
+        var $status_bar = $.make('div', { className: 'NB-team-folder-bar' }, [
+            $.make('div', { className: 'NB-team-folder-bar-left' }, _.compact([
+                assignees.length && $.make('span', {
+                    className: 'NB-team-faces',
+                    title: banner.assigned || ''
+                }, _.map(assignees.slice(0, 3), function (member) {
+                    return NEWSBLUR.Views.Folder.make_face(member, 'small');
+                })),
+                $.make('span', { className: 'NB-team-folder-bar-team', dir: 'auto' }).text(team.team_name),
+                $.make('span', { className: 'NB-team-folder-bar-sep', 'aria-hidden': 'true' }, '·'),
+                $.make('span', { className: 'NB-team-folder-bar-mode' }, mode_label),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-folder-info-toggle',
+                    'aria-expanded': 'false',
+                    'aria-label': gettext('About this team folder'),
+                    title: gettext('About this team folder')
+                }, '?')
+            ])),
+            $.make('div', { className: 'NB-team-folder-bar-right' }, _.compact([
+                place.kind == 'folder' && this.team_notify_slot(place),
+                banner.settings && $.make('span', { className: 'NB-team-folder-banner-settings' }, [
+                    $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-link NB-team-folder-settings-btn',
+                        'data-folder-id': entry.id,
+                        'aria-label': gettext('Folder settings'),
+                        title: gettext('Folder settings')
+                    }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-gear', 'aria-hidden': 'true' })
+                    ])
+                ])
+            ]))
+        ]);
+
+        // story_titles_view.js: in relevance order the team's taste ranks the place, which appears in the
+        // conditional alert strip (common/relevance_order.js).
+        var $ranked = this.collection.relevance && $.make('div', { className: 'NB-relevance-team-line NB-team-alert-item' }, [
+            $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-sort', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-alert-text' }, [
+                $.make('b', gettext('Ranked for the team.')),
                 ' ',
                 $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-action', 'data-action': 'learned' },
                     gettext('What it has learned'))
             ])
         ]);
-        var $banner = $.make('div', { className: 'NB-team-folder-banner' }, [
-            $.make('div', { className: 'NB-team-folder-banner-icon' }, [
-                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
-            ]),
-            $.make('div', { className: 'NB-team-folder-banner-text' }, _.compact([
-                $.make('div', { className: 'NB-team-folder-banner-sentence' }, [
-                    $.make('span', { className: 'NB-team-folder-banner-title', dir: 'auto' }).text(banner.title),
-                    ' ',
-                    $.make('span', { className: 'NB-team-folder-banner-detail' }).text(banner.sentences.join(' '))
-                ]),
-                $detail,
-                $ranked,
-                place.kind == 'folder' && this.team_presence_slot(place),
-                place.kind == 'folder' && this.team_schedule_slot(place),
-                place.kind == 'folder' && this.team_handoff_slot(place),
-                this.team_must_read_slot(place),
-                place.kind == 'folder' && this.team_notify_slot(place)
-            ]))
+
+        // Conditional alert strip: collapses to 0px when all clear (no must-reads, schedule gap, handoff, or presence).
+        var $alerts = $.make('div', { className: 'NB-team-folder-alerts' }, _.compact([
+            this.team_must_read_slot(place),
+            place.kind == 'folder' && this.team_schedule_slot(place),
+            place.kind == 'folder' && this.team_handoff_slot(place),
+            place.kind == 'folder' && this.team_presence_slot(place),
+            $ranked
+        ]));
+
+        var $banner = $.make('div', { className: 'NB-team-folder-banner NB-team-folder-banner-quiet' }, [
+            $status_bar,
+            $info_panel,
+            $alerts
         ]);
         this.$el.prepend($banner);
     },
@@ -434,13 +477,14 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 return m && NEWSBLUR.Views.Folder.make_face(m, 'small');
             }));
             var can_turn = duty.is_rotation && (duty.viewer_on_duty || (place.team && place.team.can_edit));
+            var primary_short = duty.fallback ? gettext('Schedule gap') : duty.primary;
             var $line = $.make('div', {
                 className: 'NB-team-notify-banner-line NB-team-duty-line' + (duty.fallback ? ' NB-team-duty-fallback' : '')
             }, _.compact([
                 $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
-                $.make('span', { className: 'NB-team-notify-banner-text' }, _.compact([
+                $.make('span', { className: 'NB-team-notify-banner-text', title: duty.primary + (duty.next_line ? ' · ' + duty.next_line : '') }, _.compact([
                     faces.length && $.make('span', { className: 'NB-team-faces' }, faces),
-                    $.make('b', { dir: 'auto' }, duty.primary),
+                    $.make('b', { dir: 'auto' }, primary_short),
                     duty.next_line && $.make('span', { className: 'NB-team-duty-next', dir: 'auto' }, ' · ' + duty.next_line)
                 ])),
                 can_turn && $.make('button', {
@@ -450,7 +494,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 $.make('button', {
                     type: 'button',
                     className: 'NB-team-link NB-team-banner-handoff-compose'
-                }, gettext('Leave handoff'))
+                }, gettext('Handoff'))
             ]));
             $line.find('.NB-team-banner-hand-on').on('click', _.bind(function (e) {
                 e.preventDefault();
@@ -679,9 +723,9 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         $slot.append($.make('div', { className: 'NB-team-notify-banner-line NB-team-must-line' }, [
             $.make('span', { className: 'NB-team-icon NB-team-icon-flag', 'aria-hidden': 'true' }),
             $.make('span', { className: 'NB-team-notify-banner-text' }, [
-                $.make('span', { dir: 'auto' }, interpolate(ngettext(
-                    '%(count)s must read story in this folder is waiting for you.',
-                    '%(count)s must read stories in this folder are waiting for you.',
+                $.make('b', { dir: 'auto' }, interpolate(ngettext(
+                    '%(count)s must read',
+                    '%(count)s must read',
                     waiting
                 ), { count: waiting }, true))
             ]),
@@ -751,19 +795,35 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var line = notify.banner_line(summary.listing, summary.checkup, folder_ids, path[path.length - 1],
             assets.team_root_title(), names);
         var sending = line.rule && line.rule.trigger != 'off';
-        return $.make('div', { className: 'NB-team-notify-banner-line' + (sending ? '' : ' NB-team-notify-banner-none') }, _.compact([
-            $.make('span', { className: 'NB-team-icon ' + (sending ? 'NB-team-icon-bell' : 'NB-team-icon-bell-slash'), 'aria-hidden': 'true' }),
-            $.make('span', { className: 'NB-team-notify-banner-text' }, _.compact([
-                $.make('span', { dir: 'auto' }).text(line.sentences.join(' ')),
-                sending && line.reach && ' ',
-                sending && line.reach && $.make('span', {
-                    className: 'NB-team-notify-banner-reach' + (line.reach.failing.length ? ' NB-team-notify-banner-short' : '')
-                }).text(notify.reach_sentence(line.reach))
-            ])),
-            sending ?
-                $.make('button', { type: 'button', className: 'NB-team-link NB-team-notify-banner-checkup', 'data-rule-id': line.rule.rule_id }, gettext('Checkup')) :
-                $.make('button', { type: 'button', className: 'NB-team-link NB-team-notify-banner-setup', 'data-folder-id': entry.id }, gettext('Set them up'))
-        ]));
+        var tip_parts = [line.sentences.join(' ')];
+        if (sending && line.reach) {
+            tip_parts.push(notify.reach_sentence(line.reach));
+        }
+        var tooltip = tip_parts.join(' ');
+        if (sending) {
+            var count_label = line.reach && line.reach.count ?
+                (line.reach.reaching + '/' + line.reach.count) : gettext('On');
+            return $.make('button', {
+                type: 'button',
+                className: 'NB-team-link NB-team-notify-banner-checkup NB-team-folder-notify-pill' +
+                    (line.reach && line.reach.failing.length ? ' NB-team-notify-banner-short' : ''),
+                'data-rule-id': line.rule.rule_id,
+                title: tooltip,
+                'aria-label': tooltip
+            }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-bell', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-folder-notify-count' }, count_label)
+            ]);
+        }
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-team-link NB-team-notify-banner-setup NB-team-folder-notify-pill NB-team-notify-banner-none',
+            'data-folder-id': entry.id,
+            title: tooltip,
+            'aria-label': tooltip
+        }, [
+            $.make('span', { className: 'NB-team-icon NB-team-icon-bell-slash', 'aria-hidden': 'true' })
+        ]);
     },
 
     render_briefing: function (options) {

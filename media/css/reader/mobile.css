@@ -3214,8 +3214,76 @@ body.NB-mobile .NB-mobile-sideoption-sheet textarea,
 body.NB-mobile .NB-mobile-sideoption-sheet input[type="text"],
 body.NB-mobile .NB-mobile-sideoption-sheet .tagit input,
 body.NB-mobile .NB-menu-ask-ai-container textarea,
-body.NB-mobile .NB-menu-ask-ai-container input[type="text"] {
+body.NB-mobile .NB-menu-ask-ai-container input[type="text"],
+body.NB-mobile .NB-team-composer-input,
+body.NB-mobile .NB-team-picker-note {
     font-size: 16px !important;
+}
+
+/* mobile.css: F4 Quiet Status Bar and S10 Quiet Stream touch sizing on phones. */
+body.NB-mobile .NB-team-folder-bar {
+    padding: 8px 14px;
+}
+
+body.NB-mobile .NB-team-folder-bar-right {
+    gap: 14px;
+}
+
+body.NB-mobile .NB-team-folder-alerts {
+    padding: 7px 14px;
+}
+
+body.NB-mobile .NB-team-folder-info-panel {
+    padding: 9px 14px 10px;
+}
+
+body.NB-mobile .NB-team-bar {
+    gap: 4px 6px;
+}
+
+body.NB-mobile .NB-team-bar-group,
+body.NB-mobile .NB-team-bar-reactions {
+    display: contents;
+}
+
+body.NB-mobile .NB-team-bar-button,
+body.NB-mobile .NB-team-reaction,
+body.NB-mobile .NB-team-bar-comments {
+    min-height: 28px;
+    padding: 0 6px;
+    font-size: 12.5px;
+}
+
+body.NB-mobile .NB-team-bar-line {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 7px;
+    row-gap: 4px;
+}
+
+body.NB-mobile .NB-team-bar-line > .NB-team-icon {
+    margin-top: 2px;
+}
+
+body.NB-mobile .NB-team-bar-line .NB-modal-submit-button {
+    align-self: center;
+}
+
+body.NB-mobile .NB-team-composer-inline .NB-team-composer-input {
+    min-height: 24px;
+    line-height: 22px;
+    padding: 2px 0;
+    overflow: hidden;
+}
+
+body.NB-mobile .NB-team-composer-inline .NB-team-composer-input:placeholder-shown {
+    height: 26px;
+    white-space: nowrap;
+}
+
+body.NB-mobile .NB-team-thread-collapsed {
+    padding: 4px 0;
 }
 
 body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-comments,

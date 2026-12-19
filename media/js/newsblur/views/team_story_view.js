@@ -45,6 +45,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         'click [data-action="delete-comment"]': 'ask_delete_comment',
         'click [data-action="delete-yes"]': 'confirm_delete_comment',
         'click [data-action="clear-highlight"]': 'clear_highlight_draft',
+        'click [data-action="open-composer"]': 'open_composer',
         'click [data-action="post-comment"]': 'post_comment',
         'click [data-action="pick-mention"]': 'pick_mention',
         'click [data-action="translate-pick"]': 'press_translate_pick',
@@ -69,6 +70,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         this.pick_confirm = false;
         this.editing_comment_id = null;
         this.editing_note = false;
+        this.composer_open = false;
         this.draft_text = '';
         this.draft_highlight = '';
         this.mention_state = null;
@@ -485,11 +487,11 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
             lines.push($.make('div', { className: 'NB-team-bar-line NB-team-line-must' + (mr.acked ? ' NB-acked' : '') }, _.compact([
                 this.icon_el('flag'),
                 $.make('span', { className: 'NB-team-bar-line-text' }, [
-                    $.make('b', gettext('Must read,')),
+                    $.make('b', gettext('Must read')),
                     ' ',
                     document.createTextNode(when_text ?
-                        interpolate(gettext('flagged by %(name)s %(when)s.'), { name: mr.by_name, when: when_text }, true) :
-                        interpolate(gettext('flagged by %(name)s.'), { name: mr.by_name }, true)),
+                        interpolate(gettext('by %(name)s · %(when)s ·'), { name: mr.by_name, when: when_text }, true) :
+                        interpolate(gettext('by %(name)s ·'), { name: mr.by_name }, true)),
                     ' ',
                     $.make('button', {
                         type: 'button',
@@ -1049,25 +1051,36 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         ]);
     },
 
+    open_composer: function (e) {
+        if (e) e.preventDefault();
+        this.composer_open = true;
+        this.render();
+        var $input = this.$('.NB-team-composer-new .NB-team-composer-input');
+        if ($input.length && $input[0].focus) $input[0].focus();
+    },
+
     render_thread: function () {
         var ts = this.team_story();
         var thread = Array.isArray(ts.comment_thread) ? ts.comment_thread : [];
-        var count = ts.comments || thread.length || 0;
         var has_more = !!ts.comment_thread_more;
         var folder_name = this.folder_name();
         var me = NEWSBLUR.Globals.user_id;
+        var has_draft = !!(this.draft_text && this.draft_text.trim());
 
-        var $head = $.make('div', { className: 'NB-team-thread-head' }, [
-            $.make('span', { className: 'NB-team-thread-title' }, _.compact([
-                this.icon_el('comment'),
-                document.createTextNode(gettext('Team comments')),
-                count > 0 && $.make('span', { className: 'NB-team-thread-count' }, String(count))
-            ])),
-            $.make('span', { className: 'NB-team-thread-private' }, [
-                this.icon_el('lock'),
-                document.createTextNode(interpolate(gettext('Only teammates who get %(folder)s'), { folder: folder_name }, true))
-            ])
-        ]);
+        // team_story_view.js: S10 Quiet Stream — collapse 0-comment stories to a quiet single-line trigger until clicked.
+        if (!thread.length && !has_more && !this.composer_open && !has_draft && !this.draft_highlight && !this.send_error) {
+            return $.make('div', { className: 'NB-team-thread NB-team-thread-collapsed', 'data-anchor': 'thread' }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-thread-add-trigger',
+                    'data-action': 'open-composer',
+                    title: interpolate(gettext('Only teammates who get %(folder)s see what you write here.'), { folder: folder_name }, true)
+                }, [
+                    this.icon_el('comment'),
+                    $.make('span', interpolate(gettext('Comment for %(folder)s…'), { folder: folder_name }, true))
+                ])
+            ]);
+        }
 
         var $earlier = has_more ? $.make('button', {
             type: 'button',
@@ -1079,48 +1092,48 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         ]) : null;
 
         var comment_els = _.map(thread, _.bind(this.render_comment, this));
-        var $empty = !thread.length && !has_more ? $.make('div', { className: 'NB-team-thread-empty' },
-            interpolate(gettext('No comments yet. Only teammates who get %(folder)s see what you write here.'), { folder: folder_name }, true)) : null;
 
         var $error = this.send_error ? $.make('div', { className: 'NB-team-composer-error', role: 'alert' }, [
             this.icon_el('warning'),
             $.make('span', this.send_error)
         ]) : null;
 
-        var has_draft = !!(this.draft_text && this.draft_text.trim());
         var $hl_draft = this.draft_highlight ? $.make('div', { className: 'NB-team-composer-highlight' }, [
             this.icon_el('highlight'),
             $.make('span', this.draft_highlight),
             $.make('button', { type: 'button', className: 'NB-team-comment-action', 'data-action': 'clear-highlight' }, gettext('Remove'))
         ]) : null;
 
-        var $composer = $.make('div', { className: 'NB-team-composer NB-team-composer-new' + (this.send_error ? ' NB-team-composer-failed' : '') }, [
-            this.face_el(me),
+        var $composer = $.make('div', { className: 'NB-team-composer NB-team-composer-new' + (has_draft ? ' NB-has-draft' : '') + (this.send_error ? ' NB-team-composer-failed' : '') }, [
+            this.face_el(me, 'small'),
             $.make('div', { className: 'NB-team-composer-box' }, _.compact([
                 $hl_draft,
-                $.make('textarea', {
-                    className: 'NB-team-composer-input',
-                    rows: has_draft ? 2 : 1,
-                    placeholder: gettext('Comment for the team. Type @ to mention someone.'),
-                    'aria-label': gettext('Comment for the team')
-                }, this.draft_text || ''),
-                $.make('div', { className: 'NB-team-mention-slot' }),
-                $.make('div', { className: 'NB-team-composer-foot' }, [
-                    $.make('span', { className: 'NB-team-pop-hint' }, has_draft ?
-                        interpolate(gettext('Only teammates who get %(folder)s see it.'), { folder: folder_name }, true) : ''),
+                $.make('div', { className: 'NB-team-composer-inline' }, [
+                    $.make('textarea', {
+                        className: 'NB-team-composer-input',
+                        rows: has_draft ? 2 : 1,
+                        placeholder: interpolate(gettext('Comment for %(folder)s…'), { folder: folder_name }, true),
+                        'aria-label': gettext('Comment for the team')
+                    }, this.draft_text || ''),
                     $.make('button', _.extend({
                         type: 'button',
-                        className: 'NB-modal-submit-button NB-modal-submit-green NB-team-post' + (has_draft ? '' : ' NB-disabled'),
+                        className: 'NB-team-post-quiet NB-team-post' + (has_draft ? '' : ' NB-disabled'),
                         'data-action': 'post-comment'
                     }, has_draft ? {} : { disabled: 'disabled' }), gettext('Post'))
+                ]),
+                $.make('div', { className: 'NB-team-mention-slot' }),
+                has_draft && $.make('div', { className: 'NB-team-composer-foot' }, [
+                    $.make('span', { className: 'NB-team-pop-hint' }, [
+                        this.icon_el('lock'),
+                        document.createTextNode(' ' + interpolate(gettext('Only teammates who get %(folder)s see it.'), { folder: folder_name }, true))
+                    ])
                 ])
             ]))
         ]);
 
-        var $thread = $.make('div', { className: 'NB-team-thread', 'data-anchor': 'thread' }, _.compact([
-            $head,
+        var $thread = $.make('div', { className: 'NB-team-thread NB-team-thread-quiet', 'data-anchor': 'thread' }, _.compact([
             $earlier
-        ].concat(comment_els, [$empty, $error, $composer])));
+        ].concat(comment_els, [$error, $composer])));
 
         if (this.mention_state) {
             this.render_mention_picker($thread);
@@ -1214,20 +1227,30 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 (own ? ' NB-team-comment-own' : '') +
                 (mentions_me ? ' NB-team-comment-mentions-you' : '') +
                 (author.former ? ' NB-team-comment-former' : '') +
-                (confirming ? ' NB-team-comment-confirming' : ''),
+                (confirming ? ' NB-team-comment-confirming' : '') +
+                (!editing && !$highlight ? ' NB-team-comment-inline' : ''),
             'data-comment': c.id
         }, [
-            this.face_el(c.user_id),
+            this.face_el(c.user_id, 'small'),
             $.make('div', { className: 'NB-team-comment-body' }, _.compact([
-                $.make('div', { className: 'NB-team-comment-meta' }, _.compact([
-                    $.make('span', { className: 'NB-team-comment-name', dir: 'auto' }, author.cap_name),
-                    author.former && $.make('span', { className: 'NB-team-comment-former-label' }, gettext('no longer on the team')),
-                    when && $.make('span', { className: 'NB-team-comment-time' }, when),
-                    mentions_me && $.make('span', { className: 'NB-team-comment-tag' }, gettext('Mentions you')),
-                    actions.length && !editing && $.make('span', { className: 'NB-team-comment-actions' }, actions)
-                ])),
-                $highlight,
-                $body,
+                !editing && !$highlight ?
+                    $.make('div', { className: 'NB-team-comment-line' }, _.compact([
+                        $.make('span', { className: 'NB-team-comment-name', dir: 'auto' }, author.cap_name),
+                        author.former && $.make('span', { className: 'NB-team-comment-former-label' }, gettext('no longer on the team')),
+                        mentions_me && $.make('span', { className: 'NB-team-comment-tag' }, gettext('Mentions you')),
+                        $.make('span', { className: 'NB-team-comment-text', dir: 'auto' }, text_nodes),
+                        when && $.make('span', { className: 'NB-team-comment-time' }, when),
+                        actions.length && $.make('span', { className: 'NB-team-comment-actions' }, actions)
+                    ])) :
+                    $.make('div', { className: 'NB-team-comment-meta' }, _.compact([
+                        $.make('span', { className: 'NB-team-comment-name', dir: 'auto' }, author.cap_name),
+                        author.former && $.make('span', { className: 'NB-team-comment-former-label' }, gettext('no longer on the team')),
+                        when && $.make('span', { className: 'NB-team-comment-time' }, when),
+                        mentions_me && $.make('span', { className: 'NB-team-comment-tag' }, gettext('Mentions you')),
+                        actions.length && !editing && $.make('span', { className: 'NB-team-comment-actions' }, actions)
+                    ])),
+                (editing || $highlight) && $highlight,
+                (editing || $highlight) && $body,
                 $confirm
             ]))
         ]);
@@ -1824,7 +1847,9 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
         var el = e.currentTarget;
         this.draft_text = el.value;
         var has_draft = !!_.string.trim(this.draft_text);
-        var $post = this.$('.NB-team-composer-new .NB-team-post');
+        var $composer = this.$('.NB-team-composer-new');
+        $composer.toggleClass('NB-has-draft', has_draft);
+        var $post = $composer.find('.NB-team-post');
         $post.toggleClass('NB-disabled', !has_draft).prop('disabled', !has_draft);
         el.rows = has_draft ? Math.min(6, Math.max(2, this.draft_text.split('\n').length)) : 1;
 
