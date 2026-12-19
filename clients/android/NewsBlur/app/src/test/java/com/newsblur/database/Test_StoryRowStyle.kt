@@ -26,6 +26,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -271,11 +272,12 @@ class Test_StoryRowStyle {
     fun test_story_header_density_metrics_scale_strictly_monotonically_for_every_layout() {
         val densities = listOf(SpacingStyle.TIGHT, SpacingStyle.COMPACT, SpacingStyle.COMFORTABLE, SpacingStyle.ROOMY, SpacingStyle.AIRY)
 
-        // Standard scales title top margin (5/7/10/14/18dp), bottom padding (4/6/8/11/14dp), byline and tags cleanly.
+        // Standard scales title top margin (5/7/10/14/18dp), bottom padding (4/6/8/11/14dp), and byline top (5/6/8/10/13dp) cleanly.
         val stdMetrics =
             densities.map { ReadingStoryHeader.densityMetrics(StoryHeaderLayout.STANDARD, "default", it, isWide = false, hasLead = false) }
         assertEquals(listOf(5, 7, 10, 14, 18), stdMetrics.map { it.titleTopMarginDp })
         assertEquals(listOf(4, 6, 8, 11, 14), stdMetrics.map { it.bottomDp })
+        assertEquals(listOf(5, 6, 8, 10, 13), stdMetrics.map { it.bylineTopDp })
 
         val layoutVariants =
             mapOf(
@@ -383,5 +385,138 @@ class Test_StoryRowStyle {
                 assertEquals("$layout off nameStartDp", expectedNameStart, whenOff.nameStartDp, 0f)
             }
         }
+    }
+
+    @Test
+    fun test_list_row_site_presentation_covers_all_four_states_across_river_and_single_feed() {
+        // Wire default (icon-only): inline favicon shown, site name hidden.
+        val wireIconOnly =
+            StoryRowStyle.resolveSitePresentation(
+                layout = StoryRowLayout.WIRE,
+                variant = "default",
+                stSiteIcon = true,
+                stSiteName = false,
+                singleFeed = false,
+                siteTitle = "TechCrunch",
+            )
+        assertTrue(wireIconOnly.showBylineIcon)
+        assertFalse(wireIconOnly.showSiteName)
+        assertFalse(wireIconOnly.showSiteInByline)
+        assertFalse(wireIconOnly.showEmblem)
+
+        // Block default (emblem) vs slim-stripe (inline favicon) across all 4 states.
+        val blockIconOnly =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.BLOCK, "default", true, false, false, "The Verge")
+        assertTrue(blockIconOnly.showEmblem)
+        assertFalse(blockIconOnly.showBylineIcon)
+        assertFalse(blockIconOnly.showSiteInByline)
+
+        val blockNameOnly =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.BLOCK, "default", false, true, false, "The Verge")
+        assertFalse(blockNameOnly.showEmblem)
+        assertFalse(blockNameOnly.showBylineIcon)
+        assertTrue(blockNameOnly.showSiteInByline)
+
+        val blockBothOff =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.BLOCK, "default", false, false, false, "The Verge")
+        assertFalse(blockBothOff.showEmblem)
+        assertFalse(blockBothOff.showBylineIcon)
+        assertFalse(blockBothOff.showSiteInByline)
+
+        val slimIconOnly =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.BLOCK, "slim-stripe", true, false, false, "The Verge")
+        assertFalse(slimIconOnly.showEmblem)
+        assertTrue(slimIconOnly.showBylineIcon)
+        assertFalse(slimIconOnly.showSiteInByline)
+
+        // Timeline emblem follows st_siteicon independently of st_site in both river and single-feed.
+        val timelineBoth =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.TIMELINE, "default", true, true, false, "Ars")
+        assertTrue(timelineBoth.showEmblem)
+        assertTrue(timelineBoth.showSiteInByline)
+        assertFalse(timelineBoth.showBylineIcon)
+
+        val timelineNameOnly =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.TIMELINE, "default", false, true, false, "Ars")
+        assertFalse(timelineNameOnly.showEmblem)
+        assertTrue(timelineNameOnly.showSiteInByline)
+
+        val timelineSingleOn =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.TIMELINE, "default", true, true, true, "Ars")
+        assertTrue(timelineSingleOn.showEmblem)
+        assertFalse(timelineSingleOn.showSiteName)
+        assertFalse(timelineSingleOn.showSiteInByline)
+
+        val timelineSingleOff =
+            StoryRowStyle.resolveSitePresentation(StoryRowLayout.TIMELINE, "default", false, true, true, "Ars")
+        assertFalse(timelineSingleOff.showEmblem)
+        assertFalse(timelineSingleOff.showSiteName)
+
+        // Chip enters snug icon-only chip mode ONLY when site icon is on and site name is hidden.
+        val chipBoth = StoryRowStyle.resolveSitePresentation(StoryRowLayout.CHIP, "default", true, true, false, "Wired")
+        assertTrue(chipBoth.showLabel)
+        assertTrue(chipBoth.showBylineIcon)
+        assertFalse(chipBoth.isChipIconOnly)
+
+        val chipIconOnly = StoryRowStyle.resolveSitePresentation(StoryRowLayout.CHIP, "default", true, false, false, "Wired")
+        assertFalse(chipIconOnly.showLabel)
+        assertTrue(chipIconOnly.showBylineIcon)
+        assertTrue(chipIconOnly.isChipIconOnly)
+
+        val chipSingleIconOnly = StoryRowStyle.resolveSitePresentation(StoryRowLayout.CHIP, "default", true, true, true, "Wired")
+        assertFalse(chipSingleIconOnly.showLabel)
+        assertTrue(chipSingleIconOnly.showBylineIcon)
+        assertTrue(chipSingleIconOnly.isChipIconOnly)
+
+        val chipNameOnly = StoryRowStyle.resolveSitePresentation(StoryRowLayout.CHIP, "default", false, true, false, "Wired")
+        assertTrue(chipNameOnly.showLabel)
+        assertFalse(chipNameOnly.showBylineIcon)
+        assertFalse(chipNameOnly.isChipIconOnly)
+
+        val chipNeither = StoryRowStyle.resolveSitePresentation(StoryRowLayout.CHIP, "default", false, false, false, "Wired")
+        assertFalse(chipNeither.showLabel)
+        assertFalse(chipNeither.showBylineIcon)
+        assertFalse(chipNeither.isChipIconOnly)
+
+        // Terminal hides domain label when st_site is off while keeping favicon when st_siteicon is on.
+        val terminalIconOnly = StoryRowStyle.resolveSitePresentation(StoryRowLayout.TERMINAL, "default", true, false, false, "HN")
+        assertFalse(terminalIconOnly.showLabel)
+        assertTrue(terminalIconOnly.showBylineIcon)
+
+        val terminalNameOnly = StoryRowStyle.resolveSitePresentation(StoryRowLayout.TERMINAL, "default", false, true, false, "HN")
+        assertTrue(terminalNameOnly.showLabel)
+        assertFalse(terminalNameOnly.showBylineIcon)
+
+        // Gazette Front Page and tagless Section move icon to byline when site kicker is hidden, and drop icon on name-only.
+        for ((layout, variant) in listOf(StoryRowLayout.GAZETTE to "front-page", StoryRowLayout.SECTION to "default")) {
+            val both = StoryRowStyle.resolveSitePresentation(layout, variant, true, true, false, "NYT", tags = null)
+            assertTrue("$layout both iconOnKicker", both.iconOnKicker)
+            assertFalse("$layout both showBylineIcon", both.showBylineIcon)
+
+            val iconOnly = StoryRowStyle.resolveSitePresentation(layout, variant, true, false, false, "NYT", tags = null)
+            assertFalse("$layout iconOnly showKickerSite", iconOnly.showKickerSite)
+            assertFalse("$layout iconOnly iconOnKicker", iconOnly.iconOnKicker)
+            assertTrue("$layout iconOnly showBylineIcon", iconOnly.showBylineIcon)
+
+            val nameOnly = StoryRowStyle.resolveSitePresentation(layout, variant, false, true, false, "NYT", tags = null)
+            assertTrue("$layout nameOnly showKickerSite", nameOnly.showKickerSite)
+            assertFalse("$layout nameOnly iconOnKicker", nameOnly.iconOnKicker)
+            assertFalse("$layout nameOnly showBylineIcon", nameOnly.showBylineIcon)
+
+            val neither = StoryRowStyle.resolveSitePresentation(layout, variant, false, false, false, "NYT", tags = null)
+            assertFalse("$layout neither showKickerSite", neither.showKickerSite)
+            assertFalse("$layout neither iconOnKicker", neither.iconOnKicker)
+            assertFalse("$layout neither showBylineIcon", neither.showBylineIcon)
+        }
+
+        // Single-feed Standard respects st_siteicon on/off while never showing site name.
+        val singleStdOn = StoryRowStyle.resolveSitePresentation(StoryRowLayout.STANDARD, "default", true, true, true, "Blog")
+        assertTrue(singleStdOn.showBylineIcon)
+        assertFalse(singleStdOn.showSiteName)
+        assertFalse(singleStdOn.showSiteInByline)
+
+        val singleStdOff = StoryRowStyle.resolveSitePresentation(StoryRowLayout.STANDARD, "default", false, true, true, "Blog")
+        assertFalse(singleStdOff.showBylineIcon)
+        assertFalse(singleStdOff.showSiteName)
     }
 }

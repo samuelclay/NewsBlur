@@ -63,6 +63,14 @@ class StoryRowCanvas
         var coverReadTint: Int = Color.TRANSPARENT
         var coverDuotoneTint: Int = Color.TRANSPARENT
 
+        /** Snug pill drawn behind [chipIconView] when Chip renders icon-only (no site name text). */
+        var chipIconView: View? = null
+        var chipIconFill: Int = Color.TRANSPARENT
+        var chipIconStroke: Int = Color.TRANSPARENT
+        var chipIconStrokeWidth: Float = 0f
+        var chipIconPadH: Float = 0f
+        var chipIconPadV: Float = 0f
+
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val lightNumeralTypeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         private val monoBoldNumeralTypeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
@@ -90,6 +98,12 @@ class StoryRowCanvas
             fadeOver = null
             coverReadTint = Color.TRANSPARENT
             coverDuotoneTint = Color.TRANSPARENT
+            chipIconView = null
+            chipIconFill = Color.TRANSPARENT
+            chipIconStroke = Color.TRANSPARENT
+            chipIconStrokeWidth = 0f
+            chipIconPadH = 0f
+            chipIconPadV = 0f
         }
 
         private val isRtl: Boolean get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -138,6 +152,27 @@ class StoryRowCanvas
                     canvas.drawRect((width - blockWidth).toFloat(), 0f, width.toFloat(), height.toFloat(), paint)
                 } else {
                     canvas.drawRect(0f, 0f, blockWidth.toFloat(), height.toFloat(), paint)
+                }
+            }
+            val chipIcon = chipIconView
+            if (chipIcon != null && chipIcon.visibility == View.VISIBLE && chipIcon.width > 0 && chipIcon.height > 0) {
+                val left = chipIcon.left - chipIconPadH
+                val top = chipIcon.top - chipIconPadV
+                val right = chipIcon.right + chipIconPadH
+                val bottom = chipIcon.bottom + chipIconPadV
+                val radius = (bottom - top) / 2f
+                if (chipIconFill != Color.TRANSPARENT) {
+                    paint.style = Paint.Style.FILL
+                    paint.color = chipIconFill
+                    canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+                }
+                if (chipIconStroke != Color.TRANSPARENT && chipIconStrokeWidth > 0f) {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = chipIconStrokeWidth
+                    paint.color = chipIconStroke
+                    val half = chipIconStrokeWidth / 2f
+                    canvas.drawRoundRect(left + half, top + half, right - half, bottom - half, radius, radius, paint)
+                    paint.style = Paint.Style.FILL
                 }
             }
             val title = titleView

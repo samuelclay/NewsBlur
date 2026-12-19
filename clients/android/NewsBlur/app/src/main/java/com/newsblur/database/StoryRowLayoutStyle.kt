@@ -48,6 +48,9 @@ class StoryRowPieces {
     /** The site's name, or null in a single site's list, where rows do not name their site. */
     var siteTitle: String? = null
 
+    /** True when viewing a single feed rather than a river or folder. */
+    var singleFeed: Boolean = false
+
     /** The site's address, for Terminal. */
     var siteDomain: String? = null
     var tags: Array<String>? = null
@@ -261,7 +264,7 @@ class StoryRowLayoutStyle(
         val m = metricsFor(typography)
         views.layout = layout
         views.siteColor = pieces.siteColor
-        val site = pieces.siteTitle?.takeIf { appearance.isOn("st_site") && it.isNotBlank() }
+        val site = pieces.siteTitle?.takeIf { !pieces.singleFeed && appearance.isOn("st_site") && it.isNotBlank() }
 
         // The site in a label of its own.
         val activeVariant = variant()
@@ -386,7 +389,7 @@ class StoryRowLayoutStyle(
         typography: StoryRowTypography,
         topMargin: Int,
     ): ImageView? {
-        if (!layout.showsEmblem || !appearance.isOn("st_site") || (layout == StoryRowLayout.BLOCK && variant() == "slim-stripe")) {
+        if (!layout.showsEmblem || !appearance.isOn("st_siteicon") || (layout == StoryRowLayout.BLOCK && variant() == "slim-stripe")) {
             views.emblem?.visibility = View.GONE
             return null
         }
@@ -633,9 +636,15 @@ class StoryRowLayoutStyle(
         // Cover's title stands at the foot of its picture.
         val coverHeight = if (layout == StoryRowLayout.COVER) m.coverHeight else 0
         if (canvas.minimumHeight != coverHeight) canvas.minimumHeight = coverHeight
+        val bylineFloor =
+            when {
+                views.byline.visibility == View.VISIBLE -> views.byline.lineHeight
+                views.bylineIcon.visibility == View.VISIBLE -> views.bylineIcon.layoutParams.height
+                else -> 0
+            }
         val titleFloor =
             if (layout == StoryRowLayout.COVER) {
-                (coverHeight - edge * 2 - if (views.byline.visibility == View.VISIBLE) views.byline.lineHeight else 0).coerceAtLeast(0)
+                (coverHeight - edge * 2 - bylineFloor).coerceAtLeast(0)
             } else {
                 0
             }
@@ -717,6 +726,22 @@ class StoryRowLayoutStyle(
                 StoryRowLayout.TINTED -> label.setTextColor(palette.textOnTint(site, read))
                 else -> label.setTextColor(palette.siteInk(site, read))
             }
+        }
+        if (views.isChipIconOnly && views.bylineIcon.visibility == View.VISIBLE) {
+            canvas.chipIconView = views.bylineIcon
+            canvas.chipIconPadH = dp(4f).toFloat()
+            canvas.chipIconPadV = dp(2f).toFloat()
+            if (activeVariant == "outline-chip") {
+                canvas.chipIconFill = Color.TRANSPARENT
+                canvas.chipIconStroke = palette.siteInk(site, read)
+                canvas.chipIconStrokeWidth = dp(1.2f).coerceAtLeast(2).toFloat()
+            } else {
+                canvas.chipIconFill = if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site)
+                canvas.chipIconStroke = Color.TRANSPARENT
+                canvas.chipIconStrokeWidth = 0f
+            }
+        } else {
+            canvas.chipIconView = null
         }
         views.kicker?.takeIf { it.visibility == View.VISIBLE }?.let { kicker ->
             if (layout == StoryRowLayout.SECTION && activeVariant == "pill-kicker") {

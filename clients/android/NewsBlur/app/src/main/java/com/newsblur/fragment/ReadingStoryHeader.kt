@@ -1710,7 +1710,7 @@ class ReadingStoryHeader(
 
             val baseBylineTop =
                 when (layout) {
-                    StoryHeaderLayout.STANDARD -> 6
+                    StoryHeaderLayout.STANDARD -> 8
                     StoryHeaderLayout.GAZETTE, StoryHeaderLayout.SECTION, StoryHeaderLayout.LONGFORM -> 16
                     StoryHeaderLayout.LEDGER -> 7
                     StoryHeaderLayout.MARGIN -> if (isWide) 4 else 8

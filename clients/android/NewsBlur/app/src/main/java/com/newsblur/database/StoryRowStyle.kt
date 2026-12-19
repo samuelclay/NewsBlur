@@ -9,6 +9,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
+import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.RelativeLayout
@@ -19,8 +20,10 @@ import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.SpacingStyle
+import com.newsblur.util.StoryRowFacts
 import com.newsblur.util.StoryRowImage
 import com.newsblur.util.StoryRowLayout
+import com.newsblur.util.StoryRowSite
 import com.newsblur.util.StoryRowTypography
 import com.newsblur.util.UIUtils
 import com.newsblur.view.StoryBylineView
@@ -55,6 +58,8 @@ class StoryRowViews(
 ) {
     val dotContainer: View = dot.parent as View
     val bylineIconWidth: Int = bylineIcon.layoutParams.width
+    val bylineIconHeight: Int = bylineIcon.layoutParams.height
+    val bylineMinHeight: Int = byline.minHeight
 
     // The title's own tracking and leading, which Front Page tightens.
     val titleLetterSpacing: Float = title.letterSpacing
@@ -63,6 +68,7 @@ class StoryRowViews(
     /** The layout and the site color the row was last bound with, for when only its read state changes. */
     var layout: StoryRowLayout = StoryRowLayout.STANDARD
     var siteColor: Int = Color.GRAY
+    var isChipIconOnly: Boolean = false
 
     var label: TextView? = null
     var labelGround: GradientDrawable? = null
@@ -190,15 +196,19 @@ class StoryRowStyle(
         views.oldMetadata.visibility = View.GONE
 
         val hasLabel = layouts.bindPieces(views, layout, pieces, typography, bylineSp(typography), siteTypeface(), System.currentTimeMillis())
-        val siteInByline = layouts.isSiteInByline(layout, pieces)
-        val iconOnKicker =
-            views.kicker?.visibility == View.VISIBLE &&
-                !siteInByline &&
-                !hasLabel &&
-                !parts.site.isNullOrBlank() &&
-                appearance.isOn("st_site") &&
-                layout.effectiveShowsSiteIcon(layouts.variant())
-        val hasByline = bindByline(views, parts, typography, layout, hasLabel, siteInByline, iconOnKicker, pieces.textWidth)
+        val sitePres =
+            resolveSitePresentation(
+                layout = layout,
+                variant = layouts.variant(),
+                stSiteIcon = appearance.isOn("st_siteicon"),
+                stSiteName = appearance.isOn("st_site"),
+                singleFeed = pieces.singleFeed,
+                siteTitle = parts.site,
+                tags = pieces.tags,
+            )
+        val iconOnKicker = sitePres.iconOnKicker && views.kicker?.visibility == View.VISIBLE && !hasLabel
+        val effectiveSitePres = if (iconOnKicker == sitePres.iconOnKicker) sitePres else sitePres.copy(iconOnKicker = false, showBylineIcon = sitePres.showSiteIcon && layout.effectiveShowsSiteIcon(layouts.variant()))
+        val hasByline = bindByline(views, parts, typography, layout, hasLabel, effectiveSitePres, pieces.textWidth)
         val edge = (spacing.getStoryContainerMargin(context) + layouts.extraEdge(layout, spacing)).coerceAtLeast(UIUtils.dp2px(context, 2))
         // A layout that places the row's pieces itself decides where the byline goes.
         val place = if (hasByline) layout.effectivePlace(layouts.variant()) ?: appearance.value("st_place") else ""
@@ -210,8 +220,8 @@ class StoryRowStyle(
     }
 
     /**
-     * Fills the byline. Returns false when every part is turned off or empty. [hasLabel] says the site's name
-     * already stands in a label before the byline, and [siteInByline] that the byline itself names the site.
+     * Fills the byline. Returns false when every part (including site icon) is turned off or empty.
+     * [hasLabel] says the site's name already stands in a label before the byline.
      */
     private fun bindByline(
         views: StoryRowViews,
@@ -219,16 +229,19 @@ class StoryRowStyle(
         typography: StoryRowTypography,
         layout: StoryRowLayout,
         hasLabel: Boolean,
-        siteInByline: Boolean,
-        iconOnKicker: Boolean,
+        sitePres: SitePresentation,
         textWidth: Int,
     ): Boolean {
         val style = appearance.value("st_meta")
         val weight = appearance.value("st_mweight")
-        val site = parts.site?.takeIf { siteInByline && appearance.isOn("st_site") && it.isNotBlank() }
+        val site = parts.site?.takeIf { sitePres.showSiteInByline && it.isNotBlank() }
         val author = parts.author?.takeIf { appearance.isOn("st_author") && it.isNotBlank() }
         val time = parts.time?.takeIf { appearance.isOn("st_time") && it.isNotBlank() }
-        val timeOnRight = style == "time" && time != null && (site != null || author != null || hasLabel)
+        val showsBylineIcon = sitePres.showBylineIcon
+        val iconOnKicker = sitePres.iconOnKicker
+        val isChipIconOnly = sitePres.isChipIconOnly && !hasLabel
+        views.isChipIconOnly = isChipIconOnly
+        val timeOnRight = style == "time" && time != null && (site != null || author != null || hasLabel || showsBylineIcon)
         // Terminal leaves a gap where the other rows have a dot.
         val separator = if (layout == StoryRowLayout.TERMINAL) TERMINAL_SEPARATOR else SEPARATOR
 
@@ -257,27 +270,38 @@ class StoryRowStyle(
         views.byline.typeface = typeface
         views.byline.textSize = size
         views.byline.letterSpacing = if (isCaps) 0.08f else 0f
+        views.byline.gravity = Gravity.CENTER_VERTICAL
+        views.byline.minHeight = if (isChipIconOnly) UIUtils.dp2px(context, 18) else views.bylineMinHeight
         views.bylineTime.typeface = typeface
         views.bylineTime.textSize = size
         views.bylineTime.isAllCaps = isCaps
         views.bylineTime.letterSpacing = if (isCaps) 0.08f else 0f
 
-        // With the site in a label of its own, the byline is there for the label to stand beside even when it says nothing.
-        val visible = text.isNotEmpty() || hasLabel
-        val showsBylineIcon = visible && layout.effectiveShowsSiteIcon(layouts.variant()) && (site != null || hasLabel)
+        // With the site in a label or a time-on-right icon-only row, the byline stays visible to host the right-edge time.
+        val bylineVisible = text.isNotEmpty() || hasLabel || (showsBylineIcon && timeOnRight)
+        val hasBylineLine = bylineVisible || showsBylineIcon
         val showsIcon = showsBylineIcon || iconOnKicker
         val authorSeparator = if (site != null && author != null) site.length until site.length + separator.length else null
         views.byline.bind(text, dateStart, hasLabel, isCaps, authorSeparator)
-        views.byline.visibility = if (visible) View.VISIBLE else View.GONE
+        views.byline.visibility = if (bylineVisible) View.VISIBLE else View.GONE
         views.bylineIcon.visibility = if (showsIcon) View.VISIBLE else View.GONE
         // An icon still on its way shows itself when it arrives (ImageLoader.java), so a hidden one is given no width either.
-        val iconParams = views.bylineIcon.layoutParams
-        val iconWidth = if (showsIcon) views.bylineIconWidth else 0
-        if (iconParams.width != iconWidth) {
+        val chipPadH = if (isChipIconOnly) UIUtils.dp2px(context, 4) else 0
+        val iconParams = views.bylineIcon.layoutParams as RelativeLayout.LayoutParams
+        val iconWidth =
+            when {
+                !showsIcon -> 0
+                isChipIconOnly -> UIUtils.dp2px(context, 14)
+                else -> views.bylineIconWidth
+            }
+        val iconHeight = if (isChipIconOnly) UIUtils.dp2px(context, 14) else views.bylineIconHeight
+        if (iconParams.width != iconWidth || iconParams.height != iconHeight || iconParams.marginStart != chipPadH) {
             iconParams.width = iconWidth
+            iconParams.height = iconHeight
+            iconParams.marginStart = chipPadH
             views.bylineIcon.layoutParams = iconParams
         }
-        val iconGap = if (showsBylineIcon) UIUtils.dp2px(context, 6) else 0
+        val iconGap = if (showsBylineIcon) chipPadH + UIUtils.dp2px(context, 6) else 0
         views.kicker?.let { kicker ->
             val kickerParams = kicker.layoutParams as RelativeLayout.LayoutParams
             kickerParams.addRule(RelativeLayout.END_OF, if (iconOnKicker) views.bylineIcon.id else views.dotContainer.id)
@@ -303,14 +327,16 @@ class StoryRowStyle(
             val labelParams = label.layoutParams as RelativeLayout.LayoutParams
             labelParams.addRule(RelativeLayout.END_OF, if (showsBylineIcon) views.bylineIcon.id else views.dotContainer.id)
             labelParams.marginStart = iconGap
+            label.layoutParams = labelParams
             bylineParams.addRule(RelativeLayout.END_OF, label.id)
             bylineParams.marginStart = 0
         } else {
-            bylineParams.addRule(RelativeLayout.END_OF, if (iconOnKicker) views.dotContainer.id else views.bylineIcon.id)
-            bylineParams.marginStart = iconGap
+            bylineParams.addRule(RelativeLayout.END_OF, if (showsBylineIcon) views.bylineIcon.id else views.dotContainer.id)
+            bylineParams.marginStart = if (bylineVisible) iconGap else 0
         }
+        views.byline.layoutParams = bylineParams
 
-        if (visible && timeOnRight) {
+        if (bylineVisible && timeOnRight) {
             views.bylineTime.text = time
             views.bylineTime.visibility = View.VISIBLE
             views.byline.setPaddingRelative(0, 0, timeWidth, 0)
@@ -318,7 +344,7 @@ class StoryRowStyle(
             views.bylineTime.visibility = View.GONE
             views.byline.setPaddingRelative(0, 0, UIUtils.dp2px(context, 8), 0)
         }
-        return visible
+        return hasBylineLine
     }
 
     private fun siteTypeface(bylineWeight: String): Typeface? =
@@ -376,8 +402,15 @@ class StoryRowStyle(
         // The title carries its own padding above and below, and the preview its own below.
         val titlePad = views.title.paddingTop
         val label = views.label?.takeIf { it.visibility == View.VISIBLE }
-        // The byline's line is anchored by the site's label when it has one, and by the byline when not.
-        val line: View? = if (place.isEmpty()) null else label ?: views.byline
+        // The byline's line is anchored by the site's label, the byline text, or a standalone site icon.
+        val line: View? =
+            if (place.isEmpty()) {
+                null
+            } else {
+                label
+                    ?: views.byline.takeIf { it.visibility == View.VISIBLE }
+                    ?: views.bylineIcon.takeIf { it.visibility == View.VISIBLE && !iconOnKicker }
+            }
         val activeImage = layout.effectiveImage(layouts.variant())
         val image = views.image?.takeIf { it.visibility != View.GONE && activeImage != StoryRowImage.BEHIND }
 
@@ -458,10 +491,13 @@ class StoryRowStyle(
 
         // The byline's line: the site's icon, its label and the byline share one place in the order,
         // or the icon leads the site kicker when Gazette: Front Page or tagless Section promotes it there.
+        val chipPadV = if (views.isChipIconOnly) UIUtils.dp2px(context, 2) else 0
         if (iconOnKicker) {
             position(views.bylineIcon, kickerAbove, kickerTop, kickerBottom)
+        } else if (line === views.bylineIcon) {
+            position(views.bylineIcon, lineAbove, lineTop + chipPadV, lineBottom + chipPadV)
         } else {
-            position(views.bylineIcon, lineAbove, lineTop, lineBottom)
+            position(views.bylineIcon, lineAbove, lineTop + chipPadV, lineBottom)
         }
         if (label != null && line != null) {
             position(label, lineAbove, lineTop, lineBottom)
@@ -473,8 +509,11 @@ class StoryRowStyle(
             params.topMargin = 0
             params.bottomMargin = 0
             views.byline.layoutParams = params
-        } else {
+        } else if (views.byline.visibility == View.VISIBLE) {
             position(views.byline, lineAbove, lineTop, lineBottom)
+            views.label?.let { position(it, 0, 0, 0) }
+        } else {
+            position(views.byline, 0, 0, 0)
             views.label?.let { position(it, 0, 0, 0) }
         }
         views.kicker?.takeIf { it.visibility == View.GONE }?.let { position(it, 0, 0, 0) }
@@ -607,10 +646,63 @@ class StoryRowStyle(
         }
     }
 
+    /** Resolved site icon, emblem, label, kicker, and byline visibility for one List row (StoryRowStyle.kt). */
+    internal data class SitePresentation(
+        val showSiteIcon: Boolean,
+        val showSiteName: Boolean,
+        val showEmblem: Boolean,
+        val showLabel: Boolean,
+        val showKickerSite: Boolean,
+        val iconOnKicker: Boolean,
+        val showBylineIcon: Boolean,
+        val showSiteInByline: Boolean,
+        val isChipIconOnly: Boolean,
+    )
+
     companion object {
         private const val SEPARATOR = "  ·  "
         private const val TERMINAL_SEPARATOR = "   "
         private const val MIN_READ_OPACITY = 13f / 255f
+
+        /**
+         * Resolves the 4-state Site icon (`st_siteicon`) x Site name (`st_site`) presentation for a List row
+         * across both single-feed and river views (StoryRowStyle.kt).
+         */
+        internal fun resolveSitePresentation(
+            layout: StoryRowLayout,
+            variant: String,
+            stSiteIcon: Boolean,
+            stSiteName: Boolean,
+            singleFeed: Boolean,
+            siteTitle: String?,
+            tags: Array<String>? = null,
+        ): SitePresentation {
+            val showSiteIcon = stSiteIcon
+            val showSiteName = !singleFeed && stSiteName && !siteTitle.isNullOrBlank()
+            val showEmblem = layout.showsEmblem && showSiteIcon && !(layout == StoryRowLayout.BLOCK && variant == "slim-stripe")
+            val effectiveSite = layout.effectiveSite(variant)
+            val showLabel = showSiteName && effectiveSite == StoryRowSite.LABEL
+            val isFrontPage = layout == StoryRowLayout.FRONT || (layout == StoryRowLayout.GAZETTE && variant == "front-page")
+            val isTaglessSection = layout == StoryRowLayout.SECTION && StoryRowFacts.isKickerSite(tags)
+            val showKickerSite = showSiteName && (isFrontPage || isTaglessSection)
+            val siteInByline = effectiveSite == StoryRowSite.BYLINE && !isTaglessSection
+            val showSiteInByline = showSiteName && siteInByline
+            val canShowInlineIcon = showSiteIcon && layout.effectiveShowsSiteIcon(variant)
+            val iconOnKicker = canShowInlineIcon && showKickerSite && !showLabel
+            val showBylineIcon = canShowInlineIcon && !iconOnKicker
+            val isChipIconOnly = layout == StoryRowLayout.CHIP && showBylineIcon && !showLabel
+            return SitePresentation(
+                showSiteIcon = showSiteIcon,
+                showSiteName = showSiteName,
+                showEmblem = showEmblem,
+                showLabel = showLabel,
+                showKickerSite = showKickerSite,
+                iconOnKicker = iconOnKicker,
+                showBylineIcon = showBylineIcon,
+                showSiteInByline = showSiteInByline,
+                isChipIconOnly = isChipIconOnly,
+            )
+        }
 
         /** StoryRowStyle.kt maps the stored st_read choice onto its fade multiplier (1f is Faded). */
         internal fun readBlendFor(choice: String?): Float =

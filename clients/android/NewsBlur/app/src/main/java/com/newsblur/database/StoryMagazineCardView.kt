@@ -37,6 +37,7 @@ class StoryMagazineCardView(
     internal var quoteTextView: TextView? = null
     internal var headerBand: LinearLayout? = null
     internal var siteRow: LinearLayout? = null
+    internal var siteRowSpacer: View? = null
     internal var siteChip: LinearLayout? = null
     internal var domainPill: TextView? = null
     internal var seamPill: TextView? = null
@@ -87,6 +88,7 @@ class StoryMagazineCardView(
         quoteTextView = null
         headerBand = null
         siteRow = null
+        siteRowSpacer = null
         siteChip = null
         domainPill = null
         seamPill = null

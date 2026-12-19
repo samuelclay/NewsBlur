@@ -373,8 +373,8 @@ body.NB-density-airy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.N
         opacity: 0.7;
     }
 
-    &:not(:has(.NB-story-feed)):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
-    &:not(:has(.NB-story-feed)) .NB-storytitles-author::before {
+    &:is(.NB-is-single-feed, :not(:has(.NB-story-feed))):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+    &:is(.NB-is-single-feed, :not(:has(.NB-story-feed))) .NB-storytitles-author::before {
         content: none;
     }
 
@@ -530,9 +530,19 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
 
     & .NB-storytitles-byline { display: contents; }
 
-    body:where(:not(.NB-st-site-off)) &:where(:has(.NB-story-feed)) {
+    body:where(:not(.NB-st-site-off)) &.NB-is-river:where(:has(.NB-story-feed)) {
         --st-cols: var(--st-dot-w) min(17%, 156px) var(--st-single-cols);
         --st-areas: "dot feed title preview flags image author date";
+    }
+
+    body.NB-st-site-off:not(.NB-st-siteicon-off) &:where(:has(.NB-story-feed)),
+    body:not(.NB-st-siteicon-off) &.NB-is-single-feed:where(:has(.NB-story-feed)) {
+        --st-cols: var(--st-dot-w) auto var(--st-single-cols);
+        --st-areas: "dot feed title preview flags image author date";
+
+        & .NB-story-feed {
+            padding-right: 8px !important;
+        }
     }
 
     body.NB-st-author-off & { --st-author-col: 0px; }
@@ -615,8 +625,14 @@ body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .
         & .NB-storytitles-author { padding-left: 6px !important; }
         & .story_date { white-space: normal; }
 
+        body.NB-st-site-off:not(.NB-st-siteicon-off) &:where(:has(.NB-story-feed)),
+        body:not(.NB-st-siteicon-off) &.NB-is-single-feed:where(:has(.NB-story-feed)) {
+            --st-cols: var(--st-dot-w) auto 24% minmax(0, 1fr) auto;
+        }
+
         &:not(:has(.NB-story-feed)) .NB-storytitles-author,
-        body.NB-st-site-off & .NB-storytitles-author {
+        body.NB-st-site-off.NB-st-siteicon-off & .NB-storytitles-author,
+        body.NB-st-siteicon-off &.NB-is-single-feed .NB-storytitles-author {
             grid-column-start: feed-start;
             padding-left: 0 !important;
         }

@@ -39,6 +39,7 @@ struct StoryGridConfig: Equatable {
     let titleSize: String
     let titleColor: String
     let titleWeight: String
+    let showSiteIcon: Bool
     let showSite: Bool
     let showAuthor: Bool
     let showTime: Bool
@@ -63,6 +64,7 @@ struct StoryGridConfig: Equatable {
             titleSize: ReaderAppearance.value("sg_size"),
             titleColor: ReaderAppearance.value("sg_color"),
             titleWeight: ReaderAppearance.value("sg_title"),
+            showSiteIcon: ReaderAppearance.isOn("sg_siteicon"),
             showSite: ReaderAppearance.isOn("sg_site"),
             showAuthor: ReaderAppearance.isOn("sg_author"),
             showTime: ReaderAppearance.isOn("sg_time"),

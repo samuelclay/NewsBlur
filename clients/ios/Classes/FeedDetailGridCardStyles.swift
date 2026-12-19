@@ -247,6 +247,7 @@ struct StyledGridStoryCard: View {
                             StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                              isRiver: isRiver, showSite: config.showSite,
                                              showDot: config.showDot, showTime: false,
+                                             showSiteIcon: config.showSiteIcon,
                                              faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                              timeFontSize: baseMetaSize, timeColor: metaColor)
                             Text(story.title)
@@ -313,6 +314,7 @@ struct StyledGridStoryCard: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                      timeFontSize: baseMetaSize, timeColor: metaColor)
                     Text(story.title)
@@ -368,6 +370,7 @@ struct StyledGridStoryCard: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: false,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                  timeFontSize: baseMetaSize, timeColor: metaColor)
                 Text(story.title)
@@ -414,6 +417,7 @@ struct StyledGridStoryCard: View {
                 StoryCardSiteRow(story: story, text: softTint ? text : text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                  siteWeight: "bold", siteColor: softTint ? text.site(colors.primary) : Color.white.opacity(0.9),
                                  timeFontSize: baseMetaSize, timeColor: softTint ? metaColor : Color.white.opacity(0.84))
@@ -484,6 +488,7 @@ struct StyledGridStoryCard: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: isCompact ? 11 : 13,
                                  siteFontSize: metadataSize(10.6),
                                  timeFontSize: metadataSize(9.8),
@@ -529,6 +534,7 @@ struct StyledGridStoryCard: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: false,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                      timeFontSize: baseMetaSize, timeColor: metaColor)
                     Text(story.title)
@@ -604,6 +610,7 @@ struct StyledGridStoryCard: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                      timeFontSize: baseMetaSize, timeColor: metaColor)
                     Text(story.title)
@@ -648,6 +655,7 @@ struct StyledGridStoryCard: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: false,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                      timeFontSize: baseMetaSize, timeColor: metaColor)
                     Text(story.title)
@@ -720,7 +728,12 @@ struct StyledGridStoryCard: View {
     }
 
     private func gazetteHeading(_ label: String) -> some View {
-        HStack(spacing: isCompact ? 3 : 5) {
+        let showIcon = config.showSiteIcon && story.feed != nil
+        return HStack(spacing: isCompact ? 3 : 5) {
+            if showIcon {
+                StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 11 : 13)
+                    .opacity(fadeOpacity)
+            }
             if !label.isEmpty {
                 gazetteLabel(label)
             }
@@ -741,8 +754,11 @@ struct StyledGridStoryCard: View {
         let fixedHeight = config.fixedHeight != nil
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 7)
         let titlePt = (isCompact ? 13.0 : 16.5) * config.titleScale + fontOffset
+        let showIcon = config.showSiteIcon && story.feed != nil
         let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
         let tag = tagText
+        let hasDot = config.showDot && story.isReadAvailable && !story.isRead && story.score >= 0
+        let hasHeading = showIcon || !site.isEmpty || !tag.isEmpty || hasDot || (config.showTime && !story.dateString.isEmpty)
         return VStack(alignment: .leading, spacing: 0) {
             // Double top hairline rule (`border-top: 3px double`)
             VStack(spacing: 1.5) {
@@ -752,17 +768,19 @@ struct StyledGridStoryCard: View {
             .padding(.bottom, isCompact ? 7 : 10)
 
             VStack(alignment: .leading, spacing: (isCompact ? 6 : 8) * compactFactor) {
-                if !site.isEmpty && !tag.isEmpty {
-                    // FeedDetailGridCardStyles.swift keeps the date beside the site when the tag needs its own line.
-                    ViewThatFits(in: .horizontal) {
-                        gazetteHeading("\(site) · \(tag)")
-                        VStack(alignment: .leading, spacing: 2) {
-                            gazetteHeading(site)
-                            gazetteLabel(tag)
+                if hasHeading {
+                    if !site.isEmpty && !tag.isEmpty {
+                        // FeedDetailGridCardStyles.swift keeps the date beside the site when the tag needs its own line.
+                        ViewThatFits(in: .horizontal) {
+                            gazetteHeading("\(site) · \(tag)")
+                            VStack(alignment: .leading, spacing: 2) {
+                                gazetteHeading(site)
+                                gazetteLabel(tag)
+                            }
                         }
+                    } else {
+                        gazetteHeading(site.isEmpty ? tag : site)
                     }
-                } else {
-                    gazetteHeading(site.isEmpty ? tag : site)
                 }
                 Text(story.title)
                     .font(StoryCardFonts.serif(weight: effectiveWeight, size: titlePt))
@@ -824,23 +842,32 @@ struct StyledGridStoryCard: View {
     private var folioCard: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 6)
+        let showIcon = config.showSiteIcon && story.feed != nil
         let kicker = (isRiver && config.showSite) ? (story.feed?.name ?? "") : ""
         let compactPair = isCompact && !authorText.isEmpty && !tagText.isEmpty
         return VStack(alignment: .leading, spacing: (isCompact ? 6 : 9) * compactFactor) {
             VStack(spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                HStack(alignment: .center, spacing: 6) {
                     Text(String(format: "%02d", ordinal))
                         .font(StoryCardFonts.mono(bold: true, size: isCompact ? 14 : 18))
                         .monospacedDigit()
                         .foregroundColor(config.variant == "tinted-num" ? text.site(colors.primary) : text.tone("lighter"))
                     Spacer(minLength: 4)
-                    if !kicker.isEmpty {
-                        Text(kicker.uppercased())
-                            .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(9.5)))
-                            .kerning(0.75)
-                            .foregroundColor(text.site(colors.primary))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                    if showIcon || !kicker.isEmpty {
+                        HStack(spacing: isCompact ? 3 : 5) {
+                            if showIcon {
+                                StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 11 : 13)
+                                    .opacity(fadeOpacity)
+                            }
+                            if !kicker.isEmpty {
+                                Text(kicker.uppercased())
+                                    .font(StoryCardFonts.sans(weight: "bold", size: metadataSize(9.5)))
+                                    .kerning(0.75)
+                                    .foregroundColor(text.site(colors.primary))
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
+                        }
                     }
                 }
                 .padding(.bottom, 5)
@@ -913,18 +940,26 @@ struct StyledGridStoryCard: View {
     private var ledgerCard: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 7)
+        let hasLedgerBand = (config.showSiteIcon && story.feed != nil)
+            || (isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty)
+            || (config.showDot && story.isReadAvailable && !story.isRead && story.score >= 0)
+            || story.isSaved || story.isShared
+            || (config.showTime && !story.dateString.isEmpty)
         return VStack(alignment: .leading, spacing: 0) {
             optionalOuterRail()
-            StoryCardSiteRow(story: story, text: text.on(palette.softUI), primaryColor: colors.primary,
-                             isRiver: isRiver, showSite: config.showSite,
-                             showDot: config.showDot, showTime: config.showTime,
-                             faviconSize: faviconSize, siteFontSize: baseSiteSize,
-                             timeFontSize: baseMetaSize, timeColor: text.on(palette.softUI).tone(config.metaColor))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, isCompact ? 8 : 12)
-                .padding(.vertical, isCompact ? 6 : 8)
-                .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
-                .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
+            if hasLedgerBand {
+                StoryCardSiteRow(story: story, text: text.on(palette.softUI), primaryColor: colors.primary,
+                                 isRiver: isRiver, showSite: config.showSite,
+                                 showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
+                                 faviconSize: faviconSize, siteFontSize: baseSiteSize,
+                                 timeFontSize: baseMetaSize, timeColor: text.on(palette.softUI).tone(config.metaColor))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, isCompact ? 8 : 12)
+                    .padding(.vertical, isCompact ? 6 : 8)
+                    .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
+                    .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
+            }
 
             HStack(alignment: .top, spacing: 7) {
                 if config.bar == "inset" { insetBar }
@@ -980,11 +1015,16 @@ struct StyledGridStoryCard: View {
     private var terminalCard: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 6)
+        let showIcon = config.showSiteIcon && story.feed != nil
         let termTag = tagText.isEmpty ? (isRiver && config.showSite ? (story.feed?.name ?? "") : "") : tagText
         let domainText = (isRiver && config.showSite) ? story.domain : ""
         let authorText = config.showAuthor ? story.author.trimmingCharacters(in: .whitespacesAndNewlines) : ""
         return VStack(alignment: .leading, spacing: (isCompact ? 6 : 8) * compactFactor) {
             GridCreditRow(minimumWidth: metadataSize(10) * 7 + 32, spacing: 4) {
+                if showIcon {
+                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 11 : 12)
+                        .opacity(fadeOpacity)
+                }
                 if !termTag.isEmpty {
                     Text("[\(termTag.uppercased())]")
                         .font(StoryCardFonts.mono(bold: true, size: metadataSize(10.0)))
@@ -1089,6 +1129,7 @@ struct StyledGridStoryCard: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                      siteWeight: "bold", siteColor: ink,
                                      timeFontSize: baseMetaSize, timeColor: metaColor)
@@ -1165,18 +1206,24 @@ struct StyledGridStoryCard: View {
                 if config.bar == "inset" { insetBar }
                 if config.bar == "spine" { spineBar }
                 VStack(alignment: .leading, spacing: (isCompact ? 4 : 6) * compactFactor) {
-                    if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
+                    let showSpineIcon = config.showSiteIcon && story.feed != nil
+                    let showSpineName = isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty
+                    if showSpineIcon || showSpineName {
                         HStack(spacing: 5) {
-                            StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
-                                .opacity(fadeOpacity)
-                            Text(story.feed?.name ?? "")
-                                .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
-                                .foregroundColor(ink)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                            if showSpineIcon {
+                                StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
+                                    .opacity(fadeOpacity)
+                            }
+                            if showSpineName {
+                                Text(story.feed?.name ?? "")
+                                    .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
+                                    .foregroundColor(ink)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
                         }
-                        .padding(.leading, 4)
-                        .padding(.trailing, 7)
+                        .padding(.leading, showSpineName ? (showSpineIcon ? 4 : 7) : 3)
+                        .padding(.trailing, showSpineName ? 7 : 3)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(palette.siteTint(colors.primary).opacity(fadeOpacity)))
                         .overlay(Capsule().strokeBorder(palette.siteTintBorder(colors.primary).opacity(fadeOpacity), lineWidth: 1))
@@ -1294,6 +1341,10 @@ struct StyledGridStoryCard: View {
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6.5, lightOnColor: true)
                 }
+                if config.showSiteIcon && story.feed != nil {
+                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 12 : 14)
+                        .opacity(fadeOpacity)
+                }
                 if !mastLabel.isEmpty {
                     Text(mastLabel)
                         .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
@@ -1355,20 +1406,26 @@ struct StyledGridStoryCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 GridCreditRow(minimumWidth: metadataSize(10.5) * 8 + 36,
                               spacing: isCompact ? 3 : 6, gap: 0) {
-                    if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
+                    let showCoverIcon = config.showSiteIcon && story.feed != nil
+                    let showCoverName = isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty
+                    if showCoverIcon || showCoverName {
                         HStack(spacing: isCompact ? 3 : 5) {
-                            StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
-                            Text(story.feed?.name ?? "")
-                                .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .allowsTightening(true)
-                                .minimumScaleFactor(0.85)
+                            if showCoverIcon {
+                                StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
+                            }
+                            if showCoverName {
+                                Text(story.feed?.name ?? "")
+                                    .font(StoryCardFonts.sans(weight: "semibold", size: metadataSize(10.5)))
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .allowsTightening(true)
+                                    .minimumScaleFactor(0.85)
+                            }
                         }
-                        .padding(.leading, isCompact ? 3 : 4)
-                        .padding(.trailing, isCompact ? 6 : 8)
-                        .padding(.vertical, isCompact ? 2 : 3)
+                        .padding(.leading, showCoverName ? (showCoverIcon ? (isCompact ? 3 : 4) : (isCompact ? 6 : 8)) : (isCompact ? 3 : 4))
+                        .padding(.trailing, showCoverName ? (isCompact ? 6 : 8) : (isCompact ? 3 : 4))
+                        .padding(.vertical, showCoverName ? (isCompact ? 2 : 3) : (isCompact ? 3 : 4))
                         .background(
                             Capsule()
                                 .fill(Color(StoryCardPalette.rgb(0x0F0F12, alpha: 0.62)))
@@ -1476,6 +1533,7 @@ struct StyledGridStoryCard: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: isCompact ? 11 : 13,
                                      siteFontSize: metadataSize(10.5),
                                      siteColor: palette.glassTone(config.metaColor),
@@ -1580,6 +1638,7 @@ struct StyledGridStoryCard: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: isCompact ? 11 : 13,
                                  siteFontSize: metadataSize(10.8),
                                  timeFontSize: metadataSize(10.2),

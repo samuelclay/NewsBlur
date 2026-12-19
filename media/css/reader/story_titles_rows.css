@@ -183,6 +183,17 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             max-width: 150px;
         }
 
+        body.NB-st-site-off & .NB-story-feed,
+        &.NB-is-single-feed .NB-story-feed {
+            gap: 0;
+            min-width: 0;
+            max-width: none;
+        }
+
+        body.NB-st-siteicon-off & .NB-story-feed {
+            gap: 0;
+        }
+
         & .story_date {
             margin: 0 !important;
             font-size: 0.78em !important;
@@ -267,8 +278,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-image-radius: 12px;
         --st-image-gap: 0px;
 
-        body.NB-st-site-off & {
+        body.NB-st-siteicon-off & {
             --st-avatar-track: 0px;
+        }
+
+        body.NB-st-site-off & .NB-story-feed,
+        &.NB-is-single-feed .NB-story-feed {
+            display: none !important;
         }
 
         & .NB-storytitles-emblem {
@@ -379,10 +395,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             margin: 0 0.6em;
         }
 
-        /* Nothing leads the line in a single site's list, where the row has no site. */
-        &:not(:has(.NB-story-feed)) .NB-storytitles-author::before,
-        &:not(:has(.NB-story-feed)):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
-        body.NB-st-author-off &:not(:has(.NB-story-feed)) .story_date::before {
+        /* Nothing leads the line when no site name precedes the author or date. */
+        &:is(.NB-is-single-feed, :not(:has(.NB-story-feed))) .NB-storytitles-author::before,
+        &:is(.NB-is-single-feed, :not(:has(.NB-story-feed))):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+        body.NB-st-author-off &:is(.NB-is-single-feed, :not(:has(.NB-story-feed))) .story_date::before,
+        body.NB-st-site-off & .NB-storytitles-author::before,
+        body.NB-st-site-off &:not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+        body.NB-st-site-off.NB-st-author-off & .story_date::before {
             content: none;
         }
     }
@@ -532,7 +551,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             padding-top: calc(var(--st-kicker-h) / (var(--st-title-size) * var(--st-title-scale))) !important;
         }
 
-        &:has(.NB-storytitles-kicker-site) .NB-story-feed {
+        body:not(.NB-st-site-off) &:has(.NB-storytitles-kicker-site) .NB-story-feed {
             display: none !important;
         }
 
@@ -766,6 +785,21 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
             color: var(--st-tone-light) !important;
         }
 
+        body.NB-st-site-off & .NB-story-feed,
+        &.NB-is-single-feed .NB-story-feed {
+            padding: 3px 5px !important;
+            gap: 0;
+        }
+
+        body.NB-st-siteicon-off:not(.NB-st-site-off) &.NB-is-river .NB-story-feed {
+            padding: 0.12em 0.65em !important;
+            gap: 0;
+        }
+
+        body.NB-list-style-single:not(.NB-mobile) & .NB-story-feed {
+            margin-inline-end: 8px !important;
+        }
+
         body.NB-st-variant-outline-chip &:not(.read) .NB-story-feed {
             background-color: color-mix(in srgb, var(--st-site) 12%, transparent) !important;
             color: var(--st-site-ink) !important;
@@ -796,9 +830,14 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
                 "emblem image dot byline";
         }
 
-        body.NB-st-site-off &,
+        body.NB-st-siteicon-off &,
         body.NB-st-variant-slim-stripe & {
             --st-block-w: 8px;
+        }
+
+        body:not(.NB-st-variant-slim-stripe).NB-st-site-off & .NB-story-feed,
+        body:not(.NB-st-variant-slim-stripe) &.NB-is-single-feed .NB-story-feed {
+            display: none !important;
         }
 
         body.NB-st-variant-slim-stripe & .NB-storytitles-emblem {
@@ -1099,7 +1138,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
 /* In a single site's list with the author turned off the time starts the byline, so it takes no
  * dot before it. Every preset here that turns the author off relies on this. */
-body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine):not(:has(.NB-story-feed)) .story_date::before {
+body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine):is(.NB-is-single-feed, :not(:has(.NB-story-feed))) .story_date::before {
     content: none;
 }
 
@@ -1150,6 +1189,11 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         & :is(.NB-story-feed, .NB-storytitles-author) { margin-bottom: 0 !important; }
         & :is(.story_date, .NB-storytitles-star, .NB-storytitles-share) { margin-top: 0 !important; }
     }
+}
+
+body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-storytitles-byline .NB-story-feed,
+body :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-single-feed:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-storytitles-byline .NB-story-feed {
+    min-width: 0;
 }
 
 /* All story title styles preserve site favicons even in narrow panes. */

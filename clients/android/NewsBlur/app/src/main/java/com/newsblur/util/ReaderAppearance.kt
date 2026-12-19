@@ -261,14 +261,22 @@ class ReaderAppearance(
             "fl_fcolor" -> if (prefs.getString("fl_folders", null) == "quiet") "gray" else null
             "sd_tsize" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.first
             "sd_tweight" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.second
-            "sd_tint" -> {
-                val rawHeader = prefs.getString("sd_header", null)?.takeIf { it.isNotEmpty() } ?: "standard"
-                val rawVariant = prefs.getString("sd_variant", null)
-                val (style, variant) = resolveStyleAndVariant(ReaderAppearanceArea.DETAIL, rawHeader, rawVariant)
-                variant.values["sd_tint"] ?: style.values["sd_tint"]
-            }
+            "sd_tint" -> unsetStyleDefault(ReaderAppearanceArea.DETAIL, key)
+            "fl_foldericons" -> unsetStyleDefault(ReaderAppearanceArea.FEEDS, key)
+            "st_site" -> unsetStyleDefault(ReaderAppearanceArea.TITLES, key)
+            "sg_site" -> unsetStyleDefault(ReaderAppearanceArea.GRID, key)
             else -> null
         }
+
+    private fun unsetStyleDefault(
+        area: ReaderAppearanceArea,
+        key: String,
+    ): String? {
+        val rawStyle = prefs.getString(styleKey(area), null)?.takeIf { it.isNotEmpty() } ?: "standard"
+        val rawVariant = prefs.getString(variantKey(area), null)
+        val (style, variant) = resolveStyleAndVariant(area, rawStyle, rawVariant)
+        return variant.values[key] ?: style.values[key]
+    }
 
     /** The title's size beside the row's base size, from the Story titles Size choice. */
     fun titleScale(): Float = TITLE_SCALES[value("st_size")] ?: 0.95f
@@ -673,9 +681,9 @@ class ReaderAppearance(
             }
 
             ReaderAppearanceArea.TITLES -> {
-                val showSite = isRiver || style.name == "timeline" || style.name == "block"
                 val showChips = buildList {
-                    if (showSite) add(option("st_site", R.string.reader_style_site))
+                    add(option("st_siteicon", R.string.reader_style_site_icon))
+                    if (isRiver) add(option("st_site", R.string.reader_style_site_name))
                     add(option("st_author", R.string.reader_style_author))
                     add(option("st_time", R.string.reader_style_date))
                     add(option("st_dot", R.string.reader_style_unread_dot))
@@ -712,7 +720,8 @@ class ReaderAppearance(
 
             ReaderAppearanceArea.MAGAZINE -> {
                 val showChips = buildList {
-                    if (isRiver) add(option("sm_site", R.string.reader_style_site))
+                    add(option("sm_siteicon", R.string.reader_style_site_icon))
+                    if (isRiver) add(option("sm_site", R.string.reader_style_site_name))
                     add(option("sm_author", R.string.reader_style_author))
                     add(option("sm_time", R.string.reader_style_date))
                     add(option("sm_dot", R.string.reader_style_unread_dot))
@@ -772,7 +781,8 @@ class ReaderAppearance(
                         )
                     }
                 val showChips = buildList {
-                    if (isRiver) add(option("sg_site", R.string.reader_style_site))
+                    add(option("sg_siteicon", R.string.reader_style_site_icon))
+                    if (isRiver) add(option("sg_site", R.string.reader_style_site_name))
                     add(option("sg_author", R.string.reader_style_author))
                     add(option("sg_time", R.string.reader_style_date))
                     add(option("sg_tag", R.string.reader_style_tag))
@@ -1085,7 +1095,7 @@ class ReaderAppearance(
                 // Story titles (Split/List)
                 "st_row" to "standard", "st_variant" to "default",
                 "st_title" to "bold", "st_size" to "m", "st_color" to "black",
-                "st_place" to "below", "st_meta" to "site", "st_site" to "on",
+                "st_place" to "below", "st_meta" to "site", "st_siteicon" to "on", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
                 "st_psize" to "s", "st_pcolor" to "gray", "st_pweight" to "regular",
@@ -1104,7 +1114,7 @@ class ReaderAppearance(
                 "sg_cols" to "auto", "sg_height" to "auto",
                 "sg_aspect" to "16x10", "sg_preview" to "medium", "sg_bar" to "inset",
                 "sg_size" to "m", "sg_color" to "black", "sg_title" to "bold",
-                "sg_site" to "on", "sg_author" to "on", "sg_time" to "on", "sg_dot" to "on", "sg_tag" to "off",
+                "sg_siteicon" to "on", "sg_site" to "on", "sg_author" to "on", "sg_time" to "on", "sg_dot" to "on", "sg_tag" to "off",
                 "sg_msize" to "m", "sg_mcolor" to "light",
                 "sg_psize" to "s", "sg_pcolor" to "gray",
                 "sg_read" to "fade", "sg_spacing" to "comfortable",
@@ -1113,7 +1123,7 @@ class ReaderAppearance(
                 "sm_width" to "standard", "sm_image" to "right",
                 "sm_preview" to "large", "sm_bar" to "inset",
                 "sm_size" to "m", "sm_color" to "black", "sm_title" to "bold",
-                "sm_site" to "on", "sm_author" to "on", "sm_time" to "on", "sm_dot" to "on", "sm_tag" to "on",
+                "sm_siteicon" to "on", "sm_site" to "on", "sm_author" to "on", "sm_time" to "on", "sm_dot" to "on", "sm_tag" to "on",
                 "sm_msize" to "m", "sm_mcolor" to "light",
                 "sm_psize" to "m", "sm_pcolor" to "dark",
                 "sm_read" to "fade", "sm_spacing" to "comfortable",
@@ -1291,7 +1301,7 @@ class ReaderAppearance(
                     "wire",
                     R.string.reader_style_row_wire,
                     mapOf(
-                        "st_row" to "wire", "st_title" to "bold", "st_bar" to "none", "st_author" to "off",
+                        "st_row" to "wire", "st_title" to "bold", "st_bar" to "none", "st_site" to "off", "st_author" to "off",
                         "st_read" to "weight", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "none", TITLE_SPACING to "compact",
                     ),
                     family = "plain",
@@ -1320,7 +1330,7 @@ class ReaderAppearance(
                     "timeline",
                     R.string.reader_style_row_timeline,
                     mapOf(
-                        "st_row" to "timeline", "st_title" to "regular", "st_bar" to "none", "st_dot" to "off",
+                        "st_row" to "timeline", "st_title" to "regular", "st_bar" to "none", "st_site" to "off", "st_dot" to "off",
                         PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable",
                     ),
                     family = "plain",
@@ -1424,7 +1434,7 @@ class ReaderAppearance(
                     "block",
                     R.string.reader_style_row_block,
                     mapOf(
-                        "st_row" to "block", "st_dot" to "off", "st_image" to "square",
+                        "st_row" to "block", "st_site" to "off", "st_dot" to "off", "st_image" to "square",
                         PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_right", TITLE_SPACING to "comfortable",
                     ),
                     family = "color",
@@ -1632,7 +1642,7 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "borderless",
                     R.string.reader_style_grid_borderless,
-                    mapOf("sg_card" to "borderless", "sg_bar" to "none", "sg_author" to "off", "sg_pcolor" to "light", "sg_spacing" to "comfortable"),
+                    mapOf("sg_card" to "borderless", "sg_bar" to "none", "sg_site" to "off", "sg_author" to "off", "sg_pcolor" to "light", "sg_spacing" to "comfortable"),
                     family = "plain",
                     variants = listOf(v("default", "Default"), v("square", "Square", mapOf("sg_aspect" to "square"))),
                 ),
@@ -1709,7 +1719,7 @@ class ReaderAppearance(
                     R.string.reader_style_header_cover,
                     mapOf(
                         "sg_card" to "cover", "sg_bar" to "none", "sg_title" to "bold",
-                        "sg_size" to "l", "sg_preview" to "title", "sg_spacing" to "comfortable",
+                        "sg_size" to "l", "sg_site" to "off", "sg_preview" to "title", "sg_spacing" to "comfortable",
                     ),
                     family = "picture",
                     variants = listOf(v("default", "Default"), v("duotone", "Duotone")),
@@ -2086,7 +2096,8 @@ class ReaderAppearance(
                                     "st_show",
                                     R.string.reader_style_show,
                                     listOf(
-                                        option("st_site", R.string.reader_style_site),
+                                        option("st_siteicon", R.string.reader_style_site_icon),
+                                        option("st_site", R.string.reader_style_site_name),
                                         option("st_author", R.string.reader_style_author),
                                         option("st_time", R.string.reader_style_date),
                                         option("st_dot", R.string.reader_style_unread_dot),
@@ -2122,7 +2133,8 @@ class ReaderAppearance(
                                     "sm_show",
                                     R.string.reader_style_show,
                                     listOf(
-                                        option("sm_site", R.string.reader_style_site),
+                                        option("sm_siteicon", R.string.reader_style_site_icon),
+                                        option("sm_site", R.string.reader_style_site_name),
                                         option("sm_author", R.string.reader_style_author),
                                         option("sm_time", R.string.reader_style_date),
                                         option("sm_dot", R.string.reader_style_unread_dot),
@@ -2166,7 +2178,8 @@ class ReaderAppearance(
                                     "sg_show",
                                     R.string.reader_style_show,
                                     listOf(
-                                        option("sg_site", R.string.reader_style_site),
+                                        option("sg_siteicon", R.string.reader_style_site_icon),
+                                        option("sg_site", R.string.reader_style_site_name),
                                         option("sg_author", R.string.reader_style_author),
                                         option("sg_time", R.string.reader_style_date),
                                         option("sg_tag", R.string.reader_style_tag),

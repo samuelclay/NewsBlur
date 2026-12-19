@@ -9,6 +9,7 @@ import com.newsblur.util.PrefConstants.ThemeValue
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -158,5 +159,61 @@ class Test_StoryListStyleAndLayouts {
             assertTrue("theme $theme needs visible border alpha", (colors.border ushr 24) > 0)
             assertTrue("theme $theme needs visible image outline alpha", (colors.imgOutline ushr 24) > 0)
         }
+    }
+
+    @Test
+    fun test_card_site_presentation_covers_all_four_states_across_single_feed_and_river() {
+        // River: both on
+        val riverBoth = StoryCardChrome.resolveCardSitePresentation(siteIconOn = true, siteNameOn = true, singleFeed = false, siteTitle = "The Verge")
+        assertTrue(riverBoth.showSiteIcon)
+        assertTrue(riverBoth.showSiteName)
+        assertTrue(riverBoth.showSiteChip)
+        assertFalse(riverBoth.isChipIconOnly)
+        assertFalse(riverBoth.isChipNameOnly)
+
+        // River: icon only (Cover & Borderless default)
+        val riverIconOnly = StoryCardChrome.resolveCardSitePresentation(siteIconOn = true, siteNameOn = false, singleFeed = false, siteTitle = "The Verge")
+        assertTrue(riverIconOnly.showSiteIcon)
+        assertFalse(riverIconOnly.showSiteName)
+        assertTrue(riverIconOnly.showSiteChip)
+        assertTrue(riverIconOnly.isChipIconOnly)
+        assertFalse(riverIconOnly.isChipNameOnly)
+
+        // River: name only
+        val riverNameOnly = StoryCardChrome.resolveCardSitePresentation(siteIconOn = false, siteNameOn = true, singleFeed = false, siteTitle = "The Verge")
+        assertFalse(riverNameOnly.showSiteIcon)
+        assertTrue(riverNameOnly.showSiteName)
+        assertTrue(riverNameOnly.showSiteChip)
+        assertFalse(riverNameOnly.isChipIconOnly)
+        assertTrue(riverNameOnly.isChipNameOnly)
+
+        // River: both off
+        val riverNeither = StoryCardChrome.resolveCardSitePresentation(siteIconOn = false, siteNameOn = false, singleFeed = false, siteTitle = "The Verge")
+        assertFalse(riverNeither.showSiteIcon)
+        assertFalse(riverNeither.showSiteName)
+        assertFalse(riverNeither.showSiteChip)
+        assertFalse(riverNeither.isChipIconOnly)
+        assertFalse(riverNeither.isChipNameOnly)
+
+        // Single-feed: icon on still displays favicon/chip without site name, icon off hides both.
+        val singleIconOn = StoryCardChrome.resolveCardSitePresentation(siteIconOn = true, siteNameOn = true, singleFeed = true, siteTitle = "The Verge")
+        assertTrue(singleIconOn.showSiteIcon)
+        assertFalse(singleIconOn.showSiteName)
+        assertTrue(singleIconOn.showSiteChip)
+        assertTrue(singleIconOn.isChipIconOnly)
+
+        val singleIconOff = StoryCardChrome.resolveCardSitePresentation(siteIconOn = false, siteNameOn = true, singleFeed = true, siteTitle = "The Verge")
+        assertFalse(singleIconOff.showSiteIcon)
+        assertFalse(singleIconOff.showSiteName)
+        assertFalse(singleIconOff.showSiteChip)
+
+        // Blank site title in river collapses cleanly to icon-only or neither without orphan site name.
+        val blankTitleIconOn = StoryCardChrome.resolveCardSitePresentation(siteIconOn = true, siteNameOn = true, singleFeed = false, siteTitle = "   ")
+        assertTrue(blankTitleIconOn.showSiteIcon)
+        assertFalse(blankTitleIconOn.showSiteName)
+        assertTrue(blankTitleIconOn.isChipIconOnly)
+
+        val blankTitleIconOff = StoryCardChrome.resolveCardSitePresentation(siteIconOn = false, siteNameOn = true, singleFeed = false, siteTitle = "")
+        assertFalse(blankTitleIconOff.showSiteChip)
     }
 }

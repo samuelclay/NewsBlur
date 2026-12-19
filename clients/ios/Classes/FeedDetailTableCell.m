@@ -704,18 +704,21 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 rightEdge -= dateW + 8;
             }
         }
-        if (isRiver && [ReaderAppearance isOn:@"st_site"] && cell.siteTitle.length) {
-            CGFloat maxSiteW = MIN(110, r.size.width * 0.24);
-            CGFloat siteW = MIN(maxSiteW, ceil([cell.siteTitle sizeWithAttributes:@{NSFontAttributeName: siteFont}].width));
-            NSMutableParagraphStyle *siteStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
-            siteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
-            CGRect siteRect = [self nb_directionalRect:CGRectMake(rightEdge - siteW, midY - ceil(siteFont.lineHeight) / 2, siteW, ceil(siteFont.lineHeight)) within:r];
-            [cell.siteTitle drawInRect:siteRect withAttributes:@{NSFontAttributeName: siteFont, NSForegroundColorAttributeName: siteInk, NSParagraphStyleAttributeName: siteStyle}];
-            rightEdge -= siteW;
-            UIImage *siteIcon = [cell roundedSiteFaviconImage];
+        BOOL showSiteName = isRiver && [ReaderAppearance isOn:@"st_site"] && cell.siteTitle.length > 0;
+        UIImage *siteIcon = [ReaderAppearance isOn:@"st_siteicon"] ? [cell roundedSiteFaviconImage] : nil;
+        if (showSiteName || siteIcon) {
+            if (showSiteName) {
+                CGFloat maxSiteW = MIN(110, r.size.width * 0.24);
+                CGFloat siteW = MIN(maxSiteW, ceil([cell.siteTitle sizeWithAttributes:@{NSFontAttributeName: siteFont}].width));
+                NSMutableParagraphStyle *siteStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+                siteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+                CGRect siteRect = [self nb_directionalRect:CGRectMake(rightEdge - siteW, midY - ceil(siteFont.lineHeight) / 2, siteW, ceil(siteFont.lineHeight)) within:r];
+                [cell.siteTitle drawInRect:siteRect withAttributes:@{NSFontAttributeName: siteFont, NSForegroundColorAttributeName: siteInk, NSParagraphStyleAttributeName: siteStyle}];
+                rightEdge -= siteW;
+            }
             if (siteIcon) {
                 CGFloat iconSize = 13.0;
-                CGFloat iconGap = 4.0;
+                CGFloat iconGap = showSiteName ? 4.0 : 0.0;
                 CGRect iconRect = [self nb_directionalRect:CGRectMake(rightEdge - iconGap - iconSize, midY - iconSize / 2.0, iconSize, iconSize) within:r];
                 [siteIcon drawInRect:iconRect
                            blendMode:0
@@ -1350,7 +1353,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat lineHeight = StoryRowLayout.kickerHeight;
     NSMutableDictionary *attributes = [@{NSForegroundColorAttributeName: color,
                                          NSParagraphStyleAttributeName: style} mutableCopy];
-    BOOL showKickerFavicon = cell.isRiverOrSocial && [ReaderAppearance isOn:@"st_site"] &&
+    BOOL showKickerFavicon = [ReaderAppearance isOn:@"st_siteicon"] &&
         (!isSection || cell.storyKickerIsSite);
     if (isSection) {
         UIFont *font = [UIFont fontWithName:@"WhitneySSm-Bold" size:9.5] ?: [UIFont boldSystemFontOfSize:9.5];
@@ -1424,13 +1427,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [[cell roundedSiteFaviconImage] drawInRect:CGRectMake(CGRectGetMidX(circle) - 8, CGRectGetMidY(circle) - 8, 16, 16)];
     } else if ([rowLayout isEqualToString:@"block"]) {
         BOOL slim = [StoryRowLayout blockIsSlim];
-        BOOL showSite = !slim && [ReaderAppearance isOn:@"st_site"];
-        CGFloat blockWidth = slim ? 6 : (showSite ? 40 : leading);
+        BOOL showEmblem = !slim && [ReaderAppearance isOn:@"st_siteicon"];
+        CGFloat blockWidth = slim ? 6 : (showEmblem ? 40 : leading);
         CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.3] : 1);
         [siteColor setFill];
         CGRect block = leadingRect(0, 0, blockWidth, height);
         CGContextFillRect(context, block);
-        if (showSite) {
+        if (showEmblem) {
             CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.6] : 1);
             CGRect tile = CGRectMake(CGRectGetMidX(block) - 11, CGRectGetMidY(block) - 11, 22, 22);
             [UIColor.whiteColor setFill];
@@ -1509,8 +1512,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     BOOL isTerminal = [rowLayout isEqualToString:@"terminal"];
     BOOL isChip = [rowLayout isEqualToString:@"chip"];
     BOOL isInbox = [rowLayout isEqualToString:@"inbox"];
-    BOOL siteIsKicker = ([rowLayout isEqualToString:@"gazette"] && [StoryRowLayout isFrontPage]) ||
-        ([rowLayout isEqualToString:@"section"] && cell.storyKickerIsSite && cell.storyKicker.length > 0);
+    BOOL siteIsKicker = (([rowLayout isEqualToString:@"gazette"] && [StoryRowLayout isFrontPage]) ||
+        ([rowLayout isEqualToString:@"section"] && cell.storyKickerIsSite)) && cell.storyKicker.length > 0;
     NSString *style = [ReaderAppearance choiceForKey:@"st_meta"];
     BOOL capsThrough = [style isEqualToString:@"caps"] &&
         ([rowLayout isEqualToString:@"reader"] || [rowLayout isEqualToString:@"gazette"]);
@@ -1518,7 +1521,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     BOOL authorEnabled = [ReaderAppearance isOn:@"st_author"];
     BOOL showAuthor = authorEnabled && cell.storyAuthor.length > 0;
     BOOL showTime = [ReaderAppearance isOn:@"st_time"] && ![rowLayout isEqualToString:@"dateline"];
-    BOOL showIcon = showSite && ([rowLayout isEqualToString:@"standard"] || ![StoryRowLayout hidesBylineFavicon]);
+    UIImage *siteIcon = (!siteIsKicker && [ReaderAppearance isOn:@"st_siteicon"] &&
+                         ([rowLayout isEqualToString:@"standard"] || ![StoryRowLayout hidesBylineFavicon]))
+        ? [cell roundedSiteFaviconImage] : nil;
+    BOOL showIcon = siteIcon != nil;
     BOOL timeTrailing = showTime && [style isEqualToString:@"time"];
     BOOL rightToLeft = self.nb_isRightToLeft;
     BOOL siteOnly = showSite && !authorEnabled && !showTime;
@@ -1540,7 +1546,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 
     if (showIcon) {
         CFTimeInterval faviconDrawStarted = [ReaderPerformance start];
-        UIImage *siteIcon = [cell roundedSiteFaviconImage];
         [siteIcon drawInRect:[self nb_directionalRect:CGRectMake(x, origin.y, 14.0, 14.0) within:r]
                    blendMode:0
                        alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
@@ -1591,7 +1596,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         gap = floor(gap / 2);
     }
     CGFloat namesWidth = remaining;
-    if (timeText) namesWidth -= timeWidth + (isChip && !showAuthor ? 8 : gap);
+    if (timeText) namesWidth -= timeWidth + (showSite && isChip && !showAuthor ? 8 : gap);
     if (showSite && showAuthor) namesWidth -= isChip ? 8 : gap;
     CGFloat siteLimit = showAuthor ? MAX(floor(namesWidth / 2), namesWidth - ceil(authorText.size.width)) : namesWidth;
     if (showSite && isChip) {

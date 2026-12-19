@@ -50,6 +50,7 @@ NEWSBLUR.Appearance = {
             actions: this.shapes([[1.5, 6, 3.6, 4, 1.2], [6.2, 6, 3.6, 4, 1.2], [10.9, 6, 3.6, 4, 1.2]]),
             counts: this.shapes([[3, 4, 10, 8, 2.4]]),
             favicon: this.svg('<rect x="3" y="3" width="10" height="10" rx="2.5" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
+            site: this.svg('<path d="M2.2 3.2h8.8v9a1.3 1.3 0 0 0 1.3 1.3H3.5a1.3 1.3 0 0 1-1.3-1.3zm8.8 2.8h2.6v6.2a1.3 1.3 0 0 1-1.3 1.3M4.6 6.2h4M4.6 8.6h4M4.6 11h2.6" ' + line + '/>'),
             folder: this.svg('<path d="M2 4.5a1.5 1.5 0 0 1 1.5-1.5h3.1l1.4 1.6h4.5A1.5 1.5 0 0 1 14 6.1v5.9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12z" ' + line + '/>'),
             dot: this.svg('<circle cx="8" cy="8" r="3.2"/>'),
             clock: this.svg('<circle cx="8" cy="8" r="5.5" ' + line + '/><path d="M8 5v3.2l2 1.3" ' + line + '/>'),
@@ -296,7 +297,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Inline snippet'), set: { show_content_preview: 'small' } },
                     { id: 'titles-only', label: gettext('Titles only'), set: { show_content_preview: 'title' } }
                 ],
-                set: { st_row: 'wire', st_title: 'bold', st_bar: 'none', st_author: 'off', st_read: 'weight', show_content_preview: 'small', image_preview: 'none', list_style: 'stacked', story_title_density: 'comfortable' }
+                set: { st_row: 'wire', st_title: 'bold', st_bar: 'none', st_site: 'off', st_author: 'off', st_read: 'weight', show_content_preview: 'small', image_preview: 'none', list_style: 'stacked', story_title_density: 'comfortable' }
             },
             {
                 name: 'inbox', label: gettext('Inbox'), group: 'plain',
@@ -312,7 +313,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Wide photo') },
                     { id: 'compact-media', label: gettext('Compact media') }
                 ],
-                set: { st_row: 'timeline', st_title: 'regular', st_bar: 'none', st_dot: 'off', show_content_preview: 'medium', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' }
+                set: { st_row: 'timeline', st_title: 'regular', st_bar: 'none', st_site: 'off', st_dot: 'off', show_content_preview: 'medium', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' }
             },
             {
                 name: 'terminal', label: gettext('Terminal'), group: 'plain',
@@ -384,7 +385,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Edge emblem') },
                     { id: 'slim-stripe', label: gettext('Slim stripe') }
                 ],
-                set: { st_row: 'block', st_dot: 'off', st_image: 'square', show_content_preview: 'small', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' }
+                set: { st_row: 'block', st_site: 'off', st_dot: 'off', st_image: 'square', show_content_preview: 'small', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' }
             },
             {
                 name: 'cover', label: gettext('Cover'), group: 'picture',
@@ -577,7 +578,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('16:10 floating'), set: { sg_aspect: '16x10' } },
                     { id: 'square', label: gettext('Square crop'), set: { sg_aspect: 'square' } }
                 ],
-                set: { sg_card: 'borderless', sg_bar: 'none', sg_author: 'off', sg_pcolor: 'light' }
+                set: { sg_card: 'borderless', sg_bar: 'none', sg_site: 'off', sg_author: 'off', sg_pcolor: 'light' }
             },
             {
                 name: 'bento', label: gettext('Bento Tile'), group: 'plain',
@@ -649,7 +650,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Dark scrim') },
                     { id: 'duotone', label: gettext('Site duotone') }
                 ],
-                set: { sg_card: 'cover', sg_bar: 'none', sg_title: 'bold', sg_size: 'l', sg_preview: 'title' }
+                set: { sg_card: 'cover', sg_bar: 'none', sg_site: 'off', sg_title: 'bold', sg_size: 'l', sg_preview: 'title' }
             },
             {
                 name: 'glass', label: gettext('Split Glass'), group: 'picture',
@@ -910,7 +911,8 @@ NEWSBLUR.Appearance = {
                 groups: [
                     { title: gettext('Customize'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
-                            { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
+                            { key: 'siteicon', def: 'on', label: gettext('Site icon'), icon: 'favicon' },
+                            { key: 'site', def: 'on', label: gettext('Site name'), icon: 'site' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread dot'), icon: 'dot' }
@@ -960,7 +962,8 @@ NEWSBLUR.Appearance = {
                 groups: [
                     { title: gettext('Customize'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
-                            { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
+                            { key: 'siteicon', def: 'on', label: gettext('Site icon'), icon: 'favicon' },
+                            { key: 'site', def: 'on', label: gettext('Site name'), icon: 'site' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread dot'), icon: 'dot' },
@@ -1015,7 +1018,8 @@ NEWSBLUR.Appearance = {
                 groups: [
                     { title: gettext('Customize'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
-                            { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
+                            { key: 'siteicon', def: 'on', label: gettext('Site icon'), icon: 'favicon' },
+                            { key: 'site', def: 'on', label: gettext('Site name'), icon: 'site' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'tag', def: 'off', label: gettext('Tag'), icon: 'tags' }
@@ -1358,6 +1362,12 @@ NEWSBLUR.Appearance = {
             var feed_style = this.current_style('feeds');
             var feed_variant = this.current_variant('feeds');
             return this.style_baseline('feeds', feed_style, feed_variant).fl_foldericons || setting.def;
+        }
+        if (!value && _.contains(['st_site', 'sm_site', 'sg_site'], setting.pref)) {
+            var site_area = setting.pref == 'sg_site' ? 'grid' : setting.pref == 'sm_site' ? 'magazine' : 'titles';
+            var site_style = this.current_style(site_area);
+            var site_variant = this.current_variant(site_area);
+            return this.style_baseline(site_area, site_style, site_variant)[setting.pref] || setting.def;
         }
         if (!value && setting.pref == 'sd_tint') {
             var detail_style = this.current_style('detail');
@@ -2033,8 +2043,7 @@ NEWSBLUR.Appearance = {
                 $option.find('span').each(function () { this.textContent = label; });
             }
             if (pref == 'st_site' || pref == 'sg_site' || pref == 'sm_site') {
-                var site_icon = area_name == 'titles' && _.contains(['timeline', 'block'], style.name);
-                $option.toggle(!!site_name || site_icon);
+                $option.toggle(!!site_name);
             }
             if (pref == 'sd_sticky') {
                 $option.toggle(style.name == 'standard');

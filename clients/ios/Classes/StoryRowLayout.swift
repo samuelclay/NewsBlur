@@ -164,18 +164,19 @@ final class StoryRowLayout: NSObject {
             let titleWidth = 6.5 * (fontSize + 1) * ReaderAppearance.titleScale
             var bylineWidth: CGFloat = 0
             let site = river && ReaderAppearance.isOn("st_site")
+            let siteIcon = ReaderAppearance.isOn("st_siteicon") && !Self.hidesBylineFavicon
             let author = ReaderAppearance.isOn("st_author")
             let clock = ReaderAppearance.isOn("st_time") && !Self.timeLeavesByline
-            if site || author {
+            if site || siteIcon || author {
                 // FeedDetailTableCell.m reserves an inset or a saved-story icon, then the favicon and names.
                 let font = ReaderAppearance.bylineFont(strong: false)
                 let padding: CGFloat = ReaderAppearance.storyMetaPlace(river: river) == "below" ? 12 : 22
-                let icon: CGFloat = site && !Self.hidesBylineFavicon ? 20 : 0
-                let names: CGFloat = site && author ? 2 : 1
+                let icon: CGFloat = siteIcon ? 20 : 0
+                let names: CGFloat = (site && author) ? 2 : ((site || author) ? 1 : 0)
                 if Self.usesMonoByline && clock && timestamp > 0 {
                     // Terminal's sortable stamp includes the whole calendar date for older stories.
                     let stamp = Self.stamp(timestamp: timestamp) as NSString
-                    bylineWidth = padding + ceil(stamp.size(withAttributes: [.font: font]).width) + 3 * names * font.pointSize
+                    bylineWidth = padding + icon + ceil(stamp.size(withAttributes: [.font: font]).width) + 3 * names * font.pointSize
                 } else {
                     bylineWidth = padding + icon + font.pointSize * (2 * names + (clock ? 2.5 : 0))
                 }
@@ -261,9 +262,9 @@ final class StoryRowLayout: NSObject {
     static func leadingWidth(fontSize: CGFloat) -> CGFloat {
         let scale = scale(fontSize: fontSize)
         switch name {
-        case "timeline": return ReaderAppearance.isOn("st_site") ? 38 : 0
+        case "timeline": return ReaderAppearance.isOn("st_siteicon") ? 38 : 0
         case "dateline": return ReaderAppearance.isOn("st_time") ? (62 * scale).rounded() : 8
-        case "block": return blockIsSlim ? 10 : (ReaderAppearance.isOn("st_site") ? 34 : 6)
+        case "block": return blockIsSlim ? 10 : (ReaderAppearance.isOn("st_siteicon") ? 34 : 6)
         case "index": return (32 * scale).rounded()
         default: return 0
         }

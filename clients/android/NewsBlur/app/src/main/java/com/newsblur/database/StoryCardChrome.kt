@@ -615,6 +615,33 @@ internal object StoryCardChrome {
         }
     }
 
+    /** Resolved site icon, site name, and chip visibility for Grid and Magazine cards (StoryCardChrome.kt). */
+    internal data class CardSitePresentation(
+        val showSiteIcon: Boolean,
+        val showSiteName: Boolean,
+        val showSiteChip: Boolean,
+        val isChipIconOnly: Boolean,
+        val isChipNameOnly: Boolean,
+    )
+
+    internal fun resolveCardSitePresentation(
+        siteIconOn: Boolean,
+        siteNameOn: Boolean,
+        singleFeed: Boolean,
+        siteTitle: String?,
+    ): CardSitePresentation {
+        val showSiteIcon = siteIconOn
+        val showSiteName = !singleFeed && siteNameOn && !siteTitle.isNullOrBlank()
+        val showSiteChip = showSiteIcon || showSiteName
+        return CardSitePresentation(
+            showSiteIcon = showSiteIcon,
+            showSiteName = showSiteName,
+            showSiteChip = showSiteChip,
+            isChipIconOnly = showSiteIcon && !showSiteName,
+            isChipNameOnly = !showSiteIcon && showSiteName,
+        )
+    }
+
     /** Computes a tinted foreground ripple-safe separator dot text helper. */
     fun joinMeta(vararg parts: String?): String =
         parts.mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }.joinToString(" · ")

@@ -132,10 +132,11 @@ internal class WidgetStoryRow(
 
         val style = appearance.value("st_meta")
         val isCaps = style == "caps"
+        val showSiteIcon = appearance.isOn("st_siteicon")
         val site = parts.site?.takeIf { appearance.isOn("st_site") && it.isNotBlank() }
         val author = parts.author?.takeIf { appearance.isOn("st_author") && it.isNotBlank() }
         val time = parts.time?.takeIf { appearance.isOn("st_time") && it.isNotBlank() }
-        val timeOnRight = style == "time" && time != null && (site != null || author != null)
+        val timeOnRight = style == "time" && time != null && (site != null || author != null || showSiteIcon)
 
         val text = SpannableStringBuilder()
         if (site != null) {
@@ -157,7 +158,7 @@ internal class WidgetStoryRow(
             if (text.isNotEmpty()) text.append(SEPARATOR)
             text.append(if (isCaps) part.uppercase(Locale.getDefault()) else part)
         }
-        if (text.isEmpty()) return null
+        if (text.isEmpty() && !showSiteIcon && !timeOnRight) return null
         if (ReaderTextStyle.isHeavy(appearance.value("st_mweight"))) {
             text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -172,15 +173,15 @@ internal class WidgetStoryRow(
         byline.setTextViewText(R.id.story_item_date, if (timeOnRight) time else "")
         byline.setTextViewTextSize(R.id.story_item_date, TypedValue.COMPLEX_UNIT_SP, size)
         byline.setViewVisibility(R.id.story_item_date, if (timeOnRight) View.VISIBLE else View.GONE)
-        byline.setViewVisibility(R.id.story_item_feedicon, if (site != null) View.VISIBLE else View.GONE)
+        byline.setViewVisibility(R.id.story_item_feedicon, if (showSiteIcon) View.VISIBLE else View.GONE)
         row.addView(SLOTS[appearance.value("st_place")] ?: R.id.story_item_byline_below, byline)
-        return byline.takeIf { site != null }
+        return byline.takeIf { showSiteIcon }
     }
 
     companion object {
         val STYLE_KEYS =
             setOf(
-                "st_title", "st_size", "st_color", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_bar",
+                "st_title", "st_size", "st_color", "st_place", "st_meta", "st_siteicon", "st_site", "st_author", "st_time", "st_bar",
                 "st_msize", "st_mcolor", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
                 ReaderAppearance.PREVIEW_TEXT, ReaderAppearance.PREVIEW_IMAGE,
             )

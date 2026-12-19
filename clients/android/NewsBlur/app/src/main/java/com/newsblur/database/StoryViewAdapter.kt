@@ -1405,14 +1405,21 @@ class StoryViewAdapter(
         vh.storyTitleView?.text = titleCache.get(story.title)
         vh.storyDate?.text = StoryUtils.formatShortDate(context, story.timestamp)
 
-        // lists with mixed feeds get added info, but single feeds do not
-        if (!singleFeed) {
+        // lists with mixed feeds get site names, while site icons follow st_siteicon in both single-feed and river views
+        val rowVariant = appearance.value("st_variant")
+        if (appearance.isOn("st_siteicon") && rowLayout.effectiveShowsSiteIcon(rowVariant)) {
             vh.feedIconView?.let { bindSiteIcon(story, it) }
+        } else {
+            vh.feedIconView?.let {
+                iconLoader.cancel(it)
+                it.setImageDrawable(null)
+                it.visibility = View.GONE
+            }
+        }
+        if (!singleFeed) {
             vh.feedTitleView?.text = story.extern_feedTitle
-            vh.feedIconView?.visibility = View.VISIBLE
             vh.feedTitleView?.visibility = View.VISIBLE
         } else {
-            vh.feedIconView?.visibility = View.GONE
             vh.feedTitleView?.visibility = View.GONE
         }
 
@@ -1669,6 +1676,10 @@ class StoryViewAdapter(
                 vh.lastThumbUrl = null
             },
             bindFavicon = { target -> bindSiteIcon(story, target) },
+            clearFavicon = { target ->
+                iconLoader.cancel(target)
+                target.setImageDrawable(null)
+            },
             onThumbnailFailed = { failedUrl ->
                 if (failedCardThumbnailUrls.add(failedUrl)) {
                     scheduleCardRebind(vh)
@@ -1707,6 +1718,10 @@ class StoryViewAdapter(
                 vh.lastThumbUrl = null
             },
             bindFavicon = { target -> bindSiteIcon(story, target) },
+            clearFavicon = { target ->
+                iconLoader.cancel(target)
+                target.setImageDrawable(null)
+            },
             onThumbnailFailed = { failedUrl ->
                 if (failedCardThumbnailUrls.add(failedUrl)) {
                     scheduleCardRebind(vh)
@@ -1981,12 +1996,21 @@ class StoryViewAdapter(
             }
         }
         // StoryViewAdapter.kt: the site's icon on its own, which a row shows even in a single site's list.
-        rowLayouts.emblem(vh.rowViews, rowLayout, typography, verticalContainerMargin)?.let { bindSiteIcon(story, it) }
+        val emblem = rowLayouts.emblem(vh.rowViews, rowLayout, typography, verticalContainerMargin)
+        if (emblem != null) {
+            bindSiteIcon(story, emblem)
+        } else {
+            vh.rowViews.emblem?.let {
+                iconLoader.cancel(it)
+                it.setImageDrawable(null)
+            }
+        }
 
         // StoryViewAdapter.kt: the Story titles style choices arrange the byline, title and preview last (StoryRowStyle.kt).
         val siteTitle = if (singleFeed) null else story.extern_feedTitle
         rowPieces.siteColor = UIUtils.decodeColourValue(story.extern_feedColor, StoryRowLayoutPalette.SITE_FALLBACK)
         rowPieces.siteTitle = siteTitle
+        rowPieces.singleFeed = singleFeed
         rowPieces.siteDomain = if (rowLayout == StoryRowLayout.TERMINAL && !singleFeed) siteDomain(story.feedId) else null
         rowPieces.tags = story.tags
         rowPieces.timestamp = story.timestamp

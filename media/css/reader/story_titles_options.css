@@ -379,21 +379,51 @@ body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(
 
 /* ---- Pieces a reader can turn off (Split and List only) ---- */
 
-body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
-    & :is(.NB-story-feed, .NB-storytitles-emblem, .NB-storytitles-kicker-site) {
+body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine),
+body :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-single-feed:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+    & .NB-story-feed :is(.feed_title, .NB-storytitles-domain),
+    & .NB-storytitles-kicker-site {
         display: none !important;
     }
 
-    & .NB-storytitles-author::before {
+    & .NB-story-feed {
+        gap: 0;
+    }
+
+    & .NB-storytitles-author::before,
+    &:not(:has(.NB-storytitles-author:not(:empty))) .story_date::before {
         content: none;
     }
+}
+
+body.NB-st-site-off:not(.NB-st-siteicon-off):not(.NB-st-row-wire) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-story-feed,
+body:not(.NB-st-siteicon-off):not(.NB-st-row-wire) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-single-feed:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) .NB-story-feed {
+    margin-inline-end: 6px !important;
+}
+
+body.NB-st-siteicon-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
+    & .NB-story-feed .feed_favicon,
+    & .NB-storytitles-emblem,
+    & .NB-storytitles-kicker .feed_favicon {
+        display: none !important;
+    }
+
+    & .NB-story-feed {
+        gap: 0;
+    }
+}
+
+body.NB-st-site-off.NB-st-siteicon-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .NB-story-feed,
+body.NB-st-siteicon-off :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-single-feed:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .NB-story-feed {
+    display: none !important;
 }
 
 body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .NB-storytitles-author {
     display: none !important;
 }
 
-body.NB-st-site-off.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .story_date::before {
+body.NB-st-site-off.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .story_date::before,
+body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-single-feed:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .story_date::before {
     content: none;
 }
 

@@ -703,7 +703,7 @@ body #story_titles.NB-layout-grid .NB-story-title-grid:is(.NB-story-shared, .NB-
         --sg-site-width: 30px;
     }
 
-    body #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top .NB-story-feed .feed_favicon {
+    body:not(.NB-sg-site-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-sg-top .NB-story-feed .feed_favicon {
         display: none !important;
     }
 
@@ -814,7 +814,27 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_titl
     text-shadow: none !important;
 }
 
-body.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
+body.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed :is(.feed_title, .NB-storytitles-domain),
+body #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-story-feed :is(.feed_title, .NB-storytitles-domain) {
+    display: none !important;
+}
+
+body.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed,
+body #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-story-feed {
+    gap: 0;
+    flex: 0 0 auto;
+}
+
+body.NB-sg-siteicon-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_favicon {
+    display: none !important;
+}
+
+body.NB-sg-siteicon-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
+    gap: 0;
+}
+
+body.NB-sg-site-off.NB-sg-siteicon-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed,
+body.NB-sg-siteicon-off #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-story-feed {
     display: none !important;
 }
 
@@ -1044,7 +1064,7 @@ body.NB-sg-time-off:is(.NB-sg-card-ledger, .NB-sg-card-poster) #story_titles.NB-
     grid-column: 1 / -1;
 }
 
-body.NB-sg-author-off.NB-sg-time-off:not(.NB-sg-card-terminal.NB-sg-site-on) #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom.NB-sg-foot {
+body.NB-sg-author-off.NB-sg-time-off:not(.NB-sg-card-terminal:not(.NB-sg-site-off)) #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom.NB-sg-foot {
     display: none !important;
 }
 
@@ -1462,7 +1482,8 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid .NB-st
     letter-spacing: 0.09em;
 }
 
-body.NB-sg-card-gazette:not(.NB-sg-site-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-storytitles-tag::before {
+body.NB-sg-card-gazette:not(.NB-sg-site-off.NB-sg-siteicon-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-storytitles-tag::before,
+body.NB-sg-card-gazette:not(.NB-sg-siteicon-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-storytitles-tag::before {
     /* story_title_view.js isolates the tag text so the dot stays on the UI side.
      * The gap is clipped when the tag starts a line. */
     content: "\00B7";
@@ -1722,6 +1743,15 @@ body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-s
 }
 
 body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
+    gap: 0;
+    flex: 0 0 auto;
+}
+
+body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed :is(.feed_title, .NB-storytitles-domain) {
+    display: none !important;
+}
+
+body.NB-sg-card-terminal.NB-sg-siteicon-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed {
     display: none !important;
 }
 
@@ -1790,6 +1820,13 @@ body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-s
 
 body.NB-sg-card-terminal.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-foot-domain {
     display: none;
+}
+
+body.NB-sg-card-terminal.NB-sg-site-off.NB-sg-author-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom.NB-sg-foot,
+body.NB-sg-card-terminal.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom.NB-sg-foot:has(.NB-storytitles-author:empty),
+body.NB-sg-card-terminal.NB-sg-author-off #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-storytitles-grid-bottom.NB-sg-foot,
+body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-storytitles-grid-bottom.NB-sg-foot:has(.NB-storytitles-author:empty) {
+    display: none !important;
 }
 
 body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-author {
@@ -1871,6 +1908,15 @@ body.NB-sg-card-spine #story_titles.NB-layout-grid .NB-story-title-grid .NB-stor
     border: 1px solid var(--sg-site-tint-border);
     color: var(--sg-site-label);
     font-size: calc(10.5px * var(--sg-meta-scale)) !important;
+}
+
+body.NB-sg-card-spine.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed,
+body.NB-sg-card-spine #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-story-feed {
+    padding: 3px !important;
+}
+
+body.NB-sg-card-spine.NB-sg-siteicon-off:not(.NB-sg-site-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-story-feed {
+    padding: 2px 7px !important;
 }
 
 body.NB-sg-card-spine #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom.NB-sg-foot,
@@ -2129,6 +2175,15 @@ body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid .NB-stor
     color: var(--sg-meta-on-dark);
     font-size: calc(10.5px * var(--sg-meta-scale)) !important;
     max-width: 84%;
+}
+
+body.NB-sg-card-cover.NB-sg-site-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed,
+body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-single-feed .NB-story-feed {
+    padding: 4px !important;
+}
+
+body.NB-sg-card-cover.NB-sg-siteicon-off:not(.NB-sg-site-off) #story_titles.NB-layout-grid .NB-story-title-grid.NB-is-river .NB-story-feed {
+    padding: 3px 8px !important;
 }
 
 body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-tag {

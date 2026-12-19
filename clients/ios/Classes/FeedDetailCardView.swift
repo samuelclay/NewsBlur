@@ -696,17 +696,24 @@ struct CardContentView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if let feed = story.feed, feed.isRiverOrSocial, let feedImage = feed.image {
-                HStack {
-                    Image(uiImage: feedImage)
-                        .resizable()
-                        .frame(width: 16, height: 16)
-                        .padding(.leading, cache.settings.spacing == .compact ? 20 : 24)
-                    
-                    Text(feed.name)
-                        .font(font(named: bylineFontName, size: 12))
-                        .lineLimit(1)
-                        .foregroundColor(feedColor)
+            if let feed = story.feed {
+                let showIcon = ReaderAppearance.isOn("st_siteicon") && feed.image != nil
+                let showSite = feed.isRiverOrSocial && ReaderAppearance.isOn("st_site") && !feed.name.isEmpty
+                if showIcon || showSite {
+                    HStack {
+                        if showIcon, let feedImage = feed.image {
+                            Image(uiImage: feedImage)
+                                .resizable()
+                                .frame(width: 16, height: 16)
+                        }
+                        if showSite {
+                            Text(feed.name)
+                                .font(font(named: bylineFontName, size: 12))
+                                .lineLimit(1)
+                                .foregroundColor(feedColor)
+                        }
+                    }
+                    .padding(.leading, cache.settings.spacing == .compact ? 20 : 24)
                 }
             }
             

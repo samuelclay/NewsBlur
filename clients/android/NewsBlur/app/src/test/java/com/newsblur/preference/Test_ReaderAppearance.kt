@@ -681,5 +681,127 @@ class Test_ReaderAppearance {
         // Switching away from terminal restores folder icons to "on".
         appearance.applyStyle("ledger", ReaderAppearanceArea.FEEDS)
         assertEquals("on", appearance.value("fl_foldericons"))
+
+        // Pre-upgrade Terminal users without a stored fl_foldericons key keep folder icons off and unmodified.
+        appearance.applyStyle("terminal", ReaderAppearanceArea.FEEDS)
+        values.remove("fl_foldericons")
+        assertEquals("off", appearance.value("fl_foldericons"))
+        assertFalse("Unset fl_foldericons on terminal must not mark Modified", appearance.isModified(ReaderAppearanceArea.FEEDS))
+        appearance.set("fl_foldericons", "on")
+        assertEquals("on", appearance.value("fl_foldericons"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.FEEDS))
+    }
+
+    @Test
+    fun test_story_title_show_rows_expose_site_icon_everywhere_and_site_name_only_in_rivers() {
+        val cases =
+            listOf(
+                Triple(ReaderAppearanceArea.TITLES, "st_siteicon", "st_site"),
+                Triple(ReaderAppearanceArea.MAGAZINE, "sm_siteicon", "sm_site"),
+                Triple(ReaderAppearanceArea.GRID, "sg_siteicon", "sg_site"),
+            )
+        for ((area, iconKey, nameKey) in cases) {
+            assertEquals(R.drawable.ic_reader_style_favicon, ReaderStyleIcons.toggle(iconKey))
+            assertNotEquals(0, ReaderStyleIcons.toggle(nameKey))
+            assertNotEquals(ReaderStyleIcons.toggle(iconKey), ReaderStyleIcons.toggle(nameKey))
+
+            val staticShow =
+                ReaderAppearance.groups(area).first().settings.first { it.isShowRow }.options
+            assertEquals(iconKey, staticShow[0].value)
+            assertEquals(R.string.reader_style_site_icon, staticShow[0].title)
+            assertEquals(nameKey, staticShow[1].value)
+            assertEquals(R.string.reader_style_site_name, staticShow[1].title)
+
+            val riverShow =
+                appearance.groups(area, singleFeed = false).first().settings.first { it.isShowRow }.options.map { it.value }
+            assertTrue("$area river must include $iconKey", iconKey in riverShow)
+            assertTrue("$area river must include $nameKey", nameKey in riverShow)
+
+            val singleShow =
+                appearance.groups(area, singleFeed = true).first().settings.first { it.isShowRow }.options.map { it.value }
+            assertTrue("$area single-feed must include $iconKey", iconKey in singleShow)
+            assertFalse("$area single-feed must omit $nameKey", nameKey in singleShow)
+        }
+
+        // Timeline and Block also omit Site name in single-feed while keeping Site icon.
+        for (styleName in listOf("timeline", "block")) {
+            appearance.applyStyle(styleName, ReaderAppearanceArea.TITLES)
+            val singleShow =
+                appearance.groups(ReaderAppearanceArea.TITLES, singleFeed = true).first().settings.first { it.isShowRow }.options.map { it.value }
+            assertTrue("$styleName single-feed must expose st_siteicon", "st_siteicon" in singleShow)
+            assertFalse("$styleName single-feed must omit st_site", "st_site" in singleShow)
+        }
+    }
+
+    @Test
+    fun test_site_icon_and_site_name_preset_defaults_and_unset_upgrade_fallbacks() {
+        val iconOnlyList = setOf("wire", "block", "timeline")
+        ReaderAppearance.presets(ReaderAppearanceArea.TITLES).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.TITLES)
+            assertEquals("${style.name} st_siteicon", "on", appearance.value("st_siteicon"))
+            val expectedName = if (style.name in iconOnlyList) "off" else "on"
+            assertEquals("${style.name} st_site", expectedName, appearance.value("st_site"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.TITLES))
+        }
+
+        val iconOnlyGrid = setOf("cover", "borderless")
+        ReaderAppearance.presets(ReaderAppearanceArea.GRID).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.GRID)
+            assertEquals("${style.name} sg_siteicon", "on", appearance.value("sg_siteicon"))
+            val expectedName = if (style.name in iconOnlyGrid) "off" else "on"
+            assertEquals("${style.name} sg_site", expectedName, appearance.value("sg_site"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.GRID))
+        }
+
+        ReaderAppearance.presets(ReaderAppearanceArea.MAGAZINE).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.MAGAZINE)
+            assertEquals("${style.name} sm_siteicon", "on", appearance.value("sm_siteicon"))
+            assertEquals("${style.name} sm_site", "on", appearance.value("sm_site"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.MAGAZINE))
+        }
+
+        // Toggling Site icon and Site name independently marks Modified and Reset restores the preset baseline.
+        appearance.applyStyle("wire", ReaderAppearanceArea.TITLES)
+        appearance.set("st_site", "on")
+        assertEquals("on", appearance.value("st_site"))
+        assertEquals("on", appearance.value("st_siteicon"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.TITLES))
+        appearance.set("st_siteicon", "off")
+        assertEquals("off", appearance.value("st_siteicon"))
+        appearance.resetStyle(ReaderAppearanceArea.TITLES)
+        assertEquals("on", appearance.value("st_siteicon"))
+        assertEquals("off", appearance.value("st_site"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.TITLES))
+
+        // Pre-upgrade users whose prefs omit st_site/sg_site inherit icon-only preset defaults without showing Modified.
+        for (savedRow in listOf("wire", "block", "timeline", "minimal")) {
+            appearance.applyStyle(savedRow, ReaderAppearanceArea.TITLES)
+            values.remove("st_site")
+            values["st_row"] = savedRow
+            assertEquals("unset st_site on $savedRow", "off", appearance.value("st_site"))
+            assertFalse("unset st_site on $savedRow must not mark Modified", appearance.isModified(ReaderAppearanceArea.TITLES))
+        }
+        values["st_row"] = "wire"
+        appearance.set("st_site", "on")
+        assertEquals("on", appearance.value("st_site"))
+
+        for (savedCard in listOf("cover", "borderless")) {
+            appearance.applyStyle(savedCard, ReaderAppearanceArea.GRID)
+            values.remove("sg_site")
+            values["sg_card"] = savedCard
+            assertEquals("unset sg_site on $savedCard", "off", appearance.value("sg_site"))
+            assertFalse("unset sg_site on $savedCard must not mark Modified", appearance.isModified(ReaderAppearanceArea.GRID))
+        }
+        values["sg_card"] = "cover"
+        appearance.set("sg_site", "on")
+        assertEquals("on", appearance.value("sg_site"))
+
+        // Standard list/grid still fall back to "on" when unset.
+        values.remove("st_site")
+        values["st_row"] = "standard"
+        assertEquals("on", appearance.value("st_site"))
+        values.remove("sg_site")
+        values["sg_card"] = "standard"
+        assertEquals("on", appearance.value("sg_site"))
     }
 }

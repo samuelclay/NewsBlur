@@ -49,6 +49,7 @@ struct StoryMagazineConfig: Equatable {
     let titleSize: String
     let titleColor: String
     let titleWeight: String
+    let showSiteIcon: Bool
     let showSite: Bool
     let showAuthor: Bool
     let showTime: Bool
@@ -72,6 +73,7 @@ struct StoryMagazineConfig: Equatable {
             titleSize: ReaderAppearance.value("sm_size"),
             titleColor: ReaderAppearance.value("sm_color"),
             titleWeight: ReaderAppearance.value("sm_title"),
+            showSiteIcon: ReaderAppearance.isOn("sm_siteicon"),
             showSite: ReaderAppearance.isOn("sm_site"),
             showAuthor: ReaderAppearance.isOn("sm_author"),
             showTime: ReaderAppearance.isOn("sm_time"),

@@ -40,6 +40,7 @@ class StoryGridCardView(
     internal var insetBar: View? = null
     internal var spineBar: View? = null
     internal var siteRow: LinearLayout? = null
+    internal var siteRowSpacer: View? = null
     internal var siteChip: LinearLayout? = null
     internal var dotView: View? = null
     internal var faviconView: ImageView? = null
@@ -47,6 +48,8 @@ class StoryGridCardView(
     internal var savedIcon: ImageView? = null
     internal var sharedIcon: ImageView? = null
     internal var topTimeView: TextView? = null
+    internal var kickerContainer: LinearLayout? = null
+    internal var kickerStatusView: LinearLayout? = null
     internal var kickerLeftView: TextView? = null
     internal var kickerTagView: TextView? = null
     internal var indexView: TextView? = null
@@ -101,6 +104,7 @@ class StoryGridCardView(
         insetBar = null
         spineBar = null
         siteRow = null
+        siteRowSpacer = null
         siteChip = null
         dotView = null
         faviconView = null
@@ -108,6 +112,8 @@ class StoryGridCardView(
         savedIcon = null
         sharedIcon = null
         topTimeView = null
+        kickerContainer = null
+        kickerStatusView = null
         kickerLeftView = null
         kickerTagView = null
         indexView = null

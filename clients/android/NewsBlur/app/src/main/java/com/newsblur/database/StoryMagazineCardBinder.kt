@@ -54,6 +54,7 @@ class StoryMagazineCardBinder(
         clearThumbnail: (StoryCardImageView?) -> Unit,
         bindFavicon: (ImageView) -> Unit,
         onThumbnailFailed: (String) -> Unit,
+        clearFavicon: (ImageView) -> Unit = {},
     ) {
         val rawLayout = currentLayout()
         val variant = appearance.value("sm_variant")
@@ -69,6 +70,7 @@ class StoryMagazineCardBinder(
         val smBar = appearance.value("sm_bar")
         val smSize = appearance.value("sm_size")
         val smTitle = appearance.value("sm_title")
+        val smSiteIcon = appearance.isOn("sm_siteicon")
         val smSite = appearance.isOn("sm_site")
         val smAuthor = appearance.isOn("sm_author")
         val smTime = appearance.isOn("sm_time")
@@ -98,7 +100,7 @@ class StoryMagazineCardBinder(
         val p = data.palette
         val s1 = data.siteColor
         val s2 = data.siteColor2
-        val showSite = smSite && !data.singleFeed && data.siteTitle.isNotBlank()
+        val sitePres = StoryCardChrome.resolveCardSitePresentation(smSiteIcon, smSite, data.singleFeed, data.siteTitle)
         val showAuthor = smAuthor && data.author.isNotBlank()
         val showTime = smTime && data.shortTime.isNotBlank()
         val showClock = smTime && data.clockTime.isNotBlank()
@@ -265,13 +267,14 @@ class StoryMagazineCardBinder(
             p = p,
             s1 = s1,
             isWide = isWide,
-            showSite = showSite,
+            sitePres = sitePres,
             showAuthor = showAuthor,
             showTime = showTime,
             showClock = showClock,
             showTag = showTag,
             smMsize = smMsize,
             bindFavicon = bindFavicon,
+            clearFavicon = clearFavicon,
         )
 
         // Bind Title.
@@ -352,7 +355,7 @@ class StoryMagazineCardBinder(
             data = data,
             p = p,
             isWide = isWide,
-            showSite = showSite,
+            showSite = sitePres.showSiteName,
             showAuthor = showAuthor,
             showTime = showTime,
             showTag = showTag,
@@ -402,6 +405,25 @@ class StoryMagazineCardBinder(
         }
         if (layout != StoryMagazineLayout.COVER) {
             StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
+        }
+        if (layout == StoryMagazineLayout.MASTHEAD) {
+            cardView.headerBand?.let { band ->
+                val hasBandContent = cardView.siteRow?.visibility == View.VISIBLE || cardView.topTimeView?.visibility == View.VISIBLE
+                band.visibility = if (hasBandContent) View.VISIBLE else View.GONE
+            }
+        }
+        cardView.topTimeView?.let { time ->
+            if (time.visibility == View.VISIBLE && time.parent === cardView.siteRow) {
+                val row = cardView.siteRow!!
+                val index = row.indexOfChild(time)
+                val hasBefore = (0 until index).any { row.getChildAt(it).visibility == View.VISIBLE }
+                val lp = time.layoutParams as? LinearLayout.LayoutParams
+                val targetStart = if (hasBefore) dp(6f) else 0
+                if (lp != null && lp.marginStart != targetStart) {
+                    lp.marginStart = targetStart
+                    time.layoutParams = lp
+                }
+            }
         }
     }
 
@@ -883,15 +905,18 @@ class StoryMagazineCardBinder(
         p: StoryCardPalette.Colors,
         s1: Int,
         isWide: Boolean,
-        showSite: Boolean,
+        sitePres: StoryCardChrome.CardSitePresentation,
         showAuthor: Boolean,
         showTime: Boolean,
         showClock: Boolean,
         showTag: Boolean,
         smMsize: String,
         bindFavicon: (ImageView) -> Unit,
+        clearFavicon: (ImageView) -> Unit,
     ) {
         val isCover = layout == StoryMagazineLayout.COVER
+        val showSiteIcon = sitePres.showSiteIcon
+        val showSiteName = sitePres.showSiteName
         cardView.savedIcon?.apply {
             visibility = if (data.isSaved) View.VISIBLE else View.GONE
             setColorFilter(if (isCover) StoryCardPalette.COVER_SAVED_TINT else p.savedTint)
@@ -902,11 +927,12 @@ class StoryMagazineCardBinder(
         }
 
         cardView.faviconView?.let { fav ->
-            if (showSite) {
+            if (showSiteIcon) {
                 fav.visibility = View.VISIBLE
                 fav.setBackgroundColor(s1)
                 bindFavicon(fav)
             } else {
+                clearFavicon(fav)
                 fav.visibility = View.GONE
             }
         }
@@ -914,16 +940,18 @@ class StoryMagazineCardBinder(
         val siteSp = StoryCardChrome.scaledSp(if (isWide) 11.5f else 10.5f, smMsize, data.textScale)
         val timeSp = StoryCardChrome.scaledSp(if (isWide) 11f else 10f, smMsize, data.textScale)
 
+        var siteNameVisible = false
         cardView.siteNameView?.let { tv ->
             val mastheadLabel =
                 if (layout == StoryMagazineLayout.DIGEST) {
-                    StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showAuthor) data.author else null)
+                    StoryCardChrome.joinMeta(if (showSiteName) data.siteTitle else null, if (showAuthor) data.author else null)
                 } else {
-                    if (showSite) data.siteTitle else ""
+                    if (showSiteName) data.siteTitle else ""
                 }
             if (mastheadLabel.isNotBlank()) {
+                siteNameVisible = true
                 tv.visibility = View.VISIBLE
-                val hasSiteAndAuthor = layout == StoryMagazineLayout.DIGEST && showSite && showAuthor
+                val hasSiteAndAuthor = layout == StoryMagazineLayout.DIGEST && showSiteName && showAuthor
                 tv.ellipsize = if (hasSiteAndAuthor) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
                 tv.text = mastheadLabel
                 tv.isAllCaps = layout == StoryMagazineLayout.SHOWCASE || layout == StoryMagazineLayout.MASTHEAD
@@ -949,40 +977,92 @@ class StoryMagazineCardBinder(
             }
         }
 
+        if (cardView.siteNameView != null && cardView.siteChip == null) {
+            val phonePair = !isWide && layout == StoryMagazineLayout.MOSAIC && role == StoryMagazineSlotRole.MOSAIC_PAIR
+            cardView.faviconView?.let { fav ->
+                val lp = fav.layoutParams as LinearLayout.LayoutParams
+                val targetEnd = if (siteNameVisible) dp(if (phonePair) 3f else 5.5f) else 0
+                if (lp.marginEnd != targetEnd) {
+                    lp.marginEnd = targetEnd
+                    fav.layoutParams = lp
+                }
+            }
+            cardView.siteRowSpacer?.visibility = if (!siteNameVisible && showSiteIcon) View.INVISIBLE else View.GONE
+        }
+
         // Cover frosted site pill (M14).
-        cardView.siteChip?.let { chip ->
-            if (showSite) {
-                chip.visibility = View.VISIBLE
-                chip.background =
-                    StoryCardChrome.roundedBox(
-                        StoryCardPalette.COVER_PILL_BG,
-                        dpF(99f),
-                        StoryCardPalette.COVER_PILL_BORDER,
-                        hairline(),
-                    )
-            } else {
-                chip.visibility = View.GONE
+        if (layout == StoryMagazineLayout.COVER) {
+            cardView.siteChip?.let { chip ->
+                if (sitePres.showSiteChip) {
+                    chip.visibility = View.VISIBLE
+                    chip.background =
+                        StoryCardChrome.roundedBox(
+                            StoryCardPalette.COVER_PILL_BG,
+                            dpF(99f),
+                            StoryCardPalette.COVER_PILL_BORDER,
+                            hairline(),
+                        )
+                    cardView.faviconView?.let { fav ->
+                        val lp = fav.layoutParams as LinearLayout.LayoutParams
+                        val targetEnd = if (showSiteName) dp(5.5f) else 0
+                        if (lp.marginEnd != targetEnd) {
+                            lp.marginEnd = targetEnd
+                            fav.layoutParams = lp
+                        }
+                    }
+                    when {
+                        sitePres.isChipIconOnly -> chip.setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+                        sitePres.isChipNameOnly -> chip.setPadding(dp(9f), dp(3.5f), dp(9f), dp(3.5f))
+                        else -> chip.setPadding(dp(5f), dp(3.5f), dp(10f), dp(3.5f))
+                    }
+                } else {
+                    chip.visibility = View.GONE
+                }
             }
         }
 
-        // Color Pull-Card (M13) solid site/tag domain pill.
-        cardView.domainPill?.let { pill ->
-            val label = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
-            if (label.isNotBlank()) {
-                val ink = StoryCardPalette.foregroundOn(s1)
-                StoryCardChrome.styleTagPill(
-                    pill,
-                    label,
-                    ReaderTextStyle.overlayBackground(s1, ink),
-                    ink,
-                    radiusDp = 4f,
-                    textSizeSp = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale),
-                )
-                pill.isAllCaps = false
-                pill.letterSpacing = 0.02f
-                pill.ellipsize = if (showSite && showTag) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
-            } else {
-                pill.visibility = View.GONE
+        // Color Pull-Card (M13) solid site/tag domain badge (supports icon-only, name-only, both, or neither).
+        if (layout == StoryMagazineLayout.PULLCARD) {
+            val label = StoryCardChrome.joinMeta(if (showSiteName) data.siteTitle else null, if (showTag) data.tag else null)
+            val hasLabel = label.isNotBlank()
+            val showChip = showSiteIcon || hasLabel
+            cardView.siteChip?.let { chip ->
+                if (showChip) {
+                    val ink = StoryCardPalette.foregroundOn(s1)
+                    chip.visibility = View.VISIBLE
+                    chip.background = StoryCardChrome.roundedBox(ReaderTextStyle.overlayBackground(s1, ink), dpF(4f))
+                    when {
+                        showSiteIcon && !hasLabel -> chip.setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
+                        !showSiteIcon && hasLabel -> chip.setPadding(dp(6f), dp(2f), dp(6f), dp(2f))
+                        else -> chip.setPadding(dp(4f), dp(2f), dp(6f), dp(2f))
+                    }
+                    cardView.faviconView?.let { fav ->
+                        val lp = fav.layoutParams as LinearLayout.LayoutParams
+                        val targetEnd = if (hasLabel) dp(4.5f) else 0
+                        if (lp.marginEnd != targetEnd) {
+                            lp.marginEnd = targetEnd
+                            fav.layoutParams = lp
+                        }
+                    }
+                    cardView.domainPill?.let { pill ->
+                        if (hasLabel) {
+                            pill.visibility = View.VISIBLE
+                            pill.text = label
+                            pill.textSize = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale)
+                            pill.setTextColor(ink)
+                            pill.background = null
+                            pill.setPadding(0, 0, 0, 0)
+                            pill.isAllCaps = false
+                            pill.letterSpacing = 0.02f
+                            pill.ellipsize = if (showSiteName && showTag) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
+                        } else {
+                            pill.visibility = View.GONE
+                        }
+                    }
+                } else {
+                    chip.visibility = View.GONE
+                    cardView.domainPill?.visibility = View.GONE
+                }
             }
         }
 
@@ -1037,45 +1117,83 @@ class StoryMagazineCardBinder(
         // Kickers for Broadsheet (M7), Literary Review (M8), Editorial Index (M10), Quiet Essay (M5).
         cardView.kickerView?.let { tv ->
             if (layout != StoryMagazineLayout.QUIET) {
-                tv.ellipsize = if (showSite && showTag) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
+                tv.ellipsize = if (showSiteName && showTag) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
             }
             when (layout) {
                 StoryMagazineLayout.BROADSHEET -> {
-                    val label = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
+                    val label = StoryCardChrome.joinMeta(if (showSiteName) data.siteTitle else null, if (showTag) data.tag else null)
+                    val hasKicker = label.isNotBlank()
                     tv.text = label
-                    tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
+                    tv.visibility = if (hasKicker) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale)
+                    cardView.faviconView?.let { fav ->
+                        val lp = fav.layoutParams as LinearLayout.LayoutParams
+                        val targetEnd = if (hasKicker) dp(4.5f) else 0
+                        if (lp.marginEnd != targetEnd) {
+                            lp.marginEnd = targetEnd
+                            fav.layoutParams = lp
+                        }
+                    }
+                    cardView.siteRowSpacer?.visibility = if (!hasKicker && showSiteIcon) View.INVISIBLE else View.GONE
                 }
                 StoryMagazineLayout.REVIEW -> {
-                    val label = StoryCardChrome.joinMeta(if (showSite) data.siteTitle else null, if (showTag) data.tag else null)
+                    val label = StoryCardChrome.joinMeta(if (showSiteName) data.siteTitle else null, if (showTag) data.tag else null)
+                    val hasKicker = label.isNotBlank()
                     tv.text = label
-                    tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
+                    tv.visibility = if (hasKicker) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(9.8f, smMsize, data.textScale)
+                    cardView.faviconView?.let { fav ->
+                        val lp = fav.layoutParams as LinearLayout.LayoutParams
+                        val targetEnd = if (hasKicker) dp(4.5f) else 0
+                        if (lp.marginEnd != targetEnd) {
+                            lp.marginEnd = targetEnd
+                            fav.layoutParams = lp
+                        }
+                    }
                 }
                 StoryMagazineLayout.INDEX -> {
                     val label =
                         buildString {
-                            if (showSite) append(data.siteTitle)
+                            if (showSiteName) append(data.siteTitle)
                             if (showTag) {
                                 if (isNotEmpty()) append(" / ")
                                 append(data.tag)
                             }
                         }
+                    val hasKicker = label.isNotBlank()
                     tv.text = label
-                    tv.visibility = if (label.isNotBlank()) View.VISIBLE else View.GONE
+                    tv.visibility = if (hasKicker) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(9.6f, smMsize, data.textScale)
+                    cardView.faviconView?.let { fav ->
+                        val lp = fav.layoutParams as LinearLayout.LayoutParams
+                        val targetEnd = if (hasKicker) dp(4.5f) else 0
+                        if (lp.marginEnd != targetEnd) {
+                            lp.marginEnd = targetEnd
+                            fav.layoutParams = lp
+                        }
+                    }
+                    cardView.siteRowSpacer?.visibility = if (!hasKicker && showSiteIcon) View.INVISIBLE else View.GONE
                 }
                 StoryMagazineLayout.QUIET -> {
                     (tv.layoutParams as LinearLayout.LayoutParams).weight = if (data.isSaved) 1f else 0f
                     (tv as StoryBylineView).bindQuiet(
-                        if (showSite) data.siteTitle else null,
+                        if (showSiteName) data.siteTitle else null,
                         if (showAuthor) data.author else null,
                         if (showTime) data.shortTime else null,
                         if (showTag) data.tag else null,
                         isWide,
                     )
-                    tv.visibility = if (tv.text.isNotBlank()) View.VISIBLE else View.GONE
+                    val hasKicker = tv.text.isNotBlank()
+                    tv.visibility = if (hasKicker) View.VISIBLE else View.GONE
                     tv.textSize = StoryCardChrome.scaledSp(11.2f, smMsize, data.textScale)
+                    cardView.faviconView?.let { fav ->
+                        val lp = fav.layoutParams as LinearLayout.LayoutParams
+                        val targetEnd = if (hasKicker) dp(5f) else 0
+                        if (lp.marginEnd != targetEnd) {
+                            lp.marginEnd = targetEnd
+                            fav.layoutParams = lp
+                        }
+                    }
                 }
                 else -> Unit
             }
@@ -1311,9 +1429,16 @@ class StoryMagazineCardBinder(
             addView(dot)
             addView(fav)
             addView(site)
+            val spacer =
+                View(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                    visibility = View.GONE
+                }
+            addView(spacer)
             cardView.dotView = dot
             cardView.faviconView = fav
             cardView.siteNameView = site
+            cardView.siteRowSpacer = spacer
             if (includeStatus) {
                 val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 11.5f).apply {
                     (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f)
@@ -1371,7 +1496,7 @@ class StoryMagazineCardBinder(
                         site.measuredWidth < 2.5f * site.textSize &&
                         site.measuredWidth < Layout.getDesiredWidth(site.text, site.paint)
                 orientation = if (wrap) VERTICAL else HORIZONTAL
-                timeParams.marginStart = if (wrap) 0 else gap
+                timeParams.marginStart = if (wrap || row.visibility != VISIBLE) 0 else gap
                 timeParams.resolveLayoutDirection(layoutDirection)
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             }
@@ -1663,6 +1788,9 @@ class StoryMagazineCardBinder(
                     }
             }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
+        val fav = StoryCardChrome.makeFaviconView(context, 12f, 3f).apply {
+            (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f)
+        }
         val kicker =
             makeMetaText(tabular = true).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -1671,6 +1799,7 @@ class StoryMagazineCardBinder(
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6f)
         }
         metaRow.addView(dot)
+        metaRow.addView(fav)
         metaRow.addView(kicker)
         metaRow.addView(saved)
         val preview = makePreviewView(centered = !horizontal).apply {
@@ -1682,7 +1811,9 @@ class StoryMagazineCardBinder(
         copy.addView(metaRow)
         copy.addView(preview)
         cardView.titleView = title
+        cardView.siteRow = metaRow
         cardView.dotView = dot
+        cardView.faviconView = fav
         cardView.kickerView = kicker
         cardView.savedIcon = saved
         cardView.previewView = preview
@@ -1848,6 +1979,9 @@ class StoryMagazineCardBinder(
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
+        val fav = StoryCardChrome.makeFaviconView(context, 12f, 2.5f).apply {
+            (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f)
+        }
         val kicker =
             StoryBylineView(context, null).apply {
                 typeface = typefaces.sansBold
@@ -1858,12 +1992,22 @@ class StoryMagazineCardBinder(
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
+        val spacer =
+            View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                visibility = View.GONE
+            }
         val time = makeMetaText(tabular = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
         }
+        kickerRow.addView(fav)
         kickerRow.addView(kicker)
+        kickerRow.addView(spacer)
         kickerRow.addView(time)
         surface.addView(kickerRow)
+        cardView.siteRow = kickerRow
+        cardView.faviconView = fav
+        cardView.siteRowSpacer = spacer
         cardView.kickerView = kicker
         cardView.topTimeView = time
 
@@ -1933,6 +2077,15 @@ class StoryMagazineCardBinder(
         cardView.surface = surface
         cardView.addView(surface)
 
+        val kickerWrap =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        val fav = StoryCardChrome.makeFaviconView(context, 12f, 2.5f).apply {
+            (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f)
+        }
         val kicker =
             StoryBylineView(context, null).apply {
                 typeface = typefaces.sansBold
@@ -1944,7 +2097,11 @@ class StoryMagazineCardBinder(
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-        surface.addView(kicker)
+        kickerWrap.addView(fav)
+        kickerWrap.addView(kicker)
+        surface.addView(kickerWrap)
+        cardView.siteRow = kickerWrap
+        cardView.faviconView = fav
         cardView.kickerView = kicker
 
         val textPad = dp(if (isWide) 40f else 8f)
@@ -2059,6 +2216,9 @@ class StoryMagazineCardBinder(
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
+        val fav = StoryCardChrome.makeFaviconView(context, 12f, 2.5f).apply {
+            (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f)
+        }
         val kicker =
             StoryBylineView(context, null).apply {
                 typeface = typefaces.monoRegular
@@ -2069,14 +2229,24 @@ class StoryMagazineCardBinder(
                 includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
+        val spacer =
+            View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                visibility = View.GONE
+            }
         val clock = makeMetaText(tabular = true, mono = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
         }
         kickerRow.addView(dot)
+        kickerRow.addView(fav)
         kickerRow.addView(kicker)
+        kickerRow.addView(spacer)
         kickerRow.addView(clock)
         copy.addView(kickerRow)
+        cardView.siteRow = kickerRow
         cardView.dotView = dot
+        cardView.faviconView = fav
+        cardView.siteRowSpacer = spacer
         cardView.kickerView = kicker
         cardView.topTimeView = clock
 
@@ -2452,11 +2622,22 @@ class StoryMagazineCardBinder(
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
-        val pill = StoryCardChrome.makeTagPill(context, typefaces).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(7f)
+        val chip =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(7f)
+                }
             }
+        val fav = StoryCardChrome.makeFaviconView(context, 12f, 2.5f).apply {
+            (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f)
         }
+        val pill = StoryCardChrome.makeTagPill(context, typefaces).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        chip.addView(fav)
+        chip.addView(pill)
         val title = makeTitleView().apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
@@ -2465,7 +2646,7 @@ class StoryMagazineCardBinder(
                 topMargin = dp(6f)
             }
         }
-        copy.addView(pill)
+        copy.addView(chip)
         copy.addView(title)
         copy.addView(preview)
         copy.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })
@@ -2491,6 +2672,8 @@ class StoryMagazineCardBinder(
         foot.addView(saved)
         copy.addView(foot)
         leftPanel.addView(copy)
+        cardView.siteChip = chip
+        cardView.faviconView = fav
         cardView.domainPill = pill
         cardView.titleView = title
         cardView.previewView = preview

@@ -125,7 +125,8 @@ enum ReaderAppearanceIcon {
         "st_title": "weight",
         "st_place": "place",
         "st_meta": "byline",
-        "st_site": "favicon",
+        "st_siteicon": "favicon",
+        "st_site": "site",
         "st_author": "author",
         "st_time": "clock",
         "st_dot": "dot",
@@ -143,7 +144,8 @@ enum ReaderAppearanceIcon {
         "sg_height": "height",
         "sg_spacing": "density",
         "sg_title": "weight",
-        "sg_site": "favicon",
+        "sg_siteicon": "favicon",
+        "sg_site": "site",
         "sg_author": "author",
         "sg_time": "clock",
         "sg_dot": "dot",
@@ -159,7 +161,8 @@ enum ReaderAppearanceIcon {
         "sm_width": "width",
         "sm_spacing": "density",
         "sm_title": "weight",
-        "sm_site": "favicon",
+        "sm_siteicon": "favicon",
+        "sm_site": "site",
         "sm_author": "author",
         "sm_time": "clock",
         "sm_dot": "dot",
@@ -323,6 +326,7 @@ struct ReaderAppearanceGlyph: View {
         "width": "arrow.left.and.right",
         "sticky": "pin",
         "tint": "drop.halffull",
+        "site": "textformat",
     ]
 
     private static let letters: [String: [GlyphLetter]] = [

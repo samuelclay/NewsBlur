@@ -789,7 +789,7 @@ struct StoryCardSiteRow: View {
     let showSite: Bool
     let showDot: Bool
     let showTime: Bool
-    var showFavicon: Bool = true
+    var showSiteIcon: Bool = true
     var faviconSize: CGFloat = 14
     var siteFontSize: CGFloat = 11.5
     var siteWeight: String = "medium"
@@ -798,7 +798,8 @@ struct StoryCardSiteRow: View {
     var timeFontSize: CGFloat = 11
     var timeColor: Color?
 
-    private var hasSite: Bool { isRiver && showSite && !(story.feed?.name ?? "").isEmpty }
+    private var hasSiteIcon: Bool { showSiteIcon && story.feed != nil }
+    private var hasSiteName: Bool { isRiver && showSite && !(story.feed?.name ?? "").isEmpty }
     private var hasDot: Bool { showDot && story.isReadAvailable && !story.isRead && story.score >= 0 }
     private var hasBadges: Bool { story.isSaved || story.isShared }
     private var hasTime: Bool { showTime && !story.dateString.isEmpty }
@@ -808,11 +809,11 @@ struct StoryCardSiteRow: View {
         if showDot {
             StoryCardUnreadDot(story: story, palette: text.palette, size: faviconSize <= 12 ? 6 : 7)
         }
-        if hasSite {
-            if showFavicon {
-                StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
-                    .opacity(text.opacity)
-            }
+        if hasSiteIcon {
+            StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
+                .opacity(text.opacity)
+        }
+        if hasSiteName {
             let rawName = story.feed?.name ?? ""
             Text(uppercaseSite ? rawName.uppercased() : rawName)
                 .font(StoryCardFonts.sans(weight: siteWeight, size: siteFontSize))
@@ -837,22 +838,22 @@ struct StoryCardSiteRow: View {
             siteAndBadges
             if hasTime {
                 Spacer(minLength: 4)
-                date.frame(idealWidth: hasSite ? timeFontSize * 4.5 : nil)
+                date.frame(idealWidth: hasSiteName ? timeFontSize * 4.5 : nil)
             }
         }
     }
 
     var body: some View {
-        if hasSite {
+        if hasSiteName {
             // StoryCardPalette.swift lets a long site truncate before moving the date to its own line.
             ViewThatFits(in: .horizontal) {
                 singleLine
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 2) { siteAndBadges }
+                    HStack(spacing: hasSiteIcon ? 4 : 2) { siteAndBadges }
                     if hasTime { date }
                 }
             }
-        } else if hasDot || hasBadges || hasTime {
+        } else if hasSiteIcon || hasDot || hasBadges || hasTime {
             singleLine
         }
     }

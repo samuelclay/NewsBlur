@@ -153,7 +153,7 @@ class ReaderAppearance: NSObject {
         // Story titles (Split/List)
         "st_row": "standard", "st_variant": "default",
         "st_title": "bold", "st_size": "m", "st_color": "black",
-        "st_place": "below", "st_meta": "site", "st_site": "on", "st_author": "on",
+        "st_place": "below", "st_meta": "site", "st_siteicon": "on", "st_site": "on", "st_author": "on",
         "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
         "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
         "st_read": "fade",
@@ -171,7 +171,7 @@ class ReaderAppearance: NSObject {
         "sg_card": "standard", "sg_variant": "default", "sg_cols": "auto", "sg_height": "auto",
         "sg_aspect": "16x10", "sg_preview": "medium", "sg_bar": "inset",
         "sg_size": "m", "sg_color": "black", "sg_title": "bold",
-        "sg_site": "on", "sg_author": "on", "sg_time": "on", "sg_dot": "on", "sg_tag": "off",
+        "sg_siteicon": "on", "sg_site": "on", "sg_author": "on", "sg_time": "on", "sg_dot": "on", "sg_tag": "off",
         "sg_msize": "m", "sg_mcolor": "light",
         "sg_psize": "s", "sg_pcolor": "gray",
         "sg_read": "fade", "sg_spacing": "comfortable",
@@ -179,7 +179,7 @@ class ReaderAppearance: NSObject {
         "sm_layout": "standard", "sm_variant": "default", "sm_width": "standard", "sm_image": "right",
         "sm_preview": "large", "sm_bar": "inset",
         "sm_size": "m", "sm_color": "black", "sm_title": "bold",
-        "sm_site": "on", "sm_author": "on", "sm_time": "on", "sm_dot": "on", "sm_tag": "on",
+        "sm_siteicon": "on", "sm_site": "on", "sm_author": "on", "sm_time": "on", "sm_dot": "on", "sm_tag": "on",
         "sm_msize": "m", "sm_mcolor": "light",
         "sm_psize": "m", "sm_pcolor": "dark",
         "sm_read": "fade", "sm_spacing": "comfortable",
@@ -443,6 +443,21 @@ class ReaderAppearance: NSObject {
             return resolved.variant.values["sd_tint"] ?? resolved.style.values["sd_tint"]
         case "fl_fweight":
             return defaults.string(forKey: "fl_folders") == "quiet" ? "regular" : nil
+        case "fl_foldericons":
+            let resolved = resolveStyleAndVariant(area: .feeds,
+                                                  rawStyle: defaults.string(forKey: "fl_list"),
+                                                  rawVariant: defaults.string(forKey: "fl_variant"))
+            return resolved.variant.values["fl_foldericons"] ?? resolved.style.values["fl_foldericons"]
+        case "st_site":
+            let resolved = resolveStyleAndVariant(area: .titles,
+                                                  rawStyle: defaults.string(forKey: "st_row"),
+                                                  rawVariant: defaults.string(forKey: "st_variant"))
+            return resolved.variant.values["st_site"] ?? resolved.style.values["st_site"]
+        case "sg_site":
+            let resolved = resolveStyleAndVariant(area: .grid,
+                                                  rawStyle: defaults.string(forKey: "sg_card"),
+                                                  rawVariant: defaults.string(forKey: "sg_variant"))
+            return resolved.variant.values["sg_site"] ?? resolved.style.values["sg_site"]
         case "sg_cols":
             guard let old = defaults.string(forKey: "grid_columns")?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !old.isEmpty else { return nil }
@@ -596,7 +611,7 @@ class ReaderAppearance: NSObject {
 
     // MARK: - Widget
 
-    private static let widgetStyleKeys = ["st_title", "st_size", "st_color", "st_place", "st_meta", "st_site", "st_author",
+    private static let widgetStyleKeys = ["st_title", "st_size", "st_color", "st_place", "st_meta", "st_siteicon", "st_site", "st_author",
                                           "st_time", "st_msize", "st_mcolor", "st_mweight", "st_bar"]
 
     @objc static func shareWithWidget() {
@@ -939,8 +954,10 @@ class ReaderAppearance: NSObject {
     }
 
     static func storyMetaVisible(river: Bool, layoutActive: Bool = true) -> Bool {
-        let site = river && isOn("st_site") && (!layoutActive || !StoryRowLayout.siteLeavesByline)
-        return site || bylineHasAuthorOrTime(layoutActive: layoutActive)
+        let frontPageHasWordmark = layoutActive && StoryRowLayout.siteLeavesByline && river && isOn("st_site")
+        let siteName = river && isOn("st_site") && !frontPageHasWordmark
+        let siteIcon = isOn("st_siteicon") && !frontPageHasWordmark && (!layoutActive || !StoryRowLayout.hidesBylineFavicon)
+        return siteName || siteIcon || bylineHasAuthorOrTime(layoutActive: layoutActive)
     }
 
     @objc(storyMetaPlaceWithRiver:layoutActive:)
@@ -1071,7 +1088,7 @@ class ReaderAppearance: NSObject {
     @objc static var storyDotShift: CGFloat { isOn("st_dot") ? 0 : 14 }
 
     @objc static var storyLayoutSignature: String {
-        ["st_row", "st_variant", "st_title", "st_size", "st_place", "st_site", "st_author", "st_time", "st_dot",
+        ["st_row", "st_variant", "st_title", "st_size", "st_place", "st_siteicon", "st_site", "st_author", "st_time", "st_dot",
          "st_psize", "st_pweight", "st_image", "st_bar", "st_read",
          titleFontSizeKey, titleSpacingKey].map { value($0) }.joined(separator: ",")
     }
@@ -1252,7 +1269,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "wire", title: NBLocalization.text("Wire"),
-                values: ["st_row": "wire", "st_title": "bold", "st_bar": "none", "st_author": "off", "st_read": "weight",
+                values: ["st_row": "wire", "st_title": "bold", "st_bar": "none", "st_site": "off", "st_author": "off", "st_read": "weight",
                          previewTextKey: "short", previewImageKey: "none", titleSpacingKey: "comfortable"],
                 group: "newsblur",
                 variants: [
@@ -1272,7 +1289,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "timeline", title: NBLocalization.text("Timeline"),
-                values: ["st_row": "timeline", "st_title": "regular", "st_bar": "none", "st_dot": "off",
+                values: ["st_row": "timeline", "st_title": "regular", "st_bar": "none", "st_site": "off", "st_dot": "off",
                          previewTextKey: "medium", previewImageKey: "large_right", titleSpacingKey: "comfortable"],
                 group: "plain",
                 variants: [
@@ -1363,7 +1380,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "block", title: NBLocalization.text("Block"),
-                values: ["st_row": "block", "st_dot": "off", "st_image": "square",
+                values: ["st_row": "block", "st_site": "off", "st_dot": "off", "st_image": "square",
                          previewTextKey: "short", previewImageKey: "small_right", titleSpacingKey: "comfortable"],
                 group: "color",
                 variants: [
@@ -1588,7 +1605,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "borderless", title: NBLocalization.text("Borderless"),
-                values: ["sg_card": "borderless", "sg_bar": "none", "sg_author": "off", "sg_pcolor": "light"],
+                values: ["sg_card": "borderless", "sg_bar": "none", "sg_site": "off", "sg_author": "off", "sg_pcolor": "light"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Rounded photo")),
@@ -1669,7 +1686,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "cover", title: NBLocalization.text("Cover"),
-                values: ["sg_card": "cover", "sg_bar": "none", "sg_title": "bold", "sg_size": "l", "sg_preview": "title"],
+                values: ["sg_card": "cover", "sg_bar": "none", "sg_site": "off", "sg_title": "bold", "sg_size": "l", "sg_preview": "title"],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Dark scrim")),
@@ -2124,9 +2141,10 @@ class ReaderAppearance: NSObject {
             ]
 
         case .titles:
-            let showSite = river || ["timeline", "block"].contains(style.name)
-            var showChips: [ReaderAppearanceOption] = []
-            if showSite { showChips.append(option("st_site", NBLocalization.text("Site"), iconName: "favicon")) }
+            var showChips: [ReaderAppearanceOption] = [
+                option("st_siteicon", NBLocalization.text("Site icon"), iconName: "favicon"),
+            ]
+            if river { showChips.append(option("st_site", NBLocalization.text("Site name"), iconName: "site")) }
             showChips += [
                 option("st_author", NBLocalization.text("Author"), iconName: "author"),
                 option("st_time", NBLocalization.text("Date"), iconName: "clock"),
@@ -2159,8 +2177,10 @@ class ReaderAppearance: NSObject {
             return [ReaderAppearanceGroup(title: NBLocalization.text("Customize"), settings: rows)]
 
         case .magazine:
-            var showChips: [ReaderAppearanceOption] = []
-            if river { showChips.append(option("sm_site", NBLocalization.text("Site"), iconName: "favicon")) }
+            var showChips: [ReaderAppearanceOption] = [
+                option("sm_siteicon", NBLocalization.text("Site icon"), iconName: "favicon"),
+            ]
+            if river { showChips.append(option("sm_site", NBLocalization.text("Site name"), iconName: "site")) }
             showChips += [
                 option("sm_author", NBLocalization.text("Author"), iconName: "author"),
                 option("sm_time", NBLocalization.text("Date"), iconName: "clock"),
@@ -2196,8 +2216,10 @@ class ReaderAppearance: NSObject {
             let columnOptions: [ReaderAppearanceOption] = compactPhone
                 ? [option("auto", NBLocalization.text("Auto")), option("1", "1"), option("2", "2")]
                 : [option("auto", NBLocalization.text("Auto")), option("1", "1"), option("2", "2"), option("3", "3"), option("4", "4")]
-            var showChips: [ReaderAppearanceOption] = []
-            if river { showChips.append(option("sg_site", NBLocalization.text("Site"), iconName: "favicon")) }
+            var showChips: [ReaderAppearanceOption] = [
+                option("sg_siteicon", NBLocalization.text("Site icon"), iconName: "favicon"),
+            ]
+            if river { showChips.append(option("sg_site", NBLocalization.text("Site name"), iconName: "site")) }
             showChips += [
                 option("sg_author", NBLocalization.text("Author"), iconName: "author"),
                 option("sg_time", NBLocalization.text("Date"), iconName: "clock"),

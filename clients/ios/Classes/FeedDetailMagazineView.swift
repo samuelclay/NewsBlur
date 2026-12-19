@@ -625,6 +625,7 @@ private struct MagazineStoryRenderer: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: 14, siteFontSize: mSize(11.5),
                                  timeFontSize: mSize(11), timeColor: metaColor)
                 Text(story.title)
@@ -699,6 +700,7 @@ private struct MagazineStoryRenderer: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: 14, siteFontSize: mSize(11.5),
                                      timeFontSize: mSize(11), timeColor: metaColor)
                     Text(story.title)
@@ -739,6 +741,7 @@ private struct MagazineStoryRenderer: View {
             StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
+                             showSiteIcon: config.showSiteIcon,
                              faviconSize: isWide ? 14 : 12,
                              siteFontSize: mSize(isWide ? 11.5 : 10.2),
                              timeFontSize: mSize(isWide ? 11 : 9.8), timeColor: metaColor)
@@ -792,6 +795,7 @@ private struct MagazineStoryRenderer: View {
             StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
+                             showSiteIcon: config.showSiteIcon,
                              faviconSize: 14, siteFontSize: mSize(11.5),
                              timeFontSize: mSize(11), timeColor: metaColor)
             Text(story.title)
@@ -868,6 +872,7 @@ private struct MagazineStoryRenderer: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: 13, siteFontSize: mSize(10.5),
                                      siteColor: metaColor, uppercaseSite: true,
                                      timeFontSize: mSize(10.5), timeColor: metaColor)
@@ -971,6 +976,7 @@ private struct MagazineStoryRenderer: View {
     private var m5Quiet: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: isWide ? 4 : 3)
+        let showIcon = config.showSiteIcon && story.feed != nil
         let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
         let time = config.showTime ? story.dateString : ""
         let metaParts = [site, tagText, authorText, time].filter { !$0.isEmpty }
@@ -982,9 +988,13 @@ private struct MagazineStoryRenderer: View {
                 .lineSpacing(3.0)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-            if !metaParts.isEmpty || story.isSaved || story.isShared || (config.showDot && !story.isRead) {
+            if showIcon || !metaParts.isEmpty || story.isSaved || story.isShared || (config.showDot && !story.isRead) {
                 HStack(spacing: 6) {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6) }
+                    if showIcon {
+                        StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
+                            .opacity(fadeOpacity)
+                    }
                     if !metaParts.isEmpty {
                         ViewThatFits(in: .horizontal) {
                             Text(metaParts.joined(separator: " · "))
@@ -1078,38 +1088,49 @@ private struct MagazineStoryRenderer: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
+        let showDigestIcon = config.showSiteIcon && story.feed != nil
+        let showDigestSite = isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty
+        let hasDigestDot = config.showDot && story.isReadAvailable && !story.isRead && story.score >= 0
+        let hasDigestHeader = showDigestIcon || showDigestSite || !authorText.isEmpty
+            || hasDigestDot || story.isSaved || story.isShared
+            || (config.showTime && !story.dateString.isEmpty)
+
         return VStack(alignment: .leading, spacing: (11 * compactFactor).rounded()) {
-            HStack(spacing: 6) {
-                if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7) }
-                if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
-                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+            if hasDigestHeader {
+                HStack(spacing: 6) {
+                    if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7) }
+                    if showDigestIcon {
+                        StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+                            .opacity(fadeOpacity)
+                    }
+                    if showDigestSite {
+                        Text(story.feed?.name ?? "")
+                            .font(StoryCardFonts.sans(weight: "semibold", size: mSize(11.5)))
+                            .foregroundColor(text.secondary)
+                            .lineLimit(1)
+                    }
+                    if !authorText.isEmpty {
+                        Text(showDigestSite ? "· \(authorText)" : authorText)
+                            .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
+                            .foregroundColor(metaColor)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    Spacer(minLength: 4)
+                    StoryCardSavedBadges(story: story, palette: palette, size: 10)
                         .opacity(fadeOpacity)
-                    Text(story.feed?.name ?? "")
-                        .font(StoryCardFonts.sans(weight: "semibold", size: mSize(11.5)))
-                        .foregroundColor(text.secondary)
-                        .lineLimit(1)
+                    if config.showTime && !story.dateString.isEmpty {
+                        Text(story.dateString)
+                            .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
+                            .monospacedDigit()
+                            .foregroundColor(metaColor)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
-                if !authorText.isEmpty {
-                    Text(isRiver && config.showSite ? "· \(authorText)" : authorText)
-                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
-                        .foregroundColor(metaColor)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                Spacer(minLength: 4)
-                StoryCardSavedBadges(story: story, palette: palette, size: 10)
-                    .opacity(fadeOpacity)
-                if config.showTime && !story.dateString.isEmpty {
-                    Text(story.dateString)
-                        .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
-                        .monospacedDigit()
-                        .foregroundColor(metaColor)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
+                .padding(.bottom, 8)
+                .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
             }
-            .padding(.bottom, 8)
-            .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
 
             if isWide && config.imagePlacement != "top" {
                 let left = resolvedSideIsLeft(defaultLeft: false)
@@ -1159,28 +1180,37 @@ private struct MagazineStoryRenderer: View {
         let ratio: CGFloat = isLead ? 16.0 / 9.2 : (isRail ? 16.0 / 8.0 : 16.0 / 9.5)
         let defaultLines = isLead ? 3 : (isRail ? 2 : (img == nil ? 6 : 3))
         let pLines = config.previewLineLimit(defaultLines: defaultLines)
+        let showIcon = config.showSiteIcon && story.feed != nil
         let kickerLeft = siteAndTag
+        let hasBroadsheetDot = config.showDot && !isLead && story.isReadAvailable && !story.isRead && story.score >= 0
+        let hasBroadsheetHeader = showIcon || !kickerLeft.isEmpty || hasBroadsheetDot || (config.showTime && !story.dateString.isEmpty)
         return VStack(alignment: .leading, spacing: isLead ? 9 : 6) {
-            HStack(spacing: 6) {
-                if !kickerLeft.isEmpty {
-                    Text(kickerLeft.uppercased())
-                        .font(StoryCardFonts.sans(weight: "bold", size: mSize(9.8)))
-                        .kerning(0.95)
-                        .foregroundColor(ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                Spacer(minLength: 4)
-                if config.showDot && !isLead {
-                    StoryCardUnreadDot(story: story, palette: palette, size: 6)
-                }
-                if config.showTime && !story.dateString.isEmpty {
-                    Text(story.dateString)
-                        .font(StoryCardFonts.sans(weight: "semibold", size: mSize(9.5)))
-                        .monospacedDigit()
-                        .foregroundColor(metaColor)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+            if hasBroadsheetHeader {
+                HStack(spacing: 6) {
+                    if showIcon {
+                        StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
+                            .opacity(fadeOpacity)
+                    }
+                    if !kickerLeft.isEmpty {
+                        Text(kickerLeft.uppercased())
+                            .font(StoryCardFonts.sans(weight: "bold", size: mSize(9.8)))
+                            .kerning(0.95)
+                            .foregroundColor(ink)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    Spacer(minLength: 4)
+                    if config.showDot && !isLead {
+                        StoryCardUnreadDot(story: story, palette: palette, size: 6)
+                    }
+                    if config.showTime && !story.dateString.isEmpty {
+                        Text(story.dateString)
+                            .font(StoryCardFonts.sans(weight: "semibold", size: mSize(9.5)))
+                            .monospacedDigit()
+                            .foregroundColor(metaColor)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
             }
             Text(story.title)
@@ -1232,18 +1262,27 @@ private struct MagazineStoryRenderer: View {
     private var m8Review: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 3)
+        let showIcon = config.showSiteIcon && story.feed != nil
         let kicker = siteAndTag
         let byParts = [StoryCardFonts.byAuthor(authorText), config.showTime ? story.dateString : ""]
             .filter { !$0.isEmpty }
         return VStack(spacing: 0) {
             VStack(spacing: (10 * compactFactor).rounded()) {
-                if !kicker.isEmpty {
-                    Text(kicker.uppercased())
-                        .font(StoryCardFonts.sans(weight: "bold", size: mSize(10)))
-                        .kerning(1.5)
-                        .foregroundColor(ink)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(1)
+                if showIcon || !kicker.isEmpty {
+                    HStack(spacing: 6) {
+                        if showIcon {
+                            StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
+                                .opacity(fadeOpacity)
+                        }
+                        if !kicker.isEmpty {
+                            Text(kicker.uppercased())
+                                .font(StoryCardFonts.sans(weight: "bold", size: mSize(10)))
+                                .kerning(1.5)
+                                .foregroundColor(ink)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(1)
+                        }
+                    }
                 }
                 Text(story.title)
                     .font(StoryCardFonts.serif(weight: effectiveWeight,
@@ -1309,6 +1348,7 @@ private struct MagazineStoryRenderer: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: 14, siteFontSize: mSize(11.5),
                                  timeFontSize: mSize(11), timeColor: metaColor)
                 Text(story.title)
@@ -1369,6 +1409,7 @@ private struct MagazineStoryRenderer: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: 13, siteFontSize: mSize(11),
                                  timeFontSize: mSize(10.5), timeColor: metaColor)
                 Text(story.title)
@@ -1401,17 +1442,23 @@ private struct MagazineStoryRenderer: View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 2)
         let gutterW: CGFloat = isWide ? 56 : 32
+        let showIndexIcon = config.showSiteIcon && story.feed != nil
+        let showIndexSite = isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty
         let copy = VStack(alignment: .leading, spacing: (6 * compactFactor).rounded()) {
             HStack(spacing: 6) {
                 if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6.5) }
-                if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
+                if showIndexIcon {
+                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: isWide ? 13 : 11)
+                        .opacity(fadeOpacity)
+                }
+                if showIndexSite {
                     Text((story.feed?.name ?? "").uppercased())
                         .font(StoryCardFonts.mono(bold: true, size: mSize(isWide ? 10 : 9.2)))
                         .foregroundColor(ink)
                         .lineLimit(1)
                 }
                 if !tagText.isEmpty {
-                    Text((isRiver && config.showSite ? "/ " : "") + tagText.uppercased())
+                    Text((showIndexSite ? "/ " : "") + tagText.uppercased())
                         .font(StoryCardFonts.mono(size: mSize(isWide ? 10 : 9.2)))
                         .foregroundColor(ink)
                         .lineLimit(1)
@@ -1515,7 +1562,7 @@ private struct MagazineStoryRenderer: View {
             HStack(spacing: 8) {
                 HStack(spacing: 7) {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7, lightOnColor: !softTint) }
-                    if isRiver && config.showSite {
+                    if config.showSiteIcon && story.feed != nil {
                         StoryCardFavicon(story: story, primaryColor: colors.primary, size: 16)
                             .padding(1)
                             .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white))
@@ -1587,12 +1634,17 @@ private struct MagazineStoryRenderer: View {
     private var mSwiss: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: role == .hero ? 3 : 2)
+        let showSwissIcon = config.showSiteIcon && story.feed != nil
         let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
         let accentBadge = config.variant == "accent-tag"
         let badgeBg = accentBadge ? Color(ReaderAppearance.overlayBackground(colors.primary)) : palette.text
         let badgeFg: Color = accentBadge ? .white : palette.canvas
         let copy = VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
             HStack(spacing: 6) {
+                if showSwissIcon {
+                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+                        .opacity(fadeOpacity)
+                }
                 if !site.isEmpty {
                     Text(site.uppercased())
                         .font(StoryCardFonts.sans(weight: "bold", size: mSize(9.5)))
@@ -1673,8 +1725,13 @@ private struct MagazineStoryRenderer: View {
         let headInk: Color = darkMat ? .white : titleColor
         let bodyInk: Color = darkMat ? Color.white.opacity(0.76) : previewColor
         let subInk: Color = darkMat ? Color.white.opacity(0.62) : metaColor
+        let showLookbookIcon = config.showSiteIcon && story.feed != nil
         let copy = VStack(alignment: .leading, spacing: (10 * compactFactor).rounded()) {
             HStack(spacing: 6) {
+                if showLookbookIcon {
+                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
+                        .opacity(fadeOpacity)
+                }
                 if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
                     Text((story.feed?.name ?? "").uppercased())
                         .font(StoryCardFonts.sans(weight: "bold", size: mSize(10)))
@@ -1746,6 +1803,7 @@ private struct MagazineStoryRenderer: View {
             StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
+                             showSiteIcon: config.showSiteIcon,
                              faviconSize: 14, siteFontSize: mSize(11.5),
                              siteWeight: "bold", siteColor: ink,
                              timeFontSize: mSize(11), timeColor: metaColor)
@@ -1807,6 +1865,7 @@ private struct MagazineStoryRenderer: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: 13, siteFontSize: mSize(11.2),
                                  siteWeight: "bold", siteColor: ink,
                                  timeFontSize: mSize(10.5), timeColor: metaColor)
@@ -1843,22 +1902,31 @@ private struct MagazineStoryRenderer: View {
     private var m13PullCard: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 3)
+        let showPullIcon = config.showSiteIcon && story.feed != nil
         let badge = siteAndTag
         let quote = StoryCardFonts.pullQuote(from: previewText)
         let showQuote = img == nil && config.showsImages && pLines > 0 && !quote.isEmpty
         let leftPanel = HStack(alignment: .top, spacing: isWide ? 14 : 10) {
             if config.bar == "spine" { spineBar }
             VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
-                if !badge.isEmpty {
-                    Text(badge)
-                        .font(StoryCardFonts.sans(weight: "bold", size: mSize(10)))
-                        .kerning(0.3)
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2.5)
-                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Color(ReaderAppearance.overlayBackground(colors.primary))))
+                if showPullIcon || !badge.isEmpty {
+                    HStack(spacing: 6) {
+                        if showPullIcon {
+                            StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+                                .opacity(fadeOpacity)
+                        }
+                        if !badge.isEmpty {
+                            Text(badge)
+                                .font(StoryCardFonts.sans(weight: "bold", size: mSize(10)))
+                                .kerning(0.3)
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2.5)
+                                .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(Color(ReaderAppearance.overlayBackground(colors.primary))))
+                        }
+                    }
                 }
                 Text(story.title)
                     .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 19 : 16)))
@@ -2002,17 +2070,23 @@ private struct MagazineStoryRenderer: View {
                 )
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 6) {
-                        if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
+                        let showCoverIcon = config.showSiteIcon && story.feed != nil
+                        let showCoverName = isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty
+                        if showCoverIcon || showCoverName {
                             HStack(spacing: 6) {
-                                StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
-                                Text(story.feed?.name ?? "")
-                                    .font(StoryCardFonts.sans(weight: "semibold", size: mSize(11)))
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
+                                if showCoverIcon {
+                                    StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+                                }
+                                if showCoverName {
+                                    Text(story.feed?.name ?? "")
+                                        .font(StoryCardFonts.sans(weight: "semibold", size: mSize(11)))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                }
                             }
-                            .padding(.leading, 5)
-                            .padding(.trailing, 10)
-                            .padding(.vertical, 4)
+                            .padding(.leading, showCoverName ? (showCoverIcon ? 5 : 10) : 5)
+                            .padding(.trailing, showCoverName ? 10 : 5)
+                            .padding(.vertical, showCoverName ? 4 : 5)
                             .background(
                                 Capsule()
                                     .fill(Color(StoryCardPalette.rgb(0x0F0F12, alpha: 0.60)))
@@ -2101,6 +2175,7 @@ private struct MagazineStoryRenderer: View {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
                                  showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
                                  faviconSize: 14, siteFontSize: mSize(11.5),
                                  timeFontSize: mSize(11), timeColor: metaColor)
                 Text(story.title)
@@ -2158,6 +2233,7 @@ private struct MagazineStoryRenderer: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: isWide ? 13 : 11,
                                      siteFontSize: mSize(isWide ? 11 : 9.6),
                                      timeFontSize: mSize(isWide ? 10.5 : 9.2), timeColor: metaColor)
@@ -2198,6 +2274,7 @@ private struct MagazineStoryRenderer: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: 12, siteFontSize: mSize(10.5),
                                      timeFontSize: mSize(10), timeColor: metaColor)
                     Text(story.title)
@@ -2240,6 +2317,7 @@ private struct MagazineStoryRenderer: View {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
                                      showDot: config.showDot, showTime: config.showTime,
+                                     showSiteIcon: config.showSiteIcon,
                                      faviconSize: 11, siteFontSize: mSize(9.8),
                                      timeFontSize: mSize(9.2), timeColor: metaColor)
                     Text(story.title)
@@ -2289,6 +2367,7 @@ private struct MagazineStoryRenderer: View {
             StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                              isRiver: isRiver, showSite: config.showSite,
                              showDot: config.showDot, showTime: config.showTime,
+                             showSiteIcon: config.showSiteIcon,
                              faviconSize: 13, siteFontSize: mSize(11.2),
                              timeFontSize: mSize(10.5), timeColor: metaColor)
                 .padding(.top, img != nil && !pillLabel.isEmpty ? 4 : 0)
