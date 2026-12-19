@@ -926,7 +926,7 @@ import XCTest
     func test_aManagerReadsTheSecondHalfWithNoControlNoAmountAndNoSCIM() throws {
         let requests = Requests()
         let managerRead = policyJSON(joining: Self.joiningJSON(on: true, owner: false), require: Self.requireJSON(on: true, owner: false),
-                                     session: Self.sessionJSON(days: 30, owner: false), scim: NSNull())
+                                     session: Self.sessionJSON(days: 30, owner: false), scim: NSNull(), canChange: false)
         let model = try loadedModel(requests, managerRead, role: "manager")
         let drawn = try XCTUnwrap(model.read)
         XCTAssertFalse(model.mode.controls)
