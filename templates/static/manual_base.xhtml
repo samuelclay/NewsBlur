@@ -23,6 +23,7 @@ Styles are in media/css/pages/manual.css and the sidebar filter in media/js/news
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
             <input type="search" class="NB-manual-search-input" aria-label="{% trans "Search features" %}" placeholder="{% trans "Search features" %}" autocomplete="off">
         </label>
+        <div class="NB-manual-header-actions">
         <nav class="NB-manual-toplinks" aria-label="{% trans "Site" %}">
             <a class="NB-manual-toplink" href="{% url "features" %}">{% trans "Features" %}</a>
             <a class="NB-manual-toplink" href="{% url "pricing" %}">{% trans "Pricing" %}</a>
@@ -40,12 +41,13 @@ Styles are in media/css/pages/manual.css and the sidebar filter in media/js/news
                     <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="currentColor"/>
                 </svg>
             </div>
-            {% if user.is_authenticated %}
-                <a class="NB-manual-cta" href="{% url "index" %}">{% trans "Open NewsBlur" %}</a>
-            {% else %}
-                <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
-            {% endif %}
         </nav>
+        {% if user.is_authenticated %}
+            <a class="NB-manual-cta" href="{% url "index" %}">{% trans "Open NewsBlur" %}</a>
+        {% else %}
+            <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
+        {% endif %}
+        </div>
     </div>
 </header>
 {% endblock splash_top %}

@@ -131,8 +131,16 @@ body.NB-static.NB-manual .NB-manual-search-input::placeholder {
     opacity: 1;
 }
 
-body.NB-static.NB-manual .NB-manual-toplinks {
+/* manual.css: the site links and the sign-up button sit together at the right of the header. */
+body.NB-static.NB-manual .NB-manual-header-actions {
     margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1583,9 +1591,16 @@ body.NB-static.NB-manual .NB-manual-tagline img {
     }
 
     /* manual.css: on a phone the logo and sign-up button share the first row, the search takes the
-       second and the site links the third. The nav's children join the header's own flex row. */
-    body.NB-static.NB-manual .NB-manual-toplinks {
+       second and the site links the third. The wrapper steps aside so the button and the nav take
+       their own places in the header's flex row; the nav itself stays a box, so it stays a landmark. */
+    body.NB-static.NB-manual .NB-manual-header-actions {
         display: contents;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks {
+        order: 4;
+        flex: 1 0 100%;
+        gap: 6px 4px;
     }
 
     body.NB-static.NB-manual .NB-manual-logo {
@@ -1607,7 +1622,6 @@ body.NB-static.NB-manual .NB-manual-tagline img {
     }
 
     body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink {
-        order: 4;
         padding: 0 7px;
         letter-spacing: 0;
     }
@@ -1617,7 +1631,6 @@ body.NB-static.NB-manual .NB-manual-tagline img {
     }
 
     body.NB-static.NB-manual .NB-manual-toplinks .NB-theme-toggle {
-        order: 5;
         margin: 0 0 0 auto;
     }
 
