@@ -421,8 +421,18 @@ class ReaderAppearance(
             TITLE_SIZE -> prefs.edit { putFloat(STORY_LIST_TEXT_SIZE_PREF, sizeFor(newValue)) }
             TITLE_SPACING -> prefs.edit { putString(STORY_LIST_SPACING_PREF, spacingName(newValue)) }
             READING_FONT -> prefs.edit { putString(PrefConstants.READING_FONT, newValue) }
-            else ->
+            else -> {
+                val iconKey =
+                    when (key) {
+                        "st_site" -> "st_siteicon"
+                        "sm_site" -> "sm_siteicon"
+                        "sg_site" -> "sg_siteicon"
+                        else -> null
+                    }
+                val pinnedIcon =
+                    if (iconKey != null && prefs.getString(iconKey, null).isNullOrEmpty()) value(iconKey) else null
                 prefs.edit {
+                    if (iconKey != null && pinnedIcon != null) putString(iconKey, pinnedIcon)
                     LEGACY_COMPANIONS[key]?.let { (old, companion, companionVal) ->
                         if (prefs.getString(key, null) == old && prefs.getString(companion, null).isNullOrEmpty()) {
                             putString(companion, companionVal)
@@ -430,6 +440,7 @@ class ReaderAppearance(
                     }
                     putString(key, newValue)
                 }
+            }
         }
     }
 

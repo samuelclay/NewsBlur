@@ -2353,6 +2353,12 @@ NEWSBLUR.Appearance = {
         if (pref == 'fl_folders' && prefs.fl_folders == 'quiet' && !prefs.fl_fweight) {
             NEWSBLUR.assets.preference('fl_fweight', 'medium');
         }
+        if (_.contains(['st_site', 'sm_site', 'sg_site'], pref)) {
+            var icon_pref = pref + 'icon';
+            if (!prefs[icon_pref]) {
+                NEWSBLUR.assets.preference(icon_pref, prefs[pref] == 'off' ? 'off' : 'on');
+            }
+        }
     },
 
     initialize: function () {

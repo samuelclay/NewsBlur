@@ -418,6 +418,10 @@ class ReaderAppearance: NSObject {
     }
 
     private static func pinLegacy(before key: String) {
+        let siteIconSplits = ["st_site": "st_siteicon", "sm_site": "sm_siteicon", "sg_site": "sg_siteicon"]
+        if let iconKey = siteIconSplits[key], (defaults.string(forKey: iconKey) ?? "").isEmpty {
+            defaults.set(value(iconKey), forKey: iconKey)
+        }
         let splits = ["st_title": ("larger", "st_size"), "fl_folders": ("quiet", "fl_fweight")]
         guard let (old, other) = splits[key], defaults.string(forKey: key) == old,
               (defaults.string(forKey: other) ?? "").isEmpty, let kept = legacyValue(other) else { return }

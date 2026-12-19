@@ -335,8 +335,15 @@ final class Test_ReaderAppearance: XCTestCase {
         defaults.set("standard", forKey: "sg_card")
         XCTAssertEqual(ReaderAppearance.value("sg_site"), "on")
 
-        // Pre-split readers who turned Site off keep site icons off while *_siteicon is unset.
+        // Pre-split readers who turned Site off keep site icons off while *_siteicon is unset,
+        // while toggling Site name off via ReaderAppearance.set pins *_siteicon so site icons stay on.
         for (siteKey, iconKey) in [("st_site", "st_siteicon"), ("sm_site", "sm_siteicon"), ("sg_site", "sg_siteicon")] {
+            defaults.removeObject(forKey: iconKey)
+            defaults.removeObject(forKey: siteKey)
+            ReaderAppearance.set("off", for: siteKey)
+            XCTAssertEqual(ReaderAppearance.value(siteKey), "off")
+            XCTAssertEqual(ReaderAppearance.value(iconKey), "on", "Toggling \(siteKey) off must keep \(iconKey) on")
+
             defaults.removeObject(forKey: iconKey)
             defaults.set("off", forKey: siteKey)
             XCTAssertEqual(ReaderAppearance.value(iconKey), "off", "\(iconKey) must inherit legacy \(siteKey)=off when unset")
