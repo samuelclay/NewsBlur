@@ -94,17 +94,17 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
                 <tr>
                     <th scope="row">{% trans "RSS feeds" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit feeds" %}</a></th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{{ reddit_url }}">{% trans "X feeds" %}</a></th>
@@ -115,74 +115,74 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-newsletters" %}">{% trans "Email newsletters" %}</a></th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-web-feeds" %}">{% trans "Web Feeds from any website, even without RSS" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
             </tbody>
             <tbody>
                 <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Reading" %}</th></tr>
                 <tr>
                     <th scope="row">{% trans "River of News (reading by folder)" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Text view extracts the story" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-saved-stories" %}">{% trans "Save stories for later" %}</a></th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Save stories with searchable tags" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Custom RSS feeds for saved stories" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Public blurblog sharing" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Privacy options for your blurblog" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-discover" %}">{% trans "Discover related stories and sites" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                     <td>{% trans "Included, across your whole archive" %}</td>
                     <td>{% trans "Included, across your whole archive" %}</td>
                 </tr>
@@ -195,69 +195,69 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-native-apps" %}">{% trans "Web, Mobile Web, iOS, Mac & Android" %}</a></th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
             </tbody>
             <tbody>
                 <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Training" %}</th></tr>
                 <tr>
                     <th scope="row"><a href="{{ training_url }}">{% trans "Train by author, tag, title & Hide" %}</a></th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{{ training_url }}">{% trans "Natural language text and image classifiers" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
+                    <td>{% manual_not_included %}</td>
                     <td>{% trans "10 credits a month" %}</td>
                     <td>{% trans "100 credits a month" %}</td>
                     <td>{% trans "1,000 credits a month" %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Train stories on full text content" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Apply training across a folder" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Apply training globally" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Notifications on trained intelligence classifiers" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Export trained stories from folders" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Train stories with regular expressions" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
             </tbody>
             <tbody>
@@ -273,46 +273,46 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                     <th scope="row"><a href="{% url "feature-daily-briefing" %}">{% trans "Daily briefing with your top stories and keywords" %}</a></th>
                     <td>{% trans "Preview" %}</td>
                     <td>{% trans "Preview" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-discover" %}">{% trans "Describe Feeds: find new sites by written description" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-reorganize" %}">{% trans "Reorganize folders with AI, with 30-day undo" %}</a></th>
                     <td>{% trans "One preview a month" %}</td>
                     <td>{% trans "One preview a month" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
             </tbody>
             <tbody>
                 <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Archive and search" %}</th></tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-search" %}">{% trans "Search sites and folders" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-archive" %}">{% trans "Every story archived and searchable forever" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Feeds back-filled for complete archive" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Stories stay unread" %}</th>
@@ -323,17 +323,17 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Customize auto-read timers by site or folder" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Filter stories by date range" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
             </tbody>
             <tbody>
@@ -350,24 +350,24 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Build" %}</th></tr>
                 <tr>
                     <th scope="row">{% blocktrans trimmed %}Connect AI agents with <a href="{{ mcp_url }}">MCP server</a> and <a href="{{ cli_url }}">CLI</a>{% endblocktrans %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "api" %}">{% trans "Create OAuth applications" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Priority support" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 

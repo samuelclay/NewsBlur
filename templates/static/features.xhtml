@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}features.xhtml: the features index, a hub that sends readers to each feature's own manual page. Its search title, description and questions are in apps/static/manual_copy.py. The ids on the cards and entries keep old /features#... links working.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-features{% endblock %}
 
@@ -351,10 +352,10 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
                 </tr>
                 <tr>
                     <th scope="row">{% trans "River of News, Text view and search" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Stories stay unread" %}</th>
@@ -379,10 +380,10 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Web Feeds, Describe, MCP server and CLI" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Credits each month" %}</th>

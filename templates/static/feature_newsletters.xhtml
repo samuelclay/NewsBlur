@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_newsletters.xhtml: the Email Newsletters manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-newsletters{% endblock %}
 
@@ -163,17 +164,17 @@ Every NewsBlur account has its own <b>@newsletters.newsblur.com</b> email addres
 {% include "static/_manual_plans_head.xhtml" with highlight="free" %}
                 <tr>
                     <th scope="row">{% trans "Email newsletters" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Search newsletters" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
 {% endblock %}

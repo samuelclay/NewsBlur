@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_reddit_and_x.xhtml: the Reddit & X Feeds manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-reddit-and-x{% endblock %}
 
@@ -186,10 +187,10 @@ Paste a subreddit, a Reddit user or a public X profile and it becomes a feed bes
 {% include "static/_manual_plans_head.xhtml" with highlight="free" %}
                 <tr>
                     <th scope="row">{% trans "Reddit feeds" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "X feeds" %}</th>

@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_import.xhtml: the Import & Export manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-import{% endblock %}
 
@@ -193,17 +194,17 @@ Export an OPML file from Feedly, Inoreader or any other reader, upload it to New
 {% include "static/_manual_plans_head.xhtml" with highlight="free" %}
                 <tr>
                     <th scope="row">{% trans "OPML import" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "OPML export" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
 {% endblock %}

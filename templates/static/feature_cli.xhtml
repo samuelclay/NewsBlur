@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_cli.xhtml: the CLI Tool manual page, a set-up guide and command reference. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-cli{% endblock %}
 
@@ -232,24 +233,24 @@ newsblur stories list --folder Tech --json | \
 {% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
                 <tr>
                     <th scope="row">{% trans "CLI, 25 commands" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "AI skill" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "MCP server, 28 tools" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 {% endblock %}

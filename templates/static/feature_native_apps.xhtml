@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_native_apps.xhtml: the Native Apps manual page, an overview that sends readers on to /ios, /mac and /android. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-native-apps{% endblock %}
 
@@ -176,31 +177,31 @@ NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com i
 {% include "static/_manual_plans_head.xhtml" with highlight="free" %}
                 <tr>
                     <th scope="row">{% trans "iPhone, iPad, Mac and Android apps" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Mobile web reader" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Third-party apps" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "24 custom app icons" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
 {% endblock %}

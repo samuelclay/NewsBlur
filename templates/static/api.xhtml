@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}api.xhtml: the API documentation. Every endpoint, parameter and example comes from templates/static/api.yml, which apps/static/views.py loads as "data". Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-api{% endblock %}
 
@@ -136,24 +137,24 @@ NewsBlur's open source REST API returns a reader's sites and folders, unread cou
 {% include "static/_manual_plans_head.xhtml" with highlight="free" %}
                 <tr>
                     <th scope="row">{% trans "REST API" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "MCP server and CLI" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Register OAuth applications" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
 {% endblock %}

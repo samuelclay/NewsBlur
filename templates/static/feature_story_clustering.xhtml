@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_story_clustering.xhtml: the Story Clustering manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-story-clustering{% endblock %}
 
@@ -182,10 +183,10 @@ When several of your feeds publish the same story, NewsBlur shows it once and fo
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Mark duplicates as read" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 {% endblock %}

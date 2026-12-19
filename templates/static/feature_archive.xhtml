@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_archive.xhtml: the Story Archive manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-archive{% endblock %}
 
@@ -149,8 +150,8 @@ With Premium Archive, NewsBlur keeps every story from every site you follow, for
                     <table class="NB-manual-table">
                         <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">{% trans "Unread for" %}</th><th scope="col">{% trans "Archive" %}</th></tr></thead>
                         <tbody>
-                            <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "14 days" %}</td><td>{% trans "Not included" %}</td></tr>
-                            <tr><th scope="row">{% trans "Premium" %}</th><td>{% trans "30 days" %}</td><td>{% trans "Not included" %}</td></tr>
+                            <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "14 days" %}</td><td>{% manual_not_included %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium" %}</th><td>{% trans "30 days" %}</td><td>{% manual_not_included %}</td></tr>
                             <tr><th scope="row">{% trans "Premium Archive" %}</th><td>{% trans "1 to 365 days, or never" %}</td><td>{% trans "Every story, forever" %}</td></tr>
                             <tr><th scope="row">{% trans "Premium Pro" %}</th><td>{% trans "1 to 365 days, or never" %}</td><td>{% trans "Every story, forever" %}</td></tr>
                         </tbody>
@@ -194,24 +195,24 @@ With Premium Archive, NewsBlur keeps every story from every site you follow, for
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Every story archived forever" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Back-filled feeds" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Filter by date range" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 {% endblock %}

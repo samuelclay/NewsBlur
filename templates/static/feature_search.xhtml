@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}feature_search.xhtml: the Full-Text Search manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-feature-search{% endblock %}
 
@@ -147,7 +148,7 @@ Search the titles, full text, authors and tags of every story in a site, a folde
                     <table class="NB-manual-table">
                         <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">{% trans "Search covers" %}</th></tr></thead>
                         <tbody>
-                            <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "Not included" %}</td></tr>
+                            <tr><th scope="row">{% trans "Free" %}</th><td>{% manual_not_included %}</td></tr>
                             <tr><th scope="row">{% trans "Premium" %}</th><td>{% trans "Your recent stories, plus saved stories and their tags" %}</td></tr>
                             <tr><th scope="row">{% trans "Premium Archive" %}</th><td>{% trans "Every story ever archived, with date range filters" %}</td></tr>
                             <tr><th scope="row">{% trans "Premium Pro" %}</th><td>{% trans "Every story ever archived, with date range filters" %}</td></tr>
@@ -182,31 +183,31 @@ Search the titles, full text, authors and tags of every story in a site, a folde
 {% include "static/_manual_plans_head.xhtml" with highlight="premium" %}
                 <tr>
                     <th scope="row">{% trans "Search sites and folders" %}</th>
-                    <td>{% trans "Not included" %}</td>
+                    <td>{% manual_not_included %}</td>
                     <td>{% trans "Recent stories" %}</td>
                     <td>{% trans "Every story" %}</td>
                     <td>{% trans "Every story" %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Search saved stories and tags" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Saved searches" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Search with a date range" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="premium" %}
 {% endblock %}

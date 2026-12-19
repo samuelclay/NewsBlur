@@ -3,7 +3,9 @@
 from django import template
 from django.conf import settings
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 from apps.static import manual
 
@@ -81,3 +83,22 @@ def manual_plan_url(context, plan_url_name):
     if request is not None and request.user.is_authenticated:
         return reverse("index") + "?next=premium"
     return manual.signup_url(page)
+
+
+def _plan_mark(kind, label):
+    """A check mark or a dash for a plans table cell, drawn by .NB-manual-mark in media/css/pages/manual.css.
+
+    The word stays in the page, hidden from sight, so a screen reader, a search engine and a copy of the
+    table all still read it.
+    """
+    return format_html('<span class="NB-manual-mark NB-manual-mark-{}"><span>{}</span></span>', kind, label)
+
+
+@register.simple_tag
+def manual_included():
+    return _plan_mark("yes", _("Included"))
+
+
+@register.simple_tag
+def manual_not_included():
+    return _plan_mark("no", _("Not included"))

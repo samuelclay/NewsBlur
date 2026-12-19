@@ -672,6 +672,68 @@ body.NB-static.NB-manual table.NB-manual-plans {
     min-width: 620px;
 }
 
+/* manual.css: a table cell for a feature a plan has or lacks, written with {% manual_included %} and
+   {% manual_not_included %} (apps/static/templatetags/manual_tags.py). It draws a check mark or a dash
+   one line of text tall. The word stays in the page, out of sight, for screen readers and search engines. */
+body.NB-static.NB-manual .NB-manual-mark {
+    display: inline-block;
+    position: relative;
+    width: 22px;
+    height: 22px;
+    vertical-align: top;
+}
+
+body.NB-static.NB-manual .NB-manual-mark > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+body.NB-static.NB-manual .NB-manual-mark::before {
+    content: "";
+    position: absolute;
+}
+
+body.NB-static.NB-manual .NB-manual-mark-yes::before {
+    inset: 0;
+    background: var(--nbm-badge-ink);
+    -webkit-mask: url(/media/img/icons/phosphor-fill/check-circle-fill.svg) center / contain no-repeat;
+    mask: url(/media/img/icons/phosphor-fill/check-circle-fill.svg) center / contain no-repeat;
+}
+
+body.NB-static.NB-manual .NB-manual-mark-no::before {
+    left: 4px;
+    right: 4px;
+    top: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nbm-mute);
+    opacity: 0.45;
+}
+
+/* manual.css: paper and high contrast modes drop background colours, which is all a mark is drawn with,
+   so there the cell shows its word. */
+@media print, (forced-colors: active) {
+    body.NB-static.NB-manual .NB-manual-mark {
+        width: auto;
+        height: auto;
+    }
+
+    body.NB-static.NB-manual .NB-manual-mark::before {
+        display: none;
+    }
+
+    body.NB-static.NB-manual .NB-manual-mark > span {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+    }
+}
+
 /* A single screenshot with a caption, bullet lists, code, and the Keep reading links */
 
 body.NB-static.NB-manual figure.NB-manual-figure {

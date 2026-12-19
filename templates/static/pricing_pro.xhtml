@@ -148,10 +148,10 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
                 </tr>
                 <tr>
                     <th scope="row"><a href="{{ training_url }}">{% trans "Train stories with regular expressions" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{{ listen_url }}">{% trans "Listen" %}</a></th>
@@ -162,31 +162,31 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Natural language classifier credits" %}</th>
-                    <td>{% trans "Not included" %}</td>
+                    <td>{% manual_not_included %}</td>
                     <td>{% trans "10 a month" %}</td>
                     <td>{% trans "100 a month" %}</td>
                     <td>{% trans "1,000 a month" %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{{ api_url }}">{% trans "Create OAuth applications" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Priority support" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-archive" %}">{% trans "Every story archived forever" %}</a></th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-ask-ai" %}">{% trans "Ask AI questions" %}</a></th>
@@ -197,10 +197,10 @@ Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5
                 </tr>
                 <tr>
                     <th scope="row">{% blocktrans trimmed %}<a href="{{ mcp_url }}">MCP server</a> and <a href="{{ cli_url }}">CLI</a>{% endblocktrans %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="pro" %}
 

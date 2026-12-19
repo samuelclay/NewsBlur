@@ -1,5 +1,6 @@
 {% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
+{% load manual_tags %}
 {% comment %}ios.xhtml: NewsBlur for iPhone and iPad, the page the App Store listing and the apps link to. Its search title, description and questions are in apps/static/manual_copy.py. Phone screenshots sit in the narrow .NB-manual-step-tall column from media/css/pages/manual.css. feature_native_apps.xhtml is the overview of all three apps.{% endcomment %}
 {% block manual_bodyclass %}NB-manual-ios{% endblock %}
 
@@ -219,10 +220,10 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
 {% include "static/_manual_plans_head.xhtml" with highlight="free" %}
                 <tr>
                     <th scope="row">{% trans "NewsBlur for iPhone and iPad" %}</th>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "Listen to stories read aloud" %}</th>
@@ -242,15 +243,15 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
                     <th scope="row">{% trans "Daily Briefing" %}</th>
                     <td>{% trans "Preview" %}</td>
                     <td>{% trans "Preview" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
                 <tr>
                     <th scope="row">{% trans "24 custom app icons" %}</th>
-                    <td>{% trans "Not included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
-                    <td>{% trans "Included" %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
 

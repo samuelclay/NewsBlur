@@ -18,6 +18,7 @@ JSON_LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', r
 META_DESC_RE = re.compile(r'<meta\s+name="description"\s+content="([^"]+)"', re.I)
 H1_RE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.S | re.I)
 TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S | re.I)
+TABLE_CELL_RE = re.compile(r"<td\b[^>]*>(.*?)</td>", re.S | re.I)
 CURRENT_LINK_RE = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"', re.I)
 LOCAL_MEDIA_RE = re.compile(
     r'(?:src|content)="(?:https://www\.newsblur\.com)?/media/([^"?#]+)"',
@@ -208,6 +209,22 @@ class Test_ManualPages(TestCase):
             steps = trails[0]["itemListElement"]
             self.assertEqual([step["position"] for step in steps], list(range(1, len(steps) + 1)))
             self.assertEqual(steps[-1]["item"], manual.SITE_ROOT + page.url)
+
+    def test_a_table_cell_that_draws_something_also_says_it_in_words(self):
+        """A plans table draws a check mark or a dash where a plan has or lacks a feature. The cell must keep
+        its words, or a screen reader and a search engine read a cell with nothing in it."""
+        marks = 0
+        for page in manual.ORDERED_PAGES:
+            page_html = self.client.get(page.url).content.decode("utf-8")
+            for cell in TABLE_CELL_RE.findall(page_html):
+                if "<" not in cell:
+                    continue
+                marks += "NB-manual-mark" in cell
+                self.assertTrue(
+                    _normalize_text(re.sub(r"<[^>]+>", " ", cell)),
+                    f"{page.url} has a table cell that draws something without words: {cell[:120]!r}",
+                )
+        self.assertGreater(marks, 0, "no plans table draws a mark, so this test checks nothing")
 
     def test_questions_on_the_page_match_the_faqpage_answers(self):
         """The visible answers and the FAQPage answers come from one list, so a page can never tell search
