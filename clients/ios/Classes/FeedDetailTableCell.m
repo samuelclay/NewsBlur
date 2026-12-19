@@ -680,10 +680,20 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat midY = CGRectGetMidY(r);
         CGFloat x = 12;
         if ([ReaderAppearance isOn:@"st_dot"]) {
-            UIColor *dotColor = cell.isRead ? [StoryRowLayout.readMarkColor colorWithAlphaComponent:0.45] : siteColor;
-            [dotColor setFill];
-            CGRect dot = [self nb_directionalRect:CGRectMake(x, midY - 3.5, 7, 7) within:r];
-            [[UIBezierPath bezierPathWithOvalInRect:dot] fill];
+            if (cell.storyScore != 0) {
+                CGFloat iconSize = 11.0;
+                NSString *iconName = cell.storyScore > 0 ? @"indicator-focus" : @"indicator-hidden";
+                UIImage *indicator = NBPreparedCellIcon(iconName, CGSizeMake(iconSize, iconSize), self.traitCollection);
+                CGRect iconRect = [self nb_directionalRect:CGRectMake(x - 2.0, midY - iconSize / 2.0, iconSize, iconSize) within:r];
+                [indicator drawInRect:iconRect
+                            blendMode:0
+                                alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1.0)];
+            } else {
+                UIColor *dotColor = cell.isRead ? [StoryRowLayout.readMarkColor colorWithAlphaComponent:0.45] : siteColor;
+                [dotColor setFill];
+                CGRect dot = [self nb_directionalRect:CGRectMake(x, midY - 3.5, 7, 7) within:r];
+                [[UIBezierPath bezierPathWithOvalInRect:dot] fill];
+            }
             x += 16;
         }
 
@@ -1236,25 +1246,18 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         if (isInbox && metaAbove && bylineY >= 0) storyIndicatorY = bylineY + 6;
 
         CFTimeInterval indicatorDrawStarted = [ReaderPerformance start];
-        if (isInbox && cell.storyScore == 0 && !cell.isRead) {
-            // Inbox: an unread story is a blue dot, as in a mail list.
-            [StoryRowLayout.inboxDotColor setFill];
-            CGRect dotRect = CGRectMake(storyIndicatorX + 1, storyIndicatorY - 3, 8, 8);
-            [[UIBezierPath bezierPathWithOvalInRect:[self nb_directionalRect:dotRect within:r]] fill];
+        UIImage *unreadIcon;
+        CGFloat size = 12;
+        if (cell.storyScore < 0) {
+            unreadIcon = NBPreparedCellIcon(@"indicator-hidden", CGSizeMake(size, size), self.traitCollection);
+        } else if (cell.storyScore > 0) {
+            unreadIcon = NBPreparedCellIcon(@"indicator-focus", CGSizeMake(size, size), self.traitCollection);
         } else {
-            UIImage *unreadIcon;
-            CGFloat size = 12;
-            if (cell.storyScore == -1) {
-                unreadIcon = NBPreparedCellIcon(@"indicator-hidden", CGSizeMake(size, size), self.traitCollection);
-            } else if (cell.storyScore == 1) {
-                unreadIcon = NBPreparedCellIcon(@"indicator-focus", CGSizeMake(size, size), self.traitCollection);
-            } else {
-                size = 10;
-                unreadIcon = NBPreparedCellIcon(@"indicator-unread", CGSizeMake(size, size), self.traitCollection);
-            }
-
-            [unreadIcon drawInRect:[self nb_directionalRect:CGRectMake(storyIndicatorX, storyIndicatorY - (size / 2) + 1, size, size) within:r] blendMode:0 alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1)];
+            size = 10;
+            unreadIcon = NBPreparedCellIcon(@"indicator-unread", CGSizeMake(size, size), self.traitCollection);
         }
+
+        [unreadIcon drawInRect:[self nb_directionalRect:CGRectMake(storyIndicatorX, storyIndicatorY - (size / 2) + 1, size, size) within:r] blendMode:0 alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1)];
         if (indicatorDrawStarted > 0) [ReaderPerformance finish:@"story.indicator.draw" since:indicatorDrawStarted];
     }
 

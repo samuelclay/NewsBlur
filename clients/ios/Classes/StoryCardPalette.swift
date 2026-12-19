@@ -664,22 +664,36 @@ struct StoryCardFavicon: View {
 struct StoryCardUnreadDot: View {
     let story: Story
     let palette: StoryCardPalette
-    var size: CGFloat = 7
+    var size: CGFloat = 10
     var lightOnColor: Bool = false
 
+    private var indicatorName: String {
+        StoryClusterDisplayDecision.indicatorImageName(forScore: story.score)
+    }
+
+    private var iconSize: CGFloat {
+        story.score > 0 ? max(size, 11) : max(size, 10)
+    }
+
     var body: some View {
-        if story.isReadAvailable, !story.isRead, story.score >= 0 {
-            let dotColor: Color = {
-                if lightOnColor {
-                    return story.score > 0
-                        ? Color(StoryCardPalette.rgb(0xA3F79A))
-                        : Color(StoryCardPalette.rgb(0xFFD68A))
-                }
-                return story.score > 0 ? palette.focusDot : palette.unreadDot
-            }()
-            Circle()
-                .fill(dotColor)
-                .frame(width: size, height: size)
+        if story.isReadAvailable, !story.isRead {
+            if lightOnColor && story.score == 0 {
+                Image(indicatorName)
+                    .renderingMode(.template)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .foregroundColor(.white.opacity(0.88))
+                    .frame(width: iconSize, height: iconSize)
+            } else {
+                Image(indicatorName)
+                    .renderingMode(.original)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .brightness(lightOnColor ? 0.08 : 0)
+                    .frame(width: iconSize, height: iconSize)
+            }
         }
     }
 }
@@ -797,17 +811,18 @@ struct StoryCardSiteRow: View {
     var uppercaseSite: Bool = false
     var timeFontSize: CGFloat = 11
     var timeColor: Color?
+    var lightOnColor: Bool = false
 
     private var hasSiteIcon: Bool { showSiteIcon && story.feed != nil }
     private var hasSiteName: Bool { isRiver && showSite && !(story.feed?.name ?? "").isEmpty }
-    private var hasDot: Bool { showDot && story.isReadAvailable && !story.isRead && story.score >= 0 }
+    private var hasDot: Bool { showDot && story.isReadAvailable && !story.isRead }
     private var hasBadges: Bool { story.isSaved || story.isShared }
     private var hasTime: Bool { showTime && !story.dateString.isEmpty }
 
     @ViewBuilder
     private var siteAndBadges: some View {
         if showDot {
-            StoryCardUnreadDot(story: story, palette: text.palette, size: faviconSize <= 12 ? 6 : 7)
+            StoryCardUnreadDot(story: story, palette: text.palette, size: 10, lightOnColor: lightOnColor)
         }
         if hasSiteIcon {
             StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)

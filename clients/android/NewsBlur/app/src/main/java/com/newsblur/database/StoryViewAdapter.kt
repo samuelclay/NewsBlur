@@ -1390,14 +1390,13 @@ class StoryViewAdapter(
         vh.leftBarTwo?.setBackgroundColor(UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY))
 
         if (!ignoreIntel) {
-            val score = story.extern_intelTotalScore
-            if (score > 0) {
-                vh.intelDot?.setImageResource(R.drawable.ic_indicator_focus)
-            } else if (score == 0) {
-                vh.intelDot?.setImageResource(neutralDotResource(rowLayout, !ignoreReadStatus && story.read))
-            } else {
-                vh.intelDot?.setImageResource(R.drawable.ic_indicator_hidden)
-            }
+            vh.intelDot?.setImageResource(
+                indicatorDrawableRes(
+                    intelScore = story.extern_intelTotalScore,
+                    layout = rowLayout,
+                    isRead = !ignoreReadStatus && story.read,
+                ),
+            )
         } else {
             vh.intelDot?.setImageResource(android.R.color.transparent)
         }
@@ -1483,12 +1482,6 @@ class StoryViewAdapter(
 
     /** The row layout a story's row is drawn in. The daily briefing's summary keeps its own row. */
     private fun rowLayoutFor(story: Story): StoryRowLayout = if (story.isBriefingSummary) StoryRowLayout.STANDARD else rowLayouts.current()
-
-    // StoryViewAdapter.kt: Inbox marks an unread story with a blue dot, as a mail app does.
-    private fun neutralDotResource(
-        layout: StoryRowLayout,
-        isRead: Boolean,
-    ): Int = if (layout == StoryRowLayout.INBOX && !isRead) R.drawable.ic_indicator_inbox_unread else R.drawable.ic_indicator_unread
 
     /** The site's address for Terminal's rows, looked up once for each site. */
     private fun siteDomain(feedId: String?): String? {
@@ -1588,7 +1581,9 @@ class StoryViewAdapter(
             vh.storyTitleView?.let { textColors += it to title }
             textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", theme, isRead, tint = tint)
             imageAlpha = if (isCover) 255 else rowStyle.readAlpha(READ_STORY_ALPHA_B255, isRead)
-            if (!ignoreIntel && story.extern_intelTotalScore == 0) vh.intelDot?.setImageResource(neutralDotResource(rowLayout, isRead))
+            if (!ignoreIntel && story.extern_intelTotalScore == 0) {
+                vh.intelDot?.setImageResource(indicatorDrawableRes(intelScore = 0, layout = rowLayout, isRead = isRead))
+            }
             // StoryViewAdapter.kt: what the row's layout colors with the site's color or fades when read (StoryRowLayoutStyle.kt).
             rowLayouts.applyReadState(vh.rowViews, theme, isRead, title, byline, rowStyle.siteTypeface())
         }
@@ -2411,6 +2406,13 @@ class StoryViewAdapter(
         const val VIEW_TYPE_CLUSTER_ROW: Int = 4
         const val VIEW_TYPE_NEW_STORIES_ROW: Int = 6
         const val VIEW_TYPE_STORY_MAGAZINE: Int = 7
+
+        // StoryViewAdapter.kt: every row layout (including Inbox) uses NewsBlur's standard indicator icons.
+        internal fun indicatorDrawableRes(
+            intelScore: Int,
+            @Suppress("UNUSED_PARAMETER") layout: StoryRowLayout = StoryRowLayout.STANDARD,
+            @Suppress("UNUSED_PARAMETER") isRead: Boolean = false,
+        ): Int = StoryCardChrome.indicatorDrawableRes(intelScore)
 
         // StoryViewAdapter.kt puts the "N new stories" row first in a newest-first list and last in an oldest-first one.
         private fun withNewStoriesRow(

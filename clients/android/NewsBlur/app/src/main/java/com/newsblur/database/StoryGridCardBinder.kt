@@ -475,9 +475,18 @@ class StoryGridCardBinder(
             val filter = if (tint == Color.TRANSPARENT) null else PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_ATOP)
             cardView.mastheadBar?.background?.colorFilter = if (!isFullPoster) filter else null
             cardView.surface?.background?.colorFilter = if (!isFullPoster) null else filter
-            cardView.dotView?.let { StoryCardChrome.bindDot(it, data, enabled, p.posterUnreadDot(ink), p.posterFocusDot(ink)) }
+            cardView.dotView?.let {
+                StoryCardChrome.bindDot(it, data, enabled, StoryCardChrome.surfaceNeutralUnreadTint(ink))
+            }
         } else {
-            cardView.dotView?.let { StoryCardChrome.bindDot(it, data, enabled) }
+            val neutralTint =
+                when {
+                    layout == StoryGridCardLayout.COVER -> StoryCardChrome.DARK_SURFACE_UNREAD_TINT
+                    layout == StoryGridCardLayout.COLORHEAD && variant == "solid-top" ->
+                        StoryCardChrome.surfaceNeutralUnreadTint(StoryCardPalette.foregroundOn(p.visibleBarColor(data.siteColor)))
+                    else -> null
+                }
+            cardView.dotView?.let { StoryCardChrome.bindDot(it, data, enabled, neutralTint) }
         }
         if (layout == StoryGridCardLayout.GAZETTE) {
             cardView.kickerStatusView?.visibility =
@@ -1341,11 +1350,7 @@ class StoryGridCardBinder(
         }
     }
 
-    private fun makeDotView(sizeDp: Float = 6.5f): View =
-        View(context).apply {
-            val px = dp(sizeDp)
-            layoutParams = LinearLayout.LayoutParams(px, px)
-        }
+    private fun makeDotView(): ImageView = StoryCardChrome.makeDotView(context)
 
     private fun makeSiteRow(
         cardView: StoryGridCardView,
@@ -1360,7 +1365,7 @@ class StoryGridCardBinder(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             if (includeDot) {
-                val dot = makeDotView(if (isPhone) 6f else 6.5f)
+                val dot = makeDotView()
                 (dot.layoutParams as LinearLayout.LayoutParams).marginEnd = gap
                 addView(dot)
                 cardView.dotView = dot
@@ -1764,7 +1769,7 @@ class StoryGridCardBinder(
                 visibility = View.GONE
             }
         val tag = kickerLabel()
-        val dot = makeDotView(if (isPhone) 5.5f else 6f).apply {
+        val dot = makeDotView().apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(5f)
         }
         val time = makeMetaText(tabular = true).apply {
@@ -1987,7 +1992,7 @@ class StoryGridCardBinder(
             makeMetaText(mono = true, byline = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
-        val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(5f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(5f) }
         val clock = makeMetaText(tabular = true, mono = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
         }
@@ -2099,7 +2104,7 @@ class StoryGridCardBinder(
                 layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
                 visibility = View.GONE
             }
-        val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
         val clock = makeMetaText(tabular = true, mono = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4f) }
         }
@@ -2277,7 +2282,7 @@ class StoryGridCardBinder(
                         topMargin = dp(if (isPhone) 5f else 7f)
                     }
             }
-        val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f) }
         val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 10.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(3f) }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 10.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4f) }
         val right = makeMetaText(tabular = true).apply {
@@ -2357,7 +2362,7 @@ class StoryGridCardBinder(
                 setPadding(dp(if (isPhone) 9f else 14f), dp(if (isPhone) 5.5f else 7f), dp(if (isPhone) 9f else 14f), dp(if (isPhone) 5.5f else 7f))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-        val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val fav = StoryCardChrome.makeFaviconView(context, if (isPhone) 11.5f else 13f, 3f).apply {
             (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f)
         }
@@ -2474,7 +2479,7 @@ class StoryGridCardBinder(
         pill.addView(fav)
         pill.addView(site)
         topRow.addView(StoryCardChrome.coverSiteSlot(pill))
-        val dot = makeDotView(if (isPhone) 6.5f else 7f)
+        val dot = makeDotView()
         val shared = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_share, 11f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 11f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(4f) }
         topRow.addView(dot)

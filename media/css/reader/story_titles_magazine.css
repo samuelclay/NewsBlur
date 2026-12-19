@@ -31,8 +31,6 @@
     --sm-tint-border-pct: 20%;
     --sm-pill-bg: rgba(27, 27, 29, 0.06);
     --sm-read-opacity: 0.52;
-    --sm-unread: #D98E2B;
-    --sm-focus: #4C9440;
     --sm-serif: 'Chronicle Display A', 'Chronicle Display B', "Palatino Linotype", "Palatino", Georgia, serif;
     --sm-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -69,8 +67,6 @@ body.NB-sepia #story_titles.NB-layout-magazine {
     --sm-tint-border-pct: 22%;
     --sm-pill-bg: rgba(74, 54, 28, 0.08);
     --sm-read-opacity: 0.54;
-    --sm-unread: #C67D20;
-    --sm-focus: #458238;
 }
 
 /* Dark (deep slate, matching darkmode.css #171b20 / #222a31). */
@@ -92,8 +88,6 @@ body.NB-dark #story_titles.NB-layout-magazine {
     --sm-tint-border-pct: 30%;
     --sm-pill-bg: rgba(255, 255, 255, 0.09);
     --sm-read-opacity: 0.48;
-    --sm-unread: #E5A03D;
-    --sm-focus: #63B355;
 }
 
 /* Gray (neutral medium dark, matching graymode.css and contract Dark palette). */
@@ -624,26 +618,49 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-s
     bottom: auto !important;
     left: auto !important;
     float: none !important;
-    flex: 0 0 7px !important;
-    width: 7px !important;
-    height: 7px !important;
-    min-width: 7px;
-    min-height: 7px;
+    flex: 0 0 11px !important;
+    width: 11px !important;
+    height: 11px !important;
+    min-width: 11px;
+    min-height: 11px;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
-    border-radius: 50%;
-    background: var(--sm-unread) !important;
+    border-radius: 0;
+    background-color: transparent !important;
+    background-image: url('/media/embed/icons/nouns/indicator-unread.svg') !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: 10px 10px !important;
     cursor: pointer;
     opacity: 1;
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine.NB-story-positive .NB-storytitles-sentiment {
-    background: var(--sm-focus) !important;
+    background-image: url('/media/embed/icons/nouns/indicator-focus.svg') !important;
+    background-size: 11px 11px !important;
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine.NB-story-negative .NB-storytitles-sentiment {
-    background: #c94b4b !important;
+    background-image: url('/media/embed/icons/nouns/indicator-hidden.svg') !important;
+    background-size: 10px 10px !important;
+}
+
+/* story_titles_magazine.css: lift the warm-gray unread ring on dark themes/mats and invert it to
+ * crisp white on dark/colored card surfaces while preserving the exact NewsBlur indicator icons. */
+body.NB-dark #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.NB-story-positive):not(.NB-story-negative) .NB-storytitles-sentiment,
+body.NB-sm-layout-lookbook.NB-sm-variant-dark-mat #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.NB-story-positive):not(.NB-story-negative) .NB-storytitles-sentiment {
+    filter: brightness(1.45) contrast(1.1);
+}
+
+body:is(.NB-sm-layout-cover, .NB-sm-layout-masthead.NB-sm-variant-solid-band) #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.NB-story-positive):not(.NB-story-negative) .NB-storytitles-sentiment,
+body.NB-sm-layout-lead.NB-sm-variant-full-hero #story_titles.NB-layout-magazine .NB-mag-first .NB-story-title-magazine:not(.NB-story-positive):not(.NB-story-negative) .NB-storytitles-sentiment {
+    filter: brightness(0) invert(1) opacity(0.85);
+}
+
+body:is(.NB-sm-layout-cover, .NB-sm-layout-masthead.NB-sm-variant-solid-band) #story_titles.NB-layout-magazine .NB-story-title-magazine:is(.NB-story-positive, .NB-story-negative) .NB-storytitles-sentiment,
+body.NB-sm-layout-lead.NB-sm-variant-full-hero #story_titles.NB-layout-magazine .NB-mag-first .NB-story-title-magazine:is(.NB-story-positive, .NB-story-negative) .NB-storytitles-sentiment {
+    filter: brightness(1.15) contrast(1.08);
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-storytitles-sentiment,

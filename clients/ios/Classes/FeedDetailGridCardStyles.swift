@@ -420,7 +420,8 @@ struct StyledGridStoryCard: View {
                                  showSiteIcon: config.showSiteIcon,
                                  faviconSize: faviconSize, siteFontSize: baseSiteSize,
                                  siteWeight: "bold", siteColor: softTint ? text.site(colors.primary) : Color.white.opacity(0.9),
-                                 timeFontSize: baseMetaSize, timeColor: softTint ? metaColor : Color.white.opacity(0.84))
+                                 timeFontSize: baseMetaSize, timeColor: softTint ? metaColor : Color.white.opacity(0.84),
+                                 lightOnColor: !softTint)
                 Text(story.title)
                     .font(StoryCardFonts.sans(weight: effectiveWeight, size: baseTitleSize))
                     .foregroundColor(softTint ? titleColor : .white)
@@ -757,7 +758,7 @@ struct StyledGridStoryCard: View {
         let showIcon = config.showSiteIcon && story.feed != nil
         let site = isRiver && config.showSite ? (story.feed?.name ?? "") : ""
         let tag = tagText
-        let hasDot = config.showDot && story.isReadAvailable && !story.isRead && story.score >= 0
+        let hasDot = config.showDot && story.isReadAvailable && !story.isRead
         let hasHeading = showIcon || !site.isEmpty || !tag.isEmpty || hasDot || (config.showTime && !story.dateString.isEmpty)
         return VStack(alignment: .leading, spacing: 0) {
             // Double top hairline rule (`border-top: 3px double`)
@@ -942,7 +943,7 @@ struct StyledGridStoryCard: View {
         let pLines = config.previewLineLimit(hasImage: img != nil, compact: isCompact, withImageDefault: 2, noImageDefault: 7)
         let hasLedgerBand = (config.showSiteIcon && story.feed != nil)
             || (isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty)
-            || (config.showDot && story.isReadAvailable && !story.isRead && story.score >= 0)
+            || (config.showDot && story.isReadAvailable && !story.isRead)
             || story.isSaved || story.isShared
             || (config.showTime && !story.dateString.isEmpty)
         return VStack(alignment: .leading, spacing: 0) {
@@ -1435,7 +1436,7 @@ struct StyledGridStoryCard: View {
                     }
                 } trailing: {
                     if config.showDot {
-                        StoryCardUnreadDot(story: story, palette: palette, size: 7)
+                        StoryCardUnreadDot(story: story, palette: palette, size: 7, lightOnColor: true)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 10, lightOnDark: true)
                     if !tagText.isEmpty {
@@ -1538,7 +1539,8 @@ struct StyledGridStoryCard: View {
                                      siteFontSize: metadataSize(10.5),
                                      siteColor: palette.glassTone(config.metaColor),
                                      timeFontSize: metadataSize(10.0),
-                                     timeColor: palette.glassTone(config.metaColor))
+                                     timeColor: palette.glassTone(config.metaColor),
+                                     lightOnColor: config.variant == "dark-glass")
                     Text(story.title)
                         .font(StoryCardFonts.sans(weight: effectiveWeight, size: titlePt))
                         .foregroundColor(palette.glassTone(config.titleColor))

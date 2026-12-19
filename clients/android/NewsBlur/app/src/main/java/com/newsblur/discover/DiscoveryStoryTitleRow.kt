@@ -46,6 +46,7 @@ import com.newsblur.database.StoryRowByline
 import com.newsblur.database.StoryRowPieces
 import com.newsblur.database.StoryRowStyle
 import com.newsblur.database.StoryRowViews
+import com.newsblur.database.StoryViewAdapter
 import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.design.WindowLightSheetMetrics
@@ -396,9 +397,7 @@ private fun bindDiscoveryStoryRow(
     views.barOne.setBackgroundColor(parseFeedColor(feed.faviconColor, feedColor))
     views.barTwo.setBackgroundColor(parseFeedColor(feed.faviconFade, AndroidColor.LTGRAY))
 
-    views.dot.setImageResource(
-        if (layout == StoryRowLayout.INBOX) R.drawable.ic_indicator_inbox_unread else R.drawable.ic_indicator_unread,
-    )
+    views.dot.setImageResource(StoryViewAdapter.indicatorDrawableRes(intelScore = 0, layout = layout, isRead = false))
     views.dot.imageAlpha = 255
     views.saved.visibility = View.GONE
     views.shared.visibility = View.GONE

@@ -43,7 +43,7 @@ class StoryMagazineCardView(
     internal var seamPill: TextView? = null
     internal var overlapSheet: FrameLayout? = null
     internal var overlapSheetInner: LinearLayout? = null
-    internal var dotView: View? = null
+    internal var dotView: ImageView? = null
     internal var faviconView: ImageView? = null
     internal var siteNameView: TextView? = null
     internal var savedIcon: ImageView? = null

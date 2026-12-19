@@ -34,8 +34,6 @@
     --sg-tint-border-pct: 20%;
     --sg-pill-bg: rgba(27, 27, 29, 0.06);
     --sg-read-opacity: 0.52;
-    --sg-unread: #D98E2B;
-    --sg-focus: #4C9440;
     --sg-serif: 'Chronicle Display A', 'Chronicle Display B', "Palatino Linotype", "Palatino", Georgia, serif;
     --sg-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -76,8 +74,6 @@ body.NB-sepia #story_titles.NB-layout-grid {
     --sg-tint-border-pct: 22%;
     --sg-pill-bg: rgba(74, 54, 28, 0.08);
     --sg-read-opacity: 0.54;
-    --sg-unread: #C67D20;
-    --sg-focus: #458238;
 }
 
 /* Dark (deep slate, matching darkmode.css #171b20 / #222a31). Cards stay clearly raised. */
@@ -102,8 +98,6 @@ body.NB-dark #story_titles.NB-layout-grid {
     --sg-tint-border-pct: 30%;
     --sg-pill-bg: rgba(255, 255, 255, 0.09);
     --sg-read-opacity: 0.48;
-    --sg-unread: #E5A03D;
-    --sg-focus: #63B355;
 }
 
 /* Gray (neutral medium dark, matching graymode.css and contract Dark palette). */
@@ -719,26 +713,46 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment
     bottom: auto !important;
     left: auto !important;
     float: none !important;
-    flex: 0 0 7px !important;
-    width: 7px !important;
-    height: 7px !important;
-    min-width: 7px;
-    min-height: 7px;
+    flex: 0 0 11px !important;
+    width: 11px !important;
+    height: 11px !important;
+    min-width: 11px;
+    min-height: 11px;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
-    border-radius: 50%;
-    background: var(--sg-unread) !important;
+    border-radius: 0;
+    background-color: transparent !important;
+    background-image: url('/media/embed/icons/nouns/indicator-unread.svg') !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: 10px 10px !important;
     cursor: pointer;
     opacity: 1;
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid.NB-story-positive .NB-storytitles-sentiment {
-    background: var(--sg-focus) !important;
+    background-image: url('/media/embed/icons/nouns/indicator-focus.svg') !important;
+    background-size: 11px 11px !important;
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid.NB-story-negative .NB-storytitles-sentiment {
-    background: #c94b4b !important;
+    background-image: url('/media/embed/icons/nouns/indicator-hidden.svg') !important;
+    background-size: 10px 10px !important;
+}
+
+/* story_titles_grid.css: lift the warm-gray unread ring on dark themes and invert it to crisp
+ * white on dark/colored card surfaces while preserving the exact NewsBlur indicator icon shapes. */
+body.NB-dark #story_titles.NB-layout-grid .NB-story-title-grid:not(.NB-story-positive):not(.NB-story-negative) .NB-storytitles-sentiment {
+    filter: brightness(1.45) contrast(1.1);
+}
+
+body:is(.NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-colorhead.NB-sg-variant-solid-top, .NB-sg-card-glass.NB-sg-variant-dark-glass) #story_titles.NB-layout-grid .NB-story-title-grid:not(.NB-story-positive):not(.NB-story-negative) .NB-storytitles-sentiment {
+    filter: brightness(0) invert(1) opacity(0.85);
+}
+
+body:is(.NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-colorhead.NB-sg-variant-solid-top, .NB-sg-card-glass.NB-sg-variant-dark-glass) #story_titles.NB-layout-grid .NB-story-title-grid:is(.NB-story-positive, .NB-story-negative) .NB-storytitles-sentiment {
+    filter: brightness(1.15) contrast(1.08);
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-storytitles-sentiment,
@@ -2003,18 +2017,6 @@ body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid .NB-sto
     background: #fff;
     padding: 1px;
     border-radius: 3px;
-}
-
-body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment {
-    background: #FFD68A !important;
-}
-
-body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid.NB-story-positive .NB-storytitles-sentiment {
-    background: #A3F79A !important;
-}
-
-body.NB-sg-card-poster #story_titles.NB-layout-grid .NB-story-title-grid.NB-story-negative .NB-storytitles-sentiment {
-    background: #FF8680 !important;
 }
 
 body.NB-sg-card-poster:not(.NB-sg-time-off) #story_titles.NB-layout-grid .NB-story-title-grid .story_date {

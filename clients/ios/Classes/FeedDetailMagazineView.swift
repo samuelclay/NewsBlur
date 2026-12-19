@@ -988,7 +988,7 @@ private struct MagazineStoryRenderer: View {
                 .lineSpacing(3.0)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-            if showIcon || !metaParts.isEmpty || story.isSaved || story.isShared || (config.showDot && !story.isRead) {
+            if showIcon || !metaParts.isEmpty || story.isSaved || story.isShared || (config.showDot && story.isReadAvailable && !story.isRead) {
                 HStack(spacing: 6) {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6) }
                     if showIcon {
@@ -1090,7 +1090,7 @@ private struct MagazineStoryRenderer: View {
 
         let showDigestIcon = config.showSiteIcon && story.feed != nil
         let showDigestSite = isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty
-        let hasDigestDot = config.showDot && story.isReadAvailable && !story.isRead && story.score >= 0
+        let hasDigestDot = config.showDot && story.isReadAvailable && !story.isRead
         let hasDigestHeader = showDigestIcon || showDigestSite || !authorText.isEmpty
             || hasDigestDot || story.isSaved || story.isShared
             || (config.showTime && !story.dateString.isEmpty)
@@ -1182,7 +1182,7 @@ private struct MagazineStoryRenderer: View {
         let pLines = config.previewLineLimit(defaultLines: defaultLines)
         let showIcon = config.showSiteIcon && story.feed != nil
         let kickerLeft = siteAndTag
-        let hasBroadsheetDot = config.showDot && !isLead && story.isReadAvailable && !story.isRead && story.score >= 0
+        let hasBroadsheetDot = config.showDot && !isLead && story.isReadAvailable && !story.isRead
         let hasBroadsheetHeader = showIcon || !kickerLeft.isEmpty || hasBroadsheetDot || (config.showTime && !story.dateString.isEmpty)
         return VStack(alignment: .leading, spacing: isLead ? 9 : 6) {
             if hasBroadsheetHeader {
@@ -1311,7 +1311,7 @@ private struct MagazineStoryRenderer: View {
                         .frame(maxWidth: 520)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if !byParts.isEmpty || story.isSaved || (config.showDot && !story.isRead) {
+                if !byParts.isEmpty || story.isSaved || (config.showDot && story.isReadAvailable && !story.isRead) {
                     HStack(spacing: 6) {
                         if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6) }
                         if !byParts.isEmpty {
@@ -1728,6 +1728,7 @@ private struct MagazineStoryRenderer: View {
         let showLookbookIcon = config.showSiteIcon && story.feed != nil
         let copy = VStack(alignment: .leading, spacing: (10 * compactFactor).rounded()) {
             HStack(spacing: 6) {
+                if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6, lightOnColor: darkMat) }
                 if showLookbookIcon {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
                         .opacity(fadeOpacity)
@@ -2096,7 +2097,7 @@ private struct MagazineStoryRenderer: View {
                         }
                         Spacer(minLength: 4)
                         if config.showDot {
-                            StoryCardUnreadDot(story: story, palette: palette, size: 7)
+                            StoryCardUnreadDot(story: story, palette: palette, size: 7, lightOnColor: true)
                         }
                         StoryCardSavedBadges(story: story, palette: palette, size: 10, lightOnDark: true)
                         // Dark frosted backdrop pill keeps tag contrast crisp over bright image corners.

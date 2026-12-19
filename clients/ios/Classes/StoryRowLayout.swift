@@ -552,7 +552,4 @@ final class StoryRowLayout: NSObject {
     static func avatarColor(siteColor: UIColor, surface: UIColor) -> UIColor {
         ReaderAppearance.mix(surface, siteColor, amount: 0.16)
     }
-
-    /// Inbox's unread mark.
-    static var inboxDotColor: UIColor { UIColor(red: 0x2F / 255.0, green: 0x7D / 255.0, blue: 0xE1 / 255.0, alpha: 1) }
 }

@@ -1252,7 +1252,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
     }
 
     private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000, domain: String = "",
-                                briefing: Bool = false, river: Bool? = nil) -> (image: UIImage, leading: Int) {
+                                briefing: Bool = false, river: Bool? = nil, score: Int32 = 0,
+                                isRead: Bool = false, siteColor: UIColor = .systemBlue) -> (image: UIImage, leading: Int) {
         let size = CGSize(width: 340, height: 72)
         let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
         cell.frame = CGRect(origin: .zero, size: size)
@@ -1262,9 +1263,10 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         cell.siteTitle = "Example"
         cell.siteDomain = domain
         cell.feedColorBar = .systemTeal
-        cell.feedColorBarTopBorder = .systemBlue
+        cell.feedColorBarTopBorder = siteColor
+        cell.storyScore = score
         if !briefing { cell.storyTextLayoutCache = StoryTextLayoutCache() }
-        cell.isRead = false
+        cell.isRead = isRead
         let isRiver = river ?? (icon != nil)
         cell.isRiverOrSocial = isRiver
         if isRiver {
@@ -1289,6 +1291,115 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             cell.layer.render(in: ctx.cgContext)
         }
         return (image, Int(StoryRowLayout.leadingWidth(fontSize: fontSize)))
+    }
+
+    private func matchingPixelCount(in image: UIImage, rect: CGRect,
+                                    where predicate: (Int, Int, Int) -> Bool) -> Int {
+        let (bytes, width, height) = rgbaPixels(from: image)
+        guard width > 0, height > 0 else { return 0 }
+        let minX = max(0, Int(rect.minX)), maxX = min(width, Int(rect.maxX))
+        let minY = max(0, Int(rect.minY)), maxY = min(height, Int(rect.maxY))
+        var count = 0
+        for y in minY..<maxY {
+            for x in minX..<maxX {
+                let offset = (y * width + x) * 4
+                if predicate(Int(bytes[offset]), Int(bytes[offset + 1]), Int(bytes[offset + 2])) {
+                    count += 1
+                }
+            }
+        }
+        return count
+    }
+
+    func test_inboxListRowDrawsNewsBlurIndicatorIconsInsteadOfBlueDot() {
+        ReaderAppearance.applyPreset(named: "inbox", area: .titles)
+        ReaderAppearance.set("on", for: "st_dot")
+        ReaderAppearance.set("none", for: "st_bar")
+        ReaderAppearance.set("off", for: "st_siteicon")
+
+        let indicatorRect = CGRect(x: 12, y: 4, width: 18, height: 40)
+        let neutral = renderStoryRow(score: 0, siteColor: .systemOrange).image
+        let focus = renderStoryRow(score: 1, siteColor: .systemOrange).image
+        let hidden = renderStoryRow(score: -1, siteColor: .systemOrange).image
+
+        ReaderAppearance.set("off", for: "st_dot")
+        let dotOff = renderStoryRow(score: 0, siteColor: .systemOrange).image
+
+        XCTAssertNotEqual(neutral.pngData(), dotOff.pngData(),
+                          "Inbox with st_dot=on must draw the unread indicator")
+        XCTAssertGreaterThan(nonBackgroundInkCount(in: neutral, rect: indicatorRect), 10,
+                             "Inbox neutral row must render indicator-unread pixels")
+        let bluePixels = matchingPixelCount(in: neutral, rect: indicatorRect) { r, g, b in
+            b > r + 40 && b > g + 20
+        }
+        XCTAssertEqual(bluePixels, 0,
+                       "Inbox neutral row must render NewsBlur's indicator-unread icon, not a blue mail dot")
+
+        let focusGreenPixels = matchingPixelCount(in: focus, rect: indicatorRect) { r, g, b in
+            g > r + 15 && g > b + 15
+        }
+        XCTAssertGreaterThan(focusGreenPixels, 10,
+                             "Inbox focus row must render green indicator-focus icon")
+
+        let hiddenRedPixels = matchingPixelCount(in: hidden, rect: indicatorRect) { r, g, b in
+            r > g + 35 && r > b + 35
+        }
+        XCTAssertGreaterThan(hiddenRedPixels, 10,
+                             "Inbox hidden row must render red indicator-hidden icon")
+        XCTAssertNotEqual(neutral.pngData(), focus.pngData())
+        XCTAssertNotEqual(neutral.pngData(), hidden.pngData())
+        XCTAssertNotEqual(focus.pngData(), hidden.pngData())
+    }
+
+    func test_wireListRowKeepsSiteColorDotForNeutralAndDrawsNewsBlurIconsForFocusAndHidden() {
+        ReaderAppearance.applyPreset(named: "wire", area: .titles)
+        ReaderAppearance.set("on", for: "st_dot")
+        ReaderAppearance.set("off", for: "st_siteicon")
+        ReaderAppearance.set("off", for: "st_site")
+        ReaderAppearance.set("off", for: "st_time")
+
+        let indicatorRect = CGRect(x: 8, y: 20, width: 18, height: 32)
+        let blueSite = UIColor(red: 0x22 / 255.0, green: 0x55 / 255.0, blue: 0xEE / 255.0, alpha: 1)
+        let orangeSite = UIColor(red: 0xEE / 255.0, green: 0x66 / 255.0, blue: 0x11 / 255.0, alpha: 1)
+
+        // Neutral Wire rows keep their site-colored dot.
+        let neutralBlue = renderStoryRow(score: 0, siteColor: blueSite).image
+        let neutralOrange = renderStoryRow(score: 0, siteColor: orangeSite).image
+        let neutralBluePixels = matchingPixelCount(in: neutralBlue, rect: indicatorRect) { r, g, b in
+            b > r + 50 && b > g + 25
+        }
+        XCTAssertGreaterThan(neutralBluePixels, 10,
+                             "Wire neutral row must keep its site-colored dot")
+        XCTAssertNotEqual(neutralBlue.pngData(), neutralOrange.pngData(),
+                          "Wire neutral dot must reflect siteColor")
+
+        // Focus and hidden Wire rows draw NewsBlur's real indicator-focus / indicator-hidden icons
+        // instead of siteColor, and fade when read.
+        let focusBlueSite = renderStoryRow(score: 1, siteColor: blueSite).image
+        let focusOrangeSite = renderStoryRow(score: 1, siteColor: orangeSite).image
+        let focusRead = renderStoryRow(score: 1, isRead: true, siteColor: blueSite).image
+        let focusGreenPixels = matchingPixelCount(in: focusBlueSite, rect: indicatorRect) { r, g, b in
+            g > r + 15 && g > b + 15
+        }
+        XCTAssertGreaterThan(focusGreenPixels, 10,
+                             "Wire focus row must draw green indicator-focus icon")
+        XCTAssertEqual(focusBlueSite.pngData(), focusOrangeSite.pngData(),
+                       "Wire focus icon must not be replaced by siteColor")
+        XCTAssertNotEqual(focusBlueSite.pngData(), focusRead.pngData(),
+                          "Wire focus icon must dim when read")
+
+        let hiddenBlueSite = renderStoryRow(score: -1, siteColor: blueSite).image
+        let hiddenOrangeSite = renderStoryRow(score: -1, siteColor: orangeSite).image
+        let hiddenRead = renderStoryRow(score: -1, isRead: true, siteColor: blueSite).image
+        let hiddenRedPixels = matchingPixelCount(in: hiddenBlueSite, rect: indicatorRect) { r, g, b in
+            r > g + 35 && r > b + 35
+        }
+        XCTAssertGreaterThan(hiddenRedPixels, 10,
+                             "Wire hidden row must draw red indicator-hidden icon")
+        XCTAssertEqual(hiddenBlueSite.pngData(), hiddenOrangeSite.pngData(),
+                       "Wire hidden icon must not be replaced by siteColor")
+        XCTAssertNotEqual(hiddenBlueSite.pngData(), hiddenRead.pngData(),
+                          "Wire hidden icon must dim when read")
     }
 
     func test_terminalKeepsTheInlineTimeVisibleAfterALongDomain() {
@@ -2429,6 +2540,114 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         ReaderAppearance.set("off", for: "sm_siteicon")
         XCTAssertFalse(StoryMagazineConfig.current().showSiteIcon)
         XCTAssertTrue(StoryMagazineConfig.current().showSite)
+    }
+
+    @MainActor
+    func test_storyCardUnreadDotRendersNewsBlurIndicatorsForAllScoresAndHidesWhenRead() throws {
+        let palette = StoryCardPalette(kind: .light)
+
+        func makeStory(score: Int, isRead: Bool, isReadAvailable: Bool = true) -> Story {
+            let story = Story(index: 0, dictionary: [:])
+            story.title = "Indicator test"
+            story.score = score
+            story.isRead = isRead
+            story.isReadAvailable = isReadAvailable
+            return story
+        }
+
+        func renderDot(score: Int, isRead: Bool, lightOnColor: Bool = false, background: Color = .white) throws -> UIImage {
+            let story = makeStory(score: score, isRead: isRead)
+            let view = ZStack {
+                background
+                StoryCardUnreadDot(story: story, palette: palette, size: 7, lightOnColor: lightOnColor)
+            }
+            .frame(width: 24, height: 24)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            return try XCTUnwrap(renderer.uiImage)
+        }
+
+        func countPixels(in image: UIImage, where predicate: (Int, Int, Int) -> Bool) -> Int {
+            guard let cg = image.cgImage else { return 0 }
+            let width = cg.width
+            let height = cg.height
+            var bytes = [UInt8](repeating: 0, count: width * height * 4)
+            let context = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8,
+                                    bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var count = 0
+            for i in stride(from: 0, to: bytes.count, by: 4) {
+                if predicate(Int(bytes[i]), Int(bytes[i + 1]), Int(bytes[i + 2])) {
+                    count += 1
+                }
+            }
+            return count
+        }
+
+        // Read stories render nothing across every score.
+        for score in [-1, 0, 1] {
+            let readImage = try renderDot(score: score, isRead: true)
+            let nonWhite = countPixels(in: readImage) { r, g, b in r < 245 || g < 245 || b < 245 }
+            XCTAssertEqual(nonWhite, 0, "StoryCardUnreadDot must hide when isRead == true (score=\(score))")
+        }
+
+        // Unread neutral (score == 0) renders neutral warm-gray hollow ring, NOT amber circle.
+        let neutral = try renderDot(score: 0, isRead: false)
+        let neutralInk = countPixels(in: neutral) { r, g, b in r < 220 || g < 220 || b < 220 }
+        let neutralAmber = countPixels(in: neutral) { r, g, b in r > b + 60 && g > b + 20 }
+        XCTAssertGreaterThan(neutralInk, 40, "Neutral StoryCardUnreadDot must draw indicator-unread")
+        XCTAssertEqual(neutralAmber, 0, "Neutral StoryCardUnreadDot must not draw an amber dot")
+
+        // Unread focus (score == 1) renders green indicator-focus icon.
+        let focus = try renderDot(score: 1, isRead: false)
+        let focusGreen = countPixels(in: focus) { r, g, b in g > r + 15 && g > b + 15 }
+        XCTAssertGreaterThan(focusGreen, 40, "Focus StoryCardUnreadDot must draw green indicator-focus")
+
+        // Unread hidden (score == -1) renders red indicator-hidden icon (never skipped!).
+        let hidden = try renderDot(score: -1, isRead: false)
+        let hiddenRed = countPixels(in: hidden) { r, g, b in r > g + 35 && r > b + 35 }
+        XCTAssertGreaterThan(hiddenRed, 40, "Hidden StoryCardUnreadDot must draw red indicator-hidden")
+
+        XCTAssertNotEqual(neutral.pngData(), focus.pngData())
+        XCTAssertNotEqual(neutral.pngData(), hidden.pngData())
+        XCTAssertNotEqual(focus.pngData(), hidden.pngData())
+
+        // lightOnColor keeps neutral indicator-unread crisp white over dark colored surfaces
+        // while preserving green focus and red hidden icons.
+        let darkBg = Color(StoryCardPalette.rgb(0x182230))
+        let lightNeutral = try renderDot(score: 0, isRead: false, lightOnColor: true, background: darkBg)
+        let lightFocus = try renderDot(score: 1, isRead: false, lightOnColor: true, background: darkBg)
+        let lightHidden = try renderDot(score: -1, isRead: false, lightOnColor: true, background: darkBg)
+
+        let whiteRingPixels = countPixels(in: lightNeutral) { r, g, b in r > 180 && g > 180 && b > 180 }
+        let darkCardFocusGreen = countPixels(in: lightFocus) { r, g, b in g > r + 15 && g > b + 15 }
+        let darkCardHiddenRed = countPixels(in: lightHidden) { r, g, b in r > g + 35 && r > b + 35 }
+        XCTAssertGreaterThan(whiteRingPixels, 40, "lightOnColor neutral indicator-unread must draw bright white ring")
+        XCTAssertGreaterThan(darkCardFocusGreen, 40, "lightOnColor focus must preserve green indicator-focus")
+        XCTAssertGreaterThan(darkCardHiddenRed, 40, "lightOnColor hidden must preserve red indicator-hidden")
+
+        // StoryCardSiteRow must still render its indicator row for unread hidden stories (score < 0).
+        let text = StoryCardText(palette: palette, background: palette.cardUI, opacity: 1.0)
+        let hiddenStory = makeStory(score: -1, isRead: false)
+        let hiddenSiteRow = StoryCardSiteRow(
+            story: hiddenStory,
+            text: text,
+            primaryColor: .systemBlue,
+            isRiver: false,
+            showSite: false,
+            showDot: true,
+            showTime: false,
+            showSiteIcon: false
+        )
+        .frame(width: 40, height: 24)
+        .background(Color.white)
+        let rowRenderer = ImageRenderer(content: hiddenSiteRow)
+        rowRenderer.scale = 2
+        let rowImage = try XCTUnwrap(rowRenderer.uiImage)
+        let rowRedPixels = countPixels(in: rowImage) { r, g, b in r > g + 35 && r > b + 35 }
+        XCTAssertGreaterThan(rowRedPixels, 40,
+                             "StoryCardSiteRow must render indicator-hidden even when no other metadata is visible")
     }
 }
 

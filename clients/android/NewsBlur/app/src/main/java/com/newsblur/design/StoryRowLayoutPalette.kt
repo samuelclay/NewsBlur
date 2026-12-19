@@ -73,8 +73,6 @@ object StoryRowLayoutPalette {
     /** The site color a row uses for a site that has none of its own. */
     const val SITE_FALLBACK: Int = 0xFF6F6E68.toInt()
 
-    // Inbox marks an unread story with a blue dot that is the same in every theme: drawable/ic_indicator_inbox_unread.xml.
-
     /** How much of the site's color washes a Tinted block: unread, read and pressed. */
     const val TINT_UNREAD: Float = 0.11f
     const val TINT_READ: Float = 0.04f

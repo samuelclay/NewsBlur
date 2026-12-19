@@ -27,6 +27,8 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
@@ -518,5 +520,36 @@ class Test_StoryRowStyle {
         val singleStdOff = StoryRowStyle.resolveSitePresentation(StoryRowLayout.STANDARD, "default", false, true, true, "Blog")
         assertFalse(singleStdOff.showBylineIcon)
         assertFalse(singleStdOff.showSiteName)
+    }
+
+    @Test
+    fun test_story_indicators_use_standard_newsblur_drawables_and_tint_only_neutral_dark_surfaces() {
+        // Card and list indicators map intelligence scores to NewsBlur's standard vector drawables.
+        assertEquals(R.drawable.ic_indicator_focus, StoryCardChrome.indicatorDrawableRes(1))
+        assertEquals(R.drawable.ic_indicator_focus, StoryCardChrome.indicatorDrawableRes(3))
+        assertEquals(R.drawable.ic_indicator_unread, StoryCardChrome.indicatorDrawableRes(0))
+        assertEquals(R.drawable.ic_indicator_hidden, StoryCardChrome.indicatorDrawableRes(-1))
+        assertEquals(R.drawable.ic_indicator_hidden, StoryCardChrome.indicatorDrawableRes(-4))
+
+        // Only neutral unread rings receive a surface tint on dark/colored cards; focus and hidden stay authentic.
+        val darkTint = StoryCardChrome.surfaceNeutralUnreadTint(Color.WHITE)
+        assertEquals(StoryCardChrome.DARK_SURFACE_UNREAD_TINT, darkTint)
+        assertEquals(darkTint, StoryCardChrome.indicatorTint(0, darkTint))
+        assertNull(StoryCardChrome.indicatorTint(0, null))
+        assertNull(StoryCardChrome.indicatorTint(1, darkTint))
+        assertNull(StoryCardChrome.indicatorTint(-1, darkTint))
+        val darkInk = 0xEB18181A.toInt()
+        assertEquals(darkInk, StoryCardChrome.surfaceNeutralUnreadTint(darkInk))
+
+        // Every List row layout, including Inbox in unread and read states, uses standard NewsBlur icons (never the blue Inbox dot).
+        for (layout in StoryRowLayout.entries) {
+            for (isRead in listOf(false, true)) {
+                val neutralRes = StoryViewAdapter.indicatorDrawableRes(0, layout, isRead)
+                assertEquals("$layout (isRead=$isRead) must use ic_indicator_unread", R.drawable.ic_indicator_unread, neutralRes)
+                assertNotEquals("$layout (isRead=$isRead) must not use ic_indicator_inbox_unread", R.drawable.ic_indicator_inbox_unread, neutralRes)
+                assertEquals(R.drawable.ic_indicator_focus, StoryViewAdapter.indicatorDrawableRes(1, layout, isRead))
+                assertEquals(R.drawable.ic_indicator_hidden, StoryViewAdapter.indicatorDrawableRes(-1, layout, isRead))
+            }
+        }
     }
 }

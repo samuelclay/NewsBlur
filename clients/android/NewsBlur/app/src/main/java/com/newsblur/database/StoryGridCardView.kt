@@ -42,7 +42,7 @@ class StoryGridCardView(
     internal var siteRow: LinearLayout? = null
     internal var siteRowSpacer: View? = null
     internal var siteChip: LinearLayout? = null
-    internal var dotView: View? = null
+    internal var dotView: ImageView? = null
     internal var faviconView: ImageView? = null
     internal var siteNameView: TextView? = null
     internal var savedIcon: ImageView? = null

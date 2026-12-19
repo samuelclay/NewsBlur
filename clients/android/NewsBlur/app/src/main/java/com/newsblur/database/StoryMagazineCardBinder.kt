@@ -401,7 +401,14 @@ class StoryMagazineCardBinder(
         }
 
         cardView.dotView?.let { dot ->
-            StoryCardChrome.bindDot(dot, data, appearance.isOn("sm_dot"))
+            val neutralTint =
+                when {
+                    layout == StoryMagazineLayout.COVER -> StoryCardChrome.DARK_SURFACE_UNREAD_TINT
+                    layout == StoryMagazineLayout.MASTHEAD && variant == "solid-band" ->
+                        StoryCardChrome.surfaceNeutralUnreadTint(StoryCardPalette.foregroundOn(p.visibleBarColor(data.siteColor)))
+                    else -> null
+                }
+            StoryCardChrome.bindDot(dot, data, appearance.isOn("sm_dot"), neutralTint)
         }
         if (layout != StoryMagazineLayout.COVER) {
             StoryCardChrome.updateMetadataRows(cardView.siteRow, cardView.footerRow, cardView.dotView)
@@ -1397,11 +1404,7 @@ class StoryMagazineCardBinder(
             if (tabular) StoryCardChrome.applyTabularNumbers(this)
         }
 
-    private fun makeDotView(sizeDp: Float = 6.5f): View =
-        View(context).apply {
-            val px = dp(sizeDp)
-            layoutParams = LinearLayout.LayoutParams(px, px)
-        }
+    private fun makeDotView(): ImageView = StoryCardChrome.makeDotView(context)
 
     private fun makeSiteRow(
         cardView: StoryMagazineCardView,
@@ -1415,7 +1418,7 @@ class StoryMagazineCardBinder(
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val dot = makeDotView(6.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = gap }
+            val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = gap }
             val fav = StoryCardChrome.makeFaviconView(context, favSizeDp, if (favSizeDp > 15f) 4.5f else 3.5f).apply {
                 (layoutParams as LinearLayout.LayoutParams).marginEnd = gap
             }
@@ -1787,7 +1790,7 @@ class StoryMagazineCardBinder(
                         topMargin = dp(if (isCompact) 4f else 6f)
                     }
             }
-        val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val fav = StoryCardChrome.makeFaviconView(context, 12f, 3f).apply {
             (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f)
         }
@@ -2053,7 +2056,7 @@ class StoryMagazineCardBinder(
         val by = makeMetaText(italicSerif = true).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
-        val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6f) }
         foot.addView(by)
         foot.addView(dot)
         surface.addView(foot)
@@ -2156,7 +2159,7 @@ class StoryMagazineCardBinder(
                 letterSpacing = 0.08f
                 gravity = Gravity.CENTER
             }
-        val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
         foot.addView(dot)
         cardView.dotView = dot
         foot.addView(by)
@@ -2215,7 +2218,7 @@ class StoryMagazineCardBinder(
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-        val dot = makeDotView(5.5f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val fav = StoryCardChrome.makeFaviconView(context, 12f, 2.5f).apply {
             (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4.5f)
         }
@@ -2659,7 +2662,7 @@ class StoryMagazineCardBinder(
                     topMargin = dp(8f)
                 }
             }
-        val dot = makeDotView(6f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5f) }
         val meta =
             makeMetaText(tabular = true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -2799,7 +2802,7 @@ class StoryMagazineCardBinder(
         pill.addView(fav)
         pill.addView(site)
         topRow.addView(StoryCardChrome.coverSiteSlot(pill))
-        val dot = makeDotView(7f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
+        val dot = makeDotView().apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
         val saved = StoryCardChrome.makeStatusIcon(context, R.drawable.ic_saved, 12f).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6f) }
         val topTag = StoryCardChrome.makeTagPill(context, typefaces).apply { maxWidth = dp(if (isHero && isWide) 260f else 130f) }
         topRow.addView(dot)

@@ -3,6 +3,7 @@ package com.newsblur.database
 import android.content.Context
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.PorterDuff
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -444,34 +445,61 @@ internal object StoryCardChrome {
         if (footer != null && dot?.parent === footer) update(footer)
     }
 
-    /** Creates an unread/focus/hidden circle dot view. */
+    /** Crisp translucent white tint for neutral unread rings on dark or colored card surfaces. */
+    const val DARK_SURFACE_UNREAD_TINT: Int = 0xE0FFFFFF.toInt()
+
+    /** Creates an ImageView sized for NewsBlur's unread/focus/hidden indicator icons. */
+    fun makeDotView(
+        context: Context,
+        sizeDp: Float = 11f,
+    ): ImageView {
+        val px = dp(context, sizeDp)
+        return ImageView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(px, px)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+    }
+
+    /** Maps a story's intelligence score to NewsBlur's standard indicator vector drawable. */
+    fun indicatorDrawableRes(intelScore: Int): Int =
+        when {
+            intelScore > 0 -> R.drawable.ic_indicator_focus
+            intelScore < 0 -> R.drawable.ic_indicator_hidden
+            else -> R.drawable.ic_indicator_unread
+        }
+
+    /**
+     * StoryCardChrome.kt tints only the neutral unread ring on dark/colored card surfaces; focus and
+     * hidden indicators keep their authentic NewsBlur green bullseye and red double-ring colors.
+     */
+    fun indicatorTint(
+        intelScore: Int,
+        neutralTint: Int?,
+    ): Int? = if (intelScore == 0) neutralTint else null
+
+    /** Picks crisp white or dark ink for a neutral unread ring over a colored card surface. */
+    fun surfaceNeutralUnreadTint(foregroundInk: Int): Int =
+        if (foregroundInk == Color.WHITE) DARK_SURFACE_UNREAD_TINT else foregroundInk
+
+    /** Binds NewsBlur's standard unread/focus/hidden indicator vector drawable onto a card dot ImageView. */
     fun bindDot(
-        dot: View,
+        dot: ImageView,
         data: StoryCardBindData,
         showDot: Boolean,
-        customUnreadColor: Int? = null,
-        customFocusColor: Int? = null,
+        neutralTint: Int? = null,
     ) {
         if (!showDot || data.isRead || data.ignoreIntel) {
             dot.visibility = View.GONE
+            dot.clearColorFilter()
             return
         }
-        val color =
-            when {
-                data.intelScore > 0 -> customFocusColor ?: data.palette.focusDot
-                data.intelScore < 0 -> data.palette.hiddenDot
-                else -> customUnreadColor ?: data.palette.unreadDot
-            }
         dot.visibility = View.VISIBLE
-        val existing = dot.background as? GradientDrawable
-        if (existing != null) {
-            existing.setColor(color)
+        dot.setImageResource(indicatorDrawableRes(data.intelScore))
+        val tint = indicatorTint(data.intelScore, neutralTint)
+        if (tint != null) {
+            dot.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
         } else {
-            dot.background =
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(color)
-                }
+            dot.clearColorFilter()
         }
     }
 
