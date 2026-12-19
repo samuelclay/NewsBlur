@@ -52,6 +52,14 @@ body.NB-static.NB-manual .NB-body-inner {
     padding: 0;
 }
 
+/* manual.css: the page never scrolls sideways, even if something new is too wide for a phone; long
+   code wraps at the end of this file. clip, unlike hidden, makes no scroll container, so a sticky
+   child would still stick. Safari before 16 doesn't know clip and uses hidden, where it wouldn't. */
+body.NB-static.NB-manual .NB-body-inner {
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
 body.NB-static.NB-manual .NB-manual-layout a,
 body.NB-static.NB-manual .NB-manual-header a {
     color: var(--nbm-link);
@@ -1243,6 +1251,15 @@ body.NB-static.NB-manual .NB-manual-api-flag.NB-manual-api-required {
         text-transform: uppercase;
         color: var(--nbm-mute);
     }
+
+    /* api.xhtml: an endpoint's method and path, which can run to 41 characters, wrap inside one box
+       at the size of the code blocks, so most paths fit a line under their method. */
+    body.NB-static.NB-manual .NB-manual-api-endpoint h3 code {
+        display: inline-block;
+        max-width: 100%;
+        box-sizing: border-box;
+        font-size: 15px;
+    }
 }
 
 /* pricing.xhtml: the four plan cards under the title. They look like the point cards, with the price as
@@ -1642,6 +1659,21 @@ body.NB-static.NB-manual .NB-manual-tagline img {
 
     body.NB-static.NB-manual p.NB-manual-lede {
         font-size: 19px;
+    }
+
+    /* manual.css: reader.css keeps every .NB-static code on one line (white-space: pre), so a long
+       address or API path in running text pushed the page past a phone's edge. Here inline code
+       wraps, at its spaces first and inside a word only when the word can't fit a line. A table that
+       scrolls sideways in its card keeps its code on one line; the API parameters, laid out as blocks
+       on a phone, wrap like text. Code blocks keep their lines and scroll inside their own box. */
+    body.NB-static.NB-manual .NB-manual-main :not(pre) > code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    body.NB-static.NB-manual .NB-manual-table:not(.NB-manual-api-params) code {
+        white-space: pre;
+        overflow-wrap: normal;
     }
 }
 
