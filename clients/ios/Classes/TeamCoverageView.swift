@@ -175,10 +175,18 @@ struct TeamCoverageFolderRow: View {
                 HStack(alignment: .top, spacing: 10) {
                     TeamFolderIconView(icon: model.listing?.folder(folder.folderId)?.icon, isRoot: folder.isRoot)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: TeamCoverageRules.titleWithParent(coverage, folder))
-                            .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
-                            .foregroundColor(TeamSheetLook.text)
-                            .multilineTextAlignment(.leading)
+                        HStack(spacing: 6) {
+                            if flagged {
+                                Rectangle()
+                                    .fill(TeamFolderLook.amber)
+                                    .frame(width: 6, height: 6)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(verbatim: TeamCoverageRules.titleWithParent(coverage, folder))
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
+                                .foregroundColor(TeamSheetLook.text)
+                                .multilineTextAlignment(.leading)
+                        }
                         TeamDetailLine(text: TeamFolderRules.modeName(folder.readMode))
                         if let duty = TeamScheduleRules.dutyStatus(
                             onDuty: folder.onDuty, fallback: folder.scheduleFallback,
@@ -252,9 +260,6 @@ struct TeamCoverageFolderRow: View {
             }
         }
         .padding(14)
-        .overlay(alignment: .leading) {
-            if flagged { Rectangle().fill(TeamFolderLook.amber).frame(width: 3) }
-        }
     }
 
     private func assignedLine(_ assignees: [Int]) -> some View {

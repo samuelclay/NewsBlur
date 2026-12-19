@@ -64,6 +64,14 @@ import UIKit
         presentSheet(TeamAcksSheet(story: story), from: presenter, detents: [.medium(), .large()])
     }
 
+    static func presentReadersSheet(story: [AnyHashable: Any], from presenter: UIViewController? = nil) {
+        presentSheet(TeamReadersSheet(story: story), from: presenter, detents: [.medium(), .large()])
+    }
+
+    static func presentTranslateSheet(story: [AnyHashable: Any], from presenter: UIViewController? = nil) {
+        presentSheet(TeamStoryTranslateSheet(story: story), from: presenter, detents: [.medium(), .large()])
+    }
+
     static func presentCommentComposer(story: [AnyHashable: Any], editing: TeamStoryComment?, highlight: String?, from presenter: UIViewController? = nil) {
         presentSheet(TeamCommentComposerSheet(story: story, editing: editing, highlight: highlight), from: presenter, detents: [.medium(), .large()])
     }
@@ -344,10 +352,10 @@ struct TeamMustReadView: View {
                                             TeamStoryActions.acknowledgeMustRead(storyHash: item.storyHash) { _ in load() }
                                         }
                                         .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .footnote))
-                                        .foregroundColor(TeamSheetLook.onAccent)
+                                        .foregroundColor(TeamSheetLook.refusal)
                                         .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .background(Capsule().fill(TeamSheetLook.refusal))
+                                        .padding(.vertical, 5)
+                                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(TeamSheetLook.refusal.opacity(0.65), lineWidth: 1))
                                         .buttonStyle(.plain)
                                     }
                                     .padding(.horizontal, 4)
@@ -1147,6 +1155,200 @@ struct TeamAcksSheet: View {
                     }
                 }
                 .padding(16)
+            }
+        }
+    }
+}
+
+// MARK: - Read By Sheet (S10 quiet action-line detail)
+
+struct TeamReadersSheet: View {
+    let story: [AnyHashable: Any]
+
+    var body: some View {
+        let team = TeamFeedList.shared
+        let feedId = TeamReadStatus.feedKey(story["story_feed_id"])
+        let mode = feedId.flatMap { team.readMode($0) ?? team.siteMode($0) }
+        let receivers = feedId.flatMap { team.siteReceivers[$0] }
+        let entries = TeamReadStatus.readByLine(
+            story["team_reads"],
+            members: team.members,
+            viewerId: team.viewerId,
+            now: Int(Date().timeIntervalSince1970),
+            formerNames: team.formerNames,
+            mode: mode,
+            receivers: receivers
+        )
+
+        TeamPlaceShell(title: NBLocalization.text("Read by")) {
+            EmptyView()
+        } content: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if entries.isEmpty {
+                        Text(verbatim: NBLocalization.text("Nobody on the team has read this yet."))
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                            .foregroundColor(TeamSheetLook.detail)
+                            .padding(.top, 16)
+                    } else {
+                        ForEach(entries, id: \.reader.userId) { entry in
+                            HStack(spacing: 10) {
+                                let initial = String(entry.reader.name.prefix(1)).uppercased()
+                                Text(verbatim: initial)
+                                    .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption))
+                                    .foregroundColor(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(Circle().fill(Color(TeamFeedListLook.faceColor(for: entry.reader.member?.username ?? entry.reader.name))))
+                                    .accessibilityHidden(true)
+                                Text(verbatim: entry.reader.name)
+                                    .font(TeamSheetLook.font(entry.reader.isFormer ? "WhitneySSm-Book" : "WhitneySSm-Medium", 15, .body))
+                                    .italic(entry.reader.isFormer)
+                                    .foregroundColor(TeamSheetLook.text)
+                                Spacer()
+                                Text(verbatim: entry.when)
+                                    .font(TeamSheetLook.font("WhitneySSm-Book", 12, .caption))
+                                    .foregroundColor(TeamSheetLook.detail)
+                            }
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 12)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(TeamSheetLook.rowBackground))
+                        }
+                    }
+                }
+                .padding(16)
+            }
+        }
+    }
+}
+
+// MARK: - Story Translate Sheet (S10 action-line team-cached translation)
+
+struct TeamStoryTranslateSheet: View {
+    let story: [AnyHashable: Any]
+    @StateObject private var model = TeamSearchAIModel(requests: AppTeamRequests())
+    @State private var targetLanguage = "es"
+
+    private var storyHash: String { story["story_hash"] as? String ?? "" }
+    private var feedId: Int? { TeamReadStatus.intValue(story["story_feed_id"]) }
+    private var teamId: Int? { TeamFeedList.shared.root?.teamId }
+    private var languages: [TeamTranslationLanguage] {
+        model.translationLanguages.isEmpty ? TeamSearchAIRules.supportedLanguages : model.translationLanguages
+    }
+
+    var body: some View {
+        TeamPlaceShell(title: NBLocalization.text("Translate")) {
+            EmptyView()
+        } content: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let title = story["story_title"] as? String, !title.isEmpty {
+                        Text(verbatim: title)
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .headline))
+                            .foregroundColor(TeamSheetLook.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    HStack(spacing: 10) {
+                        Picker(NBLocalization.text("Target language"), selection: $targetLanguage) {
+                            ForEach(languages) { lang in
+                                Text(verbatim: "\(lang.name) (\(lang.code))").tag(lang.code)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(TeamSheetLook.accent)
+
+                        Spacer()
+
+                        Button(model.translating ? NBLocalization.text("Translating...") : NBLocalization.text("Translate")) {
+                            model.translateStory(storyHash: storyHash, targetLanguage: targetLanguage, feedId: feedId, force: false)
+                        }
+                        .font(TeamSheetLook.font("WhitneySSm-Medium", 14, .callout))
+                        .foregroundColor(TeamSheetLook.onAccent)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(TeamSheetLook.accent))
+                        .disabled(model.translating || storyHash.isEmpty || teamId == nil)
+                        .buttonStyle(.plain)
+                    }
+
+                    if !model.storyTranslations.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(verbatim: NBLocalization.text("Cached team translations").uppercased())
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                                .foregroundColor(TeamSheetLook.detail)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(model.storyTranslations) { tr in
+                                        let selected = model.activeTranslation?.id == tr.id
+                                        Button {
+                                            targetLanguage = tr.targetLanguage
+                                            model.selectTranslation(tr)
+                                        } label: {
+                                            Text(verbatim: tr.targetLanguageName)
+                                                .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 13, .footnote))
+                                                .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 5)
+                                                .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                                                .overlay(Capsule().stroke(selected ? TeamSheetLook.accent : TeamSheetLook.separator, lineWidth: 1))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if model.translateLoading && model.activeTranslation == nil {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, 12)
+                    }
+
+                    if let error = model.translateError {
+                        Text(verbatim: error)
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 13, .footnote))
+                            .foregroundColor(TeamSheetLook.refusal)
+                    }
+
+                    if let translation = model.activeTranslation {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Text(verbatim: translation.targetLanguageName)
+                                    .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                                    .foregroundColor(TeamSheetLook.accent)
+                                if translation.cached {
+                                    Text(verbatim: NBLocalization.text("Cached for team"))
+                                        .font(TeamSheetLook.font("WhitneySSm-Book", 12, .caption))
+                                        .foregroundColor(TeamSheetLook.detail)
+                                }
+                            }
+                            if !translation.translatedTitle.isEmpty {
+                                Text(verbatim: translation.translatedTitle)
+                                    .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .headline))
+                                    .foregroundColor(TeamSheetLook.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                            }
+                            let bodyText = translation.translatedPlainBody
+                            if !bodyText.isEmpty {
+                                Text(verbatim: bodyText)
+                                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .body))
+                                    .foregroundColor(TeamSheetLook.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                        .padding(.top, 10)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+                        }
+                    }
+                }
+                .padding(16)
+            }
+        }
+        .onAppear {
+            if let teamId {
+                model.loadTranslations(teamId: teamId, storyHash: storyHash)
             }
         }
     }

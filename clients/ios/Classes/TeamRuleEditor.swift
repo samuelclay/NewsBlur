@@ -202,6 +202,18 @@ struct TeamNotifyBannerLine: Equatable {
     let reach: String?
     /// Whether someone the rule is for can't get it, which draws the reach as a problem.
     let failing: Bool
+    /// Teammates reached and total teammates covered by the rule, when the checkup is loaded.
+    var reachingCount: Int? = nil
+    var totalCount: Int? = nil
+
+    /// Compact reach badge for the F4 Quiet Status Bar bell button (e.g. "2/2", "On", or nil when off).
+    var compactBadgeText: String? {
+        guard sends else { return nil }
+        if let reachingCount, let totalCount, totalCount > 0 {
+            return "\(reachingCount)/\(totalCount)"
+        }
+        return NBLocalization.text("On")
+    }
 }
 
 // MARK: - The rules
@@ -603,7 +615,8 @@ extension TeamNotifyRules {
         if fromAbove { sentences.append(String(format: NBLocalization.text("It is the rule of %@."), place)) }
         let reach = ruleReach(checkup, rule: rule, fmt: fmt)
         return TeamNotifyBannerLine(ruleId: rule.ruleId, sends: true, sentences: sentences, reach: reach.map(reachSentence),
-                                    failing: !(reach?.failing.isEmpty ?? true))
+                                    failing: !(reach?.failing.isEmpty ?? true),
+                                    reachingCount: reach?.reaching, totalCount: reach?.count)
     }
 
     private static func bannerWhat(trigger: String, frequency: String?) -> String {

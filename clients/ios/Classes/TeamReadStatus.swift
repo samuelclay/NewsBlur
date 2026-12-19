@@ -148,15 +148,21 @@ struct TeamReadByEntry: Equatable {
     let when: String
 }
 
-/// The banner above a team folder's or a team site's stories.
+/// The banner above a team folder's or a team site's stories (F4: Quiet Status Bar + Conditional Alert Line).
 struct TeamBanner: Equatable {
     let title: String
     let sentences: [String]
     let assigned: String?
     let assigneeIds: [Int]
     let canOpenSettings: Bool
+    /// Team name shown in the compact F4 status bar.
+    var teamName: String = ""
+    /// Effective read mode ("shared", "receipts", "personal", "mixed", "own", "shared_by_site").
+    var readMode: String = "shared"
     /// The team folder whose settings the banner's Folder settings link opens.
     var folderId: Int? = nil
+    /// The folder id holding the active schedule (may be an ancestor folder when inherited).
+    var scheduleFolderId: Int? = nil
     /// A team folder's notifications line (TeamReading.swift notifyLine), nil until the team's rules are in.
     var notify: TeamNotifyBannerLine? = nil
     /// Teammates reading this folder now (Step 17 presence, nil on personal folders or when nobody else is here).
@@ -168,6 +174,38 @@ struct TeamBanner: Equatable {
     var shiftEndPromptText: String? = nil
     var handoffNote: TeamHandoffNote? = nil
     var folderTitle: String? = nil
+    /// True when the open team folder/site is sorted by the team's Relevance order.
+    var isRankedForTeam: Bool = false
+
+    /// Compact read-mode label shown beside the team name in the F4 permanent status bar.
+    var compactModeLabel: String {
+        TeamReadStatus.compactReadModeLabel(readMode)
+    }
+
+    /// True when the F4 conditional alert strip should appear below the permanent status bar.
+    var hasConditionalAlerts: Bool {
+        mustReadCount > 0 ||
+        dutyStatus != nil ||
+        handoffNote != nil ||
+        (shiftEndPromptText?.isEmpty == false) ||
+        (presenceText?.isEmpty == false) ||
+        isRankedForTeam
+    }
+
+    /// True when the F4 conditional alert strip carries an urgent state (unacked must-read, schedule gap,
+    /// or shift-end prompt) and should render with the subtle warm tint.
+    var hasUrgentAlert: Bool {
+        mustReadCount > 0 ||
+        dutyStatus?.fallback == true ||
+        (dutyStatus != nil && dutyStatus!.onDuty.isEmpty) ||
+        (shiftEndPromptText?.isEmpty == false)
+    }
+
+    /// True when the viewer can hand on a rotation turn directly from the alert strip.
+    var canHandOnRotation: Bool {
+        guard let duty = dutyStatus, duty.isRotation else { return false }
+        return duty.viewerOnDuty || canOpenSettings
+    }
 }
 
 /// How a team folder's river is read by the viewer (river_reading).
@@ -456,15 +494,26 @@ enum TeamReadStatus {
         }
     }
 
+    /// Compact label for the F4 Quiet Status Bar read-mode indicator.
+    static func compactReadModeLabel(_ mode: String) -> String {
+        switch mode {
+        case "receipts": return NBLocalization.text("Read receipts", context: "read mode")
+        case "personal": return NBLocalization.text("Personal", context: "read mode")
+        case "mixed", "own": return NBLocalization.text("Mixed")
+        default: return NBLocalization.text("Shared", context: "read mode")
+        }
+    }
+
     /// The banner at the top of a team folder's or a team site's stories, or nil when there is none to show.
     /// isSite: a site's banner, whose entry is the team folder it is in. people: for a site, everyone it is counted
     /// for; for a folder, nil counts its audience. A site directly in the top level folder names only the team.
     static func banner(isSite: Bool, entry: TeamFolderEntry?, mode: String?, people: Int?, shared: Int = 0,
                        teamName: String, members: [TeamMember], viewerId: Int?, canEdit: Bool) -> TeamBanner? {
         guard let entry else { return nil }
+        let effectiveMode = mode ?? entry.readMode
         let counted = isSite || people != nil
         let count = counted ? (people ?? 0) : audienceCount(entry, members: members)
-        guard let sentence = readSentence(mode: mode ?? entry.readMode, people: count, shared: shared) else { return nil }
+        guard let sentence = readSentence(mode: effectiveMode, people: count, shared: shared) else { return nil }
 
         let title: String
         if isSite {
@@ -483,7 +532,9 @@ enum TeamReadStatus {
         }
         return TeamBanner(title: title, sentences: [sentence],
                           assigned: names.isEmpty ? nil : String(format: NBLocalization.text("Assigned to %@."), listNames(names)),
-                          assigneeIds: entry.assignees, canOpenSettings: canEdit && entry.id != nil, folderId: entry.id)
+                          assigneeIds: entry.assignees, canOpenSettings: canEdit && entry.id != nil,
+                          teamName: teamName, readMode: effectiveMode,
+                          folderId: entry.id, scheduleFolderId: entry.scheduleFolderId ?? entry.id)
     }
 
     /// How a team folder's folders are read, by its own mode and those of the folders inside it: that mode when they

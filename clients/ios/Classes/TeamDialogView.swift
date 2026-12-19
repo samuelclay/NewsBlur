@@ -1979,35 +1979,32 @@ struct TeamNotice<Extra: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            Rectangle().fill(stripe).frame(width: 3)
-            VStack(alignment: .leading, spacing: 8) {
-                if let title {
-                    Text(title)
-                        .foregroundColor(TeamSheetLook.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let text {
-                    Text(verbatim: text)
-                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
-                        .foregroundColor(TeamSheetLook.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                extra()
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                Text(title)
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(14)
-            Spacer(minLength: 0)
+            if let text {
+                Text(verbatim: text)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            extra()
         }
-        .background(fill)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(fill))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(borderColor, lineWidth: 1))
         .accessibilityElement(children: .contain)
     }
 
-    private var stripe: Color {
+    private var borderColor: Color {
         switch kind {
-        case .info, .accent: return TeamSheetLook.accent
-        case .warning: return Color(ThemeManager.shared.color(fromLightRGB: 0xD49A1F, sepiaRGB: 0xB9801A, mediumRGB: 0xE0B04A, darkRGB: 0xD9A441))
-        case .error: return TeamSheetLook.refusal
+        case .info, .accent: return TeamSheetLook.accent.opacity(0.28)
+        case .warning: return Color(ThemeManager.shared.color(fromLightRGB: 0xD49A1F, sepiaRGB: 0xB9801A, mediumRGB: 0xE0B04A, darkRGB: 0xD9A441)).opacity(0.38)
+        case .error: return TeamSheetLook.refusal.opacity(0.35)
         }
     }
 

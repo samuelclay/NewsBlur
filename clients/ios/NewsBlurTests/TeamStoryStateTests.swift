@@ -154,4 +154,179 @@ final class TeamStoryStateTests: XCTestCase {
         XCTAssertEqual(TeamActivityLog.sentence(cleared, members: [], viewerRole: "owner").text,
                        "maya cleared the must read flag on Budget vote")
     }
+
+    // MARK: - S10 Quiet Stream (Action line, flat Must Read bar, 0-comment collapse vs inline stream)
+
+    @MainActor func test_s10QuietStreamCollapsesZeroCommentsToSingleLine_andRendersInlineCommentsWhenPresent() {
+        let baseStory: [AnyHashable: Any] = [
+            "story_hash": "84:abc",
+            "story_feed_id": 84,
+            "team_reads": [[1, 900]],
+        ]
+
+        // 0 comments: collapses entire comment section into a single quiet trigger line.
+        let collapsedHTML = TeamStoryActions.renderTeamAreaHTML(
+            story: baseStory,
+            folderName: "City Hall",
+            members: members,
+            viewerId: 2,
+            formerNames: [:],
+            isTeamSite: true,
+            isManagerOrOwner: true,
+            readMode: "receipts",
+            siteViewerIds: [1, 2, 3],
+            receivers: [1, 2, 3],
+            now: 1000
+        )
+        XCTAssertTrue(collapsedHTML.contains("NB-team-thread-collapsed"))
+        XCTAssertTrue(collapsedHTML.contains("NB-team-thread-add-trigger"))
+        XCTAssertTrue(collapsedHTML.contains("Comment for City Hall…"))
+        XCTAssertFalse(collapsedHTML.contains("NB-team-thread-quiet"))
+        XCTAssertFalse(collapsedHTML.contains("NB-team-comment-line"))
+
+        // >= 1 comments: renders inline quiet stream with bold author inline on the same baseline as the body.
+        var commentedStory = baseStory
+        commentedStory["team_story"] = [
+            "comments": 1,
+            "comment_thread": [
+                [
+                    "id": "c1",
+                    "user_id": 1,
+                    "text": "Flagging for @devon before noon",
+                    "mentions": [2],
+                    "created_at": 700,
+                ],
+            ],
+        ]
+        let streamHTML = TeamStoryActions.renderTeamAreaHTML(
+            story: commentedStory,
+            folderName: "City Hall",
+            members: members,
+            viewerId: 2,
+            formerNames: [:],
+            isTeamSite: true,
+            isManagerOrOwner: true,
+            readMode: "receipts",
+            siteViewerIds: [1, 2, 3],
+            receivers: [1, 2, 3],
+            now: 1000
+        )
+        XCTAssertFalse(streamHTML.contains("NB-team-thread-collapsed"))
+        XCTAssertTrue(streamHTML.contains("NB-team-thread-quiet"))
+        XCTAssertTrue(streamHTML.contains("NB-team-comment-inline"))
+        XCTAssertTrue(streamHTML.contains("NB-team-comment-line"))
+        XCTAssertTrue(streamHTML.contains("NB-team-face"))
+        XCTAssertTrue(streamHTML.contains("NB-team-comment-author"))
+        XCTAssertTrue(streamHTML.contains("NB-team-mention-you"))
+        XCTAssertTrue(streamHTML.contains("Comment for City Hall…"))
+        // Flat-team permissions: non-author active teammate sees Delete action.
+        XCTAssertTrue(streamHTML.contains("team-story/delete-comment?id=c1"))
+    }
+
+    @MainActor func test_s10ActionLineMustReadAndFlatTeamPermissions() {
+        // Verify flat-team principle: a member-role team root still grants full collaborative permissions.
+        defer { TeamFeedList.shared.update(fromFeedList: nil) }
+        TeamFeedList.shared.update(fromFeedList: [
+            "user_id": 2,
+            "team_folders": [
+                "Harbor Dispatch": [
+                    "id": 1,
+                    "path": ["Harbor Dispatch"],
+                    "root": true,
+                    "team_id": 1,
+                    "team_name": "Harbor Dispatch",
+                    "role": "member",
+                    "can_edit": false,
+                    "members": [
+                        ["user_id": 1, "username": "maya"],
+                        ["user_id": 2, "username": "devon"],
+                        ["user_id": 3, "username": "alex"],
+                    ],
+                ],
+            ],
+            "team_sites": ["84": "receipts"],
+            "team_site_receivers": ["84": [1, 2, 3]],
+        ])
+        XCTAssertTrue(TeamFeedList.shared.isManagerOrOwner)
+
+        let nowTs = 100_000
+        let unackedStory: [AnyHashable: Any] = [
+            "story_hash": "84:xyz",
+            "story_feed_id": 84,
+            "team_reads": [[1, nowTs - 100]],
+            "team_story": [
+                "claimed_by": 3,
+                "status": "in_review",
+                "must_read": [
+                    "by": 1,
+                    "at": nowTs - 52 * 60,
+                    "acks": [[1, nowTs - 50 * 60]],
+                    "audience": 3,
+                ],
+                "reactions": ["👀": [1, 2], "✅": [3]],
+                "comments": 0,
+            ],
+        ]
+
+        let html = TeamStoryActions.renderTeamAreaHTML(
+            story: unackedStory,
+            folderName: "Harbor Dispatch",
+            members: members,
+            viewerId: 2,
+            formerNames: [:],
+            isTeamSite: true,
+            isManagerOrOwner: TeamFeedList.shared.isManagerOrOwner,
+            readMode: "receipts",
+            siteViewerIds: [1, 2, 3],
+            receivers: [1, 2, 3],
+            now: nowTs
+        )
+        // Action line has Claim, Status caret, Assign, Must read, Translate, Send to…, reactions, and quiet Read by.
+        XCTAssertTrue(html.contains("alex has this"))
+        XCTAssertTrue(html.contains("In review"))
+        XCTAssertTrue(html.contains("team-story/assign"))
+        XCTAssertTrue(html.contains("team-story/must-read"))
+        XCTAssertTrue(html.contains("team-story/translate"))
+        XCTAssertTrue(html.contains("team-story/push"))
+        XCTAssertTrue(html.contains("Send to…"))
+        XCTAssertTrue(html.contains("NB-team-bar-readby"))
+        XCTAssertTrue(html.contains("1 of 3 read"))
+
+        // Flat Must Read row shows author, relative time, ack count link, and outlined Got it button.
+        XCTAssertTrue(html.contains("NB-team-bar-line-must"))
+        XCTAssertTrue(html.contains("by maya"))
+        XCTAssertTrue(html.contains("52 minutes ago"))
+        XCTAssertTrue(html.contains("1 of 3 got it"))
+        XCTAssertTrue(html.contains("NB-team-got-it"))
+        XCTAssertFalse(html.contains("NB-team-acked-tag"))
+
+        // Once acknowledged by viewer (user 2), Got it switches cleanly to You got it.
+        var ackedStory = unackedStory
+        var ts = ackedStory["team_story"] as! [String: Any]
+        var mr = ts["must_read"] as! [String: Any]
+        mr["acks"] = [[1, nowTs - 50 * 60], [2, nowTs - 10]]
+        ts["must_read"] = mr
+        ackedStory["team_story"] = ts
+
+        let ackedHTML = TeamStoryActions.renderTeamAreaHTML(
+            story: ackedStory,
+            folderName: "Harbor Dispatch",
+            members: members,
+            viewerId: 2,
+            formerNames: [:],
+            isTeamSite: true,
+            isManagerOrOwner: true,
+            readMode: "personal",
+            siteViewerIds: [1, 2, 3],
+            receivers: [1, 2, 3],
+            now: nowTs
+        )
+        XCTAssertTrue(ackedHTML.contains("NB-team-bar-line-acked"))
+        XCTAssertTrue(ackedHTML.contains("NB-team-acked-tag"))
+        XCTAssertTrue(ackedHTML.contains("You got it"))
+        XCTAssertTrue(ackedHTML.contains("2 of 3 got it"))
+        XCTAssertFalse(ackedHTML.contains("NB-team-got-it"))
+        // Personal mode omits Read by from the action line.
+        XCTAssertFalse(ackedHTML.contains("NB-team-bar-readby"))
+    }
 }

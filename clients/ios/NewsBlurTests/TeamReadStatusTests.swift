@@ -395,4 +395,79 @@ final class Test_TeamReadStatus: XCTestCase {
                        ["84", "12", "9"])
         XCTAssertEqual(TeamMarkRead.markedFeedIds(["12"], allFeedIds: ["84", "12", "9"], infrequentFeedIds: infrequent), ["12"])
     }
+
+    // MARK: - F4 Folder Header (Quiet Status Bar + Conditional Alert Line)
+
+    @MainActor func test_f4BannerHidesConditionalAlertStripWhenClear_andTogglesExplainerPanelAndHeight() throws {
+        let cityHall = folder(["Harbor Dispatch", "City Hall"], mode: "receipts", assignees: [23, 24])
+        var banner = try XCTUnwrap(TeamReadStatus.banner(
+            isSite: false, entry: cityHall, mode: "receipts", people: nil,
+            teamName: "Harbor Dispatch", members: members, viewerId: 23, canEdit: true
+        ))
+        XCTAssertEqual(banner.teamName, "Harbor Dispatch")
+        XCTAssertEqual(banner.compactModeLabel, "Read receipts")
+        XCTAssertEqual(TeamReadStatus.compactReadModeLabel("shared"), "Shared")
+        XCTAssertEqual(TeamReadStatus.compactReadModeLabel("personal"), "Personal")
+        XCTAssertEqual(TeamReadStatus.compactReadModeLabel("mixed"), "Mixed")
+
+        // When all clear, the conditional alert strip is suppressed completely.
+        XCTAssertFalse(banner.hasConditionalAlerts)
+        XCTAssertFalse(banner.hasUrgentAlert)
+
+        let clearView = TeamBannerView(banner: banner)
+        clearView.resize(toWidth: 375)
+        XCTAssertFalse(clearView.isAlertStripVisible)
+        XCTAssertFalse(clearView.isInfoExpanded)
+        XCTAssertTrue(clearView.isInfoPanelHidden)
+        let collapsedHeight = clearView.frame.height
+        XCTAssertGreaterThan(collapsedHeight, 0)
+
+        // Tapping "?" expands the inline explainer with full title + sentences and grows height, then collapses back.
+        clearView.toggleInfo()
+        XCTAssertTrue(clearView.isInfoExpanded)
+        XCTAssertFalse(clearView.isInfoPanelHidden)
+        XCTAssertGreaterThan(clearView.frame.height, collapsedHeight)
+
+        clearView.toggleInfo()
+        XCTAssertFalse(clearView.isInfoExpanded)
+        XCTAssertTrue(clearView.isInfoPanelHidden)
+        XCTAssertEqual(clearView.frame.height, collapsedHeight, accuracy: 1.0)
+
+        // Calm alert (presence or ranked-for-team) reveals the flat alert strip without urgent warm tint.
+        banner.presenceText = "devon is reading this folder now."
+        XCTAssertTrue(banner.hasConditionalAlerts)
+        XCTAssertFalse(banner.hasUrgentAlert)
+
+        banner.presenceText = nil
+        banner.isRankedForTeam = true
+        XCTAssertTrue(banner.hasConditionalAlerts)
+        XCTAssertFalse(banner.hasUrgentAlert)
+
+        // Urgent alerts (unacked must-read or schedule gap) enable urgent warm tint and build the alert strip.
+        banner.isRankedForTeam = false
+        banner.mustReadCount = 1
+        XCTAssertTrue(banner.hasConditionalAlerts)
+        XCTAssertTrue(banner.hasUrgentAlert)
+        let alertView = TeamBannerView(banner: banner)
+        alertView.resize(toWidth: 375)
+        XCTAssertTrue(alertView.isAlertStripVisible)
+        XCTAssertGreaterThan(alertView.frame.height, collapsedHeight)
+
+        // Compact notifications badge formats "2/2" when checkup reach is available, "On" without reach, nil when off.
+        let sendingWithReach = TeamNotifyBannerLine(
+            ruleId: 9, sends: true, sentences: ["Team notifications: every new story."],
+            reach: "Reaching 2 of 2 teammates.", failing: false, reachingCount: 2, totalCount: 2
+        )
+        XCTAssertEqual(sendingWithReach.compactBadgeText, "2/2")
+        let sendingNoCheckup = TeamNotifyBannerLine(
+            ruleId: 9, sends: true, sentences: ["Team notifications: every new story."],
+            reach: nil, failing: false
+        )
+        XCTAssertEqual(sendingNoCheckup.compactBadgeText, "On")
+        let offRule = TeamNotifyBannerLine(
+            ruleId: nil, sends: false, sentences: ["No team notifications."],
+            reach: nil, failing: false
+        )
+        XCTAssertNil(offRule.compactBadgeText)
+    }
 }

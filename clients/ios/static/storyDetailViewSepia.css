@@ -353,8 +353,9 @@ span.NB-listen-run.NB-listen-highlight {
     background-color: rgba(0, 0, 0, .14);
 }
 
-/* storyDetailViewSepia.css: the team's "Read by" line in the Warm theme (storyDetailView.css .NB-team-read-by). */
+/* storyDetailViewSepia.css: S10 Quiet Stream in Warm (Sepia) theme (storyDetailView.css). */
 .NB-team-read-by {
+    border-top-color: #D9CCB8;
     color: #5C4A3D;
 }
 .NB-team-read-by-label {
@@ -364,24 +365,65 @@ span.NB-listen-run.NB-listen-highlight {
     color: #8B7B6B;
 }
 .NB-team-area {
-    background-color: rgba(92, 137, 201, 0.10);
-    border-color: rgba(92, 137, 201, 0.24);
     color: #3C2E22;
 }
+.NB-team-bar,
+.NB-team-bar-line,
+.NB-team-note,
+.NB-team-highlights-line,
+.NB-team-thread,
+.NB-team-bar-line-must.NB-team-bar-line-acked {
+    border-color: #D9CCB8;
+}
 .NB-team-btn, .NB-team-react {
-    background-color: rgba(250, 245, 237, 0.9);
-    border-color: rgba(92, 137, 201, 0.30);
+    color: #6A5848 !important;
+}
+.NB-team-btn-active {
+    color: #345C94 !important;
+}
+.NB-team-react-mine {
+    background-color: rgba(52, 92, 148, 0.12);
+    color: #345C94 !important;
+}
+.NB-team-bar-readby,
+.NB-team-react-add,
+.NB-team-thread-add-trigger,
+.NB-team-comment-compose {
+    color: #8B7B6B !important;
+}
+.NB-team-bar-line-text,
+.NB-team-comment-author,
+.NB-team-comment-line .NB-team-comment-author {
+    color: #3C2E22;
+}
+.NB-team-bar-line-must {
+    border-top-color: rgba(160, 100, 30, 0.30);
+    border-bottom-color: rgba(160, 100, 30, 0.30);
+    background-color: rgba(190, 128, 28, 0.08);
+}
+.NB-team-bar-line-must b,
+.NB-team-must-flag,
+.NB-team-btn-must,
+.NB-team-flag-mark {
+    color: #9A341A !important;
+}
+.NB-team-got-it {
+    border-color: rgba(154, 52, 26, 0.52);
+    color: #9A341A !important;
+}
+.NB-team-action-outline {
+    border-color: rgba(52, 92, 148, 0.45);
     color: #345C94 !important;
 }
 .NB-team-inline-link, .NB-team-earlier, .NB-team-comment-act, .NB-team-mention {
     color: #345C94 !important;
 }
-.NB-team-note, .NB-team-comment-compose {
-    background-color: rgba(250, 245, 237, 0.8);
-    border-color: rgba(92, 137, 201, 0.24);
-}
 .NB-team-note-head, .NB-team-highlights-line, .NB-team-comment-time {
     color: #8B7B6B;
+}
+.NB-team-comment-quote {
+    background-color: rgba(212, 165, 42, 0.18);
+    color: #5C4A3D;
 }
 
 /* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */

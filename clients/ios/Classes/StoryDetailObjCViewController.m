@@ -1791,12 +1791,12 @@
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
-    // StoryDetailObjCViewController.m names who on the team has read a team story, with when, under its date line,
-    // or under its Saved line when it has one (TeamReading.swift). Any other story gets nothing.
-    NSString *storyTeamReadBy = [TeamStoryList readByHTMLForStory:self.activeStory];
-    // StoryDetailObjCViewController.m adds the Reading together bar, shared note and inline team comment thread right
-    // under the story header above the story body (TeamStoryActions.swift).
+    // StoryDetailObjCViewController.m adds the S10 Quiet Stream team area (borderless action line with integrated
+    // quiet Read by, hairline must-read row, shared note, and inline/collapsed team comments) right under the story
+    // header above the story body (TeamStoryActions.swift). Avoid rendering a separate thick blue Read by bar when
+    // the S10 team area already presents Read by on the action line.
     NSString *storyTeamArea = [TeamStoryActions teamAreaHTMLForStory:self.activeStory];
+    NSString *storyTeamReadBy = storyTeamArea.length > 0 ? @"" : [TeamStoryList readByHTMLForStory:self.activeStory];
     BOOL teamReadByAfterSaved = storyStarred.length > 0;
     NSString *storyHeader = [NSString stringWithFormat:@
                              "<div class=\"NB-header\"><div class=\"NB-header-inner\">"

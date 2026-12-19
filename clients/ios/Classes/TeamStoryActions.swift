@@ -240,25 +240,64 @@ import UIKit
         text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? text
     }
 
-    private static func faceHTML(for userId: Int, members: [TeamMember]) -> String {
+    private static func faceHTML(for userId: Int, members: [TeamMember], sizeClass: String = "") -> String {
         guard let member = TeamReadStatus.member(members, userId) else { return "" }
         let color = TeamFeedListLook.faceColor(for: member.username)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
         let letter = escapeHTML(String(member.username.prefix(1)).uppercased())
-        return String(format: "<span class=\"NB-team-face\" style=\"background-color: rgb(%d,%d,%d)\" aria-hidden=\"true\">%@</span>",
-                      Int(r * 255), Int(g * 255), Int(b * 255), letter)
+        let extra = sizeClass.isEmpty ? "" : " \(sizeClass)"
+        return String(format: "<span class=\"NB-team-face%@\" style=\"background-color: rgb(%d,%d,%d)\" aria-hidden=\"true\">%@</span>",
+                      extra, Int(r * 255), Int(g * 255), Int(b * 255), letter)
     }
 
-    /// TeamStoryActions.swift builds the open story's team area: team bar, must-read/assignment bar lines, shared team
-    /// note (Q8), shared highlight makers, and the inline team comment thread right under the team bar above the story
-    /// body (matching Sam's Reading together prototype override).
+    /// TeamStoryActions.swift builds the S10 Quiet Stream open story team area: borderless horizontal action line
+    /// (with Claim, Status, Assign, Must read, Translate, Send to…, compact reactions, and quiet Read by), flat
+    /// hairline-bounded Must read row (zero curved border) with outlined Got it button, assignment line, shared team
+    /// note, highlight makers, and inline quiet comment stream (collapsed to one line when 0 comments).
     @objc(teamAreaHTMLForStory:)
     static func teamAreaHTML(for story: [AnyHashable: Any]?) -> String {
         let team = TeamFeedList.shared
         guard team.isOnTeam, let story, let hash = story["story_hash"] as? String, !hash.isEmpty else { return "" }
         let feedId = TeamReadStatus.feedKey(story["story_feed_id"])
         let isTeamSite = team.isTeamSite(feedId)
+        let state = TeamStoryState(json: story["team_story"]) ?? TeamStoryState()
+        let readMode = feedId.flatMap { team.readMode($0) ?? team.siteMode($0) }
+        let receivers = feedId.flatMap { team.siteReceivers[$0] }
+        let viewerIds = team.siteViewers(feedId: feedId, isPrivate: state.privateStory).map(\.userId)
+        let folderName = TeamStoryList.folderName(forFeedId: feedId)
+        return renderTeamAreaHTML(
+            story: story,
+            folderName: folderName,
+            members: team.members,
+            viewerId: team.viewerId,
+            formerNames: team.formerNames,
+            isTeamSite: isTeamSite,
+            isManagerOrOwner: team.isManagerOrOwner,
+            readMode: readMode,
+            siteViewerIds: viewerIds,
+            receivers: receivers,
+            now: Int(Date().timeIntervalSince1970)
+        )
+    }
+
+    /// Pure S10 Quiet Stream HTML builder taking plain values so NewsBlurTests/TeamStoryStateTests can verify every
+    /// layout rule (0-comment collapse, >=1 inline comments, flat hairline must-read bar, quiet action line, and
+    /// flat-team permissions) without live singleton state.
+    static func renderTeamAreaHTML(
+        story: [AnyHashable: Any],
+        folderName: String,
+        members: [TeamMember],
+        viewerId: Int?,
+        formerNames: [String: String],
+        isTeamSite: Bool,
+        isManagerOrOwner: Bool,
+        readMode: String?,
+        siteViewerIds: [Int],
+        receivers: [Int]?,
+        now: Int = Int(Date().timeIntervalSince1970)
+    ) -> String {
+        guard let hash = story["story_hash"] as? String, !hash.isEmpty else { return "" }
         let state = TeamStoryState(json: story["team_story"]) ?? TeamStoryState()
         let hasTeamState = story["team_story"] != nil
 
@@ -268,7 +307,7 @@ import UIKit
             let sendLabel = escapeHTML(NBLocalization.text("Send to a teammate"))
             let boardLabel = escapeHTML(NBLocalization.text("Add to team board"))
             return """
-            <div class="NB-team-area NB-team-area-private">
+            <div class="NB-team-area NB-team-stream NB-team-area-private">
               <div class="NB-team-bar">
                 <a class="NB-team-btn" href="http://ios.newsblur.com/team-story/send">\(sendLabel)</a>
                 <a class="NB-team-btn" href="http://ios.newsblur.com/team-story/add-to-board">\(boardLabel)</a>
@@ -277,55 +316,61 @@ import UIKit
             """
         }
 
-        let viewerId = team.viewerId
-        let members = team.members
-        let former = team.formerNames
-        var html = "<div class=\"NB-team-area\">"
+        var html = "<div class=\"NB-team-area NB-team-stream\">"
 
-        // 1. Primary team bar
-        html += "<div class=\"NB-team-bar\">"
+        // 1. S10 Quiet Stream Action Line — calm, understated horizontal row of borderless text/icon actions
+        html += "<div class=\"NB-team-bar\" role=\"toolbar\">"
 
         // Claim / Release / Take over
         if let claimer = state.claimedBy {
             if let viewerId, claimer == viewerId {
                 html += "<a class=\"NB-team-btn NB-team-btn-active\" href=\"http://ios.newsblur.com/team-story/release\">\(escapeHTML(NBLocalization.text("You have this")))</a>"
             } else {
-                let claimText = TeamStoryRules.claimWords(state, members: members, viewerId: viewerId, formerNames: former) ?? NBLocalization.text("Claimed")
-                html += "<a class=\"NB-team-btn NB-team-btn-active\" href=\"http://ios.newsblur.com/team-story/takeover\">\(escapeHTML(claimText)) · \(escapeHTML(NBLocalization.text("Take over")))</a>"
+                let claimText = TeamStoryRules.claimWords(state, members: members, viewerId: viewerId, formerNames: formerNames) ?? NBLocalization.text("Claimed")
+                let face = faceHTML(for: claimer, members: members, sizeClass: "NB-team-face-xs")
+                html += "<a class=\"NB-team-btn NB-team-btn-active\" href=\"http://ios.newsblur.com/team-story/takeover\">\(face)<span>\(escapeHTML(claimText))</span></a>"
             }
         } else {
             html += "<a class=\"NB-team-btn\" href=\"http://ios.newsblur.com/team-story/claim\">\(escapeHTML(NBLocalization.text("Claim")))</a>"
         }
 
         // Status
-        let statusLabel = state.status != nil && state.status != "new"
-            ? TeamStoryRules.statusLabel(state.status)
+        let statusValue = state.status ?? "new"
+        let statusLabel = state.status != nil && statusValue != "new"
+            ? TeamStoryRules.statusLabel(statusValue)
             : NBLocalization.text("Status")
-        let statusActive = state.status != nil && state.status != "new" ? " NB-team-btn-active" : ""
-        html += "<a class=\"NB-team-btn\(statusActive)\" href=\"http://ios.newsblur.com/team-story/status\">\(escapeHTML(statusLabel))</a>"
+        let statusActive = statusValue != "new" ? " NB-team-btn-active NB-team-status-\(escapeHTML(statusValue))" : ""
+        html += "<a class=\"NB-team-btn\(statusActive)\" href=\"http://ios.newsblur.com/team-story/status\">\(escapeHTML(statusLabel)) <span class=\"NB-team-caret\" aria-hidden=\"true\">&#9662;</span></a>"
 
         // Assign / Send
         let assignLabel: String
         let assignActive: String
-        if let assign = TeamStoryRules.assignmentWords(state, members: members, viewerId: viewerId, formerNames: former) {
+        if let assign = TeamStoryRules.assignmentWords(state, members: members, viewerId: viewerId, formerNames: formerNames) {
             assignLabel = assign.short
-            assignActive = " NB-team-btn-active"
+            assignActive = assign.dueState == .overdue ? " NB-team-btn-must" : " NB-team-btn-active"
         } else {
             assignLabel = NBLocalization.text("Assign")
             assignActive = ""
         }
         html += "<a class=\"NB-team-btn\(assignActive)\" href=\"http://ios.newsblur.com/team-story/assign\">\(escapeHTML(assignLabel))</a>"
 
-        // Must read (managers & owners)
-        if team.isManagerOrOwner {
+        // Must read (flat-team: every active teammate has full collaborative permissions)
+        if isManagerOrOwner {
             let isMR = state.mustRead != nil
-            let mrLabel = isMR ? NBLocalization.text("Must read ✓") : NBLocalization.text("Must read")
             let mrClass = isMR ? " NB-team-btn-must" : ""
-            html += "<a class=\"NB-team-btn\(mrClass)\" href=\"http://ios.newsblur.com/team-story/must-read\">\(escapeHTML(mrLabel))</a>"
+            let mrPrefix = isMR ? "<span class=\"NB-team-flag-mark\" aria-hidden=\"true\">&#9873;</span> " : ""
+            html += "<a class=\"NB-team-btn\(mrClass)\" href=\"http://ios.newsblur.com/team-story/must-read\">\(mrPrefix)\(escapeHTML(NBLocalization.text("Must read")))</a>"
         }
 
-        // Reactions + add button (Q3)
+        // Translate (team-cached translation)
+        html += "<a class=\"NB-team-btn\" href=\"http://ios.newsblur.com/team-story/translate\">\(escapeHTML(NBLocalization.text("Translate")))</a>"
+
+        // Send to… (integrations: Jira, Linear, Asana, Trello, Notion, Sheets, Salesforce, HubSpot)
+        html += "<a class=\"NB-team-btn\" href=\"http://ios.newsblur.com/team-story/push\">\(escapeHTML(NBLocalization.text("Send to…")))</a>"
+
+        // Compact inline reactions + add button (Q3)
         let reactions = TeamStoryRules.sortedReactions(state)
+        html += "<span class=\"NB-team-bar-reactions\">"
         for item in reactions {
             let mine = viewerId.map { item.userIds.contains($0) } ?? false
             let cls = mine ? "NB-team-react NB-team-react-mine" : "NB-team-react"
@@ -333,25 +378,39 @@ import UIKit
             html += "<a class=\"\(cls)\" href=\"\(href)\">\(escapeHTML(item.emoji)) <span>\(item.userIds.count)</span></a>"
         }
         html += "<a class=\"NB-team-react NB-team-react-add\" href=\"http://ios.newsblur.com/team-story/react-picker\" aria-label=\"\(escapeHTML(NBLocalization.text("Add reaction")))\">+</a>"
+        html += "</span>"
+
+        // Quiet Read by / "1 of 4 read" summary (replaces the thick blue rounded Read by bar)
+        if let readPill = TeamReadStatus.pill(story["team_reads"], members: members, viewerId: viewerId,
+                                              formerNames: formerNames, mode: readMode, receivers: receivers) {
+            html += "<a class=\"NB-team-bar-readby\" href=\"http://ios.newsblur.com/team-story/readers\" aria-label=\"\(escapeHTML(readPill.detail))\">\(escapeHTML(readPill.text))</a>"
+        }
+
         html += "</div>"
 
-        // 2. Must-read bar line (Q4: explicit "Got it" button)
-        let viewerIds = team.siteViewers(feedId: feedId, isPrivate: state.privateStory).map(\.userId)
+        // 2. S10 Must-Read Line — flat hairline-bounded row (ZERO rounded card, ZERO curved left border!)
         if let mr = TeamStoryRules.mustReadInfo(state, members: members, viewerId: viewerId,
-                                                formerNames: former, siteViewerIds: viewerIds) {
-            html += "<div class=\"NB-team-bar-line NB-team-bar-line-must\">"
-            let label = String(format: NBLocalization.text("Must read from %@"), mr.byName)
-            html += "<span class=\"NB-team-bar-line-text\">\(escapeHTML(label)) · <a class=\"NB-team-inline-link\" href=\"http://ios.newsblur.com/team-story/acks\">\(escapeHTML(mr.countWords))</a></span>"
-            if !mr.acked {
-                html += "<a class=\"NB-team-action-pill NB-team-action-pill-must\" href=\"http://ios.newsblur.com/team-story/ack\">\(escapeHTML(NBLocalization.text("Got it")))</a>"
+                                                formerNames: formerNames, siteViewerIds: siteViewerIds) {
+            let ackedCls = mr.acked ? " NB-team-bar-line-acked" : ""
+            html += "<div class=\"NB-team-bar-line NB-team-bar-line-must\(ackedCls)\">"
+            let byText = String(format: NBLocalization.text("by %@"), mr.byName)
+            let whenPart: String
+            if let at = state.mustRead?.at, at > 0 {
+                whenPart = " · \(TeamReadStatus.relativeTime(now - at))"
             } else {
-                html += "<span class=\"NB-team-acked-tag\">\(escapeHTML(NBLocalization.text("You got it")))</span>"
+                whenPart = ""
+            }
+            html += "<span class=\"NB-team-bar-line-text\"><span class=\"NB-team-must-flag\" aria-hidden=\"true\">&#9873;</span> <b>\(escapeHTML(NBLocalization.text("Must read")))</b> \(escapeHTML(byText))\(escapeHTML(whenPart)) · <a class=\"NB-team-inline-link NB-team-acks-link\" href=\"http://ios.newsblur.com/team-story/acks\">\(escapeHTML(mr.countWords))</a></span>"
+            if !mr.acked {
+                html += "<a class=\"NB-team-got-it\" href=\"http://ios.newsblur.com/team-story/ack\">\(escapeHTML(NBLocalization.text("Got it")))</a>"
+            } else {
+                html += "<span class=\"NB-team-acked-tag\">&#10003; \(escapeHTML(NBLocalization.text("You got it")))</span>"
             }
             html += "</div>"
         }
 
-        // 3. Assignment / Sent bar line
-        if let assign = TeamStoryRules.assignmentWords(state, members: members, viewerId: viewerId, formerNames: former) {
+        // 3. Assignment / Sent line (flat hairline-bounded)
+        if let assign = TeamStoryRules.assignmentWords(state, members: members, viewerId: viewerId, formerNames: formerNames) {
             let overdueCls = assign.dueState == .overdue ? " NB-team-bar-line-overdue" : ""
             html += "<div class=\"NB-team-bar-line\(overdueCls)\">"
             var detail = escapeHTML(assign.long)
@@ -359,16 +418,16 @@ import UIKit
                 detail += " — <span class=\"NB-team-bar-note\" dir=\"auto\">\(escapeHTML(note))</span>"
             }
             html += "<span class=\"NB-team-bar-line-text\">\(detail)</span>"
-            if let viewerId, (state.assignee == viewerId || state.assignedBy == viewerId || team.isManagerOrOwner) {
+            if let viewerId, (state.assignee == viewerId || state.assignedBy == viewerId || isManagerOrOwner) {
                 let isDone = state.assignDoneAt != nil
                 let toggleLabel = isDone ? NBLocalization.text("Reopen") : NBLocalization.text("Done")
                 let doneVal = isDone ? "0" : "1"
-                html += "<a class=\"NB-team-action-pill\" href=\"http://ios.newsblur.com/team-story/assignment-done?done=\(doneVal)\">\(escapeHTML(toggleLabel))</a>"
+                html += "<a class=\"NB-team-action-outline\" href=\"http://ios.newsblur.com/team-story/assignment-done?done=\(doneVal)\">\(escapeHTML(toggleLabel))</a>"
             }
             html += "</div>"
         }
 
-        // 4. Shared team note (Q8)
+        // 4. Shared team note (Q8, flat hairline-bounded)
         let isStarred = (story["starred"] as? NSNumber)?.boolValue == true
         let userNotes = (story["user_notes"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let notesBy = (story["team_notes_by"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -391,61 +450,85 @@ import UIKit
             html += makersHTML
         }
 
-        // 6. Inline team comment thread right under the team bar, above the story body (Sam's prototype override)
-        html += "<div class=\"NB-team-thread\">"
-        if state.commentThreadMore {
-            html += "<a class=\"NB-team-earlier\" href=\"http://ios.newsblur.com/team-story/earlier-comments\">\(escapeHTML(NBLocalization.text("Earlier comments")))</a>"
-        }
-        let now = Int(Date().timeIntervalSince1970)
-        for comment in state.commentThread {
-            if comment.removed {
-                html += "<div class=\"NB-team-comment NB-team-comment-removed\">\(escapeHTML(NBLocalization.text("Comment deleted")))</div>"
-                continue
-            }
-            let author = TeamStoryRules.personName(comment.userId, members: members, viewerId: viewerId, formerNames: former, capitalize: true)
-            let when = comment.createdAt > 0 ? TeamReadStatus.relativeTime(now - comment.createdAt) : ""
-            let edited = comment.editedAt != nil ? " · \(NBLocalization.text("edited"))" : ""
-            let canEdit = viewerId == comment.userId
-            let canDelete = canEdit || team.isManagerOrOwner
-
-            html += "<div class=\"NB-team-comment\">"
-            html += faceHTML(for: comment.userId, members: members)
-            html += "<div class=\"NB-team-comment-main\">"
-            html += "<div class=\"NB-team-comment-meta\"><span class=\"NB-team-comment-author\">\(escapeHTML(author))</span>"
-            if !when.isEmpty {
-                html += "<span class=\"NB-team-comment-time\">\(escapeHTML(when + edited))</span>"
-            }
-            if canEdit {
-                html += "<a class=\"NB-team-comment-act\" href=\"http://ios.newsblur.com/team-story/edit-comment?id=\(urlEncode(comment.id))\">\(escapeHTML(NBLocalization.text("Edit")))</a>"
-            }
-            if canDelete {
-                html += "<a class=\"NB-team-comment-act\" href=\"http://ios.newsblur.com/team-story/delete-comment?id=\(urlEncode(comment.id))\">\(escapeHTML(NBLocalization.text("Delete")))</a>"
-            }
+        // 6. S10 Team Comments — collapse to one quiet clickable line when 0 comments; inline quiet stream when >=1
+        let commentPrompt = String(format: NBLocalization.text("Comment for %@…"), folderName)
+        let hasComments = !state.commentThread.isEmpty || state.commentThreadMore || state.comments > 0
+        if !hasComments {
+            html += "<div class=\"NB-team-thread NB-team-thread-collapsed\">"
+            html += "<a class=\"NB-team-thread-add-trigger\" href=\"http://ios.newsblur.com/team-story/comment\">\(escapeHTML(commentPrompt))</a>"
             html += "</div>"
-
-            if let quote = comment.highlight, !quote.isEmpty {
-                html += "<div class=\"NB-team-comment-quote\" dir=\"auto\">“\(escapeHTML(quote))”</div>"
+        } else {
+            html += "<div class=\"NB-team-thread NB-team-thread-quiet\">"
+            if state.commentThreadMore {
+                html += "<a class=\"NB-team-earlier\" href=\"http://ios.newsblur.com/team-story/earlier-comments\">\(escapeHTML(NBLocalization.text("Earlier comments")))</a>"
             }
-
-            let segments = TeamStoryRules.parseMentions(in: comment.text, members: members, viewerId: viewerId)
-            var bodyHTML = ""
-            for seg in segments {
-                if seg.isMention && seg.isActive {
-                    let cls = seg.isYou ? "NB-team-mention NB-team-mention-you" : "NB-team-mention"
-                    bodyHTML += "<span class=\"\(cls)\">\(escapeHTML(seg.text))</span>"
-                } else {
-                    bodyHTML += escapeHTML(seg.text)
+            for comment in state.commentThread {
+                if comment.removed {
+                    html += "<div class=\"NB-team-comment NB-team-comment-removed\">\(escapeHTML(NBLocalization.text("Comment deleted")))</div>"
+                    continue
                 }
-            }
-            html += "<div class=\"NB-team-comment-body\" dir=\"auto\">\(bodyHTML)</div>"
-            html += "</div></div>"
-        }
+                let author = TeamStoryRules.personName(comment.userId, members: members, viewerId: viewerId, formerNames: formerNames, capitalize: true)
+                let when = comment.createdAt > 0 ? TeamReadStatus.relativeTime(now - comment.createdAt) : ""
+                let edited = comment.editedAt != nil ? " · \(NBLocalization.text("edited"))" : ""
+                let canEdit = viewerId == comment.userId
+                let canDelete = canEdit || isManagerOrOwner
 
-        let commentCTA = state.comments > 0
-            ? NBLocalization.text("Reply to the team…")
-            : NBLocalization.text("Add a team comment…")
-        html += "<a class=\"NB-team-comment-compose\" href=\"http://ios.newsblur.com/team-story/comment\">\(escapeHTML(commentCTA))</a>"
-        html += "</div></div>"
+                let segments = TeamStoryRules.parseMentions(in: comment.text, members: members, viewerId: viewerId)
+                var bodyHTML = ""
+                for seg in segments {
+                    if seg.isMention && seg.isActive {
+                        let cls = seg.isYou ? "NB-team-mention NB-team-mention-you" : "NB-team-mention"
+                        bodyHTML += "<span class=\"\(cls)\">\(escapeHTML(seg.text))</span>"
+                    } else {
+                        bodyHTML += escapeHTML(seg.text)
+                    }
+                }
+
+                var actionsHTML = ""
+                if canEdit {
+                    actionsHTML += "<a class=\"NB-team-comment-act\" href=\"http://ios.newsblur.com/team-story/edit-comment?id=\(urlEncode(comment.id))\">\(escapeHTML(NBLocalization.text("Edit")))</a>"
+                }
+                if canDelete {
+                    actionsHTML += "<a class=\"NB-team-comment-act\" href=\"http://ios.newsblur.com/team-story/delete-comment?id=\(urlEncode(comment.id))\">\(escapeHTML(NBLocalization.text("Delete")))</a>"
+                }
+
+                let hasQuote = comment.highlight?.isEmpty == false
+                html += "<div class=\"NB-team-comment\(hasQuote ? "" : " NB-team-comment-inline")\">"
+                html += faceHTML(for: comment.userId, members: members)
+                html += "<div class=\"NB-team-comment-main\">"
+                if !hasQuote {
+                    // Bold teammate name inline on the SAME baseline as the comment text (S10 Quiet Stream)
+                    html += "<div class=\"NB-team-comment-line\">"
+                    html += "<span class=\"NB-team-comment-author\" dir=\"auto\">\(escapeHTML(author))</span> "
+                    html += "<span class=\"NB-team-comment-body\" dir=\"auto\">\(bodyHTML)</span>"
+                    if !when.isEmpty {
+                        html += " <span class=\"NB-team-comment-time\">\(escapeHTML(when + edited))</span>"
+                    }
+                    if !actionsHTML.isEmpty {
+                        html += " <span class=\"NB-team-comment-actions\">\(actionsHTML)</span>"
+                    }
+                    html += "</div>"
+                } else {
+                    html += "<div class=\"NB-team-comment-meta\"><span class=\"NB-team-comment-author\" dir=\"auto\">\(escapeHTML(author))</span>"
+                    if !when.isEmpty {
+                        html += "<span class=\"NB-team-comment-time\">\(escapeHTML(when + edited))</span>"
+                    }
+                    if !actionsHTML.isEmpty {
+                        html += "<span class=\"NB-team-comment-actions\">\(actionsHTML)</span>"
+                    }
+                    html += "</div>"
+                    if let quote = comment.highlight, !quote.isEmpty {
+                        html += "<div class=\"NB-team-comment-quote\" dir=\"auto\">“\(escapeHTML(quote))”</div>"
+                    }
+                    html += "<div class=\"NB-team-comment-body\" dir=\"auto\">\(bodyHTML)</div>"
+                }
+                html += "</div></div>"
+            }
+
+            html += "<a class=\"NB-team-comment-compose\" href=\"http://ios.newsblur.com/team-story/comment\">\(escapeHTML(commentPrompt))</a>"
+            html += "</div>"
+        }
+        html += "</div>"
         return html
     }
 
@@ -515,6 +598,16 @@ import UIKit
             acknowledgeMustRead(storyHash: hash)
         case "acks":
             TeamPlacesPresenter.presentAcksSheet(story: story, from: hostVC)
+        case "readers":
+            TeamPlacesPresenter.presentReadersSheet(story: story, from: hostVC)
+        case "translate":
+            TeamPlacesPresenter.presentTranslateSheet(story: story, from: hostVC)
+        case "push":
+            if let teamId = TeamFeedList.shared.root?.teamId {
+                let title = (story["story_title"] as? String) ?? ""
+                let permalink = story["story_permalink"] as? String
+                TeamStoryPushPresenter.present(teamId: teamId, storyHash: hash, storyTitle: title, storyUrl: permalink, from: hostVC)
+            }
         case "react":
             if let emoji = param("emoji"), !emoji.isEmpty {
                 toggleReaction(storyHash: hash, emoji: emoji)
