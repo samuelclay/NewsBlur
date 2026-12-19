@@ -330,7 +330,7 @@
 "%d mo" = "%d мес.";
 "%d months" = "%d мес.";
 "%d ms" = "%d мс";
-"%d must reads · Show them" = "%d обязательных к прочтению статей · Показать";
+"%d must reads" = "%d должны прочитать";
 "%d read · %d unread" = "%d прочитано · %d не прочитано";
 "%d reads" = "%d прочтений";
 "%d received" = "Получено: %d";
@@ -370,7 +370,7 @@
 "1 member" = "1 участник";
 "1 mo" = "1 мес.";
 "1 month" = "1 месяц";
-"1 must read · Show it" = "1 обязательная статья · Показать";
+"1 must read" = "1 должен прочитать";
 "1 request" = "1 запрос";
 "1 scheduled folder included" = "Включена 1 папка с запланированной доставкой";
 "1 seat" = "1 место";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "При таком темпе за этот месяц будет использовано около %@.";
 "About NewsBlur" = "О NewsBlur";
 "About this folder" = "О папке";
+"About this team folder" = "Об этой командной папке";
 "Accent [voice filter]" = "Акцент";
 "Accent color" = "Акцентный цвет";
 "Accept" = "Принять";
@@ -539,7 +540,6 @@
 "Add a site" = "Добавить сайт";
 "Add a site once and the whole team is following it" = "Добавьте сайт один раз — и на него подпишется вся команда";
 "Add a site to this folder…" = "Добавить сайт в эту папку…";
-"Add a team comment…" = "Добавить комментарий для команды…";
 "Add a webhook" = "Добавить веб-перехватчик";
 "Add an interest in your own words" = "Добавьте интерес своими словами";
 "Add at least one email address." = "Укажите хотя бы один адрес электронной почты.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Скоро";
 "Coming up" = "Далее";
 "Comment deleted" = "Комментарий удалён";
+"Comment for %@…" = "Комментарий к папке %@…";
 "Compact" = "Компактный";
 "Compact list of headlines and sources." = "Компактный список заголовков и источников.";
 "Company" = "Компания";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Количество символов для минимального изменения должно быть от 0 до 5 000.";
 "Minimum changed characters" = "Минимум изменённых символов";
 "Misc" = "Разное";
+"Mixed" = "Смешанный";
 "Model" = "Модель";
 "Mon" = "пн";
 "Monday" = "Понедельник";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Перемещение…";
 "Music" = "Музыка";
 "Must read" = "Обязательно прочитать";
-"Must read from %@" = "Обязательно прочитать из %@";
-"Must read ✓" = "Обязательно прочитать ✓";
 "Must read, you got it" = "Обязательно прочитать — сделано";
 "Mute" = "Отключить";
 "Mute %@" = "Отключить %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Пока никто не нажимал «Больше похожих» или «Меньше похожих» на статьях команды. Нажмите одну из этих кнопок в статье в папке команды — здесь появится отметка и имя того, кто её поставил.";
 "Nobody has read %2$@ in %1$@ days." = "Никто не читал %2$@ в течение %1$@ дней.";
 "Nobody has read %@ yet." = "Статью %@ ещё никто не прочитал.";
+"Nobody on the team has read this yet." = "Пока никто из команды не прочитал эту статью.";
 "Nobody on the team has shared stories yet." = "Пока никто из команды не поделился статьями.";
 "None" = "Нет";
 "None [how many new sites to suggest for each folder: none at all]" = "Нет";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Ранжировано по вашим предпочтениям";
 "Ranked by your team's taste" = "Рейтинг по интересам вашей команды";
 "Ranked down" = "Понижено в рейтинге";
+"Ranked for the team." = "Рейтинг для команды";
 "Ranked up" = "Повысился в рейтинге";
 "Ranking %@ more stories. They'll sort when you open this again." = "Ранжирование ещё %@ статей. Они будут отсортированы, когда вы откроете это снова.";
 "Ranks its stories down" = "Понижает рейтинг статей с этого сайта";
@@ -3287,7 +3289,6 @@
 "Replied" = "Ответ отправлен";
 "Reply" = "Ответить";
 "Reply to %@" = "Ответить %@";
-"Reply to the team…" = "Ответить команде…";
 "Replying" = "Отправка ответа";
 "Reporting window" = "Отчётный период";
 "Request sent" = "Запрос отправлен";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Показать фильтры для:";
 "Show hidden stories" = "Показать скрытые статьи";
 "Show hidden text" = "Показать скрытый текст";
+"Show it" = "Показать";
 "Show its DNS record" = "Показать запись DNS";
 "Show more" = "Показать ещё";
 "Show new stories as they arrive" = "Показывать новые статьи по мере их поступления";

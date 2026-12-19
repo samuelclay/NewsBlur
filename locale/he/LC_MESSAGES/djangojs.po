@@ -1766,10 +1766,10 @@ msgstr[0] "%(count)s כתבה נוספת מדורגת."
 msgstr[1] "%(count)s כתבות נוספות מדורגות."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "%(count)s כתבה אחת לקריאה בתיקייה הזו ממתינה לך."
-msgstr[1] "%(count)s כתבות שממתינות לך לסימון כנקראו בתיקייה הזו."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s חייב/ת לקרוא"
+msgstr[1] "%(count)s חייבים לקרוא"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4291,6 +4291,9 @@ msgstr[1] "כ־%(count)s התראות ביום בזמן התורנות, לפי �
 msgid "About this folder"
 msgstr "על התיקייה הזו"
 
+msgid "About this team folder"
+msgstr "על תיקיית הצוות הזו"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "בהחלט. פתחו את כלי האימון והסירו כל סימון של אגודל למעלה או למטה כדי לאפס אותו."
 
@@ -6689,11 +6692,12 @@ msgstr "הפקודות מפיקות JSON שאפשר להעביר ישירות ל
 msgid "Comment"
 msgstr "תגובה"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "תגובה עבור %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "תגובה לצוות"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "תגובה לצוות. הקלידו @ כדי לתייג מישהו."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "קיצורי מקלדת לשליחת תגובה מחייבים Ctrl, Option/Alt או Cmd, כדי שההקלדה הרגילה תמשיך לפעול."
@@ -10006,6 +10010,9 @@ msgstr "הועבר לידי %(name)s עד לתור הקבוע הבא."
 msgid "Handing to:"
 msgstr "העברה אל:"
 
+msgid "Handoff"
+msgstr "העברה"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "העברת שליטה מ־%(name)s"
@@ -11347,9 +11354,6 @@ msgstr "להשארת פרטי ההתחברות השמורים, יש להשאיר
 msgid "Leave blank to keep saved token"
 msgstr "יש להשאיר ריק כדי לשמור את האסימון השמור"
 
-msgid "Leave handoff"
-msgstr "עזיבת העברת האחריות"
-
 msgid "Leave the team"
 msgstr "עזיבת הצוות"
 
@@ -12253,6 +12257,9 @@ msgstr "מספר התווים המינימלי לשינוי (0–5,000)"
 msgid "Misc"
 msgstr "שונות"
 
+msgid "Mixed"
+msgstr "מעורב"
+
 msgid "Modified"
 msgstr "שונה"
 
@@ -12481,9 +12488,6 @@ msgstr "קריאת חובה"
 
 msgid "Must read for you"
 msgstr "כתבה שחובה לקרוא"
-
-msgid "Must read,"
-msgstr "חובה לקרוא,"
 
 msgid "Must read, you got it"
 msgstr "חובה לקרוא, הבנת?"
@@ -13101,10 +13105,6 @@ msgid ""
 "No client workspaces yet. Create one to bundle folders, channels, teammates, and groups per client or "
 "project."
 msgstr "עדיין אין סביבות עבודה ללקוחות. צרו אחת כדי לאגד תיקיות, ערוצים, חברי צוות וקבוצות לפי לקוח או פרויקט."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "עדיין אין תגובות. רק חברי הצוות שמקבלים את %(folder)s יראו את מה שכתבת כאן."
 
 msgid "No confirmed personal email"
 msgstr "אין אימייל אישי מאומת"
@@ -14318,9 +14318,6 @@ msgstr "בשביל הצוות"
 msgid "One of the proposed changes"
 msgstr "אחד השינויים המוצעים"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "סדר אחד לכולם כאן, שנלמד מהפעולות ״יותר״, ״פחות״, אימון ושמירה של כל אחד."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14473,16 +14470,16 @@ msgid "Only show them when the list reloads"
 msgstr "הצגתן רק לאחר טעינה מחדש של הרשימה"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "רק חברי צוות שמקבלים את %(folder)s"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "רק חברי צוות שמקבלים את %(folder)s יכולים לקבל את ההתראות שלו."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "רק חברי הצוות שמקבלים את %(folder)s יכולים לראות אותו."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "רק חברי צוות שמקבלים את %(folder)s יראו את מה שכתבת כאן."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15138,6 +15135,9 @@ msgstr "הרשאות"
 
 msgid "Person"
 msgstr "אדם"
+
+msgid "Personal"
+msgstr "אישי"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -16110,6 +16110,9 @@ msgstr "קריאה אישית או עם אישורי קריאה"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "קראו בעצמכם או הפעילו אישורי קריאה, כדי שהבינה המלאכותית תניח לתיקייה הזו ולאתרים שבה."
+
+msgid "Read receipts"
+msgstr "אישורי קריאה"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17501,6 +17504,9 @@ msgstr "רשימת כותרות נוחה לסריקה, עם מקור, מחבר �
 msgid "Schedule"
 msgstr "תזמון"
 
+msgid "Schedule gap"
+msgstr "מרווח בין פריטים בלוח הזמנים"
+
 msgid "Schedule mode"
 msgstr "מצב תזמון"
 
@@ -18177,9 +18183,6 @@ msgstr "הוגדר על ידך"
 
 msgid "Set by your team"
 msgstr "הוגדר על ידי הצוות שלך"
-
-msgid "Set them up"
-msgstr "הגדרה"
 
 msgid "Set these up for your whole team"
 msgstr "הגדירו את אלה עבור כל הצוות"
@@ -20218,9 +20221,6 @@ msgstr "מטמון הצוות"
 
 msgid "Team comment"
 msgstr "תגובה של הצוות"
-
-msgid "Team comments"
-msgstr "תגובות צוות"
 
 msgid "Team feed"
 msgstr "פיד הצוות"
@@ -24713,6 +24713,14 @@ msgstr "אבל זה לא היה משנה, כי<br>האתר הזה כבר מתע�
 msgid "by %(name)s"
 msgstr "מאת %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "מאת %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "מאת %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "באימייל"
 
@@ -24847,14 +24855,6 @@ msgstr[1] "הושלמו %(count)s"
 
 msgid "flagged a must read"
 msgstr "סימן ככתבה שחובה לקרוא"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "סומן על ידי %(name)s %(when)s."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "סומן על ידי %(name)s."
 
 msgid "flagged this as must read"
 msgstr "סימן את זה ככתבה שחובה לקרוא"

@@ -330,7 +330,7 @@
 "%d mo" = "%d mesi";
 "%d months" = "%d mesi";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d letture imperdibili · Mostrale";
+"%d must reads" = "%d devono leggere";
 "%d read · %d unread" = "%d letti · %d non letti";
 "%d reads" = "%d letture";
 "%d received" = "%d ricevuti";
@@ -370,7 +370,7 @@
 "1 member" = "1 membro";
 "1 mo" = "1 mese";
 "1 month" = "1 mese";
-"1 must read · Show it" = "1 da leggere · Mostra";
+"1 must read" = "1 deve leggere";
 "1 request" = "1 richiesta";
 "1 scheduled folder included" = "Inclusa 1 cartella pianificata";
 "1 seat" = "1 postazione";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "A questo ritmo, circa %@ questo mese.";
 "About NewsBlur" = "Informazioni su NewsBlur";
 "About this folder" = "Informazioni su questa cartella";
+"About this team folder" = "Informazioni su questa cartella del team";
 "Accent [voice filter]" = "Accento";
 "Accent color" = "Colore di accento";
 "Accept" = "Accetta";
@@ -539,7 +540,6 @@
 "Add a site" = "Aggiungi un sito";
 "Add a site once and the whole team is following it" = "Aggiungi un sito una volta e tutto il team lo seguirà";
 "Add a site to this folder…" = "Aggiungi un sito a questa cartella…";
-"Add a team comment…" = "Aggiungi un commento per il team…";
 "Add a webhook" = "Aggiungi un webhook";
 "Add an interest in your own words" = "Aggiungi un interesse con parole tue";
 "Add at least one email address." = "Aggiungi almeno un indirizzo email.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "In arrivo";
 "Coming up" = "In arrivo";
 "Comment deleted" = "Commento eliminato";
+"Comment for %@…" = "Commento per %@…";
 "Compact" = "Compatto";
 "Compact list of headlines and sources." = "Elenco compatto di titoli e fonti.";
 "Company" = "Azienda";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Il numero minimo di caratteri modificati deve essere compreso tra 0 e 5.000.";
 "Minimum changed characters" = "Numero minimo di caratteri modificati";
 "Misc" = "Varie";
+"Mixed" = "Misto";
 "Model" = "Modello";
 "Mon" = "lun";
 "Monday" = "Lunedì";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Spostamento...";
 "Music" = "Musica";
 "Must read" = "Da leggere assolutamente";
-"Must read from %@" = "Da leggere assolutamente da %@";
-"Must read ✓" = "Da leggere assolutamente ✓";
 "Must read, you got it" = "Da leggere, ricevuto";
 "Mute" = "Silenzia";
 "Mute %@" = "Silenzia %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Nessuno ha ancora premuto «Più articoli come questo» o «Meno articoli come questo» su un articolo del team. Premi una delle due opzioni su un articolo in una cartella del team: apparirà qui, insieme al nome di chi l’ha premuta.";
 "Nobody has read %2$@ in %1$@ days." = "Nessuno ha letto %2$@ negli ultimi %1$@ giorni.";
 "Nobody has read %@ yet." = "Nessuno ha ancora letto %@.";
+"Nobody on the team has read this yet." = "Nessuno del team ha ancora letto questo articolo.";
 "Nobody on the team has shared stories yet." = "Nessuno del team ha ancora condiviso articoli.";
 "None" = "Nessuno";
 "None [how many new sites to suggest for each folder: none at all]" = "Nessuno";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Ordinati in base ai tuoi gusti";
 "Ranked by your team's taste" = "Classificati in base ai gusti del tuo team";
 "Ranked down" = "Posizione in classifica ridotta";
+"Ranked for the team." = "In ordine di priorità per il team.";
 "Ranked up" = "Salito di livello";
 "Ranking %@ more stories. They'll sort when you open this again." = "Classificazione di altri %@ articoli. Verranno ordinati quando riaprirai questa pagina.";
 "Ranks its stories down" = "Riduce la posizione dei suoi articoli";
@@ -3287,7 +3289,6 @@
 "Replied" = "Risposta inviata";
 "Reply" = "Rispondi";
 "Reply to %@" = "Rispondi a %@";
-"Reply to the team…" = "Rispondi al team…";
 "Replying" = "Invio della risposta";
 "Reporting window" = "Periodo di rendicontazione";
 "Request sent" = "Richiesta inviata";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Mostra i filtri per:";
 "Show hidden stories" = "Mostra gli articoli nascosti";
 "Show hidden text" = "Mostra il testo nascosto";
+"Show it" = "Mostralo";
 "Show its DNS record" = "Mostra il record DNS";
 "Show more" = "Mostra altro";
 "Show new stories as they arrive" = "Mostra i nuovi articoli man mano che arrivano";

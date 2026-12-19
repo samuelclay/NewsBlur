@@ -1681,9 +1681,9 @@ msgid_plural "%(count)s more stories are ranked."
 msgstr[0] "Có thêm %(count)s bài viết được xếp hạng."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "Bạn có %(count)s bài viết trong thư mục này đang chờ đọc."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s người phải đọc"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4082,6 +4082,9 @@ msgstr[0] ""
 
 msgid "About this folder"
 msgstr "Giới thiệu về thư mục này"
+
+msgid "About this team folder"
+msgstr "Giới thiệu về thư mục nhóm này"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Chắc chắn rồi. Mở công cụ huấn luyện và gỡ mọi đánh giá thích hoặc không thích để đặt lại."
@@ -6482,11 +6485,12 @@ msgstr "Các lệnh xuất JSON để bạn có thể chuyển thẳng vào jq."
 msgid "Comment"
 msgstr "Bình luận"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "Bình luận về %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "Bình luận cho nhóm"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "Bình luận cho nhóm. Nhập @ để nhắc đến ai đó."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "Phím tắt gửi bình luận cần Ctrl, Option/Alt hoặc Cmd để vẫn có thể nhập văn bản bình thường."
@@ -9830,6 +9834,9 @@ msgstr "Đã chuyển giao cho %(name)s đến lượt định kỳ tiếp theo.
 msgid "Handing to:"
 msgstr "Chuyển cho:"
 
+msgid "Handoff"
+msgstr "Bàn giao"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "Bàn giao từ %(name)s"
@@ -11182,9 +11189,6 @@ msgstr "Để trống để giữ thông tin xác thực đã lưu"
 msgid "Leave blank to keep saved token"
 msgstr "Để trống để giữ lại token đã lưu"
 
-msgid "Leave handoff"
-msgstr "Rời bàn giao"
-
 msgid "Leave the team"
 msgstr "Rời nhóm"
 
@@ -12065,6 +12069,9 @@ msgstr "Số ký tự thay đổi tối thiểu (0–5.000)"
 msgid "Misc"
 msgstr "Khác"
 
+msgid "Mixed"
+msgstr "Kết hợp"
+
 msgid "Modified"
 msgstr "Đã sửa đổi"
 
@@ -12287,9 +12294,6 @@ msgstr "Phải đọc"
 
 msgid "Must read for you"
 msgstr "Bạn nhất định nên đọc"
-
-msgid "Must read,"
-msgstr "Phải đọc,"
 
 msgid "Must read, you got it"
 msgstr "Đã đánh dấu là cần đọc, bạn hiểu rồi"
@@ -12918,10 +12922,6 @@ msgid ""
 msgstr ""
 "Chưa có không gian làm việc cho khách hàng. Tạo một không gian để nhóm các thư mục, kênh, thành viên và "
 "nhóm theo từng khách hàng hoặc dự án."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "Chưa có bình luận. Chỉ thành viên nhóm nhận được %(folder)s mới thấy nội dung bạn viết ở đây."
 
 msgid "No confirmed personal email"
 msgstr "Chưa có email cá nhân được xác nhận"
@@ -14147,11 +14147,6 @@ msgstr "Một mục cho cả nhóm"
 msgid "One of the proposed changes"
 msgstr "Một trong những thay đổi được đề xuất"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr ""
-"Một thứ tự chung cho mọi người, được hình thành từ các lựa chọn Thích, Không thích, Huấn luyện và lưu của "
-"bất kỳ ai."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14302,16 +14297,16 @@ msgid "Only show them when the list reloads"
 msgstr "Chỉ hiển thị bài viết khi tải lại danh sách"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "Chỉ những thành viên nhận được %(folder)s"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "Chỉ những thành viên nhận được %(folder)s mới nhận được thông báo của mục đó."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "Chỉ những thành viên nhận được %(folder)s mới xem được."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "Chỉ đồng đội nhận được %(folder)s mới thấy nội dung bạn viết ở đây."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -14970,6 +14965,9 @@ msgstr "Quyền"
 
 msgid "Person"
 msgstr "Người"
+
+msgid "Personal"
+msgstr "Cá nhân"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -15931,6 +15929,9 @@ msgstr "Đọc riêng tư hoặc bật xác nhận đã đọc"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "Đọc riêng hoặc bật xác nhận đã đọc để AI không tác động đến thư mục này và các trang web trong đó."
+
+msgid "Read receipts"
+msgstr "Xác nhận đã đọc"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17333,6 +17334,9 @@ msgstr "Danh sách tiêu đề dễ quét, kèm nguồn, tác giả và ngày đ
 msgid "Schedule"
 msgstr "Lên lịch"
 
+msgid "Schedule gap"
+msgstr "Khoảng trống lịch"
+
 msgid "Schedule mode"
 msgstr "Chế độ lịch"
 
@@ -18011,9 +18015,6 @@ msgstr "Bạn đã đặt"
 
 msgid "Set by your team"
 msgstr "Do nhóm của bạn đặt"
-
-msgid "Set them up"
-msgstr "Thiết lập"
 
 msgid "Set these up for your whole team"
 msgstr "Thiết lập các mục này cho cả nhóm"
@@ -20040,9 +20041,6 @@ msgstr "Bộ nhớ đệm của nhóm"
 
 msgid "Team comment"
 msgstr "Bình luận của nhóm"
-
-msgid "Team comments"
-msgstr "Bình luận nhóm"
 
 msgid "Team feed"
 msgstr "Nguồn cấp của nhóm"
@@ -24584,6 +24582,14 @@ msgstr "nhưng cũng chẳng có tác dụng vì<br>trang này đã cập nhật
 msgid "by %(name)s"
 msgstr "bởi %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "bởi %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "bởi %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "qua email"
 
@@ -24716,14 +24722,6 @@ msgstr[0] "đã hoàn tất %(count)s"
 
 msgid "flagged a must read"
 msgstr "đánh dấu là cần đọc"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "được %(name)s gắn cờ %(when)s."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "bị %(name)s gắn cờ."
 
 msgid "flagged this as must read"
 msgstr "đã đánh dấu đây là bài viết cần đọc"

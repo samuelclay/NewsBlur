@@ -1810,10 +1810,10 @@ msgstr[0] "%(count)s article supplémentaire est classé."
 msgstr[1] "%(count)s articles supplémentaires sont classés."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "%(count)s article à lire dans ce dossier vous attend."
-msgstr[1] "%(count)s articles à lire dans ce dossier vous attendent."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s doit lire"
+msgstr[1] "%(count)s doivent lire"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4411,6 +4411,9 @@ msgstr[1] ""
 msgid "About this folder"
 msgstr "À propos de ce dossier"
 
+msgid "About this team folder"
+msgstr "À propos de ce dossier d’équipe"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr ""
 "Absolument. Ouvrez l’outil d’entraînement et supprimez les pouces vers le haut ou vers le bas pour le "
@@ -6865,11 +6868,12 @@ msgstr "Les commandes génèrent du JSON que vous pouvez envoyer directement à 
 msgid "Comment"
 msgstr "Commentaire"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "Commentaire pour %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "Commentaire pour l’équipe"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "Commentaire pour l’équipe. Saisissez @ pour mentionner quelqu’un."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr ""
@@ -10277,6 +10281,9 @@ msgstr "Transmis à %(name)s jusqu’au prochain tour habituel."
 msgid "Handing to:"
 msgstr "Transfert à :"
 
+msgid "Handoff"
+msgstr "Transfert"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "Relais de %(name)s"
@@ -11662,9 +11669,6 @@ msgstr "Laissez vide pour conserver l’identifiant enregistré"
 msgid "Leave blank to keep saved token"
 msgstr "Laissez vide pour conserver le jeton enregistré"
 
-msgid "Leave handoff"
-msgstr "Quitter Handoff"
-
 msgid "Leave the team"
 msgstr "Quitter l’équipe"
 
@@ -12586,6 +12590,9 @@ msgstr "Nombre minimal de caractères modifiés (0–5 000)"
 msgid "Misc"
 msgstr "Divers"
 
+msgid "Mixed"
+msgstr "Mixte"
+
 msgid "Modified"
 msgstr "Modifié"
 
@@ -12820,9 +12827,6 @@ msgstr "À lire absolument"
 
 msgid "Must read for you"
 msgstr "À lire absolument pour vous"
-
-msgid "Must read,"
-msgstr "À lire,"
 
 msgid "Must read, you got it"
 msgstr "À lire absolument, c’est noté"
@@ -13456,12 +13460,6 @@ msgid ""
 msgstr ""
 "Aucun espace de travail client pour le moment. Créez-en un pour regrouper dossiers, canaux, coéquipiers et "
 "groupes par client ou projet."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr ""
-"Aucun commentaire pour le moment. Seuls les coéquipiers qui reçoivent %(folder)s peuvent voir ce que vous "
-"écrivez ici."
 
 msgid "No confirmed personal email"
 msgstr "Aucune adresse e-mail personnelle confirmée"
@@ -14725,11 +14723,6 @@ msgstr "Un seul décompte pour l’équipe"
 msgid "One of the proposed changes"
 msgstr "L’une des modifications proposées"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr ""
-"Un ordre unique pour tout le monde ici, déterminé par les actions « Plus », « Moins », l’entraînement et "
-"les enregistrements de chacun."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14891,16 +14884,16 @@ msgid "Only show them when the list reloads"
 msgstr "Afficher les articles uniquement au rechargement de la liste"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "Uniquement les membres de l’équipe qui reçoivent %(folder)s"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "Seuls les membres de l’équipe qui reçoivent %(folder)s peuvent recevoir ses notifications."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "Seuls les membres de l’équipe qui reçoivent %(folder)s peuvent le voir."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "Seuls les membres de l’équipe qui reçoivent %(folder)s peuvent voir ce que vous écrivez ici."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15565,6 +15558,9 @@ msgstr "Autorisations"
 
 msgid "Person"
 msgstr "Personne"
+
+msgid "Personal"
+msgstr "Personnel"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -16561,6 +16557,9 @@ msgid "Read personally or with read receipts, so the AI leaves this folder and i
 msgstr ""
 "Lisez les articles vous-même ou utilisez les accusés de lecture, afin que l’IA ne touche ni à ce dossier ni"
 " à ses sites."
+
+msgid "Read receipts"
+msgstr "Confirmations de lecture"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17985,6 +17984,9 @@ msgstr "Liste de titres facile à parcourir, avec la source, l’auteur et la da
 msgid "Schedule"
 msgstr "Planifier"
 
+msgid "Schedule gap"
+msgstr "Intervalle entre les horaires"
+
 msgid "Schedule mode"
 msgstr "Mode de planification"
 
@@ -18677,9 +18679,6 @@ msgstr "Défini par vous"
 
 msgid "Set by your team"
 msgstr "Défini par votre équipe"
-
-msgid "Set them up"
-msgstr "Configurez-les"
 
 msgid "Set these up for your whole team"
 msgstr "Configurez ces paramètres pour toute votre équipe"
@@ -20789,9 +20788,6 @@ msgstr "Cache de l’équipe"
 
 msgid "Team comment"
 msgstr "Commentaire d’équipe"
-
-msgid "Team comments"
-msgstr "Commentaires de l’équipe"
 
 msgid "Team feed"
 msgstr "Flux de l’équipe"
@@ -25524,6 +25520,14 @@ msgstr "mais cela n’aurait rien changé, car<br>ce site est déjà en temps r�
 msgid "by %(name)s"
 msgstr "par %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "par %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "par %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "par e-mail"
 
@@ -25658,14 +25662,6 @@ msgstr[1] "%(count)s terminés"
 
 msgid "flagged a must read"
 msgstr "a signalé un article à lire absolument"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "signalé par %(name)s %(when)s."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "signalé par %(name)s."
 
 msgid "flagged this as must read"
 msgstr "a indiqué qu’il fallait absolument lire cet article"

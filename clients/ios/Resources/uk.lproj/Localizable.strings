@@ -330,7 +330,7 @@
 "%d mo" = "%d міс.";
 "%d months" = "%d місяців";
 "%d ms" = "%d мс";
-"%d must reads · Show them" = "%d обов’язкових статей · Показати";
+"%d must reads" = "%d мають прочитати";
 "%d read · %d unread" = "%d прочитано · %d непрочитано";
 "%d reads" = "%d прочитань";
 "%d received" = "Отримано %d";
@@ -370,7 +370,7 @@
 "1 member" = "1 учасник";
 "1 mo" = "1 міс.";
 "1 month" = "1 місяць";
-"1 must read · Show it" = "1 обов’язкова · Показати";
+"1 must read" = "1 обов’язково прочитати";
 "1 request" = "1 запит";
 "1 scheduled folder included" = "Додано 1 папку з розкладом";
 "1 seat" = "1 місце";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "За нинішнього темпу за цей місяць буде використано близько %@.";
 "About NewsBlur" = "Про NewsBlur";
 "About this folder" = "Про цю папку";
+"About this team folder" = "Про цю командну папку";
 "Accent [voice filter]" = "Акцент";
 "Accent color" = "Акцентний колір";
 "Accept" = "Прийняти";
@@ -539,7 +540,6 @@
 "Add a site" = "Додати сайт";
 "Add a site once and the whole team is following it" = "Додайте сайт один раз — і вся команда стежитиме за ним";
 "Add a site to this folder…" = "Додати сайт до цієї папки…";
-"Add a team comment…" = "Додати коментар для команди…";
 "Add a webhook" = "Додати вебхук";
 "Add an interest in your own words" = "Додати інтерес власними словами";
 "Add at least one email address." = "Додайте принаймні одну адресу електронної пошти.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Незабаром";
 "Coming up" = "Незабаром";
 "Comment deleted" = "Коментар видалено";
+"Comment for %@…" = "Коментар до %@…";
 "Compact" = "Компактний";
 "Compact list of headlines and sources." = "Компактний список заголовків і джерел.";
 "Company" = "Компанія";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Кількість символів для мінімальної зміни має бути від 0 до 5 000.";
 "Minimum changed characters" = "Мінімальна кількість змінених символів";
 "Misc" = "Різне";
+"Mixed" = "Змішаний";
 "Model" = "Модель";
 "Mon" = "Пн";
 "Monday" = "Понеділок";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Переміщення…";
 "Music" = "Музика";
 "Must read" = "Обов’язково прочитати";
-"Must read from %@" = "Обов’язково прочитати з %@";
-"Must read ✓" = "Обов’язково прочитати ✓";
 "Must read, you got it" = "Обов’язково прочитайте — зрозуміло";
 "Mute" = "Вимкнути";
 "Mute %@" = "Вимкнути %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Ще ніхто не натискав «Більше схожого» або «Менше схожого» на статті команди. Натисніть одну з цих кнопок у статті з папки команди — вона з’явиться тут разом з іменем того, хто натиснув.";
 "Nobody has read %2$@ in %1$@ days." = "Ніхто не читав %2$@ протягом %1$@ днів.";
 "Nobody has read %@ yet." = "Ще ніхто не прочитав %@.";
+"Nobody on the team has read this yet." = "Ще ніхто з команди не прочитав цю статтю.";
 "Nobody on the team has shared stories yet." = "Ніхто в команді ще не поширював статті.";
 "None" = "Немає";
 "None [how many new sites to suggest for each folder: none at all]" = "Жодного";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Упорядковано відповідно до ваших уподобань";
 "Ranked by your team's taste" = "Упорядковано за вподобаннями вашої команди";
 "Ranked down" = "Знижено в рейтингу";
+"Ranked for the team." = "У рейтингу команди.";
 "Ranked up" = "Рейтинг підвищено";
 "Ranking %@ more stories. They'll sort when you open this again." = "Упорядковуємо ще %@ статей. Вони відсортуються, коли ви знову відкриєте цей розділ.";
 "Ranks its stories down" = "Знижує рейтинг його статей";
@@ -3287,7 +3289,6 @@
 "Replied" = "Відповіли";
 "Reply" = "Відповісти";
 "Reply to %@" = "Відповісти %@";
-"Reply to the team…" = "Відповісти команді…";
 "Replying" = "Надсилання відповіді";
 "Reporting window" = "Період звітування";
 "Request sent" = "Запит надіслано";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Показати фільтри для:";
 "Show hidden stories" = "Показати приховані статті";
 "Show hidden text" = "Показати прихований текст";
+"Show it" = "Показати";
 "Show its DNS record" = "Показати запис DNS";
 "Show more" = "Показати більше";
 "Show new stories as they arrive" = "Показувати нові статті в міру надходження";

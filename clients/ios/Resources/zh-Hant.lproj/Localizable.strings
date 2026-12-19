@@ -330,7 +330,7 @@
 "%d mo" = "%d 個月";
 "%d months" = "%d 個月";
 "%d ms" = "%d 毫秒";
-"%d must reads · Show them" = "%d 篇必讀文章 · 顯示";
+"%d must reads" = "%d 人必須閱讀";
 "%d read · %d unread" = "%d 篇已讀 · %d 篇未讀";
 "%d reads" = "%d 次閱讀";
 "%d received" = "已收到 %d 則";
@@ -370,7 +370,7 @@
 "1 member" = "1 位成員";
 "1 mo" = "1 個月";
 "1 month" = "1 個月";
-"1 must read · Show it" = "有 1 篇必讀 · 顯示";
+"1 must read" = "1 人必須閱讀";
 "1 request" = "1 個請求";
 "1 scheduled folder included" = "包含 1 個排程資料夾";
 "1 seat" = "1 個席位";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "依目前的使用速度，本月大約會用掉 %@。";
 "About NewsBlur" = "關於 NewsBlur";
 "About this folder" = "關於此資料夾";
+"About this team folder" = "關於這個團隊資料夾";
 "Accent [voice filter]" = "口音";
 "Accent color" = "強調色";
 "Accept" = "接受";
@@ -539,7 +540,6 @@
 "Add a site" = "新增網站";
 "Add a site once and the whole team is following it" = "新增一次網站，整個團隊就能追蹤它";
 "Add a site to this folder…" = "將網站新增至此資料夾…";
-"Add a team comment…" = "新增團隊留言…";
 "Add a webhook" = "新增 webhook";
 "Add an interest in your own words" = "用自己的文字新增興趣";
 "Add at least one email address." = "請至少新增一個電子郵件地址。";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "即將推出";
 "Coming up" = "即將推出";
 "Comment deleted" = "留言已刪除";
+"Comment for %@…" = "留言給 %@…";
 "Compact" = "精簡";
 "Compact list of headlines and sources." = "精簡的標題與網站清單。";
 "Company" = "公司";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "變更字元數必須介於 0 到 5,000 之間。";
 "Minimum changed characters" = "最少變更字元數";
 "Misc" = "其他";
+"Mixed" = "混合";
 "Model" = "模型";
 "Mon" = "週一";
 "Monday" = "星期一";
@@ -2389,8 +2391,6 @@
 "Moving..." = "正在移動…";
 "Music" = "音樂";
 "Must read" = "必讀";
-"Must read from %@" = "必須閱讀自 %@";
-"Must read ✓" = "必讀 ✓";
 "Must read, you got it" = "必讀，交給你了";
 "Mute" = "靜音";
 "Mute %@" = "將 %@ 靜音";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "目前還沒有人在團隊文章上按過「更多類似內容」或「較少此類內容」。在團隊資料夾中的文章按下其中一個選項後，就會在這裡顯示及按下選項的人。";
 "Nobody has read %2$@ in %1$@ days." = "過去 %1$@ 天內，沒有人讀過 %2$@。";
 "Nobody has read %@ yet." = "還沒有人讀過 %@。";
+"Nobody on the team has read this yet." = "團隊中還沒有人讀過這篇文章。";
 "Nobody on the team has shared stories yet." = "團隊中還沒有人分享文章。";
 "None" = "無";
 "None [how many new sites to suggest for each folder: none at all]" = "無";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "依你的喜好排名";
 "Ranked by your team's taste" = "依團隊的偏好排序";
 "Ranked down" = "排名下降";
+"Ranked for the team." = "已為團隊排名。";
 "Ranked up" = "排名提升";
 "Ranking %@ more stories. They'll sort when you open this again." = "正在為 %@ 篇文章調整排名。下次開啟時就會排序。";
 "Ranks its stories down" = "降低其文章的排名";
@@ -3287,7 +3289,6 @@
 "Replied" = "已回覆";
 "Reply" = "回覆";
 "Reply to %@" = "回覆 %@";
-"Reply to the team…" = "回覆團隊…";
 "Replying" = "回覆中";
 "Reporting window" = "報告期間";
 "Request sent" = "已送出請求";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "顯示以下項目的篩選器：";
 "Show hidden stories" = "顯示已隱藏的文章";
 "Show hidden text" = "顯示隱藏文字";
+"Show it" = "顯示";
 "Show its DNS record" = "顯示其 DNS 記錄";
 "Show more" = "顯示更多";
 "Show new stories as they arrive" = "新文章到達時立即顯示";

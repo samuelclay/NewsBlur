@@ -330,7 +330,7 @@
 "%d mo" = "%d ay";
 "%d months" = "%d ay";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d mutlaka okunmalı · Göster";
+"%d must reads" = "%d okunmalı";
 "%d read · %d unread" = "%d okunmuş · %d okunmamış";
 "%d reads" = "%d okuma";
 "%d received" = "%d alındı";
@@ -370,7 +370,7 @@
 "1 member" = "1 üye";
 "1 mo" = "1 ay";
 "1 month" = "1 ay";
-"1 must read · Show it" = "1 okunmalı · Göster";
+"1 must read" = "1 okunmalı";
 "1 request" = "1 istek";
 "1 scheduled folder included" = "1 zamanlanmış klasör dahil";
 "1 seat" = "1 lisans";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "Bu hızla bu ay yaklaşık %@ kullanırsınız.";
 "About NewsBlur" = "NewsBlur Hakkında";
 "About this folder" = "Bu klasör hakkında";
+"About this team folder" = "Bu ekip klasörü hakkında";
 "Accent [voice filter]" = "Aksan";
 "Accent color" = "Vurgu rengi";
 "Accept" = "Kabul et";
@@ -539,7 +540,6 @@
 "Add a site" = "Site ekle";
 "Add a site once and the whole team is following it" = "Bir siteyi bir kez ekleyin, tüm ekip onu takip etsin";
 "Add a site to this folder…" = "Bu klasöre site ekle…";
-"Add a team comment…" = "Ekip yorumu ekleyin…";
 "Add a webhook" = "Webhook ekle";
 "Add an interest in your own words" = "Kendi sözcüklerinizle bir ilgi alanı ekleyin";
 "Add at least one email address." = "En az bir e-posta adresi ekleyin.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Çok yakında";
 "Coming up" = "Yaklaşanlar";
 "Comment deleted" = "Yorum silindi";
+"Comment for %@…" = "%@ için yorum…";
 "Compact" = "Kompakt";
 "Compact list of headlines and sources." = "Başlıkların ve kaynakların kompakt listesi.";
 "Company" = "Şirket";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Değişiklik karakteri sayısı 0 ile 5.000 arasında olmalıdır.";
 "Minimum changed characters" = "Değiştirilen karakter sayısı alt sınırı";
 "Misc" = "Diğer";
+"Mixed" = "Karışık";
 "Model" = "Model";
 "Mon" = "Pzt";
 "Monday" = "Pazartesi";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Taşınıyor...";
 "Music" = "Müzik";
 "Must read" = "Mutlaka okunmalı";
-"Must read from %@" = "%@ kaynağından mutlaka okuyun";
-"Must read ✓" = "Mutlaka okunmalı ✓";
 "Must read, you got it" = "Okumanız gerekiyordu, anladım";
 "Mute" = "Sessize al";
 "Mute %@" = "%@ sessize al";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Henüz kimse takım haberlerinde Daha çok beğen veya Daha az beğen'e basmadı. Bir takım klasöründeki haberde bunlardan birine basın; kimlerin bastığıyla birlikte burada görünür.";
 "Nobody has read %2$@ in %1$@ days." = "%1$@ gündür hiç kimse %2$@ öğesini okumadı.";
 "Nobody has read %@ yet." = "Henüz kimse %@ haberini okumadı.";
+"Nobody on the team has read this yet." = "Ekipten henüz kimse bunu okumadı.";
 "Nobody on the team has shared stories yet." = "Ekipten henüz kimse haber paylaşmadı.";
 "None" = "Hiçbiri";
 "None [how many new sites to suggest for each folder: none at all]" = "Hiçbiri";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Zevkinize göre sıralandı";
 "Ranked by your team's taste" = "Ekibinizin zevkine göre sıralandı";
 "Ranked down" = "Sıralaması düşürüldü";
+"Ranked for the team." = "Ekip için sıralandı.";
 "Ranked up" = "Sıralaması yükseldi";
 "Ranking %@ more stories. They'll sort when you open this again." = "%@ haber daha sıralanıyor. Bu sayfayı yeniden açtığınızda sıralanacaklar.";
 "Ranks its stories down" = "Haberlerini daha alt sıralara taşır";
@@ -3287,7 +3289,6 @@
 "Replied" = "Yanıtlandı";
 "Reply" = "Yanıtla";
 "Reply to %@" = "%@ kullanıcısına yanıt ver";
-"Reply to the team…" = "Ekibe yanıt ver…";
 "Replying" = "Yanıtlanıyor";
 "Reporting window" = "Raporlama dönemi";
 "Request sent" = "İstek gönderildi";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Filtreleri şunlar için göster:";
 "Show hidden stories" = "Gizli haberleri göster";
 "Show hidden text" = "Gizli metni göster";
+"Show it" = "Göster";
 "Show its DNS record" = "DNS kaydını göster";
 "Show more" = "Daha fazlasını göster";
 "Show new stories as they arrive" = "Yeni haberleri geldikçe göster";

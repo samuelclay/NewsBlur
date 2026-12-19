@@ -330,7 +330,7 @@
 "%d mo" = "%d Mon.";
 "%d months" = "%d Monate";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d Pflichtlektüren · Anzeigen";
+"%d must reads" = "%d müssen lesen";
 "%d read · %d unread" = "%d gelesen · %d ungelesen";
 "%d reads" = "%d Aufrufe";
 "%d received" = "%d empfangen";
@@ -370,7 +370,7 @@
 "1 member" = "1 Mitglied";
 "1 mo" = "1 Mon.";
 "1 month" = "1 Monat";
-"1 must read · Show it" = "1 muss gelesen werden · Anzeigen";
+"1 must read" = "1 muss lesen";
 "1 request" = "1 Anfrage";
 "1 scheduled folder included" = "1 geplanter Ordner enthalten";
 "1 seat" = "1 Lizenz";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "Bei diesem Tempo etwa %@ diesen Monat.";
 "About NewsBlur" = "Über NewsBlur";
 "About this folder" = "Über diesen Ordner";
+"About this team folder" = "Über diesen Teamordner";
 "Accent [voice filter]" = "Akzent";
 "Accent color" = "Akzentfarbe";
 "Accept" = "Annehmen";
@@ -539,7 +540,6 @@
 "Add a site" = "Website hinzufügen";
 "Add a site once and the whole team is following it" = "Füge eine Website einmal hinzu, und das ganze Team folgt ihr";
 "Add a site to this folder…" = "Website zu diesem Ordner hinzufügen…";
-"Add a team comment…" = "Teamkommentar hinzufügen…";
 "Add a webhook" = "Webhook hinzufügen";
 "Add an interest in your own words" = "Interesse mit eigenen Worten hinzufügen";
 "Add at least one email address." = "Füge mindestens eine E-Mail-Adresse hinzu.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Demnächst";
 "Coming up" = "Demnächst";
 "Comment deleted" = "Kommentar gelöscht";
+"Comment for %@…" = "Kommentar zu %@…";
 "Compact" = "Kompakt";
 "Compact list of headlines and sources." = "Kompakte Liste mit Überschriften und Quellen.";
 "Company" = "Unternehmen";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Die Mindestanzahl der Änderungszeichen muss zwischen 0 und 5.000 liegen.";
 "Minimum changed characters" = "Mindestanzahl geänderter Zeichen";
 "Misc" = "Sonstiges";
+"Mixed" = "Gemischt";
 "Model" = "Modell";
 "Mon" = "Mo";
 "Monday" = "Montag";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Wird verschoben...";
 "Music" = "Musik";
 "Must read" = "Unbedingt lesen";
-"Must read from %@" = "Muss gelesen werden von %@";
-"Must read ✓" = "Unbedingt lesen ✓";
 "Must read, you got it" = "Muss gelesen werden – alles klar";
 "Mute" = "Stummschalten";
 "Mute %@" = "%@ stummschalten";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Noch hat niemand bei einem Team-Artikel auf „Mehr davon“ oder „Weniger davon“ geklickt. Klicke in einem Teamordner bei einem Artikel auf eine der beiden Optionen. Der Artikel wird dann hier angezeigt, zusammen mit der Person, die darauf geklickt hat.";
 "Nobody has read %2$@ in %1$@ days." = "Niemand hat %2$@ in den letzten %1$@ Tagen gelesen.";
 "Nobody has read %@ yet." = "Noch niemand hat %@ gelesen.";
+"Nobody on the team has read this yet." = "Noch niemand im Team hat diesen Artikel gelesen.";
 "Nobody on the team has shared stories yet." = "Noch niemand im Team hat Artikel geteilt.";
 "None" = "Keine";
 "None [how many new sites to suggest for each folder: none at all]" = "Keine";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Nach deinem Geschmack sortiert";
 "Ranked by your team's taste" = "Sortiert nach dem Geschmack deines Teams";
 "Ranked down" = "Niedriger eingestuft";
+"Ranked for the team." = "Für das Team eingestuft.";
 "Ranked up" = "Höher eingestuft";
 "Ranking %@ more stories. They'll sort when you open this again." = "%@ weitere Artikel werden eingestuft. Sie werden sortiert, wenn du dies erneut öffnest.";
 "Ranks its stories down" = "Stuft seine Artikel niedriger ein";
@@ -3287,7 +3289,6 @@
 "Replied" = "Beantwortet";
 "Reply" = "Antworten";
 "Reply to %@" = "%@ antworten";
-"Reply to the team…" = "Dem Team antworten…";
 "Replying" = "Wird geantwortet";
 "Reporting window" = "Berichtszeitraum";
 "Request sent" = "Anfrage gesendet";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Filter anzeigen für:";
 "Show hidden stories" = "Versteckte Artikel anzeigen";
 "Show hidden text" = "Ausgeblendeten Text anzeigen";
+"Show it" = "Anzeigen";
 "Show its DNS record" = "DNS-Eintrag anzeigen";
 "Show more" = "Mehr anzeigen";
 "Show new stories as they arrive" = "Neue Artikel direkt bei ihrem Eintreffen anzeigen";

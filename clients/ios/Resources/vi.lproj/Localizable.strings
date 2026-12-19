@@ -330,7 +330,7 @@
 "%d mo" = "%d tháng";
 "%d months" = "%d tháng";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d bài viết nhất định phải đọc · Hiển thị";
+"%d must reads" = "%d người phải đọc";
 "%d read · %d unread" = "%d đã đọc · %d chưa đọc";
 "%d reads" = "%d lượt đọc";
 "%d received" = "Đã nhận %d";
@@ -370,7 +370,7 @@
 "1 member" = "1 thành viên";
 "1 mo" = "1 tháng";
 "1 month" = "1 tháng";
-"1 must read · Show it" = "1 phải đọc · Hiển thị";
+"1 must read" = "1 người phải đọc";
 "1 request" = "1 yêu cầu";
 "1 scheduled folder included" = "Bao gồm 1 thư mục đã lên lịch";
 "1 seat" = "1 chỗ";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "Với tốc độ hiện tại, tháng này bạn sẽ dùng khoảng %@.";
 "About NewsBlur" = "Giới thiệu về NewsBlur";
 "About this folder" = "Giới thiệu về thư mục này";
+"About this team folder" = "Giới thiệu về thư mục nhóm này";
 "Accent [voice filter]" = "Giọng vùng miền";
 "Accent color" = "Màu nhấn";
 "Accept" = "Chấp nhận";
@@ -539,7 +540,6 @@
 "Add a site" = "Thêm trang web";
 "Add a site once and the whole team is following it" = "Chỉ cần thêm trang web một lần, cả nhóm sẽ theo dõi trang đó";
 "Add a site to this folder…" = "Thêm trang web vào thư mục này…";
-"Add a team comment…" = "Thêm bình luận cho nhóm…";
 "Add a webhook" = "Thêm webhook";
 "Add an interest in your own words" = "Thêm mối quan tâm bằng lời của bạn";
 "Add at least one email address." = "Thêm ít nhất một địa chỉ email.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Sắp ra mắt";
 "Coming up" = "Sắp tới";
 "Comment deleted" = "Đã xóa bình luận";
+"Comment for %@…" = "Bình luận về %@…";
 "Compact" = "Gọn";
 "Compact list of headlines and sources." = "Danh sách gọn gồm tiêu đề và nguồn cấp.";
 "Company" = "Công ty";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Số ký tự thay đổi tối thiểu phải từ 0 đến 5.000.";
 "Minimum changed characters" = "Số ký tự thay đổi tối thiểu";
 "Misc" = "Khác";
+"Mixed" = "Kết hợp";
 "Model" = "Mô hình";
 "Mon" = "Thứ 2";
 "Monday" = "Thứ Hai";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Đang di chuyển...";
 "Music" = "Nhạc";
 "Must read" = "Cần đọc";
-"Must read from %@" = "Bắt buộc đọc từ %@";
-"Must read ✓" = "Cần đọc ✓";
 "Must read, you got it" = "Bài viết cần đọc, đã hiểu";
 "Mute" = "Tắt tiếng";
 "Mute %@" = "Tắt tiếng %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Chưa ai nhấn «Thích nội dung tương tự» hoặc «Ít nội dung tương tự» trên bài viết của nhóm. Hãy nhấn một trong hai lựa chọn trên bài viết trong thư mục nhóm; bài viết sẽ xuất hiện ở đây cùng với người đã chọn.";
 "Nobody has read %2$@ in %1$@ days." = "Không ai đọc %2$@ trong %1$@ ngày.";
 "Nobody has read %@ yet." = "Chưa ai đọc %@.";
+"Nobody on the team has read this yet." = "Chưa có ai trong nhóm đọc bài viết này.";
 "Nobody on the team has shared stories yet." = "Chưa có ai trong nhóm chia sẻ bài viết.";
 "None" = "Không có";
 "None [how many new sites to suggest for each folder: none at all]" = "Không có";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Xếp hạng theo sở thích của bạn";
 "Ranked by your team's taste" = "Xếp hạng theo sở thích của nhóm bạn";
 "Ranked down" = "Đã hạ thứ hạng";
+"Ranked for the team." = "Được xếp hạng cho nhóm.";
 "Ranked up" = "Được xếp hạng cao hơn";
 "Ranking %@ more stories. They'll sort when you open this again." = "Đang xếp hạng cao hơn cho %@ bài viết. Chúng sẽ được sắp xếp khi bạn mở lại mục này.";
 "Ranks its stories down" = "Hạ thứ hạng bài viết từ nguồn này";
@@ -3287,7 +3289,6 @@
 "Replied" = "Đã trả lời";
 "Reply" = "Trả lời";
 "Reply to %@" = "Trả lời %@";
-"Reply to the team…" = "Trả lời nhóm…";
 "Replying" = "Đang trả lời";
 "Reporting window" = "Khoảng thời gian báo cáo";
 "Request sent" = "Đã gửi yêu cầu";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Hiển thị bộ lọc cho:";
 "Show hidden stories" = "Hiện các bài viết đã bị ẩn";
 "Show hidden text" = "Hiện văn bản đã ẩn";
+"Show it" = "Hiển thị bài viết";
 "Show its DNS record" = "Hiển thị bản ghi DNS";
 "Show more" = "Hiển thị thêm";
 "Show new stories as they arrive" = "Hiển thị bài viết mới ngay khi có";

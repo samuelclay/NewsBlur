@@ -330,7 +330,7 @@
 "%d mo" = "%d เดือน";
 "%d months" = "%d เดือน";
 "%d ms" = "%d มิลลิวินาที";
-"%d must reads · Show them" = "บทความที่ต้องอ่าน %d รายการ · แสดง";
+"%d must reads" = "ต้องอ่าน %d รายการ";
 "%d read · %d unread" = "%d อ่านแล้ว · %d ยังไม่อ่าน";
 "%d reads" = "มีผู้อ่าน %d คน";
 "%d received" = "ได้รับ %d รายการ";
@@ -370,7 +370,7 @@
 "1 member" = "สมาชิก 1 คน";
 "1 mo" = "1 เดือน";
 "1 month" = "1 เดือน";
-"1 must read · Show it" = "ต้องอ่าน 1 รายการ · แสดง";
+"1 must read" = "ต้องอ่าน 1 รายการ";
 "1 request" = "1 คำขอ";
 "1 scheduled folder included" = "รวมโฟลเดอร์ตามกำหนดเวลา 1 โฟลเดอร์";
 "1 seat" = "1 ที่นั่ง";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "เดือนนี้จะใช้ประมาณ %@ หากใช้อัตรานี้";
 "About NewsBlur" = "เกี่ยวกับ NewsBlur";
 "About this folder" = "เกี่ยวกับโฟลเดอร์นี้";
+"About this team folder" = "เกี่ยวกับโฟลเดอร์ทีมนี้";
 "Accent [voice filter]" = "สำเนียง";
 "Accent color" = "สีเน้น";
 "Accept" = "ยอมรับ";
@@ -539,7 +540,6 @@
 "Add a site" = "เพิ่มเว็บไซต์";
 "Add a site once and the whole team is following it" = "เพิ่มเว็บไซต์ครั้งเดียว แล้วทั้งทีมจะติดตามเว็บไซต์นั้น";
 "Add a site to this folder…" = "เพิ่มเว็บไซต์ลงในโฟลเดอร์นี้…";
-"Add a team comment…" = "เพิ่มความคิดเห็นของทีม…";
 "Add a webhook" = "เพิ่มเว็บฮุก";
 "Add an interest in your own words" = "เพิ่มความสนใจด้วยคำพูดของคุณเอง";
 "Add at least one email address." = "เพิ่มที่อยู่อีเมลอย่างน้อยหนึ่งรายการ";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "เร็ว ๆ นี้";
 "Coming up" = "รายการถัดไป";
 "Comment deleted" = "ลบความคิดเห็นแล้ว";
+"Comment for %@…" = "ความคิดเห็นสำหรับ %@…";
 "Compact" = "กะทัดรัด";
 "Compact list of headlines and sources." = "รายการขนาดกะทัดรัดของพาดหัวและแหล่งที่มา";
 "Company" = "บริษัท";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "จำนวนอักขระที่เปลี่ยนแปลงขั้นต่ำต้องอยู่ระหว่าง 0 ถึง 5,000";
 "Minimum changed characters" = "จำนวนอักขระที่เปลี่ยนแปลงขั้นต่ำ";
 "Misc" = "เบ็ดเตล็ด";
+"Mixed" = "ผสม";
 "Model" = "โมเดล";
 "Mon" = "จ.";
 "Monday" = "วันจันทร์";
@@ -2389,8 +2391,6 @@
 "Moving..." = "กำลังย้าย...";
 "Music" = "เพลง";
 "Must read" = "ต้องอ่าน";
-"Must read from %@" = "ต้องอ่านจาก %@";
-"Must read ✓" = "ต้องอ่าน ✓";
 "Must read, you got it" = "ต้องอ่าน รับทราบแล้ว";
 "Mute" = "ปิดเสียง";
 "Mute %@" = "ปิดเสียง %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "ยังไม่มีใครกด «ชอบแบบนี้» หรือ «ชอบแบบนี้น้อยลง» ในบทความของทีม กดปุ่มใดปุ่มหนึ่งบนบทความในโฟลเดอร์ทีม แล้วรายการจะแสดงที่นี่พร้อมชื่อผู้กด";
 "Nobody has read %2$@ in %1$@ days." = "ไม่มีใครอ่าน %2$@ ในช่วง %1$@ วันที่ผ่านมา";
 "Nobody has read %@ yet." = "ยังไม่มีใครอ่าน %@";
+"Nobody on the team has read this yet." = "ยังไม่มีใครในทีมอ่านบทความนี้";
 "Nobody on the team has shared stories yet." = "ยังไม่มีใครในทีมแชร์บทความ";
 "None" = "ไม่มี";
 "None [how many new sites to suggest for each folder: none at all]" = "ไม่มี";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "จัดอันดับตามรสนิยมของคุณ";
 "Ranked by your team's taste" = "จัดอันดับตามรสนิยมของทีม";
 "Ranked down" = "จัดอันดับต่ำลง";
+"Ranked for the team." = "จัดอันดับสำหรับทีมแล้ว";
 "Ranked up" = "อันดับสูงขึ้น";
 "Ranking %@ more stories. They'll sort when you open this again." = "กำลังจัดอันดับบทความเพิ่มอีก %@ รายการ ระบบจะจัดเรียงเมื่อเปิดอีกครั้ง";
 "Ranks its stories down" = "จัดอันดับบทความของเว็บไซต์นี้ให้ต่ำลง";
@@ -3287,7 +3289,6 @@
 "Replied" = "ตอบกลับแล้ว";
 "Reply" = "ตอบกลับ";
 "Reply to %@" = "ตอบกลับ %@";
-"Reply to the team…" = "ตอบกลับทีม…";
 "Replying" = "กำลังตอบกลับ";
 "Reporting window" = "ช่วงเวลารายงาน";
 "Request sent" = "ส่งคำขอแล้ว";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "แสดงตัวกรองสำหรับ:";
 "Show hidden stories" = "แสดงบทความที่ซ่อนไว้";
 "Show hidden text" = "แสดงข้อความที่ซ่อนไว้";
+"Show it" = "แสดงรายการนี้";
 "Show its DNS record" = "แสดงระเบียน DNS";
 "Show more" = "แสดงเพิ่มเติม";
 "Show new stories as they arrive" = "แสดงบทความใหม่เมื่อเข้ามา";

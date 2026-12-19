@@ -1798,10 +1798,10 @@ msgstr[0] "%(count)s और लेख की रैंकिंग हुई ह
 msgstr[1] "%(count)s और लेखों की रैंकिंग हुई है।"
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "इस फ़ोल्डर में पढ़ने के लिए %(count)s लेख आपका इंतज़ार कर रहा है।"
-msgstr[1] "इस फ़ोल्डर में पढ़ने के लिए %(count)s लेख आपका इंतज़ार कर रहे हैं।"
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s के लिए पढ़ना ज़रूरी है"
+msgstr[1] "%(count)s के लिए पढ़ना ज़रूरी है"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4356,6 +4356,9 @@ msgstr[1] "पिछले %(days)s दिनों के लेखों क�
 msgid "About this folder"
 msgstr "इस फ़ोल्डर के बारे में"
 
+msgid "About this team folder"
+msgstr "इस टीम फ़ोल्डर के बारे में"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "बिल्कुल। ट्रेनर खोलें और उसे रीसेट करने के लिए कोई भी थम्स अप या थम्स डाउन हटा दें।"
 
@@ -6785,11 +6788,12 @@ msgstr "कमांड JSON आउटपुट देते हैं, जि�
 msgid "Comment"
 msgstr "टिप्पणी"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "%(folder)s के लिए टिप्पणी…"
+
 msgid "Comment for the team"
 msgstr "टीम के लिए टिप्पणी"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "टीम के लिए टिप्पणी। किसी का ज़िक्र करने के लिए @ टाइप करें।"
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "टिप्पणी सबमिट करने के शॉर्टकट के लिए Ctrl, Option/Alt, या Cmd ज़रूरी है, ताकि सामान्य टाइपिंग काम करती रहे।"
@@ -10139,6 +10143,9 @@ msgstr "अगली नियमित बारी तक %(name)s को स�
 msgid "Handing to:"
 msgstr "इन्हें सौंपा जा रहा है:"
 
+msgid "Handoff"
+msgstr "हस्तांतरण"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "%(name)s से हैंडऑफ़"
@@ -11493,9 +11500,6 @@ msgstr "सहेजे गए क्रेडेंशियल को बन�
 msgid "Leave blank to keep saved token"
 msgstr "सहेजे गए टोकन को बनाए रखने के लिए खाली छोड़ें"
 
-msgid "Leave handoff"
-msgstr "हैंडऑफ़ छोड़ें"
-
 msgid "Leave the team"
 msgstr "टीम छोड़ें"
 
@@ -12407,6 +12411,9 @@ msgstr "बदले गए वर्णों की न्यूनतम स�
 msgid "Misc"
 msgstr "विविध"
 
+msgid "Mixed"
+msgstr "मिश्रित"
+
 msgid "Modified"
 msgstr "संशोधित"
 
@@ -12637,9 +12644,6 @@ msgstr "ज़रूर पढ़ें"
 
 msgid "Must read for you"
 msgstr "आपके लिए अवश्य पढ़ें"
-
-msgid "Must read,"
-msgstr "ज़रूर पढ़ें,"
 
 msgid "Must read, you got it"
 msgstr "इसे ज़रूर पढ़ना है—समझ गया"
@@ -13267,12 +13271,6 @@ msgid ""
 msgstr ""
 "अभी कोई क्लाइंट वर्कस्पेस नहीं है। हर क्लाइंट या प्रोजेक्ट के लिए फ़ोल्डर, चैनल, टीम सदस्य और समूह एक साथ "
 "रखने हेतु एक बनाएँ।"
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr ""
-"अभी तक कोई टिप्पणी नहीं है। यहाँ आप जो लिखते हैं, उसे केवल वे टीम-साथी देख सकते हैं जिन्हें %(folder)s "
-"मिलता है।"
 
 msgid "No confirmed personal email"
 msgstr "कोई पुष्ट व्यक्तिगत ईमेल नहीं"
@@ -14514,11 +14512,6 @@ msgstr "टीम के लिए एक"
 msgid "One of the proposed changes"
 msgstr "प्रस्तावित बदलावों में से एक"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr ""
-"यहाँ सभी के लिए एक ही क्रम लागू होता है, जिसे कोई भी दूसरे की ज़्यादा, कम, प्रशिक्षण और सहेजे गए लेखों से "
-"तय करता है।"
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14678,16 +14671,16 @@ msgid "Only show them when the list reloads"
 msgstr "उन्हें केवल सूची फिर से लोड होने पर दिखाएँ"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "केवल वे टीम-साथी जिन्हें %(folder)s मिलता है"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "केवल वे टीम सदस्य जिन्हें %(folder)s मिलता है, इसकी सूचनाएँ पा सकते हैं।"
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "इसे केवल वही साथी देख सकते हैं जिन्हें %(folder)s मिलता है।"
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "केवल वे टीम-साथी जिन्हें %(folder)s मिलता है, यहाँ आपकी लिखी बात देख सकते हैं।"
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15348,6 +15341,9 @@ msgstr "अनुमतियाँ"
 
 msgid "Person"
 msgstr "व्यक्ति"
+
+msgid "Personal"
+msgstr "निजी"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -16326,6 +16322,9 @@ msgstr "खुद पढ़ें या पढ़ने की रसीदो�
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "इसे व्यक्तिगत रूप से या रीड रिसीट के साथ पढ़ें, ताकि AI इस फ़ोल्डर और इसकी साइटों को अनदेखा करे।"
+
+msgid "Read receipts"
+msgstr "पढ़े जाने की रसीदें"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17738,6 +17737,9 @@ msgstr "स्रोत, लेखक और प्रकाशन तिथि 
 msgid "Schedule"
 msgstr "शेड्यूल"
 
+msgid "Schedule gap"
+msgstr "समय-सारणी का अंतराल"
+
 msgid "Schedule mode"
 msgstr "शेड्यूल मोड"
 
@@ -18416,9 +18418,6 @@ msgstr "आपने सेट किया"
 
 msgid "Set by your team"
 msgstr "आपकी टीम ने सेट किया"
-
-msgid "Set them up"
-msgstr "इन्हें सेट अप करें"
 
 msgid "Set these up for your whole team"
 msgstr "इन्हें अपनी पूरी टीम के लिए सेट अप करें"
@@ -20502,9 +20501,6 @@ msgstr "टीम कैश"
 
 msgid "Team comment"
 msgstr "टीम टिप्पणी"
-
-msgid "Team comments"
-msgstr "टीम की टिप्पणियाँ"
 
 msgid "Team feed"
 msgstr "टीम फ़ीड"
@@ -25104,6 +25100,14 @@ msgstr "लेकिन इससे कोई फ़र्क नहीं प�
 msgid "by %(name)s"
 msgstr "%(name)s द्वारा"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "%(name)s द्वारा ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "%(name)s द्वारा · %(when)s ·"
+
 msgid "by email"
 msgstr "ईमेल से"
 
@@ -25238,14 +25242,6 @@ msgstr[1] "%(count)s पूरे किए"
 
 msgid "flagged a must read"
 msgstr "ने ज़रूर पढ़ें के रूप में चिह्नित किया"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "%(name)s द्वारा %(when)s को फ़्लैग किया गया।"
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "%(name)s द्वारा फ़्लैग किया गया।"
 
 msgid "flagged this as must read"
 msgstr "इसे ज़रूर पढ़ने योग्य चिह्नित किया"

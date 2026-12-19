@@ -1800,10 +1800,10 @@ msgstr[0] "Nog %(count)s artikel gerangschikt."
 msgstr[1] "Nog %(count)s artikelen gerangschikt."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "Er wacht %(count)s artikel in deze map dat je moet lezen."
-msgstr[1] "%(count)s artikelen die je moet lezen in deze map staan voor je klaar."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s moet lezen"
+msgstr[1] "%(count)s moeten lezen"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4389,6 +4389,9 @@ msgstr[1] ""
 msgid "About this folder"
 msgstr "Over deze map"
 
+msgid "About this team folder"
+msgstr "Over deze teammap"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Zeker. Open de trainer en verwijder eventuele duimpjes omhoog of omlaag om deze opnieuw in te stellen."
 
@@ -6826,11 +6829,12 @@ msgstr "Opdrachten geven JSON als uitvoer, die je rechtstreeks kunt doorsturen n
 msgid "Comment"
 msgstr "Opmerking"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "Reactie voor %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "Reactie voor het team"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "Reactie voor het team. Typ @ om iemand te vermelden."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr ""
@@ -10187,6 +10191,9 @@ msgstr "Overgedragen aan %(name)s tot de volgende vaste beurt."
 msgid "Handing to:"
 msgstr "Doorgestuurd naar:"
 
+msgid "Handoff"
+msgstr "Overdracht"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "Overdracht van %(name)s"
@@ -11560,9 +11567,6 @@ msgstr "Laat leeg om de opgeslagen inloggegevens te behouden"
 msgid "Leave blank to keep saved token"
 msgstr "Laat leeg om het opgeslagen token te behouden"
 
-msgid "Leave handoff"
-msgstr "Overdracht verlaten"
-
 msgid "Leave the team"
 msgstr "Het team verlaten"
 
@@ -12472,6 +12476,9 @@ msgstr "Minimaal aantal gewijzigde tekens (0–5.000)"
 msgid "Misc"
 msgstr "Diversen"
 
+msgid "Mixed"
+msgstr "Gemengd"
+
 msgid "Modified"
 msgstr "Gewijzigd"
 
@@ -12706,9 +12713,6 @@ msgstr "Moet je lezen"
 
 msgid "Must read for you"
 msgstr "Moet je lezen"
-
-msgid "Must read,"
-msgstr "Moet lezen,"
 
 msgid "Must read, you got it"
 msgstr "Moet je lezen, begrepen"
@@ -13346,10 +13350,6 @@ msgid ""
 msgstr ""
 "Nog geen klantwerkruimten. Maak er een aan om mappen, kanalen, teamleden en groepen per klant of project te"
 " bundelen."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "Nog geen reacties. Alleen teamgenoten die %(folder)s krijgen, zien wat je hier schrijft."
 
 msgid "No confirmed personal email"
 msgstr "Geen bevestigd persoonlijk e-mailadres"
@@ -14601,9 +14601,6 @@ msgstr "Eentje voor het team"
 msgid "One of the proposed changes"
 msgstr "Een van de voorgestelde wijzigingen"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "Eén volgorde voor iedereen hier, bepaald door ieders Meer, Minder, training en opgeslagen artikelen."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14763,16 +14760,16 @@ msgid "Only show them when the list reloads"
 msgstr "Toon ze alleen wanneer de lijst opnieuw wordt geladen"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "Alleen teamleden die %(folder)s krijgen"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "Alleen teamleden die %(folder)s ontvangen, kunnen de bijbehorende meldingen krijgen."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "Alleen teamleden die %(folder)s ontvangen, kunnen dit zien."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "Alleen teamgenoten die %(folder)s ontvangen, zien wat je hier schrijft."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15431,6 +15428,9 @@ msgstr "Machtigingen"
 
 msgid "Person"
 msgstr "Persoon"
+
+msgid "Personal"
+msgstr "Persoonlijk"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -16419,6 +16419,9 @@ msgstr "Persoonlijk lezen of met leesbevestigingen"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "Lees zelf of gebruik leesbevestigingen, zodat de AI deze map en de sites erin met rust laat."
+
+msgid "Read receipts"
+msgstr "Leesbevestigingen"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17836,6 +17839,9 @@ msgstr "Een overzichtelijke lijst met koppen, bron, auteur en publicatiedatum."
 msgid "Schedule"
 msgstr "Plannen"
 
+msgid "Schedule gap"
+msgstr "Tijd tussen afspraken"
+
 msgid "Schedule mode"
 msgstr "Planningsmodus"
 
@@ -18526,9 +18532,6 @@ msgstr "Door jou ingesteld"
 
 msgid "Set by your team"
 msgstr "Ingesteld door je team"
-
-msgid "Set them up"
-msgstr "Stel ze in"
 
 msgid "Set these up for your whole team"
 msgstr "Stel dit in voor je hele team"
@@ -20624,9 +20627,6 @@ msgstr "Teamcache"
 
 msgid "Team comment"
 msgstr "Teamreactie"
-
-msgid "Team comments"
-msgstr "Teamreacties"
 
 msgid "Team feed"
 msgstr "Teamfeed"
@@ -25281,6 +25281,14 @@ msgstr "maar dat zou niet uitmaken, want<br>deze site wordt al in realtime bijge
 msgid "by %(name)s"
 msgstr "door %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "door %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "door %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "per e-mail"
 
@@ -25415,14 +25423,6 @@ msgstr[1] "%(count)s voltooid"
 
 msgid "flagged a must read"
 msgstr "heeft gemarkeerd als verplichte leestip"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "gemarkeerd door %(name)s %(when)s."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "gemarkeerd door %(name)s."
 
 msgid "flagged this as must read"
 msgstr "heeft dit gemarkeerd als artikel dat je moet lezen"

@@ -330,7 +330,7 @@
 "%d mo" = "%d ח׳";
 "%d months" = "%d חודשים";
 "%d ms" = "%d אלפיות השנייה";
-"%d must reads · Show them" = "%d קריאות מומלצות · הצגה";
+"%d must reads" = "%d חייבים לקרוא";
 "%d read · %d unread" = "%d נקראו · %d לא נקראו";
 "%d reads" = "%d קריאות";
 "%d received" = "%d התקבלו";
@@ -370,7 +370,7 @@
 "1 member" = "חבר אחד";
 "1 mo" = "חודש אחד";
 "1 month" = "חודש אחד";
-"1 must read · Show it" = "1 חייבת להיקרא · הצגה";
+"1 must read" = "אדם אחד חייב לקרוא";
 "1 request" = "בקשה אחת";
 "1 scheduled folder included" = "תיקייה מתוזמנת אחת כלולה";
 "1 seat" = "מושב אחד";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "בקצב שלך, החודש צפויים לשמש בערך %@.";
 "About NewsBlur" = "על NewsBlur";
 "About this folder" = "מידע על התיקייה הזו";
+"About this team folder" = "מידע על תיקיית הצוות הזו";
 "Accent [voice filter]" = "מבטא";
 "Accent color" = "צבע הדגשה";
 "Accept" = "אישור";
@@ -539,7 +540,6 @@
 "Add a site" = "הוספת אתר";
 "Add a site once and the whole team is following it" = "הוסיפו אתר פעם אחת, וכל הצוות יהיה במעקב אחריו";
 "Add a site to this folder…" = "הוספת אתר לתיקייה הזו…";
-"Add a team comment…" = "הוספת תגובה לצוות…";
 "Add a webhook" = "הוספת webhook";
 "Add an interest in your own words" = "הוספת תחום עניין במילים שלך";
 "Add at least one email address." = "יש להוסיף לפחות כתובת אימייל אחת.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "בקרוב";
 "Coming up" = "בקרוב";
 "Comment deleted" = "התגובה נמחקה";
+"Comment for %@…" = "תגובה עבור %@…";
 "Compact" = "קומפקטי";
 "Compact list of headlines and sources." = "רשימה קומפקטית של כותרות ומקורות.";
 "Company" = "חברה";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "מספר התווים לשינוי חייב להיות בין 0 ל־5,000.";
 "Minimum changed characters" = "מספר התווים שהשתנו לפחות";
 "Misc" = "שונות";
+"Mixed" = "מעורב";
 "Model" = "מודל";
 "Mon" = "ב׳";
 "Monday" = "יום שני";
@@ -2389,8 +2391,6 @@
 "Moving..." = "מעביר...";
 "Music" = "מוזיקה";
 "Must read" = "קריאות חובה";
-"Must read from %@" = "קריאת חובה מ־%@";
-"Must read ✓" = "קריאות חובה ✓";
 "Must read, you got it" = "חובה לקרוא, הבנתם";
 "Mute" = "השתקה";
 "Mute %@" = "השתקת %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "עדיין לא נבחרו בצוות האפשרויות ״עוד כאלה״ או ״פחות כאלה״ בכתבה. לחצו על אחת מהן בכתבה שבתיקיית צוות, והיא תופיע כאן יחד עם שם מי שלחצו עליה.";
 "Nobody has read %2$@ in %1$@ days." = "אף אחד לא קרא את %2$@ במשך %1$@ ימים.";
 "Nobody has read %@ yet." = "אף אחד עדיין לא קרא את %@.";
+"Nobody on the team has read this yet." = "אף אחד בצוות עדיין לא קרא את הכתבה הזו.";
 "Nobody on the team has shared stories yet." = "אף אחד בצוות עדיין לא שיתף כתבות.";
 "None" = "ללא";
 "None [how many new sites to suggest for each folder: none at all]" = "ללא";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "מדורג לפי הטעם שלך";
 "Ranked by your team's taste" = "מדורג לפי הטעם של הצוות שלך";
 "Ranked down" = "הדירוג ירד";
+"Ranked for the team." = "מדורג עבור הצוות.";
 "Ranked up" = "עלית בדרגה";
 "Ranking %@ more stories. They'll sort when you open this again." = "מדרג עוד כתבות של %@. הן ימוין כשתפתח את זה שוב.";
 "Ranks its stories down" = "מוריד את הדירוג של הכתבות שלו";
@@ -3287,7 +3289,6 @@
 "Replied" = "השיב";
 "Reply" = "השב";
 "Reply to %@" = "תגובה אל %@";
-"Reply to the team…" = "תגובה לצוות…";
 "Replying" = "משיב";
 "Reporting window" = "תקופת הדיווח";
 "Request sent" = "הבקשה נשלחה";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "הצגת מסננים עבור:";
 "Show hidden stories" = "הצגת כתבות מוסתרות";
 "Show hidden text" = "הצגת הטקסט המוסתר";
+"Show it" = "הצגה";
 "Show its DNS record" = "הצגת רשומת ה-DNS שלה";
 "Show more" = "הצגת עוד";
 "Show new stories as they arrive" = "הצגת כתבות חדשות כשהן מגיעות";

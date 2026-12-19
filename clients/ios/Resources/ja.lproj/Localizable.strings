@@ -330,7 +330,7 @@
 "%d mo" = "%dか月";
 "%d months" = "%dか月";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d件の必読記事 · 表示";
+"%d must reads" = "%d件が既読必須";
 "%d read · %d unread" = "%d件既読 · %d件未読";
 "%d reads" = "%d回閲覧";
 "%d received" = "%d件受信";
@@ -370,7 +370,7 @@
 "1 member" = "メンバー1人";
 "1 mo" = "1か月";
 "1 month" = "1か月";
-"1 must read · Show it" = "未読1件 · 表示";
+"1 must read" = "1件が既読必須";
 "1 request" = "1件のリクエスト";
 "1 scheduled folder included" = "スケジュール済みフォルダーを1件含む";
 "1 seat" = "1席";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "このペースでは、今月は約%@です。";
 "About NewsBlur" = "NewsBlurについて";
 "About this folder" = "このフォルダーについて";
+"About this team folder" = "このチームフォルダーについて";
 "Accent [voice filter]" = "アクセント";
 "Accent color" = "アクセントカラー";
 "Accept" = "承認";
@@ -539,7 +540,6 @@
 "Add a site" = "サイトを追加";
 "Add a site once and the whole team is following it" = "一度サイトを追加すれば、チーム全員がフォローできます";
 "Add a site to this folder…" = "このフォルダーにサイトを追加…";
-"Add a team comment…" = "チームコメントを追加…";
 "Add a webhook" = "Webhookを追加";
 "Add an interest in your own words" = "自分の言葉で興味のあることを追加";
 "Add at least one email address." = "メールアドレスを1つ以上追加してください。";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "近日公開";
 "Coming up" = "今後の予定";
 "Comment deleted" = "コメントを削除しました";
+"Comment for %@…" = "%@についてコメント…";
 "Compact" = "コンパクト";
 "Compact list of headlines and sources." = "見出しと配信元をコンパクトに一覧表示。";
 "Company" = "会社";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "変更文字数の最小値は0〜5,000の範囲で指定してください。";
 "Minimum changed characters" = "変更文字数の最小値";
 "Misc" = "その他";
+"Mixed" = "混合";
 "Model" = "モデル";
 "Mon" = "月";
 "Monday" = "月曜日";
@@ -2389,8 +2391,6 @@
 "Moving..." = "移動中…";
 "Music" = "ミュージック";
 "Must read" = "必読";
-"Must read from %@" = "%@から必読";
-"Must read ✓" = "必読 ✓";
 "Must read, you got it" = "必読、了解しました";
 "Mute" = "ミュート";
 "Mute %@" = "%@をミュート";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "チームの記事で「もっと好き」または「あまり好きではない」が押されたことはまだありません。チームのフォルダーにある記事でどちらかを押すと、押した人とともにここに表示されます。";
 "Nobody has read %2$@ in %1$@ days." = "%1$@日間、%2$@を読んだ人はいません。";
 "Nobody has read %@ yet." = "まだ誰も%@を読んでいません。";
+"Nobody on the team has read this yet." = "チーム内でこの記事を読んだ人はいません。";
 "Nobody on the team has shared stories yet." = "チームで共有された記事はまだありません。";
 "None" = "なし";
 "None [how many new sites to suggest for each folder: none at all]" = "なし";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "好みに基づくランキング";
 "Ranked by your team's taste" = "チームの好みに基づくランキング";
 "Ranked down" = "順位を下げました";
+"Ranked for the team." = "チーム内でランキングされています。";
 "Ranked up" = "ランクアップ";
 "Ranking %@ more stories. They'll sort when you open this again." = "%@件の記事の順位を上げています。次回開いたときに並べ替えられます。";
 "Ranks its stories down" = "記事の順位を下げる";
@@ -3287,7 +3289,6 @@
 "Replied" = "返信済み";
 "Reply" = "返信";
 "Reply to %@" = "%@に返信";
-"Reply to the team…" = "チームに返信…";
 "Replying" = "返信中";
 "Reporting window" = "レポート期間";
 "Request sent" = "リクエストを送信しました";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "対象のフィルター：";
 "Show hidden stories" = "非表示の記事を表示";
 "Show hidden text" = "非表示のテキストを表示";
+"Show it" = "表示";
 "Show its DNS record" = "DNSレコードを表示";
 "Show more" = "もっと表示";
 "Show new stories as they arrive" = "新しい記事を受信したら表示";

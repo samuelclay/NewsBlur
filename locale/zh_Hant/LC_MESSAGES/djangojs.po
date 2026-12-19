@@ -1659,9 +1659,9 @@ msgid_plural "%(count)s more stories are ranked."
 msgstr[0] "另有 %(count)s 篇文章已排名"
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "你有 %(count)s 篇此資料夾中的文章待讀。"
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s 人必須閱讀"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -3986,6 +3986,9 @@ msgstr[0] "值班期間平均每天約有 %(count)s 則通知，根據過去 %(d
 
 msgid "About this folder"
 msgstr "關於此資料夾"
+
+msgid "About this team folder"
+msgstr "關於這個團隊資料夾"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "當然可以。開啟訓練器，移除任何讚或倒讚即可重設。"
@@ -6325,11 +6328,12 @@ msgstr "指令會輸出 JSON，可直接透過管線傳給 jq。"
 msgid "Comment"
 msgstr "留言"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "留言給 %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "團隊留言"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "團隊留言。輸入 @ 提及某人。"
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "提交留言的快速鍵必須包含 Ctrl、Option／Alt 或 Cmd，才能確保一般輸入正常運作。"
@@ -9573,6 +9577,9 @@ msgstr "已交接給 %(name)s，直到下一次例行輪值。"
 msgid "Handing to:"
 msgstr "交接給："
 
+msgid "Handoff"
+msgstr "交接"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "由 %(name)s 轉交"
@@ -10873,9 +10880,6 @@ msgstr "留白即可保留已儲存的憑證"
 msgid "Leave blank to keep saved token"
 msgstr "留空即可保留已儲存的權杖"
 
-msgid "Leave handoff"
-msgstr "離開交接"
-
 msgid "Leave the team"
 msgstr "離開團隊"
 
@@ -11730,6 +11734,9 @@ msgstr "最少變更字元數（0–5,000）"
 msgid "Misc"
 msgstr "其他"
 
+msgid "Mixed"
+msgstr "混合"
+
 msgid "Modified"
 msgstr "已修改"
 
@@ -11950,9 +11957,6 @@ msgstr "必讀"
 
 msgid "Must read for you"
 msgstr "你必讀的文章"
-
-msgid "Must read,"
-msgstr "必讀，"
 
 msgid "Must read, you got it"
 msgstr "必讀，交給你了"
@@ -12549,10 +12553,6 @@ msgid ""
 "No client workspaces yet. Create one to bundle folders, channels, teammates, and groups per client or "
 "project."
 msgstr "目前還沒有客戶工作區。建立一個工作區，依客戶或專案彙整資料夾、頻道、隊友和群組。"
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "目前沒有留言。只有會收到 %(folder)s 的隊友才能看到你在這裡寫的內容。"
 
 msgid "No confirmed personal email"
 msgstr "沒有已確認的個人電子郵件"
@@ -13706,9 +13706,6 @@ msgstr "全團隊共用"
 msgid "One of the proposed changes"
 msgstr "其中一項提議的變更"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "每個人都依據任何人的「更多」、「較少」、訓練和儲存內容，形成一套共同排序。"
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -13848,16 +13845,16 @@ msgid "Only show them when the list reloads"
 msgstr "僅在清單重新載入時顯示"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "只有會收到 %(folder)s 的隊友"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "只有能取得 %(folder)s 的團隊成員，才能收到其通知。"
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "只有取得 %(folder)s 的隊友才能看到。"
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "只有會收到 %(folder)s 的隊友能看到你在這裡寫的內容。"
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -14503,6 +14500,9 @@ msgstr "權限"
 
 msgid "Person"
 msgstr "人員"
+
+msgid "Personal"
+msgstr "個人"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -15438,6 +15438,9 @@ msgstr "自行閱讀，或使用已讀回條"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "自行閱讀或使用已讀回條閱讀，AI 就不會處理此資料夾及其中的網站。"
+
+msgid "Read receipts"
+msgstr "已讀回條"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -16786,6 +16789,9 @@ msgstr "易於瀏覽的標題清單，包含來源、作者和發布日期。"
 msgid "Schedule"
 msgstr "排程"
 
+msgid "Schedule gap"
+msgstr "排程間隔"
+
 msgid "Schedule mode"
 msgstr "排程模式"
 
@@ -17452,9 +17458,6 @@ msgstr "由你設定"
 
 msgid "Set by your team"
 msgstr "由你的團隊設定"
-
-msgid "Set them up"
-msgstr "進行設定"
 
 msgid "Set these up for your whole team"
 msgstr "為整個團隊設定這些項目"
@@ -19408,9 +19411,6 @@ msgid "Team cache"
 msgstr "團隊快取"
 
 msgid "Team comment"
-msgstr "團隊留言"
-
-msgid "Team comments"
 msgstr "團隊留言"
 
 msgid "Team feed"
@@ -23724,6 +23724,14 @@ msgstr "但這也無關緊要，因為<br>此網站已是即時更新"
 msgid "by %(name)s"
 msgstr "由 %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "作者：%(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "作者：%(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "透過電子郵件"
 
@@ -23856,14 +23864,6 @@ msgstr[0] "已完成 %(count)s"
 
 msgid "flagged a must read"
 msgstr "將文章標記為必讀"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "由 %(name)s %(when)s 標記。"
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "由 %(name)s 標記。"
 
 msgid "flagged this as must read"
 msgstr "將這篇文章標記為必讀"

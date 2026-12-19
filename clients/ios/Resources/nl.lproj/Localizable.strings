@@ -330,7 +330,7 @@
 "%d mo" = "%d mnd";
 "%d months" = "%d maanden";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d verplichte leestips · Tonen";
+"%d must reads" = "%d moeten lezen";
 "%d read · %d unread" = "%d gelezen · %d ongelezen";
 "%d reads" = "%d keer gelezen";
 "%d received" = "%d ontvangen";
@@ -370,7 +370,7 @@
 "1 member" = "1 lid";
 "1 mo" = "1 mnd";
 "1 month" = "1 maand";
-"1 must read · Show it" = "1 moet lezen · Tonen";
+"1 must read" = "1 moet lezen";
 "1 request" = "1 verzoek";
 "1 scheduled folder included" = "1 geplande map opgenomen";
 "1 seat" = "1 licentie";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "In dit tempo ongeveer %@ deze maand.";
 "About NewsBlur" = "Over NewsBlur";
 "About this folder" = "Over deze map";
+"About this team folder" = "Over deze teammap";
 "Accent [voice filter]" = "Accent";
 "Accent color" = "Accentkleur";
 "Accept" = "Accepteren";
@@ -539,7 +540,6 @@
 "Add a site" = "Een site toevoegen";
 "Add a site once and the whole team is following it" = "Voeg een site één keer toe en het hele team volgt die";
 "Add a site to this folder…" = "Een site aan deze map toevoegen…";
-"Add a team comment…" = "Teamreactie toevoegen…";
 "Add a webhook" = "Webhook toevoegen";
 "Add an interest in your own words" = "Voeg een interesse toe in je eigen woorden";
 "Add at least one email address." = "Voeg ten minste één e-mailadres toe.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Binnenkort beschikbaar";
 "Coming up" = "Binnenkort";
 "Comment deleted" = "Reactie verwijderd";
+"Comment for %@…" = "Reactie voor %@…";
 "Compact" = "Compact";
 "Compact list of headlines and sources." = "Compacte lijst met koppen en bronnen.";
 "Company" = "Bedrijf";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Het aantal tekens voor de minimale wijziging moet tussen 0 en 5.000 liggen.";
 "Minimum changed characters" = "Minimaal aantal gewijzigde tekens";
 "Misc" = "Overig";
+"Mixed" = "Gemengd";
 "Model" = "Model";
 "Mon" = "ma";
 "Monday" = "maandag";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Wordt verplaatst...";
 "Music" = "Muziek";
 "Must read" = "Moet je lezen";
-"Must read from %@" = "Moet lezen van %@";
-"Must read ✓" = "Moet je lezen ✓";
 "Must read, you got it" = "‘Moet lezen’? Begrepen";
 "Mute" = "Dempen";
 "Mute %@" = "%@ dempen";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Niemand heeft nog op ‘Meer zoals dit’ of ‘Minder zoals dit’ gedrukt bij een teamartikel. Druk op een van beide bij een artikel in een teammap. Het verschijnt hier, samen met de naam van degene die erop drukte.";
 "Nobody has read %2$@ in %1$@ days." = "Niemand heeft %2$@ gelezen in %1$@ dagen.";
 "Nobody has read %@ yet." = "Nog niemand heeft %@ gelezen.";
+"Nobody on the team has read this yet." = "Niemand in het team heeft dit artikel al gelezen.";
 "Nobody on the team has shared stories yet." = "Nog niemand in het team heeft artikelen gedeeld.";
 "None" = "Geen";
 "None [how many new sites to suggest for each folder: none at all]" = "Geen";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Gerangschikt op basis van jouw smaak";
 "Ranked by your team's taste" = "Gerangschikt op de smaak van je team";
 "Ranked down" = "Lager gerangschikt";
+"Ranked for the team." = "Gerangschikt voor het team.";
 "Ranked up" = "Hoger gerangschikt";
 "Ranking %@ more stories. They'll sort when you open this again." = "Er worden nog %@ artikelen gerangschikt. Ze worden gesorteerd zodra je dit opnieuw opent.";
 "Ranks its stories down" = "Plaatst de artikelen lager in de rangschikking";
@@ -3287,7 +3289,6 @@
 "Replied" = "Beantwoord";
 "Reply" = "Reageren";
 "Reply to %@" = "Reageren op %@";
-"Reply to the team…" = "Reageer op het team…";
 "Replying" = "Reageren";
 "Reporting window" = "Rapportageperiode";
 "Request sent" = "Verzoek verzonden";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Filters tonen voor:";
 "Show hidden stories" = "Verborgen artikelen weergeven";
 "Show hidden text" = "Verborgen tekst weergeven";
+"Show it" = "Tonen";
 "Show its DNS record" = "DNS-record tonen";
 "Show more" = "Meer tonen";
 "Show new stories as they arrive" = "Nieuwe artikelen meteen tonen";

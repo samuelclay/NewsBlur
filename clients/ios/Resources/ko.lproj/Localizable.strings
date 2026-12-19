@@ -330,7 +330,7 @@
 "%d mo" = "%d개월";
 "%d months" = "%d개월";
 "%d ms" = "%dms";
-"%d must reads · Show them" = "%d개의 필독 스토리 · 표시";
+"%d must reads" = "%d명이 꼭 읽어야 합니다";
 "%d read · %d unread" = "%d 읽음 · %d 읽지 않음";
 "%d reads" = "%d회 읽음";
 "%d received" = "%d건 수신";
@@ -370,7 +370,7 @@
 "1 member" = "구성원 1명";
 "1 mo" = "1개월";
 "1 month" = "1개월";
-"1 must read · Show it" = "읽어야 할 스토리 1개 · 보기";
+"1 must read" = "1명이 꼭 읽어야 합니다";
 "1 request" = "요청 1건";
 "1 scheduled folder included" = "예약된 폴더 1개 포함";
 "1 seat" = "좌석 1개";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "현재 속도라면 이번 달에 약 %@이(가) 청구됩니다.";
 "About NewsBlur" = "NewsBlur 소개";
 "About this folder" = "이 폴더 정보";
+"About this team folder" = "이 팀 폴더 정보";
 "Accent [voice filter]" = "억양";
 "Accent color" = "강조 색상";
 "Accept" = "수락";
@@ -539,7 +540,6 @@
 "Add a site" = "사이트 추가";
 "Add a site once and the whole team is following it" = "사이트를 한 번 추가하면 팀 전체가 해당 사이트를 팔로우합니다";
 "Add a site to this folder…" = "이 폴더에 사이트 추가…";
-"Add a team comment…" = "팀 댓글 추가…";
 "Add a webhook" = "웹훅 추가";
 "Add an interest in your own words" = "관심사를 직접 입력하세요";
 "Add at least one email address." = "이메일 주소를 하나 이상 추가하세요.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "곧 출시";
 "Coming up" = "예정";
 "Comment deleted" = "댓글 삭제됨";
+"Comment for %@…" = "%@에 대한 댓글…";
 "Compact" = "간결하게";
 "Compact list of headlines and sources." = "헤드라인과 출처를 간결한 목록으로 표시합니다.";
 "Company" = "회사";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "최소 변경 글자 수는 0~5,000자여야 합니다.";
 "Minimum changed characters" = "변경 문자 최소 개수";
 "Misc" = "기타";
+"Mixed" = "혼합";
 "Model" = "모델";
 "Mon" = "월";
 "Monday" = "월요일";
@@ -2389,8 +2391,6 @@
 "Moving..." = "이동 중...";
 "Music" = "음악";
 "Must read" = "꼭 읽어야 할 스토리";
-"Must read from %@" = "%@에서 꼭 읽어야 함";
-"Must read ✓" = "꼭 읽어야 할 스토리 ✓";
 "Must read, you got it" = "꼭 읽어야 하는 스토리, 확인했습니다";
 "Mute" = "음소거";
 "Mute %@" = "%@ 음소거";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "아직 팀 스토리에서 ‘더 보기’ 또는 ‘덜 보기’를 누른 사람이 없습니다. 팀 폴더의 스토리에서 둘 중 하나를 누르면 누른 사람과 함께 여기에 표시됩니다.";
 "Nobody has read %2$@ in %1$@ days." = "%1$@일 동안 %2$@을(를) 읽은 사람이 없습니다.";
 "Nobody has read %@ yet." = "아직 아무도 %@을(를) 읽지 않았습니다.";
+"Nobody on the team has read this yet." = "아직 팀에서 이 스토리를 읽은 사람이 없습니다.";
 "Nobody on the team has shared stories yet." = "아직 팀에서 공유한 스토리가 없습니다.";
 "None" = "없음";
 "None [how many new sites to suggest for each folder: none at all]" = "없음";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "취향에 따라 순위 지정";
 "Ranked by your team's taste" = "팀의 취향에 따라 순위 지정";
 "Ranked down" = "순위 하향";
+"Ranked for the team." = "팀 추천 순위에 반영됩니다.";
 "Ranked up" = "순위 상승";
 "Ranking %@ more stories. They'll sort when you open this again." = "스토리 %@개의 순위를 더 높이는 중입니다. 다음에 이 항목을 열면 순서가 정렬됩니다.";
 "Ranks its stories down" = "해당 사이트의 스토리 순위를 낮춥니다";
@@ -3287,7 +3289,6 @@
 "Replied" = "답글 작성함";
 "Reply" = "답글";
 "Reply to %@" = "%@에게 답글";
-"Reply to the team…" = "팀에 답글 달기…";
 "Replying" = "답글 게시 중";
 "Reporting window" = "보고 기간";
 "Request sent" = "요청을 보냈습니다";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "다음 항목의 필터 표시:";
 "Show hidden stories" = "숨긴 스토리 표시";
 "Show hidden text" = "숨겨진 텍스트 표시";
+"Show it" = "표시";
 "Show its DNS record" = "DNS 레코드 표시";
 "Show more" = "더 보기";
 "Show new stories as they arrive" = "새 스토리가 도착하는 대로 표시";

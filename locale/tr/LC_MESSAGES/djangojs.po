@@ -1693,9 +1693,9 @@ msgid_plural "%(count)s more stories are ranked."
 msgstr[0] "%(count)s haber daha sıralandı."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "Bu klasörde %(count)s okunması gereken haber sizi bekliyor."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s okunmalı"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4092,6 +4092,9 @@ msgstr[0] "Son %(days)s günün haberlerine göre, görevdeyken günde yaklaşı
 
 msgid "About this folder"
 msgstr "Bu klasör hakkında"
+
+msgid "About this team folder"
+msgstr "Bu takım klasörü hakkında"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Elbette. Eğiticiyi açın ve sıfırlamak için beğeni ya da beğenmeme işaretlerini kaldırın."
@@ -6495,11 +6498,12 @@ msgstr "Komutlar, doğrudan jq'ya aktarabileceğiniz JSON çıktısı verir."
 msgid "Comment"
 msgstr "Yorum"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "%(folder)s için yorum…"
+
 msgid "Comment for the team"
 msgstr "Ekip için yorum"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "Ekip için yorum. Birinden bahsetmek için @ yazın."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr ""
@@ -9857,6 +9861,9 @@ msgstr "Bir sonraki olağan sıraya kadar %(name)s kişisine devredildi."
 msgid "Handing to:"
 msgstr "Şuraya aktarılıyor:"
 
+msgid "Handoff"
+msgstr "Devret"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "%(name)s üzerinden devir"
@@ -11201,9 +11208,6 @@ msgstr "Kayıtlı kimlik bilgisini korumak için boş bırakın"
 msgid "Leave blank to keep saved token"
 msgstr "Kaydedilmiş jetonu korumak için boş bırakın"
 
-msgid "Leave handoff"
-msgstr "Devri bırak"
-
 msgid "Leave the team"
 msgstr "Ekipten ayrıl"
 
@@ -12092,6 +12096,9 @@ msgstr "Minimum değişen karakter sayısı (0–5.000)"
 msgid "Misc"
 msgstr "Diğer"
 
+msgid "Mixed"
+msgstr "Karışık"
+
 msgid "Modified"
 msgstr "Değiştirildi"
 
@@ -12312,9 +12319,6 @@ msgstr "Mutlaka okunmalı"
 
 msgid "Must read for you"
 msgstr "Sizin için mutlaka okunmalı"
-
-msgid "Must read,"
-msgstr "Mutlaka okuyun,"
 
 msgid "Must read, you got it"
 msgstr "Okumam gerekiyor, anlaşıldı"
@@ -12943,10 +12947,6 @@ msgid ""
 msgstr ""
 "Henüz istemci çalışma alanı yok. İstemci veya proje başına klasörleri, kanalları, ekip üyelerini ve "
 "grupları bir araya getirmek için bir tane oluşturun."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "Henüz yorum yok. Buraya yazdıklarınızı yalnızca %(folder)s alan ekip arkadaşları görebilir."
 
 msgid "No confirmed personal email"
 msgstr "Onaylanmış kişisel e-posta yok"
@@ -14174,11 +14174,6 @@ msgstr "Ekip için bir tane"
 msgid "One of the proposed changes"
 msgstr "Önerilen değişikliklerden biri"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr ""
-"Buradaki herkes için, herkesin Daha Fazla, Daha Az, eğitim ve kaydetme seçimleriyle öğretilen tek bir "
-"sıralama."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14331,16 +14326,16 @@ msgid "Only show them when the list reloads"
 msgstr "Yalnızca liste yeniden yüklendiğinde göster"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "Yalnızca %(folder)s alan takım arkadaşları"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "%(folder)s alan yalnızca ekip arkadaşları bu bildirimleri alabilir."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "Bunu yalnızca %(folder)s erişimi olan ekip arkadaşları görür."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "Buraya yazdıklarınızı yalnızca %(folder)s alan ekip arkadaşlarınız görür."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15005,6 +15000,9 @@ msgstr "İzinler"
 
 msgid "Person"
 msgstr "Kişi"
+
+msgid "Personal"
+msgstr "Kişisel"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -15976,6 +15974,9 @@ msgid "Read personally or with read receipts, so the AI leaves this folder and i
 msgstr ""
 "Bu klasörü ve içindeki siteleri yapay zekânın müdahalesinden korumak için haberleri kendiniz okuyun veya "
 "okundu bilgisi gönderin."
+
+msgid "Read receipts"
+msgstr "Okundu bilgileri"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17382,6 +17383,9 @@ msgstr "Kaynağı, yazarı ve yayımlanma tarihiyle kolayca taranabilen başlık
 msgid "Schedule"
 msgstr "Zamanla"
 
+msgid "Schedule gap"
+msgstr "Program boşluğu"
+
 msgid "Schedule mode"
 msgstr "Zamanlama modu"
 
@@ -18060,9 +18064,6 @@ msgstr "Sizin tarafınızdan ayarlandı"
 
 msgid "Set by your team"
 msgstr "Ekibiniz tarafından ayarlandı"
-
-msgid "Set them up"
-msgstr "Kurulumlarını yapın"
 
 msgid "Set these up for your whole team"
 msgstr "Bunları tüm ekibiniz için ayarlayın"
@@ -20104,9 +20105,6 @@ msgstr "Ekip önbelleği"
 
 msgid "Team comment"
 msgstr "Takım yorumu"
-
-msgid "Team comments"
-msgstr "Ekip yorumları"
 
 msgid "Team feed"
 msgstr "Ekip akışı"
@@ -24654,6 +24652,14 @@ msgstr "ancak bunun bir önemi olmazdı çünkü<br>bu site zaten gerçek zamanl
 msgid "by %(name)s"
 msgstr "%(name)s tarafından"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "%(name)s tarafından ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "%(name)s tarafından · %(when)s ·"
+
 msgid "by email"
 msgstr "e-postayla"
 
@@ -24786,14 +24792,6 @@ msgstr[0] "%(count)s tamamlandı"
 
 msgid "flagged a must read"
 msgstr "mutlaka okunmalı olarak işaretledi"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "%(name)s %(when)s tarafından işaretlendi."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "%(name)s tarafından işaretlendi."
 
 msgid "flagged this as must read"
 msgstr "bunu mutlaka okunmalı olarak işaretledi"

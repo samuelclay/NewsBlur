@@ -1898,11 +1898,11 @@ msgstr[1] "В рейтинге ещё %(count)s статьи."
 msgstr[2] "В рейтинге ещё %(count)s статей."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "В этой папке вас ждёт %(count)s статья, которую нужно прочитать."
-msgstr[1] "В этой папке вас ждут %(count)s статьи, которые нужно прочитать."
-msgstr[2] "В этой папке вас ждут %(count)s статей, которые нужно прочитать."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s должен прочитать"
+msgstr[1] "%(count)s должны прочитать"
+msgstr[2] "%(count)s должны прочитать"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4666,6 +4666,9 @@ msgstr[2] "Около %(count)s уведомлений в день во врем
 msgid "About this folder"
 msgstr "О папке"
 
+msgid "About this team folder"
+msgstr "Об этой папке команды"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr ""
 "Конечно. Откройте тренер интеллектуальной фильтрации и удалите любые отметки «Нравится» или «Не нравится», "
@@ -7151,11 +7154,12 @@ msgstr "Команды выводят JSON, который можно сразу
 msgid "Comment"
 msgstr "Комментарий"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "Комментарий к папке %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "Комментарий для команды"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "Комментарий для команды. Введите @, чтобы упомянуть кого-нибудь."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr ""
@@ -10545,6 +10549,9 @@ msgstr "Передано пользователю %(name)s до следующе
 msgid "Handing to:"
 msgstr "Передать:"
 
+msgid "Handoff"
+msgstr "Handoff"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "Продолжить с %(name)s"
@@ -11940,9 +11947,6 @@ msgstr "Оставьте поле пустым, чтобы сохранить т
 msgid "Leave blank to keep saved token"
 msgstr "Оставьте поле пустым, чтобы сохранить имеющийся токен"
 
-msgid "Leave handoff"
-msgstr "Завершить передачу"
-
 msgid "Leave the team"
 msgstr "Покинуть команду"
 
@@ -12891,6 +12895,9 @@ msgstr "Минимальное число изменённых символов 
 msgid "Misc"
 msgstr "Разное"
 
+msgid "Mixed"
+msgstr "Смешанный"
+
 msgid "Modified"
 msgstr "Изменено"
 
@@ -13127,9 +13134,6 @@ msgstr "Обязательно прочитать"
 
 msgid "Must read for you"
 msgstr "Обязательно к прочтению для вас"
-
-msgid "Must read,"
-msgstr "Обязательно к прочтению,"
 
 msgid "Must read, you got it"
 msgstr "Обязательно прочитать — понятно"
@@ -13766,10 +13770,6 @@ msgid ""
 msgstr ""
 "Рабочих пространств клиентов пока нет. Создайте рабочее пространство, чтобы объединить папки, каналы, "
 "участников и группы для клиента или проекта."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "Комментариев пока нет. Только участники команды, которым доступен %(folder)s, увидят ваш текст."
 
 msgid "No confirmed personal email"
 msgstr "Нет подтверждённого личного адреса электронной почты"
@@ -15021,11 +15021,6 @@ msgstr "Один за всех"
 msgid "One of the proposed changes"
 msgstr "Одно из предложенных изменений"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr ""
-"Здесь действует единый для всех порядок, сформированный предпочтениями «Больше», «Меньше», обучением и "
-"сохранениями любого участника."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -15193,16 +15188,16 @@ msgid "Only show them when the list reloads"
 msgstr "Показывать их только при перезагрузке списка"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "Только участники команды, которые получают %(folder)s"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "Уведомления могут получать только товарищи по команде, которым доступно %(folder)s."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "Это видят только участники команды, получившие %(folder)s."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "Только участники команды, получающие %(folder)s, увидят, что вы здесь напишете."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15867,6 +15862,9 @@ msgstr "Разрешения"
 
 msgid "Person"
 msgstr "Человек"
+
+msgid "Personal"
+msgstr "Личный"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -16873,6 +16871,9 @@ msgstr "Читать самостоятельно или с подтвержде
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "Прочитайте статьи лично или с уведомлениями о прочтении, чтобы ИИ не трогал эту папку и сайты в ней."
+
+msgid "Read receipts"
+msgstr "Уведомления о прочтении"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -18295,6 +18296,9 @@ msgstr "Список заголовков, который легко просм�
 msgid "Schedule"
 msgstr "Запланировать"
 
+msgid "Schedule gap"
+msgstr "Промежуток в расписании"
+
 msgid "Schedule mode"
 msgstr "Режим расписания"
 
@@ -18997,9 +19001,6 @@ msgstr "Установлено вами"
 
 msgid "Set by your team"
 msgstr "Установлено вашей командой"
-
-msgid "Set them up"
-msgstr "Настроить"
 
 msgid "Set these up for your whole team"
 msgstr "Настройте это для всей команды"
@@ -21139,9 +21140,6 @@ msgstr "Кэш команды"
 
 msgid "Team comment"
 msgstr "Комментарий команды"
-
-msgid "Team comments"
-msgstr "Комментарии команды"
 
 msgid "Team feed"
 msgstr "Лента команды"
@@ -25863,6 +25861,14 @@ msgstr "но это не имело бы значения, потому что<b
 msgid "by %(name)s"
 msgstr "от %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "от %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "от %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "по электронной почте"
 
@@ -25999,14 +26005,6 @@ msgstr[2] "завершено: %(count)s"
 
 msgid "flagged a must read"
 msgstr "отметил(а) как статью, которую нужно прочитать"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "Отмечено пользователем %(name)s %(when)s."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "отмечено флагом %(name)s."
 
 msgid "flagged this as must read"
 msgstr "отметил(а) это как обязательное к прочтению"

@@ -330,7 +330,7 @@
 "%d mo" = "%d 个月";
 "%d months" = "%d 个月";
 "%d ms" = "%d 毫秒";
-"%d must reads · Show them" = "%d 篇必读文章 · 显示";
+"%d must reads" = "%d 人必须阅读";
 "%d read · %d unread" = "%d 篇已读 · %d 篇未读";
 "%d reads" = "%d 次阅读";
 "%d received" = "已收到 %d";
@@ -370,7 +370,7 @@
 "1 member" = "1 位成员";
 "1 mo" = "1 个月";
 "1 month" = "1 个月";
-"1 must read · Show it" = "1 篇必读文章 · 显示";
+"1 must read" = "1 人必须阅读";
 "1 request" = "1 个请求";
 "1 scheduled folder included" = "已包含 1 个定时文件夹";
 "1 seat" = "1 个席位";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "按目前的使用速度，本月约需 %@。";
 "About NewsBlur" = "关于 NewsBlur";
 "About this folder" = "关于此文件夹";
+"About this team folder" = "关于此团队文件夹";
 "Accent [voice filter]" = "口音";
 "Accent color" = "强调色";
 "Accept" = "接受";
@@ -539,7 +540,6 @@
 "Add a site" = "添加网站";
 "Add a site once and the whole team is following it" = "添加一次网站，整个团队就会关注它";
 "Add a site to this folder…" = "向此文件夹添加网站…";
-"Add a team comment…" = "添加团队评论…";
 "Add a webhook" = "添加 Webhook";
 "Add an interest in your own words" = "用自己的话添加一项兴趣";
 "Add at least one email address." = "请至少添加一个电子邮件地址。";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "即将推出";
 "Coming up" = "即将推出";
 "Comment deleted" = "评论已删除";
+"Comment for %@…" = "给 %@ 的评论…";
 "Compact" = "紧凑";
 "Compact list of headlines and sources." = "以紧凑列表显示标题和来源。";
 "Company" = "公司";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "最小更改字符数必须介于 0 到 5,000 之间。";
 "Minimum changed characters" = "最少变更字符数";
 "Misc" = "杂项";
+"Mixed" = "混合";
 "Model" = "模型";
 "Mon" = "周一";
 "Monday" = "星期一";
@@ -2389,8 +2391,6 @@
 "Moving..." = "正在移动…";
 "Music" = "音乐";
 "Must read" = "必读";
-"Must read from %@" = "必须阅读 %@ 的文章";
-"Must read ✓" = "必读 ✓";
 "Must read, you got it" = "必读，明白了";
 "Mute" = "屏蔽";
 "Mute %@" = "屏蔽 %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "还没有人对团队文章按过“多看类似文章”或“少看类似文章”。在团队文件夹中的文章上按下其中一个选项后，相关信息会显示在这里，包括是谁按的。";
 "Nobody has read %2$@ in %1$@ days." = "%1$@ 天内没有人阅读过 %2$@。";
 "Nobody has read %@ yet." = "还没有人读过 %@。";
+"Nobody on the team has read this yet." = "团队中还没有人读过这篇文章。";
 "Nobody on the team has shared stories yet." = "团队中还没有人分享文章。";
 "None" = "无";
 "None [how many new sites to suggest for each folder: none at all]" = "无";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "按你的喜好排序";
 "Ranked by your team's taste" = "根据团队的阅读偏好排序";
 "Ranked down" = "排名下降";
+"Ranked for the team." = "已为团队排名。";
 "Ranked up" = "排名上升";
 "Ranking %@ more stories. They'll sort when you open this again." = "正在为另外 %@ 篇文章排名。下次打开时，它们会按排名排序。";
 "Ranks its stories down" = "降低其文章的排名";
@@ -3287,7 +3289,6 @@
 "Replied" = "已回复";
 "Reply" = "回复";
 "Reply to %@" = "回复 %@";
-"Reply to the team…" = "回复团队…";
 "Replying" = "回复中";
 "Reporting window" = "报告时间范围";
 "Request sent" = "请求已发送";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "显示以下对象的筛选条件：";
 "Show hidden stories" = "显示已隐藏的文章";
 "Show hidden text" = "显示隐藏的文本";
+"Show it" = "显示";
 "Show its DNS record" = "显示其 DNS 记录";
 "Show more" = "显示更多";
 "Show new stories as they arrive" = "新文章到达时显示";

@@ -1798,10 +1798,10 @@ msgstr[0] "%(count)s artikel tambahan diberi peringkat."
 msgstr[1] "%(count)s artikel tambahan diberi peringkat."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "%(count)s artikel yang wajib dibaca di folder ini menunggu Anda."
-msgstr[1] "%(count)s artikel yang wajib dibaca di folder ini menunggu Anda."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s wajib membaca"
+msgstr[1] "%(count)s wajib membaca"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4387,6 +4387,9 @@ msgstr[1] "Sekitar %(count)s notifikasi per hari saat bertugas, berdasarkan arti
 msgid "About this folder"
 msgstr "Tentang folder ini"
 
+msgid "About this team folder"
+msgstr "Tentang folder tim ini"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Tentu. Buka pelatih, lalu hapus tanda suka atau tidak suka untuk mengatur ulang."
 
@@ -6827,11 +6830,12 @@ msgstr "Perintah menghasilkan JSON yang bisa langsung Anda teruskan ke jq."
 msgid "Comment"
 msgstr "Komentar"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "Komentar untuk %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "Komentar untuk tim"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "Komentar untuk tim. Ketik @ untuk menyebut seseorang."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr ""
@@ -10209,6 +10213,9 @@ msgstr "Dialihkan ke %(name)s hingga giliran rutin berikutnya."
 msgid "Handing to:"
 msgstr "Diteruskan ke:"
 
+msgid "Handoff"
+msgstr "Serah terima"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "Serah terima dari %(name)s"
@@ -11588,9 +11595,6 @@ msgstr "Biarkan kosong untuk mempertahankan kredensial yang tersimpan"
 msgid "Leave blank to keep saved token"
 msgstr "Kosongkan untuk mempertahankan token yang tersimpan"
 
-msgid "Leave handoff"
-msgstr "Akhiri serah terima"
-
 msgid "Leave the team"
 msgstr "Keluar dari tim"
 
@@ -12505,6 +12509,9 @@ msgstr "Jumlah minimum karakter yang diubah (0–5.000)"
 msgid "Misc"
 msgstr "Lain-lain"
 
+msgid "Mixed"
+msgstr "Campuran"
+
 msgid "Modified"
 msgstr "Diubah"
 
@@ -12733,9 +12740,6 @@ msgstr "Wajib dibaca"
 
 msgid "Must read for you"
 msgstr "Wajib dibaca untuk Anda"
-
-msgid "Must read,"
-msgstr "Wajib dibaca,"
 
 msgid "Must read, you got it"
 msgstr "Harus dibaca, Anda paham"
@@ -13367,10 +13371,6 @@ msgid ""
 msgstr ""
 "Belum ada ruang kerja klien. Buat ruang kerja untuk mengelompokkan folder, kanal, rekan tim, dan grup per "
 "klien atau proyek."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "Belum ada komentar. Hanya rekan tim yang menerima %(folder)s yang dapat melihat tulisan Anda di sini."
 
 msgid "No confirmed personal email"
 msgstr "Tidak ada email pribadi terkonfirmasi"
@@ -14620,9 +14620,6 @@ msgstr "Untuk tim"
 msgid "One of the proposed changes"
 msgstr "Salah satu perubahan yang diusulkan"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "Satu urutan untuk semua orang di sini, ditentukan oleh Suka, Kurang, pelatihan, dan simpanan siapa pun."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14781,16 +14778,16 @@ msgid "Only show them when the list reloads"
 msgstr "Tampilkan artikel tersebut hanya saat daftar dimuat ulang"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "Hanya rekan tim yang mendapatkan %(folder)s"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "Hanya rekan tim yang menerima %(folder)s yang dapat menerima notifikasinya."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "Hanya anggota tim yang menerima %(folder)s yang dapat melihatnya."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "Hanya rekan satu tim yang menerima %(folder)s yang dapat melihat tulisan Anda di sini."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -15449,6 +15446,9 @@ msgstr "Izin"
 
 msgid "Person"
 msgstr "Orang"
+
+msgid "Personal"
+msgstr "Pribadi"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -16433,6 +16433,9 @@ msgstr "Baca sendiri atau dengan tanda terima telah dibaca"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "Baca sendiri atau gunakan tanda terima baca agar AI membiarkan folder ini dan situs-situs di dalamnya."
+
+msgid "Read receipts"
+msgstr "Tanda terima baca"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17851,6 +17854,9 @@ msgstr "Daftar judul yang mudah dipindai, disertai sumber, penulis, dan tanggal 
 msgid "Schedule"
 msgstr "Jadwalkan"
 
+msgid "Schedule gap"
+msgstr "Jeda jadwal"
+
 msgid "Schedule mode"
 msgstr "Mode jadwal"
 
@@ -18537,9 +18543,6 @@ msgstr "Ditetapkan oleh Anda"
 
 msgid "Set by your team"
 msgstr "Ditetapkan oleh tim Anda"
-
-msgid "Set them up"
-msgstr "Siapkan"
 
 msgid "Set these up for your whole team"
 msgstr "Siapkan ini untuk seluruh tim Anda"
@@ -20631,9 +20634,6 @@ msgid "Team cache"
 msgstr "Cache tim"
 
 msgid "Team comment"
-msgstr "Komentar tim"
-
-msgid "Team comments"
 msgstr "Komentar tim"
 
 msgid "Team feed"
@@ -25285,6 +25285,14 @@ msgstr "tetapi itu tidak akan berpengaruh karena<br>situs ini sudah diperbarui s
 msgid "by %(name)s"
 msgstr "oleh %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "oleh %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "oleh %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "melalui email"
 
@@ -25419,14 +25427,6 @@ msgstr[1] "menyelesaikan %(count)s"
 
 msgid "flagged a must read"
 msgstr "menandai sebagai wajib dibaca"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "ditandai oleh %(name)s %(when)s."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "ditandai oleh %(name)s."
 
 msgid "flagged this as must read"
 msgstr "menandai ini sebagai wajib dibaca"

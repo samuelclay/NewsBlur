@@ -1675,9 +1675,9 @@ msgid_plural "%(count)s more stories are ranked."
 msgstr[0] "มีการจัดอันดับบทความเพิ่มอีก %(count)s รายการ"
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "มีบทความที่ยังต้องอ่าน %(count)s บทความในโฟลเดอร์นี้รอคุณอยู่"
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "ต้องอ่าน %(count)s รายการ"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -4044,6 +4044,9 @@ msgstr[0] "ประมาณ %(count)s การแจ้งเตือนต�
 
 msgid "About this folder"
 msgstr "เกี่ยวกับโฟลเดอร์นี้"
+
+msgid "About this team folder"
+msgstr "เกี่ยวกับโฟลเดอร์ทีมนี้"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "ได้แน่นอน เปิดเครื่องมือฝึก แล้วลบเครื่องหมายชอบหรือไม่ชอบเพื่อรีเซ็ต"
@@ -6431,11 +6434,12 @@ msgstr "คำสั่งจะแสดงผลเป็น JSON ซึ่ง
 msgid "Comment"
 msgstr "ความคิดเห็น"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "ความคิดเห็นสำหรับ %(folder)s…"
+
 msgid "Comment for the team"
 msgstr "ความคิดเห็นสำหรับทีม"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "ความคิดเห็นสำหรับทีม พิมพ์ @ เพื่อกล่าวถึงใครสักคน"
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "ปุ่มลัดสำหรับส่งความคิดเห็นต้องใช้ Ctrl, Option/Alt หรือ Cmd เพื่อให้ยังพิมพ์ข้อความได้ตามปกติ"
@@ -9750,6 +9754,9 @@ msgstr "ส่งต่อให้ %(name)s จนกว่าจะถึง�
 msgid "Handing to:"
 msgstr "ส่งต่อให้:"
 
+msgid "Handoff"
+msgstr "ส่งต่อ"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "ส่งต่อจาก %(name)s"
@@ -11084,9 +11091,6 @@ msgstr "เว้นว่างไว้เพื่อใช้ข้อมู
 msgid "Leave blank to keep saved token"
 msgstr "เว้นว่างไว้เพื่อใช้โทเค็นที่บันทึกไว้"
 
-msgid "Leave handoff"
-msgstr "ออกจากการส่งต่องาน"
-
 msgid "Leave the team"
 msgstr "ออกจากทีม"
 
@@ -11968,6 +11972,9 @@ msgstr "จำนวนอักขระที่เปลี่ยนแปล
 msgid "Misc"
 msgstr "เบ็ดเตล็ด"
 
+msgid "Mixed"
+msgstr "ผสม"
+
 msgid "Modified"
 msgstr "แก้ไขแล้ว"
 
@@ -12188,9 +12195,6 @@ msgstr "ต้องอ่าน"
 
 msgid "Must read for you"
 msgstr "คุณควรอ่าน"
-
-msgid "Must read,"
-msgstr "ต้องอ่าน,"
 
 msgid "Must read, you got it"
 msgstr "ต้องอ่าน เข้าใจแล้ว"
@@ -12809,10 +12813,6 @@ msgid ""
 msgstr ""
 "ยังไม่มีพื้นที่ทำงานของลูกค้า สร้างพื้นที่ทำงานเพื่อรวบรวมโฟลเดอร์ ช่อง เพื่อนร่วมทีม "
 "และกลุ่มสำหรับลูกค้าหรือโปรเจกต์"
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "ยังไม่มีความคิดเห็น เฉพาะสมาชิกทีมที่ได้รับ %(folder)s เท่านั้นที่จะเห็นสิ่งที่คุณเขียนที่นี่"
 
 msgid "No confirmed personal email"
 msgstr "ไม่มีอีเมลส่วนตัวที่ยืนยันแล้ว"
@@ -14012,9 +14012,6 @@ msgstr "เพื่อทีม"
 msgid "One of the proposed changes"
 msgstr "หนึ่งในการเปลี่ยนแปลงที่เสนอ"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "ทุกคนใช้ลำดับเดียวกันที่นี่ ซึ่งเรียนรู้จากการกดเพิ่มเติม น้อยลง การฝึก และการบันทึกของทุกคน"
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -14162,16 +14159,16 @@ msgid "Only show them when the list reloads"
 msgstr "แสดงบทความเหล่านั้นเมื่อโหลดรายการใหม่เท่านั้น"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "เฉพาะสมาชิกทีมที่ได้รับ %(folder)s"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "เฉพาะเพื่อนร่วมทีมที่ได้รับ %(folder)s เท่านั้นที่จะได้รับการแจ้งเตือน"
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "เฉพาะสมาชิกทีมที่ได้รับ %(folder)s เท่านั้นที่จะเห็น"
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "มีเพียงเพื่อนร่วมทีมที่ได้รับ %(folder)s เท่านั้นที่จะเห็นสิ่งที่คุณเขียนที่นี่"
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -14824,6 +14821,9 @@ msgstr "สิทธิ์"
 
 msgid "Person"
 msgstr "บุคคล"
+
+msgid "Personal"
+msgstr "ส่วนตัว"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -15779,6 +15779,9 @@ msgstr "อ่านส่วนตัวหรือเปิดใช้กา
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "อ่านเองหรือเปิดใบตอบรับการอ่าน เพื่อให้ AI ไม่แตะต้องโฟลเดอร์นี้และเว็บไซต์ในโฟลเดอร์"
+
+msgid "Read receipts"
+msgstr "การแจ้งว่าอ่านแล้ว"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -17170,6 +17173,9 @@ msgstr "รายการพาดหัวที่อ่านสแกนไ
 msgid "Schedule"
 msgstr "กำหนดเวลา"
 
+msgid "Schedule gap"
+msgstr "ช่วงห่างของกำหนดการ"
+
 msgid "Schedule mode"
 msgstr "โหมดกำหนดเวลา"
 
@@ -17846,9 +17852,6 @@ msgstr "คุณเป็นผู้ตั้งค่า"
 
 msgid "Set by your team"
 msgstr "กำหนดโดยทีมของคุณ"
-
-msgid "Set them up"
-msgstr "ตั้งค่า"
 
 msgid "Set these up for your whole team"
 msgstr "ตั้งค่าสิ่งเหล่านี้ให้ทั้งทีม"
@@ -19854,9 +19857,6 @@ msgid "Team cache"
 msgstr "แคชของทีม"
 
 msgid "Team comment"
-msgstr "ความคิดเห็นของทีม"
-
-msgid "Team comments"
 msgstr "ความคิดเห็นของทีม"
 
 msgid "Team feed"
@@ -24323,6 +24323,14 @@ msgstr "แต่ก็ไม่มีผล เพราะ<br>เว็บไ�
 msgid "by %(name)s"
 msgstr "โดย %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "โดย %(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "โดย %(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "ทางอีเมล"
 
@@ -24455,14 +24463,6 @@ msgstr[0] "ดำเนินการ %(count)s เสร็จแล้ว"
 
 msgid "flagged a must read"
 msgstr "ทำเครื่องหมายว่าเป็นบทความที่ต้องอ่าน"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "ทำเครื่องหมายโดย %(name)s %(when)s"
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "ถูกตั้งค่าสถานะโดย %(name)s"
 
 msgid "flagged this as must read"
 msgstr "ทำเครื่องหมายว่านี่เป็นบทความที่ต้องอ่าน"

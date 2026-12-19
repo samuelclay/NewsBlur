@@ -330,7 +330,7 @@
 "%d mo" = "%d شهر";
 "%d months" = "%d شهرًا";
 "%d ms" = "%d مللي ثانية";
-"%d must reads · Show them" = "%d قراءة ضرورية · إظهارها";
+"%d must reads" = "%d يجب أن يقرأوها";
 "%d read · %d unread" = "%d مقروءة · %d غير مقروءة";
 "%d reads" = "%d قراءة";
 "%d received" = "تم استلام %d";
@@ -370,7 +370,7 @@
 "1 member" = "عضو واحد";
 "1 mo" = "شهر واحد";
 "1 month" = "شهر واحد";
-"1 must read · Show it" = "يجب قراءة قصة واحدة · إظهارها";
+"1 must read" = "مقالة واحدة يجب قراءتها";
 "1 request" = "طلب واحد";
 "1 scheduled folder included" = "مجلد مجدول واحد مُضمّن";
 "1 seat" = "مقعد واحد";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "حوالي %@ هذا الشهر حسب وتيرتك.";
 "About NewsBlur" = "حول NewsBlur";
 "About this folder" = "حول هذا المجلد";
+"About this team folder" = "نبذة عن مجلد الفريق هذا";
 "Accent [voice filter]" = "اللهجة";
 "Accent color" = "لون التمييز";
 "Accept" = "قبول";
@@ -539,7 +540,6 @@
 "Add a site" = "إضافة موقع";
 "Add a site once and the whole team is following it" = "أضف موقعًا مرة واحدة، وسيتابعه الفريق بأكمله";
 "Add a site to this folder…" = "إضافة موقع إلى هذا المجلد…";
-"Add a team comment…" = "أضف تعليقًا للفريق…";
 "Add a webhook" = "إضافة webhook";
 "Add an interest in your own words" = "أضف اهتمامًا بكلماتك";
 "Add at least one email address." = "أضف عنوان بريد إلكتروني واحدًا على الأقل.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "قريبًا";
 "Coming up" = "القادم";
 "Comment deleted" = "تم حذف التعليق";
+"Comment for %@…" = "تعليق على %@…";
 "Compact" = "مضغوط";
 "Compact list of headlines and sources." = "قائمة مضغوطة بالعناوين الرئيسية والمصادر.";
 "Company" = "الشركة";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "يجب أن يتراوح عدد أحرف التغيير بين 0 و5,000.";
 "Minimum changed characters" = "الحد الأدنى للأحرف التي تم تغييرها";
 "Misc" = "متفرقات";
+"Mixed" = "مختلط";
 "Model" = "النموذج";
 "Mon" = "الإثنين";
 "Monday" = "الاثنين";
@@ -2389,8 +2391,6 @@
 "Moving..." = "جارٍ النقل...";
 "Music" = "الموسيقى";
 "Must read" = "يجب قراءتها";
-"Must read from %@" = "يجب القراءة من %@";
-"Must read ✓" = "يجب قراءتها ✓";
 "Must read, you got it" = "يجب قراءتها، وصلت إلى ما تريد";
 "Mute" = "كتم";
 "Mute %@" = "كتم %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "لم يضغط أحد بعد على «المزيد مثل هذه» أو «الأقل مثل هذه» في قصة للفريق. اضغط على أحد الخيارين في قصة ضمن مجلد للفريق، وستظهر هنا مع اسم من ضغط عليه.";
 "Nobody has read %2$@ in %1$@ days." = "لم يقرأ أحد %2$@ خلال %1$@ يومًا.";
 "Nobody has read %@ yet." = "لم يقرأ أحد %@ بعد.";
+"Nobody on the team has read this yet." = "لم يقرأ أحد في الفريق هذه القصة بعد.";
 "Nobody on the team has shared stories yet." = "لم يشارك أحد من الفريق أي قصص بعد.";
 "None" = "لا شيء";
 "None [how many new sites to suggest for each folder: none at all]" = "لا شيء";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "مرتّبة وفق ذوقك";
 "Ranked by your team's taste" = "مرتبة حسب ذوق فريقك";
 "Ranked down" = "خُفّض الترتيب";
+"Ranked for the team." = "تم الترتيب للفريق.";
 "Ranked up" = "ارتفع الترتيب";
 "Ranking %@ more stories. They'll sort when you open this again." = "جارٍ ترتيب %@ قصة إضافية. سيُعاد ترتيبها عند فتح هذا مجددًا.";
 "Ranks its stories down" = "يخفض ترتيب قصصه";
@@ -3287,7 +3289,6 @@
 "Replied" = "تم الرد";
 "Reply" = "رد";
 "Reply to %@" = "الرد على %@";
-"Reply to the team…" = "رد على الفريق…";
 "Replying" = "جارٍ الرد";
 "Reporting window" = "الفترة الزمنية للتقرير";
 "Request sent" = "تم إرسال الطلب";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "إظهار المرشحات لـ:";
 "Show hidden stories" = "إظهار القصص المخفية";
 "Show hidden text" = "إظهار النص المخفي";
+"Show it" = "اعرضها";
 "Show its DNS record" = "عرض سجل DNS الخاص به";
 "Show more" = "عرض المزيد";
 "Show new stories as they arrive" = "أظهر القصص الجديدة فور وصولها";

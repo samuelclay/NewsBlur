@@ -330,7 +330,7 @@
 "%d mo" = "%d mo";
 "%d months" = "%d months";
 "%d ms" = "%d ms";
-"%d must reads · Show them" = "%d must reads · Show them";
+"%d must reads" = "%d must reads";
 "%d read · %d unread" = "%d read · %d unread";
 "%d reads" = "%d reads";
 "%d received" = "%d received";
@@ -370,7 +370,7 @@
 "1 member" = "1 member";
 "1 mo" = "1 mo";
 "1 month" = "1 month";
-"1 must read · Show it" = "1 must read · Show it";
+"1 must read" = "1 must read";
 "1 request" = "1 request";
 "1 scheduled folder included" = "1 scheduled folder included";
 "1 seat" = "1 seat";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "About %@ this month at your pace.";
 "About NewsBlur" = "About NewsBlur";
 "About this folder" = "About this folder";
+"About this team folder" = "About this team folder";
 "Accent [voice filter]" = "Accent";
 "Accent color" = "Accent color";
 "Accept" = "Accept";
@@ -539,7 +540,6 @@
 "Add a site" = "Add a site";
 "Add a site once and the whole team is following it" = "Add a site once and the whole team is following it";
 "Add a site to this folder…" = "Add a site to this folder…";
-"Add a team comment…" = "Add a team comment…";
 "Add a webhook" = "Add a webhook";
 "Add an interest in your own words" = "Add an interest in your own words";
 "Add at least one email address." = "Add at least one email address.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Coming soon";
 "Coming up" = "Coming up";
 "Comment deleted" = "Comment deleted";
+"Comment for %@…" = "Comment for %@…";
 "Compact" = "Compact";
 "Compact list of headlines and sources." = "Compact list of headlines and sources.";
 "Company" = "Company";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Minimum change characters must be between 0 and 5,000.";
 "Minimum changed characters" = "Minimum changed characters";
 "Misc" = "Misc";
+"Mixed" = "Mixed";
 "Model" = "Model";
 "Mon" = "Mon";
 "Monday" = "Monday";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Moving...";
 "Music" = "Music";
 "Must read" = "Must read";
-"Must read from %@" = "Must read from %@";
-"Must read ✓" = "Must read ✓";
 "Must read, you got it" = "Must read, you got it";
 "Mute" = "Mute";
 "Mute %@" = "Mute %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it.";
 "Nobody has read %2$@ in %1$@ days." = "Nobody has read %2$@ in %1$@ days.";
 "Nobody has read %@ yet." = "Nobody has read %@ yet.";
+"Nobody on the team has read this yet." = "Nobody on the team has read this yet.";
 "Nobody on the team has shared stories yet." = "Nobody on the team has shared stories yet.";
 "None" = "None";
 "None [how many new sites to suggest for each folder: none at all]" = "None";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Ranked by your taste";
 "Ranked by your team's taste" = "Ranked by your team's taste";
 "Ranked down" = "Ranked down";
+"Ranked for the team." = "Ranked for the team.";
 "Ranked up" = "Ranked up";
 "Ranking %@ more stories. They'll sort when you open this again." = "Ranking %@ more stories. They'll sort when you open this again.";
 "Ranks its stories down" = "Ranks its stories down";
@@ -3287,7 +3289,6 @@
 "Replied" = "Replied";
 "Reply" = "Reply";
 "Reply to %@" = "Reply to %@";
-"Reply to the team…" = "Reply to the team…";
 "Replying" = "Replying";
 "Reporting window" = "Reporting window";
 "Request sent" = "Request sent";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Show filters for:";
 "Show hidden stories" = "Show hidden stories";
 "Show hidden text" = "Show hidden text";
+"Show it" = "Show it";
 "Show its DNS record" = "Show its DNS record";
 "Show more" = "Show more";
 "Show new stories as they arrive" = "Show new stories as they arrive";

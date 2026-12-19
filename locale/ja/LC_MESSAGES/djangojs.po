@@ -1659,9 +1659,9 @@ msgid_plural "%(count)s more stories are ranked."
 msgstr[0] "さらに%(count)s件の記事がランク付けされています。"
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "このフォルダーには、あなたが既読にする記事が%(count)s件あります。"
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s件を既読にする必要があります"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -3986,6 +3986,9 @@ msgstr[0] "過去%(days)s日間の記事に基づくと、勤務中は1日あた
 
 msgid "About this folder"
 msgstr "このフォルダーについて"
+
+msgid "About this team folder"
+msgstr "このチームフォルダーについて"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "もちろんです。トレーナーを開いて、付けた高評価や低評価を外せばリセットできます。"
@@ -6325,11 +6328,12 @@ msgstr "コマンドは、jqにそのまま渡せるJSONを出力します。"
 msgid "Comment"
 msgstr "コメント"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "%(folder)sについてコメント…"
+
 msgid "Comment for the team"
 msgstr "チームへのコメント"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "チームへのコメント。@を入力してメンションできます。"
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "コメント送信のショートカットには、通常の入力に影響しないようCtrl、Option/Alt、またはCmdが必要です。"
@@ -9577,6 +9581,9 @@ msgstr "次の通常の順番まで%(name)sに引き継ぎました。"
 msgid "Handing to:"
 msgstr "引き継ぎ先："
 
+msgid "Handoff"
+msgstr "引き継ぎ"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "%(name)sからの引き継ぎ"
@@ -10877,9 +10884,6 @@ msgstr "保存済みの認証情報を保持するには空欄のままにして
 msgid "Leave blank to keep saved token"
 msgstr "保存済みのトークンを維持するには空欄のままにしてください"
 
-msgid "Leave handoff"
-msgstr "引き継ぎを終了"
-
 msgid "Leave the team"
 msgstr "チームから脱退"
 
@@ -11734,6 +11738,9 @@ msgstr "変更文字数の最小値（0～5,000）"
 msgid "Misc"
 msgstr "その他"
 
+msgid "Mixed"
+msgstr "混合"
+
 msgid "Modified"
 msgstr "変更済み"
 
@@ -11954,9 +11961,6 @@ msgstr "必読"
 
 msgid "Must read for you"
 msgstr "あなたにおすすめの記事"
-
-msgid "Must read,"
-msgstr "必読、"
 
 msgid "Must read, you got it"
 msgstr "必読ですね。了解しました"
@@ -12555,10 +12559,6 @@ msgid ""
 "No client workspaces yet. Create one to bundle folders, channels, teammates, and groups per client or "
 "project."
 msgstr "クライアントワークスペースはまだありません。作成すると、クライアントやプロジェクトごとにフォルダー、チャンネル、チームメンバー、グループをまとめられます。"
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "コメントはまだありません。ここに書いた内容は、%(folder)s を受け取るチームメンバーのみが閲覧できます。"
 
 msgid "No confirmed personal email"
 msgstr "確認済みの個人用メールアドレスがありません"
@@ -13712,9 +13712,6 @@ msgstr "チームで共有"
 msgid "One of the proposed changes"
 msgstr "提案された変更の1つ"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "ここでは、誰かの「増やす」「減らす」、学習、保存によって、全員に共通の順序が決まります。"
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -13854,16 +13851,16 @@ msgid "Only show them when the list reloads"
 msgstr "リストの再読み込み時のみ表示"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "%(folder)sを受け取るチームメンバーのみ"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "%(folder)s を受け取るチームメイトのみ、その通知を受け取れます。"
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "%(folder)sを受け取るメンバーだけに表示されます。"
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "%(folder)sを受け取るチームメンバーだけが、ここに書いた内容を見られます。"
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -14511,6 +14508,9 @@ msgstr "権限"
 
 msgid "Person"
 msgstr "ユーザー"
+
+msgid "Personal"
+msgstr "個人"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -15446,6 +15446,9 @@ msgstr "個別に読む、または既読通知を使用して読む"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "自分で既読にするか、既読通知を使ってください。AIはこのフォルダーとそのサイトに手を加えなくなります。"
+
+msgid "Read receipts"
+msgstr "既読通知"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -16794,6 +16797,9 @@ msgstr "出典、著者、公開日を含む、ざっと確認しやすい見出
 msgid "Schedule"
 msgstr "スケジュール"
 
+msgid "Schedule gap"
+msgstr "スケジュールの間隔"
+
 msgid "Schedule mode"
 msgstr "スケジュールモード"
 
@@ -17460,9 +17466,6 @@ msgstr "自分が設定"
 
 msgid "Set by your team"
 msgstr "チームによって設定"
-
-msgid "Set them up"
-msgstr "設定する"
 
 msgid "Set these up for your whole team"
 msgstr "チーム全体で使えるように設定"
@@ -19419,9 +19422,6 @@ msgstr "チームキャッシュ"
 
 msgid "Team comment"
 msgstr "チームコメント"
-
-msgid "Team comments"
-msgstr "チームのコメント"
 
 msgid "Team feed"
 msgstr "チームフィード"
@@ -23744,6 +23744,14 @@ msgstr "ただし、<br>このサイトはすでにリアルタイムなので�
 msgid "by %(name)s"
 msgstr "%(name)sによる"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "%(name)s ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "%(name)s · %(when)s ·"
+
 msgid "by email"
 msgstr "メールで"
 
@@ -23876,14 +23884,6 @@ msgstr[0] "%(count)s件を完了しました"
 
 msgid "flagged a must read"
 msgstr "必読としてフラグを付けました"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "%(name)s が %(when)s によってフラグ付けされました。"
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "%(name)sによってフラグが付けられました。"
 
 msgid "flagged this as must read"
 msgstr "この記事を必読としてマークしました"

@@ -1661,9 +1661,9 @@ msgid_plural "%(count)s more stories are ranked."
 msgstr[0] "스토리 %(count)s개가 추가로 순위에 포함됩니다."
 
 #, python-format
-msgid "%(count)s must read story in this folder is waiting for you."
-msgid_plural "%(count)s must read stories in this folder are waiting for you."
-msgstr[0] "이 폴더에서 읽어야 할 스토리 %(count)s개가 대기 중입니다."
+msgid "%(count)s must read"
+msgid_plural "%(count)s must read"
+msgstr[0] "%(count)s명이 꼭 읽어야 합니다"
 
 #, python-format
 msgid "%(count)s new folder icon"
@@ -3990,6 +3990,9 @@ msgstr[0] "최근 %(days)s일간의 스토리를 기준으로 근무 중 하루 
 
 msgid "About this folder"
 msgstr "이 폴더 정보"
+
+msgid "About this team folder"
+msgstr "이 팀 폴더 정보"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "물론입니다. 트레이너를 열고 좋아요나 싫어요 표시를 삭제해 초기화하세요."
@@ -6331,11 +6334,12 @@ msgstr "명령어 출력은 jq에 바로 전달할 수 있는 JSON입니다."
 msgid "Comment"
 msgstr "댓글"
 
+#, python-format
+msgid "Comment for %(folder)s…"
+msgstr "%(folder)s에 대한 댓글…"
+
 msgid "Comment for the team"
 msgstr "팀 댓글"
-
-msgid "Comment for the team. Type @ to mention someone."
-msgstr "팀 댓글. 누군가를 언급하려면 @를 입력하세요."
 
 msgid "Comment submit shortcuts require Ctrl, Option/Alt, or Cmd so normal typing still works."
 msgstr "댓글 제출 단축키에는 Ctrl, Option/Alt 또는 Cmd가 필요합니다. 그래야 일반 입력이 계속 작동합니다."
@@ -9593,6 +9597,9 @@ msgstr "다음 정기 차례까지 %(name)s님에게 넘겼습니다."
 msgid "Handing to:"
 msgstr "전달 대상:"
 
+msgid "Handoff"
+msgstr "인계"
+
 #, python-format
 msgid "Handoff from %(name)s"
 msgstr "%(name)s에서 인계"
@@ -10901,9 +10908,6 @@ msgstr "저장된 자격 증명을 유지하려면 비워 두세요"
 msgid "Leave blank to keep saved token"
 msgstr "저장된 토큰을 유지하려면 비워 두세요"
 
-msgid "Leave handoff"
-msgstr "인계 종료"
-
 msgid "Leave the team"
 msgstr "팀에서 나가기"
 
@@ -11760,6 +11764,9 @@ msgstr "최소 변경 문자 수 (0–5,000)"
 msgid "Misc"
 msgstr "기타"
 
+msgid "Mixed"
+msgstr "혼합"
+
 msgid "Modified"
 msgstr "수정됨"
 
@@ -11980,9 +11987,6 @@ msgstr "꼭 읽어야 할 스토리"
 
 msgid "Must read for you"
 msgstr "꼭 읽어야 할 스토리"
-
-msgid "Must read,"
-msgstr "꼭 읽어야 함,"
 
 msgid "Must read, you got it"
 msgstr "필독으로 표시했습니다. 알겠습니다."
@@ -12579,10 +12583,6 @@ msgid ""
 "No client workspaces yet. Create one to bundle folders, channels, teammates, and groups per client or "
 "project."
 msgstr "아직 클라이언트 워크스페이스가 없습니다. 클라이언트나 프로젝트별로 폴더, 채널, 팀원, 그룹을 묶으려면 워크스페이스를 만드세요."
-
-#, python-format
-msgid "No comments yet. Only teammates who get %(folder)s see what you write here."
-msgstr "아직 댓글이 없습니다. %(folder)s을(를) 받는 팀원만 여기에 작성한 내용을 볼 수 있습니다."
 
 msgid "No confirmed personal email"
 msgstr "확인된 개인 이메일이 없습니다"
@@ -13738,9 +13738,6 @@ msgstr "팀을 위한 항목 하나"
 msgid "One of the proposed changes"
 msgstr "제안된 변경 사항 중 하나"
 
-msgid "One order for everyone here, taught by anyone's More, Less, training and saves."
-msgstr "여기서는 누구나 더 많이 보기, 덜 보기, 학습 및 저장을 통해 전체에 적용되는 정렬 순서를 만들 수 있습니다."
-
 msgid ""
 "One post for each story when its rule sends them as they come, otherwise one summary post a window. The "
 "title opens the story on its site, and the button opens it in NewsBlur."
@@ -13882,16 +13879,16 @@ msgid "Only show them when the list reloads"
 msgstr "목록을 새로고침할 때만 표시"
 
 #, python-format
-msgid "Only teammates who get %(folder)s"
-msgstr "%(folder)s을 받는 팀원만"
-
-#, python-format
 msgid "Only teammates who get %(folder)s can get its notifications."
 msgstr "%(folder)s을(를) 받는 팀원만 해당 알림을 받을 수 있습니다."
 
 #, python-format
 msgid "Only teammates who get %(folder)s see it."
 msgstr "%(folder)s을(를) 받는 팀원에게만 표시됩니다."
+
+#, python-format
+msgid "Only teammates who get %(folder)s see what you write here."
+msgstr "%(folder)s을(를) 받은 팀원만 여기에 작성한 내용을 볼 수 있습니다."
 
 #, python-format
 msgid "Only teammates who get %(folder)s."
@@ -14539,6 +14536,9 @@ msgstr "권한"
 
 msgid "Person"
 msgstr "사용자"
+
+msgid "Personal"
+msgstr "개인"
 
 msgctxt "read mode"
 msgid "Personal"
@@ -15474,6 +15474,9 @@ msgstr "개별적으로 읽거나 읽음 확인과 함께 읽기"
 
 msgid "Read personally or with read receipts, so the AI leaves this folder and its sites alone."
 msgstr "직접 읽거나 읽음 확인을 사용해 읽으세요. 그러면 AI가 이 폴더와 그 안의 사이트에 관여하지 않습니다."
+
+msgid "Read receipts"
+msgstr "읽음 확인"
 
 msgctxt "read mode"
 msgid "Read receipts"
@@ -16830,6 +16833,9 @@ msgstr "출처, 작성자, 게시 날짜를 함께 확인할 수 있는 훑어�
 msgid "Schedule"
 msgstr "일정 예약"
 
+msgid "Schedule gap"
+msgstr "일정 간격"
+
 msgid "Schedule mode"
 msgstr "일정 모드"
 
@@ -17496,9 +17502,6 @@ msgstr "내가 설정함"
 
 msgid "Set by your team"
 msgstr "팀에서 설정"
-
-msgid "Set them up"
-msgstr "설정하세요"
 
 msgid "Set these up for your whole team"
 msgstr "팀 전체에 적용되도록 설정하세요"
@@ -19462,9 +19465,6 @@ msgid "Team cache"
 msgstr "팀 캐시"
 
 msgid "Team comment"
-msgstr "팀 댓글"
-
-msgid "Team comments"
 msgstr "팀 댓글"
 
 msgid "Team feed"
@@ -23802,6 +23802,14 @@ msgstr "하지만 상관없습니다. <br>이 사이트는 이미 실시간으�
 msgid "by %(name)s"
 msgstr "작성자: %(name)s"
 
+#, python-format
+msgid "by %(name)s ·"
+msgstr "%(name)s 작성 ·"
+
+#, python-format
+msgid "by %(name)s · %(when)s ·"
+msgstr "%(name)s 작성 · %(when)s ·"
+
 msgid "by email"
 msgstr "이메일로"
 
@@ -23934,14 +23942,6 @@ msgstr[0] "%(count)s개 완료"
 
 msgid "flagged a must read"
 msgstr "꼭 읽어야 할 스토리로 표시했습니다"
-
-#, python-format
-msgid "flagged by %(name)s %(when)s."
-msgstr "%(name)s님이 %(when)s에 신고했습니다."
-
-#, python-format
-msgid "flagged by %(name)s."
-msgstr "%(name)s에서 신고했습니다."
 
 msgid "flagged this as must read"
 msgstr "필독으로 표시함"

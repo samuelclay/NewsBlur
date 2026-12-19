@@ -330,7 +330,7 @@
 "%d mo" = "%d महीने";
 "%d months" = "%d महीने";
 "%d ms" = "%d मि.से.";
-"%d must reads · Show them" = "%d ज़रूर पढ़ें · दिखाएँ";
+"%d must reads" = "%d के लिए पढ़ना ज़रूरी है";
 "%d read · %d unread" = "%d पढ़े गए · %d अपठित";
 "%d reads" = "%d बार पढ़ा गया";
 "%d received" = "%d प्राप्त";
@@ -370,7 +370,7 @@
 "1 member" = "1 सदस्य";
 "1 mo" = "1 महीना";
 "1 month" = "1 महीना";
-"1 must read · Show it" = "1 ज़रूर पढ़ें · इसे दिखाएँ";
+"1 must read" = "1 के लिए पढ़ना ज़रूरी है";
 "1 request" = "1 अनुरोध";
 "1 scheduled folder included" = "1 निर्धारित फ़ोल्डर शामिल";
 "1 seat" = "1 सीट";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "इसी रफ़्तार से, इस महीने लगभग %@।";
 "About NewsBlur" = "NewsBlur के बारे में";
 "About this folder" = "इस फ़ोल्डर के बारे में";
+"About this team folder" = "इस टीम फ़ोल्डर के बारे में";
 "Accent [voice filter]" = "उच्चारण";
 "Accent color" = "एक्सेंट रंग";
 "Accept" = "स्वीकार करें";
@@ -539,7 +540,6 @@
 "Add a site" = "साइट जोड़ें";
 "Add a site once and the whole team is following it" = "एक बार साइट जोड़ें और पूरी टीम उसे फ़ॉलो कर रही होगी";
 "Add a site to this folder…" = "इस फ़ोल्डर में साइट जोड़ें…";
-"Add a team comment…" = "टीम की टिप्पणी जोड़ें…";
 "Add a webhook" = "वेबहुक जोड़ें";
 "Add an interest in your own words" = "अपनी रुचि अपने शब्दों में जोड़ें";
 "Add at least one email address." = "कम-से-कम एक ईमेल पता जोड़ें।";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "जल्द आ रहा है";
 "Coming up" = "आने वाला";
 "Comment deleted" = "टिप्पणी हटाई गई";
+"Comment for %@…" = "%@ के लिए टिप्पणी…";
 "Compact" = "सघन";
 "Compact list of headlines and sources." = "शीर्षकों और स्रोतों की कॉम्पैक्ट सूची।";
 "Company" = "कंपनी";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "न्यूनतम बदलाव वर्ण 0 से 5,000 के बीच होने चाहिए।";
 "Minimum changed characters" = "बदले गए अक्षरों की न्यूनतम संख्या";
 "Misc" = "विविध";
+"Mixed" = "मिश्रित";
 "Model" = "मॉडल";
 "Mon" = "सोम";
 "Monday" = "सोमवार";
@@ -2389,8 +2391,6 @@
 "Moving..." = "स्थानांतरित किया जा रहा है...";
 "Music" = "संगीत";
 "Must read" = "ज़रूर पढ़ें";
-"Must read from %@" = "%@ से अवश्य पढ़ें";
-"Must read ✓" = "ज़रूर पढ़ें ✓";
 "Must read, you got it" = "ज़रूर, इसे पढ़ना ज़रूरी है";
 "Mute" = "म्यूट करें";
 "Mute %@" = "%@ को म्यूट करें";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "टीम के किसी लेख पर अभी तक किसी ने “इसके जैसे ज़्यादा” या “इसके जैसे कम” नहीं दबाया है। टीम के फ़ोल्डर में किसी लेख पर इनमें से कोई विकल्प दबाएँ; वह यहाँ दिखाई देगा और यह भी दिखेगा कि किसने दबाया।";
 "Nobody has read %2$@ in %1$@ days." = "%2$@ में किसी ने भी %1$@ दिनों तक नहीं पढ़ा।";
 "Nobody has read %@ yet." = "अभी तक किसी ने %@ नहीं पढ़ा है।";
+"Nobody on the team has read this yet." = "टीम में किसी ने भी अभी तक यह लेख नहीं पढ़ा है।";
 "Nobody on the team has shared stories yet." = "टीम में अभी तक किसी ने लेख साझा नहीं किए हैं।";
 "None" = "कोई नहीं";
 "None [how many new sites to suggest for each folder: none at all]" = "कोई नहीं";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "आपकी पसंद के अनुसार क्रमबद्ध";
 "Ranked by your team's taste" = "आपकी टीम की पसंद के आधार पर क्रमबद्ध";
 "Ranked down" = "रैंक नीचे किया गया";
+"Ranked for the team." = "टीम के लिए रैंक किया गया।";
 "Ranked up" = "रैंक बढ़ा";
 "Ranking %@ more stories. They'll sort when you open this again." = "%@ और लेखों की रैंकिंग हो रही है। अगली बार इसे खोलने पर वे क्रम में दिखेंगे।";
 "Ranks its stories down" = "इसके लेखों की रैंक नीचे करता है";
@@ -3287,7 +3289,6 @@
 "Replied" = "जवाब दिया";
 "Reply" = "जवाब दें";
 "Reply to %@" = "%@ को जवाब दें";
-"Reply to the team…" = "टीम को जवाब दें…";
 "Replying" = "जवाब दिया जा रहा है";
 "Reporting window" = "रिपोर्टिंग अवधि";
 "Request sent" = "अनुरोध भेज दिया गया";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "इनके लिए फ़िल्टर दिखाएँ:";
 "Show hidden stories" = "छिपे हुए लेख दिखाएँ";
 "Show hidden text" = "छिपा हुआ पाठ दिखाएँ";
+"Show it" = "इसे दिखाएँ";
 "Show its DNS record" = "इसका DNS रिकॉर्ड दिखाएँ";
 "Show more" = "और दिखाएँ";
 "Show new stories as they arrive" = "नए लेख आते ही दिखाएँ";

@@ -330,7 +330,7 @@
 "%d mo" = "%d bln";
 "%d months" = "%d bulan";
 "%d ms" = "%d md";
-"%d must reads · Show them" = "%d wajib dibaca · Tampilkan";
+"%d must reads" = "%d wajib membaca";
 "%d read · %d unread" = "%d sudah dibaca · %d belum dibaca";
 "%d reads" = "%d kali dibaca";
 "%d received" = "%d diterima";
@@ -370,7 +370,7 @@
 "1 member" = "1 anggota";
 "1 mo" = "1 bln";
 "1 month" = "1 bulan";
-"1 must read · Show it" = "1 perlu dibaca · Tampilkan";
+"1 must read" = "1 wajib membaca";
 "1 request" = "1 permintaan";
 "1 scheduled folder included" = "Termasuk 1 folder terjadwal";
 "1 seat" = "1 kursi";
@@ -504,6 +504,7 @@
 "About %@ this month at your pace." = "Sekitar %@ bulan ini dengan laju penggunaan Anda.";
 "About NewsBlur" = "Tentang NewsBlur";
 "About this folder" = "Tentang folder ini";
+"About this team folder" = "Tentang folder tim ini";
 "Accent [voice filter]" = "Aksen";
 "Accent color" = "Warna aksen";
 "Accept" = "Terima";
@@ -539,7 +540,6 @@
 "Add a site" = "Tambahkan situs";
 "Add a site once and the whole team is following it" = "Tambahkan situs sekali agar seluruh tim dapat mengikutinya";
 "Add a site to this folder…" = "Tambahkan situs ke folder ini…";
-"Add a team comment…" = "Tambahkan komentar tim…";
 "Add a webhook" = "Tambahkan webhook";
 "Add an interest in your own words" = "Tambahkan minat dengan kata-kata Anda sendiri";
 "Add at least one email address." = "Tambahkan setidaknya satu alamat email.";
@@ -1050,6 +1050,7 @@
 "Coming soon" = "Segera hadir";
 "Coming up" = "Segera hadir";
 "Comment deleted" = "Komentar dihapus";
+"Comment for %@…" = "Komentar untuk %@…";
 "Compact" = "Ringkas";
 "Compact list of headlines and sources." = "Daftar ringkas judul dan sumber.";
 "Company" = "Perusahaan";
@@ -2329,6 +2330,7 @@
 "Minimum change characters must be between 0 and 5,000." = "Jumlah karakter perubahan minimum harus antara 0 dan 5.000.";
 "Minimum changed characters" = "Jumlah minimum karakter yang diubah";
 "Misc" = "Lain-lain";
+"Mixed" = "Campuran";
 "Model" = "Model";
 "Mon" = "Sen";
 "Monday" = "Senin";
@@ -2389,8 +2391,6 @@
 "Moving..." = "Memindahkan...";
 "Music" = "Musik";
 "Must read" = "Wajib dibaca";
-"Must read from %@" = "Wajib membaca dari %@";
-"Must read ✓" = "Wajib dibaca ✓";
 "Must read, you got it" = "Harus dibaca, siap";
 "Mute" = "Bisukan";
 "Mute %@" = "Bisukan %@";
@@ -2631,6 +2631,7 @@
 "Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it." = "Belum ada yang menekan Lebih suka seperti ini atau Kurang suka seperti ini pada artikel tim. Tekan salah satunya pada artikel di folder tim, lalu artikel itu akan muncul di sini beserta nama orang yang menekannya.";
 "Nobody has read %2$@ in %1$@ days." = "Tidak ada yang membaca %2$@ dalam %1$@ hari.";
 "Nobody has read %@ yet." = "Belum ada yang membaca %@.";
+"Nobody on the team has read this yet." = "Belum ada anggota tim yang membaca artikel ini.";
 "Nobody on the team has shared stories yet." = "Belum ada anggota tim yang membagikan artikel.";
 "None" = "Tidak ada";
 "None [how many new sites to suggest for each folder: none at all]" = "Tidak ada";
@@ -3101,6 +3102,7 @@
 "Ranked by your taste" = "Diurutkan berdasarkan selera Anda";
 "Ranked by your team's taste" = "Diurutkan berdasarkan selera tim Anda";
 "Ranked down" = "Peringkat diturunkan";
+"Ranked for the team." = "Diberi peringkat untuk tim.";
 "Ranked up" = "Peringkat naik";
 "Ranking %@ more stories. They'll sort when you open this again." = "Sedang memberi peringkat pada lebih banyak artikel %@. Urutannya akan diperbarui saat Anda membuka ini lagi.";
 "Ranks its stories down" = "Menurunkan peringkat artikelnya";
@@ -3287,7 +3289,6 @@
 "Replied" = "Dibalas";
 "Reply" = "Balas";
 "Reply to %@" = "Balas kepada %@";
-"Reply to the team…" = "Balas ke tim…";
 "Replying" = "Membalas";
 "Reporting window" = "Periode pelaporan";
 "Request sent" = "Permintaan terkirim";
@@ -3665,6 +3666,7 @@
 "Show filters for:" = "Tampilkan filter untuk:";
 "Show hidden stories" = "Tampilkan artikel tersembunyi";
 "Show hidden text" = "Tampilkan teks tersembunyi";
+"Show it" = "Tampilkan artikel";
 "Show its DNS record" = "Tampilkan catatan DNS-nya";
 "Show more" = "Tampilkan lebih banyak";
 "Show new stories as they arrive" = "Tampilkan artikel baru saat tersedia";
