@@ -148,6 +148,33 @@ import XCTest
         XCTAssertEqual(app.completions, 1)
     }
 
+    /// Rule: a summary push opens its site's story list, not the newest story it names, both when the site is there
+    /// and when the feed list arrives after the tap.
+    func test_aSummaryOpensItsSiteNotItsNewestStory() {
+        let summary: [String: Any] = ["type": "summary", "story_feed_id": 42, "story_hash": "42:newest-story", "count": 3]
+        for phone in [true, false] {
+            let app = makeApp(phone: phone)
+            app.receive(summary, action: UNNotificationDefaultActionIdentifier)
+            XCTAssertEqual(app.openedFeed, "42")
+            XCTAssertNil(app.openedHash, "A summary looks for no story")
+            XCTAssertNil(app.openedFolder)
+            XCTAssertEqual(app.completions, 1)
+        }
+
+        let app = makeApp()
+        app.useRealFeedNavigation = true
+        let feeds = app.dictFeeds
+        app.dictFeeds = NSMutableDictionary()
+        app.receive(summary, action: UNNotificationDefaultActionIdentifier)
+        app.dictFeeds = feeds
+        app.backgroundLoadNotificationStory()
+        XCTAssertEqual(app.storiesCollection.activeFeedIdStr, "42")
+        XCTAssertFalse(app.storiesCollection.isRiverView)
+        XCTAssertNil(app.tryFeedStoryId, "The site opens with no story to find")
+        XCTAssertNil(app.pendingNotificationStory)
+        XCTAssertEqual(app.presentationCount, 1)
+    }
+
     func test_dailyBriefingKeepsItsOwnDestination() {
         let app = makeApp()
         app.receive(["story_hash": "briefing:today", "is_daily_briefing": true], action: UNNotificationDefaultActionIdentifier)

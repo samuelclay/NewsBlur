@@ -74,6 +74,12 @@ class LoginActivity : AppCompatActivity() {
         intent.data?.let(account::callback)
     }
 
+    // LoginActivity.kt: back in front with single sign-on's tab still out and no landing: the tab was closed.
+    override fun onResume() {
+        super.onResume()
+        account.resumed()
+    }
+
     private fun onAuthCompleted(setup: Boolean) {
         if (setup) {
             startActivity(Intent(this, OnboardingActivity::class.java).putExtra("initial_setup", true))

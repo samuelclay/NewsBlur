@@ -51,6 +51,10 @@ msgstr "“我今天有哪些低频网站文章？”"
 msgid "\"What are the top stories from my Hardware folder?\""
 msgstr "“我的 Hardware 文件夹里有哪些热门文章？”"
 
+#, python-format
+msgid "$%(base)s for the next month, plus $%(teammate)s for each other teammate who reads a story this month"
+msgstr "下个月 $%(base)s，此外，本月每位阅读文章的其他团队成员需支付 $%(teammate)s"
+
 msgid "$144/year (Pro+)"
 msgstr "每年 144 美元（专业版增强套餐）"
 
@@ -106,6 +110,46 @@ msgid "$99/yr (Archive: 4,096 sites) / $29/mo (Pro: 10K sites)"
 msgstr "99 美元/年（归档版：4,096 个网站）/ 29 美元/月（专业版：10,000 个网站）"
 
 #, python-format
+msgid "%(actor)s assigned you a story"
+msgstr "%(actor)s 指派了一篇文章给你"
+
+#, python-format
+msgid "%(actor)s assigned you a story, due %(due)s"
+msgstr "%(actor)s 给你分配了一篇文章，截止日期为 %(due)s"
+
+#, python-format
+msgid "%(actor)s flagged a must read"
+msgstr "%(actor)s 标记了一篇必读文章"
+
+#, python-format
+msgid "%(actor)s handed %(folder)s to you"
+msgstr "%(actor)s 将 %(folder)s 交给了你"
+
+#, python-format
+msgid "%(actor)s left a handoff note on %(folder)s"
+msgstr "%(actor)s 在 %(folder)s 留下了交接备注"
+
+#, python-format
+msgid "%(actor)s mentioned %(people)s on %(story)s"
+msgstr "%(actor)s 在 %(story)s 提到了 %(people)s"
+
+#, python-format
+msgid "%(actor)s mentioned you"
+msgstr "%(actor)s 提到了你"
+
+#, python-format
+msgid "%(actor)s sent you a story"
+msgstr "%(actor)s 给你发送了一篇文章"
+
+#, python-format
+msgid "%(amount)s of this payment of %(total)s has been refunded."
+msgstr "这笔 %(total)s 的付款中，%(amount)s 已退款。"
+
+#, python-format
+msgid "%(channel)s is confirmed to receive team alerts for %(team)s."
+msgstr "已确认 %(channel)s 会接收有关 %(team)s 的团队提醒。"
+
+#, python-format
 msgid "%(comments)s Comment"
 msgid_plural "%(comments)s Comments"
 msgstr[0] "%(comments)s 条评论"
@@ -141,6 +185,12 @@ msgid_plural "%(count)d minutes ago"
 msgstr[0] "%(count)d 分钟前"
 
 #, python-format
+msgctxt "notification summary"
+msgid "%(count)d new story"
+msgid_plural "%(count)d new stories"
+msgstr[0] "%(count)d 篇新文章"
+
+#, python-format
 msgid "%(count)s day"
 msgid_plural "%(count)s days"
 msgstr[0] "%(count)s 天"
@@ -161,6 +211,20 @@ msgid_plural "%(count)s months"
 msgstr[0] "%(count)s 个月"
 
 #, python-format
+msgid "%(count)s new story from %(site)s"
+msgid_plural "%(count)s new stories from %(site)s"
+msgstr[0] "来自 %(site)s 的 %(count)s 篇新文章"
+
+#, python-format
+msgid ""
+"%(count)s teammate has read a story in %(month)s so far, which comes to less than a dollar, so your next "
+"bill adds nothing for them yet."
+msgid_plural ""
+"%(count)s teammates have read a story in %(month)s so far, which comes to less than a dollar, so your next "
+"bill adds nothing for them yet."
+msgstr[0] "到目前为止，%(count)s 位团队成员已在 %(month)s 阅读过文章，费用还不到一美元，因此他们暂时不会增加你的下一笔账单。"
+
+#, python-format
 msgid "%(count)s year"
 msgid_plural "%(count)s years"
 msgstr[0] "%(count)s 年"
@@ -176,8 +240,56 @@ msgid_plural "%(counter)s shared stories"
 msgstr[0] "%(counter)s 篇分享的文章"
 
 #, python-format
+msgid "%(d)sd"
+msgstr "%(d)s 天"
+
+#, python-format
+msgid "%(d)sd %(h)sh"
+msgstr "%(d)s 天 %(h)s 小时"
+
+#, python-format
 msgid "%(date)s, %(time)s"
 msgstr "%(date)s，%(time)s"
+
+#, python-format
+msgid "%(domain)s belongs to NewsBlur, so it can't belong to a team."
+msgstr "%(domain)s 属于 NewsBlur，因此无法加入团队。"
+
+#, python-format
+msgid "%(domain)s is a public email provider, so it can't belong to a team."
+msgstr "%(domain)s 是公共电子邮件服务商，因此不能归属于团队。"
+
+#, python-format
+msgid "%(domain)s is already on your list."
+msgstr "%(domain)s 已在你的列表中。"
+
+#, python-format
+msgid "%(domain)s is no longer verified"
+msgstr "%(domain)s 已不再通过验证"
+
+#, python-format
+msgid "%(domain)s stopped verifying"
+msgstr "%(domain)s 已停止验证"
+
+#, python-format
+msgid "%(email)s is confirmed as your personal email. You can close this page."
+msgstr "%(email)s 已确认为你的个人电子邮件地址。你可以关闭此页面。"
+
+#, python-format
+msgid "%(email)s is waiting to be confirmed as your personal email."
+msgstr "%(email)s 正在等待确认为你的个人邮箱。"
+
+#, python-format
+msgid "%(feed)s has gone quiet"
+msgstr "%(feed)s 没了动静"
+
+#, python-format
+msgid "%(feed)s is failing to fetch"
+msgstr "%(feed)s 获取失败"
+
+#, python-format
+msgid "%(folder)s hasn't been read in %(days)s days"
+msgstr "%(folder)s 已有 %(days)s 天未被标记为已读"
 
 #, python-format
 msgid "%(from_name)s shares \"%(story_title)s\" from %(feed_title)s."
@@ -212,6 +324,30 @@ msgid "%(from_name)s shares \"<a href=\"%(permalink)s\">%(story_title)s</a>\":"
 msgstr "%(from_name)s 分享了“<a href=\"%(permalink)s\">%(story_title)s</a>”："
 
 #, python-format
+msgid "%(h)sh"
+msgstr "%(h)s 小时"
+
+#, python-format
+msgid "%(h)sh %(m)sm"
+msgstr "%(h)s 小时 %(m)s 分钟"
+
+#, python-format
+msgid "%(m)sm"
+msgstr "%(m)s 个月"
+
+#, python-format
+msgid "%(n)s stories unread after %(m)s min in %(folder)s"
+msgstr "%(n)s 分钟后，%(folder)s 中有 %(m)s 篇文章未读"
+
+#, python-format
+msgid "%(n)s team folders haven't been read in %(days)s days"
+msgstr "%(n)s 个团队文件夹已有 %(days)s 天未阅读"
+
+#, python-format
+msgid "%(name)s has had 5 test notifications in the last hour."
+msgstr "%(name)s 在过去一小时内收到了 5 条测试通知。"
+
+#, python-format
 msgid "%(number)d day"
 msgid_plural "%(number)d days"
 msgstr[0] "%(number)d 天"
@@ -232,8 +368,24 @@ msgid_plural "%(number)d seconds"
 msgstr[0] "%(number)d 秒"
 
 #, python-format
+msgid "%(owner)s asked you to take over %(team)s and become its owner on NewsBlur."
+msgstr "%(owner)s 请你接管 %(team)s，并于 NewsBlur 成为其所有者。"
+
+#, python-format
+msgid "%(plan)s base for %(month)s"
+msgstr "%(plan)s 的 %(month)s 基数"
+
+#, python-format
+msgid "%(plan)s base plan (%(months)s mo)"
+msgstr "%(plan)s 基础套餐（每月 %(months)s）"
+
+#, python-format
 msgid "%(referred_username)s just signed up for a premium subscription through your referral link."
 msgstr "%(referred_username)s 刚通过你的推荐链接注册了高级版订阅。"
+
+#, python-format
+msgid "%(seats)s additional teammates (%(months)s mo)"
+msgstr "%(seats)s 位额外队友（每月 %(months)s）"
 
 #, python-format
 msgid "%(shares)s Share"
@@ -241,13 +393,93 @@ msgid_plural "%(shares)s Shares"
 msgstr[0] "%(shares)s 次分享"
 
 #, python-format
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s 至 %(end)s"
+
+#, python-format
 msgid "%(story_count)s story across %(site_count)s sites"
 msgid_plural "%(story_count)s stories across %(site_count)s sites"
 msgstr[0] "%(story_count)s 篇文章，分布在 %(site_count)s 个网站"
 
 #, python-format
+msgid "%(team)s (Team)"
+msgstr "%(team)s（团队）"
+
+#, python-format
+msgid "%(team)s doesn't add people when they sign in. Ask %(owner)s, its owner, for an invite."
+msgstr "%(team)s 不会在你登录时添加成员。请向其所有者 %(owner)s 索取邀请。"
+
+#, python-format
+msgid "%(team)s has %(count)s Ask AI request left today, shared by everyone on the team (resets in %(time)s)."
+msgid_plural "%(team)s has %(count)s Ask AI requests left today, shared by everyone on the team (resets in %(time)s)."
+msgstr[0] "%(team)s 团队今天还剩 %(count)s 次询问 AI 请求，由团队所有人共享（将在 %(time)s 后重置）。"
+
+#, python-format
+msgid ""
+"%(team)s has listened to the %(limit)s of stories a week that everyone on the team shares. Listening resets"
+" on %(day)s."
+msgstr "%(team)s 已使用团队每周共享文章数量上限的 %(limit)s。使用量将于 %(day)s 重置。"
+
+#, python-format
+msgid ""
+"%(team)s has played all of today's voice previews, which everyone on the team shares. They reset at "
+"midnight."
+msgstr "%(team)s 已播放完团队成员共享的今日语音预览次数。预览次数会在午夜重置。"
+
+#, python-format
+msgid "%(team)s has reached its daily limit of %(limit)s queries, which everyone on the team shares."
+msgstr "%(team)s 已达到每日 %(limit)s 次查询的限额，该限额由团队所有成员共享。"
+
+#, python-format
+msgid ""
+"%(team)s has reached the %(limit)s sites everyone on the team shares. Mute a site, or ask %(owner)s, who "
+"owns the team, to make room."
+msgstr "%(team)s 已达到团队所有成员共享的网站数量上限 %(limit)s。请屏蔽一个网站，或联系团队所有者 %(owner)s 腾出空间。"
+
+#, python-format
+msgid ""
+"%(team)s has used all %(limit)s of today's Ask AI requests, which everyone on the team shares. They reset "
+"at midnight, in %(time)s."
+msgstr "%(team)s 已用完今天的 %(limit)s 次询问 AI 请求，这些请求由团队成员共享。请求会在午夜重置，时间为 %(time)s。"
+
+#, python-format
+msgid ""
+"%(team)s requires single sign-on, so from now on you sign in with \"Sign in with single sign-on\" and your "
+"work email."
+msgstr "%(team)s 要求使用单点登录，因此从现在起，请使用“使用单点登录”以及你的工作邮箱登录。"
+
+#, python-format
+msgid "%(team)s requires single sign-on, so once you join you sign in to NewsBlur only through its provider."
+msgstr "%(team)s 要求使用单点登录，因此加入后，你只能通过其身份提供方登录 NewsBlur。"
+
+#, python-format
+msgid ""
+"%(team)s requires you to sign in through its own provider. Use \"Sign in with single sign-on\" with your "
+"%(team)s work email."
+msgstr "%(team)s 要求你通过其自己的身份提供商登录。请使用“通过单点登录”，并填写你的 %(team)s 工作邮箱。"
+
+#, python-format
+msgid ""
+"%(team)s signs in with single sign-on. Type the username and password of your NewsBlur account to use it "
+"with %(team)s's single sign-on from now on. If you don't have an account, ask %(owner)s, %(team)s's owner, "
+"for an invite."
+msgstr "%(team)s 正在使用单点登录。输入你的 NewsBlur 账户用户名和密码，即可从现在起使用 %(team)s 的单点登录。如果你还没有账户，请向 %(owner)s（%(team)s 的所有者）索取邀请。"
+
+#, python-format
+msgid "%(team)s signs in with single sign-on. Use \"Sign in with single sign-on\" and your work email."
+msgstr "%(team)s 使用单点登录。请使用“使用单点登录”并填写你的工作邮箱。"
+
+#, python-format
+msgid "%(team)s's team is full. Ask %(owner)s, its owner, to make room."
+msgstr "%(team)s 的团队已满。请让团队所有者 %(owner)s 腾出名额。"
+
+#, python-format
 msgid "%(time)s ago"
 msgstr "%(time)s前"
+
+#, python-format
+msgid "%(user)s is back from Time off"
+msgstr "%(user)s 已结束休假并返回"
 
 #, python-format
 msgid ""
@@ -274,6 +506,10 @@ msgid "%(username)s <a href=\"%(permalink)s\">shared this story</a>:"
 msgstr "%(username)s <a href=\"%(permalink)s\">分享了这篇文章</a>："
 
 #, python-format
+msgid "%(username)s asked you to take over %(team)s"
+msgstr "%(username)s 请你接管 %(team)s"
+
+#, python-format
 msgid ""
 "%(username)s favorited <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>'s comments on <span class=\"NB-interaction-sharedstory-title "
@@ -292,12 +528,32 @@ msgstr ""
 "id=\"%(user_id)s\">%(other_username)s</span>。"
 
 #, python-format
+msgid "%(username)s has no password, so we'll email a link to the address on the account to prove it's yours."
+msgstr "%(username)s 没有密码，因此我们会向账户关联的邮箱发送链接，以确认这是你的账户。"
+
+#, python-format
 msgid "%(username)s has requested to follow your Blurblog on NewsBlur"
 msgstr "%(username)s 请求在 NewsBlur 上关注你的 Blurblog"
 
 #, python-format
+msgid "%(username)s invited you to join %(team)s on NewsBlur"
+msgstr "%(username)s 邀请你于 NewsBlur 加入 %(team)s"
+
+#, python-format
+msgid "%(username)s invited you to join %(team)s on NewsBlur."
+msgstr "%(username)s 邀请你于 NewsBlur 加入 %(team)s。"
+
+#, python-format
 msgid "%(username)s is now following your Blurblog on NewsBlur!"
 msgstr "%(username)s 现在开始在 NewsBlur 上关注你的 Blurblog 了！"
+
+#, python-format
+msgid "%(username)s owns %(team)s now"
+msgstr "%(username)s 现在拥有 %(team)s"
+
+#, python-format
+msgid "%(username)s owns %(team)s now. You stay on the team as a manager and keep Premium Pro."
+msgstr "%(username)s 现在拥有 %(team)s。你仍是团队管理员，并保留高级专业版。"
 
 #, python-format
 msgid "%(username)s re-shared \"%(story_title)s\" from %(feed_title)s:"
@@ -352,6 +608,10 @@ msgid "%(username)s signed up for NewsBlur."
 msgstr "%(username)s 注册了 NewsBlur。"
 
 #, python-format
+msgid "%(username)s's team"
+msgstr "%(username)s 的团队"
+
+#, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
 msgstr "%(weekday)s，%(date)s %(time)s"
 
@@ -359,6 +619,10 @@ msgstr "%(weekday)s，%(date)s %(time)s"
 msgid "(and %(behind_display)s person behind you)"
 msgid_plural "(and %(behind_display)s people behind you)"
 msgstr[0] "（你后面还有 %(behind_display)s 人）"
+
+#, python-format
+msgid "+ $%(seat)s / month per active teammate"
+msgstr "每位活跃队友每月 + $%(seat)s"
 
 msgid "+1 credit when a quoted post is expanded into it"
 msgstr "引用帖子并展开其中内容时额外消耗 1 个额度"
@@ -397,6 +661,9 @@ msgid ""
 "1,024 sites, up to 5x faster updates, River of News, full-text search, saved story tags, Text view, "
 "Discover related sites, and 10 monthly usage credits"
 msgstr "1,024 个网站、更新速度最高提升 5 倍、新闻流、全文搜索、已保存文章标签、文本视图、发现相关网站，以及每月 10 个使用额度"
+
+msgid "1-click Send to… & automation hooks"
+msgstr "一键发送到…和自动化钩子"
 
 msgid "1. Reading"
 msgstr "1. 阅读"
@@ -502,6 +769,9 @@ msgstr "每 5–15 分钟抓取一次、正则表达式、每周聆听 10 小时
 
 msgid "64 sites + 30-day Premium trial"
 msgstr "64 个网站 + 30 天高级版试用"
+
+msgid "<1m"
+msgstr "<1 分钟"
 
 #, python-format
 msgid ""
@@ -689,6 +959,9 @@ msgstr "关于 OAuth 的说明"
 msgid "A cheap, clock-accurate FPGA replacement for the Nintendo arcade Picture Processing Unit on a 2-layer PCB."
 msgstr "一种价格低廉、时钟精度高的 FPGA 替代方案，可在双层 PCB 上实现任天堂街机图像处理单元。"
 
+msgid "A comment can be up to 4,000 characters long."
+msgstr "评论最多可包含 4,000 个字符。"
+
 msgid ""
 "A completely rewritten mobile web reader built right into <code>newsblur.com</code> at 768px and narrower "
 "&mdash; no separate <code>/m/</code> site or app install required. Read, train, search, listen, and use Ask"
@@ -697,14 +970,29 @@ msgstr ""
 "全新重写的移动网页阅读器，直接内置于 <code>newsblur.com</code>，适用于 768px 及更窄的屏幕 &mdash; 无需单独的 <code>/m/</code> "
 "网站或安装应用。你可以在任何手机浏览器中阅读、训练、搜索、收听并使用询问 AI，享受适配触控操作的响应式界面。"
 
+msgid "A cover must be someone who sees the folder."
+msgstr "封面负责人必须能查看该文件夹。"
+
 msgid "A creative feed for any website, even without RSS"
 msgstr "为任何网站创建创意订阅源，即使没有 RSS"
+
+msgid "A daily briefing is written for one person, so it stays in their folders."
+msgstr "每日简报是为一个人撰写的，因此会保留在其文件夹中。"
+
+msgid "A digest can have up to 200 recipients."
+msgstr "每封摘要邮件最多可发送给 200 位收件人。"
 
 msgid ""
 "A fast, open-source native Android RSS reader with customizable home screen news widgets, tablet and "
 "foldable split-screen layouts, true OLED Black theme, offline reading, Listen & Podcasts, Ask AI, and Daily"
 " Briefing."
 msgstr "快速、开源的原生 Android RSS 阅读器，提供可自定义的主屏幕新闻小组件、平板和折叠屏分屏布局、真正的 OLED 黑色主题、离线阅读、“聆听”和播客、询问 AI，以及每日简报。"
+
+msgid "A folder can't go inside itself or a folder inside it."
+msgstr "文件夹不能放进自身，也不能放进其中的文件夹。"
+
+msgid "A folder's name can't contain \" - \". Try another name."
+msgstr "文件夹名称不能包含“ - ”。请尝试其他名称。"
 
 msgid ""
 "A native Swift and Objective-C RSS reader built for iPhone and iPad—never a web wrapper. Fast story lists, "
@@ -722,6 +1010,12 @@ msgstr "古老乐器的新声音"
 msgid "A new sound of an old instrument."
 msgstr "旧乐器的新声音。"
 
+msgid "A note can be up to 500 characters long."
+msgstr "备注最多可包含 500 个字符。"
+
+msgid "A personal email is for teammates on a team that requires single sign-on."
+msgstr "个人电子邮件地址适用于要求使用单点登录的团队成员。"
+
 msgid "A personal news reader bringing people together to talk about the world"
 msgstr "一款让人们聚在一起畅谈世界的个人新闻阅读器"
 
@@ -733,14 +1027,87 @@ msgid ""
 "delivered on your schedule."
 msgstr "根据你自己的订阅源生成个性化 AI 新闻摘要，按你设定的板块整理，并按你的时间安排送达。"
 
+msgid "A story is still unread."
+msgstr "还有一篇文章未读。"
+
+msgid "A story matched your team keyword alert."
+msgstr "有文章符合团队关键词提醒条件。"
+
+msgid "A subscription pays for this team. Cancel it first, then comp the team."
+msgstr "此团队由订阅付费。请先取消订阅，再为团队提供免费使用资格。"
+
 msgid "A summary of your top stories, customizable and delivered every day"
 msgstr "每天为你送上热门文章摘要，可自定义"
+
+#, python-format
+msgid "A team can add up to %(limit)s domains. Remove one to add another."
+msgstr "一个团队最多可添加 %(limit)s 个域名。移除一个后即可添加另一个。"
+
+msgid "A team can connect up to 20 channels. Remove one to connect another."
+msgstr "一个团队最多可连接 20 个频道。移除一个频道后，才能连接另一个。"
+
+msgid "A team can have up to 100 groups. Remove one first."
+msgstr "一个团队最多可有 100 个群组。请先移除一个。"
+
+msgid "A team can have up to 100 workspaces. Remove one first."
+msgstr "一个团队最多可有 100 个工作区。请先移除一个。"
+
+msgid "A team can have up to 25 digests. Remove one to add another."
+msgstr "一个团队最多可有 25 份摘要。请移除一份，再添加另一份。"
+
+msgid "A team can have up to 40 outbound connectors. Remove one first."
+msgstr "一个团队最多可添加 40 个外发连接器。请先移除一个。"
+
+msgid "A team can have up to 50 active API keys. Revoke one first."
+msgstr "一个团队最多可有 50 个有效 API 密钥。请先撤销一个。"
+
+msgid "A team can have up to 50 automation hooks. Remove one first."
+msgstr "一个团队最多可以有 50 个自动化钩子。请先移除一个。"
+
+msgid "A team can have up to 50 keyword alerts. Remove one to add another."
+msgstr "一个团队最多可设置 50 个关键词提醒。请先移除一个，再添加另一个。"
+
+msgid "A team can have up to 50 page watchers. Remove one to add another."
+msgstr "一个团队最多可设置 50 个页面监视器。请移除一个，再添加另一个。"
+
+msgid "A team can keep up to 100 saved searches. Remove one first."
+msgstr "一个团队最多可保存 100 个搜索。请先移除一个。"
+
+msgid "A team can store up to 10 Tax IDs. Remove one first."
+msgstr "一个团队最多可保存 10 个税务 ID。请先移除一个。"
+
+msgid "A team can track up to 100 companies, people, or topics. Remove one first."
+msgstr "一个团队最多可追踪 100 家公司、个人或主题。请先移除一项。"
+
+msgid "A team feed"
+msgstr "团队订阅源"
+
+msgid "A team folder"
+msgstr "一个团队文件夹"
+
+msgid "A team folder can have up to 25 AI prompt filters. Remove one first."
+msgstr "一个团队文件夹最多可设置 25 个 AI 提示词筛选器。请先移除一个。"
+
+msgid "A team library can hold up to 500 submitted sites. Remove one to add another."
+msgstr "团队资料库最多可容纳 500 个已提交的网站。请先移除一个，再添加另一个。"
+
+msgid "A teammate"
+msgstr "一位队友"
+
+msgid "A test post went to this channel less than a minute ago."
+msgstr "不到一分钟前，已向此频道发送测试帖子。"
+
+msgid "A webhook can't post to NewsBlur itself."
+msgstr "Webhook 不能向其自身的 NewsBlur 发送内容。"
 
 msgid "AI / Archive Tier"
 msgstr "AI / 归档版"
 
 msgid "AI Assistant (Pro+ / Enterprise)"
 msgstr "AI 助手（高级专业版及以上 / 企业版）"
+
+msgid "AI Daily Team Briefing & weekly exports"
+msgstr "AI 每日团队简报和每周导出"
 
 msgid "AI Features (Ask AI, Briefing, Describe)"
 msgstr "AI 功能（询问 AI、简报、描述）"
@@ -823,6 +1190,9 @@ msgstr ""
 "当然可以。你可以随时升级或降级。升级时，订阅费用会按比例折算，你只需支付差额。归档版的 Listen 重度用户还可以选择 <a href=\"/pricing/archive\" class=\"NB-"
 "splash-link\">Premium Archive Extra ($159/year)</a>，每月享有 10 小时 Listen 使用时间。"
 
+msgid "Accept or decline in your team:"
+msgstr "在你的团队中接受或拒绝："
+
 msgid "Access denied."
 msgstr "拒绝访问。"
 
@@ -846,6 +1216,19 @@ msgstr "活跃的社区"
 
 msgid "Active maintainer"
 msgstr "活跃维护者"
+
+#, python-format
+msgid "Active teammate, %(month)s: %(count)s"
+msgid_plural "Active teammates, %(month)s: %(count)s"
+msgstr[0] "活跃队友，%(month)s：%(count)s"
+
+#, python-format
+msgid "Active teammates for %(month)s"
+msgstr "%(month)s 的活跃队友"
+
+#, python-format
+msgid "Active teammates for %(month)s: not charged"
+msgstr "%(month)s 的活跃团队成员：不收费"
 
 msgid "Add"
 msgstr "添加"
@@ -882,6 +1265,25 @@ msgstr ""
 msgid "Add + Discover Sites: 63,000+ verified feeds across 8 tabs"
 msgstr "添加 + 发现网站：8 个标签页中有 63,000 多个已验证的订阅源"
 
+msgid ""
+"Add SAML 2.0 and OIDC SSO with verified domains, SCIM automated provisioning and IdP group sync, audit log "
+"CSV export, real-time SIEM JSON/CEF webhooks, sign-in history, IP allowlists, data retention policies, and "
+"full ZIP exports."
+msgstr ""
+"添加 SAML 2.0 和 OIDC 单点登录，支持已验证域名、SCIM 自动配置和 IdP 组同步、审计日志 CSV 导出、实时 SIEM JSON/CEF Webhook、登录历史记录、IP "
+"允许列表、数据保留策略以及完整 ZIP 导出。"
+
+#, python-format
+msgid "Add a personal email so we can send you your sites if you leave %(team)s."
+msgstr "添加个人电子邮件地址，这样如果你离开 %(team)s，我们就能把你的网站发送给你。"
+
+#, python-format
+msgid "Add a personal email so you can get back into this account if you leave %(team)s."
+msgstr "添加个人电子邮件地址，以便你离开 %(team)s 后仍能重新登录此账户。"
+
+msgid "Add at least two assigned teammates to hand a rotation on."
+msgstr "至少添加两名已分配的团队成员，才能开始轮换。"
+
 #, python-format
 msgid "Add to <code>%(path)s</code> under <code>%(key)s</code>:"
 msgstr "在 <code>%(path)s</code> 的 <code>%(key)s</code> 下添加："
@@ -889,6 +1291,12 @@ msgstr "在 <code>%(path)s</code> 的 <code>%(key)s</code> 下添加："
 #, python-format
 msgid "Add to <code>%(path)s</code>:"
 msgstr "添加到 <code>%(path)s</code>："
+
+msgid "Add to Slack couldn't start. Update NewsBlur and try again."
+msgstr "无法开始添加到 Slack。请更新 NewsBlur 后重试。"
+
+msgid "Added Web Feed to team"
+msgstr "已将网页订阅源添加到团队"
 
 msgid "Advertising"
 msgstr "广告"
@@ -900,6 +1308,9 @@ msgstr "进入 Y Combinator 后，Samuel 推出了 Blurblog、iPad 和 Android �
 
 msgid "After years at the old price, NewsBlur Premium is moving to $36/year"
 msgstr "多年维持旧价格后，NewsBlur 高级版将调整为每年 36 美元"
+
+msgid "Agree to the team plan's rates as they are now, then try again."
+msgstr "请按当前团队套餐费率同意，然后重试。"
 
 msgid "Algorithm decides for you"
 msgstr "由算法为你决定"
@@ -991,6 +1402,9 @@ msgstr "替代方案"
 msgid "Amount"
 msgstr "金额"
 
+msgid "Amount Due"
+msgstr "应付金额"
+
 msgid ""
 "An AI model checks each candidate and its recent headlines against your description, labeling each Strong "
 "match, Good match, or Weak match with a sentence explaining why."
@@ -1030,6 +1444,12 @@ msgstr "为长期阅读而打造的 RSS 阅读器"
 msgid "An X (Twitter) profile feed open in NewsBlur showing recent posts, links, tags, and embedded images"
 msgstr "在 NewsBlur 中打开的 X（Twitter）个人资料订阅源，展示近期帖子、链接、标签和嵌入式图片"
 
+#, python-format
+msgid ""
+"An account named %(username)s already uses %(email)s. Prove it's yours to use it with %(team)s's single "
+"sign-on."
+msgstr "名为 %(username)s 的账户已在使用 %(email)s。请证明这是你的账户，才能通过 %(team)s 的单点登录使用它。"
+
 msgid ""
 "Analyze any article with <a href=\"/features/ask-ai\">Ask AI</a> using Claude, GPT, Gemini, or Grok, and "
 "open your scheduled <a href=\"/features/daily-briefing\">Daily Briefing</a> right in the Mac sidebar."
@@ -1039,6 +1459,12 @@ msgstr ""
 
 msgid "Analyzing page"
 msgstr "正在分析页面"
+
+#, python-format
+msgctxt "notification summary email"
+msgid "And %(count)d more story."
+msgid_plural "And %(count)d more stories."
+msgstr[0] "还有 %(count)d 篇文章。"
 
 msgid "And a huge thanks for going premium. I'm a solo developer, so it goes a long way."
 msgstr "非常感谢你升级到高级版。我是独立开发者，你的支持意义重大。"
@@ -1069,6 +1495,19 @@ msgstr "支持实时更新的 Android v17 文章列表"
 msgid "Android · v17"
 msgstr "Android · v17"
 
+msgid "Another NewsBlur account uses this sign in, or something changed. Try it again from your team's settings."
+msgstr "另一个 NewsBlur 账户使用了此登录方式，或者发生了更改。请前往团队设置重试。"
+
+msgid "Another account uses that email. Try a different one."
+msgstr "另一个账户已使用该电子邮件地址。请换一个。"
+
+msgid "Another account uses this address now, so it wasn't confirmed. Add a different one from your account."
+msgstr "现在有另一个账户使用此地址，因此未能确认。请从你的账户添加其他地址。"
+
+#, python-format
+msgid "Another team has verified %(domain)s."
+msgstr "另一个团队已验证 %(domain)s。"
+
 msgid "Any MCP client"
 msgstr "任何 MCP 客户端"
 
@@ -1090,6 +1529,15 @@ msgid ""
 msgstr ""
 "任何免费版或高级版账户每月都可以生成并查看一份整理建议。应用整理更改需要订阅 <a href=\"/pricing/archive\">高级归档版（每年 99 美元）</a> 或 <a "
 "href=\"/pricing/pro\">高级专业版（每月 29 美元）</a>，更改应用后会立即同步到网页、iPhone、iPad、Mac 和 Android。"
+
+msgid "Anyone on the team can reconnect Slack in your team's notifications, and its channels post again:"
+msgstr "团队中的任何人都可以在团队通知设置中重新连接 Slack，之后频道就会恢复发帖："
+
+msgid "Anyone on the team can try it again in your team's notifications:"
+msgstr "团队中的任何人都可以在团队通知中再次尝试："
+
+msgid "Anyone on the team can try it again or give it a new address in your team's notifications:"
+msgstr "团队中的任何人都可以重试，或在团队通知中为它提供新地址："
 
 msgid "App Icon (PNG)"
 msgstr "应用图标（PNG）"
@@ -1146,6 +1594,9 @@ msgstr "RSS 订阅源是免费的吗？"
 msgid "Are RSS feeds still a thing in 2026?"
 msgstr "2026 年 RSS 订阅源还流行吗？"
 
+msgid "Are my personal feeds kept private when I join a team?"
+msgstr "加入团队后，我的个人订阅源会保持私密吗？"
+
 msgid "Are the apps free and what features do they include?"
 msgstr "这些应用免费吗？包含哪些功能？"
 
@@ -1158,8 +1609,20 @@ msgstr "确定要<br />删除你的账户吗？"
 msgid "Are you sure to delete the application"
 msgstr "确定要删除此应用吗？"
 
+msgid "Arrived"
+msgstr "已到达"
+
 msgid "As always, you have access to a number of resources:"
 msgstr "一如既往，你可以使用以下资源："
+
+#, python-format
+msgid ""
+"As its owner you pay for the team's %(plan)s plan yourself from then on. It's $%(base)s a month, plus "
+"$%(teammate)s for each other teammate who reads a story that month. Once you've paid, the team is yours and"
+" %(owner)s stays on it as a manager."
+msgstr ""
+"从那时起，你将以所有者身份自行支付团队的 %(plan)s 方案费用。每月费用为 $%(base)s，此外，每位当月阅读过文章的其他队友还需支付 "
+"$%(teammate)s。完成付款后，团队归你所有，%(owner)s 将继续担任团队管理员。"
 
 msgid "Ask AI"
 msgstr "询问 AI"
@@ -1208,6 +1671,9 @@ msgstr "每天最多就文章向 AI 提问 100 次"
 msgid "Ask AI with Claude, GPT, Gemini, and Grok"
 msgstr "使用 Claude、GPT、Gemini 和 Grok 询问 AI"
 
+msgid "Ask a question of up to 1,000 characters."
+msgstr "请输入不超过 1,000 个字符的问题。"
+
 msgid "Ask questions about any story and get answers powered by AI"
 msgstr "针对任何文章提问，获取 AI 提供的答案"
 
@@ -1241,6 +1707,14 @@ msgid ""
 msgstr ""
 "使用 Claude Sonnet 5.5、GPT-6 Luna、Gemini 3.8 Flash 或 Grok 4.7，每天最多可针对任意文章提问 100 次。获取摘要、要点、翻译或追问答复。查看 <a "
 "href=\"/features/ask-ai\">询问 AI</a>。"
+
+msgid ""
+"Assign beats, run on-call rotations, and deliver critical stories to phones, browsers, email, Slack, "
+"Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie, or webhooks — with a live Checkup "
+"grid that confirms delivery."
+msgstr ""
+"分配优先级、安排值班轮换，并将重要文章发送到手机、浏览器、电子邮件、Slack、Microsoft Teams、Discord、Telegram、Google Chat、PagerDuty、Opsgenie 或 "
+"Webhook；通过实时 Checkup 网格确认送达情况。"
 
 msgid ""
 "Assign every widget its own folder or site—Medium shows 3 stories, Large shows 6. Stack them in "
@@ -1282,6 +1756,11 @@ msgstr ""
 " 专业版（每月 29 美元）每 5 至 15 分钟抓取一次最多 10,000 个订阅源。"
 
 #, python-format
+msgid "At its maximum size of %(count)s person, the team costs at most $%(amount)s a month."
+msgid_plural "At its maximum size of %(count)s people, the team costs at most $%(amount)s a month."
+msgstr[0] "团队人数达到上限 %(count)s 人时，每月费用最高为 $%(amount)s。"
+
+#, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
 "credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
@@ -1309,6 +1788,12 @@ msgstr[0] ""
 
 msgid "Audio enclosure link only"
 msgstr "仅音频 enclosure 链接"
+
+msgid "Audit log CSV export with full actor and action history"
+msgstr "导出审计日志 CSV，包含完整的操作者和操作历史记录"
+
+msgid "Audit log export is part of Premium Team Enterprise."
+msgstr "审计日志导出是高级版团队企业套餐的一部分。"
 
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "身份验证使用 OAuth 2.0 &mdash; 客户端会自动处理整个流程。"
@@ -1487,6 +1972,17 @@ msgid ""
 "tools, Listen, Story Clustering, and a full MIT open-source platform."
 msgstr "两款阅读器都诞生于 Google Reader 时代。NewsBlur 持续发展，推出了智能训练、AI 工具、Listen、文章聚类，以及完整的 MIT 开源平台。"
 
+msgid "Brand digests, briefings, reports, and published pages with your team's logo and colors"
+msgstr "使用团队徽标和配色为品牌摘要、简报、报告和已发布页面添加品牌标识"
+
+msgid "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI"
+msgstr "品牌定制邮件摘要、每日 AI 团队简报、团队归档搜索和询问 AI"
+
+msgid ""
+"Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds, "
+"and widgets"
+msgstr "品牌邮件简报、每日 AI 团队简报、每周 PDF/Excel/CSV 报告、公开页面、RSS/JSON 订阅源和小组件"
+
 msgid ""
 "Bring your feeds from any reader or take them with you when you leave. OPML import brings over all your "
 "subscriptions and folder structure in seconds. Export anytime to get a complete backup. No lock-in, ever."
@@ -1503,6 +1999,9 @@ msgstr ""
 "导入或上传网站</strong>（或<strong>添加网站（+） &rarr; 导入订阅源</strong>），上传你的 <code>.opml</code> "
 "文件，即可完整导入所有订阅源和文件夹结构。你也可以随时通过<strong>账户 &rarr; 下载 OPML</strong>（或<strong>偏好设置 &rarr; 下载 OPML</strong>）下载完整的"
 " OPML 备份。"
+
+msgid "Brought forward from an earlier invoice"
+msgstr "从之前的发票结转"
 
 msgid ""
 "Browse 63,000+ curated RSS feeds, YouTube channels, subreddits, newsletters, and podcasts, Try any site "
@@ -1532,6 +2031,11 @@ msgstr ""
 "和 Zapier，即可将已保存或已聚焦的文章发送到 Readwise、Instapaper、Notion、Slack、电子邮件或 Webhook。高级版及以上套餐中，每个已保存文章标签都有自己的 RSS "
 "订阅源；高级归档版和专业版还可以将任意文件夹中的训练文章导出为 RSS 订阅源。"
 
+msgid ""
+"Build weekly shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to"
+" an .ics on-duty calendar feed, and escalate stories left unread past your deadline."
+msgstr "创建每周轮班或自动轮换，安排休假并指定替班人员，添加交接备注，订阅 .ics 值班日历订阅源，并在文章超过截止时间仍未读时升级提醒。"
+
 msgid "Built before Google Reader died, built to last after it"
 msgstr "在 Google Reader 停运前打造，停运后也经久耐用"
 
@@ -1548,6 +2052,9 @@ msgstr "从头开始为 iOS &amp; macOS<br> 打造"
 
 msgid "Built for reading on macOS"
 msgstr "专为 macOS 阅读体验打造"
+
+msgid "Built for real organizations, from 3-person desks to enterprise security teams"
+msgstr "为真正的组织而打造，从 3 人小团队到企业安全团队都适用"
 
 msgid "Built with"
 msgstr "构建工具"
@@ -1568,6 +2075,11 @@ msgid ""
 "Bullets (one-sentence summaries per story), Editorial (thematic narrative prose with inline favicons), or "
 "Headlines (linked story titles only)"
 msgstr "项目符号（每篇文章的一句话摘要）、编辑式（带内嵌网站图标的主题叙述文），或标题（仅显示可点击的文章标题）"
+
+msgid ""
+"Bundle teammates into groups synced to folder audiences, group client folders and channels into color-coded"
+" workspaces, preselect folders at invite time, and spot dead feeds nobody reads."
+msgstr "将队友编入与文件夹受众同步的群组，将群组客户端文件夹和频道归入颜色标识的工作区，邀请时预先选择文件夹，并找出无人阅读的失效订阅源。"
 
 msgid "Business model"
 msgstr "商业模式"
@@ -1680,6 +2192,9 @@ msgstr "可以与自托管实例搭配使用吗？"
 msgid "Can I use third-party apps instead?"
 msgstr "我可以改用第三方应用吗？"
 
+msgid "Can we pay by invoice or purchase order with our Tax ID?"
+msgstr "我们可以通过发票或采购订单付款并使用税号吗？"
+
 msgid "Cancel"
 msgstr "取消"
 
@@ -1694,6 +2209,46 @@ msgstr "字符"
 
 msgid "Check the FAQ"
 msgstr "查看常见问题"
+
+#, python-format
+msgid "Check the TXT record named %(record)s at your DNS provider. Its value is in your team's settings:"
+msgstr "请在 DNS 服务商处检查名为 %(record)s 的 TXT 记录。记录值位于团队设置中："
+
+msgid "Check the billing method and payment terms and try again."
+msgstr "请检查账单方式和付款条款，然后重试。"
+
+msgid "Check the credentials and try again."
+msgstr "请检查凭据，然后重试。"
+
+msgid "Check the digest name, layout, and schedule settings and try again."
+msgstr "请检查摘要名称、布局和计划设置，然后重试。"
+
+msgid "Check the email addresses and try again."
+msgstr "请检查电子邮件地址，然后重试。"
+
+msgid "Check the folder publishing settings and try again."
+msgstr "请检查文件夹发布设置，然后重试。"
+
+msgid "Check the integration provider, name, and required credentials."
+msgstr "请检查集成服务提供商、名称和所需凭据。"
+
+msgid "Check the keyword alert settings and try again."
+msgstr "检查关键词提醒设置，然后重试。"
+
+msgid "Check the notification settings and try again."
+msgstr "检查通知设置，然后重试。"
+
+msgid "Check the page watcher name, URL, and check interval and try again."
+msgstr "请检查页面监控器的名称、URL 和检查间隔，然后重试。"
+
+msgid "Check the schedule settings and try again."
+msgstr "检查计划设置后重试。"
+
+msgid "Check the seat count, billing term, and payment terms."
+msgstr "请核对席位数量、计费周期和付款条款。"
+
+msgid "Check this feed in your team folders."
+msgstr "在你的团队文件夹中查看此订阅源。"
 
 #, python-format
 msgid "Checking %(site)s for a feed"
@@ -1712,6 +2267,15 @@ msgstr ""
 msgid "Choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or self-hosted providers"
 msgstr "选择 Claude Sonnet 5.5、GPT-6 Luna、Gemini 3.8 Flash、Grok 4.7，或自托管服务提供商"
 
+msgid "Choose Google Workspace or Microsoft Entra ID with a valid domain."
+msgstr "选择具有有效域名的 Google Workspace 或 Microsoft Entra ID。"
+
+msgid "Choose New, In review, Done, or Ignored."
+msgstr "请选择“新建”、“审核中”、“已完成”或“已忽略”。"
+
+msgid "Choose SAML 2.0 or OpenID Connect."
+msgstr "选择 SAML 2.0 或 OpenID Connect。"
+
 msgid ""
 "Choose Tidy for light cleanup, Reorganize for a balanced overhaul, or Start fresh to design a clean folder "
 "tree from scratch—plus a slider that splits oversized folders automatically."
@@ -1724,6 +2288,49 @@ msgstr "选择“整理”、“重新整理”或“从头开始”，设置文
 
 msgid "Choose Your 64"
 msgstr "选择你的 64 个网站"
+
+#, python-format
+msgid "Choose a number from %(least)s to %(most)s."
+msgstr "选择一个介于 %(least)s 到 %(most)s 之间的数字。"
+
+msgid "Choose a number of days from 1 to 90."
+msgstr "请选择 1 到 90 天。"
+
+msgid "Choose a start date and an end date on or after it."
+msgstr "请选择开始日期和不早于该日期的结束日期。"
+
+msgid "Choose a story first."
+msgstr "请先选择一篇文章。"
+
+msgid "Choose a supported provider and enter a valid API key."
+msgstr "请选择受支持的服务商并输入有效的 API 密钥。"
+
+msgid "Choose a valid Tax ID type and enter a valid tax registration number."
+msgstr "请选择有效的税号类型，并输入有效的税务登记号。"
+
+msgid "Choose a valid hex color such as #3B6B46."
+msgstr "请选择有效的十六进制颜色，例如 #3B6B46。"
+
+msgid "Choose a valid hour (0-23) and time zone for the team briefing."
+msgstr "为团队简报选择有效的小时（0-23）和时区。"
+
+msgid "Choose a valid time zone."
+msgstr "请选择有效的时区。"
+
+msgid "Choose a valid triage action (status, must_read, claim, release, comment)."
+msgstr "请选择有效的分流操作（status、must_read、claim、release、comment）。"
+
+msgid "Choose an active teammate to cover each folder."
+msgstr "为每个文件夹选择一位在岗队友负责覆盖。"
+
+msgid "Choose approve or dismiss for this suggestion."
+msgstr "为此建议选择批准或忽略。"
+
+msgid "Choose between 0 (off) and 168 hours."
+msgstr "请选择 0（关闭）到 168 小时之间的数值。"
+
+msgid "Choose between 30 and 3,650 days, or leave blank to keep forever."
+msgstr "选择 30 到 3,650 天，或留空以永久保留。"
 
 msgid "Choose between Title only and Title + related modes in Preferences"
 msgstr "在偏好设置中选择“仅标题”或“标题 + 相关”模式"
@@ -1738,22 +2345,82 @@ msgid ""
 "library, or enable voice rotation"
 msgstr "从 21 种语言中为每种语言选择 10 种 ElevenLabs 推荐语音，搜索 ElevenLabs 完整语音库，或启用语音轮换"
 
+msgid "Choose from the people on the team now."
+msgstr "从当前团队成员中选择。"
+
+msgid "Choose how the folder is read: shared, read receipts or personal."
+msgstr "选择文件夹的读取方式：共享、已读回执或个人。"
+
+msgid "Choose one of the supported languages for translation."
+msgstr "请选择一种支持的语言进行翻译。"
+
+msgid "Choose one of your own folders or sites to move to the team."
+msgstr "选择一个你自己的文件夹或网站，移至团队。"
+
+msgid "Choose one or more teammates who get this folder or site."
+msgstr "选择一位或多位可以访问此文件夹或网站的队友。"
+
+msgid "Choose valid start and end times that differ."
+msgstr "请选择有效且不相同的开始时间和结束时间。"
+
+msgid "Choose what you taught yourself or what you taught your team."
+msgstr "选择你为自己或团队传授的内容。"
+
 msgid "Choose when stories are automatically marked as read"
 msgstr "选择自动将文章标记为已读的时机"
 
 msgid "Choose when stories are marked as read"
 msgstr "选择何时将文章标记为已读"
 
+msgid "Choose whether people join at first sign in."
+msgstr "选择是否让用户在首次登录时加入。"
+
+msgid "Choose whether to require single sign-on."
+msgstr "选择是否要求使用单点登录。"
+
 msgid ""
 "Choose which 1,024 sites to keep active - You can use the Mute Sites feature to select which sites you want"
 " to continue following."
 msgstr "选择要保持活跃的 1,024 个网站——你可以使用“屏蔽网站”功能，选择要继续关注的网站。"
+
+msgid "Choose which relevance groups to collapse, from 2 to -2, or none."
+msgstr "选择要折叠的相关性分组，范围为 2 到 -2，也可以不折叠。"
+
+msgid "Choose who to send the test notification to."
+msgstr "选择要向谁发送测试通知。"
+
+msgid "Choose your own presses or your team's."
+msgstr "选择你自己的媒体或团队的媒体。"
+
+msgid "Choose your own relevance or your team's."
+msgstr "选择你自己的相关性设置，或使用团队的设置。"
+
+msgid "Choose your provider before changing who joins."
+msgstr "请先选择服务提供商，再更改加入者。"
+
+msgid "Choose your provider before setting how long teammates stay signed in."
+msgstr "请先选择服务提供商，再设置团队成员保持登录状态的时长。"
+
+msgid "Choose your sites"
+msgstr "选择你的网站"
+
+msgid "Choose your team's maximum size, the most people who may be on it with you included, then try again."
+msgstr "请选择团队的最大人数（包括你在内），然后重试。"
 
 msgid "Choose your username"
 msgstr "选择用户名"
 
 msgid "Civic Tech"
 msgstr "公民科技"
+
+msgid "Claim"
+msgstr "认领"
+
+msgid ""
+"Claim a story, set status (New, In review, Done), assign with a due date, flag Must read with "
+"acknowledgement tracking, add private team comments with @mentions, react with emoji, or send to a "
+"teammate."
+msgstr "认领一篇文章，设置状态（新建、审核中、完成），分配负责人并设置截止日期；标记为必读并跟踪确认情况；添加带有 @提及的团队私密评论、使用表情符号回应，或发送给队友。"
 
 msgid "Classification failed, please try again"
 msgstr "分类失败，请重试"
@@ -1826,6 +2493,12 @@ msgstr "客户端"
 msgid "Client id"
 msgstr "客户端 ID"
 
+msgid "Client secrets can't be saved yet. Try again later."
+msgstr "暂时无法保存客户端密钥。请稍后重试。"
+
+msgid "Client secrets can't be used right now. Try again later."
+msgstr "目前无法使用客户端密钥。请稍后重试。"
+
 msgid "Client type"
 msgstr "客户端类型"
 
@@ -1858,6 +2531,11 @@ msgstr "订阅源选项弹出菜单中的聚类控件"
 
 msgid "Collapse All Folders"
 msgstr "折叠所有文件夹"
+
+msgid ""
+"Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube, and podcasts in a shared "
+"team library — then search stories and transcripts or ask AI across any folder."
+msgstr "将 RSS、邮件简报、没有 RSS 的网站、页面变更、Reddit、YouTube 和播客汇集到共享团队资料库中，然后搜索文章和文字稿，或在任意文件夹中询问 AI。"
 
 msgid "Comment on this story..."
 msgstr "评论这篇文章…"
@@ -1909,6 +2587,9 @@ msgstr "完成！"
 msgid "Confident"
 msgstr "自信"
 
+msgid "Configurable data retention policy with automatic enforcement and one-click full team ZIP export"
+msgstr "可配置的数据保留政策，自动执行，并支持一键导出包含整个团队数据的 ZIP 文件"
+
 msgid ""
 "Configure <code>DOMAIN</code>, <code>ALLOWED_HOSTS</code>, and optional AI / Jev API keys in "
 "<code>newsblur_web/local_settings.py</code>"
@@ -1916,8 +2597,20 @@ msgstr ""
 "在 <code>newsblur_web/local_settings.py</code> 中配置 <code>DOMAIN</code>、<code>ALLOWED_HOSTS</code>，以及可选的 AI /"
 " Jev API 密钥"
 
+msgid "Confirm my personal email"
+msgstr "确认我的个人电子邮件"
+
+msgid "Confirm this address"
+msgstr "确认此地址"
+
 msgid "Confirm your password"
 msgstr "确认密码"
+
+msgid "Confirm your personal email"
+msgstr "确认你的个人电子邮件"
+
+msgid "Confirm your personal email for NewsBlur"
+msgstr "确认用于 NewsBlur 的个人电子邮件"
 
 #, python-format
 msgid "Connect %(provider_name)s"
@@ -1946,6 +2639,11 @@ msgstr "通过 MCP 服务器（28 个工具）和 CLI 连接 AI 智能体"
 
 msgid "Connect AI agents with MCP server and CLI"
 msgstr "通过 MCP 服务器和 CLI 连接 AI 代理"
+
+msgid ""
+"Connect AI agents, scripts, issue trackers, and CRMs with team-owned API keys that keep working even when "
+"teammates change — and handle cards, Purchase Orders, and Tax IDs without a sales call."
+msgstr "使用团队管理的 API 密钥连接 AI 智能体、脚本、问题跟踪器和 CRM，即使队友变更，密钥仍可继续使用；还可处理卡片、采购订单和税号，无需联系销售。"
 
 msgid "Connect Claude and AI agents via MCP or script from the terminal"
 msgstr "通过 MCP 连接 Claude 和 AI 智能体，或在终端中运行脚本"
@@ -1991,6 +2689,9 @@ msgstr "联系我们"
 msgid "Contact us - NewsBlur"
 msgstr "联系我们 - NewsBlur"
 
+msgid "Continue"
+msgstr "继续"
+
 msgid "Continue to NewsBlur"
 msgstr "继续前往 NewsBlur"
 
@@ -2023,8 +2724,17 @@ msgstr "无法解析 YouTube 搜索结果。"
 msgid "Could not save story, not found"
 msgstr "无法保存文章，未找到该文章"
 
+msgid "Could not save story."
+msgstr "无法保存文章。"
+
+msgid "Could not save story. Your team has saved a story from another site with the same id."
+msgstr "无法保存文章。你的团队已保存了另一个网站上 ID 相同的文章。"
+
 msgid "Could not unsave story, not found"
 msgstr "无法取消保存文章，未找到该文章"
+
+msgid "Couldn't add this Web Feed to the team."
+msgstr "无法将此网页订阅源添加到团队。"
 
 msgid "Couldn't reach Stripe to charge what's due. Please try again."
 msgstr "无法联系 Stripe 收取应付款项。请重试。"
@@ -2034,6 +2744,15 @@ msgstr "无法连接到 Stripe。请重试。"
 
 msgid "Couldn't save the position"
 msgstr "无法保存播放位置"
+
+msgid "Coverage & Verified Alerts"
+msgstr "报道与已验证提醒"
+
+msgid "Coverage grid flags unassigned folders and shows unread counts and last-read status across beats"
+msgstr "报道网格会标记未分配的文件夹，并显示各个节拍的未读数量和最近阅读状态。"
+
+msgid "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations, and .ics calendar feed"
+msgstr "值班覆盖表、值班时间表、轮班、请假、交接、升级处理和 .ics 日历订阅源"
 
 #, python-format
 msgid "Coverage period: %(start)s &ndash; %(end)s"
@@ -2091,6 +2810,9 @@ msgstr "清晰"
 
 msgid "Currently viewing"
 msgstr "当前正在查看"
+
+msgid "Custom AI keys aren't available on this server right now."
+msgstr "此服务器目前不支持自定义 AI 密钥。"
 
 msgid "Custom RSS feeds for <a href=\"/features/saved-stories\">saved-story tags</a> and trained folders"
 msgstr "为 <a href=\"/features/saved-stories\">已保存文章的标签</a>和经过训练的文件夹创建自定义 RSS 订阅源"
@@ -2336,6 +3058,9 @@ msgstr "开发者"
 msgid "Different tools for different needs"
 msgstr "满足不同需求的不同工具"
 
+msgid "Digests, Reports & Publishing"
+msgstr "简报、报告与发布"
+
 msgid "Discover"
 msgstr "发现"
 
@@ -2507,14 +3232,33 @@ msgstr "下载免费的 iPad/iPhone 应用"
 msgid "Download the latest version of the NewsBlur iOS app"
 msgstr "下载最新版本的 NewsBlur iOS 应用"
 
+#, python-format
+msgid "Due: %(due)s"
+msgstr "到期时间：%(due)s"
+
 msgid "Duplicate filter (Pro)"
 msgstr "重复过滤器（专业版）"
 
 msgid "Duplicates fold underneath the highest-scoring version in your river view"
 msgstr "在新闻流中，重复内容会折叠到得分最高的版本下方"
 
+#, python-format
+msgid ""
+"Each month costs $%(base)s, plus $%(teammate)s for each other teammate who reads a story that month, for "
+"the part of the month they're on the team."
+msgstr "每月费用为 $%(base)s，此外，每位当月阅读文章的其他队友还需支付 $%(teammate)s，按其当月加入团队的时长计算。"
+
 msgid "Each newsletter sender automatically becomes its own feed in NewsBlur"
 msgstr "每个邮件简报发件人都会自动在 NewsBlur 中成为独立订阅源"
+
+#, python-format
+msgid ""
+"Each one who reads a story in a month adds $%(teammate)s to that month, for the part of the month they were"
+" on the team. Your team's maximum size is %(count)s, so a month costs at most $%(most)s."
+msgid_plural ""
+"Each one who reads a story in a month adds $%(teammate)s to that month, for the part of the month they were"
+" on the team. Your team's maximum size is %(count)s, so a month costs at most $%(most)s."
+msgstr[0] "每位当月阅读过文章的成员，都会按其当月在团队中的在岗时长，为该月增加 $%(teammate)s 的费用。你的团队人数上限为 %(count)s 人，因此每月费用最高为 $%(most)s。"
 
 msgid "Each river must have river_id, river_side, and river_order"
 msgstr "每条聚合流都必须包含 river_id、river_side 和 river_order"
@@ -2560,6 +3304,12 @@ msgstr "电子邮件简报 - NewsBlur"
 msgid "Email address"
 msgstr "电子邮件地址"
 
+msgid "Email me a link"
+msgstr "通过电子邮件给我发送链接"
+
+msgid "Email me my sites"
+msgstr "通过电子邮件发送我的网站"
+
 msgid "Email newsletters appearing as feeds in NewsBlur"
 msgstr "电子邮件简报在 NewsBlur 中显示为订阅源"
 
@@ -2586,17 +3336,47 @@ msgstr "英语"
 msgid "Enjoying premium features? Keep them forever!"
 msgstr "喜欢高级功能？永久保留它们！"
 
+msgid "Enter a company, person, or topic name to track."
+msgstr "输入要追踪的公司、人物或主题名称。"
+
+msgid "Enter a due date as YYYY-MM-DD."
+msgstr "请按 YYYY-MM-DD 格式输入截止日期。"
+
+msgid "Enter a legal company or organization name for the invoice."
+msgstr "请输入用于发票的合法公司或组织名称。"
+
+msgid "Enter a name for the Team API key (or check that your key is valid)."
+msgstr "输入团队 API 密钥的名称（或检查密钥是否有效）。"
+
+msgid "Enter a public https:// SIEM endpoint URL and choose JSON or CEF format."
+msgstr "输入公开的 https:// SIEM 端点 URL，并选择 JSON 或 CEF 格式。"
+
+msgid "Enter a public https:// webhook URL, platform, and event type."
+msgstr "请输入公开的 https:// webhook URL、平台和事件类型。"
+
 msgid "Enter a single redirect URL without credentials, wildcards, or a fragment."
 msgstr "请输入单个重定向 URL，且不要包含凭据、通配符或片段。"
 
+msgid "Enter a valid public website, RSS feed, Reddit, YouTube, or podcast URL."
+msgstr "请输入有效的公开网站、RSS 订阅源、Reddit、YouTube 或播客网址。"
+
+msgid "Enter a website address or a feed address."
+msgstr "输入网站地址或订阅源地址。"
+
 msgid "Enter an HTTP or HTTPS website address."
 msgstr "请输入 HTTP 或 HTTPS 网站地址。"
+
+msgid "Enter valid IPv4 or IPv6 addresses or CIDR ranges (e.g. 203.0.113.0/24)."
+msgstr "请输入有效的 IPv4 或 IPv6 地址或 CIDR 范围（例如 203.0.113.0/24）。"
 
 msgid "Enter your email address and we'll send you a link to set a new password."
 msgstr "输入你的电子邮箱地址，我们会向你发送设置新密码的链接。"
 
 msgid "Enterprise (custom / $18+/mo, 2,500 sources)"
 msgstr "企业版（定制 / 每月 $18 起，2,500 个订阅源）"
+
+msgid "Enterprise SSO, SCIM & Compliance"
+msgstr "企业单点登录、SCIM 和合规"
 
 msgid "Enterprise market reports only"
 msgstr "仅限企业市场报告"
@@ -2607,6 +3387,13 @@ msgstr "娱乐"
 msgid "Entry Paid Plan"
 msgstr "入门付费套餐"
 
+msgid "Escalation isn't available on personal folders because reading is private."
+msgstr "个人文件夹不支持升级处理，因为阅读记录是私密的。"
+
+#, python-format
+msgid "Escalations: %(count)s"
+msgstr "升级处理：%(count)s"
+
 msgid "Even sites that don't publish RSS feeds can be followed"
 msgstr "即使网站不提供 RSS 订阅源，也可以关注"
 
@@ -2616,6 +3403,15 @@ msgid ""
 msgstr ""
 "每个 NewsBlur 账户都包含一个专属地址：<code>@newsletters.newsblur.com</code>。打开“管理 &rarr; 邮件简报”或“添加网站 &rarr; "
 "邮件简报”即可复制你的地址。"
+
+msgid ""
+"Every active teammate receives full Premium Pro features across Web, Mobile Web, iPhone, iPad, Mac, and "
+"Android: 5-15 minute feed fetching, permanent story archive, regex and AI classifiers, Ask AI, Daily "
+"Briefing, Web Feeds, and native widgets. The team shares up to 10,000 distinct sites, 10 hours/week of "
+"Listen, and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
+msgstr ""
+"每位活跃队友都可在 Web、移动 Web、iPhone、iPad、Mac 和 Android 上使用完整的高级专业版功能：每 5–15 分钟抓取订阅源、永久文章归档、正则表达式和 AI 分类器、询问 "
+"AI、每日简报、网页订阅源以及原生小组件。团队最多可共享 10,000 个不同的网站，每周可收听 10 小时，并至少拥有每月 1,000 个 AI 点数（每位活跃队友额外增加 100 个）。"
 
 msgid ""
 "Every applied reorganization emails a pre-change OPML backup and keeps a one-click Undo button available "
@@ -2670,6 +3466,9 @@ msgstr ""
 msgid "Every site has its own story layout, so you can mix and match"
 msgstr "每个网站都有自己的文章版式，你可以自由组合搭配"
 
+msgid "Every source in one library, searchable and ready for AI"
+msgstr "所有资料来源集中在一个资料库中，可搜索并随时用于 AI"
+
 msgid "Every story archived and searchable forever"
 msgstr "所有文章永久归档并可搜索"
 
@@ -2697,6 +3496,25 @@ msgid "Every story kept and searchable forever"
 msgstr "永久保存并可搜索每篇文章"
 
 msgid ""
+"Every team workflow ships natively on Web, Mobile Web, iPhone, iPad, Mac (including Team menu bar quick-"
+"jump and optional menu bar popover), and Android, plus Home Screen team folder widgets."
+msgstr "所有团队工作流均原生支持 Web、移动 Web、iPhone、iPad、Mac（包括团队菜单栏快速跳转和可选的菜单栏弹出面板）及 Android，还支持主屏幕团队文件夹小组件。"
+
+#, python-format
+msgid ""
+"Every team's month turns over at midnight UTC on the 1st, so no team plan can be bought in the half hour "
+"before it. Try again after %(time)s."
+msgstr "每个团队的月份都会在 UTC 时间每月 1 日午夜切换，因此切换前半小时内无法购买团队方案。请在 %(time)s 后重试。"
+
+msgid ""
+"Every team's month turns over at midnight UTC on the 1st, so no team plan can be bought in the half hour "
+"before it. Try again in a few minutes."
+msgstr "每个团队的月份都会在 UTC 时间每月 1 日午夜切换，因此切换前半小时内无法购买团队套餐。请几分钟后重试。"
+
+msgid "Everyone keeps their own unread count and sees exactly which teammates have already read each story."
+msgstr "每个人都有自己的未读计数，并且可以准确查看每篇文章哪些队友已经读过。"
+
+msgid ""
 "Everyone on any NewsBlur plan can open Daily Briefing to see a preview with top stories from their feeds. "
 "Full briefings with all six sections, custom keyword sections, scheduled delivery, and email notifications "
 "are included with <a href=\"/pricing/archive\">Premium Archive ($99/year)</a> and <a "
@@ -2704,6 +3522,13 @@ msgid ""
 msgstr ""
 "任何 NewsBlur 套餐的用户都可以打开每日简报，预览订阅源中的精选文章。完整简报包含全部六个版块、自定义关键词版块、定时发送和电子邮件通知，订阅 <a "
 "href=\"/pricing/archive\">高级归档版（每年 $99）</a> 或 <a href=\"/pricing/pro\">高级专业版（每月 $29）</a> 即可使用。"
+
+#, python-format
+msgid "Everyone on the team keeps Premium Pro, and %(username)s stays on it as a manager."
+msgstr "团队中的每个人都保留高级专业版，%(username)s 也会以管理员身份继续使用该套餐。"
+
+msgid "Everyone you chose has had 5 test notifications in the last hour."
+msgstr "你选择的所有人都在过去一小时内收到了 5 条测试通知。"
 
 msgid "Everything built natively for iPhone & iPad"
 msgstr "为 iPhone 和 iPad 原生打造"
@@ -2717,11 +3542,17 @@ msgstr "包含归档版的所有功能，另外还包括："
 msgid "Everything in Free, plus:"
 msgstr "包含免费版的所有功能，此外还包括："
 
+msgid "Everything in Premium Team, plus:"
+msgstr "高级版团队套餐的所有功能，外加："
+
 msgid "Everything in Premium, plus"
 msgstr "包含高级版的所有功能，另外还提供"
 
 msgid "Everything in Premium, plus:"
 msgstr "包含高级版的所有功能，另外还有："
+
+msgid "Everything in this folder stays in your own folders, so there's nothing to move to the team."
+msgstr "此文件夹中的所有内容都会保留在你自己的文件夹中，因此无需移至团队。"
 
 msgid "Everything is on its way..."
 msgstr "一切正在准备中…"
@@ -2774,6 +3605,9 @@ msgstr "探索 Mac 应用"
 
 msgid "Explore Premium"
 msgstr "探索高级版"
+
+msgid "Explore Premium Team"
+msgstr "了解高级团队版"
 
 msgid "Explore Pro"
 msgstr "了解专业版"
@@ -2994,6 +3828,12 @@ msgstr "按主题查找新订阅源、查看热门订阅源，并查找与你关
 msgid "Find related sites or describe the feeds you want in plain English"
 msgstr "查找相关网站，或用日常语言描述你想要的订阅源"
 
+msgid "First read"
+msgstr "首次阅读"
+
+msgid "First to read"
+msgstr "最先阅读"
+
 msgid ""
 "First-class native apps for iPhone, iPad, Mac, and Android (v17) — plus a rewritten Mobile Web reader. Get "
 "offline reading, widgets on iOS, Mac, and Android, Listen and podcasts, Ask AI, Daily Briefing, Describe "
@@ -3023,14 +3863,25 @@ msgid ""
 " (default: Mute). Flip either group or any individual site between Keep, Mute, or Unsubscribe."
 msgstr "标记抓取失败且 6 个月内没有文章的订阅源（默认：取消订阅），以及 2 年未更新的订阅源（默认：屏蔽）。可将任一组或任意单个网站设为保留、屏蔽或取消订阅。"
 
+msgid ""
+"Flat permissions: every teammate can organize folders, rules, digests, integrations, and billing. Pay only "
+"for teammates who read a story that month."
+msgstr "权限一视同仁：每位队友都可以管理文件夹、规则、摘要、集成和账单。每月只需为阅读过文章的队友付费。"
+
 msgid "Focus"
 msgstr "聚焦"
 
 msgid "Focus/hide with color indicators"
 msgstr "使用颜色指示来聚焦/隐藏"
 
+msgid "Folder"
+msgstr "文件夹"
+
 msgid "Folder moved, but some training rules may still use its old location."
 msgstr "文件夹已移动，但部分训练规则可能仍指向原来的位置。"
+
+msgid "Folder not found."
+msgstr "未找到文件夹。"
 
 msgid "Folder title and photo required"
 msgstr "必须填写文件夹标题并上传照片"
@@ -3040,6 +3891,12 @@ msgstr "必须填写文件夹标题"
 
 msgid "Folder tree with unread counts"
 msgstr "显示未读数的文件夹树"
+
+msgid "Folders"
+msgstr "文件夹"
+
+msgid "Folders:"
+msgstr "文件夹："
 
 #, python-format
 msgid "Follow %(handle)s on GitHub"
@@ -3141,6 +3998,9 @@ msgstr "关注者"
 
 msgid "Following"
 msgstr "已关注"
+
+msgid "For Teams"
+msgstr "适用于团队"
 
 msgid ""
 "For power users who need precision. Write regular expressions that match against story titles, authors, "
@@ -3257,8 +4117,29 @@ msgstr ""
 " 工具。想运行自己的服务器？请查看我们的 <a href=\"/alternative/self-hosted-rss-reader\">Docker Compose 自托管指南</a>。"
 
 #, python-format
+msgid "From $%(base)s/mo + $%(seat)s/active teammate"
+msgstr "每月 $%(base)s 起，每位活跃团队成员 $%(seat)s"
+
+msgid "From $49/mo"
+msgstr "每月 49 美元起"
+
+#, python-format
+msgid ""
+"From %(date)s, your team's plan costs $%(base)s a month, plus $%(teammate)s for each other teammate who "
+"reads a story that month."
+msgstr "从 %(date)s 起，你的团队套餐每月费用为 $%(base)s，此外，每位当月阅读过文章的其他队友需支付 $%(teammate)s。"
+
+#, python-format
 msgid "From %(feed_title)s."
 msgstr "来自 %(feed_title)s。"
+
+#, python-format
+msgid ""
+"From <strong>$%(tb)s/mo + $%(ts)s</strong> per active teammate &middot; Enterprise from <strong>$%(eb)s/mo "
+"+ $%(es)s</strong> &middot; Quiet teammates cost $0"
+msgstr ""
+"起价 <strong>$%(tb)s/月 + 每位活跃队友 $%(ts)s</strong>。企业版起价 <strong>$%(eb)s/月 + $%(es)s</strong>。不活跃的队友费用为 "
+"$0。&middot; &middot;"
 
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "从轻松阅读到专业新闻洞察。每个套餐均可免费体验高级版 30 天。"
@@ -3279,6 +4160,11 @@ msgstr "按你的日程发送完整 HTML 电子邮件简报"
 msgid "Full Keyboard Navigation"
 msgstr "完整键盘导航"
 
+msgid ""
+"Full Premium Pro for every active teammate (5-15 min fetch, permanent archive, regex & AI classifiers, Ask "
+"AI, Web Feeds)"
+msgstr "所有活跃团队成员均可享受完整的专业版：5–15 分钟抓取、永久归档、正则表达式和 AI 分类器、询问 AI、网页订阅源"
+
 msgid "Full Text Search"
 msgstr "全文搜索"
 
@@ -3296,6 +4182,12 @@ msgstr "来源的完整文章"
 
 msgid "Full control from setup to undo"
 msgstr "从设置到撤销，全程由你掌控"
+
+msgid "Full team Activity timeline with 7-day undo on bulk marks and Enterprise CSV/SIEM export"
+msgstr "完整的团队活动时间线，批量标记支持 7 天内撤销，并可导出 Enterprise CSV/SIEM 数据"
+
+msgid "Full team export is part of Premium Team Enterprise."
+msgstr "完整团队导出是高级版团队企业套餐的一部分。"
 
 msgid "Full, Split, List, Grid & Magazine"
 msgstr "完整、分栏、列表、网格和杂志视图"
@@ -3378,6 +4270,16 @@ msgstr "进一步优化界面，并修复 iOS 8 的内存问题、提升运行�
 msgid "General support"
 msgstr "一般支持"
 
+msgid ""
+"Generate a shared daily summary of your team's top stories and download weekly coverage reports as PDF, "
+"Excel (.xlsx), or CSV."
+msgstr "生成团队热门文章的每日共享摘要，并将每周报道下载为 PDF、Excel（.xlsx）或 CSV 格式。"
+
+msgid ""
+"Generate scoped team-owned API keys for read, triage, and write workflows across NewsBlur's REST API, "
+"hosted MCP server (Claude, Codex, Cursor, Windsurf), and terminal CLI."
+msgstr "为 NewsBlur 的 REST API、托管 MCP 服务器（Claude、Codex、Cursor、Windsurf）和终端 CLI 生成限定权限、归团队所有的 API 密钥，用于读取、分流和写入工作流程。"
+
 msgid "Gentoo Developer"
 msgstr "Gentoo 开发者"
 
@@ -3458,6 +4360,36 @@ msgstr "礼品码"
 msgid "GitHub"
 msgstr "GitHub"
 
+msgid "Give the channel a name of up to 80 characters."
+msgstr "为频道命名，最多可输入 80 个字符。"
+
+msgid "Give the client workspace a name of up to 120 characters."
+msgstr "请为客户端工作区命名，最多 120 个字符。"
+
+msgid "Give the folder a name of up to 255 characters, on one line."
+msgstr "文件夹名称最多可包含 255 个字符，且必须为单行。"
+
+msgid "Give the group a name of up to 80 characters."
+msgstr "为群组取一个不超过 80 个字符的名称。"
+
+msgid "Give the interest a description of up to 200 characters, More or Less, and a strength from 1 to 3."
+msgstr "为这项兴趣填写一段不超过 200 个字符的描述，选择“更多”或“更少”，并设置 1 到 3 的强度。"
+
+msgid "Give the maximum team size as a whole number of at least 1."
+msgstr "团队人数上限必须是大于或等于 1 的整数。"
+
+msgid "Give the saved search both a name and a search query."
+msgstr "请为已保存的搜索输入名称和搜索查询。"
+
+msgid "Give the team a name of up to 100 characters."
+msgstr "为团队命名，最多 100 个字符。"
+
+msgid "Give your provider's metadata URL, its metadata file, or its entity ID, sign in URL and signing certificate."
+msgstr "请提供服务商的元数据 URL、元数据文件，或实体 ID、登录 URL 和签名证书。"
+
+msgid "Give your team a name and invite your teammates:"
+msgstr "为团队命名并邀请团队成员："
+
 msgid "Global"
 msgstr "全局"
 
@@ -3505,6 +4437,12 @@ msgstr "Google Reader 替代品"
 msgid "Google Reader Alternative"
 msgstr "Google Reader 替代品"
 
+msgid "Google Workspace & Microsoft Entra ID sign-in, built-in TOTP 2FA, SAML/OIDC SSO, SCIM, and SIEM"
+msgstr "Google Workspace 和 Microsoft Entra ID 登录、内置 TOTP 双重身份验证、SAML/OIDC 单点登录、SCIM 和 SIEM"
+
+msgid "Google Workspace, Microsoft Entra ID & TOTP 2FA"
+msgstr "Google Workspace、Microsoft Entra ID 和 TOTP 双重身份验证"
+
 #, python-format
 msgid ""
 "Google shut down Reader not because it was unpopular, but because it didn't align with their ad-business "
@@ -3550,8 +4488,23 @@ msgstr "将不同订阅源中报道同一新闻的重复文章归为一组"
 msgid "Group duplicates & auto-mark read"
 msgstr "归组重复项并自动标记为已读"
 
+msgid ""
+"Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in, and built-in "
+"TOTP 2FA"
+msgstr "群组、客户端工作区、使用情况控制面板、Google Workspace 和 Microsoft Entra ID 登录，以及内置 TOTP 双重身份验证"
+
+msgid "Groups, Usage & Enterprise Security"
+msgstr "群组、使用情况与企业安全"
+
+msgid "Groups, Workspaces & Usage Dashboard"
+msgstr "群组、工作区和用量控制面板"
+
 msgid "Half the price, more power at every tier"
 msgstr "价格仅一半，各档套餐功能更强"
+
+#, python-format
+msgid "Handoff notes: %(count)s"
+msgstr "交接备注：%(count)s"
 
 msgid "Harvard Law Professor"
 msgstr "哈佛法学教授"
@@ -3658,6 +4611,9 @@ msgstr "嗨，%(username)s，你的高级版账户即将到期……"
 msgid "Hi %(username)s,"
 msgstr "你好，%(username)s："
 
+msgid "Hi,"
+msgstr "你好，"
+
 msgid "Hi, I'm one of the voices that can read your stories to you on NewsBlur."
 msgstr "嗨，我是可以在 NewsBlur 上为你朗读文章的语音之一。"
 
@@ -3683,6 +4639,9 @@ msgstr "请稍等片刻…"
 
 msgid "Hold tight while your account is being upgraded..."
 msgstr "账户正在升级，请稍候……"
+
+msgid "Hold tight while your team is being set up..."
+msgstr "正在设置你的团队，请稍候…"
 
 msgid "Home"
 msgstr "首页"
@@ -3803,6 +4762,9 @@ msgstr "身份验证和只读安全模式如何运作？"
 msgid "How does dead and stale feed cleanup work?"
 msgstr "失效和长期未更新的订阅源如何清理？"
 
+msgid "How does usage-based team pricing work?"
+msgstr "团队按用量计费是如何运作的？"
+
 msgid "How far back does search go?"
 msgstr "搜索范围能追溯到多久以前？"
 
@@ -3844,6 +4806,10 @@ msgstr "如何在 NewsBlur 中关注 Reddit 和 X"
 
 msgid "How to use RSS feeds in 4 steps"
 msgstr "使用 RSS 订阅源的 4 个步骤"
+
+msgctxt "notification test email"
+msgid "I got it"
+msgstr "知道了"
 
 msgid ""
 "I made NewsBlur because I wanted a better way to read the news and talk about it with people. I hope you "
@@ -3917,14 +4883,46 @@ msgstr ""
 msgid "If I was a bird I'd be a pigeon."
 msgstr "如果我是只鸟，我会是一只鸽子。"
 
+#, python-format
+msgid "If it isn't back by %(date)s, %(domain)s loses its verification and has to be verified again."
+msgstr "如果在 %(date)s 前没有恢复，%(domain)s 将失去验证状态，必须重新验证。"
+
 msgid "If no RSS feed is found, NewsBlur's AI analyzes the page HTML and proposes 3–5 extracted feed variants"
 msgstr "如果找不到 RSS 订阅源，NewsBlur 的 AI 会分析页面 HTML，并提供 3–5 个提取出的订阅源变体"
 
 msgid "If the gift isn't redeemed within 90 days, you'll receive a full refund automatically."
 msgstr "如果礼品在 90 天内未被兑换，你将自动获得全额退款。"
 
+msgctxt "notification test email"
+msgid "If you can read this, notification emails reach this address."
+msgstr "如果你能读到这封邮件，说明通知邮件已发送到此地址。"
+
+msgctxt "notification test"
+msgid "If you can read this, notifications reach this device."
+msgstr "如果你能看到这条消息，说明通知已送达此设备。"
+
+msgid ""
+"If you can't read mail at this address anymore, use Forgot password and we'll write to the personal email "
+"you added."
+msgstr "如果你已无法读取此邮箱中的邮件，请使用“忘记密码”功能，我们会将邮件发送到你添加的个人邮箱。"
+
+#, python-format
+msgid ""
+"If you can't read mail at this address anymore, write to %(address)s and we'll help you get back into your "
+"account."
+msgstr "如果你已无法在此地址收取邮件，请写信至 %(address)s，我们会帮你重新登录账户。"
+
+msgid "If you didn't add it, ignore this email and nothing changes."
+msgstr "如果不是你添加的，请忽略这封电子邮件，不会有任何更改。"
+
 msgid "If you enjoy using NewsBlur, these resources might be of interest to you:"
 msgstr "如果你喜欢使用 NewsBlur，以下资源或许会让你感兴趣："
+
+#, python-format
+msgid ""
+"If you have a NewsBlur account, sign in to it first, then try %(team)s's single sign-on again. If you "
+"don't, ask %(owner)s, %(team)s's owner, for an invite."
+msgstr "如果你有 NewsBlur 账户，请先登录该账户，然后再试一次 %(team)s 的单点登录。如果没有，请联系 %(owner)s，也就是 %(team)s 的所有者，向其索取邀请。"
 
 msgid ""
 "If you used Google Reader, you'll feel at home immediately: nested folders, chronological River of News, "
@@ -3956,6 +4954,9 @@ msgid ""
 "the source of your data."
 msgstr "如果你的项目或应用允许用户与来自 NewsBlur 的数据交互，你必须注明 NewsBlur 为数据来源。"
 
+msgid "If your team requires single sign-on, no reset link is sent. Sign in with single sign-on instead."
+msgstr "如果你的团队要求使用单点登录，我们不会发送重置链接。请改用单点登录。"
+
 msgid "Images are now “full bleed”, extending to the entire width of the screen"
 msgstr "图片现在采用“全幅”显示，占满整个屏幕宽度"
 
@@ -3978,6 +4979,29 @@ msgstr "在“标题 + 相关”模式下，Elasticsearch 的语义 <code>more_l
 msgid "In \"Title only\" mode, normalized headline matching catches exact and fuzzy duplicates"
 msgstr "在“仅标题”模式下，规范化后的标题匹配可识别完全重复和近似重复的文章"
 
+#, python-format
+msgid "In %(month)s, %(count)s teammate read a story, and $%(amount)s for them is being billed now."
+msgid_plural "In %(month)s, %(count)s teammates read a story, and $%(amount)s for them is being billed now."
+msgstr[0] "%(month)s，%(count)s 位队友阅读了一篇文章，现在正向他们收取 $%(amount)s。"
+
+#, python-format
+msgid "In %(month)s, %(count)s teammate read a story, and $%(amount)s was billed for them."
+msgid_plural "In %(month)s, %(count)s teammates read a story, and $%(amount)s was billed for them."
+msgstr[0] "在 %(month)s，有 %(count)s 位队友阅读了文章，因此为其收取了 $%(amount)s。"
+
+#, python-format
+msgid ""
+"In %(month)s, %(count)s teammate read a story, which came to $%(amount)s. It wasn't charged, and NewsBlur "
+"will settle it with you."
+msgid_plural ""
+"In %(month)s, %(count)s teammates read a story, which came to $%(amount)s. It wasn't charged, and NewsBlur "
+"will settle it with you."
+msgstr[0] "在 %(month)s，%(count)s 位队友阅读了文章，金额为 $%(amount)s。这笔费用尚未扣款，NewsBlur 会与你结算。"
+
+#, python-format
+msgid "In %(month)s, the teammates who read a story came to less than a dollar, so nothing is billed for them."
+msgstr "在 %(month)s，阅读过文章的队友费用不到 1 美元，因此不会向他们收费。"
+
 msgid ""
 "In Feedly, open Settings &rarr; Organize Sources and click Export OPML to download your .opml file. In "
 "NewsBlur, open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) and upload that "
@@ -3985,6 +5009,10 @@ msgid ""
 msgstr ""
 "在 Feedly 中，打开设置 &rarr; 整理来源，然后点击“导出 OPML”下载 .opml 文件。在 NewsBlur 中，打开管理 &rarr; 导入或上传网站（或添加网站（+） &rarr; "
 "导入订阅源），然后上传该文件。所有订阅源和文件夹都能在几秒内完成迁移。"
+
+#, python-format
+msgid "In Focus for the team: %(reason)s"
+msgstr "团队聚焦文章：%(reason)s"
 
 msgid ""
 "In Inoreader, open <strong>Preferences &rarr; Import/Export &rarr; Export Subscriptions</strong> to "
@@ -4083,6 +5111,9 @@ msgstr "集成"
 msgid "Integrations & API"
 msgstr "集成与 API"
 
+msgid "Integrations & Transparent Billing"
+msgstr "集成与透明计费"
+
 msgid "Intelligence & Discovery"
 msgstr "智能与发现"
 
@@ -4115,6 +5146,9 @@ msgstr "智能训练与手动整理"
 
 msgid "Intelligence training: the biggest differentiator"
 msgstr "智能训练：最显著的差异"
+
+msgid "Interactive chat & incident channels"
+msgstr "互动聊天和事件频道"
 
 msgid ""
 "Interrogate any story with Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or your own OpenAI-"
@@ -4188,8 +5222,18 @@ msgstr "发票"
 msgid "Invoice %(invoice_number)s - NewsBlur"
 msgstr "发票 %(invoice_number)s - NewsBlur"
 
+msgid "Invoice / Purchase Order"
+msgstr "发票／采购订单"
+
+#, python-format
+msgid "Invoice / Purchase Order (Net %(days)s)"
+msgstr "发票 / 采购订单（净额 %(days)s）"
+
 msgid "Invoice Date"
 msgstr "发票日期"
+
+msgid "Invoice not found."
+msgstr "找不到发票。"
 
 msgid "Is Feedly open source?"
 msgstr "Feedly 是开源的吗？"
@@ -4222,6 +5266,9 @@ msgstr "有自托管选项吗？"
 msgid "Is this available on the free plan?"
 msgstr "免费套餐提供此功能吗？"
 
+msgid "Is this your NewsBlur account?"
+msgstr "这是你的 NewsBlur 账户吗？"
+
 #, python-format
 msgid "It contains %(counter)s site."
 msgid_plural "It contains %(counter)s sites."
@@ -4231,6 +5278,24 @@ msgstr[0] "其中包含 %(counter)s 个网站。"
 msgid "It contains <b style=\"#484F53\">%(counter)s</b> site."
 msgid_plural "It contains <b style=\"#484F53\">%(counter)s</b> sites."
 msgstr[0] "其中包含 <b style=\"#484F53\">%(counter)s</b> 个网站。"
+
+msgid "It didn't work"
+msgstr "操作失败"
+
+msgid "It was already used once."
+msgstr "它已经使用过一次了。"
+
+msgid "It worked"
+msgstr "已生效"
+
+#, python-format
+msgid "It works once, for %(minutes)s minute. If it wasn't you, ignore this email and nothing changes."
+msgid_plural "It works once, for %(minutes)s minutes. If it wasn't you, ignore this email and nothing changes."
+msgstr[0] "此链接仅可使用一次，有效期为 %(minutes)s 分钟。如果不是你本人操作，请忽略此邮件，一切都不会改变。"
+
+#, python-format
+msgid "It's $%(base)s a month, plus $%(teammate)s for each other teammate who reads a story that month."
+msgstr "每月 $%(base)s，此外，每月每位阅读文章的其他队友需支付 $%(teammate)s。"
 
 #, python-format
 msgid ""
@@ -4244,6 +5309,33 @@ msgid_plural ""
 msgstr[0] ""
 "你上次查看 NewsBlur 已经过去 %(counter)s 个月了。这段时间变化很大。我们刚刚推出了全面重新设计的版本，新增了文章分享（Blurblog）功能，以及原生 iOS/Android "
 "应用。如果你怀念旧版 Google Reader 的功能，一定会喜欢新版 NewsBlur。"
+
+#, python-format
+msgid "It's your turn on %(folder)s"
+msgstr "轮到你了：%(folder)s"
+
+msgid "Its settings name an address that doesn't use https, so NewsBlur can't use it."
+msgstr "其设置中指定的地址未使用 HTTPS，因此 NewsBlur 无法使用该地址。"
+
+msgid "Its settings name an address that isn't public, so NewsBlur can't use it."
+msgstr "其设置中指定的地址不是公开地址，因此 NewsBlur 无法使用。"
+
+msgid "Its settings name an address we couldn't reach."
+msgstr "其设置中填写的地址无法访问。"
+
+#, python-format
+msgid "Join %(team)s"
+msgstr "加入 %(team)s"
+
+#, python-format
+msgid "Join %(team)s again"
+msgstr "重新加入 %(team)s"
+
+msgid "Join the team"
+msgstr "加入团队"
+
+msgid "Join the team:"
+msgstr "加入团队："
 
 #, python-format
 msgid "Judging %(count)s feeds against your description"
@@ -4282,11 +5374,24 @@ msgstr "快速阅读新闻的键盘快捷键"
 msgid "Keyboard shortcuts preferences dialog"
 msgstr "键盘快捷键偏好设置对话框"
 
+msgid "Keyword alert"
+msgstr "关键词提醒"
+
+#, python-format
+msgid "Keyword alert: %(name)s"
+msgstr "关键词提醒：%(name)s"
+
+msgid "Keyword spike"
+msgstr "关键词激增"
+
 msgid "Keywords"
 msgstr "关键词"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "人们对 NewsBlur 的赞誉"
+
+msgid "Know who is on duty and verify every alert actually lands"
+msgstr "了解值班人员，并确认每条提醒都能成功送达"
 
 msgid "L"
 msgstr "L"
@@ -4305,6 +5410,26 @@ msgstr "上次使用"
 
 msgid "Launch Intel"
 msgstr "打开训练器"
+
+msgid "Leaving"
+msgstr "正在离开"
+
+msgid "Let people join at first sign in?"
+msgstr "允许用户首次登录时加入吗？"
+
+#, python-format
+msgid ""
+"Let people join at first sign in? Each new teammate who reads adds $%(teammate)s a month. A month costs at "
+"most $%(most)s at your maximum size of %(count)s."
+msgid_plural ""
+"Let people join at first sign in? Each new teammate who reads adds $%(teammate)s a month. A month costs at "
+"most $%(most)s at your maximum size of %(count)s."
+msgstr[0] "允许用户首次登录时加入？每增加一位阅读内容的新队友，每月费用会增加 $%(teammate)s。按最多 %(count)s 人计算，每月费用最高为 $%(most)s。"
+
+msgid ""
+"Let teammates sign in with Google or Microsoft on any team plan and enforce built-in authenticator-app two-"
+"factor authentication with recovery codes."
+msgstr "允许队友在任何团队套餐中使用 Google 或 Microsoft 登录，并通过恢复码强制启用内置身份验证器应用双重身份验证。"
 
 msgid "License"
 msgstr "许可证"
@@ -4348,6 +5473,13 @@ msgstr "限制值必须为正数"
 
 msgid "Limited"
 msgstr "有限"
+
+#, python-format
+msgid "Link to your account %(username)s"
+msgstr "关联到账户 %(username)s"
+
+msgid "Linked to your account"
+msgstr "已关联到账户"
 
 msgctxt "story layout"
 msgid "List"
@@ -4430,6 +5562,9 @@ msgstr "Listen 当前正忙。请稍后重试。"
 
 msgid "Listening isn't available right now."
 msgstr "暂时无法使用朗读功能。"
+
+msgid "Live triage right in the story"
+msgstr "直接在文章中实时协作处理"
 
 msgid "Load stories from feeds, folders, or all"
 msgstr "从订阅源、文件夹或全部内容加载文章"
@@ -4602,6 +5737,12 @@ msgstr "男声"
 msgid "Manage NewsBlur"
 msgstr "管理 NewsBlur"
 
+msgid "Manage audiences, assignees, read modes, and notifications per folder in one view"
+msgstr "在一个视图中按文件夹管理受众、负责人、阅读模式和通知"
+
+msgid "Manage email settings:"
+msgstr "管理电子邮件设置："
+
 msgid "Manage feeds and folders"
 msgstr "管理订阅源和文件夹"
 
@@ -4622,6 +5763,15 @@ msgstr ""
 "在终端中使用 25 条命令管理你的 NewsBlur。阅读订阅源、搜索文章、管理订阅、训练分类器、使用 <code>newsblur auth readonly</code> 限制写入权限，并将结构化的 "
 "<code>--json</code> 输出传递给 jq。包含 AI 智能体技能，并支持自托管实例。"
 
+msgid "Manage your team notice settings in NewsBlur under Notifications."
+msgstr "在 NewsBlur 的“通知”中管理团队通知设置。"
+
+msgid "Manage your team:"
+msgstr "管理你的团队："
+
+msgid "Managed by your team"
+msgstr "由你的团队管理"
+
 msgid "Manual config required"
 msgstr "需要手动配置"
 
@@ -4639,13 +5789,28 @@ msgid ""
 "or Hide — Hide overrides any number of likes"
 msgstr "将作者、标签、标题关键词、网站（免费版）、网址（高级版）或全文（归档版）标记为喜欢、不喜欢或隐藏——无论有多少个“喜欢”，“隐藏”都会优先生效"
 
+msgid "Mark read"
+msgstr "标记为已读"
+
 msgid "Mark read by hash, feed, or folder"
 msgstr "按哈希值、订阅源或文件夹标记为已读"
+
+msgid ""
+"Mark read, Claim, or Save stories directly from Slack buttons, post rich Adaptive Cards to Microsoft Teams,"
+" and inspect or replay the 14-day channel delivery log."
+msgstr "直接通过 Slack 按钮将文章标记为已读、认领或保存，向 Microsoft Teams 发布丰富的自适应卡片，并查看或重放 14 天的频道投递日志。"
 
 msgid ""
 "Mark stories as read, save stories with tags and notes, subscribe to new feeds, manage per-feed "
 "notifications, and share stories to your blurblog"
 msgstr "将文章标记为已读、添加标签和备注以保存文章、订阅新的订阅源、管理各订阅源的通知，并将文章分享到你的 Blurblog"
+
+msgid "Median first read"
+msgstr "首次阅读时间中位数"
+
+#, python-format
+msgid "Median time to first read: %(median)s"
+msgstr "首次阅读的中位时间：%(median)s"
 
 msgid "Middle aged"
 msgstr "中年"
@@ -4713,6 +5878,17 @@ msgstr "中等（PHP + Postgres：约 512 MB）"
 msgid "Moderation Queue"
 msgstr "审核队列"
 
+msgid ""
+"Monitor beats, security advisories, competitors, and industry news together without turning chat into a "
+"wall of unread links. Shared folders sit cleanly above your personal feeds, private feeds always stay "
+"private, and every teammate works as an equal."
+msgstr "共同监控市场动态、安全公告、竞争对手和行业新闻，不让聊天频道被未读链接刷屏。共享文件夹会清晰地显示在你的个人订阅源上方，私人订阅源始终保持私密，每位队友都享有平等地位。"
+
+msgid ""
+"Monitor the news together without burying your team in chat links. Shared folders, live story triage, "
+"verified alerts, branded digests, team AI search, integrations, and enterprise security on every platform."
+msgstr "一起关注新闻，不让聊天链接淹没团队。跨平台提供共享文件夹、实时文章筛选、已验证提醒、品牌摘要、团队 AI 搜索、集成和企业级安全。"
+
 msgid "Monitoring / Pro Plan"
 msgstr "监控 / 专业版套餐"
 
@@ -4721,6 +5897,21 @@ msgstr "更多功能"
 
 msgid "More affordable at every tier — from $36/yr to Pro"
 msgstr "各档位价格都更实惠——从每年 36 美元到 Pro"
+
+msgid "More like this and Less like this come with Premium Archive."
+msgstr "“更多相似内容”和“更少相似内容”功能随高级归档版提供。"
+
+#, python-format
+msgid ""
+"More than one NewsBlur account uses %(email)s. Type the username and password of the one you want to use "
+"with %(team)s's single sign-on."
+msgstr "有多个 NewsBlur 账户使用 %(email)s。请输入你想用于 %(team)s 单点登录的账户用户名和密码。"
+
+#, python-format
+msgid ""
+"More than one of your team's folders is called %(title)s, so it isn't clear which one this means. Make the "
+"change in the team dialog."
+msgstr "团队中有多个文件夹都叫 %(title)s，因此无法确定指的是哪一个。请在团队对话框中进行更改。"
 
 msgid "More ways to get help"
 msgstr "更多获取帮助的方式"
@@ -4767,6 +5958,9 @@ msgstr "屏蔽网站"
 msgid "Muted!"
 msgstr "已静音！"
 
+msgid "Name"
+msgstr "名称"
+
 msgid "Narration"
 msgstr "旁白"
 
@@ -4802,6 +5996,9 @@ msgstr "原生 Swift 和 Objective-C iOS 应用，支持 iPad 三栏分屏、杂
 
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "原生应用、移动网页和第三方同步"
+
+msgid "Native apps, Widgets & Mac Menu Bar"
+msgstr "原生应用、小组件和 Mac 菜单栏"
 
 msgid "Native controls for sending a story to other services (mail, safari, chrome, evernote, instapaper, etc)."
 msgstr "使用原生控件将文章发送到其他服务（邮件、Safari、Chrome、Evernote、Instapaper 等）。"
@@ -4895,6 +6092,12 @@ msgstr "每月听读超过 1 小时怎么办？高级归档版额外额度是什
 msgid "Need the most? Meet Premium Pro."
 msgstr "想要更全面的功能？来看看高级专业版。"
 
+msgid "Needs attention"
+msgstr "需要处理"
+
+msgid "Needs attention:"
+msgstr "需要处理："
+
 msgid "Neutral"
 msgstr "中性"
 
@@ -4943,6 +6146,10 @@ msgstr "必须填写新标签名称。"
 
 msgid "Newest"
 msgstr "最新"
+
+#, python-format
+msgid "NewsBlur %(plan)s Subscription"
+msgstr "NewsBlur %(plan)s 订阅"
 
 msgid ""
 "NewsBlur (newsblur.com) and Miniflux (miniflux.app) both offer official hosted services alongside self-"
@@ -5036,6 +6243,24 @@ msgstr ""
 
 msgid "NewsBlur Premium Subscription"
 msgstr "NewsBlur 高级订阅"
+
+msgid "NewsBlur Premium Team - Shared RSS Reader, Alerts & Intelligence for Teams"
+msgstr "NewsBlur 高级版团队套餐——面向团队的共享 RSS 阅读器、提醒和智能训练"
+
+msgid ""
+"NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, "
+"story claims, and private team comments"
+msgstr "NewsBlur 高级版团队阅读器，提供置顶团队文件夹、报道横幅、必读确认、文章认领和团队私密评论"
+
+msgid ""
+"NewsBlur Premium Team reader with shared folders, story claims, must-read tracking, and private team "
+"comments"
+msgstr "NewsBlur 高级版团队阅读器，提供共享文件夹、文章认领、必读追踪和团队私密评论"
+
+msgid ""
+"NewsBlur Premium Team shared folder with coverage status, must-read tracking, story claims, and team "
+"comments"
+msgstr "NewsBlur 高级版团队共享文件夹，提供报道覆盖状态、必读跟踪、文章认领和团队评论"
 
 msgid ""
 "NewsBlur Premium costs $36/year for up to 1,024 sites &mdash; half the price of Feedly Pro ($72/year) "
@@ -5150,8 +6375,14 @@ msgstr ""
 "分享和文本视图等所有功能从一开始就能随处使用。Feedbin 依赖 Reeder 和 NetNewsWire 等第三方应用。NewsBlur "
 "也支持这些完全相同的第三方应用，让你既能使用官方原生应用，也能自由选择开放 API。"
 
+msgid "NewsBlur can't connect to private or internal addresses."
+msgstr "NewsBlur 无法连接到私人或内部地址。"
+
 msgid "NewsBlur can't find that page"
 msgstr "NewsBlur 找不到该页面"
+
+msgid "NewsBlur can't reach that address on the public internet."
+msgstr "NewsBlur 无法通过公共互联网访问该地址。"
 
 msgid ""
 "NewsBlur combines visual intelligence training, plain-language text and image AI classifiers, multi-model "
@@ -5161,6 +6392,16 @@ msgid ""
 msgstr ""
 "NewsBlur 集成了可视化智能训练、自然语言文本和图像 AI 分类器、多模型询问 AI（Claude、GPT、Gemini、Grok）、Listen 音频和播客、“描述订阅源”、AI 重新整理、托管式 MCP "
 "服务器（28 种工具）和 CLI、原生 iOS、iPad、macOS 与 Android 应用及移动网页，并以完整的 MIT 开源方式透明运营。"
+
+msgid "NewsBlur connects one Slack workspace at a time, not a whole Enterprise Grid organization."
+msgstr "NewsBlur 一次只能连接一个 Slack 工作区，不能连接整个 Enterprise Grid 组织。"
+
+#, python-format
+msgid "NewsBlur couldn't find the DNS record that verifies %(domain)s for %(team)s."
+msgstr "NewsBlur 未能找到用于验证 %(team)s 对 %(domain)s 所有权的 DNS 记录。"
+
+msgid "NewsBlur couldn't read your provider's response."
+msgstr "NewsBlur 无法读取你的服务商响应。"
 
 msgid "NewsBlur dark-background wordmark"
 msgstr "NewsBlur 深色背景版文字标识"
@@ -5195,6 +6436,9 @@ msgstr "用于显示多个文件夹的 Mac 通知中心小组件的 NewsBlur"
 
 msgid "NewsBlur for Mac — Native macOS RSS Reader with Widgets & Notifications"
 msgstr "适用于 Mac 的 NewsBlur — 支持小组件和通知的原生 macOS RSS 阅读器"
+
+msgid "NewsBlur for Teams"
+msgstr "面向团队的 NewsBlur"
 
 msgid "NewsBlur for iOS"
 msgstr "NewsBlur 版 iOS 应用"
@@ -5263,6 +6507,15 @@ msgid ""
 msgstr ""
 "NewsBlur 自 2009 年起持续运行至今，已超过 17 年，始终保持稳定运行、持续开发，并赢得社区信任。它凭借独立开源的理念，并专注于为你提供最佳网页阅读方式，走过了 Google "
 "Reader、算法驱动的社交信息流和无数获得风投资助的阅读器初创公司之后，依然屹立不倒。"
+
+#, python-format
+msgid ""
+"NewsBlur hasn't found the DNS record that verifies %(domain)s for %(team)s in %(days)s day, so %(domain)s "
+"is no longer verified."
+msgid_plural ""
+"NewsBlur hasn't found the DNS record that verifies %(domain)s for %(team)s in %(days)s days, so %(domain)s "
+"is no longer verified."
+msgstr[0] "NewsBlur 尚未在 %(days)s 天内找到用于验证 %(team)s 的 %(domain)s DNS 记录，因此 %(domain)s 已不再通过验证。"
 
 msgid ""
 "NewsBlur hunts across the open web for independent blogs and sites it hasn't indexed yet, streaming results"
@@ -5386,6 +6639,9 @@ msgstr ""
 "NewsBlur 由创始人 <a href=\"https://www.samuelclay.com\">Samuel Clay</a> "
 "在旧金山和马萨诸塞州西部独立开发和运营。采访、播客、产品演示、评测账户，或关于 RSS、个人新闻阅读器和开放网络的评论，请直接联系 Samuel。"
 
+msgid "NewsBlur is connected. New stories from the folders you choose will show up here."
+msgstr "NewsBlur 已连接。你选择的文件夹中的新文章会显示在这里。"
+
 msgid ""
 "NewsBlur is free on the web, iPhone, iPad, Mac, and Android. By subscribing to a premium account, you "
 "support a growing service and unlock a few restrictions."
@@ -5454,6 +6710,10 @@ msgstr "NewsBlur iPad 原生应用，显示阅读器控制面板"
 
 msgid "NewsBlur native macOS desktop widgets"
 msgstr "NewsBlur 原生 macOS 桌面小组件"
+
+#, python-format
+msgid "NewsBlur needs more permissions in Slack to post in %(channel)s. Reconnect Slack."
+msgstr "NewsBlur 在 Slack 中需要更多权限才能在 %(channel)s 中发布。请重新连接 Slack。"
 
 msgid ""
 "NewsBlur offers a free plan (64 sites + 30-day Premium trial), Premium at $36/year (1,024 sites), Premium "
@@ -5585,6 +6845,27 @@ msgstr ""
 "Pro+ 每年 144 美元，包含永久归档、询问 AI、每日简报、聆听、网页订阅源、使用 AI 描述和重新整理，以及 MCP/命令行工具）；高级专业版每月 29 美元（每 5–15 分钟抓取 10,000 "
 "个网站、每周聆听 10 小时、每月 1,000 个额度、正则表达式分类器和自助式 OAuth）。"
 
+#, python-format
+msgid "NewsBlur stopped posting stories from %(team)s to %(channel)s in Slack."
+msgstr "NewsBlur 已停止将 %(team)s 的文章发布到 Slack 中的 %(channel)s。"
+
+#, python-format
+msgid ""
+"NewsBlur stopped posting stories from %(team)s to %(channel)s, because every post to it failed for %(days)s"
+" day."
+msgid_plural ""
+"NewsBlur stopped posting stories from %(team)s to %(channel)s, because every post to it failed for %(days)s"
+" days."
+msgstr[0] "由于连续 %(days)s 天发送到 %(channel)s 的帖子均失败，NewsBlur 已停止将 %(team)s 的文章发送到该频道。"
+
+#, python-format
+msgid "NewsBlur stopped posting stories from %(team)s to %(channel)s, because its address answered that it is gone."
+msgstr "NewsBlur 已停止将文章从 %(team)s 发布到 %(channel)s，因为该地址返回的信息表明它已失效。"
+
+#, python-format
+msgid "NewsBlur stopped posting to %(channel)s"
+msgstr "NewsBlur 已停止向 %(channel)s 发帖"
+
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
 "using NewsBlur's open REST API on all plans, including Free."
@@ -5600,6 +6881,12 @@ msgstr "NewsBlur 已支持 21 种语言，包括从右向左书写的语言"
 
 msgid "NewsBlur username"
 msgstr "NewsBlur 用户名"
+
+msgid ""
+"NewsBlur uses a flat team model: every active teammate can organize team folders, invite teammates, "
+"configure notifications, digests, integrations, and security, and manage billing and purchase orders. Only "
+"transferring team ownership to another teammate stays tied to the owner account."
+msgstr "NewsBlur 采用扁平的团队管理模式：每位活跃队友都可以整理团队文件夹、邀请队友、配置通知、摘要、集成和安全设置，并管理账单和采购订单。只有将团队所有权转让给其他队友这一操作仍由所有者账户专属管理。"
 
 msgid ""
 "NewsBlur uses the permissive MIT license, Miniflux uses Apache 2.0, Tiny Tiny RSS uses GPL-3.0, and "
@@ -5673,6 +6960,35 @@ msgstr ""
 "NewsBlur 于 2009 年创立，是一个独立项目，目标很简单：打造更好的 RSS 阅读器。即使当时 Google Reader 占据市场主导地位，NewsBlur 仍提供了 Google "
 "从未有过的功能——智能分类器，让你聚焦于重要文章，并隐藏不重要的文章。"
 
+msgid "NewsBlur was removed from Slack. Reconnect Slack."
+msgstr "NewsBlur 已从 Slack 移除。请重新连接 Slack。"
+
+#, python-format
+msgid "NewsBlur was removed from the %(workspace)s Slack"
+msgstr "NewsBlur 已从 %(workspace)s Slack 工作区移除"
+
+#, python-format
+msgid "NewsBlur was removed from the %(workspace)s Slack, so %(team)s can't post there."
+msgstr "NewsBlur 已从 %(workspace)s 的 Slack 中移除，因此 %(team)s 无法在其中发帖。"
+
+#, python-format
+msgid ""
+"NewsBlur was removed from the %(workspace)s Slack, so it stopped posting stories from %(team)s to its "
+"%(channels)s channel."
+msgid_plural ""
+"NewsBlur was removed from the %(workspace)s Slack, so it stopped posting stories from %(team)s to its "
+"%(channels)s channels."
+msgstr[0] "NewsBlur 已从 %(workspace)s Slack 中移除，因此不再将来自 %(team)s 的文章发布到其 %(channels)s 频道。"
+
+#, python-format
+msgid ""
+"NewsBlur was removed from the private channel %(channel)s. Invite @NewsBlur back in Slack, then press Try "
+"again."
+msgstr "NewsBlur 已从私密频道 %(channel)s 中移除。请在 Slack 中重新邀请 @NewsBlur，然后点击“重试”。"
+
+msgid "NewsBlur was removed from this Slack workspace. Reconnect Slack to post there."
+msgstr "NewsBlur 已从此 Slack 工作区移除。重新连接 Slack 后即可在此发布。"
+
 msgid "NewsBlur web reader displaying Light, Warm, Gray, and Dark reading themes"
 msgstr "NewsBlur 网页阅读器展示浅色、暖色、灰色和深色阅读主题"
 
@@ -5741,6 +7057,9 @@ msgstr "邮件简报"
 msgid "Newsletters appearing as feeds"
 msgstr "以订阅源形式显示的新闻简报"
 
+msgid "Newsletters arrive at one person's own address, so they stay in that person's folders."
+msgstr "邮件简报会发送到个人的专属地址，因此仍归入该个人的文件夹。"
+
 msgid "Next Page of Stories"
 msgstr "下一页文章"
 
@@ -5787,11 +7106,30 @@ msgstr "没有可更新的字段"
 msgid "No free plan"
 msgstr "没有免费套餐"
 
+msgid ""
+"No seat packs, no sales calls, and no charges for quiet accounts. Set a maximum team size so you always "
+"know your exact monthly ceiling."
+msgstr "无需购买席位包，无需销售电话，闲置账户也不收费。设置团队人数上限，确保你始终清楚每月费用的最高额度。"
+
 msgid "No social features"
 msgstr "无社交功能"
 
 msgid "No story_url specified."
 msgstr "未指定 story_url。"
+
+#, python-format
+msgid ""
+"No team signs in with single sign-on at %(domain)s. Sign in with your password, or with Apple or Google, "
+"instead."
+msgstr "没有团队通过 %(domain)s 使用单点登录。请改用密码、Apple 或 Google 登录。"
+
+#, python-format
+msgid "No teammate has read a story in %(month)s so far, so your next bill adds nothing for them yet."
+msgstr "目前还没有队友在 %(month)s 阅读过文章，因此下一张账单暂时不会为他们增加费用。"
+
+#, python-format
+msgid "No teammate read a story in %(month)s, so nothing is billed for teammates."
+msgstr "%(month)s 没有队友阅读文章，因此不会向队友收取任何费用。"
 
 msgid "No thanks, keep my emails and continue to NewsBlur"
 msgstr "不用了，保留我的邮件并继续使用 NewsBlur"
@@ -5852,17 +7190,41 @@ msgstr ""
 "不需要。使用 NewsBlur，你可以在几秒钟内注册托管服务 newsblur.com（免费版最多支持 64 个网站，并可试用高级版 30 天），同时享受完整的开源透明度、OPML 导出功能，以及随时通过 "
 "Docker Compose 自托管的选择。"
 
+msgid "Nobody has claimed this story."
+msgstr "还没有人认领这篇文章。"
+
 msgid "Noise & spending protection"
 msgstr "噪音与支出保护"
 
 msgid "Not a web feed"
 msgstr "不是网页订阅源"
 
+msgid "Not now"
+msgstr "暂不"
+
 msgid "Note:&nbsp; this form requires Javascript to use."
 msgstr "注意：&nbsp; 此表单需要启用 JavaScript 才能使用。"
 
+msgid "Nothing changed for your team. You can close this window."
+msgstr "团队没有任何更改。你可以关闭此窗口。"
+
+#, python-format
+msgid "Nothing was charged for the teammates who read a story in %(month)s."
+msgstr "对于在 %(month)s 中阅读过文章的队友，未收取任何费用。"
+
 msgid "Nothing was marked as read"
 msgstr "没有将任何内容标记为已读"
+
+msgid "Notification Checkup"
+msgstr "通知检查"
+
+msgid "Notification Checkup verifies reachability for every teammate before a critical story arrives"
+msgstr "通知检查会在重要文章送达前，验证每位队友是否都能收到通知"
+
+msgid ""
+"Notification Checkup, quiet hours, keyword & spike alerts, broken feed alerts, Slack, Microsoft Teams, "
+"Discord, Telegram, PagerDuty, Opsgenie, and Webhooks"
+msgstr "通知检查、免打扰时段、关键词和激增提醒、订阅源故障提醒、Slack、Microsoft Teams、Discord、Telegram、PagerDuty、Opsgenie 和 Webhooks"
 
 msgid "Notification settings per feed with web, email, iOS, Mac, and Android options"
 msgstr "为每个订阅源设置通知，可选择网页、电子邮件、iOS、Mac 和 Android"
@@ -5986,6 +7348,14 @@ msgid ""
 "across devices, with AirPlay on Apple devices and the Android audio output picker."
 msgstr "可在网页以及 iPhone、iPad、Mac 和 Android 应用中使用。“接下来播放”队列和播放进度会在设备间同步；Apple 设备支持 AirPlay，Android 支持音频输出选择器。"
 
+msgid "One shared feed tree, three read modes, private feeds stay private"
+msgstr "共享一个订阅源目录，提供三种阅读模式，私人订阅源仍保持私密"
+
+msgid ""
+"One unread count for the team; when a teammate reads a story, it clears for everyone. Any bulk mark-as-read"
+" can be undone for 7 days."
+msgstr "团队共用一个未读数；队友读过某篇文章后，所有人的未读数都会清除。批量标记为已读的操作可在 7 天内撤销。"
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "一键添加涵盖世界、商业、科技、体育等主题的预设订阅源"
 
@@ -5998,11 +7368,35 @@ msgstr "Widgetsmith 用户中只有 1.9%% 使用显示缩放 &mdash; 远低于�
 msgid "Only individual X user profiles (x.com/username) are supported."
 msgstr "仅支持个人 X 用户主页（x.com/username）。"
 
+msgid "Only pay for teammates who read"
+msgstr "只为阅读文章的队友付费"
+
 msgid "Only premium users can share multiple stories per day from the same site."
 msgstr "只有高级用户才能每天分享来自同一网站的多篇文章。"
 
 msgid "Only staff can see or reset another account's listening."
 msgstr "只有工作人员可以查看或重置其他账户的聆听记录。"
+
+msgid "Only teammates assigned to this folder can be on its schedule."
+msgstr "只有分配到此文件夹的队友才能加入其排班。"
+
+msgid "Only teammates who get this folder can be assigned to it."
+msgstr "只有能访问此文件夹的队友才能被分配到此文件夹。"
+
+msgid "Only the person who claimed this story or a manager can release it."
+msgstr "只有认领了这篇文章的人或管理员才能解除认领。"
+
+msgid "Only the team's owner and managers can change the team's folders."
+msgstr "只有团队所有者和管理员可以更改团队文件夹。"
+
+msgid "Only the team's owner and managers can delete someone else's comment."
+msgstr "只有团队所有者和管理员可以删除他人的评论。"
+
+msgid "Only the team's owner and managers can flag a must read."
+msgstr "只有团队所有者和管理员可以将文章标记为必读。"
+
+msgid "Only the team's owner can try its sign in."
+msgstr "只有团队所有者可以试用团队的登录功能。"
 
 msgid ""
 "Open <a href=\"/features/ask-ai\">Ask AI</a> on any story using Claude, GPT, Gemini, or Grok, and catch up "
@@ -6029,6 +7423,15 @@ msgid ""
 msgstr ""
 "打开“所有网站的文章”、任意文件夹或单个订阅源，然后在搜索栏中输入内容（或按 /）。NewsBlur 使用 Elasticsearch "
 "搜索所有归档文章的全文；你可以将关键词查询与日期范围筛选结合使用，也可以将任意搜索保存为独立订阅源。"
+
+msgid "Open Coverage in NewsBlur"
+msgstr "在 NewsBlur 中打开“覆盖安排”"
+
+msgid "Open Coverage in NewsBlur:"
+msgstr "在 NewsBlur 中打开报道："
+
+msgid "Open Coverage to see what's waiting."
+msgstr "打开“覆盖范围”，查看有哪些待处理事项。"
 
 msgid "Open Daily Briefing in your sidebar and pick your schedule, writing style, AI model, and sections"
 msgstr "在侧边栏打开每日简报，并选择时间安排、写作风格、AI 模型和栏目"
@@ -6074,6 +7477,9 @@ msgid ""
 "unified Up Next queue"
 msgstr "打开任意文章并按“收听”，或使用“播放”“接下来播放”或“最后播放”将播客节目加入统一的“接下来播放”队列"
 
+msgid "Open in NewsBlur"
+msgstr "在 NewsBlur 中打开"
+
 msgid "Open source"
 msgstr "开源"
 
@@ -6095,11 +7501,25 @@ msgstr "开源、原生 Mac 应用和专业版实时监控"
 msgid "Open source, native Mac app, and zero lock-in"
 msgstr "开源、原生 Mac 应用，无供应商锁定"
 
+msgid "Open the folder to read the handoff note."
+msgstr "打开文件夹，阅读交接备注。"
+
+msgid "Open the folder to review unread stories."
+msgstr "打开文件夹，查看未读文章。"
+
 msgid "Open the next or previous unread story (including opening the first unread from the story list)"
 msgstr "打开下一篇或上一篇未读文章（包括从文章列表打开第一篇未读文章）"
 
 msgid "Open the trainer for any feed or story, or type a classifier directly inside Manage Training"
 msgstr "打开任意订阅源或文章的训练器，或直接在“管理训练”中输入分类器"
+
+msgid ""
+"Open this link on the device and in the browser where you started signing in with single sign-on. It "
+"doesn't work anywhere else."
+msgstr "请在你开始使用单点登录的设备和浏览器上打开此链接。此链接无法在其他地方使用。"
+
+msgid "Open your team"
+msgstr "打开你的团队"
 
 msgid "OpenAI API key not configured"
 msgstr "尚未配置 OpenAI API 密钥"
@@ -6125,6 +7545,11 @@ msgstr "你可以选择从 NewsBlur 的目录中为每个文件夹发现匹配�
 
 msgid "Organize Sites"
 msgstr "整理网站"
+
+msgid ""
+"Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-"
+"factor authentication, and connect your identity provider and SIEM when compliance requires it."
+msgstr "使用群组和客户工作区整理工作主题，查看团队实际阅读了哪些订阅源，要求启用双重身份验证，并在合规要求时连接身份提供商和 SIEM。"
 
 msgid "Organize saved stories with custom tags and browse them from your sidebar"
 msgstr "使用自定义标签整理已保存的文章，并从侧边栏浏览"
@@ -6188,6 +7613,9 @@ msgstr "自有 API、Fever 插件"
 msgid "PDF / EPUB Support"
 msgstr "支持 PDF / EPUB"
 
+msgid "PO"
+msgstr "采购订单"
+
 msgid "POST required"
 msgstr "需要 POST 请求"
 
@@ -6197,6 +7625,9 @@ msgstr "向上或向下翻阅文章，并自动跳转到上一篇或下一篇未
 msgid "Paid Plans"
 msgstr "付费套餐"
 
+msgid "Paid from your account credit"
+msgstr "从账户余额中支付"
+
 msgid ""
 "Paid plans spend included credits first: 10 on Premium, 100 on Premium Archive, and 1,000 on Premium Pro "
 "(usage billing must be turned on to add or fetch X feeds; first charge at $5, subsequent at $10, $5 month-"
@@ -6204,6 +7635,9 @@ msgid ""
 msgstr ""
 "付费套餐会优先使用包含的额度：高级版 10 个、高级归档版 100 个、高级专业版 1,000 个（添加或获取 X 订阅源须开启按用量计费；首次扣费 5 美元，之后每次 10 美元；月底最低收费 5 "
 "美元，未用额度可结转）"
+
+msgid "Paid purchase order invoices can't be voided."
+msgstr "已付款的采购订单发票无法作废。"
 
 #, python-format
 msgid ""
@@ -6243,6 +7677,26 @@ msgid ""
 "ranked by subscription velocity and reading engagement"
 msgstr "粘贴任意 URL，使用 Elasticsearch 模糊匹配搜索所有类型的订阅源，或浏览按订阅增长速度和阅读互动度排名的热门订阅源"
 
+msgid "Paste one or more Google Alerts RSS URLs or a Google Alerts OPML export."
+msgstr "粘贴一个或多个 Google Alerts RSS URL，或导入 Google Alerts OPML 文件。"
+
+msgid "Paste the webhook's full https address, with no username, password or port of its own."
+msgstr "粘贴完整的 HTTPS Webhook 地址，不要包含用户名、密码或端口。"
+
+msgid "Paste your provider's signing certificate."
+msgstr "请粘贴服务提供商的签名证书。"
+
+msgid ""
+"Pay by card via Stripe or issue Net 15/30/45/60 Purchase Order invoices from the Billing tab, with EU VAT, "
+"US EIN, GST, and 15 global Tax ID formats printed on every invoice."
+msgstr "在“账单”标签页中通过 Stripe 刷卡付款，或开具 Net 15/30/45/60 采购订单发票；发票均可打印欧盟 VAT、美国 EIN、GST 以及 15 种全球税号格式。"
+
+msgid "Pay online via Stripe Invoice"
+msgstr "通过 Stripe 发票在线付款"
+
+msgid "Payment Due"
+msgstr "待付款"
+
 msgid "Payment Method"
 msgstr "付款方式"
 
@@ -6261,6 +7715,18 @@ msgstr "每个订阅源的通知"
 msgid "Permanent with backfill on Archive plan"
 msgstr "永久保留；归档版套餐支持回填"
 
+msgid "Personal email"
+msgstr "个人电子邮件"
+
+msgid "Personal email confirmed"
+msgstr "个人电子邮件已确认"
+
+msgid "Personal email not confirmed"
+msgstr "个人电子邮件尚未确认"
+
+msgid "Personal mode & strict privacy"
+msgstr "个人模式与严格隐私"
+
 msgid ""
 "Personalize with widgets on iOS, Mac, and Android, 24 custom app icons, 4 themes, and 21 UI languages "
 "including RTL layouts"
@@ -6272,6 +7738,14 @@ msgid ""
 msgstr ""
 "选择 Claude Sonnet 5.5、GPT-6 Luna、Gemini 3.8 Flash、Grok 4.7，或连接 Ollama、vLLM、LM Studio、OpenRouter 等兼容 OpenAI "
 "的服务提供商"
+
+msgid "Pick a single emoji to react with."
+msgstr "请选择一个表情符号作为回应。"
+
+msgid ""
+"Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, "
+"read receipts, and private team comments right inside every story."
+msgstr "置顶的团队文件夹会显示在你的个人订阅源上方，其中每篇文章都内置实时认领、状态、必读确认、已读回执和私密团队评论。"
 
 msgid "Plain-language text & image classifiers"
 msgstr "自然语言文本和图像分类器"
@@ -6314,6 +7788,9 @@ msgstr "请至少填写一个电子邮件地址。"
 
 msgid "Please type \"DELETE\" to confirm deletion."
 msgstr "请输入“DELETE”以确认删除。"
+
+msgid "Please wait a minute before trying again."
+msgstr "请稍等一分钟再试。"
 
 msgid ""
 "Plug NewsBlur into Claude, Cursor, Windsurf, or Codex with the hosted <a href=\"/features/mcp\">MCP "
@@ -6364,6 +7841,9 @@ msgstr "PostgreSQL + MongoDB + Redis + Elasticsearch"
 
 msgid "PostgreSQL search"
 msgstr "PostgreSQL 搜索"
+
+msgid "Posting to channels isn't available right now."
+msgstr "目前无法向频道发布文章。"
 
 msgid ""
 "Posts from blogs and newsletters that publish only occasionally, surfaced so they never get buried under "
@@ -6469,6 +7949,44 @@ msgstr "高级专业版订阅"
 msgid "Premium Subscription"
 msgstr "高级订阅"
 
+msgid "Premium Team"
+msgstr "高级版团队"
+
+msgid "Premium Team & Enterprise"
+msgstr "高级版团队版和企业版"
+
+msgid "Premium Team Enterprise"
+msgstr "高级版团队企业版"
+
+msgid ""
+"Premium Team Enterprise adds SAML 2.0 and OIDC single sign-on, SCIM directory provisioning and IdP group "
+"sync, White Label branding on email digests, PDF/Excel reports, public pages, and intranet widgets, audit "
+"log CSV export, real-time SIEM JSON/CEF streaming, sign-in history, IP allowlists, configurable data "
+"retention, and full ZIP exports."
+msgstr ""
+"高级版团队企业套餐新增 SAML 2.0 和 OIDC 单点登录、SCIM 目录配置和 IdP 群组同步、电子邮件摘要的白标品牌、PDF/Excel 报告、公共页面和内联网组件、审计日志 CSV 导出、实时 "
+"SIEM JSON/CEF 流式传输、登录历史、IP 允许列表、可配置的数据保留期限，以及完整 ZIP 导出。"
+
+#, python-format
+msgid ""
+"Premium Team is $%(tb)s/month plus $%(ts)s for each additional teammate who actually reads at least one "
+"story that month. Premium Team Enterprise is $%(eb)s/month plus $%(es)s per active teammate. The team owner"
+" is included in the monthly base, and teammates who read nothing in a month cost nothing. You also set a "
+"maximum team size so your monthly spend always has a predictable ceiling."
+msgstr ""
+"高级团队版每月 $%(tb)s，此外，每位当月至少阅读过一篇文章的额外团队成员需支付 $%(ts)s。高级团队企业版每月 $%(eb)s，此外，每位活跃团队成员需支付 "
+"$%(es)s。团队所有者已计入月度基本费用，当月没有阅读任何文章的成员不产生费用。你还可以设置团队人数上限，让每月支出始终有明确的最高限额。"
+
+#, python-format
+msgid ""
+"Premium Team is <strong>$%(tb)s/month + $%(ts)s</strong> per active teammate (Enterprise with SAML/OIDC "
+"SSO, SCIM, White Label, and SIEM is <strong>$%(eb)s/month + $%(es)s</strong>). Every active teammate gets "
+"full Premium Pro plus shared folders, live triage, verified Slack &amp; Teams alerts, branded digests, team"
+" AI search, integrations, and Pay by Invoice."
+msgstr ""
+"高级团队版每月 <strong>$%(tb)s，另加每位活跃队友 $%(ts)s</strong>。企业版（含 SAML/OIDC 单点登录、SCIM、白标和 SIEM）每月 <strong>$%(eb)s，另加 "
+"%(es)s</strong>。每位活跃队友都可使用完整的高级专业版，以及共享文件夹、实时分流、经验证的 Slack &amp; Teams 通知、品牌摘要、团队 AI 搜索、集成和发票付款。"
+
 msgid "Premium Users"
 msgstr "高级用户"
 
@@ -6557,6 +8075,9 @@ msgstr "打印"
 msgid "Print Invoice"
 msgstr "打印发票"
 
+msgid "Printable NewsBlur Purchase Order invoice showing EU VAT, US EIN Tax IDs, Net 30 terms, and itemized rates"
+msgstr "可打印的 NewsBlur 采购订单发票，列明欧盟增值税、美国 EIN 税号、30 天付款期限和逐项费率"
+
 msgid "Priority support"
 msgstr "优先支持"
 
@@ -6630,11 +8151,20 @@ msgstr "提示过长（最多 500 个字符）"
 msgid "Proprietary"
 msgstr "专有"
 
+msgid "Provide a story with audio/video or transcript text to save."
+msgstr "请提供一篇带有音频、视频或文字稿的文章以供保存。"
+
+msgid "Provide a valid Team API key in Authorization: Bearer nb_team_..."
+msgstr "请在 Authorization: Bearer nb_team_... 中提供有效的团队 API 密钥"
+
 msgid "Public blurblog sharing"
 msgstr "在公开 Blurblog 上分享"
 
 msgid "Public or private blurblog with comments"
 msgstr "可公开或私密的 Blurblog，支持评论"
+
+msgid "Public pages, RSS/JSON feeds & intranet widgets"
+msgstr "公开页面、RSS/JSON 订阅源和内联网小组件"
 
 msgid "Public/private blurblog & comments"
 msgstr "公开/私密 Blurblog 和评论"
@@ -6645,11 +8175,35 @@ msgstr "出版物"
 msgid "Publish any tag via its own per-tag RSS feed (Premium+) for sharing or automation"
 msgstr "通过每个标签专属的 RSS 订阅源（高级版及以上）发布任意标签，方便分享或自动化处理"
 
+msgid ""
+"Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed "
+"embeddable widget with rotatable tokens — strictly excluding private team comments and claims."
+msgstr "将任意团队文件夹发布为简洁的只读网页、RSS 2.0 或 JSON Feed 1.1 订阅流，或自动套用主题且可嵌入的组件，并可轮换令牌 — 严格排除团队私密评论和声明。"
+
 msgid "Pull to refresh date is now localized"
 msgstr "下拉刷新日期现已本地化"
 
 msgid "Pull to refresh updated to match theme"
 msgstr "下拉刷新已更新，以匹配主题"
+
+msgid ""
+"Push any story straight to Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot right"
+" from the story bar, and subscribe Zapier, IFTTT, or n8n workflows to team events."
+msgstr ""
+"在文章栏中即可将任何文章直接推送到 Jira、Linear、Asana、Trello、Notion、Google Sheets、Salesforce 或 HubSpot，还可以订阅 Zapier、IFTTT 或 "
+"n8n 工作流，以接收团队事件。"
+
+msgid "Push stories into your tools and keep finance happy"
+msgstr "将文章推送到你的工具中，让财务团队满意"
+
+msgid ""
+"Push team folders directly to everyone on the team or to chosen teammates and groups. Every folder picks "
+"its own read mode so a shared security inbox works differently from an optional research beat."
+msgstr "将团队文件夹直接推送给所有队友，或指定的队友和群组。每个文件夹都可以设置自己的已读模式，让共享的安全收件箱与可选的研究动态各按所需方式运作。"
+
+#, python-format
+msgid "Put the TXT record named %(record)s back at your DNS provider, then press Verify in your team's settings:"
+msgstr "请在你的 DNS 服务商处重新添加名为 %(record)s 的 TXT 记录，然后在团队设置中点击“验证”："
 
 msgid "Put your Email<br>in the box"
 msgstr "将你的电子邮件<br>填入框中"
@@ -6728,6 +8282,9 @@ msgstr "正在重新分析页面"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "以新的每年 36 美元价格重新订阅"
 
+msgid "Read"
+msgstr "已读"
+
 msgid "Read Stories"
 msgstr "已读文章"
 
@@ -6747,6 +8304,18 @@ msgstr "将文件夹中的所有订阅源合并为一个可滚动的信息流来
 
 msgid "Read all your feeds by folder in one scrollable stream"
 msgstr "按文件夹在一个可滚动的信息流中阅读所有订阅源"
+
+#, python-format
+msgid ""
+"Read and monitor the news together without burying your team in chat links. Share folders with Shared, Read"
+" receipts, or Personal read modes while keeping private feeds private; claim, assign, and comment on "
+"stories; verify alerts across Slack, Microsoft Teams, Discord, PagerDuty, and webhooks; send branded "
+"digests and reports; search team archives with AI; and add Enterprise SSO, SCIM, White Label, and SIEM. "
+"Starts at $%(tb)s/month plus $%(ts)s per active teammate."
+msgstr ""
+"一起阅读和监控新闻，不必让团队聊天中充斥着链接。你可以通过共享、已读回执或个人已读模式分享文件夹，同时保持私人订阅源的私密性；认领、分配文章并发表评论；通过 Slack、Microsoft "
+"Teams、Discord、PagerDuty 和 Webhook 验证提醒；发送品牌化摘要和报告；借助 AI 搜索团队归档；还可添加企业 SSO、SCIM、白标和 SIEM。每月 $%(tb)s "
+"起，另加每位活跃队友 $%(ts)s。"
 
 msgid ""
 "Read comfortably day or night with four themes: crisp Light, warm Sepia for long sessions, refined Dark "
@@ -6799,6 +8368,9 @@ msgstr "在 Zapier 上阅读"
 
 msgid "Read post"
 msgstr "阅读帖子"
+
+msgid "Read receipts"
+msgstr "已读回执"
 
 msgid "Read stories"
 msgstr "阅读文章"
@@ -6877,11 +8449,19 @@ msgstr "阅读"
 msgid "Reading Archive"
 msgstr "阅读归档"
 
+msgid "Reading as a team?"
+msgstr "你们是以团队形式阅读吗？"
+
 msgid "Reading by folder"
 msgstr "按文件夹阅读"
 
 msgid "Reading history with search"
 msgstr "带搜索功能的阅读历史"
+
+msgid ""
+"Reading in team folders is shared. A story anyone reads there is read for everyone, and teammates can see "
+"who read it. A site that is in a team folder is shared wherever it sits in your feed list."
+msgstr "团队文件夹中的阅读状态会共享。任何人在其中阅读一篇文章，对所有人来说这篇文章都会变为已读，队友也能看到是谁读过。团队文件夹中的网站无论位于订阅列表的何处，都会共享。"
 
 msgid "Reading news is better with friends. Share stories on your public blurblog"
 msgstr "和朋友一起读新闻更有趣。在你的公开 Blurblog 上分享文章"
@@ -6941,6 +8521,9 @@ msgstr "RSS 实时更新"
 
 msgid "Real-time RSS, Reddit, X & newsletters"
 msgstr "实时 RSS、Reddit、X 和邮件简报"
+
+msgid "Real-time SIEM webhook streaming in JSON or CEF format"
+msgstr "通过 Webhook 实时流式传输 SIEM 数据，支持 JSON 或 CEF 格式"
 
 msgid "Real-time Stats"
 msgstr "实时统计"
@@ -7015,6 +8598,9 @@ msgstr "推荐与赠送"
 msgid "Referred by <b>%(referrer)s</b> &mdash; welcome to NewsBlur!"
 msgstr "由 <b>%(referrer)s</b> 推荐 &mdash; 欢迎来到 NewsBlur！"
 
+msgid "Refresh to see the latest order."
+msgstr "刷新以查看最新顺序。"
+
 msgid "Regex Classifiers"
 msgstr "正则表达式分类器"
 
@@ -7050,11 +8636,29 @@ msgstr "无需人工审批排队，即可直接在 NewsBlur 注册自己的 OAut
 msgid "Regularly used searches are conveniently given their own feeds"
 msgstr "常用搜索会方便地拥有各自的订阅源"
 
+msgid "Relevance"
+msgstr "相关性"
+
+msgid "Relevance comes with Premium Archive."
+msgstr "高级归档版包含相关性功能。"
+
 msgid "Remove from saved"
 msgstr "从已保存内容中移除"
 
 msgid "Remove subscription"
 msgstr "取消订阅"
+
+msgid "Remove your provider before choosing another protocol, or save the other protocol's provider to replace it."
+msgstr "请先移除当前提供商，再选择其他协议；或者保存其他协议的提供商以替换当前设置。"
+
+#, python-format
+msgid "Removed %(site)s from %(folder)s."
+msgstr "已从 %(folder)s 中移除 %(site)s。"
+
+msgid ""
+"Removing them also signs them out of NewsBlur on every device they signed in on since NewsBlur added single"
+" sign-on, and disconnects the apps they connected to their account."
+msgstr "移除他们后，他们也会在所有设备上退出登录 NewsBlur；这些设备是在 NewsBlur 添加单点登录后登录的。此外，他们连接到自己账户的应用也会断开连接。"
 
 msgid "Renders original website inline"
 msgstr "在页面内显示原始网站"
@@ -7096,6 +8700,9 @@ msgid ""
 "slider, and instructions"
 msgstr "AI 重新整理设置界面，展示文件夹锁定、“整理”、“重新整理”和“从头开始”模式、文件夹大小滑块及操作说明"
 
+msgid "Replay isn't available for this channel type."
+msgstr "此频道类型不支持回放。"
+
 msgid ""
 "Replies and retweets excluded; individual public profiles only; quiet polling (at most every 2 hours, backs"
 " off up to 24 hours, capped at 50 posts/feed/day); optional monthly spending cap"
@@ -7103,6 +8710,19 @@ msgstr "不包含回复和转发；仅支持个人公开资料；低频轮询（
 
 msgid "Reply comments cannot be empty."
 msgstr "回复评论不能为空。"
+
+#, python-format
+msgid ""
+"Require single sign-on for %(count)s teammate? From now on they sign in only through your provider. "
+"Sessions they started another way end now, on every device they signed in on since NewsBlur added single "
+"sign-on. A device that has stayed signed in since before then stays signed in until they sign out there."
+msgid_plural ""
+"Require single sign-on for %(count)s teammates? From now on they sign in only through your provider. "
+"Sessions they started another way end now, on every device they signed in on since NewsBlur added single "
+"sign-on. A device that has stayed signed in since before then stays signed in until they sign out there."
+msgstr[0] ""
+"要为 %(count)s 位队友启用单点登录吗？从现在起，他们只能通过你的身份提供商登录。自 NewsBlur "
+"添加单点登录以来，他们通过其他方式启动的会话现在将在所有登录过的设备上结束。若某台设备在此之前一直保持登录状态，则会继续保持登录，直到他们在该设备上退出登录。"
 
 msgid "Required"
 msgstr "必填"
@@ -7141,6 +8761,9 @@ msgstr "返回"
 msgid "Return to NewsBlur"
 msgstr "返回 NewsBlur"
 
+msgid "Return to the app"
+msgstr "返回应用"
+
 msgid "Review"
 msgstr "用户评价"
 
@@ -7174,6 +8797,9 @@ msgstr "新闻流文件夹阅读视图"
 msgid "River of News showing stories from multiple feeds in one stream"
 msgstr "新闻流：在一个信息流中显示多个订阅源的文章"
 
+msgid "Rounded down to whole dollars"
+msgstr "向下取整到整数美元"
+
 msgid "Rules & filters"
 msgstr "规则和筛选器"
 
@@ -7200,6 +8826,14 @@ msgstr ""
 "美元），并可选择设置每月支出上限。"
 
 msgid ""
+"Run shared natural language prompt filters, ask AI questions across 7, 14, or 30 days of any folder with "
+"grounded citations, translate stories in 20 languages (cached once for the team), or plug in your own "
+"Anthropic, OpenAI, Google Gemini, or xAI API key."
+msgstr ""
+"使用团队共享的自然语言提示筛选器；针对任意文件夹，询问 AI 过去 7、14 或 30 天的内容并获取有依据的引用；翻译 20 种语言的文章（团队只需缓存一次）；或接入你自己的 "
+"Anthropic、OpenAI、Google Gemini 或 xAI API 密钥。"
+
+msgid ""
 "Run the full NewsBlur stack on your own server with complete data ownership, unlimited self-hosted Jev AI "
 "classifiers, and native iOS, iPad, macOS, and Android apps. Comparing open-source licenses? See <a "
 "href=\"/alternative/open-source-rss-reader\">Open Source RSS Readers</a>."
@@ -7222,6 +8856,12 @@ msgstr ""
 
 msgid "S"
 msgstr "S"
+
+msgid "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verified domains and Require SSO"
+msgstr "SAML 2.0（支持加密断言）和 OIDC 单点登录，支持已验证域名和强制使用单点登录"
+
+msgid "SCIM automated directory provisioning, instant sign-out on removal, and IdP group sync"
+msgstr "SCIM 自动目录配置、移除成员时即时退出，以及 IdP 群组同步"
 
 msgid "SEO Expert"
 msgstr "SEO 专家"
@@ -7285,6 +8925,12 @@ msgstr "保存文章、使用标签整理，并导出标签 RSS 订阅源"
 
 msgid "Save with tags, notes, highlights"
 msgstr "添加标签、笔记和高亮并保存"
+
+msgid "Save your provider's settings before trying them."
+msgstr "请先保存服务提供商的设置，再进行测试。"
+
+msgid "Save your provider's settings first."
+msgstr "请先保存服务提供商的设置。"
 
 msgid "Save, share, and mark stories as read."
 msgstr "保存、分享文章，并将其标记为已读。"
@@ -7361,6 +9007,9 @@ msgstr "按计划生成 AI 摘要，支持自定义版块和电子邮件发送"
 msgid "Scheduled briefings + duplicate story clustering"
 msgstr "定时简报 + 重复文章聚类"
 
+msgid "Scheduled email digests"
+msgstr "定时发送的电子邮件简报"
+
 msgid ""
 "Scope rules to a single feed, a folder, or globally across every subscription, and turn on per-classifier "
 "notifications (Archive & up)"
@@ -7417,6 +9066,11 @@ msgstr "搜索和热门订阅源"
 msgid "Search by topic, find similar feeds, or browse what's trending."
 msgstr "按主题搜索、查找类似订阅源，或浏览热门内容。"
 
+msgid ""
+"Search every story and podcast/video transcript your team has ever received, pin shared saved searches, and"
+" track companies, people, or topics with alias matching."
+msgstr "搜索团队收到过的所有文章和播客／视频文字稿，固定分享的已保存搜索，并通过别名匹配追踪公司、人物或话题。"
+
 msgid "Search feeds and folders."
 msgstr "搜索订阅源和文件夹。"
 
@@ -7438,6 +9092,9 @@ msgstr "跨订阅源搜索结果（关键词已突出显示）"
 msgid "Search sites and folders"
 msgstr "搜索网站和文件夹"
 
+msgid "Search stories and transcripts, share saved searches, and Ask AI across any folder with story citations"
+msgstr "搜索文章和文字稿，分享已保存的搜索，并可在任意文件夹中询问 AI，获取带文章引用的回答"
+
 msgid "Search within a single feed, a folder, saved stories, or across everything"
 msgstr "搜索单个订阅源、文件夹、已保存的文章，或搜索全部内容"
 
@@ -7450,6 +9107,9 @@ msgstr "搜索浏览时保存的阅读归档"
 msgid "Search your entire archive with Elasticsearch full-text search"
 msgstr "使用 Elasticsearch 全文搜索，搜索整个归档"
 
+msgid "Searchable Team Library with newsletter addresses, page watchers, OPML, and curated starter folders"
+msgstr "可搜索的团队资料库，包含邮件简报地址、页面监控、OPML 和精选入门文件夹"
+
 msgid "Searching NewsBlur's feeds"
 msgstr "正在搜索 NewsBlur 的订阅源"
 
@@ -7458,6 +9118,9 @@ msgstr "正在网页上搜索 NewsBlur 尚未发现的订阅源"
 
 msgid "Searching your sites and saved stories"
 msgstr "搜索你的网站和已保存的文章"
+
+msgid "Security & White Label"
+msgstr "安全与白标"
 
 msgid "Security Engineer"
 msgstr "安全工程师"
@@ -7499,6 +9162,9 @@ msgstr "查看 MCP 服务器"
 msgid "See Native Apps"
 msgstr "查看原生应用"
 
+msgid "See Premium Team"
+msgstr "了解高级团队版"
+
 msgid "See Reddit & X Feeds"
 msgstr "查看 Reddit 和 X 订阅源"
 
@@ -7531,6 +9197,11 @@ msgstr "查看所有集成"
 
 msgid "See all plans"
 msgstr "查看所有套餐"
+
+msgid ""
+"See at a glance whether every teammate can actually receive push, browser, and email alerts, and send a "
+"live test alert to verify."
+msgstr "一目了然地查看每位团队成员是否能正常接收推送、浏览器和电子邮件提醒，并发送实时测试提醒进行验证。"
 
 msgid ""
 "See detailed analytics for every feed: publish frequency, average stories per month, subscriber count, last"
@@ -7574,6 +9245,9 @@ msgstr "查看 NewsBlur CLI"
 msgid "See the full comparison"
 msgstr "查看完整对比"
 
+msgid "See your team's billing"
+msgstr "查看团队账单"
+
 msgid "Select any story and click \"Ask AI\""
 msgstr "选择任意文章，然后点击“询问 AI”"
 
@@ -7607,10 +9281,41 @@ msgstr "自助注册 OAuth 应用"
 msgid "Self-host only"
 msgstr "仅限自托管"
 
+msgid "Self-serve Purchase Order invoices with EU VAT, US EIN, Net 30 terms, and itemized rate breakdowns"
+msgstr "自助开具采购订单发票，支持欧盟增值税、美国 EIN、Net 30 付款条款和分项费率明细"
+
+msgid ""
+"Send Magazine, Compact, or Executive (AI-summarized) email newsletters to internal or external recipients "
+"with open and click stats and one-click unsubscribe."
+msgstr "向内部或外部收件人发送杂志版、精简版或高管版（由 AI 摘要）邮件简报，并查看打开和点击统计，还可一键取消订阅。"
+
+msgid ""
+"Send immediately, every 15 minutes, hourly, or daily; configure team and personal quiet hours; cluster "
+"duplicate stories; trigger keyword and spike alerts; and catch broken or silent feeds automatically."
+msgstr "可选择立即发送、每 15 分钟、每小时或每天发送；设置团队和个人免打扰时段；对重复文章进行聚类；触发关键词和激增提醒；并自动检测失效或停止更新的订阅源。"
+
 msgid ""
 "Sending stories to third-party services now uses full Text if available. Useful for storing full story text"
 " in Evernote or Pocket."
 msgstr "现在向第三方服务发送文章时，如果有全文，会使用全文。适用于将文章全文保存到 Evernote 或 Pocket。"
+
+#, python-format
+msgctxt "notification test email"
+msgid "Sent by %(name)s. If you can read this, notification emails reach this address."
+msgstr "由 %(name)s 发送。如果你能阅读此邮件，说明通知邮件已送达此地址。"
+
+#, python-format
+msgctxt "notification test"
+msgid "Sent by %(name)s. If you can read this, notifications reach this device."
+msgstr "由 %(name)s 发送。如果你能看到这条消息，说明通知已送达此设备。"
+
+#, python-format
+msgid "Sent every Friday afternoon for %(team_name)s on NewsBlur."
+msgstr "每周五下午发送，时间为 %(team_name)s（NewsBlur）。"
+
+#, python-format
+msgid "Sent for your team %(team_name)s on NewsBlur."
+msgstr "已于 NewsBlur 发送给你的团队 %(team_name)s。"
 
 msgid ""
 "Sent from NewsBlur - www.newsblur.com - a personal news reader bringing people together to talk about the "
@@ -7627,11 +9332,17 @@ msgstr "服务器"
 msgid "Set New Password - NewsBlur"
 msgstr "设置新密码 - NewsBlur"
 
+msgid "Set a maximum team size, see who is reading a folder now, and catch up with While You Were Out"
+msgstr "设置团队人数上限，查看当前正在阅读文件夹的成员，并通过“离开期间”追赶进度"
+
 msgid "Set a new password"
 msgstr "设置新密码"
 
 msgid "Set auto-mark-read timers (1–365 days or Never)"
 msgstr "设置自动标记为已读的计时器（1–365 天或从不）"
+
+msgid "Set up your team"
+msgstr "设置你的团队"
 
 msgid "Setup NewsBlur."
 msgstr "设置 NewsBlur。"
@@ -7650,11 +9361,25 @@ msgstr ""
 "在你的公开 Blurblog 上分享带有个人评论的文章。关注好友，看看他们在阅读和分享什么。每位 NewsBlur 用户都有自己的 Blurblog &mdash; 这是一个公开页面，任何人都可以通过 RSS "
 "或网页关注其中分享的文章。高级用户可以将 Blurblog 设为私密。"
 
+msgid "Share the folder with the whole team or with chosen teammates."
+msgstr "与整个团队或指定队友分享此文件夹。"
+
+msgid ""
+"Share the signal with leadership, clients, or your company intranet without giving everyone a feed reader "
+"seat. Customize your logo, accent color, and sender name — or go fully White Label on Enterprise."
+msgstr "与管理层、客户或公司内网分享动态，无需为每个人都提供新闻阅读器席位。自定义徽标、强调色和发件人名称，也可以升级到企业版，使用完全白标品牌。"
+
 msgid "Share this story"
 msgstr "分享这篇文章"
 
 msgid "Share to blurblog"
 msgstr "分享到 Blurblog"
+
+msgid "Shared AI filters, folder Q&A & translation"
+msgstr "共享 AI 筛选器、文件夹问答和翻译"
+
+msgid "Shared Folders & Reading"
+msgstr "共享文件夹与阅读"
 
 msgid "Shared Stories"
 msgstr "分享的文章"
@@ -7664,6 +9389,23 @@ msgstr "分享的文章与 Blurblog"
 
 msgid "Shared articles"
 msgstr "已分享的文章"
+
+msgid "Shared folders, live triage, Slack/Teams alerts, Enterprise SSO"
+msgstr "共享文件夹、实时分诊、Slack/Teams 提醒、企业单点登录"
+
+msgid "Shared folders, live triage, verified alerts, digests & SSO"
+msgstr "共享文件夹、实时分拣、已验证提醒、摘要和 SSO"
+
+msgid ""
+"Shared pool of 10,000 distinct sites, 10 hrs/week Listen, and 1,000+ monthly AI credits (100/active "
+"teammate)"
+msgstr "共享 10,000 个不同的网站、每周 10 小时 Listen，以及每月 1,000 多个 AI 积分（每位活跃团队成员 100 个）"
+
+msgid "Shared read status"
+msgstr "共享已读状态"
+
+msgid "Shared reading"
+msgstr "共享阅读"
 
 msgid "Shared stories and blurblog with comments"
 msgstr "分享的文章和带评论的 Blurblog"
@@ -7681,6 +9423,14 @@ msgstr "找不到分享的文章。"
 msgid "Shared story not found."
 msgstr "未找到分享的文章。"
 
+msgid ""
+"Shared subscriptions with independent read status. Personal folders, private training, and private reading "
+"history never mix with the team."
+msgstr "共享订阅源，但阅读状态彼此独立。个人文件夹、私人训练和个人阅读记录不会与团队混在一起。"
+
+msgid "Shared, Read receipts, and Personal read modes per folder"
+msgstr "每个文件夹的共享、已读回执和个人已读模式"
+
 msgid "Show sidebar"
 msgstr "显示侧边栏"
 
@@ -7696,8 +9446,36 @@ msgstr "注册"
 msgid "Sign in"
 msgstr "登录"
 
+#, python-format
+msgid "Sign in as %(username)s"
+msgstr "以 %(username)s 的身份登录"
+
+msgid "Sign in from the NewsBlur app."
+msgstr "从 NewsBlur 应用登录。"
+
 msgid "Sign in to NewsBlur"
 msgstr "登录 NewsBlur"
+
+msgid "Sign in to NewsBlur as the team's owner, then try again."
+msgstr "请以团队所有者身份登录 NewsBlur，然后重试。"
+
+msgid "Sign in to download the Microsoft Teams manifest."
+msgstr "登录以下载 Microsoft Teams 清单文件。"
+
+msgid "Sign in to download the team export."
+msgstr "登录以下载团队导出文件。"
+
+msgid "Sign in to download this report."
+msgstr "登录后即可下载此报告。"
+
+msgid "Sign in to export team OPML."
+msgstr "登录以导出团队 OPML。"
+
+msgid "Sign in to export the audit log."
+msgstr "登录以导出审计日志。"
+
+msgid "Sign in to view this invoice."
+msgstr "登录以查看此账单。"
 
 msgid "Sign in to view your OAuth applications."
 msgstr "登录以查看你的 OAuth 应用。"
@@ -7721,8 +9499,21 @@ msgstr ""
 "使用 Google、Apple 或你的 NewsBlur 账户登录。由 <a href=\"https://www.samuelclay.com\">Samuel Clay</a> 在旧金山和马萨诸塞州西部以 "
 "MIT 许可证开源开发，代码托管于 <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>。"
 
+msgid "Sign in with single sign-on"
+msgstr "使用单点登录"
+
 msgid "Sign up or Log in"
 msgstr "注册或登录"
+
+msgid "Sign-in history, session length limits, and IPv4/IPv6 CIDR IP allowlist"
+msgstr "登录历史记录、会话时长限制和 IPv4/IPv6 CIDR IP 允许列表"
+
+#, python-format
+msgid "Signing in through your provider like this now signs you in to %(username)s. You can close this window."
+msgstr "现在，通过此类提供商登录也会让你登录到 %(username)s。你可以关闭此窗口。"
+
+msgid "Signing you in"
+msgstr "正在登录"
 
 msgid "Signup"
 msgstr "注册"
@@ -7750,6 +9541,24 @@ msgstr "在 Docker 上通过单条命令安装"
 
 msgid "Single container"
 msgstr "单个容器"
+
+msgid "Single sign-on"
+msgstr "单点登录"
+
+msgid "Single sign-on can't sign you in to this account now. Ask your team's owner."
+msgstr "单点登录目前无法登录此账户。请联系团队所有者。"
+
+msgid "Single sign-on can't start from this app."
+msgstr "无法从此应用启动单点登录。"
+
+msgid "Single sign-on couldn't start. Try again."
+msgstr "无法启动单点登录。请重试。"
+
+msgid "Single sign-on is part of Premium Team Enterprise."
+msgstr "单点登录是高级团队企业版的一部分。"
+
+msgid "Single sign-on test"
+msgstr "单点登录测试"
 
 msgid "Site"
 msgid_plural "Sites"
@@ -7780,6 +9589,29 @@ msgstr ""
 msgid "Six built-in sections, plus five custom keywords"
 msgstr "六个内置版块，另加五个自定义关键词"
 
+#, python-format
+msgid "Slack can't find %(channel)s any more. If it's private, invite @NewsBlur back, then press Try again."
+msgstr "Slack 已无法找到 %(channel)s。如果这是私人频道，请重新邀请 @NewsBlur，然后点击“重试”。"
+
+msgid "Slack didn't answer. Try again in a minute."
+msgstr "Slack 未响应。请稍后再试。"
+
+msgid "Slack didn't give NewsBlur the permissions it needs. Reconnect Slack, or ask your Slack admin."
+msgstr "Slack 未向 NewsBlur 授予所需权限。请重新连接 Slack，或联系 Slack 管理员。"
+
+msgid "Slack didn't give NewsBlur the permissions it needs. Try again, or ask your Slack admin."
+msgstr "Slack 未向 NewsBlur 授予所需权限。请重试，或联系 Slack 管理员。"
+
+msgid "Slack doesn't list that channel. A private channel shows once someone invites @NewsBlur to it in Slack."
+msgstr "Slack 未列出该频道。有人在 Slack 中邀请 @NewsBlur 后，私密频道才会显示。"
+
+msgid "Slack isn't available right now."
+msgstr "Slack 目前不可用。"
+
+#, python-format
+msgid "Slack says %(channel)s was archived."
+msgstr "Slack 表示 %(channel)s 已归档。"
+
 msgid ""
 "Slide up <a href=\"/features/ask-ai\">Ask AI</a> on any story using Claude, GPT, Gemini, or Grok, and read "
 "your personalized <a href=\"/features/daily-briefing\">Daily Briefing</a> rendered natively in your feed "
@@ -7787,6 +9619,38 @@ msgid ""
 msgstr ""
 "在任意文章上向上滑动，即可使用 <a href=\"/features/ask-ai\">询问 AI</a>（支持 Claude、GPT、Gemini 或 Grok），并在订阅源列表中以原生界面阅读为你量身定制的 "
 "<a href=\"/features/daily-briefing\">每日简报</a>。"
+
+msgid "Slow"
+msgstr "慢"
+
+msgid "Smart batching & noise control"
+msgstr "智能批处理与噪声控制"
+
+#, python-format
+msgid "So far this month, %(count)s teammate has read a story."
+msgid_plural "So far this month, %(count)s teammates have read a story."
+msgstr[0] "本月至今，已有 %(count)s 位队友读过文章。"
+
+#, python-format
+msgid ""
+"So far this month, %(count)s teammate has read a story: $%(amount)s if they stay on the team until the "
+"month ends."
+msgid_plural ""
+"So far this month, %(count)s teammates have read a story: $%(amount)s if they stay on the team until the "
+"month ends."
+msgstr[0] "本月至今，已有 %(count)s 位团队成员阅读过文章：如果他们在月底前仍留在团队中，费用为 $%(amount)s。"
+
+#, python-format
+msgid ""
+"So far this month, %(count)s teammate has read a story: less than a dollar if they stay on the team until "
+"the month ends, so nothing is billed for them."
+msgid_plural ""
+"So far this month, %(count)s teammates have read a story: less than a dollar if they stay on the team until"
+" the month ends, so nothing is billed for them."
+msgstr[0] "本月至今，已有 %(count)s 位队友读过文章：如果他们留在团队直到月底，费用不到 1 美元，因此不会向他们收费。"
+
+msgid "So far this month, no teammate has read a story."
+msgstr "本月至今，还没有团队成员读过文章。"
 
 msgid "Social & Sharing"
 msgstr "社交与分享"
@@ -7812,11 +9676,23 @@ msgstr "软件工程师"
 msgid "Solo maintainer"
 msgstr "独立维护者"
 
+msgid "Someone else on your team has claimed this story."
+msgstr "团队中的其他人已认领这篇文章。"
+
 msgid "Someone is already using that email address."
 msgstr "该电子邮件地址已被使用。"
 
 msgid "Someone is already using that username."
 msgstr "此用户名已有人使用。"
+
+#, python-format
+msgid ""
+"Someone signing in with %(team)s's single sign-on asked to use your NewsBlur account, %(username)s. If that"
+" was you, open this link on the same device and in the same browser:"
+msgstr "有人使用 %(team)s 的单点登录请求使用你的 NewsBlur 账户 %(username)s。如果这是你本人操作，请在同一台设备和同一个浏览器中打开此链接："
+
+msgid "Something changed while you were signing in. Try signing in again."
+msgstr "你登录时有内容发生了变化。请重新登录。"
 
 msgid "Something went wrong while searching. Please try again."
 msgstr "搜索时出了点问题。请重试。"
@@ -7830,6 +9706,9 @@ msgstr "抱歉，该电子邮件地址无效。"
 msgid "Source:"
 msgstr "来源："
 
+msgid "Sources, Archive Search & AI"
+msgstr "来源、归档搜索和 AI"
+
 msgid "Specify a search 'term'."
 msgstr "请指定搜索“词”。"
 
@@ -7841,6 +9720,10 @@ msgstr "再花几天时间试用 <a href=\"https://%(domain)s%(autologin_url)s\"
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "花几天时间再次体验 NewsBlur 吧。希望你会喜欢。"
+
+#, python-format
+msgid "Spike on %(name)s (%(n)s stories in %(m)s min)"
+msgstr "%(name)s 出现激增（%(m)s 分钟内有 %(n)s 篇文章）"
 
 msgctxt "story layout"
 msgid "Split"
@@ -7858,17 +9741,33 @@ msgstr "标准用户"
 msgid "Start Listen to have the current story read aloud"
 msgstr "开始收听，让系统朗读当前文章"
 
+msgid "Start Premium Team"
+msgstr "开始使用高级团队版"
+
+msgid "Start Team Enterprise"
+msgstr "开始使用 Team Enterprise"
+
 msgid "Start Trial Premium"
 msgstr "开始高级版试用"
 
+msgid "Start a team"
+msgstr "创建团队"
+
 msgid "Start reading"
 msgstr "开始阅读"
+
+msgid "Start two-factor setup first to get your authenticator secret."
+msgstr "请先开始设置双重验证，以获取身份验证器密钥。"
 
 msgid "Statistics & History"
 msgstr "统计与历史记录"
 
 msgid "Stay Smart"
 msgstr "保持敏锐"
+
+#, python-format
+msgid "Stay signed in as %(current)s"
+msgstr "继续以 %(current)s 的身份保持登录"
 
 msgid "Stay tuned..."
 msgstr "敬请期待…"
@@ -7881,6 +9780,9 @@ msgstr "还有疑问吗？"
 
 msgid "Still independent, still open source, still built for readers who care about the news."
 msgstr "依然独立，依然开源，依然为关注新闻的读者打造。"
+
+msgid "Stop requiring single sign-on? Teammates can sign in with their passwords again."
+msgstr "停止要求使用单点登录？队友可以重新使用密码登录。"
 
 #, python-format
 msgid "Stop sending all NewsBlur emails to <b>%(email)s</b> for the account <b>%(username)s</b>?"
@@ -7910,6 +9812,13 @@ msgid ""
 msgstr ""
 "文章发布后会立即推送给你。免费用户可通过 PubSubHubbub 实时获取更新。高级用户的订阅源检查频率最高可提升至 5 倍。专业版用户账户中的每个订阅源都会每隔 5-15 分钟抓取一次，使 NewsBlur "
 "成为专业人士及时掌握最新消息的监控级工具。"
+
+msgid "Stories arrived"
+msgstr "文章已到达"
+
+#, python-format
+msgid "Stories arrived: %(arrived)s | Read: %(read)s (%(pct)s%%)"
+msgstr "收到文章：%(arrived)s | 已读：%(read)s（%(pct)s%%）"
 
 msgid "Stories can stay unread for however long you choose"
 msgstr "你可以自行决定文章保留未读状态的时长"
@@ -7942,6 +9851,9 @@ msgid ""
 "Stories pushed as they publish with real-time notifications. Pro users get all feeds fetched every 5-15 "
 "minutes for breaking news."
 msgstr "文章发布后立即推送并发送实时通知。专业版用户的所有订阅源每 5–15 分钟抓取一次，及时获取突发新闻。"
+
+msgid "Stories read"
+msgstr "已读文章"
 
 msgid ""
 "Stories readers deliberately chose to share with commentary across NewsBlur, curated hourly with per-person"
@@ -8007,6 +9919,12 @@ msgstr "文章标签"
 msgid "Story already shared but then not shared. I don't really know. Did you submit this twice very quickly?"
 msgstr "文章已经分享过，但后来又取消了分享。我也不太清楚。你是不是很快连续提交了两次？"
 
+msgid "Story claims, Must read tracking, private team comments, and coverage rotations"
+msgstr "文章认领、必读追踪、团队私密评论和报道轮换"
+
+msgid "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions, and shared story board"
+msgstr "文章认领、分配、状态、必读确认、评论、@提及和分享文章看板"
+
 msgid "Story clustering grouping duplicate news coverage"
 msgstr "文章聚类，将重复报道归为一组"
 
@@ -8036,6 +9954,9 @@ msgstr "已取消分享文章。"
 
 msgid "Style"
 msgstr "样式"
+
+msgid "Subject"
+msgstr "主题"
 
 msgid "Submit Payment"
 msgstr "提交付款"
@@ -8073,6 +9994,14 @@ msgstr ""
 msgid "Subtotal"
 msgstr "小计"
 
+msgid ""
+"Suggest and approve sites in one queue, route team and per-folder newsletter addresses straight into "
+"folders, follow sites without RSS via Shared Web Feeds, monitor pricing or policy pages with CSS-selector "
+"Page Watchers, and import Google Alerts or OPML in seconds."
+msgstr ""
+"在一个队列中推荐并审核网站，将团队和各文件夹专属的邮件简报地址直接路由到文件夹；通过共享网页订阅源关注没有 RSS 的网站；使用 CSS 选择器页面监控器跟踪价格或政策页面；还可在几秒内导入 Google "
+"Alerts 或 OPML。"
+
 msgid "Suggested sites & folder icons"
 msgstr "推荐网站和文件夹图标"
 
@@ -8086,6 +10015,9 @@ msgid ""
 "Swipe through stories, train with a tap, read offline. Native apps for iPhone, iPad, and macOS that feel "
 "right at home."
 msgstr "滑动浏览文章，轻点即可训练，离线阅读。适用于 iPhone、iPad 和 macOS 的原生应用，使用起来得心应手。"
+
+msgid "Switch accounts?"
+msgstr "要切换账户吗？"
 
 msgid ""
 "Switch between By folder, All moves, and Final preview. Need a change like splitting out one topic? Type it"
@@ -8143,8 +10075,123 @@ msgstr "对文章执行操作"
 msgid "Take back control of your news"
 msgstr "重新掌控你的新闻"
 
+msgid "Taking a team over keeps its maximum size, so confirm the size it has now, then try again."
+msgstr "接管团队后，团队人数上限保持不变。请确认当前人数上限，然后重试。"
+
+msgid "Taking you to your provider."
+msgstr "正在带你前往身份提供商。"
+
+msgid "Team"
+msgstr "团队"
+
+msgid "Team API keys, MCP Server & CLI"
+msgstr "团队 API 密钥、MCP 服务器和 CLI"
+
+msgid ""
+"Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, "
+"Zapier/IFTTT/n8n, Purchase Orders & Tax IDs"
+msgstr "团队 API 密钥、MCP 服务器、CLI、Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot 推送、Zapier/IFTTT/n8n、采购订单和税号"
+
+msgid "Team API keys, MCP server, Jira/Linear/CRM push, Purchase Orders, and Enterprise SSO/SCIM"
+msgstr "团队 API 密钥、MCP 服务器、Jira/Linear/CRM 推送、采购订单，以及企业单点登录/SCIM"
+
+msgid "Team Activity log listing folder publishing updates, API keys, workspaces, and group changes"
+msgstr "团队活动日志，列出文件夹发布更新、API 密钥、工作区和群组变更"
+
+msgid "Team Coverage grid mapping teammates against folders with unread counts and unassigned warnings"
+msgstr "团队覆盖网格：按文件夹列出团队成员，并显示未读数量和未分配警告"
+
+msgid ""
+"Team Digests and Reports tab showing logo, accent color, custom sender name, and Enterprise White Label "
+"branding"
+msgstr "团队摘要和报告标签页显示徽标、强调色、自定义发件人名称以及 Enterprise 白标品牌"
+
+msgid "Team Folders tab showing folder audiences, assigned teammates, and notification badges"
+msgstr "显示文件夹受众、分配的队友和通知标记的团队文件夹标签页"
+
+msgid "Team Groups and Client Workspaces tab with IdP synced badge and color-coded workspace"
+msgstr "团队分组和客户工作区标签页，带有 IdP 同步徽标和彩色编码的工作区"
+
+msgid "Team Groups with IdP/SCIM sync and color-coded Client Workspaces"
+msgstr "支持 IdP/SCIM 同步的团队群组和采用颜色编码的客户工作区"
+
+msgid "Team Integrations tab showing scoped Team API keys and hosted MCP server quickstart JSON config"
+msgstr "“团队集成”标签页，显示限定范围的团队 API 密钥和托管 MCP 服务器快速入门 JSON 配置"
+
+msgid ""
+"Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, "
+"translation, entity trackers, and BYOK"
+msgstr "团队资料库、邮件简报地址、页面监视器、统一归档搜索、跨文件夹询问 AI、翻译、实体追踪器和自带密钥（BYOK）"
+
+msgid "Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings"
+msgstr "团队成员选项卡，显示团队人数上限、实时文件夹状态和「你离开期间」设置"
+
+msgid "Team Notifications Checkup showing verified phone, browser, and email reachability per teammate"
+msgstr "团队通知检查：显示每位团队成员已验证的手机、浏览器和电子邮件可达性"
+
+msgid ""
+"Team Search and AI tab showing team archive search, shared saved searches, and Ask AI across a folder with "
+"cited stories"
+msgstr "团队搜索和 AI 标签页，可搜索团队档案、共享已保存的搜索，并在文件夹中使用询问 AI 搜索带引用的文章"
+
+msgid "Team Security tab showing Google Workspace and Microsoft Entra ID sign-in and TOTP 2FA compliance"
+msgstr "团队安全选项卡，显示 Google Workspace 和 Microsoft Entra ID 登录及 TOTP 双重身份验证合规状态"
+
+msgid "Team Sources tab showing searchable team library, RSS badges, and privacy banner"
+msgstr "团队订阅源标签页，展示可搜索的团队资源库、RSS 标记和隐私横幅"
+
+msgid "Team Usage Dashboard showing active teammates, most-read sites, and sites nobody reads"
+msgstr "团队使用情况控制面板：查看活跃团队成员、阅读量最高的网站，以及无人阅读的网站"
+
 msgid "Team boards (paid)"
 msgstr "团队看板（付费）"
+
+msgid "Team folder not found."
+msgstr "未找到团队文件夹。"
+
+msgid "Team folders"
+msgstr "团队文件夹"
+
+msgid "Team folders are arranged in your team's folder settings."
+msgstr "团队文件夹在团队的文件夹设置中进行管理。"
+
+msgid "Team folders while they're on Time off"
+msgstr "他们休假期间的团队文件夹"
+
+msgid "Team library, newsletters & page watchers"
+msgstr "团队资料库、邮件简报和页面监视器"
+
+msgid "Team not found."
+msgstr "未找到团队。"
+
+msgid "Team plans can't be bought right now. Try again in a little while."
+msgstr "目前无法购买团队方案。请稍后重试。"
+
+msgid "Team update"
+msgstr "团队更新"
+
+msgid "Team-owned API keys, hosted MCP server config, 1-click issue/CRM connectors, and Zapier/n8n hooks"
+msgstr "团队拥有的 API 密钥、托管的 MCP 服务器配置、一键问题跟踪／CRM 连接器，以及 Zapier／n8n 钩子"
+
+msgid "Teammate"
+msgstr "团队成员"
+
+msgid "Teammates"
+msgstr "队友"
+
+msgid "Teammates join as team members."
+msgstr "队友将以团队成员身份加入。"
+
+msgid "Teammates sign in again after this long, on the web and in the apps. This includes you."
+msgstr "队友需要在经过这段时间后重新登录网页和应用，包括你自己。"
+
+msgid ""
+"Teammates sign in only through your provider, and it hasn't had a test that worked in the last 30 days. Try"
+" signing in to check it."
+msgstr "队友只能通过你的身份提供商登录，而且过去 30 天内没有成功通过测试。请尝试登录以检查设置。"
+
+msgid "Teammates:"
+msgstr "队友："
 
 msgid "Tech Entrepreneur"
 msgstr "科技企业家"
@@ -8163,6 +10210,18 @@ msgstr "条款"
 
 msgid "Terms of Service"
 msgstr "服务条款"
+
+#, python-format
+msgid "Terms: Net %(days)s"
+msgstr "条款：净额 %(days)s"
+
+msgctxt "notification test"
+msgid "Test notification"
+msgstr "测试通知"
+
+msgctxt "notification test email"
+msgid "Test notification from NewsBlur"
+msgstr "来自 NewsBlur 的测试通知"
 
 msgctxt "notification email classifier match"
 msgid "Text"
@@ -8208,6 +10267,12 @@ msgstr "感谢你订阅 NewsBlur 高级归档版附加服务"
 msgid "Thank you for subscribing to NewsBlur Premium Pro"
 msgstr "感谢订阅 NewsBlur 高级专业版"
 
+msgid "Thank you for subscribing to NewsBlur Premium Team"
+msgstr "感谢你订阅 NewsBlur 高级团队版"
+
+msgid "Thank you for subscribing to NewsBlur Premium Team Enterprise"
+msgstr "感谢你订阅 NewsBlur 高级版团队企业版"
+
 msgid "Thank you for subscribing to NewsBlur Premium!"
 msgstr "感谢你订阅 NewsBlur 高级版！"
 
@@ -8235,17 +10300,176 @@ msgstr "感谢试用 NewsBlur！希望 NewsBlur 能让你的日常阅读更加�
 msgid "Thanks!"
 msgstr "谢谢！"
 
+msgid "That 6-digit authenticator code or recovery code isn't valid."
+msgstr "这个 6 位身份验证器代码或恢复代码无效。"
+
+msgid "That CSS selector isn't valid."
+msgstr "此 CSS 选择器无效。"
+
+msgid "That Slack channel is already one of the team's channels."
+msgstr "该 Slack 频道已是团队频道。"
+
+msgid "That Slack workspace wasn't found."
+msgstr "未找到该 Slack 工作区。"
+
+msgid "That Team API key doesn't have permission for this action."
+msgstr "此团队 API 密钥无权执行此操作。"
+
 msgid "That account doesn't exist."
 msgstr "该账户不存在。"
+
+msgid "That account isn't closed."
+msgstr "该账户尚未关闭。"
+
+msgid "That address doesn't point to an RSS feed or a website with an RSS feed."
+msgstr "该地址不是 RSS 订阅源，也不是包含 RSS 订阅源的网站。"
+
+msgid "That address is already your confirmed personal email."
+msgstr "该地址已经是你已确认的个人电子邮件地址。"
+
+msgid "That address isn't public, so NewsBlur can't use it."
+msgstr "该地址不是公开地址，因此 NewsBlur 无法使用它。"
+
+msgid "That can't be changed on this kind of channel."
+msgstr "此类频道无法更改此设置。"
+
+#, python-format
+msgid "That certificate expired on %(date)s."
+msgstr "该证书已于 %(date)s 过期。"
+
+#, python-format
+msgid "That certificate expires on %(date)s. Ask your provider for the new one soon."
+msgstr "该证书将于 %(date)s 过期。请尽快向服务提供商索取新证书。"
+
+msgid "That change is more than 7 days old, so it can't be undone."
+msgstr "此更改已超过 7 天，无法撤销。"
+
+msgid "That change was already undone."
+msgstr "该更改已撤销。"
+
+msgid "That change wasn't found."
+msgstr "未找到该更改。"
+
+msgid "That channel type isn't supported."
+msgstr "不支持该频道类型。"
+
+msgid "That channel wasn't found."
+msgstr "未找到该频道。"
+
+msgid "That client ID is too long."
+msgstr "客户端 ID 太长。"
+
+msgid "That client secret is too long."
+msgstr "客户端密钥太长。"
+
+msgid "That comment was deleted."
+msgstr "该评论已删除。"
+
+msgid "That comment wasn't found."
+msgstr "未找到该评论。"
+
+msgid "That contribution is no longer there."
+msgstr "该贡献已不存在。"
+
+msgid "That domain wasn't found."
+msgstr "未找到该域名。"
+
+msgid "That entity ID is too long or has spaces in it."
+msgstr "该实体 ID 太长或包含空格。"
+
+msgid "That file doesn't look like a valid OPML document."
+msgstr "此文件似乎不是有效的 OPML 文档。"
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "此文件夹已更改。请刷新订阅源，然后重新选择此文件夹。"
 
+msgid "That folder isn't within this Team API key's allowed folders."
+msgstr "该文件夹不在此团队 API 密钥允许访问的文件夹范围内。"
+
+msgid "That highlight is too long to comment on."
+msgstr "这段高亮内容太长，无法发表评论。"
+
+msgid "That icon can't be used. Choose another one."
+msgstr "无法使用此图标。请选择其他图标。"
+
+msgid "That interest is no longer there."
+msgstr "你已不再关注此内容。"
+
+msgid "That isn't a NewsBlur plan, so your plan hasn't changed."
+msgstr "这不是 NewsBlur 套餐，因此你的套餐没有更改。"
+
+msgid "That isn't a domain name."
+msgstr "这不是域名。"
+
+msgid "That isn't a metadata URL. It starts with https://."
+msgstr "这不是元数据 URL。它以 https://. 开头"
+
+msgid "That isn't an email address."
+msgstr "这不是有效的电子邮件地址。"
+
+msgid "That isn't an email address. Type the email you use at work."
+msgstr "这不是电子邮件地址。请输入你在工作中使用的电子邮件地址。"
+
+msgid "That isn't an issuer URL. It starts with https://, like https://acme.okta.com."
+msgstr "这不是有效的签发者 URL。它应以 https://, 开头，例如 https://acme.okta.com."
+
+#, python-format
+msgid "That isn't the password for %(username)s. Try again."
+msgstr "这不是 %(username)s 的密码。请重试。"
+
 msgid "That item isn't playing"
 msgstr "该项目未在播放"
 
+msgid "That link isn't valid or has expired."
+msgstr "该链接无效或已过期。"
+
+msgid "That metadata describes more than one identity provider. Use the metadata of the app you made for NewsBlur."
+msgstr "该元数据描述了多个身份提供方。请使用你为 NewsBlur 创建的应用的元数据。"
+
+msgid ""
+"That metadata doesn't describe a SAML identity provider. Check that it's your provider's metadata, not "
+"NewsBlur's."
+msgstr "这些元数据不属于 SAML 身份提供商。请确认这是你的提供商的元数据，而不是 NewsBlur 的元数据。"
+
+msgid "That metadata has no sign in URL NewsBlur can use."
+msgstr "该元数据没有可供 NewsBlur 使用的登录 URL。"
+
+msgid "That metadata has no signing certificate."
+msgstr "该元数据没有签名证书。"
+
+msgid "That metadata is larger than 1 MB."
+msgstr "该元数据超过 1 MB。"
+
+#, python-format
+msgid "That metadata lists more than %(certificate_limit)s signing certificates."
+msgstr "该元数据列出了超过 %(certificate_limit)s 个签名证书。"
+
+msgid "That notification rule wasn't found."
+msgstr "未找到该通知规则。"
+
+msgid "That overlaps with existing Time off for this teammate."
+msgstr "这与该队友已有的休假时间重叠。"
+
 msgid "That part of the story doesn't exist."
 msgstr "文章的这一部分不存在。"
+
+msgid "That person isn't on this team."
+msgstr "此人不属于这个团队。"
+
+msgid "That plan isn't available."
+msgstr "该套餐不可用。"
+
+msgid "That provider doesn't take a client secret for this app. Set the app up there to use one."
+msgstr "该提供商不接受此应用的客户端密钥。请在该提供商处将应用设置为使用客户端密钥。"
+
+msgid "That provider signs its tokens in a way NewsBlur doesn't accept."
+msgstr "该提供商签署令牌的方式不受 NewsBlur 接受。"
+
+msgid "That regular expression isn't valid."
+msgstr "该正则表达式无效。"
+
+msgid "That request to take over the team isn't open anymore."
+msgstr "接管团队的请求已不再开放。"
 
 msgid "That search is no longer in your history."
 msgstr "该搜索已不在你的历史记录中。"
@@ -8253,16 +10477,119 @@ msgstr "该搜索已不在你的历史记录中。"
 msgid "That search is still running. Wait for it to finish first."
 msgstr "该搜索仍在运行。请先等待它完成。"
 
+msgid "That sign in can't be finished here."
+msgstr "无法在此完成登录。"
+
+msgid "That signing certificate can't be read. Copy it again from your provider."
+msgstr "无法读取此签名证书。请从服务提供商处重新复制。"
+
+msgid "That single sign-on address wasn't found."
+msgstr "未找到该单点登录地址。"
+
+msgid "That story couldn't be added to the team board."
+msgstr "无法将这篇文章添加到团队看板。"
+
 msgid "That story has been removed from the feed, no need to mark it unread."
 msgstr "该文章已从订阅源中移除，无需将其标记为未读。"
+
+msgid "That story is no longer available."
+msgstr "该文章已无法查看。"
+
+msgid "That story isn't on a site you read."
+msgstr "这篇文章不在你阅读的网站中。"
+
+msgid "That story or choice wasn't understood."
+msgstr "未能理解该文章或选择。"
+
+msgid "That story or contribution wasn't understood."
+msgstr "无法识别这篇文章或这项贡献。"
 
 msgid ""
 "That story pattern is tied to the exact items on the page right now, so it would never find new stories. "
 "Please analyze the page again."
 msgstr "该文章模式与当前页面上的具体条目绑定，因此永远无法找到新文章。请重新分析此页面。"
 
+msgid "That story wasn't found in your team's folders."
+msgstr "在团队文件夹中找不到这篇文章。"
+
+msgid "That story wasn't found."
+msgstr "未找到该文章。"
+
+msgid "That story wasn't understood."
+msgstr "未能理解这篇文章。"
+
+msgid "That team folder or site wasn't found. It may have just been changed."
+msgstr "未找到该团队文件夹或网站。它可能刚刚被更改了。"
+
+msgid "That team folder wasn't found."
+msgstr "未找到该团队文件夹。"
+
+msgid "That team or teammate wasn't found."
+msgstr "未找到该团队或队友。"
+
+msgid "That teammate doesn't have access to this story's site."
+msgstr "该队友无权访问此文章所在的网站。"
+
+msgid "That teammate is already on duty."
+msgstr "该队友已经在值班。"
+
+msgid "That teammate is also on Time off during those dates."
+msgstr "该队友在这些日期也处于休假状态。"
+
+msgid "That test notification wasn't found."
+msgstr "未找到该测试通知。"
+
+msgid "That took too long. Sign in again to ask for your sites."
+msgstr "耗时过长。请重新登录以获取你的网站。"
+
+msgid "That unsubscribe link isn't valid or has expired."
+msgstr "该退订链接无效或已过期。"
+
+msgid "That username and password don't match a NewsBlur account. Try again."
+msgstr "用户名和密码与 NewsBlur 账户不匹配。请重试。"
+
+#, python-format
+msgid "That username and password don't match an account that uses %(email)s. Try again."
+msgstr "此用户名和密码与使用 %(email)s 的账户不匹配。请重试。"
+
 msgid "That username is not registered. Please try again."
 msgstr "该用户名尚未注册。请重试。"
+
+msgid "That verification link isn't valid or has expired."
+msgstr "此验证链接无效或已过期。"
+
+msgid "That was too many wrong passwords. Wait a while, then sign in with single sign-on again."
+msgstr "错误密码次数过多。请稍等片刻，然后重新使用单点登录。"
+
+#, python-format
+msgid "That's a web address. Type just its domain, %(domain)s."
+msgstr "这是一个网址。请只输入域名，%(domain)s。"
+
+msgid "That's a web address. Type just its domain, like acme.com."
+msgstr "这是一个网址。请只输入域名，例如 acme.com。"
+
+#, python-format
+msgid "That's an email address. Type just its domain, %(domain)s."
+msgstr "这是电子邮件地址。请只输入其域名：%(domain)s。"
+
+msgid "That's an email address. Type just the part after the @, like acme.com."
+msgstr "这是一个电子邮件地址。请只输入 @ 后面的部分，例如 acme.com。"
+
+msgid "That's as many interests as relevance keeps. Remove one to add another."
+msgstr "相关性功能最多保留这么多兴趣项。请移除一项，再添加其他兴趣。"
+
+msgid "That's this account's own email. Add one you'll keep if you leave the team."
+msgstr "这是此账户自己的电子邮件地址。请添加一个即使离开团队后也会继续使用的地址。"
+
+#, python-format
+msgid "The %(workspace)s Slack doesn't let apps post in %(channel)s. Pick another channel, or ask your Slack admin."
+msgstr "%(workspace)s Slack 不允许应用在 %(channel)s 中发布内容。请选择其他频道，或联系 Slack 管理员。"
+
+msgid "The App Store couldn't be reached to confirm this purchase. Try again shortly."
+msgstr "无法连接 App Store 以确认此次购买。请稍后重试。"
+
+msgid "The App Store couldn't confirm this purchase, so your plan hasn't changed."
+msgstr "App Store 无法确认这笔购买，因此你的套餐没有变更。"
 
 msgid "The Blog"
 msgstr "博客"
@@ -8330,10 +10657,21 @@ msgstr ""
 "年以上，陆续加入智能训练、自然语言分类器、文章聚类、询问 AI、每日简报、音频收听与播客、网页订阅源、订阅源描述、AI 文件夹重组、Reddit 和 X 订阅源、MCP/CLI，以及适用于 Apple 和 "
 "Android 的原生应用。如果你想要一款紧跟现代网络发展的阅读器，NewsBlur 无疑是功能更全面的选择。"
 
+#, python-format
+msgid "The Premium Team plan for %(team)s has ended"
+msgstr "%(team)s 的高级版团队套餐已到期"
+
+#, python-format
+msgid "The Premium Team plan for %(team)s has ended, so its teammates no longer get Premium Pro from the team."
+msgstr "%(team)s 的高级版团队套餐已结束，因此团队成员不再享有团队提供的高级专业版。"
+
 msgid ""
 "The Text view is now sticky based on the last view you used. It's per feed but it also respects individual "
 "feeds when reading by folder."
 msgstr "现在，文本视图会根据你上次使用的视图保持不变。此设置针对每个订阅源单独生效；按文件夹阅读时，也会遵循各个订阅源的设置。"
+
+msgid "The account is open. It holds no seat."
+msgstr "该账户已开放，但不占用席位。"
 
 msgid ""
 "The biggest difference between NewsBlur and Feedly is philosophy. Feedly relies on algorithmic "
@@ -8345,6 +10683,9 @@ msgstr ""
 "NewsBlur 与 Feedly 最大的区别在于理念。Feedly 依靠算法优先级来决定展示什么。NewsBlur "
 "则通过智能训练器让你掌控一切：你可以明确突出显示或隐藏文章，依据包括作者、标签、标题关键词、全文、网址、隐藏分类器、自然语言 AI 提示或正则表达式模式（专业版支持标题、作者、正文和网址）。没有黑箱 "
 "&mdash;，你始终知道文章为何被突出显示或隐藏。"
+
+msgid "The destination service rejected that story push. Check the connector error."
+msgstr "目标服务拒绝了这篇文章的推送。请检查连接器错误。"
 
 msgid "The email will be sent to:"
 msgstr "邮件将发送至："
@@ -8375,6 +10716,10 @@ msgid ""
 " everyone to the sustainable $36 rate is how I can keep building it."
 msgstr "坦白说，做出这项调整是因为运营并持续改进 NewsBlur 需要实际成本，而将所有人的价格调整到可持续的每年 36 美元，才能让我继续开发它。"
 
+#, python-format
+msgid "The issuer in its settings is %(issuer)s, not the one you typed."
+msgstr "设置中的签发者是 %(issuer)s，而不是你输入的值。"
+
 msgid ""
 "The most important stories from your subscriptions, ranked by trending read engagement, how often you read "
 "each feed, your classifier training, and recency."
@@ -8386,6 +10731,44 @@ msgstr "无缝展开 RSS 订阅源截断的原文"
 msgid "The owner of this OAuth application needs an active NewsBlur Premium Pro subscription."
 msgstr "此 OAuth 应用的所有者需要拥有有效的 NewsBlur 高级专业版订阅。"
 
+msgid "The plan you pay for"
+msgstr "你付费使用的套餐"
+
+msgid "The publisher of this website has banned NewsBlur."
+msgstr "此网站的发布者已封禁 NewsBlur。"
+
+#, python-format
+msgid "The rates for %(team)s change on %(date)s"
+msgstr "%(team)s 的费率将于 %(date)s 变更"
+
+#, python-format
+msgid ""
+"The rates for team plans are changing. From %(date)s, the %(plan)s plan of %(team)s costs $%(new_base)s a "
+"month, plus $%(new_teammate)s for each other teammate who reads a story that month."
+msgstr "团队套餐价格即将调整。从 %(date)s 起，%(team)s 的 %(plan)s 套餐每月收费 $%(new_base)s，此外，当月每位阅读过文章的其他队友需支付 $%(new_teammate)s。"
+
+msgid "The record's value doesn't match. Copy it again from here."
+msgstr "记录中的值不匹配。请从此处重新复制。"
+
+#, python-format
+msgid "The request runs out on %(date)s."
+msgstr "请求将于 %(date)s 过期。"
+
+msgid "The response came from a different provider than the one saved here."
+msgstr "此处保存的响应来自另一家服务提供商。"
+
+msgid "The response didn't say who you are."
+msgstr "响应中未说明你的身份。"
+
+msgid "The response was for a different app. Check the Entity ID and ACS URL at your provider."
+msgstr "响应来自其他应用。请检查服务提供商处的 Entity ID 和 ACS URL。"
+
+msgid "The response was for a different sign in. Try again."
+msgstr "此响应对应的是另一个登录账号。请重试。"
+
+msgid "The response was too old. Check the clock on your provider's server, or try again."
+msgstr "响应时间太久。请检查服务提供商服务器的时钟，或重试。"
+
 msgid "The search couldn't reach the services it relies on. Please try again."
 msgstr "搜索无法连接所依赖的服务。请重试。"
 
@@ -8395,14 +10778,110 @@ msgstr "搜索超时了，以下是目前找到的结果。"
 msgid "The shared comment cannot be found."
 msgstr "找不到此分享评论。"
 
+msgid "The sign in URL must start with https://."
+msgstr "登录 URL 必须以 https://. 开头"
+
+msgid "The signature didn't match the certificate we have."
+msgstr "签名与我们持有的证书不匹配。"
+
+msgid ""
+"The sites and folders of your NewsBlur account are in the attached file. Most feed readers can import it, "
+"NewsBlur included."
+msgstr "你的 NewsBlur 账户中的网站和文件夹位于附件中。大多数订阅源阅读器都可以导入，包括 NewsBlur。"
+
 msgid "The story"
 msgstr "我们的故事"
+
+msgid "The subscription you paid for the team with won't renew."
+msgstr "你为团队支付的订阅不会续订。"
 
 msgid "The team"
 msgstr "团队"
 
+msgid ""
+"The team and its members are still there. When the team's plan starts again, everyone on it gets Premium "
+"Pro back."
+msgstr "团队及其成员仍会保留。团队套餐恢复后，所有成员都会重新获得高级专业版。"
+
+msgid "The team covers Premium Pro, so joining turns off renewal of the plan you pay for yourself."
+msgstr "团队已包含高级专业版，因此加入后，你个人付费套餐的续订将会关闭。"
+
+#, python-format
+msgid ""
+"The team covers Premium Pro, so joining turns off renewal of the plan you pay for yourself. You keep that "
+"plan until %(date)s."
+msgstr "团队已涵盖高级专业版，因此加入团队后，你自行付费套餐的续订将关闭。你可以继续使用该套餐，直到 %(date)s。"
+
+msgid ""
+"The team covers Premium Pro, so you can cancel your App Store subscription to NewsBlur. NewsBlur can't "
+"cancel it for you."
+msgstr "团队承担高级专业版费用，因此你可以取消 App Store 中的 NewsBlur 订阅。NewsBlur 无法代你取消。"
+
+msgid ""
+"The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. NewsBlur can't "
+"cancel it for you."
+msgstr "团队已为你支付高级专业版费用，因此你可以取消 Google Play 上订阅 NewsBlur。NewsBlur 无法代你取消。"
+
+msgid "The team has changed owners since this reorganization, so it can't be undone."
+msgstr "自上次重组以来，团队已更换所有者，因此无法撤销。"
+
+msgid "The team has more teammates than that. Choose a larger maximum size, or remove some first."
+msgstr "团队成员人数已超过此上限。请选择更大的最大人数，或先移除一些成员。"
+
+msgid "The team has more teammates than that. Remove some first."
+msgstr "团队成员数量已超过上限。请先移除一些成员。"
+
+msgid "The team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+msgstr "团队正在迁移到新所有者的账户，这需要几分钟。完成后请重试。"
+
+#, python-format
+msgid "The team keeps its maximum size of %(count)s person."
+msgid_plural "The team keeps its maximum size of %(count)s people."
+msgstr[0] "团队人数上限为 %(count)s 人。"
+
+msgid "The team's folders appear at the top of your feed list, above your own."
+msgstr "团队的文件夹会显示在订阅源列表顶部，位于你自己的文件夹上方。"
+
+msgid "The team's folders were reorganized again since, so only the newest reorganization can be undone."
+msgstr "此后团队的文件夹又重新整理过，因此只能撤销最近一次整理。"
+
+msgid "The team's owner can raise its maximum size."
+msgstr "团队所有者可以提高团队人数上限。"
+
+msgid "The team's plan is free, so people who join when they sign in cost nothing."
+msgstr "团队使用免费方案，因此成员登录时加入团队无需付费。"
+
+msgid "The team's plan is free, so there's nothing to pay."
+msgstr "团队方案是免费的，无需付款。"
+
+#, python-format
+msgid ""
+"The team's plan is free, so there's nothing to pay. Once you accept, the team is yours and %(owner)s stays "
+"on it as a manager."
+msgstr "团队方案免费，无需付费。接受后，团队就归你所有，%(owner)s 将继续担任团队管理员。"
+
+msgid ""
+"The team's top level folder always holds the team's folders, so it can't be renamed, moved, deleted or "
+"shared with only some teammates."
+msgstr "团队的顶层文件夹始终包含团队文件夹，因此无法重命名、移动、删除，也无法仅与部分队友分享。"
+
+msgid "The token was for a different client ID."
+msgstr "该令牌对应的是另一个客户端 ID。"
+
+msgid "The token was signed with a key we don't know."
+msgstr "该令牌使用了我们不认识的密钥签名。"
+
 msgid "The voice library couldn't be reached. Try again in a moment."
 msgstr "无法连接语音库。请稍后再试。"
+
+msgid ""
+"Their account was made by your single sign-on, so removing them also closes it. Their sites and folders are"
+" kept."
+msgstr "此账户由你的单点登录创建，因此移除该用户也会关闭其账户。其网站和文件夹会保留。"
+
+#, python-format
+msgid "Their sites are on their way to %(email)s."
+msgstr "他们的网站正在前往 %(email)s。"
 
 msgid "Themes"
 msgstr "主题"
@@ -8418,6 +10897,9 @@ msgstr "除了网页版，你还可以通过多种方式使用 NewsBlur："
 
 msgid "There are plenty of ways to use NewsBlur beyond the website:"
 msgstr "除了网站之外，还有很多方式可以使用 NewsBlur："
+
+msgid "There are too many pending site suggestions. Resolve a few first."
+msgstr "待处理的网站建议过多。请先处理几条。"
 
 #, python-format
 msgid ""
@@ -8445,15 +10927,45 @@ msgid ""
 "subscription anytime in your account settings."
 msgstr "你无需采取任何操作。新费率会在下次续订时自动生效。你的账户、网站和所有已保存的内容都将保持原样。你可以随时在账户设置中调整订阅。"
 
+msgid "There's already a folder with that name in the same place."
+msgstr "同一位置已有同名文件夹。"
+
 msgid ""
 "There's no limit. Save as many stories as you want and they're kept permanently along with your highlights "
 "and private notes."
 msgstr "没有数量限制。你可以随意保存文章，它们会与高亮内容和私人备注一起永久保留。"
 
+#, python-format
+msgid "There's no personal email on this account to send your sites to. Write to %(address)s and we'll help."
+msgstr "此账户没有可用于发送网站列表的个人电子邮件地址。请写信至 %(address)s，我们会为你提供帮助。"
+
+msgid "There's no personal email to remove."
+msgstr "没有可移除的个人电子邮件地址。"
+
+msgid "There's no provider to remove."
+msgstr "没有可移除的提供方。"
+
+msgid "There's nothing you need to do."
+msgstr "你无需采取任何操作。"
+
+msgid "There's nothing you need to do. Your team's billing:"
+msgstr "你无需进行任何操作。团队账单如下："
+
 msgid ""
 "There's still a ton of great work to be done, and you are personally keeping the dream alive. Thanks again,"
 " paying users like you make this entire endeavor worthwhile."
 msgstr "还有很多很棒的工作等着我们去完成，而你一直在亲自守护这个梦想。再次感谢你，正是像你这样的付费用户，让这一切都变得值得。"
+
+msgid "These interests changed while you were editing. Your edit is still here, so save it again to apply it."
+msgstr "你编辑时，这些兴趣偏好发生了变化。你的编辑仍在这里，请再次保存以应用更改。"
+
+msgid ""
+"These notifications are required, so they can't be turned off for you. Anyone on the team can make them "
+"optional."
+msgstr "这些通知是必需的，因此你无法将其关闭。团队中的任何人都可以将其设为可选。"
+
+msgid "These notifications don't reach you, so there's nothing to turn off."
+msgstr "这些通知不会送达给你，因此无需关闭。"
 
 msgid ""
 "They are four community feeds in your sidebar ranked by what real NewsBlur readers read and share rather "
@@ -8467,6 +10979,9 @@ msgstr ""
 
 msgid "They'll be able to sign up or log in and activate their subscription instantly."
 msgstr "他们可以注册或登录，并立即启用订阅。"
+
+msgid "They've had 5 test notifications in the last hour."
+msgstr "过去一小时内，他们收到了 5 条测试通知。"
 
 msgid "Third-Party App Support"
 msgstr "第三方应用支持"
@@ -8495,19 +11010,96 @@ msgstr "第三方应用图标：NetNewsWire、Reeder、ReadKit 和 Unread"
 msgid "Third-party only"
 msgstr "仅第三方"
 
+msgid "This Add to Slack link is no longer good. Go back to the NewsBlur app and start again."
+msgstr "此“添加到 Slack”链接已失效。请返回 NewsBlur 应用并重新开始。"
+
+msgid "This Add to Slack was finished already or took more than 10 minutes. Start it again."
+msgstr "此 Slack 添加操作已完成，或已超过 10 分钟。请重新开始。"
+
+msgid "This Add to Slack was started by someone else or for another team. Start it again."
+msgstr "此 Slack 添加流程由其他人或为其他团队发起。请重新开始。"
+
+msgid "This Add to Slack wasn't started in this app. Start it again."
+msgstr "此 Slack 添加操作并非在此应用中发起。请重新开始。"
+
+msgid "This NewsBlur account is turned off. Write to NewsBlur support."
+msgstr "此 NewsBlur 账户已停用。请联系 NewsBlur 支持。"
+
+msgid ""
+"This account belongs to no organization at your provider, so people who sign in like this can't join your "
+"team."
+msgstr "此账户在你的身份提供商中不属于任何组织，因此以此方式登录的人无法加入你的团队。"
+
+msgid "This account is closed"
+msgstr "此账户已关闭"
+
+msgid "This account is on a team it doesn't own. Comp it from the owner's account."
+msgstr "此账户属于一个非其所有者的团队。请从所有者的账户为其开通补偿。"
+
+#, python-format
+msgid ""
+"This account was made by %(team)s's single sign-on and closed when you left the team. Your sites and "
+"folders are kept."
+msgstr "此账户由 %(team)s 的单点登录创建，并在你离开团队时关闭。你的网站和文件夹会保留。"
+
+#, python-format
+msgid "This account was made by %(team)s's single sign-on, so leaving closes it. Your sites and folders are kept."
+msgstr "此账户由 %(team)s 的单点登录创建，因此退出登录会关闭此账户。你的网站和文件夹会保留。"
+
+msgid ""
+"This account was made by a team's single sign-on and closed when you left the team. Your sites and folders "
+"are kept."
+msgstr "此账户由团队单点登录创建，并在你离开团队时关闭。你的网站和文件夹会保留。"
+
+#, python-format
+msgid "This address has been unsubscribed from %(channel)s alerts for %(team)s."
+msgstr "此邮箱已取消订阅 %(channel)s 关于 %(team)s 的通知。"
+
+msgid "This address points to a private or reserved network."
+msgstr "此地址指向私有或保留网络。"
+
+msgid "This app can't connect Slack. Update NewsBlur and try again."
+msgstr "此应用无法连接到 Slack。请更新 NewsBlur 后重试。"
+
+msgid "This button expired or was already used. Try signing in again from your team's settings."
+msgstr "此按钮已过期或已被使用。请从团队设置中重新登录。"
+
 msgid "This email is already being used by another account. Try something different."
 msgstr "此电子邮件地址已被另一个账户使用，请尝试其他地址。"
 
 msgid "This feature requires the Archive subscription"
 msgstr "此功能需要归档版订阅"
 
+msgid "This folder doesn't have a rotation schedule."
+msgstr "此文件夹没有轮换计划。"
+
 msgid "This gift link expires in 90 days. If it's not redeemed, you'll be automatically refunded."
 msgstr "此赠礼链接将在 90 天后过期。若未兑换，我们会自动退款。"
+
+#, python-format
+msgid "This invite expires on %(date)s."
+msgstr "此邀请将于 %(date)s 过期。"
+
+msgid "This invite has already been used. Ask the team for a new one."
+msgstr "此邀请已被使用。请向团队索取新的邀请。"
+
+msgid "This invite has expired. Ask the team for a new one."
+msgstr "此邀请已过期。请向团队索取新邀请。"
+
+msgid "This invite isn't valid. Ask the team for a new one."
+msgstr "此邀请无效。请向团队索取新的邀请。"
+
+msgid "This invite was cancelled. Ask the team for a new one."
+msgstr "此邀请已取消。请向团队索取新的邀请。"
 
 msgid ""
 "This is a personal website made for you that you can customize. You can also share out links to your "
 "blurblog, where friends and followers can reply and re-share your stories."
 msgstr "这是一个为你打造的个人网站，你可以自定义设置。你还可以分享 Blurblog 链接，让好友和关注者回复并再次分享你的文章。"
+
+#, python-format
+msgid "This is a test from NewsBlur, sent by %(name)s for %(team)s."
+msgstr "这是来自 NewsBlur 的测试，由 %(name)s 为 %(team)s 发送。"
 
 msgid "This is already an RSS feed. Subscribing directly."
 msgstr "这已经是 RSS 订阅源。正在直接订阅。"
@@ -8515,23 +11107,141 @@ msgstr "这已经是 RSS 订阅源。正在直接订阅。"
 msgid "This is taking longer than usual. Your account will be upgraded as soon as your payment is confirmed."
 msgstr "处理时间比平时长。确认付款后，你的账户将立即升级。"
 
+msgid "This is taking longer than usual. Your team will be set up as soon as your payment is confirmed."
+msgstr "这比平时花的时间更长。确认付款后，系统会立即完成团队设置。"
+
+msgid "This link has expired or was already used. Add the address again from your account to get a new one."
+msgstr "此链接已过期或已使用。请在账户中重新添加该地址，以获取新链接。"
+
+msgid "This list has changed. Open it again to see the latest."
+msgstr "此列表已更改。请重新打开以查看最新内容。"
+
 msgid "This payment has been refunded."
 msgstr "此笔款项已退款。"
+
+msgid "This published folder feed isn't available."
+msgstr "此已发布的文件夹订阅源不可用。"
+
+msgid "This published folder page isn't available."
+msgstr "此已发布的文件夹页面无法访问。"
+
+msgid "This purchase belongs to another NewsBlur account."
+msgstr "此购买属于另一个 NewsBlur 账户。"
+
+msgid "This purchase has ended or was refunded, so your plan hasn't changed."
+msgstr "此购买已结束或已退款，因此你的套餐没有变化。"
 
 msgid "This search stopped before it finished. Search again to retry."
 msgstr "此搜索尚未完成就已停止。请重新搜索以重试。"
 
+msgid "This sign in couldn't be finished in this app. Try signing in again."
+msgstr "无法在此应用中完成登录。请重新登录。"
+
+msgid ""
+"This sign in couldn't finish from your provider's page. Open NewsBlur and choose \"Sign in with single "
+"sign-on\" instead."
+msgstr "无法从服务商页面完成此登录。请打开 NewsBlur，然后选择“使用单点登录”。"
+
+msgid "This sign in expired or was already used. Try it again from your team's settings."
+msgstr "此登录链接已过期或已使用。请从团队的偏好设置中重试。"
+
+msgid "This sign in expired or was already used. Try signing in again."
+msgstr "此登录已过期或已使用。请重新登录。"
+
+msgid "This sign in was started in another browser, or it expired. Try it again from your team's settings."
+msgstr "此登录是在其他浏览器中启动的，或已过期。请在团队设置中重试。"
+
+msgid "This sign in was started in another browser, or it expired. Try signing in again."
+msgstr "此登录是在其他浏览器中发起的，或已过期。请重新登录。"
+
+msgid "This site can't be added by its id. Add it by its address."
+msgstr "无法通过 ID 添加此网站，请通过网址添加。"
+
+msgid "This site's address is private to the person who follows it, so it stays in their folders."
+msgstr "此网站的网址仅关注者本人可见，因此会继续保留在其文件夹中。"
+
+msgid "This step expired or was already used. Sign in with single sign-on again."
+msgstr "此步骤已过期或已使用。请重新使用单点登录。"
+
+msgid "This story already has the maximum number of reactions."
+msgstr "这篇文章的回应数量已达上限。"
+
 msgid "This story has no text to read aloud."
 msgstr "这篇文章没有可朗读的文字。"
 
+msgid "This story isn't assigned to anyone."
+msgstr "这篇文章尚未分配给任何人。"
+
+msgid "This story isn't flagged as a must read."
+msgstr "此文章未标记为必读。"
+
 msgid "This story needs to be reloaded."
 msgstr "需要重新加载这篇文章。"
+
+msgid ""
+"This team folder isn't shared with you, so what you move into it would leave your feed list. Choose a "
+"folder you get, or have this one shared with you first."
+msgstr "此团队文件夹未与你共享，因此移入其中的内容会从你的订阅源列表中移除。请选择你有权访问的文件夹，或先让团队将此文件夹共享给你。"
+
+#, python-format
+msgid "This team has room for %(count)s more person, counting the invites still waiting."
+msgid_plural "This team has room for %(count)s more people, counting the invites still waiting."
+msgstr[0] "此团队还可容纳 %(count)s 人，其中包括仍在等待接受邀请的人数。"
+
+msgid "This team has sent a lot of invites today. Try again tomorrow."
+msgstr "此团队今天发送的邀请过多。请明天再试。"
+
+msgid "This team is at its maximum size, counting the invites still waiting."
+msgstr "此团队已达到人数上限，仍在等待接受邀请的人数也计入其中。"
+
+#, python-format
+msgid "This team is at its maximum size. Ask %(owner)s, its owner, to raise it."
+msgstr "团队人数已达上限。请联系团队所有者 %(owner)s 提高上限。"
+
+msgid "This team is at its maximum size. Ask the team's owner to raise it."
+msgstr "此团队已达到人数上限。请联系团队所有者提高上限。"
+
+msgid "This team is at its maximum size. The team's owner can raise it."
+msgstr "团队人数已达上限。团队所有者可以提高上限。"
+
+msgid "This team is comped already."
+msgstr "此团队已获赠此服务。"
+
+msgid "This team isn't comped."
+msgstr "此团队不享受免费服务。"
+
+msgid "This team's plan follows what it pays for. Only a comped team's plan can be changed here."
+msgstr "此团队的方案取决于其付费内容。只有获赠方案的团队才能在此更改方案。"
+
+msgid "This team's plan has ended, so it can't take new teammates right now."
+msgstr "此团队的方案已到期，目前无法接纳新队友。"
+
+msgid "This team's plan has ended, so its folders can't be changed until the team is paid for again."
+msgstr "此团队的套餐已到期，在重新付费前无法更改文件夹。"
+
+msgid "This team's plan has ended, so its notifications aren't sent right now."
+msgstr "此团队的方案已到期，因此目前不会发送通知。"
+
+msgid "This team's plan has ended, so its notifications can't be changed right now."
+msgstr "此团队的计划已结束，目前无法更改通知设置。"
+
+msgid "This team's plan has ended, so its single sign-on can't be changed right now."
+msgstr "该团队的套餐已结束，目前无法更改其单点登录设置。"
+
+msgid "This team's plan is free, so accept the request to take it over instead of buying it."
+msgstr "这个团队使用的是免费方案，因此请接受接管请求，而不是购买该团队。"
+
+msgid "This team's single sign-on isn't available right now. Try again later."
+msgstr "此团队的单点登录目前不可用，请稍后重试。"
 
 msgid "This user has limited their shared stories only to followers."
 msgstr "此用户仅与关注者分享文章。"
 
 msgid "This username is already taken. Try something different."
 msgstr "此用户名已被占用，请尝试其他用户名。"
+
+msgid "This widget isn't available."
+msgstr "此小组件不可用。"
 
 msgid ""
 "Those search phrases run against NewsBlur's index of feeds across blogs, publications, newsletters, and "
@@ -8543,6 +11253,9 @@ msgstr "三种重新整理模式"
 
 msgid "Time-based auto-mark-read timers (1–365 days or Never)"
 msgstr "基于时间的自动标记为已读计时器（1–365 天或从不）"
+
+msgid "Timetables, rotations & handoffs"
+msgstr "排班表、轮班和交接"
 
 msgid "Tips"
 msgstr "提示"
@@ -8565,8 +11278,19 @@ msgid ""
 "include up to 1,024 sites. Premium Archive subscriptions include up to 4,096 sites."
 msgstr "为了平衡服务器负载，让 NewsBlur 为所有人顺畅运行，高级版订阅现在最多包含 1,024 个网站。高级归档版订阅最多包含 4,096 个网站。"
 
+#, python-format
+msgid "To join %(team)s, ask %(owner)s, its owner, for an invite."
+msgstr "如需加入 %(team)s，请向其所有者 %(owner)s 索取邀请。"
+
 msgid "To keep Premium after your current paid period, re-subscribe at the new $36/year rate:"
 msgstr "若要在当前付费周期结束后继续使用高级版，请按新的年费 36 美元重新订阅："
+
+msgctxt "notification test email"
+msgid "To show that this email arrived, open this link and press I got it."
+msgstr "要确认此邮件已送达，请打开此链接并点击“已收到”。"
+
+msgid "To take over this team, buy its plan."
+msgstr "购买此团队的套餐即可接管团队。"
 
 #, python-format
 msgid ""
@@ -8594,8 +11318,14 @@ msgstr "令牌已保存。"
 msgid "Token saved."
 msgstr "令牌已保存。"
 
+msgid "Too many purchase orders exist on this team."
+msgstr "此团队的采购订单过多。"
+
 msgid "Too many stories started at once. Try again in a few minutes."
 msgstr "同时启动的文章太多了。请几分钟后重试。"
+
+msgid "Too many tries from here. Wait a minute and try again."
+msgstr "尝试次数过多。请稍等一分钟后重试。"
 
 msgid "Top Level"
 msgstr "顶层"
@@ -8687,6 +11417,9 @@ msgstr "训练器"
 msgid "Transcribe audio and video stories so you can ask questions about podcasts and videos too"
 msgstr "转录音频和视频文章，这样你也可以针对播客和视频提问"
 
+msgid "Transfer ownership to a teammate before you leave the team."
+msgstr "离开团队前，请先将所有权转让给一位队友。"
+
 msgid "Trending"
 msgstr "趋势"
 
@@ -8711,11 +11444,26 @@ msgstr "免费试用"
 msgid "Try out NewsBlur"
 msgstr "试用 NewsBlur"
 
+msgid "Try signing in first. A test that worked in the last 30 days is needed."
+msgstr "请先尝试登录。需要有一次在过去 30 天内成功的测试。"
+
 msgid ""
 "Turn a messy list of hundreds of feeds into clean, logical folders in one pass. Review every proposed "
 "folder move before applying, with 30-day undo built in. See <a href=\"/features/reorganize\">Reorganize "
 "with AI</a>."
 msgstr "一次性将数百个杂乱的订阅源整理到清晰、合理的文件夹中。应用前可逐项检查拟议的文件夹调整，并支持 30 天内撤销。查看 <a href=\"/features/reorganize\">用 AI 重新整理</a>。"
+
+msgid "Turn off Require single sign-on before removing your last verified domain."
+msgstr "移除最后一个已验证域名之前，请先关闭“要求单点登录”。"
+
+msgid "Turn off Require single sign-on first."
+msgstr "请先关闭“要求使用单点登录”。"
+
+msgid "Turn off the weekly coverage report"
+msgstr "关闭每周报道"
+
+msgid "Turn off the weekly coverage report:"
+msgstr "关闭每周报道报告："
 
 msgid "Turn on full HTML email delivery or push notifications so each briefing comes straight to you"
 msgstr "开启完整 HTML 邮件投递或推送通知，让每期简报直接送达"
@@ -8738,6 +11486,9 @@ msgstr "前往“账户 > 用量点数”开启按用量计费，以刷新 X 订
 msgid "Turn on usage billing:"
 msgstr "启用按量计费："
 
+msgid "Turn team monitoring into executive digests, reports, and public feeds"
+msgstr "将团队监测转化为高管摘要、报告和公开订阅源"
+
 msgid ""
 "Two different philosophies: NewsBlur is a dedicated open-source RSS reader with intelligence training and "
 "AI workflows. Readwise Reader combines RSS, read-later, PDFs, and highlights."
@@ -8756,8 +11507,14 @@ msgid ""
 "href=\"/alternative/feedly\">Feedly alternative guide</a>."
 msgstr "两款最受欢迎的 RSS 阅读器功能逐项对比。想要迁移？查看我们的 <a href=\"/alternative/feedly\">Feedly 替代指南</a>。"
 
+msgid "Two-factor authentication isn't available on this server right now."
+msgstr "此服务器目前不支持双重身份验证。"
+
 msgid "Type \"Delete\" to confirm"
 msgstr "输入“Delete”以确认"
+
+msgid "Type \"reset\" to reset relevance."
+msgstr "输入“reset”以重置相关性。"
 
 msgid "Type a classifier directly in Manage Training"
 msgstr "在“管理训练”中直接输入分类器"
@@ -8774,8 +11531,30 @@ msgstr ""
 "在“描述”标签页中，或直接在“添加网站”框内，用通俗的英语句子描述你想阅读的内容。NewsBlur 会运行四步 AI 搜索：将你的描述扩展为搜索短语、搜索 NewsBlur "
 "的订阅源索引、评估每个候选网站及其近期标题并给出说明，然后在开放网络中搜索 NewsBlur 尚未收录的网站。"
 
+#, python-format
+msgid "Type a whole number of days from %(min)s to %(max)s, or leave it empty for no limit."
+msgstr "请输入 %(min)s 到 %(max)s 之间的整数天数；留空表示不设限制。"
+
 msgid "Type keywords, phrases, or combinations"
 msgstr "输入关键词、短语或组合"
+
+msgid "Type the client ID your provider gave you."
+msgstr "输入身份提供商提供的客户端 ID。"
+
+msgid "Type the client secret your provider gave you."
+msgstr "输入服务提供商提供的客户端密钥。"
+
+msgid "Type the name of the attribute that says who each person is."
+msgstr "输入用于说明每个人身份的属性名称。"
+
+msgid "Type your provider's entity ID."
+msgstr "请输入服务提供商的实体 ID。"
+
+msgid "Type your provider's sign in URL."
+msgstr "输入身份提供方的登录网址。"
+
+msgid "Type your work email to sign in through your team's provider."
+msgstr "输入你的工作邮箱，通过团队的身份提供商登录。"
 
 msgid "UI Languages"
 msgstr "界面语言"
@@ -8789,6 +11568,12 @@ msgstr "URL 分类器和 24 种自定义应用图标"
 
 msgid "URL is blocked"
 msgstr "URL 已被屏蔽"
+
+msgid "Unassigned"
+msgstr "未分配"
+
+msgid "Unified team archive search & trackers"
+msgstr "统一的团队归档搜索和跟踪器"
 
 msgid "Unique <code>@newsletters.newsblur.com</code> <a href=\"/features/newsletters\">newsletter address</a>"
 msgstr "专属 <code>@newsletters.newsblur.com</code> <a href=\"/features/newsletters\">邮件简报地址</a>"
@@ -8817,6 +11602,9 @@ msgstr "未知的“询问 AI”问题"
 msgid "Unlimited self-hosted Jev AI & full feature parity"
 msgstr "无限量自托管 Jev AI，功能完整"
 
+msgid "Unlimited shared folders with Shared, Read receipts, and Personal modes — private feeds stay private"
+msgstr "共享文件夹数量不限，支持共享、已读回执和个人模式——私人订阅源仍保持私密"
+
 msgid "Unlimited sites"
 msgstr "网站数量不限"
 
@@ -8826,6 +11614,10 @@ msgstr "解锁完整的 NewsBlur 体验"
 msgid "Unread"
 msgstr "未读"
 
+#, python-format
+msgid "Unread after %(m)s min in %(folder)s"
+msgstr "在 %(folder)s 中超过 %(m)s 分钟后标记为未读"
+
 msgid "Unsubscribe"
 msgstr "取消订阅"
 
@@ -8834,6 +11626,9 @@ msgstr "取消订阅 NewsBlur 邮件"
 
 msgid "Unsubscribed"
 msgstr "已取消订阅"
+
+msgid "Unsupported export format."
+msgstr "不支持此导出格式。"
 
 msgid "Unsupported keyboard shortcut preset"
 msgstr "不支持的键盘快捷键预设"
@@ -8848,9 +11643,26 @@ msgid ""
 msgstr "几秒钟内理清数百个订阅。告诉 NewsBlur 你想如何归类文件夹，查看每项建议移动的清晰预览，只应用你批准的更改 &mdash;，无需逐个手动拖动订阅源。"
 
 #, python-format
+msgid ""
+"Until then nothing changes: it's $%(base)s a month, plus $%(teammate)s for each other teammate who reads a "
+"story that month. Teammates who read before %(date)s are charged at these rates, on the bill that comes on "
+"%(date)s too."
+msgstr "在此之前不会有任何变化：每月 $%(base)s，此外当月每位阅读过文章的其他队友需支付 $%(teammate)s。在 %(date)s 之前阅读的队友将按此费率计费，账单也会在 %(date)s 到期。"
+
+#, python-format
 msgid "Until then, nothing changes for you. Your %(feed_count)s site will continue working normally."
 msgid_plural "Until then, nothing changes for you. All %(feed_count)s of your sites will continue working normally."
 msgstr[0] "在此之前，你的使用不会有任何变化。你的 %(feed_count)s 个网站将继续正常运行。"
+
+msgid "Untitled story"
+msgstr "无标题文章"
+
+#, python-format
+msgid "Unused %(plan)s base for %(month)s"
+msgstr "%(month)s 的未使用 %(plan)s 基础项"
+
+msgid "Unusual burst of matching stories."
+msgstr "出现异常密集的匹配文章。"
 
 msgid "Up to five custom keyword sections"
 msgstr "最多可添加五个自定义关键词分区"
@@ -8893,8 +11705,20 @@ msgstr "升级到高级版订阅，即可每天通过电子邮件发送多于一
 msgid "Upgrade to premium archive"
 msgstr "升级到高级归档版"
 
+msgid "Upload a PNG, JPEG, WebP, or GIF image under 512 KB, or enter an https image URL."
+msgstr "上传小于 512 KB 的 PNG、JPEG、WebP 或 GIF 图片，或输入 HTTPS 图片网址。"
+
+msgid "Usage Dashboard surfaces active readers, most-read sites, and dead feeds to prune"
+msgstr "使用情况控制面板展示活跃读者、阅读量最高的网站以及可清理的失效订阅源"
+
 msgid "Usage billing isn't currently available for X feeds."
 msgstr "目前无法为 X 订阅源启用按用量计费。"
+
+msgid "Usage billing, Purchase Orders & Tax IDs"
+msgstr "用量计费、采购订单和税号"
+
+msgid "Usage-Based Pricing"
+msgstr "按用量定价"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "目前无法使用按用量计费。"
@@ -8929,11 +11753,30 @@ msgid ""
 "screen pinch-to-zoom image viewer across all three columns, or long press for alt text."
 msgstr "充分利用 iPad 的整个画布，可选择三栏分屏、杂志视图或网格视图。轻点任意照片，即可在三栏中打开全屏缩放图片查看器；长按可查看替代文本。"
 
+msgid "Use my NewsBlur account"
+msgstr "使用我的 NewsBlur 账户"
+
+msgid "Use my password"
+msgstr "使用我的密码"
+
 msgid "Use one-click prompts, type custom follow-up questions, or speak with voice dictation"
 msgstr "使用一键提示，输入自定义追问，或通过语音听写提问"
 
 msgid "Use prompt templates"
 msgstr "使用提示词模板"
+
+msgid "Use single sign-on with your account"
+msgstr "使用账户进行单点登录"
+
+msgid "Use this sign in for my account"
+msgstr "使用此登录信息登录我的账户"
+
+msgid "Use your NewsBlur account"
+msgstr "使用你的 NewsBlur 账户"
+
+#, python-format
+msgid "Use your NewsBlur account with %(team)s's single sign-on"
+msgstr "使用你的 NewsBlur 账户，通过 %(team)s 的单点登录"
 
 msgid "User not found."
 msgstr "未找到用户。"
@@ -8952,6 +11795,12 @@ msgstr "用户名或邮箱"
 
 msgid "Username or email..."
 msgstr "用户名或邮箱…"
+
+msgid "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks"
+msgstr "向手机、Slack、Microsoft Teams、Discord、PagerDuty 和 Webhook 发送经过验证的提醒"
+
+msgid "Verify a domain first."
+msgstr "请先验证域名。"
 
 msgid "View all training data"
 msgstr "查看所有训练数据"
@@ -9017,6 +11866,9 @@ msgstr "连续文章间轮换语音"
 msgid "Voice rotation setting cycling through preferred voices across stories"
 msgstr "语音轮换设置：在不同文章间轮换使用偏好的语音"
 
+msgid "Wait a few seconds before checking again."
+msgstr "请稍等几秒再试。"
+
 msgid ""
 "Want a dedicated section every time your feeds mention a specific company, technology, city, or beat? Add "
 "up to five custom keywords or phrases. NewsBlur runs Elasticsearch across your subscriptions and writes a "
@@ -9067,6 +11919,32 @@ msgid ""
 msgstr "我们通过 Stripe（Visa、Mastercard、American Express、Discover）、PayPal、Apple App Store 应用内购买和 Google Play 接受所有主流信用卡。"
 
 msgid ""
+"We can't send another link right now. Use the newest one we sent, or wait a while and sign in with single "
+"sign-on again."
+msgstr "目前无法再发送链接。请使用我们最近发送的链接，或稍后再通过单点登录重新登录。"
+
+msgid "We couldn't find OpenID Connect settings at that issuer."
+msgstr "未能在该签发方处找到 OpenID Connect 设置。"
+
+msgid "We couldn't reach that address."
+msgstr "无法访问该地址。"
+
+msgid "We couldn't reach your provider's settings when we last checked."
+msgstr "上次检查时，无法获取服务商的设置。"
+
+msgid "We couldn't reach your provider."
+msgstr "无法连接到你的服务提供商。"
+
+msgid "We couldn't read that metadata. Check that it's the provider's SAML metadata XML."
+msgstr "无法读取该元数据。请确认这是服务提供商的 SAML 元数据 XML。"
+
+msgid "We couldn't read your provider's signing keys."
+msgstr "我们无法读取你服务提供商的签名密钥。"
+
+msgid "We didn't find the record yet. Check its name and value, then try again in a few minutes."
+msgstr "我们还没有找到该记录。请检查其名称和值，几分钟后再试。"
+
+msgid ""
 "We love pull requests. If you want to add an endpoint, modify output, or make something better, <a "
 "href=\"https://github.com/samuelclay/NewsBlur\">NewsBlur's repo on GitHub</a> is the place to make that "
 "happen."
@@ -9078,6 +11956,21 @@ msgid ""
 "We reserve the right to revise these guidelines. If you violate the spirit of these terms, expect to be "
 "blocked without advance warning."
 msgstr "我们保留修订这些准则的权利。如果你违反这些条款的精神，我们可能会在不事先警告的情况下封禁你。"
+
+#, python-format
+msgid "We sent a link to %(email)s. It works for %(minutes)s minute. Open it on this device, in this browser."
+msgid_plural "We sent a link to %(email)s. It works for %(minutes)s minutes. Open it on this device, in this browser."
+msgstr[0] "我们已向 %(email)s 发送链接。链接在 %(minutes)s 分钟内有效。请在此设备上的此浏览器中打开链接。"
+
+#, python-format
+msgid "We sent a link to %(email)s. Open it within 7 days to confirm the address."
+msgstr "我们已向 %(email)s 发送链接。请在 7 天内打开链接以确认地址。"
+
+msgid "We sent your sites to the personal email you added in the last day. You can ask again tomorrow."
+msgstr "我们在过去一天内已将你的网站发送到你添加的个人电子邮件地址。你可以明天再请求。"
+
+msgid "We sent your sites to the personal email you added."
+msgstr "我们已将你的网站列表发送到你添加的个人邮箱。"
 
 #, python-format
 msgid ""
@@ -9160,6 +12053,9 @@ msgstr "网页阅读器主题：浅色、暖色、灰色和深色"
 msgid "Web, Mobile Web, iOS, Mac & Android"
 msgstr "网页、移动网页、iOS、Mac 和 Android"
 
+msgid "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android, and Home Screen widgets"
+msgstr "网页、移动网页、iPhone、iPad、Mac（含菜单栏）、Android 和主屏幕小组件"
+
 msgid "Web, Mobile Web, native iOS, iPad, macOS & Android"
 msgstr "Web、移动网页、原生 iOS、iPad、macOS 和 Android"
 
@@ -9171,6 +12067,17 @@ msgstr "网页、iOS 和 Android（无原生 Mac 应用）"
 
 msgid "Web, iOS, Android, desktop app (own apps only)"
 msgstr "网页、iOS、Android、桌面应用（仅限自有应用）"
+
+msgid "Weekly coverage report"
+msgstr "每周覆盖情况报告"
+
+#, python-format
+msgid "Weekly coverage report for %(team)s"
+msgstr "%(team)s 的每周报道报告"
+
+#, python-format
+msgid "Weekly coverage report for %(team_name)s"
+msgstr "%(team_name)s 的每周报道报告"
 
 msgid "Welcome aboard!"
 msgstr "欢迎加入！"
@@ -9217,11 +12124,17 @@ msgstr "各套餐的询问 AI 使用额度是多少？"
 msgid "What can an AI agent do with my NewsBlur?"
 msgstr "AI 代理可以用我的 NewsBlur 做什么？"
 
+msgid "What can team members do compared to the team owner?"
+msgstr "团队成员与团队所有者相比有哪些权限？"
+
 msgid "What does 5-15 minute fetching mean?"
 msgstr "每 5 到 15 分钟抓取一次是什么意思？"
 
 msgid "What does NewsBlur Pro ($29/month) offer compared to Feedly?"
 msgstr "NewsBlur 专业版（每月 29 美元）相比 Feedly 有哪些优势？"
+
+msgid "What does every teammate's account include?"
+msgstr "每位队友的账户都包含什么？"
 
 msgid "What happens if I cancel?"
 msgstr "取消后会怎样？"
@@ -9256,6 +12169,9 @@ msgstr "什么是 RSS 阅读器（为什么要用它）？"
 msgid "What is an RSS subscription or OPML file?"
 msgstr "什么是 RSS 订阅和 OPML 文件？"
 
+msgid "What is included in Premium Team Enterprise?"
+msgstr "高级团队企业版包含哪些内容？"
+
 msgid "What is the best Feedly alternative?"
 msgstr "Feedly 的最佳替代品是什么？"
 
@@ -9270,6 +12186,9 @@ msgstr "喜欢、不喜欢和隐藏有什么区别？"
 
 msgid "What is the main difference between NewsBlur and Readwise Reader?"
 msgstr "NewsBlur 与 Readwise Reader 的主要区别是什么？"
+
+msgid "What joining means"
+msgstr "加入意味着什么"
 
 msgid "What makes NewsBlur different"
 msgstr "NewsBlur 有何不同"
@@ -9306,6 +12225,9 @@ msgstr "每日简报包含哪些部分？"
 
 msgid "What sites can I follow with Web Feeds?"
 msgstr "网页订阅源可以关注哪些网站？"
+
+msgid "What stays yours"
+msgstr "哪些内容仍归你所有"
 
 msgid "What you get with Premium"
 msgstr "高级版权益"
@@ -9408,6 +12330,9 @@ msgstr ""
 msgid "Which AI models and providers are available?"
 msgstr "有哪些 AI 模型和服务提供商可用？"
 
+msgid "Which NewsBlur account is yours?"
+msgstr "哪个 NewsBlur 账户是你的？"
+
 msgid "Which classifier types and scopes are included on each plan?"
 msgstr "各套餐包含哪些分类器类型和范围？"
 
@@ -9425,6 +12350,20 @@ msgstr "哪些平台提供原生 NewsBlur 应用？"
 
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "哪些第三方 RSS 应用可以与 NewsBlur 集成？"
+
+msgid ""
+"White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds,"
+" and widgets"
+msgstr "白标品牌功能会从摘要、报告、公开页面、RSS/JSON 订阅源和小组件中移除 NewsBlur 的徽标和链接"
+
+msgid "White label branding is available on Premium Team Enterprise."
+msgstr "高级版团队企业版提供白标品牌定制功能。"
+
+msgid "White-labeled public folder page ready to share with clients or embed on an intranet"
+msgstr "已准备好可与客户分享或嵌入内网的白标公开文件夹页面"
+
+msgid "White-labeled public read-only team folder web page showing curated security advisories"
+msgstr "带品牌标识的公开只读团队文件夹网页小组件，用于展示精选安全公告"
 
 msgid "Whitney"
 msgstr "Whitney"
@@ -9472,16 +12411,28 @@ msgstr "适用于深色背景的文字标识"
 msgid "Wordmark for Light Backgrounds"
 msgstr "适用于浅色背景的字标"
 
+msgid "Work email"
+msgstr "工作邮箱"
+
 msgid "Works Everywhere"
 msgstr "随处可用"
 
 msgid "Works with blogs without RSS, release notes, GitHub repos, product pages, job boards, and news sites"
 msgstr "支持没有 RSS 的博客、发行说明、GitHub 仓库、产品页面、招聘网站和新闻网站"
 
+msgid "Write a comment first."
+msgstr "请先写评论。"
+
+msgid "Write a handoff note of up to 2,000 characters."
+msgstr "撰写交接备注，最多 2,000 个字符。"
+
 msgid ""
 "Write a sentence describing what you want to read (in the Describe tab or right inside the + Add Site box)."
 " NewsBlur expands your description into targeted search phrases and shows how it understood you."
 msgstr "写一句话，描述你想阅读的内容（在“描述”标签页中，或直接在“+ 添加网站”框内）。NewsBlur 会将你的描述扩展为有针对性的搜索词，并展示它对描述的理解。"
+
+msgid "Write an AI prompt filter of up to 500 characters and choose Focus or Hide."
+msgstr "编写不超过 500 个字符的 AI 提示词筛选器，并选择“聚焦”或“隐藏”。"
 
 msgid ""
 "Write natural language text and image classifiers powered by Jev 1.14 (Premium & up), or regex rules across"
@@ -9524,6 +12475,16 @@ msgstr ""
 "X 订阅源通过 NewsBlur 的使用额度调用官方 X API，每个额度 1 美分（100 个额度 = 1 美元）：每条送达的纯文本 X 帖子消耗 1 个额度（1 美分），带照片或视频的帖子消耗 2 "
 "个额度，引用帖子则额外消耗 1 个额度。个人资料查询和没有新帖子的空检查免费（0 个额度）。回复和转发不计入；付费套餐会优先使用每月附带的额度（高级版 10 个、高级归档版 100 个、高级专业版 1,000 "
 "个），你也可以设置可选的每月支出上限。"
+
+msgid ""
+"X feeds use your team's usage credits, and your team's owner manages usage billing. Ask them to turn it on "
+"to follow X accounts."
+msgstr "X 订阅源会消耗团队的使用额度，使用费用由团队所有者管理。请让团队所有者启用此功能，以便关注 X 账户。"
+
+msgid ""
+"X feeds use your team's usage credits, and your team's owner manages usage billing. Ask them to turn it on "
+"to refresh X feeds."
+msgstr "X 个订阅源会使用团队用量额度，团队所有者负责管理用量账单。请联系团队所有者启用此功能，以刷新 X 个订阅源。"
 
 msgid "X post delivered"
 msgstr "X 帖子已送达"
@@ -9824,6 +12785,12 @@ msgid ""
 msgstr "可以。文章会缓存在本地并在后台自动刷新，让你离线阅读；重新联网后，已读状态和已保存的文章也会自动同步。"
 
 msgid ""
+"Yes. Team folders appear in their own pinned section above your personal folders. Your private "
+"subscriptions, reading history, personal training, and saved stories are never visible to teammates, never "
+"appear in the team library or team search, and are never included in team exports."
+msgstr "是的。团队文件夹会显示在个人文件夹上方的专属固定区域中。你的私人订阅、阅读历史、个人训练和已保存的文章不会向队友显示，不会出现在团队资料库或团队搜索中，也不会包含在团队导出内容中。"
+
+msgid ""
 "Yes. Toggle \"Keep stories separate\" in the feed options popover or in Preferences. Every story will "
 "appear individually as before."
 msgstr "可以。在订阅源选项弹出菜单或偏好设置中开启“保持文章独立”。每篇文章都会像以前一样单独显示。"
@@ -9832,6 +12799,14 @@ msgid ""
 "Yes. Upload your OPML file and NewsBlur imports all your subscriptions and folders in seconds. Works with "
 "Google Reader exports, Feedly, Inoreader, and more."
 msgstr "可以。上传 OPML 文件后，NewsBlur 会在几秒内导入你的所有订阅和文件夹。支持 Google Reader 导出文件、Feedly、Inoreader 等。"
+
+msgid ""
+"Yes. You can pay monthly by card through Stripe or generate Purchase Order invoices with Net 15, 30, 45, or"
+" 60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN, or other regional Tax IDs once "
+"and they appear automatically on every invoice and receipt."
+msgstr ""
+"可以。你可以通过 Stripe 按月刷卡付款，也可以直接在“团队账单”标签页生成采购订单发票，并选择 15、30、45 或 60 天的付款期限。只需添加一次欧盟增值税号、美国 EIN、GST、ABN "
+"或其他地区的税务编号，它们便会自动显示在每张发票和收据上。"
 
 msgid ""
 "Yes. You can speak questions with voice dictation, and Ask AI can transcribe audio and video content before"
@@ -9851,8 +12826,17 @@ msgstr "昨天，%(date)s %(time)s"
 msgid "Yesterday, %(time)s"
 msgstr "昨天，%(time)s"
 
+#, python-format
+msgid ""
+"You added this address as the personal email for your NewsBlur account. Open this link within %(days)s days"
+" to confirm it:"
+msgstr "你已将此地址添加为 NewsBlur 账户的个人电子邮件地址。请在 %(days)s 天内打开此链接进行确认："
+
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "你已经有一个正在进行的搜索。请先等待它完成。"
+
+msgid "You already have a team. Each account can own one team."
+msgstr "你已经拥有一个团队。每个账户只能拥有一个团队。"
 
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
@@ -9875,6 +12859,9 @@ msgstr ""
 msgid "You are not subscribed to this feed"
 msgstr "你尚未订阅此订阅源"
 
+msgid "You are now on duty for this folder."
+msgstr "你现在负责这个文件夹。"
+
 #, python-format
 msgid "You are now subscribed to <b>%(counter)s</b> site."
 msgid_plural "You are now subscribed to <b>%(counter)s</b> sites."
@@ -9890,6 +12877,9 @@ msgid "You are now subscribed to <b>%(feed_count)s</b> sites and have <b>%(count
 msgid_plural "You are now subscribed to <b>%(feed_count)s</b> sites and have <b>%(counter)s</b> saved stories."
 msgstr[0] "你现在已订阅 <b>%(feed_count)s</b> 个网站，并有 <b>%(counter)s</b> 篇已保存的文章。"
 
+msgid "You aren't on a team."
+msgstr "你不属于任何团队。"
+
 msgid ""
 "You can also move and delete newsletters just as if they were independent feeds. Training even works on "
 "newsletters, so you can hide the newsletters you don't want to read while highlighting the ones you do."
@@ -9898,6 +12888,27 @@ msgstr "你也可以像管理独立订阅源一样移动和删除邮件简报。
 msgid "You can change your password by visiting this link:"
 msgstr "你可以访问此链接来更改密码："
 
+msgid "You can choose a plan of your own at any time."
+msgstr "你随时可以选择自己的套餐。"
+
+msgid "You can choose a plan of your own at any time:"
+msgstr "你可以随时选择自己的套餐："
+
+msgid "You can join with the NewsBlur account you already have, or create one."
+msgstr "你可以使用已有的 NewsBlur 账户加入，也可以创建一个账户。"
+
+msgid "You can leave whenever you like, and your account goes back to its own plan right away."
+msgstr "你可以随时退出，账户会立即恢复为自己的套餐。"
+
+msgid "You can only be on one team at a time, so leave your current team before you start one."
+msgstr "你一次只能加入一个团队，因此开始创建团队前，请先退出当前团队。"
+
+msgid "You can only be on one team at a time. Leave your current team first."
+msgstr "你一次只能加入一个团队。请先退出当前团队。"
+
+msgid "You can only edit your own comments."
+msgstr "你只能编辑自己的评论。"
+
 #, python-format
 msgid "You can only send %(count)s story per day by email."
 msgid_plural "You can only send %(count)s stories per day by email."
@@ -9905,6 +12916,9 @@ msgstr[0] "你每天最多只能通过电子邮件发送 %(count)s 篇文章。"
 
 msgid "You can raise or remove the limit in your account:"
 msgstr "你可以在账户中提高或移除限额："
+
+msgid "You can raise the team's maximum size."
+msgstr "你可以提高团队人数上限。"
 
 msgid "You can re-upload the attached file to NewsBlur and get all of your sites back."
 msgstr "你可以将附件重新上传到 NewsBlur，恢复所有网站。"
@@ -9917,6 +12931,10 @@ msgid ""
 "PM in your local timezone), or once a week on the day you choose. Stories never repeat across same-day "
 "briefings."
 msgstr "你可以将简报安排为每天一次、两次或三次（按当地时区于上午 8:30、中午 12:30 和下午 5:00 送达），也可以每周在指定日期接收一次。同一天的简报不会重复文章。"
+
+#, python-format
+msgid "You can send up to %(limit)s links a day. Try again tomorrow."
+msgstr "你每天最多可以发送 %(limit)s 个链接。明天再试。"
 
 msgid "You can upgrade here:"
 msgstr "你可以在这里升级："
@@ -9932,6 +12950,9 @@ msgstr "你不能分享邮件简报，否则别人可能会替你取消订阅！
 
 msgid "You decide what to focus and hide"
 msgstr "由你决定关注和隐藏哪些内容"
+
+msgid "You don't have access to this team's invoice."
+msgstr "你无权查看此团队的发票。"
 
 #, python-format
 msgid "You earned free %(tier_name)s from a referral!"
@@ -9997,6 +13018,10 @@ msgstr ""
 "你一直享受的是<b>每年 %(old_amount)s 美元</b>的旧优惠价格，非常感谢你这么久以来一直支持 NewsBlur。坦白说，做出这项调整是因为运营并持续改进 NewsBlur "
 "需要实实在在的成本，而将所有人的价格调整为可持续的每年 36 美元，才能让我继续开发它。"
 
+#, python-format
+msgid "You have been unsubscribed from %(digest)s."
+msgstr "你已取消订阅 %(digest)s。"
+
 msgid "You have deleted a number of feeds at once, so here's a backup of all of your subscriptions just in case."
 msgstr "你一次删除了多个订阅源，因此这里备份了你的所有订阅，以防万一。"
 
@@ -10020,6 +13045,26 @@ msgstr "你刚刚在 NewsBlur 收到第一封邮件简报。你可以在 <b>%(fo
 
 msgid "You have moved a number of feeds at once, so here's a backup of all of your subscriptions just in case."
 msgstr "你一次移动了多个订阅源，因此这里附上所有订阅的备份，以防万一。"
+
+#, python-format
+msgid ""
+"You joined %(team)s, and the team gives your account Premium Pro. So you don't pay twice, renewal of the "
+"plan you pay for yourself is now turned off."
+msgstr "你已加入 %(team)s，团队为你的账户提供高级专业版。为避免重复付费，你自行购买套餐的续订现已关闭。"
+
+#, python-format
+msgid ""
+"You joined %(team)s, and the team gives your account Premium Pro. You also pay for NewsBlur yourself "
+"through Google Play, and only you can cancel that. So you don't pay twice, cancel it in your Google Play "
+"subscriptions:"
+msgstr "你加入了 %(team)s，团队为你的账户提供高级专业版。你还通过 Google Play 自行支付了 NewsBlur，只有你能取消这项订阅。为避免重复付费，请在 Google Play 订阅中取消："
+
+#, python-format
+msgid ""
+"You joined %(team)s, and the team gives your account Premium Pro. You also pay for NewsBlur yourself "
+"through the App Store, and only you can cancel that. So you don't pay twice, cancel it in your App Store "
+"subscriptions:"
+msgstr "你已加入 %(team)s，团队为你的账户提供高级专业版。你还通过 App Store 自行支付 NewsBlur，只有你能取消该订阅。为避免重复付费，请在 App Store 订阅中取消："
 
 msgid "You just shared your first story on NewsBlur. All of your shared stories are available on your Blurblog."
 msgstr "你刚刚在 NewsBlur 上分享了第一篇文章。你分享的所有文章都可以在你的 Blurblog 上查看。"
@@ -10049,6 +13094,36 @@ msgid ""
 "You now have a free account with all the limitations of a free account. But that doesn't mean you can't "
 "renew your premium subscription and enjoy the many benefits of using NewsBlur."
 msgstr "你现在使用的是免费账户，受免费账户的所有限制。不过，你仍然可以续订高级版订阅，享受使用 NewsBlur 的诸多好处。"
+
+#, python-format
+msgid "You own %(other_team)s's team, so you can't join another."
+msgstr "你拥有 %(other_team)s 的团队，因此无法加入其他团队。"
+
+#, python-format
+msgid "You own %(team)s now"
+msgstr "你现在拥有 %(team)s"
+
+#, python-format
+msgid "You own %(team)s now, and its %(plan)s plan is billed to you from here on."
+msgstr "现在 %(team)s 归你所有，其 %(plan)s 套餐费用今后由你支付。"
+
+#, python-format
+msgid "You own %(team)s now. Its plan stays free."
+msgstr "你现在拥有 %(team)s。其方案仍为免费。"
+
+msgid ""
+"You own a team that other people are on. Hand the team to one of them, or remove everyone else from it, "
+"before you delete your account."
+msgstr "你是团队所有者，其他人也在这个团队中。删除账户前，请先将团队移交给其中一人，或将其他所有人移出团队。"
+
+#, python-format
+msgid ""
+"You paid $%(base)s a month for the team, plus $%(teammate)s for each other teammate who read a story that "
+"month. For this month, the teammates who read a story before %(username)s took over are charged to you for "
+"their share of the month up to then, on a charge of its own."
+msgstr ""
+"你每月为团队支付 $%(base)s，此外，每位当月阅读过文章的其他队友需支付 $%(teammate)s。本月，在 %(username)s "
+"接手之前阅读过文章的队友，其截至接手时的当月费用份额将由你承担，并单独收取。"
 
 msgid ""
 "You rarely need to hunt for a raw <code>/feed</code> or <code>/rss.xml</code> link. Paste the regular "
@@ -10116,6 +13191,9 @@ msgstr ""
 msgid "You saved \"<span class=\"NB-interaction-starred-story-title NB-splash-link\">%(title)s</span>\"."
 msgstr "你已保存“<span class=\"NB-interaction-starred-story-title NB-splash-link\">%(title)s</span>”。"
 
+msgid "You sent a test notification less than 5 minutes ago."
+msgstr "你在不到 5 分钟前发送过测试通知。"
+
 #, python-format
 msgid "You shared <span class=\"NB-interaction-sharedstory-title NB-splash-link\">%(title)s</span>."
 msgstr "你分享了<span class=\"NB-interaction-sharedstory-title NB-splash-link\">%(title)s</span>。"
@@ -10142,6 +13220,13 @@ msgstr ""
 "通常无需费力寻找原始 XML 链接。将常规网站 URL 粘贴到 NewsBlur 的“添加网站（+）”对话框中，NewsBlur 会自动发现 RSS 或 Atom 订阅源 &mdash;；你也可以通过 <a "
 "href=\"/features/discover\">发现和描述订阅源</a> 浏览 63,000 多个网站。"
 
+#, python-format
+msgid "You were removed from %(team)s. Ask its owner to invite you again."
+msgstr "你已被移出 %(team)s。请让其所有者再次邀请你。"
+
+msgid "You were removed from this team. Ask a manager for a new invite."
+msgstr "你已被移出此团队。请联系管理员获取新的邀请。"
+
 msgid "You will be auto-logged into your account and presented with a form to change your password."
 msgstr "你将自动登录账户，并看到一个用于更改密码的表单。"
 
@@ -10159,6 +13244,10 @@ msgid "You will receive an email shortly with your subscription backup attached.
 msgstr "稍后你会收到一封电子邮件，附件中包含订阅备份。"
 
 #, python-format
+msgid "You won't receive the weekly coverage report for %(team)s anymore."
+msgstr "你将不再收到关于 %(team)s 的每周报道。"
+
+#, python-format
 msgid ""
 "You'll be charged %(amount)s to continue your %(tier_name)s account on NewsBlur. No action needed on your "
 "part."
@@ -10170,8 +13259,38 @@ msgid ""
 " your part."
 msgstr "你将被收取 <b>%(amount)s</b>，以便在 NewsBlur 继续使用你的 %(tier_name)s 账户。你无需采取任何操作。"
 
+msgid "You'll find \"Sign in with single sign-on\" on the login screen. If it isn't there, update the NewsBlur app."
+msgstr "你可以在登录界面找到“使用单点登录”。如果没有，请更新 NewsBlur 应用。"
+
+msgid "You're already on this team."
+msgstr "你已经加入此团队。"
+
+#, python-format
+msgid "You're covering for %(user)s"
+msgstr "你正在替 %(user)s 值班"
+
 msgid "You're in control, not an algorithm"
 msgstr "由你掌控，而非算法"
+
+#, python-format
+msgid "You're no longer on %(team)s"
+msgstr "你已不在 %(team)s 上"
+
+#, python-format
+msgid "You're no longer on %(team)s, so the Premium Pro the team gave your account has ended."
+msgstr "你已不在 %(team)s，因此团队提供给你账户的高级专业版已结束。"
+
+#, python-format
+msgid "You're on %(other_team)s's team. Leave it to join %(team)s."
+msgstr "你在 %(other_team)s 的团队中。离开该团队即可加入 %(team)s。"
+
+#, python-format
+msgid "You're on %(team)s now, so you can cancel your App Store subscription"
+msgstr "你现在使用的是 %(team)s，因此可以取消 App Store 订阅"
+
+#, python-format
+msgid "You're on %(team)s now, so you can cancel your Google Play subscription"
+msgstr "你现在使用的是 %(team)s，因此可以取消 Google Play 订阅"
 
 msgid ""
 "You're receiving this because you opted into renewal notifications. You can turn this off in Account &gt; "
@@ -10182,6 +13301,31 @@ msgid ""
 "You're receiving this because you opted into renewal notifications. You can turn this off in Account > "
 "Payments."
 msgstr "你会收到这封邮件，是因为你选择接收续订通知。你可以在“账户”>“付款”中关闭此通知。"
+
+msgid "You're signed in"
+msgstr "你已登录"
+
+#, python-format
+msgid "You're signed in as %(username)s."
+msgstr "你当前以 %(username)s 的身份登录。"
+
+#, python-format
+msgid ""
+"You're signed in to NewsBlur as %(current)s. Signing in through %(team)s's provider signs you in as "
+"%(username)s instead."
+msgstr "你已作为 %(current)s 登录 NewsBlur。通过 %(team)s 的服务提供商登录会让你以 %(username)s 的身份登录。"
+
+#, python-format
+msgid ""
+"You're signed in to NewsBlur as %(username)s. Link this sign in to your account, and signing in through "
+"%(team)s's provider signs you in to %(username)s."
+msgstr "你已通过 NewsBlur 以 %(username)s 的身份登录。将此登录方式关联到你的账户后，通过 %(team)s 的服务提供商登录时，你也会登录到 %(username)s。"
+
+msgid "You're signed in to a different account now. Try it again from your team's settings."
+msgstr "你现在已登录另一个账户。请从团队设置中重试。"
+
+msgid "You're signed in to a different account now. Try signing in again."
+msgstr "你现在登录的是另一个账户。请重新登录。"
 
 #, python-format
 msgid ""
@@ -10197,6 +13341,20 @@ msgstr "你一直在享用 NewsBlur 的高级版功能。希望你喜欢："
 
 msgid "You've been gifted a premium subscription! Sign up to claim it."
 msgstr "有人赠送了你高级订阅！注册即可领取。"
+
+#, python-format
+msgid "You've been given $%(amount)s back as credit on your account, the unused part of the month you paid for."
+msgstr "你支付的当月费用中尚未使用的部分，已作为 $%(amount)s 额度退还到账户。"
+
+#, python-format
+msgid ""
+"You've been refunded $%(amount)s to your card and $%(credit_amount)s as credit on your account, the unused "
+"part of the month you paid for."
+msgstr "我们已将 $%(amount)s 退还到你的银行卡，并将 $%(credit_amount)s 作为账户余额退还；这是你已付费月份中尚未使用的部分。"
+
+#, python-format
+msgid "You've been refunded $%(amount)s, the unused part of the month you paid for."
+msgstr "你已获退款 $%(amount)s，这是你已付月份中尚未使用部分的费用。"
 
 #, python-format
 msgid "You've earned %(credit_text)s of free %(tier_name)s as a thank you for spreading the word about NewsBlur."
@@ -10269,6 +13427,19 @@ msgid "Young"
 msgstr "年轻"
 
 #, python-format
+msgid "Your %(plan)s plan has started"
+msgstr "你的 %(plan)s 方案已开始"
+
+#, python-format
+msgid ""
+"Your %(plan)s plan has started and your team is ready. It has %(seats)s seat, and everyone you invite gets "
+"Premium Pro on their own NewsBlur account."
+msgid_plural ""
+"Your %(plan)s plan has started and your team is ready. It has %(seats)s seats, one of them yours, and "
+"everyone you invite gets Premium Pro on their own NewsBlur account."
+msgstr[0] "你的 %(plan)s 套餐已生效，团队也已准备就绪。套餐包含 %(seats)s 个席位，你邀请的每个人都将在自己的 NewsBlur 账户中获得高级专业版。"
+
+#, python-format
 msgid "Your %(tier_name)s gift subscription is ready. Share this link with the lucky recipient:"
 msgstr "你的 %(tier_name)s 礼物订阅已准备就绪。将此链接分享给幸运的收礼人："
 
@@ -10305,6 +13476,9 @@ msgstr "你的 Google Reader 星标文章已导入完成。开始使用 NewsBlur
 msgid "Your NewsBlur %(tier_name)s gift is ready to share!"
 msgstr "你的 NewsBlur %(tier_name)s 礼物已准备好分享！"
 
+msgid "Your NewsBlur sites"
+msgstr "你的 NewsBlur 个网站"
+
 #, python-format
 msgid "Your NewsBlur subscription and your %(count)s site"
 msgid_plural "Your NewsBlur subscription and your %(count)s sites"
@@ -10324,6 +13498,17 @@ msgstr "你的 OPML 上传已完成。开始使用 NewsBlur 吧！"
 
 msgid "Your account"
 msgstr "你的账户"
+
+msgid "Your account is back on the free plan. All of your sites are muted, and you choose up to 64 of them to keep:"
+msgstr "你的账户已恢复为免费方案。你的所有网站均已屏蔽，你可以选择最多 64 个网站继续使用："
+
+#, python-format
+msgid "Your account is back on the plan you have on your own, %(plan)s."
+msgstr "你的账户已恢复为你个人使用的套餐：%(plan)s。"
+
+#, python-format
+msgid "Your account is back on your free trial, which ends on %(date)s."
+msgstr "你的账户已恢复为免费试用状态，试用将于 %(date)s 结束。"
 
 msgid ""
 "Your account is now on the free plan with some limitations. But you can unlock everything again for just "
@@ -10347,6 +13532,13 @@ msgstr "你的账户将恢复为免费版。你仍可保留所有订阅源（最
 msgid "Your account stays Premium through %(date)s. Nothing else changes today."
 msgstr "你的账户将保持高级版状态至 %(date)s。今天不会有其他变化。"
 
+#, python-format
+msgid "Your account was made by %(team)s's single sign-on, so it is closed now. Your sites and folders are kept."
+msgstr "你的账户由 %(team)s 的单点登录创建，因此现已关闭。你的网站和文件夹会保留。"
+
+msgid "Your account was not deleted. Please try again in a moment."
+msgstr "你的账户未删除。请稍后重试。"
+
 msgid "Your app name"
 msgstr "你的应用名称"
 
@@ -10356,10 +13548,16 @@ msgstr "你的应用"
 msgid "Your archive sits in the cloud"
 msgstr "你的归档保存在云端"
 
+msgid "Your card was declined, so your team stays on the plan it has. Update your card, then try again."
+msgstr "你的银行卡被拒，因此团队仍保留当前套餐。请更新银行卡后重试。"
+
 msgid ""
 "Your complete news archive with AI-powered intelligence. 4,096 sites, forever story archive, Ask AI, Daily "
 "Briefing, Listen, Describe Feeds, Reorganize with AI, and 100 monthly usage credits."
 msgstr "借助 AI 智能功能，完整归档你的新闻。可订阅 4,096 个网站，永久保存文章归档，并使用询问 AI、每日简报、收听、描述订阅源、使用 AI 重新整理，以及每月 100 个使用额度。"
+
+msgid "Your cover assignment has ended."
+msgstr "你的封面分配已结束。"
 
 msgid "Your email address"
 msgstr "你的电子邮件地址"
@@ -10401,6 +13599,9 @@ msgstr "礼品码无效，请检查是否输入有误。"
 msgid "Your gift code should be 12 characters long."
 msgstr "礼品码应为 12 个字符。"
 
+msgid "Your last test's email wouldn't let a teammate join. Fix that at your provider, then try signing in again."
+msgstr "你上次测试时使用的电子邮件地址无法让队友加入。请在邮件服务提供商处修复此问题，然后重新登录。"
+
 msgid "Your natural language classifiers reached your monthly limit"
 msgstr "你的自然语言分类器已达到月度上限"
 
@@ -10439,14 +13640,49 @@ msgstr ""
 " <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a> 上发布 &mdash;，涵盖网页阅读器、移动网页、原生 iOS、iPad、macOS 和"
 " Android 应用、MCP Server、CLI 及所有后端服务。"
 
+#, python-format
+msgid ""
+"Your next bill adds about $%(teammates)s for your team's teammates who read a story in %(month)s so far. "
+"That part is an estimate until %(month)s ends."
+msgstr "截至目前，你的团队中 %(month)s 有队友读过文章，因此下一张账单预计会增加约 $%(teammates)s。这部分金额要等到 %(month)s 结束后才能确定。"
+
 msgid "Your old password is incorrect."
 msgstr "旧密码不正确。"
+
+msgid ""
+"Your own folders and your team's folders are kept apart, so this can't move between them. Use Move to team "
+"to give the team one of your own folders or sites, or add the site inside the team folder."
+msgstr "你自己的文件夹和团队文件夹是分开管理的，因此无法在两者之间移动。使用“移至团队”将你自己的文件夹或网站交给团队，或将网站添加到团队文件夹中。"
+
+#, python-format
+msgid "Your own plan stays yours until %(date)s, and you won't be charged for it again."
+msgstr "你的个人方案会保留至 %(date)s，之后不会再为此方案扣费。"
+
+#, python-format
+msgid "Your own plan won't renew now that you're on %(team)s"
+msgstr "你加入 %(team)s 后，自己的套餐将不再续订"
+
+msgid "Your own sites"
+msgstr "你自己的网站"
+
+msgid ""
+"Your own sites, folders, training, saved stories and reading stay private. Nobody on the team sees them, "
+"and nothing is copied into or out of your account."
+msgstr "你自己的网站、文件夹、训练数据、已保存的文章和阅读记录均为私密内容。团队中的其他人无法看到，也不会有任何内容被复制到你的账户中或从账户中复制出去。"
 
 msgid "Your password doesn't match."
 msgstr "两次输入的密码不匹配。"
 
+msgid ""
+"Your password is set. Another account uses the personal email you added now, so your account keeps its "
+"email. You can change it in Account."
+msgstr "你的密码已设置。你刚添加的个人邮箱已被另一个账户使用，因此你的账户将保留原邮箱。你可以在“账户”中更改邮箱。"
+
 msgid "Your payment is being processed. Your gift link will be available shortly."
 msgstr "正在处理你的付款。你的礼品链接稍后即可使用。"
+
+msgid "Your personal email is removed."
+msgstr "你的个人电子邮件已移除。"
 
 msgid "Your premium account on NewsBlur has expired"
 msgstr "你的 NewsBlur 高级版账户已过期"
@@ -10464,6 +13700,75 @@ msgid "Your premium trial has <strong class=\"NB-trial-days\">%(days)s day</stro
 msgid_plural "Your premium trial has <strong class=\"NB-trial-days\">%(days)s days</strong> remaining"
 msgstr[0] "你的高级版试用期还剩 <strong class=\"NB-trial-days\">%(days)s 天</strong>"
 
+msgid "Your provider didn't give NewsBlur a token. Check the client ID and client secret."
+msgstr "你的服务提供商没有向 NewsBlur 提供令牌。请检查客户端 ID 和客户端密钥。"
+
+msgid "Your provider didn't mark this email as verified, so people who sign in like this can't join your team."
+msgstr "你的身份提供商未将此电子邮件标记为已验证，因此通过此方式登录的人无法加入你的团队。"
+
+msgid "Your provider didn't say who you are, so you weren't signed in."
+msgstr "你的服务提供商未说明你的身份，因此你未能登录。"
+
+msgid "Your provider didn't sign you in."
+msgstr "你的服务提供商未能让你登录。"
+
+msgid ""
+"Your provider encrypted the response in a way NewsBlur can't open. Give your provider the certificate in "
+"NewsBlur's metadata, or turn off assertion encryption for this app."
+msgstr "你的提供商以 NewsBlur 无法打开的方式加密了响应。请向提供商提供 NewsBlur 的元数据中的证书，或关闭此应用的断言加密。"
+
+msgid "Your provider said no."
+msgstr "你的服务提供商拒绝了请求。"
+
+msgid ""
+"Your provider says this account belongs to an organization on another domain than its email, so people who "
+"sign in like this can't join your team."
+msgstr "你的服务提供商表示，此账户所属组织的域名与其电子邮件地址的域名不同，因此通过这种方式登录的人无法加入你的团队。"
+
+#, python-format
+msgid "Your provider says you are %(email)s."
+msgstr "你的提供商显示你是 %(email)s。"
+
+msgid "Your provider sent you back without this sign in's details. Try it again from your team's settings."
+msgstr "你的提供商未返回此次登录所需的信息。请在团队的设置中重试。"
+
+msgid "Your provider sent you back without this sign in's details. Try signing in again."
+msgstr "你的服务提供商返回时未提供此次登录的详细信息。请重新登录。"
+
+msgid "Your provider signed you in."
+msgstr "你的服务提供商已为你登录。"
+
+msgid "Your provider's address isn't public, so NewsBlur can't use it."
+msgstr "你的服务提供商地址未公开，因此 NewsBlur 无法使用该地址。"
+
+msgid ""
+"Your provider's answer couldn't be checked, so you weren't signed in. Try again, or ask your team's owner "
+"to check its single sign-on settings."
+msgstr "无法验证服务提供商的响应，因此你未能登录。请重试，或联系团队所有者检查单点登录设置。"
+
+msgid "Your provider's response was too large to read."
+msgstr "你的服务提供商返回的数据过大，无法读取。"
+
+msgid "Your provider's settings changed during this sign in. Try it again."
+msgstr "此次登录期间，你的服务提供商设置已更改。请重试。"
+
+msgid "Your provider's settings changed in a way NewsBlur can't use."
+msgstr "你的服务提供商设置已更改，导致 NewsBlur 无法使用。"
+
+msgid "Your provider's settings couldn't be checked today. Fix that first."
+msgstr "今天无法检查你的服务提供商设置。请先修复此问题。"
+
+msgid "Your provider's settings now use an address that isn't public."
+msgstr "你的服务提供商设置现在使用了一个非公开地址。"
+
+msgid "Your role on this team can't do that."
+msgstr "你的团队角色无权执行此操作。"
+
+msgid ""
+"Your seat comes with Premium Pro. The team shares one Premium Pro allowance: 10,000 sites and 10 hours of "
+"Listen a week between you."
+msgstr "你的席位包含高级专业版。团队共享一个高级专业版额度：每周可在成员之间共用 10,000 个网站和 10 小时的收听时间。"
+
 msgid "Your shared stories on NewsBlur are available on your Blurblog"
 msgstr "你在 NewsBlur 上分享的文章可在你的 Blurblog 上查看"
 
@@ -10478,6 +13783,81 @@ msgstr "你的订阅为 NewsBlur 的进一步开发提供了很大支持。"
 
 msgid "Your subscription helps pay for the machines which store and process your archive."
 msgstr "你的订阅费用用于支付存储和处理归档内容的服务器开支。"
+
+msgid "Your team already has a group with that name."
+msgstr "你的团队已有同名群组。"
+
+msgid "Your team already has a workspace with that name."
+msgstr "你的团队已经有一个同名工作区。"
+
+msgid "Your team already has that Tax ID saved."
+msgstr "你的团队已保存该税号。"
+
+msgid "Your team has sent 20 test notifications in the last 24 hours."
+msgstr "你的团队在过去 24 小时内已发送 20 条测试通知。"
+
+msgid "Your team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+msgstr "你的团队正在迁移到新所有者的账户，这需要几分钟。完成后请重试。"
+
+msgid "Your team is ready. Taking you to your team..."
+msgstr "团队已准备就绪。正在带你前往团队页面…"
+
+msgid "Your team's directory doesn't list you as active. Ask your administrator."
+msgstr "团队目录中显示你的状态并非活跃。请联系管理员。"
+
+#, python-format
+msgid "Your team's folder is called %(title)s. Give this folder another name."
+msgstr "你的团队文件夹名为 %(title)s。请为此文件夹另取一个名称。"
+
+#, python-format
+msgid ""
+"Your team's next bill is its $%(base)s base for %(next_month)s, plus about $%(teammates)s for the teammates"
+" who read a story in %(month)s so far. That part is an estimate until %(month)s ends."
+msgstr ""
+"团队的下一笔账单包括 %(next_month)s 的 $%(base)s 基础费用，以及目前在 %(month)s 阅读过文章的团队成员所产生的约 $%(teammates)s 费用。这部分费用在 "
+"%(month)s 结束前只是估算。"
+
+#, python-format
+msgid ""
+"Your team's next bill is its $%(base)s base for %(next_month)s. %(count)s teammate has read a story in "
+"%(month)s so far, which comes to less than a dollar, so nothing is added for them yet."
+msgid_plural ""
+"Your team's next bill is its $%(base)s base for %(next_month)s. %(count)s teammates have read a story in "
+"%(month)s so far, which comes to less than a dollar, so nothing is added for them yet."
+msgstr[0] "团队下次账单将按 %(next_month)s 收取 $%(base)s 的基础费用。截至目前，%(count)s 位队友在 %(month)s 阅读过文章，费用不到 1 美元，因此暂不为他们额外收费。"
+
+#, python-format
+msgid ""
+"Your team's next bill is its $%(base)s base for %(next_month)s. Teammates who read a story in %(month)s are"
+" added to it, and none have so far."
+msgstr "团队下一笔账单为 %(next_month)s 的 $%(base)s 基础费用。在 %(month)s 阅读过文章的队友会计入账单，目前还没有人符合条件。"
+
+msgid "Your team's plan is free, so there's nothing to buy."
+msgstr "你的团队使用的是免费方案，无需购买任何东西。"
+
+msgid ""
+"Your team's rates changed after this page showed them, so nothing was switched. Look them over again, then "
+"confirm the switch."
+msgstr "此页面显示团队费率后，费率发生了变化，因此未进行任何切换。请重新查看费率，然后确认切换。"
+
+msgid "Your team's single sign-on settings changed during this sign in. Try signing in again."
+msgstr "你登录期间，团队的单点登录设置已更改。请重新登录。"
+
+msgid ""
+"Your team's top level folder takes the team's name, so it can't be renamed, moved or deleted here. Rename "
+"the team in the team dialog."
+msgstr "团队的顶层文件夹使用团队名称，因此无法在此重命名、移动或删除。请在团队对话框中重命名团队。"
+
+#, python-format
+msgid ""
+"Your team's usage credits reached the $%(limit)s monthly limit its owner set. Ask your team's owner to "
+"raise or remove it to keep X feeds updating."
+msgstr "你团队的使用额度已达到所有者设置的每月上限 $%(limit)s。请联系团队所有者提高或取消上限，以继续更新 X 个订阅源。"
+
+msgid ""
+"Your team's usage credits reached the monthly limit its owner set. Ask your team's owner to raise or remove"
+" it."
+msgstr "团队使用额度已达到所有者设定的月度上限。请联系团队所有者提高或取消上限。"
 
 msgid ""
 "Your unread window returns to 30 days on Premium or 14 days on Free, and date-range filters and permanent "
@@ -10506,6 +13886,12 @@ msgstr "你的使用额度已达到每月 $%(limit)s 的限额。请在“使用
 msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
 msgstr "你的用量点数已达到月度上限。可在“用量点数”中提高或移除上限。"
 
+msgid "a former teammate"
+msgstr "前队友"
+
+msgid "a team folder"
+msgstr "团队文件夹"
+
 msgctxt "joins the comment count and the share count"
 msgid "and"
 msgstr "和"
@@ -10533,6 +13919,9 @@ msgstr "电子邮件地址"
 
 msgid "feed_id is required"
 msgstr "必须提供 feed_id"
+
+msgid "first"
+msgstr "第一"
 
 msgid "iOS"
 msgstr "iOS"
@@ -10573,6 +13962,9 @@ msgstr "原生 iPadOS 应用，支持杂志视图"
 msgid "iPhone 6 and 6 Plus are now fully supported"
 msgstr "现已全面支持 iPhone 6 和 6 Plus"
 
+msgid "in"
+msgstr "在"
+
 msgid "just a second"
 msgstr "稍等片刻"
 
@@ -10591,6 +13983,10 @@ msgstr "macOS 通知中心显示三个 NewsBlur 小组件，分别配置为不�
 msgid "macOS · Mac App Store"
 msgstr "macOS · Mac App Store"
 
+#, python-format
+msgid "median %(median)s"
+msgstr "中位数 %(median)s"
+
 msgid "miniflux.app (minimal, $15/yr)"
 msgstr "miniflux.app（简约版，每年 $15）"
 
@@ -10607,6 +14003,9 @@ msgstr "密码"
 msgid "pebble watch, philips hue, alexa"
 msgstr "Pebble 手表、Philips Hue、Alexa"
 
+msgid "read"
+msgstr "已读"
+
 msgctxt "button to reply to a comment"
 msgid "reply"
 msgstr "回复"
@@ -10620,6 +14019,31 @@ msgstr "river_order 必须为非负数"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "秒"
+
+#, python-format
+msgid "slow (%(median)s)"
+msgstr "较慢（%(median)s）"
+
+msgid "team folder"
+msgstr "团队文件夹"
+
+#, python-format
+msgid "the author %(author)s"
+msgstr "作者 %(author)s"
+
+#, python-format
+msgid "the site %(site)s"
+msgstr "网站 %(site)s"
+
+#, python-format
+msgid "the tag %(tag)s"
+msgstr "标签 %(tag)s"
+
+msgid "unassigned"
+msgstr "未分配"
+
+msgid "unread"
+msgstr "未读"
 
 msgid "username"
 msgstr "用户名"
@@ -10645,4 +14069,8 @@ msgstr "对比 Readwise"
 
 msgid "vs. Other Readers"
 msgstr "与其他阅读器相比"
+
+#, python-format
+msgid "“%(phrase)s” in the title"
+msgstr "标题中包含“%(phrase)s”"
 

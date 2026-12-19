@@ -1,6 +1,114 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-15T10:18:02-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-18T19:40:25-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
 A new sound of an old instrument.
-</subtitle><entry><title type="html">Customize your keyboard shortcuts, or bring them from Google Reader</title><link href="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/" rel="alternate" type="text/html" title="Customize your keyboard shortcuts, or bring them from Google Reader" /><published>2026-12-15T03:00:00-05:00</published><updated>2026-12-15T03:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/"><![CDATA[<p>NewsBlur has always been built for the keyboard. Press <code class="language-plaintext highlighter-rouge">?</code> and you get the list of every shortcut. But it was only ever a list. If <code class="language-plaintext highlighter-rouge">s</code> wasn’t where your fingers expected saving to be, or the thing you do fifty times a day had no key at all, there was nothing you could do about it. And plenty of you still have Google Reader’s keys in your hands, all these years later.</p>
+</subtitle><entry><title type="html">Read the news together with NewsBlur Premium Team</title><link href="https://blog.newsblur.com/2026/12/17/newsblur-premium-team/" rel="alternate" type="text/html" title="Read the news together with NewsBlur Premium Team" /><published>2026-12-17T12:00:00-05:00</published><updated>2026-12-17T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/17/newsblur-premium-team</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/17/newsblur-premium-team/"><![CDATA[<p>Most teams still share the news the hard way: someone pastes a link into Slack, two other people miss it, three people read the same security advisory without knowing anyone else already looked at it, and nobody is sure whether the blog that went quiet last month stopped publishing or broke its feed. When teams try a shared RSS tool instead, either it starts at over a thousand dollars a month or it turns reading into a maze of admin roles and opt-in folders.</p>
+
+<p>Today I’m launching <strong>NewsBlur Premium Team</strong> and <strong>Premium Team Enterprise</strong>. Your team gets shared folders pinned cleanly above each person’s own feeds, where every teammate works as an equal, personal feeds stay strictly private, and you only pay for teammates who actually read a story that month. Here’s how different teams put it to work:</p>
+
+<ul>
+  <li><strong>Security and on-call teams</strong> monitor vulnerability advisories with automatic shift rotations, verified phone, Slack, and PagerDuty alerts, and one-click story claiming so nothing gets missed or triaged twice.</li>
+  <li><strong>Newsrooms and editorial desks</strong> track beats in shared folders, mark breaking items <strong>Must read</strong>, discuss angles in private story comments, and spot unassigned coverage gaps before deadline.</li>
+  <li><strong>Competitive intelligence and research teams</strong> watch competitor blogs, pricing pages, and newsletters, pin shared archive searches, and ask AI for cited summaries across 7, 14, or 30 days of stories.</li>
+  <li><strong>Agencies and analyst groups</strong> organize client feeds into separate workspaces and send branded or white-labeled email digests, weekly PDF and Excel reports, and read-only public pages.</li>
+  <li><strong>Engineering and product teams</strong> follow release notes, changelogs, and status feeds together, pushing relevant stories straight into Jira, Linear, or Notion with one click.</li>
+  <li><strong>Automation and AI-assisted teams</strong> connect team folders to Slack, Microsoft Teams, n8n, or Claude and Cursor via NewsBlur’s hosted MCP server using scoped team API keys that outlive any single account.</li>
+</ul>
+
+<p><img src="/assets/team-reader-folder.png" alt="NewsBlur web reader with Harbor Dispatch team folders pinned above personal folders, Security Advisories open showing coverage and notification banners, and an OpenSSL advisory with read receipts, a claim by dev_patel, a Must read acknowledgement bar, emoji reactions, and two private team comments" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="shared-folders-that-stay-out-of-your-private-reading">Shared folders that stay out of your private reading</h3>
+
+<p>When you join a team, its folders show up in their own section at the top of your feed list. Your personal folders, training, saved stories, and reading history stay below that line and are never visible to your teammates, never appear in the team library or team search, and never leave in a team export.</p>
+
+<p>Each team folder picks its own read mode, depending on how your team reads that beat:</p>
+
+<ul>
+  <li><strong>Shared.</strong> One unread count for everyone. When a teammate reads a story, it clears for the rest of the team. Any bulk mark as read can be undone from the Activity tab for 7 days.</li>
+  <li><strong>Read receipts.</strong> Everyone keeps their own unread count, and each story shows which teammates have read it.</li>
+  <li><strong>Personal.</strong> Shared subscriptions with independent read status, for folders people browse on their own time.</li>
+</ul>
+
+<p>To bring an existing folder or site into the team, open its menu in the feed list and choose <strong>Move to team</strong>.</p>
+
+<p><img src="/assets/team-dialog-folders.png" alt="The Folders tab of the Team dialog listing City Hall, Competitors, Engineering, and Security Advisories with their audiences, assigned teammates, notification badges, and site counts" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="triage-and-talk-right-inside-the-story">Triage and talk right inside the story</h3>
+
+<p>Opening a story in a team folder gives the whole team a light workflow without leaving the reader. Anyone can claim a story so teammates know they have it, update its status (<strong>New</strong>, <strong>In review</strong>, <strong>Done</strong>), assign it to a teammate with a due date, or mark it <strong>Must read</strong> and see who has clicked <strong>Got it</strong>. Comments and <code class="language-plaintext highlighter-rouge">@mentions</code> stay private to teammates who have access to that folder, and saved team stories keep everyone’s highlights and tags in a shared board.</p>
+
+<p>You can also see who is reading a team folder right now, and a <strong>While you were out</strong> card on the dashboard catches you up when you return after time away.</p>
+
+<h3 id="coverage-rotations-and-verified-notifications">Coverage, rotations, and verified notifications</h3>
+
+<p>Assigning a beat only works if you can see gaps before a story slips past. The <strong>Coverage</strong> tab lays teammates out against folders, flags any folder with no one assigned, and tracks how long stories wait for a first read. Inside a folder’s settings you can set weekly shifts or an automatic rotation, record time off with someone covering, leave a handoff note, subscribe to an <code class="language-plaintext highlighter-rouge">.ics</code> on-duty calendar feed, and escalate stories left unread past your deadline.</p>
+
+<p><img src="/assets/team-dialog-coverage.png" alt="The Coverage tab in Grid view highlighting that Engineering has no one assigned and showing assignees, unread counts, and last-read status across four team folders" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Notification rules target a folder or site and reach either everyone who gets it or whoever is currently on duty. You can send immediately, every 15 minutes, hourly, or daily, set team and personal quiet hours, cluster duplicate stories, add keyword and spike alerts, and get notified when a feed breaks or goes silent.</p>
+
+<p>Because silent notification failures are worse than no alerts at all, the <strong>Notifications</strong> tab includes a <strong>Checkup</strong> grid showing whether every teammate’s phone, browser, and email can actually receive alerts, with a button to send a live test.</p>
+
+<p><img src="/assets/team-dialog-notifications.png" alt="The Notifications Checkup tab showing green checkmarks for teammates who can receive alerts on Security Advisories, along with device indicators and a Send a test button" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Outside NewsBlur, rules post straight to Slack (with interactive <strong>Mark read</strong>, <strong>Claim</strong>, and <strong>Save</strong> buttons), Microsoft Teams (with Adaptive Cards and a downloadable Teams app manifest), Discord, Telegram, Google Chat, PagerDuty, Opsgenie, email lists, and webhooks, with a 14-day delivery log and one-click replay.</p>
+
+<h3 id="branded-digests-briefings-and-public-pages">Branded digests, briefings, and public pages</h3>
+
+<p>Not everyone who needs your team’s signal wants a feed reader account. From <strong>Digests &amp; reports</strong>, you can upload your team’s logo, pick an accent color, and schedule email digests in Magazine, Compact, or Executive layouts to internal or external recipients, complete with open and click stats.</p>
+
+<p>The same tab includes a shared daily AI team briefing, weekly coverage reports in PDF, Excel (<code class="language-plaintext highlighter-rouge">.xlsx</code>), and CSV, and per-folder publishing toggles for a read-only web page, RSS 2.0 and JSON Feed streams, and an embeddable intranet widget. Published views never include private team comments, claims, or teammate names. On Premium Team Enterprise, <strong>White Label</strong> removes NewsBlur branding across every digest, report, public page, feed, and widget.</p>
+
+<p><img src="/assets/team-dialog-digests.png" alt="The Digests and reports tab showing Team branding with a green accent color, custom sender name Harbor Dispatch Intel, and White Label active" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/team-public-folder.png" alt="A white-labeled public read-only folder page for Harbor Dispatch Security Advisories showing curated CISA and Cloudflare stories" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<h3 id="shared-sources-team-archive-search-and-ai">Shared sources, team archive search, and AI</h3>
+
+<p>The <strong>Sources</strong> tab keeps a searchable team library and a site suggestion queue, gives your team dedicated newsletter addresses that deliver straight into team folders, monitors pricing or policy pages with CSS-selector page watchers, shares Web Feeds for sites without RSS, imports Google Alerts or OPML, offers curated starter folders, and indexes podcast and video transcripts.</p>
+
+<p>In <strong>Search &amp; AI</strong>, teammates search every story and transcript the team has received, pin shared saved searches, track companies or topics with entity trackers, share natural language AI prompt filters, translate stories into 20 languages (cached once for the whole team), and <strong>Ask AI</strong> questions across 7, 14, or 30 days of any folder with grounded story citations. Teams that prefer their own model billing can also plug in an Anthropic, OpenAI, Google Gemini, or xAI API key.</p>
+
+<p><img src="/assets/team-dialog-search-ai.png" alt="The Search and AI tab showing team archive search with transcripts included, a pinned shared saved search, and Ask AI across team folders with cited stories" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="flat-permissions-groups-workspaces-and-security">Flat permissions, groups, workspaces, and security</h3>
+
+<p>One choice I felt strongly about while building this: teammates should be trusted as peers. There is no manager hierarchy to maintain and no per-tab permission matrix. Every active teammate can organize folders, invite people, adjust alerts, digests, integrations, and security, and handle billing or purchase orders. Only transferring team ownership to another person stays tied to the owner account.</p>
+
+<p>For larger desks, the <strong>Groups &amp; Workspaces</strong> tab bundles teammates into groups synced to folder audiences and groups client folders and channels into color-coded workspaces. The <strong>Usage</strong> tab shows which teammates read recently, which sites get the most attention, and which dead feeds nobody reads.</p>
+
+<p><img src="/assets/team-dialog-groups.png" alt="The Groups and Workspaces tab showing Editorial Leads, an IdP-synced Security Desk group, and a color-coded Acme Corp Competitive Desk workspace" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/team-dialog-usage.png" alt="The Usage Dashboard tab showing 4 of 4 active teammates, 7 team sites, 4 most-read sites, and 3 sites nobody reads" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<p>Any team can turn on Google Workspace or Microsoft Entra ID sign-in and require built-in TOTP two-factor authentication. <strong>Premium Team Enterprise</strong> adds SAML 2.0 and OIDC SSO with verified domains, SCIM directory provisioning and IdP group sync, audit log CSV export, real-time SIEM streaming (JSON or CEF), sign-in history, IP allowlists, data retention policies, and one-click full ZIP exports.</p>
+
+<h3 id="team-api-keys-mcp-connectors-and-purchase-orders">Team API keys, MCP, connectors, and Purchase Orders</h3>
+
+<p>Under <strong>Integrations</strong>, teams can create scoped API keys that belong to the team rather than one person’s account, so automations, CLI scripts, and AI agents using NewsBlur’s hosted MCP server keep running even when teammates join or leave. You can also connect Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot to push any story out in one click with <strong>Send to…</strong>, or hook Zapier, IFTTT, and n8n into team story events.</p>
+
+<p><img src="/assets/team-dialog-integrations.png" alt="The Integrations tab showing scoped Team API keys for n8n and Claude Code along with the hosted MCP server URL and JSON config" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Finance teams can pay monthly by card through Stripe or generate Purchase Order invoices with Net 15, 30, 45, or 60 terms right inside the <strong>Billing</strong> tab. Add EU VAT, US EIN, GST, or other regional Tax IDs once and they print automatically on every invoice and receipt.</p>
+
+<h3 id="how-pricing-works">How pricing works</h3>
+
+<p>Both team plans are billed by use, with no seat packs and no sales calls:</p>
+
+<ul>
+  <li><strong>Premium Team:</strong> <strong>$49/month</strong> plus <strong>$6/month</strong> for each additional teammate who reads at least one story that month.</li>
+  <li><strong>Premium Team Enterprise:</strong> <strong>$79/month</strong> plus <strong>$9/month</strong> for each additional active teammate.</li>
+</ul>
+
+<p>The team owner is included in the monthly base. A teammate who reads nothing in a calendar month costs nothing. Before starting a team, you choose a maximum team size so your monthly spend always has a hard ceiling.</p>
+
+<p>Every active teammate gets full Premium Pro across Web, Mobile Web, iPhone, iPad, Mac, and Android: 5 to 15 minute fetching, permanent story archive, regex and natural language classifiers, Ask AI, Daily Briefing, and Web Feeds. The team shares up to 10,000 distinct sites, 10 hours a week of Listen, and at least 1,000 monthly AI credits (growing by 100 per active teammate).</p>
+
+<h3 id="where-to-find-it-and-availability">Where to find it and availability</h3>
+
+<p>On the web, open <strong>Account → Manage subscription</strong> (or head straight to <a href="https://newsblur.com/?next=premium">the upgrade dialog</a>) and choose <strong>For teams</strong> to start a team, or read the full breakdown on the <a href="https://www.newsblur.com/features/team">NewsBlur for Teams</a> page. Once your team is active, click its header in the feed list to open the Team dialog, or open <strong>Team</strong> from the top menu bar in the Mac app.</p>
+
+<p>Every team feature is built natively across the web reader, Mobile Web, iPhone, iPad, Mac (including the top <strong>Team</strong> menu and an optional menu bar unread popover), and Android, along with Home Screen team folder widgets on iOS and Android. Team billing and plan switches stay on the web, while invite links open directly in the native apps.</p>
+
+<p>If your team runs into a workflow that could be smoother, or there’s an integration or alert channel you’d like to see next, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[Share folders, claim and comment on stories, verify alerts in Slack and Microsoft Teams, send branded digests, search your team archive with AI, and pay only for active teammates.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/team-reader-folder.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/team-reader-folder.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Customize your keyboard shortcuts, or bring them from Google Reader</title><link href="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/" rel="alternate" type="text/html" title="Customize your keyboard shortcuts, or bring them from Google Reader" /><published>2026-12-15T03:00:00-05:00</published><updated>2026-12-15T03:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/"><![CDATA[<p>NewsBlur has always been built for the keyboard. Press <code class="language-plaintext highlighter-rouge">?</code> and you get the list of every shortcut. But it was only ever a list. If <code class="language-plaintext highlighter-rouge">s</code> wasn’t where your fingers expected saving to be, or the thing you do fifty times a day had no key at all, there was nothing you could do about it. And plenty of you still have Google Reader’s keys in your hands, all these years later.</p>
 
 <p>Now every shortcut on the web can be changed. Click a key to replace it, give an action a second or third key, or pick a whole set of keys from the reader you came from.</p>
 
@@ -494,35 +602,4 @@ A new sound of an old instrument.
 
 <h3 id="availability">Availability</h3>
 
-<p>NewsBlur 17 is available now on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. If something moves in a way that bothers you, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Reddit RSS feeds are back on NewsBlur</title><link href="https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back/" rel="alternate" type="text/html" title="Reddit RSS feeds are back on NewsBlur" /><published>2026-11-21T14:18:05-05:00</published><updated>2026-11-21T14:18:05-05:00</updated><id>https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back</id><content type="html" xml:base="https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back/"><![CDATA[<p>In the middle of October, Reddit started refusing NewsBlur’s requests for subreddit feeds with 403 and 429 errors and “You’ve been blocked by network security” responses. By early November, every Reddit RSS feed in NewsBlur had stopped updating. It <a href="https://forum.newsblur.com/t/13890">came up on the forum</a> right away, alongside news that Reddit is retiring its public RSS feeds.</p>
-
-<p>Since November 10, Reddit feeds are working again on NewsBlur. NewsBlur now gets Reddit posts from <a href="https://redlisten.com">RedListen</a>, a service that serves Reddit’s own listings. Subreddit, user, multireddit, comment, and search feeds all update again, and existing subscribers don’t need to change anything.</p>
-
-<h3 id="how-to-follow-a-subreddit-in-newsblur">How to follow a subreddit in NewsBlur</h3>
-
-<p>If you are looking for a way to keep reading Reddit in an RSS reader after Reddit’s network security blocks and RSS shutdown, open <strong>Add Site</strong> (<strong>+</strong> at the bottom of the sidebar) on <a href="https://www.newsblur.com/">NewsBlur</a> and paste any public Reddit URL:</p>
-
-<ul>
-  <li>A subreddit like <code class="language-plaintext highlighter-rouge">https://www.reddit.com/r/programming</code></li>
-  <li>A user profile, multireddit, comment thread, or Reddit search URL</li>
-</ul>
-
-<p>NewsBlur turns it into a feed automatically, and it works on every NewsBlur plan including Free.</p>
-
-<h3 id="whats-different">What’s different</h3>
-
-<p>RedListen has a monthly limit on how many posts it returns, so NewsBlur reads Reddit a little differently than it used to:</p>
-
-<ul>
-  <li><strong>Subreddits are checked about once an hour,</strong> many at a time. Quiet subreddits get every post. The busiest ones get a share of their posts, and that share grows with the number of NewsBlur readers following them.</li>
-  <li><strong>Hot and Top feeds read the same as New.</strong></li>
-  <li><strong>Reddit’s front page, r/all, and r/popular aren’t available,</strong> and those feeds will say so.</li>
-  <li><strong>Comment thread and search feeds update at most twice a day,</strong> and less often while they’re quiet. Comment threads older than 30 days can’t be fetched anymore.</li>
-  <li><strong>Refreshing a Reddit feed yourself still fetches it right away,</strong> and so does adding a new one.</li>
-  <li><strong>Posts keep their formatting.</strong> Reddit sends post text as plain text with formatting marks, and NewsBlur turns it into paragraphs, links, emphasis, code, quotes, and lists. Images come through too.</li>
-  <li><strong>Personal Reddit RSS feeds,</strong> the ones with <code class="language-plaintext highlighter-rouge">?feed=</code> in the address, still come straight from Reddit for as long as Reddit serves them.</li>
-</ul>
-
-<h3 id="availability">Availability</h3>
-
-<p>It’s been live since November 10. It all happens on NewsBlur’s servers, so it works on the web and in every app without an update. If a subreddit isn’t coming through the way you’d expect, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[Reddit RSS feeds work again on NewsBlur after Reddit's network security blocks. Follow any subreddit, user, multireddit, comment thread, or search feed.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/newsblur_logo_512.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/newsblur_logo_512.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
+<p>NewsBlur 17 is available now on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. If something moves in a way that bothers you, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/motion-folder-and-story.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>

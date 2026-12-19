@@ -55,6 +55,12 @@ object ActionMenuPopover {
         }
         val scroll = ScrollView(activity).apply {
             addView(rows)
+            // ActionMenuPopover.kt: a menu taller than the room beside its row scrolls; its scrollbar stays in view and
+            // the edge fades, so the rows past the edge are seen to be there.
+            isVerticalScrollBarEnabled = true
+            isScrollbarFadingEnabled = false
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(28))
             clipToOutline = true
             background = GradientDrawable().apply {
                 cornerRadius = dp(18).toFloat()
@@ -129,7 +135,14 @@ object ActionMenuPopover {
                     text = item.title
                     setSingleLine(false)
                     ellipsize = null
-                    setTextColor(if (destructive) ReaderSheetPalette.destructiveArgb(theme) else ReaderSheetPalette.textPrimaryArgb(theme))
+                    // ActionMenuPopover.kt: an item that can't be pressed, such as a team menu's note, reads as a note.
+                    setTextColor(
+                        when {
+                            destructive -> ReaderSheetPalette.destructiveArgb(theme)
+                            !item.isEnabled -> ReaderSheetPalette.textSecondaryArgb(theme)
+                            else -> ReaderSheetPalette.textPrimaryArgb(theme)
+                        },
+                    )
                 }
                 row.iconMenu.apply {
                     setImageDrawable(item.icon)

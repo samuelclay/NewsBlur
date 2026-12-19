@@ -70,7 +70,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('span', gettext('Add any site or feed')),
                         $.make('div', { className: 'NB-add-folder-row' }, [
                             $.make('span', { className: 'NB-add-folder-label' }, gettext('in')),
-                            NEWSBLUR.utils.make_folders(this.options.folder_title),
+                            NEWSBLUR.utils.make_folders(this.opened_folder_value(), null, null, null, null, { team_values: true }),
                             $.make('div', { className: 'NB-add-folder-icon', title: gettext("New folder"), role: "button" })
                         ])
                     ]),
@@ -469,6 +469,14 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         var url = this.$('.NB-add-url').val();
         var folder = this.$('.NB-folders').val();
+        // reader_add_feed.js: common/team_feed_list.js comes before this file in the reader's bundle
+        // (newsblur_web/assets.yml). A page that loads this popover without it has no team folders to pick, so the
+        // site goes into the person's own folder, as it does for an account on no team.
+        var team_folder = null;
+        if (NEWSBLUR.team_feed_list) {
+            team_folder = this.picked_team_folder(folder);
+            if (!team_folder && NEWSBLUR.team_feed_list.is_option_value(folder)) return this.team_folder_gone();
+        }
 
         if (this.is_describable(url)) {
             this.open_describe(url);
@@ -490,7 +498,47 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
+        if (team_folder) {
+            // reader_add_feed.js: a team folder picked, the site goes into it for everyone (apps/team/views.py
+            // add_site).
+            this.model.team_folder_action('add_site', _.extend({ url: url },
+                NEWSBLUR.reader.team_folder_param(team_folder, 'folder_id')), _.bind(function (data) {
+                    this.post_save_add_url(null, { code: 1, feed: { id: data.feed_id } });
+                }, this), _.bind(this.team_error, this));
+            return;
+        }
         this.model.save_add_url(url, folder, $.rescope(this.post_save_add_url, this), $.rescope(this.error, this));
+    },
+
+    // reader_add_feed.js: the folder picked first, the team folder whose menu opened this (reader.js
+    // make_team_menu_item), or else the folder of the person's own named by title.
+    opened_folder_value: function () {
+        var team_folder = this.options.team_folder;
+        return team_folder ? NEWSBLUR.team_feed_list.option_value(team_folder) : this.options.folder_title;
+    },
+
+    // reader_add_feed.js: the team folder a picked option names, added to through the team endpoints, or null for
+    // one of the person's own folders, even one with a team folder's name.
+    picked_team_folder: function (folder_value) {
+        return NEWSBLUR.team_feed_list.entry_for_option_value(this.model.team_folders, folder_value);
+    },
+
+    // reader_add_feed.js: a team folder picked here that the team no longer has (deleted while the popover was
+    // open, the feed list having read the team's folders again since) is a destination that changed. Nothing is
+    // sent: the picker is drawn again from the folders as they are now, and the person is asked to pick again.
+    team_folder_gone: function () {
+        var $error = this.$('.NB-error');
+        this.$('.NB-folders').replaceWith(NEWSBLUR.utils.make_folders(this.opened_folder_value(), null, null, null, null, { team_values: true }));
+        this.update_folder_placeholder();
+        $('.NB-error-message', $error).text(gettext('That team folder is no longer there. Pick a folder again.'));
+        $error.slideDown(300);
+    },
+
+    team_error: function (data) {
+        this.$('.NB-loading').removeClass('NB-active');
+        this.$('.NB-add-url-submit, .NB-add-folder-submit').removeClass('NB-disabled');
+        this.$('.NB-add-folder-submit').text(gettext('Create'));
+        this.error(data || {});
     },
 
     post_save_add_url: function (e, data) {
@@ -542,14 +590,19 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             return;
         }
         var x = NEWSBLUR.AICredits.x_feeds_info(state);
+        // reader_add_feed.js: a teammate's credits are the team's (apps/profile/models.py credits_payloads), whose
+        // usage billing only the team's owner turns on, so a teammate reads that in place of a link to turn it on.
+        var is_teammate = !!state.is_managed_by_team_owner;
         // reader_add_feed.js: What X posts cost, from the usage_credits prices the server sends.
-        var text = NEWSBLUR.AICredits.x_prices_text(NEWSBLUR.AICredits.prices(state));
+        var text = NEWSBLUR.AICredits.x_prices_text(NEWSBLUR.AICredits.prices(state), is_teammate);
         if (!x.enabled || !text) {
             $hint.addClass('NB-hidden').empty();
             return;
         }
         $hint.empty().append(document.createTextNode(text));
-        if (!state.is_usage_billing) {
+        if (!state.is_usage_billing && is_teammate) {
+            $hint.append(document.createTextNode(' ' + gettext("Your team's usage billing is off, and only your team's owner can turn it on.")));
+        } else if (!state.is_usage_billing) {
             $hint.append($.make('a', { href: '#', className: 'NB-add-open-usage-credits' }, gettext('Turn on usage billing')));
         }
         $hint.removeClass('NB-hidden');
@@ -639,11 +692,22 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         var folder = $('.NB-add-folder-input').val();
         var parent_folder = this.$('.NB-folders').val();
+        var team_parent = this.picked_team_folder(parent_folder);
+        if (!team_parent && NEWSBLUR.team_feed_list.is_option_value(parent_folder)) return this.team_folder_gone();
 
         $error.slideUp(300);
         $loading.addClass('NB-active');
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
+        if (team_parent) {
+            // reader_add_feed.js: a new folder inside a team folder is the team's (apps/team/views.py create_folder).
+            this.model.team_folder_action('create', _.extend({ title: folder },
+                NEWSBLUR.reader.team_folder_param(team_parent, 'parent_id')), _.bind(function (data) {
+                    this.made_team_folder_id = data.folder_id;
+                    this.post_save_add_folder(null, { code: 1 });
+                }, this), _.bind(this.team_error, this));
+            return;
+        }
         this.model.save_add_folder(folder, parent_folder, $.rescope(this.post_save_add_folder, this));
     },
 
@@ -657,8 +721,11 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         if (data.code > 0) {
             $submit.text(gettext('Added!'));
+            // reader_add_feed.js: the folder just made is picked, a new team folder by its id.
+            var made = this.made_team_folder_id ? NEWSBLUR.team_feed_list.option_value({ id: this.made_team_folder_id }) : $folder.val();
+            this.made_team_folder_id = null;
             NEWSBLUR.assets.load_feeds(_.bind(function () {
-                var $folders = NEWSBLUR.utils.make_folders($folder.val());
+                var $folders = NEWSBLUR.utils.make_folders(made, null, null, null, null, { team_values: true });
                 this.$(".NB-folders").replaceWith($folders);
                 this.open_add_folder();
                 $submit.text(gettext('Add Folder'));

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_team_nav_menu.xml: Sections drawer toggle bars for the Team dialog phone header (media/img/icons/remix-fill/menu-fill.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,4H21V6H3V4ZM3,11H21V13H3V11ZM3,18H21V20H3V18Z" />
+</vector>

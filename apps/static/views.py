@@ -14,7 +14,22 @@ from django.utils.html import strip_tags
 
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import SearchFeed
+from apps.team import rates as team_rates
+from apps.team.models import Team
 from utils import log as logging
+
+
+def _team_pricing_context():
+    """Return current offered Premium Team & Enterprise dollar rates from apps/team/rates.py."""
+    offered = team_rates.offered_rates()
+    standard = offered.of(Team.PLAN_TEAM)
+    enterprise = offered.of(Team.PLAN_TEAM_ENTERPRISE)
+    return {
+        "team_base": standard.base_cents // 100,
+        "team_per_member": standard.teammate_cents // 100,
+        "enterprise_base": enterprise.base_cents // 100,
+        "enterprise_per_member": enterprise.teammate_cents // 100,
+    }
 
 
 def about(request):
@@ -26,11 +41,11 @@ def contact(request):
 
 
 def pricing(request):
-    return render(request, "static/pricing.xhtml")
+    return render(request, "static/pricing.xhtml", _team_pricing_context())
 
 
 def features(request):
-    return render(request, "static/features.xhtml")
+    return render(request, "static/features.xhtml", _team_pricing_context())
 
 
 def compare_feedly(request):
@@ -143,6 +158,10 @@ def feature_reddit_and_x(request):
     return render(request, "static/feature_reddit_and_x.xhtml")
 
 
+def feature_team(request):
+    return render(request, "static/feature_team.xhtml", _team_pricing_context())
+
+
 def what_is_rss(request):
     return render(request, "static/what_is_rss.xhtml")
 
@@ -247,10 +266,11 @@ def tos(request):
 
 
 def webmanifest(request):
-    filename = settings.MEDIA_ROOT + "/extensions/edge/manifest.json"
-    manifest = open(filename).read()
-
-    return HttpResponse(manifest, content_type="application/manifest+json")
+    """The web app manifest (templates/base.html links it), which lets a browser add NewsBlur to a Home Screen or
+    install it, as an iPhone or iPad must before Safari gives it Web Push. Its icons are the site's own app icons
+    under media/img."""
+    with open(settings.MEDIA_ROOT + "/extensions/edge/manifest.json") as manifest:
+        return HttpResponse(manifest.read(), content_type="application/manifest+json")
 
 
 def apple_app_site_assoc(request):

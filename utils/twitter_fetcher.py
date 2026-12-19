@@ -355,11 +355,21 @@ def x_url_denial_reason(user, url, refresh_profile=False):
 
 def x_access_error(user, target_username=None, refresh_profile=False, for_refresh=False):
     """Return a user-facing denial message when user cannot add/refresh an X feed, else None."""
-    from apps.analyzer import ai_credits
-
     reason = x_access_denial_reason(user, refresh_profile=refresh_profile)
+    return x_denial_message(reason, user, for_refresh=for_refresh)
+
+
+def x_denial_message(reason, user, for_refresh=False):
+    """The message x_access_error tells user for an x_access_denial_reason, or None for None. twitter_fetcher.py: a
+    teammate's reasons (apps/analyzer/ai_credits.py x_pause_reason) are told in the team's words
+    (apps/team/x_feeds.py team_x_message)."""
+    from apps.analyzer import ai_credits
+    from apps.team.x_feeds import TEAM_REASONS, team_x_message
+
     if reason is None:
         return None
+    if reason in TEAM_REASONS:
+        return team_x_message(reason, user, for_refresh=for_refresh)
     if reason == "unavailable":
         return gettext("X feeds are not currently available.")
     if reason == "billing_unavailable":
@@ -402,20 +412,40 @@ def x_url_access_error(user, url, refresh_profile=False):
 
 def eligible_x_subscriber_ids(feed_id):
     """User IDs with an active subscription to feed_id that can currently run and pay for X feeds."""
+    return list(eligible_x_payers(feed_id))
+
+
+def eligible_x_payers(feed_id):
+    """{user id: the Profile whose usage billing pays for their X feeds} for eligible_x_subscriber_ids.
+
+    twitter_fetcher.py: the account's own, or on an active team its owner's, whatever usage billing a teammate has of
+    their own (apps/team/x_feeds.py x_payers). So the followers read are those with usage billing and those with
+    Premium Pro, which everyone on an active team holds, and whether the payer can pay is asked once for each payer.
+    """
     if not feed_id:
-        return []
+        return {}
     from apps.analyzer import ai_credits
     from apps.reader.models import UserSubscription
+    from apps.team.x_feeds import x_payers
 
     if ai_credits.is_unlimited() or not ai_credits.is_billing_available():
-        return []
+        return {}
+    billed = (
+        Q(user__profile__is_usage_billing=True)
+        & ~Q(user__profile__stripe_id=None)
+        & ~Q(user__profile__stripe_id="")
+    )
     subs = (
         UserSubscription.objects.select_related("user__profile")
-        .filter(feed_id=feed_id, active=True, user__profile__is_usage_billing=True)
-        .exclude(user__profile__stripe_id=None)
-        .exclude(user__profile__stripe_id="")
+        .filter(feed_id=feed_id, active=True)
+        .filter(billed | Q(user__profile__is_pro=True))
     )
-    return [sub.user_id for sub in subs if ai_credits.can_run_x(sub.user.profile)]
+    payers = x_payers([sub.user.profile for sub in subs])
+    can_pay = {}
+    for payer in payers.values():
+        if payer.user_id not in can_pay:
+            can_pay[payer.user_id] = ai_credits.can_run_x(payer)
+    return {user_id: payer for user_id, payer in payers.items() if can_pay[payer.user_id]}
 
 
 def charge_x_feed_subscribers(
@@ -426,34 +456,39 @@ def charge_x_feed_subscribers(
 
     Called after stories persist and the cursor commits. Uses charge_id idempotency in
     ai_credits.spend_x so retries never double-charge. See utils/twitter_fetcher.py.
+
+    twitter_fetcher.py: a team is charged once for all of its people the fetch is for, on its owner's account, and
+    retries are told apart there. Returns {charged user id: microdollars} (apps/team/x_feeds.py x_charges).
     """
     posts = max(0, int(posts or 0))
     if not posts:
         return {}
     from apps.analyzer import ai_credits
     from apps.profile.models import Profile
+    from apps.team.x_feeds import x_charges
 
     if ai_credits.is_unlimited() or not ai_credits.is_billing_available():
         return {}
 
-    recipient_ids = set(eligible_x_subscriber_ids(feed_id))
-    if requesting_user_id and requesting_user_id not in recipient_ids:
+    payers = eligible_x_payers(feed_id)
+    if requesting_user_id and requesting_user_id not in payers:
         try:
             req_profile = Profile.objects.get(user_id=requesting_user_id)
         except Profile.DoesNotExist:
             req_profile = None
         if req_profile and ai_credits.can_run_x(req_profile):
-            recipient_ids.add(int(requesting_user_id))
+            payers[int(requesting_user_id)] = req_profile.credits_profile
 
     charged = {}
-    for uid in sorted(recipient_ids):
+    for uid, listed_feed_id, shared_by in x_charges(feed_id, payers):
         micro = ai_credits.spend_x(
             uid,
-            feed_id,
+            listed_feed_id,
             posts=posts,
             media_posts=media_posts,
             quoted_posts=quoted_posts,
             charge_id=charge_id,
+            shared_by=shared_by,
         )
         if micro:
             charged[uid] = micro

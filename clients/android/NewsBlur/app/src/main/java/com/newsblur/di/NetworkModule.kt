@@ -24,6 +24,8 @@ import com.newsblur.network.ListenApi
 import com.newsblur.network.ListenApiImpl
 import com.newsblur.network.NetworkClient
 import com.newsblur.network.NetworkClientImpl
+import com.newsblur.network.NotificationApi
+import com.newsblur.network.NotificationApiImpl
 import com.newsblur.network.StoryApi
 import com.newsblur.network.StoryApiImpl
 import com.newsblur.network.UsageBillingApi
@@ -194,6 +196,13 @@ object NetworkModule {
         gson: Gson,
         networkClient: NetworkClient,
     ): FeedApi = FeedApiImpl(gson, networkClient)
+
+    @Singleton
+    @Provides
+    fun provideNotificationApi(
+        networkClient: NetworkClient,
+        @ApiOkHttpClient apiOkHttpClient: OkHttpClient,
+    ): NotificationApi = NotificationApiImpl(networkClient, apiOkHttpClient)
 
     @Singleton
     @Provides

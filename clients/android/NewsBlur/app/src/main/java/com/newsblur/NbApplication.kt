@@ -12,6 +12,7 @@ import com.newsblur.di.IconFileCache
 import com.newsblur.di.StoryImageCache
 import com.newsblur.di.ThumbnailCache
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.push.NotificationDevice
 import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.util.FileCache
 import com.newsblur.util.Log
@@ -47,6 +48,9 @@ class NbApplication :
 
     @Inject
     lateinit var realtimeUpdates: Provider<RealtimeUpdates>
+
+    @Inject
+    lateinit var notificationDevice: Provider<NotificationDevice>
 
     override fun onCreate() {
         super<Application>.onCreate()
@@ -96,6 +100,8 @@ class NbApplication :
         foregroundSessionId += 1
         // RealtimeUpdates.kt keeps the socket only while the app is visible, then catches up on return.
         realtimeUpdates.get().onAppForeground()
+        // NotificationDevice.kt reports this install on every return, sending only what changed or once a day.
+        notificationDevice.get().report()
     }
 
     override fun onStop(owner: LifecycleOwner) {

@@ -31,10 +31,14 @@ struct WidgetSourceEntity: AppEntity {
     let id: String
     let name: String
     var favicon: Data? = nil
+    var isTeamFolder: Bool = false
 
     var displayRepresentation: DisplayRepresentation {
         if let title = builtInTitle { return DisplayRepresentation(title: title) }
         if let favicon { return DisplayRepresentation(title: "\(name)", image: .init(data: favicon, isTemplate: false)) }
+        if isTeamFolder {
+            return DisplayRepresentation(title: "\(name)", image: .init(systemName: "person.2.fill"))
+        }
         return DisplayRepresentation(title: "\(name)", image: .init(systemName: id.hasPrefix("folder:") ? "folder" : "dot.radiowaves.left.and.right"))
     }
 
@@ -53,10 +57,16 @@ struct WidgetSourceQuery: EntityStringQuery {
         lazy var catalog = WidgetSourceCatalog.load()
         return identifiers.map { id in
             if let builtIn = WidgetSourceEntity.builtIns.first(where: { $0.id == id }) { return builtIn }
+            let isTeamFolder = catalog.isTeamFolder(source: id)
             let name = id.hasPrefix("folder:") ? String(id.dropFirst(7)) :
                 catalog.feeds[String(id.dropFirst(5))]?["feed_title"] as? String ?? String(id.dropFirst(5))
             // WidgetConfiguration.swift retains deleted selections so they never silently become All Stories.
-            return WidgetSourceEntity(id: id, name: name, favicon: id.hasPrefix("feed:") ? catalog.favicon(for: String(id.dropFirst(5))) : nil)
+            return WidgetSourceEntity(
+                id: id,
+                name: name,
+                favicon: id.hasPrefix("feed:") ? catalog.favicon(for: String(id.dropFirst(5))) : nil,
+                isTeamFolder: isTeamFolder
+            )
         }
     }
 
@@ -80,15 +90,26 @@ struct WidgetSourceQuery: EntityStringQuery {
         let builtIns = WidgetSourceEntity.builtIns.filter {
             $0.builtInTitle.map { matches(String(localized: $0)) } ?? false
         }
-        let folders = catalog.folders.keys.filter(matches).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-            .map { WidgetSourceEntity(id: "folder:" + $0, name: $0) }
+        let teamFolders = catalog.teamFolderNames.filter { name in
+            matches(name) || (catalog.teamFolderTitle(for: "folder:" + name).map(matches) ?? false)
+        }.map {
+            WidgetSourceEntity(id: "folder:" + $0, name: $0, isTeamFolder: true)
+        }
+        let folders = catalog.personalFolderNames.filter(matches).map {
+            WidgetSourceEntity(id: "folder:" + $0, name: $0, isTeamFolder: false)
+        }
         let sites = catalog.pickerSites(matching: search).map {
             WidgetSourceEntity(id: "feed:" + $0.id, name: $0.name, favicon: $0.favicon)
         }
-        return Result(sections: [
-            IntentItemSection(items: builtIns.map { IntentItem($0) }),
-            IntentItemSection(LocalizedStringResource("Folders"), items: folders),
-            IntentItemSection(LocalizedStringResource("Sites"), items: sites)
-        ])
+        var sections: [IntentItemSection<WidgetSourceEntity>] = [
+            IntentItemSection(items: builtIns.map { IntentItem($0) })
+        ]
+        // WidgetConfiguration.swift groups team folders right after built-ins and excludes them from personal Folders.
+        if !teamFolders.isEmpty {
+            sections.append(IntentItemSection(LocalizedStringResource("Team Folders"), items: teamFolders))
+        }
+        sections.append(IntentItemSection(LocalizedStringResource("Folders"), items: folders))
+        sections.append(IntentItemSection(LocalizedStringResource("Sites"), items: sites))
+        return Result(sections: sections)
     }
 }

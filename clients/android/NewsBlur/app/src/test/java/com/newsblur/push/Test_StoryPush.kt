@@ -1,14 +1,19 @@
 package com.newsblur.push
 
 import android.content.Context
+import android.content.res.Resources
 import com.newsblur.database.BlurDatabaseHelper
+import com.newsblur.domain.Feed
 import com.newsblur.network.FeedApi
+import com.newsblur.network.NotificationApi
 import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.NewsBlurResponse
 import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.network.domain.UnreadStoryHashesResponse
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamStringsXml
 import com.newsblur.util.DeviceNotifications
+import com.newsblur.util.LanguageSettings
 import com.newsblur.util.Log
 import com.newsblur.util.NotificationUtils
 import com.newsblur.util.PrefConstants
@@ -18,8 +23,10 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.runs
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,8 +46,28 @@ class Test_StoryPush {
     private val storyApi = mockk<StoryApi>()
     private val feedApi = mockk<FeedApi>()
     private val prefsRepo = mockk<PrefsRepo>(relaxed = true)
-    private val storyPush = StoryPush(context, { dbHelper }, storyApi, feedApi, prefsRepo, mockk(relaxed = true))
+    private val notificationApi = mockk<NotificationApi>()
+    private val storyPush = StoryPush(context, { dbHelper }, storyApi, feedApi, prefsRepo, mockk(relaxed = true), notificationApi)
     private val push = mapOf("story_hash" to "42:abc", "story_feed_id" to "42", "user_id" to "13")
+
+    // Test_StoryPush.kt: a summary and a test as apps/notifications/models.py send_android sends them.
+    private val summary = mapOf("type" to "summary", "story_feed_id" to "42", "count" to "3", "story_hash" to "42:abc", "user_id" to "13")
+    private val testPush =
+        mapOf(
+            "type" to "test",
+            "test_id" to "t-91",
+            "device_id" to "device-1",
+            "ack" to "a1+b/c=",
+            "ack_url" to "https://www.newsblur.com/notifications/test_ack",
+            "user_id" to "13",
+            "title" to "Test notification",
+            "body" to "If you can read this, notifications reach this device.",
+        )
+    private val ledger =
+        Feed().apply {
+            feedId = "42"
+            title = "Bayport Ledger"
+        }
     private val stories = StoriesResponse().apply { stories = arrayOf() }
 
     private fun unreadHashes(vararg hashes: String) =
@@ -51,8 +78,20 @@ class Test_StoryPush {
 
     @Before fun setUp() {
         mockkStatic(NotificationUtils::class, Log::class, DeviceNotifications::class)
+        mockkObject(LanguageSettings)
         every { NotificationUtils.notifyPushedStory(any(), any(), any(), any()) } just runs
+        every { NotificationUtils.notifySummary(any(), any(), any(), any(), any(), any()) } just runs
+        every { NotificationUtils.notifyTest(any(), any(), any(), any()) } returns true
         every { NotificationUtils.clear(any()) } just runs
+        coEvery { notificationApi.acknowledgeTest(any(), any(), any(), any()) } returns 200
+        every { dbHelper.getFeed("42") } returns ledger
+        // Test_StoryPush.kt: the words a reader sees are the app's English resources (TeamStringsXml.kt reads them).
+        val resources = mockk<Resources>()
+        every { LanguageSettings.localizedContext(any()) } returns context
+        every { context.resources } returns resources
+        every { resources.getQuantityString(any(), any(), *anyVararg()) } answers {
+            TeamStringsXml.plural(firstArg(), secondArg(), secondArg<Int>())
+        }
         coEvery { storyApi.getUnreadStoryHashes(listOf("42"), true) } returns unreadHashes("42:abc")
         coEvery { storyApi.getStoriesByHash(listOf("42:abc"), true) } returns stories
         every { Log.e(any<Any>(), any()) } just runs
@@ -64,6 +103,7 @@ class Test_StoryPush {
 
     @After fun tearDown() {
         unmockkStatic(NotificationUtils::class, Log::class, DeviceNotifications::class)
+        unmockkObject(LanguageSettings)
     }
 
     @Test fun test_pushed_story_is_fetched_and_notified() = runTest {
@@ -153,6 +193,38 @@ class Test_StoryPush {
         coVerify(exactly = 2) { feedApi.registerPushToken("token-1") }
     }
 
+    // Test_StoryPush.kt: the server takes this install's token out of the account's list when a sign out forgets the
+    // device (NotificationDevice.kt), so a sign in must register it again, within the day and with the same token too.
+    // What says it was registered is the account's own preference, which a sign out clears with the rest
+    // (PrefsRepo.kt logout); a memory of it kept for the whole process would skip the registration.
+    @Test fun test_signing_out_and_in_again_registers_the_token_again_but_a_second_launch_within_the_day_does_not() =
+        runTest {
+            val accountPrefs = mutableMapOf<String, Any>()
+            every { prefsRepo.getString(any(), any()) } answers { accountPrefs[firstArg()] as String? ?: secondArg() }
+            every { prefsRepo.putString(any(), any()) } answers { accountPrefs[firstArg()] = secondArg<String>() }
+            every { prefsRepo.getLong(any(), any()) } answers { accountPrefs[firstArg()] as Long? ?: secondArg() }
+            every { prefsRepo.putLong(any(), any()) } answers { accountPrefs[firstArg()] = secondArg<Long>() }
+            coEvery { feedApi.registerPushToken("token-1") } returns NewsBlurResponse()
+            storyPush.clock = { 5_000L }
+
+            assertTrue(storyPush.registerToken("token-1"))
+            // Test_StoryPush.kt: a second launch as the same account within the day sends nothing.
+            assertTrue(storyPush.registerToken("token-1"))
+            coVerify(exactly = 1) { feedApi.registerPushToken("token-1") }
+
+            // Test_StoryPush.kt: signed out, and into the same account an hour later.
+            accountPrefs.clear()
+            storyPush.clock = { 5_000L + 60 * 60 * 1000L }
+            assertTrue(storyPush.registerToken("token-1"))
+            coVerify(exactly = 2) { feedApi.registerPushToken("token-1") }
+
+            // Test_StoryPush.kt: signed out, and into another account.
+            accountPrefs.clear()
+            every { prefsRepo.getUserId() } returns "14"
+            assertTrue(storyPush.registerToken("token-1"))
+            coVerify(exactly = 3) { feedApi.registerPushToken("token-1") }
+        }
+
     @Test fun test_unchanged_token_is_sent_again_after_a_day() = runTest {
         // apps/notifications/models.py drops a token Firebase reports dead. A device that never sent its token again
         // would stop getting pushes for good.
@@ -170,6 +242,68 @@ class Test_StoryPush {
         coVerify(exactly = 1) { feedApi.registerPushToken("token-1") }
         verify { prefsRepo.putLong(PrefConstants.PUSH_TOKEN_REGISTERED_AT, 1_000L + 25 * hour) }
     }
+
+    // Test_StoryPush.kt: the ways a summary or a test push can go wrong, listed before their code: a summary shown as a
+    // story, or dropped because the one story it names was read; a summary or a test for another account shown, or a
+    // test of it acknowledged; a test shown while notifications are off on the device, or acknowledged as shown then; a
+    // test not acknowledged; an acknowledgement sent for a story.
+    @Test fun test_a_summary_shows_one_notification_for_its_site_and_fetches_nothing_whatever_became_of_its_newest_story() =
+        runTest {
+            // Test_StoryPush.kt: the newest story the summary names was read since; the others it counts may not have been.
+            coEvery { storyApi.getUnreadStoryHashes(listOf("42"), true) } returns unreadHashes("42:other")
+
+            assertTrue(storyPush.handle(summary))
+
+            verify { NotificationUtils.notifySummary(context, any(), "42", ledger, "Bayport Ledger", "3 new stories") }
+            coVerify(exactly = 0) { storyApi.getUnreadStoryHashes(any(), any()) }
+            coVerify(exactly = 0) { storyApi.getStoriesByHash(any(), any()) }
+            verify(exactly = 0) { NotificationUtils.notifyPushedStory(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { notificationApi.acknowledgeTest(any(), any(), any(), any()) }
+
+            every { DeviceNotifications.isOn(any(), any()) } returns false
+            assertFalse(storyPush.handle(summary))
+            verify(exactly = 1) { NotificationUtils.notifySummary(any(), any(), any(), any(), any(), any()) }
+        }
+
+    @Test fun test_a_test_is_shown_as_the_server_wrote_it_while_notifications_are_on_and_acknowledged_with_whether_it_was() =
+        runTest {
+            // Test_StoryPush.kt: a story push is never acknowledged.
+            storyPush.handle(push)
+            coVerify(exactly = 0) { notificationApi.acknowledgeTest(any(), any(), any(), any()) }
+
+            assertTrue(storyPush.handle(testPush))
+            verify {
+                NotificationUtils.notifyTest(
+                    context,
+                    "t-91",
+                    "Test notification",
+                    "If you can read this, notifications reach this device.",
+                )
+            }
+            coVerify(exactly = 1) { notificationApi.acknowledgeTest("t-91", "device-1", "a1+b/c=", true) }
+
+            // Test_StoryPush.kt: Android has the app's notifications or its story channel off, so nothing showed.
+            every { NotificationUtils.notifyTest(any(), any(), any(), any()) } returns false
+            assertFalse(storyPush.handle(testPush))
+            coVerify(exactly = 1) { notificationApi.acknowledgeTest("t-91", "device-1", "a1+b/c=", false) }
+
+            // Test_StoryPush.kt: notifications off on this device: not shown, and acknowledged as not shown.
+            every { DeviceNotifications.isOn(any(), any()) } returns false
+            assertFalse(storyPush.handle(testPush))
+            verify(exactly = 2) { NotificationUtils.notifyTest(any(), any(), any(), any()) }
+            coVerify(exactly = 2) { notificationApi.acknowledgeTest("t-91", "device-1", "a1+b/c=", false) }
+        }
+
+    @Test fun test_a_summary_or_a_test_for_another_account_is_dropped_and_never_acknowledged() =
+        runTest {
+            for (pushed in listOf(summary, testPush)) assertFalse(storyPush.handle(pushed + ("user_id" to "99")))
+            every { prefsRepo.getUserId() } returns null
+            for (pushed in listOf(summary, testPush)) assertFalse(storyPush.handle(pushed))
+
+            verify(exactly = 0) { NotificationUtils.notifySummary(any(), any(), any(), any(), any(), any()) }
+            verify(exactly = 0) { NotificationUtils.notifyTest(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { notificationApi.acknowledgeTest(any(), any(), any(), any()) }
+        }
 
     @Test fun test_token_stays_on_the_device_while_notifications_are_off() = runTest {
         every { DeviceNotifications.isOn(any(), any()) } returns false

@@ -19,10 +19,14 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.fragment.app.Fragment;
 
 import com.newsblur.R;
+import com.newsblur.activity.FeedItemsList;
 import com.newsblur.activity.FeedReading;
+import com.newsblur.activity.ItemsList;
+import com.newsblur.activity.Main;
 import com.newsblur.activity.Reading;
 import com.newsblur.database.BlurDatabaseHelper;
 import com.newsblur.database.DatabaseConstants;
+import com.newsblur.domain.Feed;
 import com.newsblur.domain.Story;
 
 import java.util.ArrayList;
@@ -141,6 +145,75 @@ public class NotificationUtils {
             if (oldest.getId() == incoming.getId()) hasRoom = false;
         }
         return hasRoom;
+    }
+
+    /**
+     * NotificationUtils.java: a summary push (StoryPush.kt): one notification for the site, its title over how many new
+     * stories it holds, opening the site's story list. A newer summary of the same site takes its place. With the site
+     * not in the feed list yet, it opens the feed list.
+     */
+    public static synchronized void notifySummary(Context context, FileCache iconCache, String feedId, Feed feed, String title, String text) {
+        createNotificationChannel(context);
+        int id = ("summary:" + feedId).hashCode();
+        Intent i;
+        if (feed != null) {
+            i = new Intent(context, FeedItemsList.class);
+            i.putExtra(FeedItemsList.EXTRA_FEED, feed);
+            i.putExtra(FeedItemsList.EXTRA_FOLDER_NAME, AppConstants.ROOT_FOLDER);
+            i.putExtra(ItemsList.EXTRA_FEED_SET, FeedSet.singleFeed(feedId));
+        } else {
+            i = new Intent(context, Main.class);
+        }
+        // NotificationUtils.java: the action keeps each site's intent its own, as buildStoryNotification does.
+        i.setAction("summary:" + feedId);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        PendingIntent pendingIntent = PendingIntentUtils.getImmutableActivity(context, id, i, PendingIntent.FLAG_UPDATE_CURRENT);
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(context, context.getString(R.string.story_notification_channel_id))
+                .setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(R.drawable.logo_monochrome)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setColor(NOTIFY_COLOUR);
+        Bitmap feedIcon = feed != null ? ImageLoader.getCachedImageSynchro(iconCache, feed.faviconUrl) : null;
+        if (feedIcon != null) {
+            nb.setLargeIcon(feedIcon);
+        }
+        NotificationManagerCompat.from(context).notify(id, nb.build());
+    }
+
+    /**
+     * NotificationUtils.java: a test push (StoryPush.kt), its title and text as the server wrote them, opening the app.
+     * Returns whether it was posted where the reader can see it: false when Android has notifications off for the app or
+     * the story channel blocked, since it would then be dropped without a word.
+     */
+    public static synchronized boolean notifyTest(Context context, String testId, String title, String body) {
+        NotificationManagerCompat nm = NotificationManagerCompat.from(context);
+        if (!nm.areNotificationsEnabled() || isStoryChannelBlocked(context)) return false;
+        createNotificationChannel(context);
+        int id = ("test:" + testId).hashCode();
+        Intent i = new Intent(context, Main.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pendingIntent = PendingIntentUtils.getImmutableActivity(context, id, i, PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n = new NotificationCompat.Builder(context, context.getString(R.string.story_notification_channel_id))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setSmallIcon(R.drawable.logo_monochrome)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setColor(NOTIFY_COLOUR)
+                .build();
+        nm.notify(id, n);
+        return true;
+    }
+
+    /** NotificationUtils.java: whether the reader blocked the story channel in Android's settings. */
+    public static boolean isStoryChannelBlocked(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return false;
+        NotificationChannel channel = manager.getNotificationChannel(context.getString(R.string.story_notification_channel_id));
+        return channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE;
     }
 
     /**

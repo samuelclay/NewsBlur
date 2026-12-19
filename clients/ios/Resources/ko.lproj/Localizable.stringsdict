@@ -2,6 +2,34 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>%1$@ assignments end, because %2$@ wouldn't get folders they are assigned to any more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_assignments_end@</string>
+		<key>team_assignments_end</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@의 할당이 종료됩니다. %2$@에게 더 이상 할당된 폴더가 표시되지 않기 때문입니다.</string>
+		</dict>
+	</dict>
+	<key>%1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@team_sso_session_days@</string>
+		<key>team_sso_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@일</string>
+		</dict>
+	</dict>
 	<key>%1$@ feeds couldn’t be added to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -16,6 +44,90 @@
 			<string>%2$@에 피드 %1$@개를 추가하지 못했습니다.</string>
 		</dict>
 	</dict>
+	<key>%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate@</string>
+		<key>team_rule_estimate</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원당 하루 %1$@개의 알림. 최근 %2$@일간의 스토리를 기준으로 합니다.</string>
+		</dict>
+	</dict>
+	<key>%1$@ people from your directory, %2$@ signed in.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_scim_people@</string>
+		<key>team_scim_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>디렉터리에 있는 %1$@명이 로그인했습니다 (%2$@).</string>
+		</dict>
+	</dict>
+	<key>%1$@ said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_1@</string>
+		<key>relevance_learned_1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@님은 비슷한 스토리에서 ‘이런 스토리는 덜 보기’를 선택했습니다:</string>
+		</dict>
+	</dict>
+	<key>%1$@ said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_0@</string>
+		<key>relevance_learned_0</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@님이 비슷한 스토리에서 ‘이와 비슷한 항목 더 보기’를 선택했습니다:</string>
+		</dict>
+	</dict>
+	<key>%2$@ are assigned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_assigned@</string>
+		<key>team_need_assigned</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@개가 할당되었습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ are paused and get no posts until someone mends them. Their rows say how.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channels_paused@</string>
+		<key>team_channels_paused</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@은(는) 일시 중지되어 있으며, 누군가가 문제를 해결할 때까지 게시물을 받지 않습니다. 각 행에 해결 방법이 표시됩니다.</string>
+		</dict>
+	</dict>
 	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -28,6 +140,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%3$@에 %2$@이(가) 포함되어 있습니다. 나머지 %4$@은(는) 개당 %5$@¢로 청구됩니다: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ came with %3$@. The other %4$@ are billed to your team's owner at %5$@¢ each: %6$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_billed_to_team_owner@</string>
+		<key>usage_credits_billed_to_team_owner</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@에는 %3$@이 포함되어 있습니다. 나머지 %4$@의 비용은 팀 소유자에게 개당 %5$@¢씩 청구됩니다: %6$@.</string>
 		</dict>
 	</dict>
 	<key>%2$@ credits</key>
@@ -72,6 +198,62 @@
 			<string>이번 달 크레딧 %2$@개</string>
 		</dict>
 	</dict>
+	<key>%2$@ deleted the folder %3$@ and everything in it, including %1$@ notification rules</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_folder_rules@</string>
+		<key>team_activity_folder_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 폴더 %3$@ 및 폴더 안의 모든 항목을 삭제했습니다. 알림 규칙 %1$@개도 포함됩니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected@</string>
+		<key>team_slack_disconnected</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %3$@ Slack 및 해당 채널 %4$@의 연결을 해제했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there, and the notifications for %6$@ went with it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected_gone@</string>
+		<key>team_slack_disconnected_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %3$@ Slack과 해당 채널 %4$@의 연결을 해제했습니다. %5$@님은 더 이상 이곳에 게시하지 않으며, %6$@에 대한 알림도 중단되었습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected_stopped@</string>
+		<key>team_slack_disconnected_stopped</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %3$@ Slack 연결을 해제하고 채널 %4$@도 연결을 해제했습니다. %5$@님은 더 이상 해당 채널에 게시하지 않습니다.</string>
+		</dict>
+	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -84,6 +266,62 @@
 			<string>@</string>
 			<key>other</key>
 			<string>현재 %2$@개 폴더가 %3$@개를 초과합니다:</string>
+		</dict>
+	</dict>
+	<key>%2$@ has no one assigned, and nobody has read it in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_unassigned_days@</string>
+		<key>team_need_unassigned_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@에는 배정된 사람이 없으며, %1$@일 동안 아무도 읽지 않았습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ hasn't read %3$@ in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_behind_days@</string>
+		<key>team_need_behind_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님은 %1$@일 동안 %3$@을(를) 읽지 않았습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ is also in %3$@, so the %1$@ teammates who get both read it with read receipts.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_more_shared_receipts@</string>
+		<key>team_more_shared_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@도 %3$@에 있으므로, 두 채널을 모두 받는 %1$@명의 팀원은 읽음 확인과 함께 해당 스토리를 읽습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ is also in %3$@, so the %1$@ teammates who get both read it with shared read status.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_more_shared_shared@</string>
+		<key>team_more_shared_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%3$@도 %1$@에 있으므로 두 폴더를 모두 받는 팀원 %2$@명이 공유 읽음 상태로 스토리를 읽었습니다.</string>
 		</dict>
 	</dict>
 	<key>%2$@ left until %3$@</key>
@@ -100,6 +338,104 @@
 			<string>%3$@까지 %2$@ 남음</string>
 		</dict>
 	</dict>
+	<key>%2$@ look after the team's folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folders_managers@</string>
+		<key>team_folders_managers</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 팀 폴더를 관리합니다. 폴더를 접거나, 표시 방식을 변경하거나, 폴더를 학습시킬 수 있으며 개인 폴더는 비공개로 유지됩니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folder_managed@</string>
+		<key>team_folder_managed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@에서 이 폴더를 관리하고 변경할 수 있습니다. 그래도 폴더를 접거나, 보기 방식을 바꾸거나, 추가로 학습시킬 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ lost its verification after its DNS record was missing for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_domain_days@</string>
+		<key>team_activity_domain_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>DNS 레코드가 %1$@일 동안 누락되어 %2$@의 인증이 취소되었습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ made teammates sign in again after %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_session_days@</string>
+		<key>team_activity_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@에서 팀원들이 %1$@일 후 다시 로그인해야 했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ stories in %3$@ as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_stories@</string>
+		<key>team_activity_marked_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %3$@의 스토리 %1$@개를 읽음으로 표시했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_sites@</string>
+		<key>team_activity_marked_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@에서 팀 사이트 %1$@개를 읽음으로 표시했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_unread_sites@</string>
+		<key>team_activity_unread_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %1$@ 팀 사이트의 최근 스토리를 읽지 않은 상태로 표시했습니다</string>
+		</dict>
+	</dict>
 	<key>%2$@ more credits</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -112,6 +448,62 @@
 			<string>@</string>
 			<key>other</key>
 			<string>크레딧 %2$@개 추가</string>
+		</dict>
+	</dict>
+	<key>%2$@ muted %3$@ for the team for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_muted_days@</string>
+		<key>team_activity_muted_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 팀에서 %3$@을(를) %1$@일 동안 음소거했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ caught up</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_caught_up@</string>
+		<key>team_caught_up</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@개 중 %2$@개가 처리되었습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_receipts_read@</string>
+		<key>team_receipts_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@개 중 %1$@개 읽음</string>
+		</dict>
+	</dict>
+	<key>%2$@ of a maximum of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_size_used@</string>
+		<key>team_size_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>최대 %1$@명 중 %2$@명</string>
 		</dict>
 	</dict>
 	<key>%2$@ of your plan's %3$@ credits used</key>
@@ -128,6 +520,132 @@
 			<string>요금제 크레딧 %3$@개 중 %2$@개 사용</string>
 		</dict>
 	</dict>
+	<key>%2$@ post their stories there, and stop.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_places@</string>
+		<key>team_channel_remove_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 그곳에 스토리를 게시하고 있습니다. 게시를 중단하세요.</string>
+		</dict>
+	</dict>
+	<key>%2$@ required single sign-on for %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_require_teammates@</string>
+		<key>team_activity_require_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 팀원 %1$@명에게 싱글 사인온을 필수로 설정했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ set Coverage to call out folders nobody has read in %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_stale_days@</string>
+		<key>team_activity_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ 읽은 사람이 없는 폴더를 %1$@일 기준으로 표시하도록 범위를 설정합니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ suggested sites weren't added because %3$@ has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_suggested_no_room@</string>
+		<key>reorganize_team_suggested_no_room</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%3$@에 사이트를 더 추가할 공간이 없어 추천 사이트 %2$@개를 추가하지 못했습니다.</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid a mark as read, but the %1$@ team sites you see were read again since, so they stayed read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read_left@</string>
+		<key>team_activity_undid_read_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 읽음 표시를 취소했지만, 이후 다시 읽은 팀 사이트 %1$@개는 읽음 상태로 유지되었습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read@</string>
+		<key>team_activity_undid_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %1$@개 팀 사이트를 읽음으로 표시한 작업을 실행 취소했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread@</string>
+		<key>team_activity_undid_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %1$@ 팀 사이트의 최근 스토리를 읽지 않음으로 표시한 작업을 취소했습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories unread, but the %1$@ team sites you see had changed again since, so they stayed as they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread_left@</string>
+		<key>team_activity_undid_unread_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 최근 스토리를 읽지 않음으로 표시한 작업을 실행 취소했습니다. 하지만 이후 표시되는 팀 사이트 %1$@개가 다시 변경되어 그대로 유지되었습니다</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking stories in %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_stories@</string>
+		<key>team_activity_undid_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님이 %1$@ 팀 사이트의 스토리를 읽음으로 표시한 작업을 취소했습니다.</string>
+		</dict>
+	</dict>
 	<key>%2$@ → %3$@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -142,6 +660,48 @@
 			<string>%2$@ → %3$@개 사이트</string>
 		</dict>
 	</dict>
+	<key>%2$@, %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_chip_days@</string>
+		<key>team_chip_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@, %1$@일</string>
+		</dict>
+	</dict>
+	<key>%3$@ has room for %2$@ more sites. Some suggested sites may be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_room_for_more@</string>
+		<key>reorganize_team_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%3$@에 사이트를 %2$@개 더 추가할 수 있습니다. 일부 추천 사이트가 제외될 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>%3$@'s proposal from %4$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_their_proposal_expired@</string>
+		<key>reorganize_team_their_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%4$@님이 제안한 %3$@님의 제안은 적용되지 않은 채 %2$@일이 지나 만료되었습니다.</string>
+		</dict>
+	</dict>
 	<key>%@ Widget Sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -154,6 +714,34 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@개 위젯 사이트</string>
+		</dict>
+	</dict>
+	<key>%@ a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_month@</string>
+		<key>team_site_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>월 %@</string>
+		</dict>
+	</dict>
+	<key>%@ a week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_week@</string>
+		<key>team_site_week</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>주당 %@</string>
 		</dict>
 	</dict>
 	<key>%@ categories to choose from</key>
@@ -182,6 +770,62 @@
 			<string>@</string>
 			<key>other</key>
 			<string>변경사항 %@개를 적용하지 못했습니다.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be put back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_left@</string>
+		<key>team_reorganize_undone_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>변경사항 %@개를 되돌릴 수 없습니다.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be undone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_other@</string>
+		<key>team_reorganize_left_other</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ 변경은 되돌릴 수 없습니다</string>
+		</dict>
+	</dict>
+	<key>%@ channel posts an hour</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_channel_hourly@</string>
+		<key>team_limit_channel_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>시간당 %@개의 채널 게시물</string>
+		</dict>
+	</dict>
+	<key>%@ channel posts per site per check</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_channel_fetch@</string>
+		<key>team_limit_channel_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>확인당 사이트별 채널 게시물 %@개</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -240,6 +884,20 @@
 			<string>%@일</string>
 		</dict>
 	</dict>
+	<key>%@ days ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_days_ago@</string>
+		<key>team_days_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@일 전</string>
+		</dict>
+	</dict>
 	<key>%@ dead sites are muted</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -266,6 +924,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>업데이트가 중단된 사이트 %@개 음소거</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites no longer followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_unsubscribed@</string>
+		<key>team_reorganize_unsubscribed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개의 종료된 사이트 팔로우를 해제했습니다.</string>
 		</dict>
 	</dict>
 	<key>%@ empty folders are removed</key>
@@ -422,6 +1094,20 @@
 			<string>폴더 %@개 추가됨</string>
 		</dict>
 	</dict>
+	<key>%@ folders and sites went back to how they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_put_back@</string>
+		<key>team_reorganize_put_back</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ 폴더와 사이트가 이전 상태로 돌아갔습니다</string>
+		</dict>
+	</dict>
 	<key>%@ folders are added</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -520,6 +1206,20 @@
 			<string>폴더 %@개를 다른 폴더 안으로 이동</string>
 		</dict>
 	</dict>
+	<key>%@ folders need someone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_needs_title@</string>
+		<key>team_needs_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 폴더에 담당자가 필요합니다</string>
+		</dict>
+	</dict>
 	<key>%@ folders renamed or moved</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -532,6 +1232,48 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@개 폴더 이름 변경 또는 이동</string>
+		</dict>
+	</dict>
+	<key>%@ folders stay where they are, since the folders they were in are inside them now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_would_cycle@</string>
+		<key>team_reorganize_left_would_cycle</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>현재 %@개 폴더는 그대로 유지됩니다. 해당 폴더가 있던 폴더가 이제 그 안에 있기 때문입니다.</string>
+		</dict>
+	</dict>
+	<key>%@ folders the reorganization made stay, since they hold what teammates put there</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_kept_for_teammates@</string>
+		<key>team_reorganize_left_kept_for_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원들이 넣어 둔 항목이 있어 재구성으로 만들어진 %@개 폴더는 유지됩니다.</string>
+		</dict>
+	</dict>
+	<key>%@ former teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_former_teammates@</string>
+		<key>team_former_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>전 팀원 %@명</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -548,6 +1290,62 @@
 			<string>오늘 남은 무료 스토리 미리보기 %@회</string>
 		</dict>
 	</dict>
+	<key>%@ hidden by training</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_hidden@</string>
+		<key>relevance_hidden</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>학습으로 숨긴 스토리 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ hidden stories still unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hidden_unread@</string>
+		<key>team_hidden_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>숨긴 스토리 %@개가 아직 읽지 않은 상태입니다</string>
+		</dict>
+	</dict>
+	<key>%@ hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_ago_hours@</string>
+		<key>team_ago_hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@시간</string>
+		</dict>
+	</dict>
+	<key>%@ hours ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hours_ago@</string>
+		<key>team_hours_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@시간 전</string>
+		</dict>
+	</dict>
 	<key>%@ image filters</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -562,6 +1360,20 @@
 			<string>%@개 이미지 필터</string>
 		</dict>
 	</dict>
+	<key>%@ invites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invite_count@</string>
+		<key>team_invite_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@명이 초대합니다</string>
+		</dict>
+	</dict>
 	<key>%@ match</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -574,6 +1386,48 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@개 일치</string>
+		</dict>
+	</dict>
+	<key>%@ members</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_members@</string>
+		<key>team_slack_members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@명</string>
+		</dict>
+	</dict>
+	<key>%@ min</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_ago_min@</string>
+		<key>team_ago_min</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@분</string>
+		</dict>
+	</dict>
+	<key>%@ minutes ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_minutes_ago@</string>
+		<key>team_minutes_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@분 전</string>
 		</dict>
 	</dict>
 	<key>%@ minutes left this month</key>
@@ -604,6 +1458,48 @@
 			<string>%@개 더</string>
 		</dict>
 	</dict>
+	<key>%@ more stories are ranked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_51@</string>
+		<key>relevance_learned_51</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>스토리 %@개가 더 순위에 반영되었습니다.</string>
+		</dict>
+	</dict>
+	<key>%@ new folder icons</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_icons@</string>
+		<key>team_reorganize_icons</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>새 폴더 아이콘 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ new sites followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_added@</string>
+		<key>team_reorganize_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>새로 팔로우한 사이트 %@개</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -616,6 +1512,62 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@개의 새 스토리</string>
+		</dict>
+	</dict>
+	<key>%@ notification rules moved with their folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_rules_moved@</string>
+		<key>team_activity_rules_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개의 알림 규칙이 해당 폴더와 함께 이동했습니다</string>
+		</dict>
+	</dict>
+	<key>%@ notification rules removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_rules_removed@</string>
+		<key>team_activity_rules_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>알림 규칙 %@개 삭제됨</string>
+		</dict>
+	</dict>
+	<key>%@ of them haven't signed in through this provider yet.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_unlinked@</string>
+		<key>team_sso_require_unlinked</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 중 %@명은 아직 이 제공업체를 통해 로그인하지 않았습니다.</string>
+		</dict>
+	</dict>
+	<key>%@ of them went back over changes teammates made since</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_replaced@</string>
+		<key>team_reorganize_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>그중 %@명이 그 이후 팀원이 변경한 내용을 다시 검토했습니다</string>
 		</dict>
 	</dict>
 	<key>%@ opens</key>
@@ -646,6 +1598,34 @@
 			<string>여기에 있는 다른 사이트 %@개는 변경 사항에 포함되지 않습니다.</string>
 		</dict>
 	</dict>
+	<key>%@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_size_people@</string>
+		<key>team_size_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@명</string>
+		</dict>
+	</dict>
+	<key>%@ people are on the team now.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_join_people@</string>
+		<key>team_join_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>현재 팀에 %@명이 있습니다.</string>
+		</dict>
+	</dict>
 	<key>%@ per folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -660,6 +1640,48 @@
 			<string>폴더당 %@개</string>
 		</dict>
 	</dict>
+	<key>%@ places are open</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_open_places@</string>
+		<key>team_open_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개의 자리가 남아 있습니다</string>
+		</dict>
+	</dict>
+	<key>%@ places you don't get</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_channel_places_hidden@</string>
+		<key>team_channel_places_hidden</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@곳을 받을 수 없음</string>
+		</dict>
+	</dict>
+	<key>%@ presses</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_45@</string>
+		<key>relevance_learned_45</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@회 클릭</string>
+		</dict>
+	</dict>
 	<key>%@ public comments</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -672,6 +1694,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>공개 댓글 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ saves and shares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_44@</string>
+		<key>relevance_learned_44</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@님이 저장하고 공유함</string>
 		</dict>
 	</dict>
 	<key>%@ searches</key>
@@ -814,6 +1850,20 @@
 			<string>사이트 %@개가 두 번째 폴더에 추가됩니다.</string>
 		</dict>
 	</dict>
+	<key>%@ sites go with it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_leaving@</string>
+		<key>team_delete_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개의 사이트도 함께 삭제됩니다.</string>
+		</dict>
+	</dict>
 	<key>%@ sites here, none part of any change.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -842,6 +1892,20 @@
 			<string>%@개 사이트를 다른 폴더로 이동</string>
 		</dict>
 	</dict>
+	<key>%@ sites moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_moved@</string>
+		<key>team_reorganize_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>사이트 %@개 이동됨</string>
+		</dict>
+	</dict>
 	<key>%@ sites moved to another folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -854,6 +1918,48 @@
 			<string>@</string>
 			<key>other</key>
 			<string>사이트 %@개를 다른 폴더로 이동했습니다</string>
+		</dict>
+	</dict>
+	<key>%@ sites ranked by habit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_48@</string>
+		<key>relevance_learned_48</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>습관을 기준으로 순위를 매긴 사이트 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay muted, since the team has no room to make them active again</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_site_limit@</string>
+		<key>team_reorganize_left_site_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ 사이트는 계속 음소거됩니다. 팀에서 다시 활성화할 여력이 없습니다.</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay, since other team folders have them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_staying@</string>
+		<key>team_delete_staying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>다른 팀 폴더에도 포함되어 있으므로 %@개 사이트는 유지됩니다.</string>
 		</dict>
 	</dict>
 	<key>%@ sites still have no decision and stay as they are.</key>
@@ -870,6 +1976,34 @@
 			<string>%@개 사이트는 아직 결정되지 않아 현재 상태로 유지됩니다.</string>
 		</dict>
 	</dict>
+	<key>%@ sites weren't put back, since the team stopped following them or they are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_left_team@</string>
+		<key>team_reorganize_left_left_team</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 사이트는 팀에서 팔로우를 중단했거나 사라져서 복원되지 않았습니다.</string>
+		</dict>
+	</dict>
+	<key>%@ sites. A site added here is followed for everyone who gets the folder.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_sites_hint@</string>
+		<key>team_folder_sites_hint</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 사이트. 여기에 추가한 사이트는 폴더를 받는 모든 사람이 팔로우하게 됩니다.</string>
+		</dict>
+	</dict>
 	<key>%@ sources</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -882,6 +2016,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@개 소스</string>
+		</dict>
+	</dict>
+	<key>%@ stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_not_covered@</string>
+		<key>team_reorganize_left_not_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@의 폴더가 선택한 팀원과 공유되거나, 읽음 처리되거나, 읽음 확인과 함께 읽혀서 그대로 유지되었습니다</string>
 		</dict>
 	</dict>
 	<key>%@ still to decide. Anything left undecided stays as it is.</key>
@@ -926,6 +2074,20 @@
 			<string>한 달에 %@개의 스토리</string>
 		</dict>
 	</dict>
+	<key>%@ stories an hour sent at once from each rule</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_source_hourly@</string>
+		<key>team_limit_source_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>각 규칙에서 시간당 %@개 스토리를 한 번에 전송</string>
+		</dict>
+	</dict>
 	<key>%@ stories left</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -938,6 +2100,62 @@
 			<string>@</string>
 			<key>other</key>
 			<string>남은 스토리 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ stories per site per check for each teammate</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_notify_fetch@</string>
+		<key>team_limit_notify_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원별 사이트 검사당 스토리 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ stories the team read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_42@</string>
+		<key>relevance_learned_42</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀이 읽은 스토리 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ stories to compare with</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_47@</string>
+		<key>relevance_learned_47</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>비교할 스토리 %@개</string>
+		</dict>
+	</dict>
+	<key>%@ stories you read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_43@</string>
+		<key>relevance_learned_43</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개의 읽은 스토리</string>
 		</dict>
 	</dict>
 	<key>%@ stories/mo</key>
@@ -1024,6 +2242,20 @@
 			<string>더 이상 구독할 수 없는 사이트이므로 추천 사이트 %@개를 추가하지 않았습니다.</string>
 		</dict>
 	</dict>
+	<key>%@ suggested sites weren't added because they're already in the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_suggested_already_in@</string>
+		<key>reorganize_team_suggested_already_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>추천 사이트 %@개를 추가하지 않았습니다. 이미 팀 폴더에 있습니다.</string>
+		</dict>
+	</dict>
 	<key>%@ suggested sites weren't added because you already follow them.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1066,6 +2298,104 @@
 			<string>추천 사이트 %@개는 제외됩니다.</string>
 		</dict>
 	</dict>
+	<key>%@ team folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_count@</string>
+		<key>team_folder_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 팀 폴더</string>
+		</dict>
+	</dict>
+	<key>%@ team notifications an hour for each teammate</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_notify_hourly@</string>
+		<key>team_limit_notify_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원당 시간당 팀 알림 %@건</string>
+		</dict>
+	</dict>
+	<key>%@ team sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_count@</string>
+		<key>team_site_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 팀 사이트</string>
+		</dict>
+	</dict>
+	<key>%@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_teammates@</string>
+		<key>team_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@명의 팀원</string>
+		</dict>
+	</dict>
+	<key>%@ teammates stop getting them. Everyone's own notifications stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_remove_count@</string>
+		<key>team_rule_remove_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원 %@명이 더 이상 알림을 받지 않습니다. 각자의 알림 설정은 그대로 유지됩니다.</string>
+		</dict>
+	</dict>
+	<key>%@ teammates won't get some team notifications</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_notify_callout@</string>
+		<key>team_notify_callout</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ 팀원은 일부 팀 알림을 받지 못합니다</string>
+		</dict>
+	</dict>
+	<key>%@ unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_unread@</string>
+		<key>team_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 읽지 않음</string>
+		</dict>
+	</dict>
 	<key>%@ unread stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1092,6 +2422,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>음성 미리 듣기 %@회 남음</string>
+		</dict>
+	</dict>
+	<key>%@ weren't put back, since the folders they were in are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_folder_gone@</string>
+		<key>team_reorganize_left_folder_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>해당 폴더가 삭제되어 %@개 항목은 원래 위치로 복원되지 않았습니다.</string>
 		</dict>
 	</dict>
 	<key>+ %@ more sites</key>
@@ -1122,6 +2466,48 @@
 			<string>스토리 %2$@개당 크레딧 1개</string>
 		</dict>
 	</dict>
+	<key>A former teammate said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_3@</string>
+		<key>relevance_learned_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이전 팀원이 비슷한 스토리에서 “이와 유사한 항목 줄이기”를 선택했습니다:</string>
+		</dict>
+	</dict>
+	<key>A former teammate said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_2@</string>
+		<key>relevance_learned_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이전 팀원이 비슷한 스토리에 대해 “이런 스토리 더 보기”를 선택했습니다:</string>
+		</dict>
+	</dict>
+	<key>A team can add up to %@ domains.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_domains_limit@</string>
+		<key>team_sso_domains_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에는 도메인을 최대 %@개 추가할 수 있습니다.</string>
+		</dict>
+	</dict>
 	<key>A text classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1134,6 +2520,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>이 사이트의 텍스트 분류기는 한 달에 약 %2$@크레딧을 사용합니다.</string>
+		</dict>
+	</dict>
+	<key>About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate_about@</string>
+		<key>team_rule_estimate_about</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>최근 %2$@일간의 스토리를 기준으로 팀원 한 명당 하루 약 %1$@개의 알림이 전송됩니다.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1192,6 +2592,34 @@
 			<string>피드 %@개를 추가했습니다.</string>
 		</dict>
 	</dict>
+	<key>After %@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_stale_after@</string>
+		<key>team_stale_after</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@일 후</string>
+		</dict>
+	</dict>
+	<key>All %@ in More and less</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_32@</string>
+		<key>relevance_learned_32</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>더 보기 및 덜 보기에서 전체 %@개</string>
+		</dict>
+	</dict>
 	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1204,6 +2632,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%3$@에 포함된 %2$@ 한도 내입니다. 지금까지 청구된 금액은 없습니다.</string>
+		</dict>
+	</dict>
+	<key>Also posted to the channels %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_also_posted@</string>
+		<key>team_rule_also_posted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>채널 %2$@에도 게시되었습니다.</string>
 		</dict>
 	</dict>
 	<key>Also published by %@ sites</key>
@@ -1276,6 +2718,20 @@
 			<string>%@ 도착</string>
 		</dict>
 	</dict>
+	<key>At its maximum size of %1$@ people, the team costs at most %2$@ a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_transfer_most@</string>
+		<key>team_transfer_most</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀 규모가 최대 %1$@명일 때, 팀 비용은 월 최대 %2$@입니다.</string>
+		</dict>
+	</dict>
 	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1304,6 +2760,34 @@
 			<string>%@초 뒤로</string>
 		</dict>
 	</dict>
+	<key>Cleared. %@ stories went back to their groups.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_cleared@</string>
+		<key>relevance_cleared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>초기화했습니다. %@개의 스토리가 원래 그룹으로 돌아갔습니다.</string>
+		</dict>
+	</dict>
+	<key>Confirmed on a phone or browser by %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_notify_test_confirmed@</string>
+		<key>team_notify_test_confirmed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원 %1$@명 중 %2$@명이 휴대폰이나 브라우저에서 확인했습니다.</string>
+		</dict>
+	</dict>
 	<key>Delete %@ sites?</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1316,6 +2800,34 @@
 			<string>@</string>
 			<key>other</key>
 			<string>사이트 %@개를 삭제할까요?</string>
+		</dict>
+	</dict>
+	<key>Every folder has someone assigned, and none has gone unread for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_all_clear@</string>
+		<key>team_all_clear</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>모든 폴더에 담당자가 지정되어 있으며, %@일 동안 읽지 않은 스토리가 발생한 폴더가 없습니다.</string>
+		</dict>
+	</dict>
+	<key>Every story from %2$@ and %1$@ more sites is in Focus, since the team likes those whole sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_liked_more@</string>
+		<key>team_rule_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에서 해당 사이트 전체를 좋아하므로 %2$@ 및 추가 %1$@개 사이트의 모든 스토리가 집중에 포함됩니다.</string>
 		</dict>
 	</dict>
 	<key>Failing to fetch %@</key>
@@ -1344,6 +2856,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>팔로워</string>
+		</dict>
+	</dict>
+	<key>For %2$@, at a maximum size of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_agreed_size@</string>
+		<key>team_agreed_size</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@의 최대 인원은 %1$@명입니다</string>
 		</dict>
 	</dict>
 	<key>Forward %@ seconds</key>
@@ -1386,6 +2912,34 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@개 사이트에 적용할 폴더 구성을 제안받은 다음, 각 변경 사항을 승인하거나 거부하세요.</string>
+		</dict>
+	</dict>
+	<key>Got it. %@ similar stories moved down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_moved_down@</string>
+		<key>relevance_moved_down</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>알겠습니다. 비슷한 스토리 %@개를 아래로 이동했습니다.</string>
+		</dict>
+	</dict>
+	<key>Got it. %@ similar stories moved up.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_moved_up@</string>
+		<key>relevance_moved_up</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>확인했습니다. 비슷한 스토리 %@개를 위로 이동했습니다.</string>
 		</dict>
 	</dict>
 	<key>Hides %@ passages in this story</key>
@@ -1444,6 +2998,104 @@
 			<string>%@개 사이트 가져옴</string>
 		</dict>
 	</dict>
+	<key>Invites sent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invites_sent@</string>
+		<key>team_invites_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>초대 전송</string>
+		</dict>
+	</dict>
+	<key>It covers %@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_covered@</string>
+		<key>team_sso_require_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@명의 팀원이 포함됩니다.</string>
+		</dict>
+	</dict>
+	<key>It forgets the team's presses, %@ of them in folders you see, and what it learned from the team's reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_49@</string>
+		<key>relevance_learned_49</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀이 누른 항목과, 그중 표시된 폴더에 있는 %@개, 그리고 팀의 읽기, 저장 및 공유 기록에서 학습한 내용을 잊습니다.</string>
+		</dict>
+	</dict>
+	<key>It forgets your %@ presses and what it learned from your reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_50@</string>
+		<key>relevance_learned_50</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>읽기, 저장, 공유에서 학습한 내용과 사용자의 %@번 누름 기록을 잊습니다.</string>
+		</dict>
+	</dict>
+	<key>It leaves everyone's feed list, and so do the %@ folders inside it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_inside@</string>
+		<key>team_delete_inside</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>모든 사용자의 피드 목록에서 제거되며, 그 안에 있는 %@개의 폴더도 함께 제거됩니다.</string>
+		</dict>
+	</dict>
+	<key>It removed %@ notification rules teammates made since on sites it took out of the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_undo_rules_removed@</string>
+		<key>team_activity_undo_rules_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀 폴더에서 제거된 사이트에 대해 팀원이 이후에 만든 알림 규칙 %@개를 삭제했습니다.</string>
+		</dict>
+	</dict>
+	<key>It replaced %@ changes teammates made since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_replaced@</string>
+		<key>team_reorganize_undone_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 작업으로 이후 팀원들이 변경한 내용이 %@ 대체되었습니다.</string>
+		</dict>
+	</dict>
 	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1456,6 +3108,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@일이 지나 이 재구성은 더 이상 실행 취소할 수 없습니다.</string>
+		</dict>
+	</dict>
+	<key>Its %1$@ channels stop getting posts: %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_channels@</string>
+		<key>team_slack_disconnect_channels</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@ 채널에서 게시물이 더 이상 수신되지 않습니다: %2$@.</string>
 		</dict>
 	</dict>
 	<key>Leaving %@</key>
@@ -1472,6 +3138,48 @@
 			<string>%@에서 나가는 중</string>
 		</dict>
 	</dict>
+	<key>Liked here: %2$@, and %1$@ more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_training_liked_more@</string>
+		<key>team_training_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>여기에서 좋아요를 누른 사람: %2$@님 외 %1$@명</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read for you and the %1$@ teammates who read it? You can undo it for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled@</string>
+		<key>team_mark_titled</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>나와 이 스토리를 읽은 팀원 %1$@명에게 %2$@을(를) 읽음으로 표시할까요? %3$@일 동안 취소할 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read? Team sites in it are read for the %1$@ teammates who read them too, and you can undo that for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled_mixed@</string>
+		<key>team_mark_titled_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 읽음으로 표시할까요? 여기에 있는 팀 사이트를 읽은 %1$@명의 팀원에게도 읽음으로 표시되며, %3$@일 동안 실행 취소할 수 있습니다.</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1486,6 +3194,104 @@
 			<string>이 스토리 %@개 읽음으로 표시</string>
 		</dict>
 	</dict>
+	<key>Mark these stories read for you and the %1$@ teammates who read them? You can undo it for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories@</string>
+		<key>team_mark_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 스토리들을 회원님과 읽은 %1$@ 팀원에게 읽음으로 표시할까요? %2$@일 동안 취소할 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read for you and the %@ teammates who read them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen@</string>
+		<key>team_mark_chosen</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 스토리들을 나와 읽은 %@명의 팀원에게 읽음으로 표시할까요?</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %1$@ teammates who read them too, and you can undo that for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories_mixed@</string>
+		<key>team_mark_stories_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 스토리를 읽음으로 표시할까요? 그중 팀 사이트 스토리는 함께 읽은 %1$@명의 팀원에게도 읽음으로 표시되며, %2$@일 동안 실행 취소할 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %@ teammates who read them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen_mixed@</string>
+		<key>team_mark_chosen_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 스토리를 읽음으로 표시할까요? 해당 스토리를 읽은 %@명의 팀원에게는 팀 사이트도 읽음으로 표시됩니다.</string>
+		</dict>
+	</dict>
+	<key>Marked %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_title@</string>
+		<key>team_marked_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님과 팀원 %1$@명이 읽음으로 표시했습니다</string>
+		</dict>
+	</dict>
+	<key>Marked everything read for you and %@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_marked_everything@</string>
+		<key>team_marked_everything</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>회원님과 팀원 %@명의 모든 항목을 읽음으로 표시했습니다.</string>
+		</dict>
+	</dict>
+	<key>Marked stories in %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_stories_in@</string>
+		<key>team_marked_stories_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@의 스토리를 나와 팀원 %1$@명에게 읽음으로 표시했습니다.</string>
+		</dict>
+	</dict>
 	<key>Move these %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1498,6 +3304,90 @@
 			<string>@</string>
 			<key>other</key>
 			<string>이 사이트 %@개 이동</string>
+		</dict>
+	</dict>
+	<key>Moved down because %1$@ pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_19@</string>
+		<key>relevance_learned_19</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>비슷한 스토리에서 %1$@님이 “이런 스토리 덜 보기”를 선택하여 아래로 이동했습니다:</string>
+		</dict>
+	</dict>
+	<key>Moved down because a former teammate pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_21@</string>
+		<key>relevance_learned_21</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이전 팀원이 비슷한 스토리에서 ‘이런 스토리 덜 보기’를 선택해 순위가 낮아졌습니다:</string>
+		</dict>
+	</dict>
+	<key>Moved down because you pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_23@</string>
+		<key>relevance_learned_23</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>비슷한 스토리에서 ‘이런 스토리 적게 보기’를 선택하여 순위가 낮아졌습니다:</string>
+		</dict>
+	</dict>
+	<key>Moved up because %1$@ pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_18@</string>
+		<key>relevance_learned_18</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>비슷한 스토리에서 %1$@님이 '비슷한 스토리 더 보기'를 눌러 순위가 올라갔습니다:</string>
+		</dict>
+	</dict>
+	<key>Moved up because a former teammate pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_20@</string>
+		<key>relevance_learned_20</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이전 팀원이 비슷한 스토리에서 ‘이런 스토리 더 보기’를 선택해 순위가 올라갔습니다:</string>
+		</dict>
+	</dict>
+	<key>Moved up because you pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_22@</string>
+		<key>relevance_learned_22</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>비슷한 스토리에서 “더 많이 보기”를 눌러 순위가 올라갔습니다:</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -1528,6 +3418,34 @@
 			<string>자연어 텍스트 및 이미지 분류기, 월 %2$@ 크레딧 제공</string>
 		</dict>
 	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_35@</string>
+		<key>relevance_learned_35</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>아직 관심사가 없습니다. 팀 스토리에서 ‘더 보기’ 또는 ‘덜 보기’를 %@회 선택하면, 관련성이 팀의 선택에서 공통점을 학습합니다.</string>
+		</dict>
+	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this, relevance learns what your presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_36@</string>
+		<key>relevance_learned_36</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>아직 관심사가 없습니다. 더 많이 보기 또는 덜 보기 버튼을 %@회 누르면 관련도가 선택의 공통점을 학습합니다.</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1540,6 +3458,48 @@
 			<string>@</string>
 			<key>other</key>
 			<string>새 스토리 없음 %@</string>
+		</dict>
+	</dict>
+	<key>Nobody has made a team folder yet. %2$@ can make them, and they show up in your feed list above your own folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folders_none_yet@</string>
+		<key>team_folders_none_yet</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>아직 팀 폴더가 없습니다. %2$@에서 폴더를 만들 수 있으며, 회원님의 폴더 위에 있는 피드 목록에 표시됩니다.</string>
+		</dict>
+	</dict>
+	<key>Nobody has read %2$@ in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_stale_days@</string>
+		<key>team_need_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%1$@일 동안 아무도 %2$@을(를) 읽지 않았습니다.</string>
+		</dict>
+	</dict>
+	<key>None of the stories of the last %@ days would have sent a notification.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_estimate_none@</string>
+		<key>team_rule_estimate_none</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>지난 %@일 동안 알림을 보냈을 스토리가 없습니다.</string>
 		</dict>
 	</dict>
 	<key>Offered elsewhere as copies %@</key>
@@ -1570,6 +3530,62 @@
 			<string>%@일 이전</string>
 		</dict>
 	</dict>
+	<key>Only %2$@ change who is assigned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_only_editors@</string>
+		<key>team_only_editors</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>배정된 사람을 변경할 수 있는 사용자는 %2$@뿐입니다.</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_31@</string>
+		<key>relevance_learned_31</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@분 동안 열림</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_29@</string>
+		<key>relevance_learned_29</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@초 동안 열림</string>
+		</dict>
+	</dict>
+	<key>Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_personal_except@</string>
+		<key>team_personal_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>개인 읽음 상태입니다. 각자 읽음 상태를 유지하며, 공유 또는 읽음 확인 폴더에도 있는 %@ 사이트의 경우를 제외하면 다른 사람은 내가 무엇을 읽었는지 볼 수 없습니다.</string>
+		</dict>
+	</dict>
 	<key>Plan: all %2$@ used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1582,6 +3598,146 @@
 			<string>@</string>
 			<key>other</key>
 			<string>요금제: %2$@ 모두 사용</string>
+		</dict>
+	</dict>
+	<key>Posted only to the channels %2$@, and sent to no teammate.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_posted_only@</string>
+		<key>team_rule_posted_only</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ 채널에만 게시했으며, 팀원에게는 전송하지 않았습니다.</string>
+		</dict>
+	</dict>
+	<key>Posts to %2$@ were paused after every post to it failed for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_broken_days@</string>
+		<key>team_channel_broken_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@에 게시된 모든 게시물이 %1$@일 동안 실패하여 게시가 일시 중지되었습니다.</string>
+		</dict>
+	</dict>
+	<key>Ranking %@ more stories. They'll sort when you open this again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_52@</string>
+		<key>relevance_learned_52</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>스토리 %@개를 더 순위 지정하고 있습니다. 다시 열면 정렬됩니다.</string>
+		</dict>
+	</dict>
+	<key>Reaching %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_reach@</string>
+		<key>team_rule_reach</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원 %1$@명 중 %2$@명에게 도달 중입니다.</string>
+		</dict>
+	</dict>
+	<key>Read %1$@ of its %2$@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_24@</string>
+		<key>relevance_learned_24</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>스토리 %2$@개 중 %1$@개 읽음</string>
+		</dict>
+	</dict>
+	<key>Read %@ for a while</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_25@</string>
+		<key>relevance_learned_25</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@을(를) 한동안 읽기</string>
+		</dict>
+	</dict>
+	<key>Read by %2$@ and %1$@ others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_read_by_others@</string>
+		<key>team_read_by_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@님과 다른 %1$@명이 읽음</string>
+		</dict>
+	</dict>
+	<key>Read for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_30@</string>
+		<key>relevance_learned_30</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@분 동안 읽음</string>
+		</dict>
+	</dict>
+	<key>Read for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_28@</string>
+		<key>relevance_learned_28</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@초 동안 읽음</string>
+		</dict>
+	</dict>
+	<key>Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_receipts_except@</string>
+		<key>team_receipts_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>읽음 확인. 각자 읽음 상태를 따로 유지하고 누가 각 스토리를 읽었는지 확인할 수 있습니다. 단, 공유 폴더에도 포함된 %@개 사이트에서는 예외입니다.</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -1598,6 +3754,48 @@
 			<string>사이트 %@개 읽는 중</string>
 		</dict>
 	</dict>
+	<key>Reads, training and saved stories here are the team's, so a story read by any of you is read for all %@ of you.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_people@</string>
+		<key>team_banner_shared_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>여기에 표시되는 읽음, 학습 및 저장한 스토리는 팀 전체에 공유됩니다. 누구든 스토리를 읽으면 %@명 모두에게 읽음으로 표시됩니다.</string>
+		</dict>
+	</dict>
+	<key>Saved %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_26@</string>
+		<key>relevance_learned_26</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>저장한 스토리 %@개</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until it's approved.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_sends_sites@</string>
+		<key>reorganize_team_sends_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 사이트의 이름, 주소, 최신 헤드라인을 AI 모델에 전송합니다. 승인하기 전까지는 아무것도 변경되지 않습니다.</string>
+		</dict>
+	</dict>
 	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1612,6 +3810,34 @@
 			<string>%@개 사이트의 이름, 주소, 최신 헤드라인을 AI 모델로 전송합니다. 승인하기 전까지 변경 사항은 적용되지 않습니다.</string>
 		</dict>
 	</dict>
+	<key>Sent to %@ teammates. Answers come in as each phone and browser confirms it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_notify_test_sent@</string>
+		<key>team_notify_test_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원 %@명에게 전송했습니다. 각 휴대폰과 브라우저에서 확인하면 응답이 도착합니다.</string>
+		</dict>
+	</dict>
+	<key>Shared %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_27@</string>
+		<key>relevance_learned_27</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>공유한 %@개 스토리</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1624,6 +3850,230 @@
 			<string>@</string>
 			<key>other</key>
 			<string>공유된 스토리</string>
+		</dict>
+	</dict>
+	<key>Show %@ removed interests</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_34@</string>
+		<key>relevance_learned_34</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ 삭제한 관심 항목 표시</string>
+		</dict>
+	</dict>
+	<key>Show %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_33@</string>
+		<key>relevance_learned_33</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>스토리 %@개 표시</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_12@</string>
+		<key>relevance_learned_12</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에서 연 스토리와 유사함:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_10@</string>
+		<key>relevance_learned_10</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀이 읽은 스토리와 비슷합니다:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_6@</string>
+		<key>relevance_learned_6</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀이 저장한 스토리와 유사:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_8@</string>
+		<key>relevance_learned_8</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에서 공유한 스토리와 유사함:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_16@</string>
+		<key>relevance_learned_16</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀 학습에서 싫어요를 표시한 스토리와 유사합니다:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_14@</string>
+		<key>relevance_learned_14</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀 학습에서 좋아요를 표시한 스토리와 비슷합니다:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_13@</string>
+		<key>relevance_learned_13</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>열어 본 스토리와 유사함:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_11@</string>
+		<key>relevance_learned_11</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>회원님이 읽은 스토리와 비슷합니다:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said Less like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_5@</string>
+		<key>relevance_learned_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>다음 항목에서 ‘이와 비슷한 스토리 적게 보기’를 선택한 스토리와 유사함:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said More like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_4@</string>
+		<key>relevance_learned_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>‘이런 스토리 더 보기’를 선택한 스토리와 유사:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_7@</string>
+		<key>relevance_learned_7</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>저장한 스토리와 비슷합니다:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_9@</string>
+		<key>relevance_learned_9</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>공유한 스토리와 유사:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_17@</string>
+		<key>relevance_learned_17</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>학습에서 싫어요를 표시한 스토리와 유사함:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_15@</string>
+		<key>relevance_learned_15</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>학습에서 좋아요로 표시한 스토리와 유사함:</string>
 		</dict>
 	</dict>
 	<key>Skip these %@ sites</key>
@@ -1724,6 +4174,104 @@
 			<string>제안된 %@개</string>
 		</dict>
 	</dict>
+	<key>Switch %2$@ back to shared read status? Any story one of the %1$@ teammates who get it has read becomes read for all of them, with nobody named as its reader.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_personal_shared@</string>
+		<key>team_mode_personal_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 공유 읽음 상태로 되돌릴까요? 해당 스토리를 받는 %1$@명의 팀원 중 한 명이라도 읽으면 모두 읽음으로 표시되며, 읽은 사람은 표시되지 않습니다.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ back to shared read status? Any story one of the %1$@ teammates who get it has read becomes read for all of them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_receipts_shared@</string>
+		<key>team_mode_receipts_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 공유 읽음 상태로 다시 전환하시겠습니까? 해당 스토리를 받는 %1$@명의 팀원 중 누구든 읽으면 모두에게 읽음으로 표시됩니다.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to personal read status? The %1$@ teammates who get it each start from the team's read status and read on their own from then on, and nobody sees what anyone reads.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_shared_personal@</string>
+		<key>team_mode_shared_personal</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 개인 읽음 상태로 전환하시겠습니까? 이를 적용받는 팀원 %1$@명은 각자 팀의 읽음 상태에서 시작해 이후에는 개별적으로 읽게 되며, 서로 읽은 내용은 볼 수 없습니다.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to personal read status? The %1$@ teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_receipts_personal@</string>
+		<key>team_mode_receipts_personal</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 개인 읽음 상태로 전환하시겠습니까? 이 설정을 사용하는 %1$@명의 팀원은 현재 읽음 상태를 유지합니다. 표시되는 내용만 바뀝니다. 이제 더 이상 누가 각 스토리를 읽었는지 아무도 볼 수 없습니다.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to read receipts? The %1$@ teammates who get it each start from the team's read status and read on their own from then on, and see who has read each story.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_shared_receipts@</string>
+		<key>team_mode_shared_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 읽음 확인으로 전환하시겠습니까? 이 설정을 받는 %1$@명의 팀원은 각자 팀의 읽음 상태를 기준으로 시작한 뒤 따로 읽으며, 각 스토리를 누가 읽었는지도 확인할 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to read receipts? The %1$@ teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_personal_receipts@</string>
+		<key>team_mode_personal_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@을(를) 읽음 확인으로 전환하시겠습니까? 이를 받는 %1$@ 팀원은 현재 읽음 상태를 그대로 유지합니다. 표시되는 내용만 바뀝니다. 이제부터 모두가 각 스토리를 누가 읽었는지 확인할 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>Teammates are signed out after %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_session_line@</string>
+		<key>team_sso_session_line</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀원은 %@일 후 로그아웃됩니다.</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1764,6 +4312,230 @@
 			<string>@</string>
 			<key>other</key>
 			<string>구독이 해지된 %@개의 비활성 사이트는 복원되지 않습니다.</string>
+		</dict>
+	</dict>
+	<key>The proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_the_proposal_expired@</string>
+		<key>reorganize_team_the_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%3$@님의 제안은 적용되지 않은 채 %2$@일이 지나 만료되었습니다.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to %3$@, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_rules@</string>
+		<key>team_channel_remove_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@의 규칙은 %3$@에만 게시되었으므로 함께 삭제됩니다.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to Slack, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_rules@</string>
+		<key>team_slack_disconnect_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@의 규칙은 Slack에만 게시되었으므로 함께 이동합니다.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_37@</string>
+		<key>relevance_learned_37</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀은 마지막 학습 이후 %@건을 처리했습니다.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_38@</string>
+		<key>relevance_learned_38</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀은 지금까지 %@을(를) 만들었습니다.</string>
+		</dict>
+	</dict>
+	<key>The team started following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_started_following@</string>
+		<key>reorganize_team_started_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에서 새 사이트 %@개를 팔로우하기 시작했습니다</string>
+		</dict>
+	</dict>
+	<key>The team starts following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_starts_following@</string>
+		<key>reorganize_team_starts_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에서 새 사이트 %@개를 팔로우하기 시작합니다</string>
+		</dict>
+	</dict>
+	<key>The team stops following %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_stops_following@</string>
+		<key>reorganize_team_stops_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀이 비활성 사이트 %@개 팔로우를 중단합니다</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_hourly@</string>
+		<key>team_rule_limit_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀에서 팀원 한 명당 시간당 알림을 %@개로 제한합니다. 나머지 알림은 매시간 사이트별 요약으로 전달됩니다.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_source@</string>
+		<key>team_rule_limit_source</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>각 규칙에서 한 번에 전송되는 시간당 스토리 수를 %@개로 제한하여 전송량을 줄입니다. 나머지는 매시간 사이트별 요약으로 전송됩니다.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories from a site each time it's checked keeps it down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_fetch@</string>
+		<key>team_rule_limit_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>확인할 때마다 사이트에서 가져오는 스토리를 %@개로 제한하면 팀의 사용량을 줄일 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>These changes apply for everyone on %3$@. You or any manager can undo them from the team's Activity for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_changes_apply_for_everyone@</string>
+		<key>reorganize_team_changes_apply_for_everyone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>이 변경사항은 %3$@의 모든 사용자에게 적용됩니다. 회원님이나 관리자는 %2$@일 동안 팀 활동에서 변경사항을 되돌릴 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>This proposal expired after %@ days without being applied. Start a new one.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_proposal_expired@</string>
+		<key>reorganize_team_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>적용하지 않아 %@일 후 이 제안이 만료되었습니다. 새 제안을 시작하세요.</string>
+		</dict>
+	</dict>
+	<key>Totals for all %@ of you, on team folders only. Nobody's private reading is counted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_46@</string>
+		<key>relevance_learned_46</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>팀 폴더에 한해 여러분 모두의 %@ 합계입니다. 개인적으로 읽은 내용은 집계되지 않습니다.</string>
+		</dict>
+	</dict>
+	<key>Training, saved stories and settings here are the team's. Reads of %@ sites here are shared with the team, and you each keep your own read status for the rest.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_sites@</string>
+		<key>team_banner_shared_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>여기의 학습 데이터, 저장한 스토리, 설정은 팀 소유입니다. 여기서 %@개 사이트를 읽은 기록은 팀과 공유되며, 나머지 사이트의 읽음 상태는 각자 따로 유지됩니다.</string>
+		</dict>
+	</dict>
+	<key>Undone, except on %@ sites someone read again since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_undone_except@</string>
+		<key>team_undone_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@개 사이트를 제외하고 실행 취소했습니다. 해당 사이트에서는 이후 누군가가 스토리를 다시 읽음으로 표시했습니다.</string>
 		</dict>
 	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
@@ -1976,6 +4748,34 @@
 			<string>지난 하루 동안 %@회 수정했습니다.</string>
 		</dict>
 	</dict>
+	<key>You've made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_39@</string>
+		<key>relevance_learned_39</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>마지막 학습 이후 %@을(를) 변경했습니다.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_40@</string>
+		<key>relevance_learned_40</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>지금까지 %@개를 만들었습니다.</string>
+		</dict>
+	</dict>
 	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2002,6 +4802,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>요금제에서 사이트 %@개를 더 추가할 수 있습니다.</string>
+		</dict>
+	</dict>
+	<key>Your proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_your_proposal_expired@</string>
+		<key>reorganize_team_your_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%3$@님의 제안은 적용되지 않은 채 %2$@일이 지나 만료되었습니다.</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>

@@ -1,0 +1,310 @@
+{
+ "archive": {
+  "count saved before a date": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "count",
+    "result",
+    "user_id"
+   ]
+  ],
+  "delete saved before a date": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\", \"user_tags\": {\"$exists\": true}}}, {\"$unwind\": \"$user_tags\"}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$user_tags\"}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"slug\": \"port\", \"tag\": \"port\", \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"count\", {\"count\": \"starred_stories\", \"query\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"slug\": \"highlights\", \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$story_feed_id\"}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": \"feed:near-archive\", \"slug\": \"feed:feed:near-archive\", \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "result",
+    "starred_count",
+    "starred_counts",
+    "stories_deleted",
+    "user_id"
+   ]
+  ],
+  "count saved": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "count",
+    "result",
+    "user_id"
+   ]
+  ],
+  "delete saved": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 0}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\", \"user_tags\": {\"$exists\": true}}}, {\"$unwind\": \"$user_tags\"}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$user_tags\"}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"count\", {\"count\": \"starred_stories\", \"query\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"slug\": \"highlights\", \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$story_feed_id\"}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 0}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "result",
+    "starred_count",
+    "starred_counts",
+    "stories_deleted",
+    "user_id"
+   ]
+  ]
+ },
+ "pro": {
+  "count saved before a date": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "count",
+    "result",
+    "user_id"
+   ]
+  ],
+  "delete saved before a date": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\", \"user_tags\": {\"$exists\": true}}}, {\"$unwind\": \"$user_tags\"}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$user_tags\"}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"slug\": \"port\", \"tag\": \"port\", \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"count\", {\"count\": \"starred_stories\", \"query\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"slug\": \"highlights\", \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$story_feed_id\"}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": \"feed:near-pro\", \"slug\": \"feed:feed:near-pro\", \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "result",
+    "starred_count",
+    "starred_counts",
+    "stories_deleted",
+    "user_id"
+   ]
+  ],
+  "count saved": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "count",
+    "result",
+    "user_id"
+   ]
+  ],
+  "delete saved": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 0}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\", \"user_tags\": {\"$exists\": true}}}, {\"$unwind\": \"$user_tags\"}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$user_tags\"}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"count\", {\"count\": \"starred_stories\", \"query\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"slug\": \"highlights\", \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$story_feed_id\"}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 0}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]"
+   ],
+   [
+    "authenticated",
+    "code",
+    "result",
+    "starred_count",
+    "starred_counts",
+    "stories_deleted",
+    "user_id"
+   ]
+  ]
+ }
+}

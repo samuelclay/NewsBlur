@@ -132,3 +132,23 @@ zope.interface==5.4.0
 
 # Native Apple and Google identity verification (apps/api/social_auth.py).
 PyJWT[crypto]==2.12.1
+
+# Web Push to browsers (apps/notifications/web_push.py). pywebpush 2.1.2 is the newest release that runs on the
+# image's Python 3.9, and the rest are the packages it installs.
+pywebpush==2.1.2
+py-vapid==1.9.6
+http-ece==1.2.1
+aiohttp==3.13.5
+aiohappyeyeballs==2.6.1
+aiosignal==1.4.0
+frozenlist==1.8.0
+multidict==6.7.1
+propcache==0.4.1
+yarl==1.22.0
+
+# SAML single sign-on for Premium Team Enterprise (apps/team/sso_saml.py). pysaml2 checks signatures with the image's
+# xmlsec1 program (docker/newsblur_base_image.Dockerfile), and the rest are the packages it installs.
+pysaml2==7.5.5
+defusedxml==0.7.1
+xmlschema==2.5.1
+elementpath==4.8.0

@@ -5,6 +5,10 @@ import androidx.recyclerview.widget.ListUpdateCallback
 import com.newsblur.database.StoryViewAdapter.DisplayItem
 import com.newsblur.database.StoryViewAdapter.DisplayItemDiffer
 import com.newsblur.domain.Story
+import com.newsblur.team.TeamFixture
+import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamReads
+import com.newsblur.team.TeamState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -86,6 +90,46 @@ class StoryViewAdapterDiffTest {
         assertFalse(diff.areContentsTheSame(0, 0))
         assertNotNull(diff.getChangePayload(0, 0))
     }
+
+    // StoryViewAdapterDiffTest.kt: the owner switches City Hall's MakeUseOf (84) from shared to read receipts for maya,
+    // devon and jordan while maya's list is open. devon read the first story; the second is unread by anyone.
+    @Test
+    fun aTeamChangeRedrawsTheRowsWhosePillItChangesAndOnlyThose() {
+        val shared = TeamFixture.team()
+        val receipts =
+            TeamFixture.team(
+                TeamFixture
+                    .feedList(siteModes = TeamFixture.SITE_MODES.replace("\"84\": \"shared\"", "\"84\": \"receipts\""))
+                    .replace("\"team_site_receivers\": {", "\"team_site_receivers\": {\"84\": [23, 24, 26], "),
+            )
+        val readByDevon = story(hash = "84:read").apply { teamReads = arrayOf(longArrayOf(TeamFixture.DEVON, 1_000L)) }
+        val unread = story(hash = "84:unread").apply { teamReads = emptyArray() }
+        val changes = Changes()
+        val before = listOf(teamRow(readByDevon, shared), teamRow(unread, shared))
+        val after = listOf(teamRow(readByDevon, receipts), teamRow(unread, receipts))
+
+        DiffUtil.calculateDiff(DisplayItemDiffer(before, after), false).dispatchUpdatesTo(changes)
+
+        assertEquals(0, changes.structuralUpdates)
+        assertEquals(listOf(0), changes.changedPositions)
+        assertNull("A new pill needs a complete bind", changes.payloads.single())
+    }
+
+    // StoryViewAdapterDiffTest.kt: a row as StoryViewAdapter.kt builds it, its pill read from the team the list holds.
+    private fun teamRow(
+        story: Story,
+        team: TeamState,
+    ) = DisplayItem.StoryRow(
+        story,
+        0,
+        TeamReadStatus.pill(
+            TeamReads.toList(story.teamReads),
+            team.members,
+            TeamFixture.MAYA,
+            team.siteMode(story.feedId),
+            team.siteReceivers[story.feedId],
+        ),
+    )
 
     private fun row(story: Story) = DisplayItem.StoryRow(story, 0)
 

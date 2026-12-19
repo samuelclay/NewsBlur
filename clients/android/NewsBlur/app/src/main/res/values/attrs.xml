@@ -59,6 +59,14 @@
     <attr name="feedListSearchBackground" format="reference|color" />
     <attr name="feedListSearchTextColor" format="reference|color" />
     <attr name="feedListSearchHintColor" format="reference|color" />
+    <!-- attrs.xml: the team's colors (com.newsblur.team): its marks and glyphs, the words drawn in them, the band
+         under the team's folders in the feed list, the read pill on a team story's row, and the banner over a team
+         folder's stories. Each theme sets all five, so a new theme is one more set of values. -->
+    <attr name="teamAccentColor" format="reference|color" />
+    <attr name="teamAccentTextColor" format="reference|color" />
+    <attr name="teamBandColor" format="reference|color" />
+    <attr name="teamPillBackgroundColor" format="reference|color" />
+    <attr name="teamBannerBackgroundColor" format="reference|color" />
 
     <attr name="flow" format="string" />
     <attr name="imageViewSize" format="integer" />

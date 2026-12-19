@@ -8,6 +8,7 @@ import com.newsblur.activity.NbActivity
 import com.newsblur.domain.Story
 import com.newsblur.util.FeedSet
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.relevance.RelevanceViews
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.UIUtils
 
@@ -25,6 +26,7 @@ object StoryMenuPopover {
     ): PopupWindow {
         val model = PopupMenu(activity, anchor)
         UIUtils.inflateStoryContextMenu(model.menu, model.menuInflater, feedSet, story, order)
+        RelevanceViews.addPresses(activity, model.menu, feedSet, story)
         return ActionMenuPopover.show(activity, anchor, highlightedRow, model.menu, theme, selected)
     }
 }

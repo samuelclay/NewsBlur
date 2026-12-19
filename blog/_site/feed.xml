@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-15T10:18:02-05:00</updated>
+  <updated>2026-12-18T19:40:25-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,142 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Read the news together with NewsBlur Premium Team</title>
+    <link href="https://blog.newsblur.com/2026/12/17/newsblur-premium-team/" rel="alternate" type="text/html" title="Read the news together with NewsBlur Premium Team" />
+    <published>2026-12-17T12:00:00-05:00</published>
+    <updated>2026-12-17T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/17/newsblur-premium-team</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/17/newsblur-premium-team/">
+      <![CDATA[<p>Most teams still share the news the hard way: someone pastes a link into Slack, two other people miss it, three people read the same security advisory without knowing anyone else already looked at it, and nobody is sure whether the blog that went quiet last month stopped publishing or broke its feed. When teams try a shared RSS tool instead, either it starts at over a thousand dollars a month or it turns reading into a maze of admin roles and opt-in folders.</p>
+
+<p>Today I’m launching <strong>NewsBlur Premium Team</strong> and <strong>Premium Team Enterprise</strong>. Your team gets shared folders pinned cleanly above each person’s own feeds, where every teammate works as an equal, personal feeds stay strictly private, and you only pay for teammates who actually read a story that month. Here’s how different teams put it to work:</p>
+
+<ul>
+  <li><strong>Security and on-call teams</strong> monitor vulnerability advisories with automatic shift rotations, verified phone, Slack, and PagerDuty alerts, and one-click story claiming so nothing gets missed or triaged twice.</li>
+  <li><strong>Newsrooms and editorial desks</strong> track beats in shared folders, mark breaking items <strong>Must read</strong>, discuss angles in private story comments, and spot unassigned coverage gaps before deadline.</li>
+  <li><strong>Competitive intelligence and research teams</strong> watch competitor blogs, pricing pages, and newsletters, pin shared archive searches, and ask AI for cited summaries across 7, 14, or 30 days of stories.</li>
+  <li><strong>Agencies and analyst groups</strong> organize client feeds into separate workspaces and send branded or white-labeled email digests, weekly PDF and Excel reports, and read-only public pages.</li>
+  <li><strong>Engineering and product teams</strong> follow release notes, changelogs, and status feeds together, pushing relevant stories straight into Jira, Linear, or Notion with one click.</li>
+  <li><strong>Automation and AI-assisted teams</strong> connect team folders to Slack, Microsoft Teams, n8n, or Claude and Cursor via NewsBlur’s hosted MCP server using scoped team API keys that outlive any single account.</li>
+</ul>
+
+<p><img src="/assets/team-reader-folder.png" alt="NewsBlur web reader with Harbor Dispatch team folders pinned above personal folders, Security Advisories open showing coverage and notification banners, and an OpenSSL advisory with read receipts, a claim by dev_patel, a Must read acknowledgement bar, emoji reactions, and two private team comments" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="shared-folders-that-stay-out-of-your-private-reading">Shared folders that stay out of your private reading</h3>
+
+<p>When you join a team, its folders show up in their own section at the top of your feed list. Your personal folders, training, saved stories, and reading history stay below that line and are never visible to your teammates, never appear in the team library or team search, and never leave in a team export.</p>
+
+<p>Each team folder picks its own read mode, depending on how your team reads that beat:</p>
+
+<ul>
+  <li><strong>Shared.</strong> One unread count for everyone. When a teammate reads a story, it clears for the rest of the team. Any bulk mark as read can be undone from the Activity tab for 7 days.</li>
+  <li><strong>Read receipts.</strong> Everyone keeps their own unread count, and each story shows which teammates have read it.</li>
+  <li><strong>Personal.</strong> Shared subscriptions with independent read status, for folders people browse on their own time.</li>
+</ul>
+
+<p>To bring an existing folder or site into the team, open its menu in the feed list and choose <strong>Move to team</strong>.</p>
+
+<p><img src="/assets/team-dialog-folders.png" alt="The Folders tab of the Team dialog listing City Hall, Competitors, Engineering, and Security Advisories with their audiences, assigned teammates, notification badges, and site counts" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="triage-and-talk-right-inside-the-story">Triage and talk right inside the story</h3>
+
+<p>Opening a story in a team folder gives the whole team a light workflow without leaving the reader. Anyone can claim a story so teammates know they have it, update its status (<strong>New</strong>, <strong>In review</strong>, <strong>Done</strong>), assign it to a teammate with a due date, or mark it <strong>Must read</strong> and see who has clicked <strong>Got it</strong>. Comments and <code class="language-plaintext highlighter-rouge">@mentions</code> stay private to teammates who have access to that folder, and saved team stories keep everyone’s highlights and tags in a shared board.</p>
+
+<p>You can also see who is reading a team folder right now, and a <strong>While you were out</strong> card on the dashboard catches you up when you return after time away.</p>
+
+<h3 id="coverage-rotations-and-verified-notifications">Coverage, rotations, and verified notifications</h3>
+
+<p>Assigning a beat only works if you can see gaps before a story slips past. The <strong>Coverage</strong> tab lays teammates out against folders, flags any folder with no one assigned, and tracks how long stories wait for a first read. Inside a folder’s settings you can set weekly shifts or an automatic rotation, record time off with someone covering, leave a handoff note, subscribe to an <code class="language-plaintext highlighter-rouge">.ics</code> on-duty calendar feed, and escalate stories left unread past your deadline.</p>
+
+<p><img src="/assets/team-dialog-coverage.png" alt="The Coverage tab in Grid view highlighting that Engineering has no one assigned and showing assignees, unread counts, and last-read status across four team folders" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Notification rules target a folder or site and reach either everyone who gets it or whoever is currently on duty. You can send immediately, every 15 minutes, hourly, or daily, set team and personal quiet hours, cluster duplicate stories, add keyword and spike alerts, and get notified when a feed breaks or goes silent.</p>
+
+<p>Because silent notification failures are worse than no alerts at all, the <strong>Notifications</strong> tab includes a <strong>Checkup</strong> grid showing whether every teammate’s phone, browser, and email can actually receive alerts, with a button to send a live test.</p>
+
+<p><img src="/assets/team-dialog-notifications.png" alt="The Notifications Checkup tab showing green checkmarks for teammates who can receive alerts on Security Advisories, along with device indicators and a Send a test button" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Outside NewsBlur, rules post straight to Slack (with interactive <strong>Mark read</strong>, <strong>Claim</strong>, and <strong>Save</strong> buttons), Microsoft Teams (with Adaptive Cards and a downloadable Teams app manifest), Discord, Telegram, Google Chat, PagerDuty, Opsgenie, email lists, and webhooks, with a 14-day delivery log and one-click replay.</p>
+
+<h3 id="branded-digests-briefings-and-public-pages">Branded digests, briefings, and public pages</h3>
+
+<p>Not everyone who needs your team’s signal wants a feed reader account. From <strong>Digests &amp; reports</strong>, you can upload your team’s logo, pick an accent color, and schedule email digests in Magazine, Compact, or Executive layouts to internal or external recipients, complete with open and click stats.</p>
+
+<p>The same tab includes a shared daily AI team briefing, weekly coverage reports in PDF, Excel (<code class="language-plaintext highlighter-rouge">.xlsx</code>), and CSV, and per-folder publishing toggles for a read-only web page, RSS 2.0 and JSON Feed streams, and an embeddable intranet widget. Published views never include private team comments, claims, or teammate names. On Premium Team Enterprise, <strong>White Label</strong> removes NewsBlur branding across every digest, report, public page, feed, and widget.</p>
+
+<p><img src="/assets/team-dialog-digests.png" alt="The Digests and reports tab showing Team branding with a green accent color, custom sender name Harbor Dispatch Intel, and White Label active" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/team-public-folder.png" alt="A white-labeled public read-only folder page for Harbor Dispatch Security Advisories showing curated CISA and Cloudflare stories" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<h3 id="shared-sources-team-archive-search-and-ai">Shared sources, team archive search, and AI</h3>
+
+<p>The <strong>Sources</strong> tab keeps a searchable team library and a site suggestion queue, gives your team dedicated newsletter addresses that deliver straight into team folders, monitors pricing or policy pages with CSS-selector page watchers, shares Web Feeds for sites without RSS, imports Google Alerts or OPML, offers curated starter folders, and indexes podcast and video transcripts.</p>
+
+<p>In <strong>Search &amp; AI</strong>, teammates search every story and transcript the team has received, pin shared saved searches, track companies or topics with entity trackers, share natural language AI prompt filters, translate stories into 20 languages (cached once for the whole team), and <strong>Ask AI</strong> questions across 7, 14, or 30 days of any folder with grounded story citations. Teams that prefer their own model billing can also plug in an Anthropic, OpenAI, Google Gemini, or xAI API key.</p>
+
+<p><img src="/assets/team-dialog-search-ai.png" alt="The Search and AI tab showing team archive search with transcripts included, a pinned shared saved search, and Ask AI across team folders with cited stories" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="flat-permissions-groups-workspaces-and-security">Flat permissions, groups, workspaces, and security</h3>
+
+<p>One choice I felt strongly about while building this: teammates should be trusted as peers. There is no manager hierarchy to maintain and no per-tab permission matrix. Every active teammate can organize folders, invite people, adjust alerts, digests, integrations, and security, and handle billing or purchase orders. Only transferring team ownership to another person stays tied to the owner account.</p>
+
+<p>For larger desks, the <strong>Groups &amp; Workspaces</strong> tab bundles teammates into groups synced to folder audiences and groups client folders and channels into color-coded workspaces. The <strong>Usage</strong> tab shows which teammates read recently, which sites get the most attention, and which dead feeds nobody reads.</p>
+
+<p><img src="/assets/team-dialog-groups.png" alt="The Groups and Workspaces tab showing Editorial Leads, an IdP-synced Security Desk group, and a color-coded Acme Corp Competitive Desk workspace" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/team-dialog-usage.png" alt="The Usage Dashboard tab showing 4 of 4 active teammates, 7 team sites, 4 most-read sites, and 3 sites nobody reads" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<p>Any team can turn on Google Workspace or Microsoft Entra ID sign-in and require built-in TOTP two-factor authentication. <strong>Premium Team Enterprise</strong> adds SAML 2.0 and OIDC SSO with verified domains, SCIM directory provisioning and IdP group sync, audit log CSV export, real-time SIEM streaming (JSON or CEF), sign-in history, IP allowlists, data retention policies, and one-click full ZIP exports.</p>
+
+<h3 id="team-api-keys-mcp-connectors-and-purchase-orders">Team API keys, MCP, connectors, and Purchase Orders</h3>
+
+<p>Under <strong>Integrations</strong>, teams can create scoped API keys that belong to the team rather than one person’s account, so automations, CLI scripts, and AI agents using NewsBlur’s hosted MCP server keep running even when teammates join or leave. You can also connect Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot to push any story out in one click with <strong>Send to…</strong>, or hook Zapier, IFTTT, and n8n into team story events.</p>
+
+<p><img src="/assets/team-dialog-integrations.png" alt="The Integrations tab showing scoped Team API keys for n8n and Claude Code along with the hosted MCP server URL and JSON config" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Finance teams can pay monthly by card through Stripe or generate Purchase Order invoices with Net 15, 30, 45, or 60 terms right inside the <strong>Billing</strong> tab. Add EU VAT, US EIN, GST, or other regional Tax IDs once and they print automatically on every invoice and receipt.</p>
+
+<h3 id="how-pricing-works">How pricing works</h3>
+
+<p>Both team plans are billed by use, with no seat packs and no sales calls:</p>
+
+<ul>
+  <li><strong>Premium Team:</strong> <strong>$49/month</strong> plus <strong>$6/month</strong> for each additional teammate who reads at least one story that month.</li>
+  <li><strong>Premium Team Enterprise:</strong> <strong>$79/month</strong> plus <strong>$9/month</strong> for each additional active teammate.</li>
+</ul>
+
+<p>The team owner is included in the monthly base. A teammate who reads nothing in a calendar month costs nothing. Before starting a team, you choose a maximum team size so your monthly spend always has a hard ceiling.</p>
+
+<p>Every active teammate gets full Premium Pro across Web, Mobile Web, iPhone, iPad, Mac, and Android: 5 to 15 minute fetching, permanent story archive, regex and natural language classifiers, Ask AI, Daily Briefing, and Web Feeds. The team shares up to 10,000 distinct sites, 10 hours a week of Listen, and at least 1,000 monthly AI credits (growing by 100 per active teammate).</p>
+
+<h3 id="where-to-find-it-and-availability">Where to find it and availability</h3>
+
+<p>On the web, open <strong>Account → Manage subscription</strong> (or head straight to <a href="https://newsblur.com/?next=premium">the upgrade dialog</a>) and choose <strong>For teams</strong> to start a team, or read the full breakdown on the <a href="https://www.newsblur.com/features/team">NewsBlur for Teams</a> page. Once your team is active, click its header in the feed list to open the Team dialog, or open <strong>Team</strong> from the top menu bar in the Mac app.</p>
+
+<p>Every team feature is built natively across the web reader, Mobile Web, iPhone, iPad, Mac (including the top <strong>Team</strong> menu and an optional menu bar unread popover), and Android, along with Home Screen team folder widgets on iOS and Android. Team billing and plan switches stay on the web, while invite links open directly in the native apps.</p>
+
+<p>If your team runs into a workflow that could be smoother, or there’s an integration or alert channel you’d like to see next, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    <category term="macos" />
+    
+    
+    <summary type="html">
+      <![CDATA[Most teams still share the news the hard way: someone pastes a link into Slack, two other people miss it, three people read the same security advisory without knowing anyone else already looked at it, and nobody is sure whether the blog that went quiet last month stopped publishing or...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Customize your keyboard shortcuts, or bring them from Google Reader</title>
@@ -2022,75 +2158,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[Someone on the forum posted a long-ish list of ideas, and one of them was small enough that I built it the same week: let people change the NewsBlur app icon. Your home screen is yours, and an app you open dozens of times a day should look the way...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Introducing Premium Pro: high-frequency fetching for instant notifications</title>
-    <link href="https://blog.newsblur.com/2026/04/06/premium-pro/" rel="alternate" type="text/html" title="Introducing Premium Pro: high-frequency fetching for instant notifications" />
-    <published>2026-04-06T00:00:00-04:00</published>
-    <updated>2026-04-06T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/06/premium-pro</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/06/premium-pro/">
-      <![CDATA[<p>Some of you don’t just read the news. You monitor it. You’re tracking competitors, watching for security disclosures, following regulatory changes, or covering a beat where being 30 minutes late means you missed the story. NewsBlur has always been a great reader, but for people who need it to be a monitoring tool, I wanted to build something that takes feed fetching and filtering seriously.</p>
-
-<p>Premium Pro is the new top tier. It includes everything in <a href="https://newsblur.com/pricing/archive">Premium Archive</a> and adds two things that matter when speed is the priority: high-frequency fetching and a 10,000 site limit. And when you pair that with Premium Archive features like classifier-driven notifications, Pro becomes a real-time monitoring system.</p>
-
-<h3 id="every-feed-fetched-every-5-minutes">Every feed fetched every 5 minutes</h3>
-
-<p>This is the headline feature. When you’re on Pro, every single feed in your account is checked every 5 minutes. This isn’t based on how often the feed publishes or how popular it is. It’s every feed, every time, regardless.</p>
-
-<!-- SCREENSHOT: Feed statistics showing 5-minute fetch interval -->
-<p><img src="/assets/pro-fetch-frequency.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>For context, most RSS readers check feeds every hour or two. Even NewsBlur’s Premium tier updates feeds up to 5x more often than standard, but Pro goes further. If a CVE drops, a competitor publishes a press release, or a regulatory filing appears, you’ll see it in minutes, not hours.</p>
-
-<h3 id="notifications-that-actually-keep-up">Notifications that actually keep up</h3>
-
-<p>Fast fetching only matters if you find out about new stories quickly. NewsBlur has a full notification system that pairs perfectly with Pro’s 5-minute polling. You can enable notifications per feed and choose whether to be notified about all unread stories or only Focus stories that match your intelligence training.</p>
-
-<p>Notifications go to every platform at once: iOS push notifications, Android push notifications, browser notifications on the web, Mac notifications, and email. Set up a few critical feeds with notifications enabled and you have a real-time alerting pipeline built on RSS.</p>
-
-<!-- SCREENSHOT: iOS push notifications from NewsBlur -->
-<p><img src="/assets/pro-notifications-all-platforms.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="classifier-driven-notifications-supercharged-by-pro">Classifier-driven notifications, supercharged by Pro</h3>
-
-<p>Premium Archive recently added the ability to attach notifications directly to individual classifiers. Train a tag, author, title keyword, or phrase, and turn on notifications for that specific classifier. Track a specific author across a folder of feeds. Watch for a tag like “layoffs” or “acquisition” across your entire account. Get pinged the moment a story about a competitor shows up anywhere in your subscriptions. Classifier notifications work at every scope: per-feed, per-folder, or global across all your feeds.</p>
-
-<p>These classifiers now come in three flavors. Standard classifiers match exact tags, authors, and keywords. Regex classifiers let you write patterns like <code class="language-plaintext highlighter-rouge">\bCVE-\d{4}-\d+\b</code> to catch any CVE identifier, or <code class="language-plaintext highlighter-rouge">iPhone|iPad|MacBook</code> to track multiple products in a single classifier. And natural language classifiers let you describe what you’re looking for in plain English, like “stories about startup funding rounds over $50M” or “any mention of regulatory action against tech companies.” All three types can have notifications attached.</p>
-
-<!-- SCREENSHOT: Classifier tag with Notify on Match popover -->
-<p><img src="/assets/pro-classifier-notification.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>On their own, classifier notifications are already useful. But on Pro, where every feed is checked every 5 minutes, they become something else entirely. Create a natural language classifier for exactly the kind of story you’re watching for, attach a notification, and within minutes of that story appearing in any of your feeds, you have a push notification on your phone. That’s the difference between knowing about something the same day and knowing about it the same hour. If you’re already using classifier notifications on Premium Archive, Pro is what makes them fast enough for real monitoring.</p>
-
-<h3 id="follow-up-to-10000-sites">Follow up to 10,000 sites</h3>
-
-<p>Pro raises the feed limit to 10,000. Premium supports 1,024 sites, Premium Archive supports 4,096, and Pro takes it to 10,000. If you need comprehensive coverage across industries, beats, competitors, or research domains, this is the ceiling you’ve been looking for.</p>
-
-<h3 id="everything-in-archive-included">Everything in Archive, included</h3>
-
-<p>Pro includes the full <a href="https://newsblur.com/pricing/archive">Premium Archive</a> feature set. That means every story archived and searchable forever, Ask AI for answering questions about stories, full-text content training, global and folder-scoped intelligence training, per-feed auto-mark-read timers, and more. Pro adds speed and precision on top of that foundation.</p>
-
-<p>You also get priority support, so when you need help, you’re at the front of the line.</p>
-
-<h3 id="pricing">Pricing</h3>
-
-<p>Premium Pro is $29/month. It’s monthly rather than yearly because the high-frequency fetching infrastructure costs more to operate. You’re paying for dedicated polling of up to 10,000 feeds every 5 minutes. If your work depends on being the first to know, Pro pays for itself.</p>
-
-<p>You can upgrade from the <a href="https://newsblur.com/?next=premium">Premium page</a> on the web. If you have feedback or ideas for Pro, I’d love to hear them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[Some of you don’t just read the news. You monitor it. You’re tracking competitors, watching for security disclosures, following regulatory changes, or covering a beat where being 30 minutes late means you missed the story. NewsBlur has always been a great reader, but for people who need it to be...]]>
     </summary>
     
   </entry>

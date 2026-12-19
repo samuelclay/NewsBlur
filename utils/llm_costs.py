@@ -278,13 +278,21 @@ class LLMCostTracker:
         except Exception as e:
             logging.error(f"Failed to record LLM cost to Redis: {e}")
 
-        # llm_costs.py: Natural language classifier requests spend the reader's usage credits at a
-        # flat price for each story they read, whatever cost_usd came to; cost_usd is kept above
-        # for /monitor (apps/analyzer/ai_credits.py spend).
+        # llm_costs.py: Natural language classifier requests and Sort by relevance's AI matching spend the
+        # reader's usage credits at a flat price for each story they read, whatever cost_usd came to;
+        # cost_usd is kept above for /monitor (apps/analyzer/ai_credits.py spend). Every other feature,
+        # learning and rewriting relevance interests among them, spends none.
+        # llm_costs.py: on an active team they are the owner's credits (Profile.credits_profile), and spend
+        # answers whose it spent.
+        credits_profile = None
         try:
             from apps.analyzer import ai_credits
 
-            ai_credits.spend(user_id, feature, story_count=(metadata or {}).get("story_count", 1))
+            credits_profile = ai_credits.spend(
+                user_id,
+                feature,
+                story_count=(metadata or {}).get("story_count", 1),
+            )
         except Exception as e:
             logging.error(f"Failed to spend AI credits: {e}")
 
@@ -292,6 +300,14 @@ class LLMCostTracker:
         try:
             cost_record = MLLMCost(
                 user_id=user_id,
+                # llm_costs.py: a teammate's row keeps the teammate in user_id and the owner whose credits it spent
+                # in billed_user_id. Only a teammate's row carries billed_user_id, which the release that declared
+                # the field can read; every other row spent its user_id's credits, or none.
+                billed_user_id=(
+                    credits_profile.user_id
+                    if credits_profile and credits_profile.user_id != user_id
+                    else None
+                ),
                 provider=provider,
                 model=model,
                 feature=feature,

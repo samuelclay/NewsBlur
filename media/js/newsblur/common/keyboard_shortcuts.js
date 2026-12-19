@@ -46,7 +46,9 @@
     var SHIFTED_SYMBOLS = '?!@#$%^&*()_+{}|:"<>~';
     var SHIFT_UNSHIFTED_MAP = {
         '/': '?',
-        '=': '+'
+        '=': '+',
+        '[': '{',
+        ']': '}'
     };
 
     var BROWSER_RESERVED = {
@@ -322,6 +324,20 @@
             group: 'story_actions',
             label: function () { return gettext('Listen to story'); },
             description: function () { return gettext('Read the current story aloud or toggle playback'); }
+        },
+        {
+            id: 'relevance_more',
+            category: 'stories',
+            group: 'story_actions',
+            label: function () { return gettext('More like this'); },
+            description: function () { return gettext('Teach Sort by relevance to rank similar stories higher'); }
+        },
+        {
+            id: 'relevance_less',
+            category: 'stories',
+            group: 'story_actions',
+            label: function () { return gettext('Less like this'); },
+            description: function () { return gettext('Teach Sort by relevance to rank similar stories lower'); }
         },
         {
             id: 'submit_comment',
@@ -750,6 +766,8 @@
                 open_story_trainer: ['t'],
                 ask_ai: ['i'],
                 listen_story: ['y'],
+                relevance_more: ['}'],
+                relevance_less: ['{'],
                 submit_comment: ['ctrl+enter', 'meta+enter'],
 
                 next_feed: ['shift+down', 'shift+j', 'shift+n'],
@@ -846,6 +864,8 @@
                 open_story_trainer: ['t'],
                 ask_ai: ['i'],
                 listen_story: ['y'],
+                relevance_more: ['}'],
+                relevance_less: ['{'],
                 submit_comment: ['ctrl+enter', 'meta+enter'],
 
                 next_feed: ['shift+n', 'shift+j', 'shift+down'],
@@ -942,6 +962,8 @@
                 open_story_trainer: ['t'],
                 ask_ai: ['i'],
                 listen_story: ['y'],
+                relevance_more: ['}'],
+                relevance_less: ['{'],
                 submit_comment: ['ctrl+enter', 'meta+enter'],
 
                 next_feed: ['shift+j', 'shift+n', 'shift+down'],
@@ -1038,6 +1060,8 @@
                 open_story_trainer: ['t'],
                 ask_ai: ['i'],
                 listen_story: ['y'],
+                relevance_more: ['}'],
+                relevance_less: ['{'],
                 submit_comment: ['ctrl+enter', 'meta+enter'],
 
                 next_feed: ['shift+n', 'shift+j', 'shift+down'],
@@ -1134,6 +1158,8 @@
                 open_story_trainer: ['t'],
                 ask_ai: ['i'],
                 listen_story: ['q'],
+                relevance_more: ['}'],
+                relevance_less: ['{'],
                 submit_comment: ['ctrl+enter', 'meta+enter'],
 
                 next_feed: ['shift+j', 'shift+n', 'shift+down'],

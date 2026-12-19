@@ -8,7 +8,11 @@ public class PrefConstants {
 	public static final String PREF_COOKIE = "login_cookie";
 	public static final String PREF_UNIQUE_LOGIN = "login_unique";
     public static final String PREF_CUSTOM_SERVER = "custom_server";
-	
+    // PrefConstants.java: whether TeamStateStore.kt kept a team in the database (PrefsRepo.kt hasStoredTeamState).
+    public static final String TEAM_STATE_STORED = "team_state_stored";
+    // The team plan this account is on, from the feed list's user_profile (team/TeamBilling.kt TeamPlanViewer).
+    public static final String TEAM_PLAN_VIEWER = "team_plan_viewer";
+
 	public final static String USER_USERNAME = "username";
 	public final static String USER_WEBSITE = "website";
 	public final static String USER_BIO = "bio";
@@ -167,6 +171,11 @@ public class PrefConstants {
     public static final String READING_FONT = "reading_font";
     public static final String READER_CONTROLS_ALWAYS_VISIBLE = "reader_controls_always_visible";
     public static final String WIDGET_FEED_SET = "widget_feed_set";
+    // PrefConstants.java: home screen widget pinned to a team folder (widget/TeamWidgetHelper.kt).
+    public static final String WIDGET_TEAM_FOLDER_PATH = "widget_team_folder_path";
+    public static final String WIDGET_TEAM_FOLDER_TITLE = "widget_team_folder_title";
+    public static final String WIDGET_TEAM_NAME = "widget_team_name";
+    public static final String WIDGET_TEAM_READ_MODE = "widget_team_read_mode";
     public static final String FEED_CHOOSER_LIST_ORDER = "feed_chooser_list_order";
     public static final String FEED_CHOOSER_FEED_ORDER = "feed_chooser_feed_order";
     public static final String FEED_CHOOSER_FOLDER_VIEW = "feed_chooser_folder_view";

@@ -66,6 +66,8 @@ class ReviewContext(
     val palette: OrganizePalette.Colors,
     val focusRow: String?,
     val busy: Boolean,
+    /** The team's name when the review is of the team's proposal, whose choices are everyone's; null for a reader's own. */
+    val team: String? = null,
 ) {
     fun shows(filters: List<String>) = filters.contains(filter)
 
@@ -298,7 +300,7 @@ fun MoveRow(
                 ?: move.mergeFrom?.let { UiText.Res(R.string.organize_ai_merge_reason, listOf(ReorganizeText.folderName(ctx.folder(it)))).text() }
         }
     val pillFolder = side.pill?.folderId?.let { ReorganizeText.folderName(ctx.folder(it)) }
-    val pill = side.pill?.let { ReorganizeText.pill(it, pillFolder) }?.text()
+    val pill = side.pill?.let { ReorganizeTeamText.pill(it, pillFolder, team = ctx.team != null) }?.text()
     Row(
         Modifier
             .fillMaxWidth()
@@ -467,7 +469,10 @@ fun OpLine(
                 }
             }
             if (reason != null) Text(reason.text(), color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
-            op.blocked?.let { Text(ReorganizeText.opBlocked(it).text(), color = palette.amber, style = MaterialTheme.typography.bodySmall) }
+            op.blocked?.let {
+                val blocked = ReorganizeTeamText.opBlocked(it, team = ctx.team != null)
+                Text(blocked.text(), color = palette.amber, style = MaterialTheme.typography.bodySmall)
+            }
         }
         RejectButton(!approved, stringResource(R.string.organize_ai_reject), palette) { actions.toggleOp(op) }
     }
@@ -576,7 +581,9 @@ fun AddRow(
                 }
             }
             add.reason?.takeIf { it.isNotBlank() }?.let { Text(it, color = palette.textMuted, style = MaterialTheme.typography.bodySmall) }
-            add.blocked?.let { Text(ReorganizeText.addBlocked(it).text(), color = palette.amber, style = MaterialTheme.typography.bodySmall) }
+            add.blocked?.let {
+                Text(ReorganizeTeamText.addBlocked(it, ctx.team).text(), color = palette.amber, style = MaterialTheme.typography.bodySmall)
+            }
         }
         if (add.blocked == null) {
             RejectButton(rejected, stringResource(R.string.organize_ai_skip_site), palette) { actions.toggleAdd(add) }

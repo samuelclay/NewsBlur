@@ -428,3 +428,89 @@ span.NB-listen-run.NB-listen-highlight {
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(40, 40, 40, .4);
 }
+
+/* storyDetailViewMedium.css: S10 Quiet Stream in Gray (Medium) theme (storyDetailView.css). */
+.NB-team-read-by {
+    border-top-color: #464648;
+    color: #D2D2D2;
+}
+.NB-team-read-by-label {
+    color: #B5D4F0;
+}
+.NB-team-read-by-time {
+    color: #ADB2A6;
+}
+.NB-team-area {
+    color: #EAEAEA;
+}
+.NB-team-bar,
+.NB-team-bar-line,
+.NB-team-note,
+.NB-team-highlights-line,
+.NB-team-thread,
+.NB-team-bar-line-must.NB-team-bar-line-acked {
+    border-color: #464648;
+}
+.NB-team-btn, .NB-team-react {
+    color: #C4C6C2 !important;
+}
+.NB-team-btn-active {
+    color: #B5D4F0 !important;
+}
+.NB-team-btn-active.NB-team-status-done {
+    color: #81C784 !important;
+}
+.NB-team-btn-active.NB-team-status-ignored {
+    color: #9E9EA3 !important;
+}
+.NB-team-react-mine {
+    background-color: rgba(143, 189, 232, 0.18);
+    color: #B5D4F0 !important;
+}
+.NB-team-bar-readby,
+.NB-team-react-add,
+.NB-team-thread-add-trigger,
+.NB-team-comment-compose {
+    color: #A0A49C !important;
+}
+.NB-team-bar-line-text {
+    color: #DEDEDE;
+}
+.NB-team-bar-line-must {
+    border-top-color: rgba(243, 193, 120, 0.28);
+    border-bottom-color: rgba(243, 193, 120, 0.28);
+    background-color: rgba(243, 193, 120, 0.08);
+}
+.NB-team-btn-must,
+.NB-team-flag-mark,
+.NB-team-must-flag,
+.NB-team-bar-line-must b,
+.NB-team-bar-line-overdue .NB-team-bar-line-text {
+    color: #F5A38C !important;
+}
+.NB-team-got-it {
+    border-color: rgba(245, 163, 140, 0.55);
+    color: #F5A38C !important;
+}
+.NB-team-action-outline {
+    border-color: rgba(181, 212, 240, 0.45);
+    color: #B5D4F0 !important;
+}
+.NB-team-inline-link, .NB-team-earlier, .NB-team-comment-act, .NB-team-mention {
+    color: #B5D4F0 !important;
+}
+.NB-team-acked-tag {
+    color: #81C784;
+}
+.NB-team-comment-author,
+.NB-team-comment-line .NB-team-comment-author,
+.NB-team-note-body {
+    color: #F0F0F0;
+}
+.NB-team-note-head, .NB-team-highlights-line, .NB-team-comment-time {
+    color: #ADB2A6;
+}
+.NB-team-comment-quote {
+    background-color: rgba(230, 184, 0, 0.16);
+    color: #E2E2E2;
+}

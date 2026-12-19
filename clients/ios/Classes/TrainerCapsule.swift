@@ -44,11 +44,13 @@ struct TrainerCapsule: View {
     @Binding var scope: ClassifierScope
     var isPremiumArchive: Bool = false
     var onScopeChanged: ((ClassifierScope) -> Void)?
+    /// On a team site, the caption of the global scope (ScopeToggleView.swift globalCaption).
+    var globalCaption: String?
 
     var onDislike: (() -> Void)?
     var onSuperDislike: (() -> Void)?
 
-    init(score: Feed.Score, header: String, image: UIImage? = nil, value: String, count: Int = 0, isRegex: Bool = false, showsScope: Bool = false, scope: Binding<ClassifierScope> = .constant(.feed), isPremiumArchive: Bool = false, onScopeChanged: ((ClassifierScope) -> Void)? = nil, onDislike: (() -> Void)? = nil, onSuperDislike: (() -> Void)? = nil) {
+    init(score: Feed.Score, header: String, image: UIImage? = nil, value: String, count: Int = 0, isRegex: Bool = false, showsScope: Bool = false, scope: Binding<ClassifierScope> = .constant(.feed), isPremiumArchive: Bool = false, onScopeChanged: ((ClassifierScope) -> Void)? = nil, globalCaption: String? = nil, onDislike: (() -> Void)? = nil, onSuperDislike: (() -> Void)? = nil) {
         self.score = score
         self.header = header
         self.image = image
@@ -59,6 +61,7 @@ struct TrainerCapsule: View {
         self._scope = scope
         self.isPremiumArchive = isPremiumArchive
         self.onScopeChanged = onScopeChanged
+        self.globalCaption = globalCaption
         self.onDislike = onDislike
         self.onSuperDislike = onSuperDislike
     }
@@ -95,7 +98,7 @@ struct TrainerCapsule: View {
                 scoreIcon
 
                 if showsScope {
-                    ScopeToggleView(classifierType: header, activeScope: $scope, score: score, isPremiumArchive: isPremiumArchive, onScopeChanged: onScopeChanged)
+                    ScopeToggleView(classifierType: header, activeScope: $scope, score: score, isPremiumArchive: isPremiumArchive, onScopeChanged: onScopeChanged, globalCaption: globalCaption)
                 }
 
                 content
@@ -167,7 +170,7 @@ struct TrainerCapsule: View {
                 }
 
                 if showsScope {
-                    ScopeToggleView(classifierType: header, activeScope: $scope, score: score, isPremiumArchive: isPremiumArchive, onScopeChanged: onScopeChanged)
+                    ScopeToggleView(classifierType: header, activeScope: $scope, score: score, isPremiumArchive: isPremiumArchive, onScopeChanged: onScopeChanged, globalCaption: globalCaption)
                 }
 
                 Text(header.uppercased())

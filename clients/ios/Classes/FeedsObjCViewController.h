@@ -132,8 +132,10 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 
 - (void)markFeedRead:(NSString *)feedId cutoffDays:(NSInteger)days;
 - (void)markFeedsRead:(NSArray *)feedIds cutoffDays:(NSInteger)days;
+- (void)markFeedsReadWithoutAsking:(NSArray *)feedIds cutoffDays:(NSInteger)days;
 - (void)markEverythingReadWithDays:(NSInteger)days;
 - (void)markVisibleStoriesRead;
+- (void)markVisibleStoriesReadWithoutAsking;
 - (void)didCollapseFolder:(UIButton *)button;
 - (void)didToggleAllFolders:(UIButton *)button;
 - (BOOL)anyFolderExpanded;

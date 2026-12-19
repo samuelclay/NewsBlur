@@ -66,6 +66,20 @@
             android:textStyle="bold" />
     </LinearLayout>
     
+    <!-- row_folder.xml: the faces of the teammates assigned to a team folder (FolderListAdapter.java), beside its
+         counts. Gone on every folder of the person's own. -->
+    <LinearLayout
+        android:id="@+id/row_folder_team_faces"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_toStartOf="@id/row_foldersums"
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="4dp"
+        android:layout_marginStart="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/row_foldername"
         android:textDirection="firstStrong"
@@ -74,7 +88,7 @@
         android:layout_height="match_parent"
         android:layout_centerVertical="true"
         android:layout_toEndOf="@id/row_folder_icon"
-        android:layout_toStartOf="@+id/row_foldersums"
+        android:layout_toStartOf="@id/row_folder_team_faces"
         android:shadowDy="1"
         android:shadowRadius="1"
         android:maxLines="1"

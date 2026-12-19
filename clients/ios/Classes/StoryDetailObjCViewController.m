@@ -1791,6 +1791,13 @@
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
+    // StoryDetailObjCViewController.m adds the S10 Quiet Stream team area (borderless action line with integrated
+    // quiet Read by, hairline must-read row, shared note, and inline/collapsed team comments) right under the story
+    // header above the story body (TeamStoryActions.swift). Avoid rendering a separate thick blue Read by bar when
+    // the S10 team area already presents Read by on the action line.
+    NSString *storyTeamArea = [TeamStoryActions teamAreaHTMLForStory:self.activeStory];
+    NSString *storyTeamReadBy = storyTeamArea.length > 0 ? @"" : [TeamStoryList readByHTMLForStory:self.activeStory];
+    BOOL teamReadByAfterSaved = storyStarred.length > 0;
     NSString *storyHeader = [NSString stringWithFormat:@
                              "<div class=\"NB-header\"><div class=\"NB-header-inner\">"
                              "<div class=\"NB-story-title\"%@>"
@@ -1806,6 +1813,9 @@
                              "%@"
                              "%@"
                              "%@"
+                             "%@"
+                             "%@"
+                             "%@"
                              "</div></div>",
                              [self contentDirectionAttribute],
                              storyUnread,
@@ -1815,11 +1825,14 @@
                              storyToggleHiddenText,
                              storyDate,
                              storyAuthor,
+                             teamReadByAfterSaved ? @"" : storyTeamReadBy,
                              storyTags,
                              storyUrlMatch,
                              storyAIClassifiers,
                              storyStarred,
-                             storyUserTags];
+                             teamReadByAfterSaved ? storyTeamReadBy : @"",
+                             storyUserTags,
+                             storyTeamArea];
     return storyHeader;
 }
 
@@ -1883,6 +1896,28 @@
                             "    </div></a>"
                             "  </div>", label([NBLocalization text:@"Train"])]];
     }
+    // StoryDetailObjCViewController.m: More like this and Less like this beside Train, for an account with relevance
+    // on a list of its own sites (RelevancePress.swift).
+    BOOL relevanceButtons = [RelevancePressBridge listGetsPresses:appDelegate.storiesCollection app:appDelegate] && self.activeStory[@"story_hash"];
+    if (relevanceButtons) {
+        for (RelevanceButtonBox *button in [RelevancePressBridge buttonBoxesForStory:self.activeStory]) {
+            [buttons addObject:[NSString stringWithFormat:@
+                                "  <div class='NB-share-button NB-relevance-button NB-button %@'>"
+                                "    <a href=\"http://ios.newsblur.com/%@\" aria-label=\"%@\"><div>"
+                                "      <span class=\"NB-sideoption-text\">%@</span>"
+                                "    </div></a>"
+                                "  </div>", button.pressed ? @"NB-button-active" : @"",
+                                button.more ? @"relevance-more" : @"relevance-less",
+                                label(button.label), label(button.shortTitle)]];
+        }
+        // StoryDetailObjCViewController.m: "Why it's here" after More and Less (RelevanceWhy.swift).
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-relevance-button NB-relevance-why-button NB-button'>"
+                            "    <a href=\"http://ios.newsblur.com/relevance-why\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "    </div></a>"
+                            "  </div>", label([NBLocalization text:@"Why it's here"])]];
+    }
     if (showShare) {
         [buttons addObject:[NSString stringWithFormat:@
                             "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
@@ -1922,14 +1957,16 @@
         return @"";
     }
 
-    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone.
+    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone, and a row carrying More, Less
+    // and Why it's here after four buttons on a portrait iPad.
     NSString *sideOptions = [NSString stringWithFormat:@
-                             "<div class='NB-sideoptions%@'>"
+                             "<div class='NB-sideoptions%@%@'>"
                              "<div class='NB-share-header'></div>"
                              "<div class='NB-share-wrapper'><div class='NB-share-inner-wrapper'>"
                              "%@"
                              "</div></div></div>",
                              buttons.count >= 5 ? @" NB-sideoptions-wrap" : @"",
+                             relevanceButtons ? @" NB-sideoptions-relevance" : @"",
                              [buttons componentsJoinedByString:@""]];
 
     return sideOptions;
@@ -2825,6 +2862,12 @@
             return;
         }
 
+        if ([action isEqualToString:@"team-story"]) {
+            [TeamStoryActions handleStoryURL:url story:self.activeStory presentingFrom:self];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
+
         // reset the active comment
         appDelegate.activeComment = nil;
         appDelegate.activeShareType = action;
@@ -2957,6 +3000,16 @@
             return;
         } else if ([action isEqualToString:@"ask-ai"]) {
             [appDelegate openAskAIDialog:self.activeStory];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"relevance-more"] || [action isEqualToString:@"relevance-less"]) {
+            // StoryDetailObjCViewController.m: a press of More or Less on the open story (RelevancePress.swift).
+            [RelevancePressBridge pressStory:self.activeStory value:[action isEqualToString:@"relevance-more"] ? 1 : -1];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"relevance-why"]) {
+            // StoryDetailObjCViewController.m: "Why it's here" for the open story (RelevanceWhy.swift).
+            [RelevanceWhyPresenter showForStory:self.activeStory];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"listen"]) {

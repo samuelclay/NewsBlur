@@ -7,6 +7,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.views.generic import RedirectView
 
 from apps.mcp import views as mcp_views
+from apps.notifications import views as notification_views
 from apps.profile import views as profile_views
 from apps.profile import web_social_auth
 from apps.profile.language import (
@@ -19,6 +20,7 @@ from apps.reader import views as reader_views
 from apps.social import views as social_views
 from apps.static import views as static_views
 from apps.static.sitemaps import StaticSitemap
+from apps.team import sso_find
 
 admin.autodiscover()
 
@@ -77,10 +79,19 @@ urlpatterns = [
     url(r"^oauth/", include("apps.oauth.urls")),
     url(r"^mobile/", include("apps.mobile.urls")),
     url(r"^m/", include("apps.mobile.urls")),
+    # urls.py: the Web Push service worker, served from the site's root so it can be registered for its own scope.
+    url(r"^push_worker\.js$", notification_views.push_worker, name="push-worker"),
     url(r"^push/", include("apps.push.urls")),
     url(r"^newsletters/", include("apps.newsletters.urls")),
     url(r"^categories/", include("apps.categories.urls")),
     url(r"^briefing/", include("apps.briefing.urls")),
+    url(r"^team/", include("apps.team.urls")),
+    # urls.py: the page that asks for a work email to sign in with a team's single sign-on (apps/team/sso_find.py).
+    url(r"^sso/?$", sso_find.find_page, name="sso"),
+    url(r"^sso/", include("apps.team.sso_urls")),
+    # urls.py: SCIM 2.0, where a Premium Team Enterprise team's identity provider keeps its directory (apps/team/scim.py).
+    url(r"^scim/v2/", include("apps.team.scim_urls")),
+    url(r"^relevance/", include("apps.relevance.urls")),
     url(r"^_haproxychk", static_views.haproxy_check),
     url(r"^_dbcheck/postgres", static_views.postgres_check),
     url(r"^_dbcheck/mongo", static_views.mongo_check),
@@ -121,6 +132,7 @@ urlpatterns = [
     url(r"^features/discover/?$", static_views.feature_discover, name="feature-discover"),
     url(r"^features/reorganize/?$", static_views.feature_reorganize, name="feature-reorganize"),
     url(r"^features/reddit-and-x/?$", static_views.feature_reddit_and_x, name="feature-reddit-and-x"),
+    url(r"^features/team/?$", static_views.feature_team, name="feature-team"),
     url(r"^compare/feedly/?", static_views.compare_feedly, name="compare-feedly"),
     url(r"^compare/inoreader/?", static_views.compare_inoreader, name="compare-inoreader"),
     url(r"^compare/readwise-reader/?", static_views.compare_readwise, name="compare-readwise"),

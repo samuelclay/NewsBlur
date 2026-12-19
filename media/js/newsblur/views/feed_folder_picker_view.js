@@ -13,7 +13,8 @@
 //
 // Item fields: value, title, kind ('global', 'folder', 'feed' or 'other'), group (header shown
 // above it), depth (folder nesting), parent_path (shown while searching), icon_value (passed to
-// $.favicon_el) or icon_svg (a NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA key).
+// $.favicon_el) or icon_svg (a NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA key), and an optional
+// caption, a quieter line under the title (a team site's "All sites" in reader_classifier.js).
 
 NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
 
@@ -152,7 +153,10 @@ NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
                 'aria-disabled': item.disabled ? 'true' : null
             }, [
                 self.make_icon(item),
-                $.make('span', { className: 'NB-feed-folder-picker-option-title' }).text(item.title),
+                (item.caption ? $.make('span', { className: 'NB-feed-folder-picker-option-text' }, [
+                    $.make('span', { className: 'NB-feed-folder-picker-option-title' }).text(item.title),
+                    $.make('span', { className: 'NB-feed-folder-picker-option-caption' }).text(item.caption)
+                ]) : $.make('span', { className: 'NB-feed-folder-picker-option-title' }).text(item.title)),
                 (item.parent_path && $.make('span', { className: 'NB-feed-folder-picker-option-path' }).text(item.parent_path))
             ]);
             if (item.depth) {
@@ -426,7 +430,10 @@ NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
             var $optgroup = $(this).parent('optgroup');
             var title = $.trim($(this).text().replace(/ /g, ' '));
             var depth = parseInt($(this).attr('data-depth'), 10) || 0;
-            var is_folder = _.string.startsWith(value, 'river:') && !_.contains(special_values, value);
+            // feed_folder_picker_view.js: a team folder's option is named by its id, "team:<id>"
+            // (common/team_feed_list.js option_value), and is a folder like any other, drawn with its title's icon.
+            var is_team_folder = NEWSBLUR.team_feed_list.is_option_value(value);
+            var is_folder = is_team_folder || (_.string.startsWith(value, 'river:') && !_.contains(special_values, value));
             var kind = 'other';
 
             if (is_folder) {
@@ -447,7 +454,7 @@ NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
                 depth: depth,
                 parent_path: is_folder && depth ? parents.slice(0, depth).join(' › ') : '',
                 disabled: this.disabled,
-                icon_value: NEWSBLUR.Views.FeedFolderPicker.icon_value_for(value)
+                icon_value: is_team_folder ? 'river:' + title : NEWSBLUR.Views.FeedFolderPicker.icon_value_for(value)
             });
         });
         return items;

@@ -3658,3 +3658,191 @@ a.NB-fgi img {
 .NB-pricing-tier-pro .NB-feature-oauth .NB-pricing-bullet {
     background-image: url("/media/embed/icons/nouns/dialog-oauth-application.svg");
 }
+
+/* =========================== */
+/* = NewsBlur for Teams band = */
+/* =========================== */
+
+.NB-welcome-team {
+    padding: 64px 0;
+    background: linear-gradient(180deg, #faf6ea 0%, #f1e7cf 100%);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.NB-welcome-team-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.12fr;
+    gap: 40px;
+    align-items: center;
+}
+
+.NB-welcome-team-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    background: rgba(33, 116, 18, 0.12);
+    color: #1c6510;
+    border: 1px solid rgba(33, 116, 18, 0.22);
+    margin-bottom: 12px;
+}
+
+.NB-welcome-team-copy h2 {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #3a2e1e;
+    margin: 0 0 14px;
+    letter-spacing: -0.5px;
+}
+
+.NB-welcome-team-lead {
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(58, 46, 30, 0.76);
+    margin: 0 0 18px;
+}
+
+.NB-welcome-team-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 18px;
+}
+
+.NB-welcome-team-bullets li {
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(58, 46, 30, 0.84);
+    padding: 4px 0 4px 20px;
+    position: relative;
+}
+
+.NB-welcome-team-bullets li::before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    color: #217412;
+    font-weight: 700;
+}
+
+.NB-welcome-team-rate {
+    font-size: 13px;
+    color: rgba(58, 46, 30, 0.68);
+    margin: 0 0 20px;
+    line-height: 1.5;
+}
+
+.NB-welcome-team-rate strong {
+    color: #1c6510;
+}
+
+.NB-welcome-team-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.NB-welcome-team-btn-primary {
+    display: inline-block;
+    padding: 11px 22px;
+    border-radius: 8px;
+    background: #217412;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(33, 116, 18, 0.25);
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.NB-welcome-team-btn-primary:hover {
+    background: #1a5c0e;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.NB-welcome-team-btn-secondary {
+    display: inline-block;
+    padding: 10px 18px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.75);
+    color: #3a2e1e;
+    border: 1px solid rgba(58, 46, 30, 0.2);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.NB-welcome-team-btn-secondary:hover {
+    background: #ffffff;
+    color: #3a2e1e;
+}
+
+.NB-welcome-team-media img {
+    width: 100%;
+    display: block;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+/* Dark mode */
+.NB-dark .NB-welcome-team {
+    background: linear-gradient(180deg, #244643 0%, #2a524e 100%);
+    border-top-color: rgba(255, 255, 255, 0.06);
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+.NB-dark .NB-welcome-team-badge {
+    background: rgba(74, 184, 58, 0.22);
+    color: #9be88f;
+    border-color: rgba(74, 184, 58, 0.35);
+}
+
+.NB-dark .NB-welcome-team-copy h2 {
+    color: #ffffff;
+}
+
+.NB-dark .NB-welcome-team-lead,
+.NB-dark .NB-welcome-team-bullets li,
+.NB-dark .NB-welcome-team-rate {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.NB-dark .NB-welcome-team-bullets li::before,
+.NB-dark .NB-welcome-team-rate strong {
+    color: #9be88f;
+}
+
+.NB-dark .NB-welcome-team-btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.NB-dark .NB-welcome-team-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+@media (max-width: 860px) {
+    .NB-welcome-team {
+        padding: 44px 0;
+    }
+
+    .NB-welcome-team-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .NB-welcome-team-copy h2 {
+        font-size: 30px;
+    }
+}

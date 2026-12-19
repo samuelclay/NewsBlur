@@ -69,6 +69,11 @@ import SwiftUI
     @Published var needsLink = false
     @Published private(set) var canChooseUsername = false
     @Published private(set) var customServer = OnboardingAccountModel.savedCustomServer()
+    /// The work email step of "Sign in with single sign-on" is showing (SingleSignOn.swift).
+    @Published private(set) var singleSignOn = false
+    @Published var workEmail = ""
+    /// An account a team's single sign-on closed, told so at sign in, with "Email me my sites".
+    @Published private(set) var closedAccount: OnboardingClosedAccount?
     weak var controller: UIViewController?
     private var provider = ""
     private var verifier = ""
@@ -78,21 +83,25 @@ import SwiftUI
     private var appleController: ASAuthorizationController?
     private var automaticAppleUsername: String?
     private let authenticationFinished: (String, Bool) -> Void
+    /// Made when single sign-on is first used, so an account that never presses it costs nothing.
+    private var singleSignOnSignIn: SingleSignOnSignIn?
     var deletionSession: AccountDeletionSession?
     var onReauthenticated: ((String) -> Void)?
 
     init(authenticationFinished: @escaping (String, Bool) -> Void = { method, _ in
         UserDefaults.standard.set(method, forKey: "last_auth_method")
         NewsBlurAppDelegate.shared()?.finishAuthentication()
-    }) {
+    }, singleSignOn: SingleSignOnSignIn? = nil) {
         self.authenticationFinished = authenticationFinished
         super.init()
+        if let singleSignOn { adopt(singleSignOn) }
     }
 
     func emailSignIn() {
         guard !busy else { return }
         busy = true
         message = nil
+        closedAccount = nil
         Task {
             defer { busy = false }
             do {
@@ -106,7 +115,15 @@ import SwiftUI
                     ])
                     finish(method: "email", created: signup)
                 }
-            } catch { message = error.localizedDescription }
+            } catch {
+                // OnboardingAccountViewController.swift: a closed account's right password reads the server's sentence
+                // with "Email me my sites"; every other refusal reads as before.
+                if let key = OnboardingAPI.closedSitesKey(error) {
+                    closedAccount = OnboardingClosedAccount(message: error.localizedDescription, sitesKey: key)
+                } else {
+                    message = error.localizedDescription
+                }
+            }
         }
     }
 
@@ -114,6 +131,7 @@ import SwiftUI
         guard !busy else { return }
         busy = true
         message = nil
+        closedAccount = nil
         Task {
             do {
                 let result = try await prepareSocial(name)
@@ -298,6 +316,7 @@ import SwiftUI
         webSession?.cancel()
         webSession = nil
         appleController = nil
+        singleSignOnSignIn?.cancel()
         busy = false
         cancelContinuation()
     }
@@ -310,6 +329,87 @@ import SwiftUI
         automaticAppleUsername = nil
         password = ""
         message = nil
+        closedAccount = nil
+    }
+
+    /// "New to NewsBlur? Create an account" and its way back.
+    func toggleSignup() {
+        signup.toggle()
+        message = nil
+        closedAccount = nil
+    }
+
+    // MARK: Single sign-on (SingleSignOn.swift)
+
+    /// "Sign in with single sign-on": the work email step, asking nothing of the server yet.
+    func openSingleSignOn() {
+        guard !busy else { return }
+        singleSignOn = true
+        message = nil
+        closedAccount = nil
+    }
+
+    /// The way back from the work email step, which drops a sign in still waiting.
+    func leaveSingleSignOn() {
+        singleSignOnSignIn?.cancel()
+        singleSignOn = false
+        busy = false
+        message = nil
+        closedAccount = nil
+    }
+
+    /// Continue: does nothing with an empty field; otherwise starts a sign in with a new verifier.
+    func continueSingleSignOn() {
+        guard singleSignOn, !busy, !SingleSignOnRules.workEmail(workEmail).isEmpty else { return }
+        message = nil
+        closedAccount = nil
+        busy = true
+        if !singleSignOnSession().start(email: workEmail) { busy = false }
+    }
+
+    /// "Email me my sites": the key goes once, and the answer's sentence takes the button's place.
+    func emailMySites() {
+        guard var closed = closedAccount, let key = closed.sitesKey, !closed.sending else { return }
+        closed.sitesKey = nil
+        closed.sending = true
+        closedAccount = closed
+        singleSignOnSession().askForSites(key: key) { [weak self] answer in
+            guard let self, var current = self.closedAccount, current.id == closed.id else { return }
+            current.sending = false
+            current.answer = answer
+            self.closedAccount = current
+        }
+    }
+
+    private func singleSignOnSession() -> SingleSignOnSignIn {
+        if let singleSignOnSignIn { return singleSignOnSignIn }
+        let made = SingleSignOnSignIn(requests: SingleSignOnFixtures.requests(),
+                                      browser: SingleSignOnFixtures.browser { [weak self] in self?.controller?.view.window })
+        adopt(made)
+        return made
+    }
+
+    private func adopt(_ signIn: SingleSignOnSignIn) {
+        singleSignOnSignIn = signIn
+        signIn.finished = { [weak self] outcome in self?.singleSignOnFinished(outcome) }
+    }
+
+    /// The sign in's answer: signed in finishes as Apple and Google do; anything else keeps the step and the email
+    /// typed, with what the answer says under the field.
+    private func singleSignOnFinished(_ outcome: SingleSignOnOutcome) {
+        busy = false
+        switch outcome {
+        case .nothing:
+            break
+        case let .message(text):
+            message = text
+        case let .closed(text, key):
+            closedAccount = OnboardingClosedAccount(message: text, sitesKey: key)
+        case let .signedIn(created):
+            singleSignOn = false
+            workEmail = ""
+            finish(method: "sso", created: created)
+        }
     }
 
     /// Points login and signup at a self-hosted server right away; blank restores NewsBlur.
@@ -319,7 +419,9 @@ import SwiftUI
         guard let server = entry.isEmpty ? "" : NewsBlurAppDelegate.normalizedServerURLString(entry) else { return false }
         NewsBlurAppDelegate.shared()?.setCustomDomainPreference(server)
         customServer = server
-        // OnboardingAccountViewController.swift drops a social sign-in ticket issued by the previous server.
+        // OnboardingAccountViewController.swift drops a social sign-in ticket issued by the previous server, and a
+        // single sign-on still waiting on it.
+        singleSignOnSignIn?.cancel()
         cancelContinuation()
         return true
     }
@@ -337,6 +439,17 @@ import SwiftUI
         authenticationFinished(method, created)
         controller?.dismiss(animated: true)
     }
+}
+
+/// OnboardingAccountViewController.swift: an account a team's single sign-on closed, as the password sign in or the
+/// single sign-on finish said (contract, "Email me my sites"). The key is held only until it is used, once.
+struct OnboardingClosedAccount: Equatable {
+    let id = UUID()
+    let message: String
+    var sitesKey: String?
+    var sending = false
+    /// The answer to "Email me my sites", shown in place of the button.
+    var answer: String?
 }
 
 // OnboardingAccountViewController.swift binds deletion to the existing authenticated browsing session.
@@ -557,6 +670,7 @@ private struct AccountDeletionView: View {
 struct OnboardingAccountView: View {
     @State private var language = NBLocalization.language
     @State private var showsCustomServer = false
+    @FocusState private var workEmailFocused: Bool
     @ObservedObject var model: OnboardingAccountModel
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private let gold = Color(red: 251 / 255, green: 219 / 255, blue: 155 / 255)
@@ -589,57 +703,7 @@ struct OnboardingAccountView: View {
                             .shadow(color: .black.opacity(0.3), radius: 0, y: 1)
                     }.padding(.top, 16)
                     VStack(alignment: .leading, spacing: 16) {
-                        Text(continuation ? (model.needsLink ? NBLocalization.text("Connect your account") : NBLocalization.text("Choose your username")) : (model.signup ? NBLocalization.text("Create an account") : NBLocalization.text("Welcome back")))
-                            .font(.custom("GothamNarrow-Medium", size: 24, relativeTo: .title2))
-                        // OnboardingAccountViewController.swift offers Apple and Google only for NewsBlur's own server.
-                        if !continuation && model.customServer.isEmpty {
-                            VStack(alignment: .trailing, spacing: 6) {
-                                SignInWithAppleButton(.signIn, onRequest: { _ in }, onCompletion: { _ in })
-                                    .signInWithAppleButtonStyle(.white).frame(height: 50)
-                                    .allowsHitTesting(false)
-                                    .accessibilityHidden(true)
-                                    .overlay { Button { model.social("apple") } label: { Color.clear.contentShape(Rectangle()) }.accessibilityLabel(NBLocalization.text("Sign in with Apple")) }
-                                if model.lastUsed == "apple" { badge }
-                            }
-                            VStack(alignment: .trailing, spacing: 6) {
-                                Button { model.social("google") } label: {
-                                    HStack(spacing: 12) { Image("google-signin").resizable().frame(width: 20, height: 20); Text(NBLocalization.text("Sign in with Google")).font(.system(size: 17, weight: .medium)) }.frame(maxWidth: .infinity).frame(height: 50)
-                                        .foregroundColor(.black).background(.white).clipShape(RoundedRectangle(cornerRadius: 7))
-                                }
-                                if model.lastUsed == "google" { badge }
-                            }
-                            HStack { Rectangle().frame(height: 1); Text(NBLocalization.text("or")).font(.caption); Rectangle().frame(height: 1) }.foregroundColor(.white.opacity(0.35))
-                        }
-                        if model.signup && !continuation {
-                            field("Email", text: $model.email).keyboardType(.emailAddress).textContentType(.emailAddress)
-                        }
-                        if model.needsLink {
-                            Text(NBLocalization.text("Enter your existing NewsBlur username or email and NewsBlur password."))
-                                .font(.subheadline)
-                        }
-                        field(model.needsUsername || (model.signup && !continuation) ? "Username" : "Username or email", text: $model.username).textContentType(.username)
-                        if !model.needsUsername {
-                            SecureField(model.needsLink ? "NewsBlur password" : "Password", text: $model.password,
-                                        prompt: Text(model.needsLink ? NBLocalization.text("NewsBlur password") : NBLocalization.text("Password")).foregroundColor(.white.opacity(0.65))).textContentType(model.signup && !continuation ? .newPassword : .password)
-                                .padding(15).background(.white.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 12))
-                        }
-                        if !continuation && model.lastUsed == "email" { HStack { Spacer(); badge } }
-                        if let message = model.message { Text(message).font(.subheadline).foregroundColor(Color(red: 1, green: 0.84, blue: 0.60)).fixedSize(horizontal: false, vertical: true) }
-                        Button(continuation ? NBLocalization.text("Continue") : model.signup ? NBLocalization.text("Create account") : NBLocalization.text("Sign in")) { model.emailSignIn() }
-                            .buttonStyle(OnboardingAccountButtonStyle())
-                        if model.busy { ProgressView("Signing in…").tint(.white).frame(maxWidth: .infinity) }
-                        if model.needsUsername {
-                            Button(NBLocalization.text("Connect an existing account")) { model.connectExistingAccount() }
-                                .accessibilityIdentifier("onboarding.connect-existing-account")
-                        }
-                        if model.needsLink && model.canChooseUsername {
-                            Button(NBLocalization.text("Create a new account instead")) { model.createNewAccountInstead() }
-                                .accessibilityIdentifier("onboarding.create-new-account")
-                        }
-                        if continuation { Button(NBLocalization.text("Use another sign-in method")) { model.cancelContinuation() } }
-                        if model.needsLink || (!continuation && !model.signup) {
-                            Link(NBLocalization.text("Forgot your password?"), destination: URL(string: (NewsBlurAppDelegate.shared()?.url ?? "https://www.newsblur.com") + "/profile/forgot_password")!)
-                        }
+                        if model.singleSignOn { singleSignOnStep } else { accountForm }
                     }.padding(22)
                         .background {
                             if reduceTransparency { Color(red: 0.12, green: 0.16, blue: 0.16) }
@@ -648,9 +712,9 @@ struct OnboardingAccountView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 20))
                         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.15), lineWidth: 0.5))
                         .disabled(model.busy)
-                    if !continuation {
+                    if !continuation && !model.singleSignOn {
                         Button(model.signup ? NBLocalization.text("Already have an account? Sign in") : NBLocalization.text("New to NewsBlur? Create an account")) {
-                            model.signup.toggle(); model.message = nil
+                            model.toggleSignup()
                         }.disabled(model.busy)
                     }
                     Button(model.customServer.isEmpty ? NBLocalization.text("Use a custom server") : model.customServer) {
@@ -665,6 +729,132 @@ struct OnboardingAccountView: View {
         }.font(.custom("WhitneySSm-Book", size: 16, relativeTo: .body)).foregroundColor(.white).tint(gold).preferredColorScheme(.dark)
             .sheet(isPresented: $showsCustomServer) { OnboardingCustomServerView(model: model).tint(gold) }
     }
+
+    /// Sign in, Create an account, and the continuations of an Apple or Google sign in.
+    @ViewBuilder private var accountForm: some View {
+        Text(continuation ? (model.needsLink ? NBLocalization.text("Connect your account") : NBLocalization.text("Choose your username")) : (model.signup ? NBLocalization.text("Create an account") : NBLocalization.text("Welcome back")))
+            .font(.custom("GothamNarrow-Medium", size: 24, relativeTo: .title2))
+        if !continuation {
+            // OnboardingAccountViewController.swift offers Apple and Google only for NewsBlur's own server.
+            if model.customServer.isEmpty {
+                VStack(alignment: .trailing, spacing: 6) {
+                    SignInWithAppleButton(.signIn, onRequest: { _ in }, onCompletion: { _ in })
+                        .signInWithAppleButtonStyle(.white).frame(height: 50)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .overlay { Button { model.social("apple") } label: { Color.clear.contentShape(Rectangle()) }.accessibilityLabel(NBLocalization.text("Sign in with Apple")) }
+                    if model.lastUsed == "apple" { badge }
+                }
+                VStack(alignment: .trailing, spacing: 6) {
+                    Button { model.social("google") } label: {
+                        HStack(spacing: 12) { Image("google-signin").resizable().frame(width: 20, height: 20); Text(NBLocalization.text("Sign in with Google")).font(.system(size: 17, weight: .medium)) }.frame(maxWidth: .infinity).frame(height: 50)
+                            .foregroundColor(.black).background(.white).clipShape(RoundedRectangle(cornerRadius: 7))
+                    }
+                    if model.lastUsed == "google" { badge }
+                }
+            }
+            // OnboardingAccountViewController.swift: single sign-on goes through whichever server the app uses, so it
+            // shows on a custom server too, under Apple and Google and quieter than they are (SingleSignOn.swift).
+            VStack(alignment: .trailing, spacing: 6) {
+                Button { model.openSingleSignOn() } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "building.2.fill").font(.system(size: 17)).accessibilityHidden(true)
+                        Text(NBLocalization.text("Sign in with single sign-on")).font(.system(size: 17, weight: .medium))
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    }.padding(.horizontal, 12).frame(maxWidth: .infinity).frame(minHeight: 50)
+                        .foregroundColor(.white).background(.white.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+                }
+                .accessibilityIdentifier("onboarding.single-sign-on")
+                if model.lastUsed == "sso" { badge }
+            }
+            HStack { Rectangle().frame(height: 1); Text(NBLocalization.text("or")).font(.caption); Rectangle().frame(height: 1) }.foregroundColor(.white.opacity(0.35))
+        }
+        if model.signup && !continuation {
+            field("Email", text: $model.email).keyboardType(.emailAddress).textContentType(.emailAddress)
+        }
+        if model.needsLink {
+            Text(NBLocalization.text("Enter your existing NewsBlur username or email and NewsBlur password."))
+                .font(.subheadline)
+        }
+        field(model.needsUsername || (model.signup && !continuation) ? "Username" : "Username or email", text: $model.username).textContentType(.username)
+        if !model.needsUsername {
+            SecureField(model.needsLink ? "NewsBlur password" : "Password", text: $model.password,
+                        prompt: Text(model.needsLink ? NBLocalization.text("NewsBlur password") : NBLocalization.text("Password")).foregroundColor(.white.opacity(0.65))).textContentType(model.signup && !continuation ? .newPassword : .password)
+                .padding(15).background(.white.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        if !continuation && model.lastUsed == "email" { HStack { Spacer(); badge } }
+        if let message = model.message { problem(message) }
+        closedAccountNotice
+        Button(continuation ? NBLocalization.text("Continue") : model.signup ? NBLocalization.text("Create account") : NBLocalization.text("Sign in")) { model.emailSignIn() }
+            .buttonStyle(OnboardingAccountButtonStyle())
+        if model.busy { ProgressView("Signing in…").tint(.white).frame(maxWidth: .infinity) }
+        if model.needsUsername {
+            Button(NBLocalization.text("Connect an existing account")) { model.connectExistingAccount() }
+                .accessibilityIdentifier("onboarding.connect-existing-account")
+        }
+        if model.needsLink && model.canChooseUsername {
+            Button(NBLocalization.text("Create a new account instead")) { model.createNewAccountInstead() }
+                .accessibilityIdentifier("onboarding.create-new-account")
+        }
+        if continuation { Button(NBLocalization.text("Use another sign-in method")) { model.cancelContinuation() } }
+        if model.needsLink || (!continuation && !model.signup) {
+            Link(NBLocalization.text("Forgot your password?"), destination: URL(string: (NewsBlurAppDelegate.shared()?.url ?? "https://www.newsblur.com") + "/profile/forgot_password")!)
+        }
+    }
+
+    /// "Sign in with single sign-on": the work email, asked in the app on its own step (SingleSignOn.swift).
+    @ViewBuilder private var singleSignOnStep: some View {
+        Text(NBLocalization.text("Sign in with single sign-on"))
+            .font(.custom("GothamNarrow-Medium", size: 24, relativeTo: .title2))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+        Text(NBLocalization.text("Type your work email to sign in through your team's provider."))
+            .font(.subheadline).foregroundColor(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+        field(NBLocalization.text("Work email"), text: $model.workEmail)
+            .keyboardType(.emailAddress).textContentType(.emailAddress)
+            .submitLabel(.continue).onSubmit { model.continueSingleSignOn() }
+            .focused($workEmailFocused)
+            .onAppear { workEmailFocused = true }
+            .accessibilityIdentifier("onboarding.single-sign-on.email")
+        if let message = model.message { problem(message) }
+        closedAccountNotice
+        Button(NBLocalization.text("Continue")) { model.continueSingleSignOn() }
+            .buttonStyle(OnboardingAccountButtonStyle())
+            .disabled(SingleSignOnRules.workEmail(model.workEmail).isEmpty)
+            .accessibilityIdentifier("onboarding.single-sign-on.continue")
+        if model.busy { ProgressView("Signing in…").tint(.white).frame(maxWidth: .infinity) }
+        Button(NBLocalization.text("Use another sign-in method")) { model.leaveSingleSignOn() }
+            .accessibilityIdentifier("onboarding.single-sign-on.back")
+    }
+
+    /// A closed account's sentence as the server sent it, with "Email me my sites" until it is pressed, then the
+    /// answer in its place.
+    @ViewBuilder private var closedAccountNotice: some View {
+        if let closed = model.closedAccount {
+            problem(closed.message)
+            if let answer = closed.answer {
+                Text(verbatim: answer).font(.subheadline).foregroundColor(.white.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("onboarding.closed-account.answer")
+            } else if closed.sending {
+                ProgressView().tint(.white).frame(maxWidth: .infinity)
+            } else if closed.sitesKey != nil {
+                Button { model.emailMySites() } label: {
+                    Text(NBLocalization.text("Email me my sites")).font(.callout.weight(.medium))
+                        .multilineTextAlignment(.center).padding(.vertical, 10).padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity).frame(minHeight: 44)
+                        .foregroundColor(.white).background(.white.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+                }
+                .accessibilityIdentifier("onboarding.closed-account.email-sites")
+            }
+        }
+    }
+
+    private func problem(_ text: String) -> some View {
+        Text(text).font(.subheadline).foregroundColor(Color(red: 1, green: 0.84, blue: 0.60)).fixedSize(horizontal: false, vertical: true)
+    }
+
     private var badge: some View { Text(NBLocalization.text("Last used")).font(.caption.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 3).background(.white.opacity(0.15)).clipShape(Capsule()) }
     private func field(_ title: String, text: Binding<String>) -> some View {
         TextField(title, text: text, prompt: Text(title).foregroundColor(.white.opacity(0.65))).textInputAutocapitalization(.never).autocorrectionDisabled()

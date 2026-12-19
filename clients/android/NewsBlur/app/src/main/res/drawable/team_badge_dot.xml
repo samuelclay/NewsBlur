@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- team_badge_dot.xml: the small team badge on the favicon of a private copy of a team site (FolderListAdapter.java),
+     the web's .NB-team-badge, in the team accent with a ring of the row's background. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="?attr/teamAccentColor" />
+    <stroke android:width="1.5dp" android:color="?android:attr/colorBackground" />
+    <size android:width="9dp" android:height="9dp" />
+</shape>

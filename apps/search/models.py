@@ -261,6 +261,12 @@ class MUserSearch(mongo.Document):
                 feed_ids.append(sub.feed.pk)
             except Feed.DoesNotExist:
                 continue
+        # models.py: a teammate searches the team sites they see as well, held on the team owner's account
+        # (apps/team/accounts.py), so those are indexed with their own. A site is indexed once for everyone
+        # (Feed.index_stories_for_search), so a team site the owner or anyone else had indexed costs nothing more.
+        from apps.team.accounts import site_accounts
+
+        feed_ids += sorted(site_accounts(user).team_feed_ids - set(feed_ids))
 
         feed_id_chunks = [c for c in chunks(feed_ids, 6)]
         logging.user(
@@ -363,6 +369,30 @@ class MUserSearch(mongo.Document):
         IndexFeedsForSearch.apply_async(
             kwargs=dict(feed_ids=feed_ids, user_id=user_id), queue="search_indexer"
         )
+
+    @classmethod
+    def searchers_among(cls, user_ids):
+        """The ids of these accounts that schedule_index_feeds_for_search would queue a newly read site for: those that
+        have searched and whose first indexing is done. For sites many accounts read, a team's
+        (apps/team/search_indexing.py). One query."""
+        return set(
+            cls.objects(
+                user_id__in=sorted(user_ids), subscriptions_indexed=True, subscriptions_indexing__ne=True
+            ).scalar("user_id")
+        )
+
+    @classmethod
+    def schedule_index_feeds_in_chunks(cls, feed_ids, user_id):
+        """Queue these sites for indexing as schedule_index_feeds_for_search queues them for user_id, a few to a task as
+        a first search chunks a person's sites (index_subscriptions_for), so no task holds thousands of sites.
+        """
+        for feed_id_chunk in chunks(feed_ids, 6):
+            IndexFeedsForSearch.apply_async(
+                kwargs=dict(feed_ids=feed_id_chunk, user_id=user_id),
+                queue="search_indexer",
+                soft_time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH - 60,
+                time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
+            )
 
     @classmethod
     def index_feeds_for_search(cls, feed_ids, user_id):

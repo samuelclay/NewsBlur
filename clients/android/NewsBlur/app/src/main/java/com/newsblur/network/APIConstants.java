@@ -69,6 +69,8 @@ public class APIConstants {
 	public static final String PATH_ADD_FEED = "/reader/add_url";
 	public static final String PATH_DELETE_FEED = "/reader/delete_feed";
 	public static final String PATH_CLASSIFIER_SAVE = "/classifier/save";
+    // GET /classifier/<feed_id>: one site's training, which the trainer asks on a team site (team/TeamTraining.kt).
+    public static final String PATH_CLASSIFIER = "/classifier";
     public static final String PATH_CLASSIFIER_TEST_PROMPT = "/classifier/test_prompt";
     // AI credits (apps/analyzer/ai_credits.py) and usage billing past them, see util/UsageBilling.kt.
     public static final String PATH_AI_CLASSIFIER_USAGE = "/analyzer/ai_classifier_usage";
@@ -179,6 +181,10 @@ public class APIConstants {
 	public static final String PARAMETER_USER_TAGS = "user_tags";
     public static final String PARAMETER_HIGHLIGHTS = "highlights";
 	public static final String PARAMETER_NOTIFICATION_FILTER = "notification_filter";
+	public static final String PARAMETER_NOTIFICATION_FREQUENCY = "notification_frequency";
+    // APIConstants.java: sent with every site's notification setting, saying it is the person's own exactly as they want
+    // it (apps/notifications/views.py set_notifications_for_feed).
+    public static final String PARAMETER_OWN = "own";
     public static final String PARAMETER_TOKEN = "token";
     public static final String PARAMETER_RESET_FETCH = "reset_fetch";
     public static final String PARAMETER_INFREQUENT = "infrequent";

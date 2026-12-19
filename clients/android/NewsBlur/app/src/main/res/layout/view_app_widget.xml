@@ -32,6 +32,78 @@
 
     </FrameLayout>
 
+    <!-- view_app_widget.xml: compact team-folder header strip, GONE unless a team folder is selected (WidgetProvider.kt). -->
+    <LinearLayout
+        android:id="@+id/widget_team_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/team_banner_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="6dp">
+
+            <ImageView
+                android:id="@+id/widget_team_badge"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@string/team_widget_badge_description"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_team_people"
+                android:tint="@color/team_accent_dark" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_team_folder_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/widget_story_title"
+                    android:textDirection="firstStrong"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="City Hall" />
+
+                <TextView
+                    android:id="@+id/widget_team_folder_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/team_accent_text_dark"
+                    android:textDirection="firstStrong"
+                    android:textSize="11sp"
+                    tools:text="Harbor Dispatch · Shared" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="@color/widget_divider"
+            android:importantForAccessibility="no" />
+
+    </LinearLayout>
+
     <ListView
         android:id="@+id/widget_list"
         android:layout_width="match_parent"

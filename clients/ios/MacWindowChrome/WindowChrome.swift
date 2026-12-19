@@ -7,6 +7,7 @@ final class WindowChrome: NSObject {
     private let backdrop = NSVisualEffectView()
     private let tint = NSView()
     private var appearanceOptions = NSDictionary()
+    private var teamStatusItem: NSStatusItem?
 
     override init() {
         super.init()
@@ -84,5 +85,107 @@ final class WindowChrome: NSObject {
         tint.layer?.backgroundColor = (warm
             ? NSColor(red: 0.85, green: 0.68, blue: 0.43, alpha: 0.13)
             : NSColor.clear).cgColor
+    }
+
+    // WindowChrome.swift manages the optional macOS NSStatusBar dropdown for team folders (TeamMacMenuBar.swift).
+    @objc(updateTeamMenuBar:)
+    func updateTeamMenuBar(_ payload: NSDictionary) {
+        let enabled = (payload["enabled"] as? NSNumber)?.boolValue ?? false
+        let teamName = (payload["teamName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let totalUnread = max(0, (payload["totalUnread"] as? NSNumber)?.intValue ?? 0)
+        let folders = payload["folders"] as? [[String: Any]] ?? []
+
+        guard enabled, !teamName.isEmpty else {
+            if let statusItem = teamStatusItem {
+                NSStatusBar.system.removeStatusItem(statusItem)
+                teamStatusItem = nil
+            }
+            return
+        }
+
+        let statusItem = teamStatusItem ?? NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        teamStatusItem = statusItem
+
+        if let button = statusItem.button {
+            let symbol = NSImage(systemSymbolName: "person.2.fill", accessibilityDescription: teamName)
+            symbol?.isTemplate = true
+            button.image = symbol
+            button.imagePosition = .imageLeading
+            button.title = totalUnread > 0 ? " \(totalUnread)" : ""
+            button.toolTip = totalUnread > 0 ? "\(teamName) — \(totalUnread) unread" : teamName
+        }
+
+        let menu = NSMenu()
+        let headerTitle = totalUnread > 0 ? "\(teamName) (\(totalUnread))" : teamName
+        let headerItem = NSMenuItem(title: headerTitle, action: nil, keyEquivalent: "")
+        headerItem.isEnabled = false
+        menu.addItem(headerItem)
+        menu.addItem(.separator())
+
+        for folder in folders {
+            guard let path = folder["path"] as? String, !path.isEmpty,
+                  let title = folder["title"] as? String else { continue }
+            let depth = max(0, (folder["depth"] as? NSNumber)?.intValue ?? 0)
+            let unread = max(0, (folder["unreadCount"] as? NSNumber)?.intValue ?? 0)
+            let itemTitle = unread > 0 ? "\(title) (\(unread))" : title
+            let item = NSMenuItem(title: itemTitle, action: #selector(openTeamFolderFromStatusBar(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = path
+            item.indentationLevel = depth
+            let symbolName = depth == 0 ? "person.2.fill" : "folder"
+            if let icon = NSImage(systemSymbolName: symbolName, accessibilityDescription: title) {
+                icon.isTemplate = true
+                item.image = icon
+            }
+            menu.addItem(item)
+        }
+
+        menu.addItem(.separator())
+
+        let settingsItem = NSMenuItem(title: "Open Team Settings…", action: #selector(openTeamSettingsFromStatusBar(_:)), keyEquivalent: "")
+        settingsItem.target = self
+        if let gear = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "Open Team Settings") {
+            gear.isTemplate = true
+            settingsItem.image = gear
+        }
+        menu.addItem(settingsItem)
+
+        let openAppItem = NSMenuItem(title: "Open NewsBlur", action: #selector(openNewsBlurFromStatusBar(_:)), keyEquivalent: "")
+        openAppItem.target = self
+        menu.addItem(openAppItem)
+
+        statusItem.menu = menu
+    }
+
+    private func activateReaderWindow() {
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        let readerWindow = window ?? NSApplication.shared.windows.first { $0.toolbar?.identifier == "main" }
+        readerWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func openTeamFolderFromStatusBar(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String, !path.isEmpty else { return }
+        activateReaderWindow()
+        NotificationCenter.default.post(
+            name: Notification.Name("NewsBlurMacOpenTeamFolder"),
+            object: nil,
+            userInfo: ["path": path]
+        )
+    }
+
+    @objc private func openTeamSettingsFromStatusBar(_ sender: NSMenuItem) {
+        activateReaderWindow()
+        NotificationCenter.default.post(
+            name: Notification.Name("NewsBlurMacOpenTeamSettings"),
+            object: nil
+        )
+    }
+
+    @objc private func openNewsBlurFromStatusBar(_ sender: NSMenuItem) {
+        activateReaderWindow()
+        NotificationCenter.default.post(
+            name: Notification.Name("NewsBlurMacOpenApp"),
+            object: nil
+        )
     }
 }

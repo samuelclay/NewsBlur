@@ -566,7 +566,8 @@ public class UIUtils {
     }
 
     public static void inflateStoryContextMenu(Menu menu, MenuInflater inflater, FeedSet fs, Story story, StoryOrder storyOrder) {
-        if (storyOrder == StoryOrder.NEWEST) {
+        // UIUtils.java: in relevance order Mark newer and Mark older go by date, as in Newest first.
+        if (storyOrder != StoryOrder.OLDEST) {
             inflater.inflate(R.menu.context_story_newest, menu);
         } else {
             inflater.inflate(R.menu.context_story_oldest, menu);

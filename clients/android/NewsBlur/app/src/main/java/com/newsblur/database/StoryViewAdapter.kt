@@ -2,13 +2,21 @@
 
 package com.newsblur.database
 
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Parcelable
 import android.os.SystemClock
 import android.text.TextUtils
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.SpannedString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.ContextMenu
 import android.view.ContextMenu.ContextMenuInfo
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -21,8 +29,10 @@ import android.view.ViewConfiguration
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.RelativeLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.doOnLayout
 import androidx.core.content.res.ResourcesCompat
@@ -31,21 +41,45 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.newsblur.BuildConfig
 import com.newsblur.R
 import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.ItemsList
 import com.newsblur.activity.NbActivity
+import androidx.lifecycle.lifecycleScope
+import com.newsblur.design.AiClassifierPalette
 import com.newsblur.design.StoryRowPalette
 import com.newsblur.delegate.StoryMenuPopover
 import com.newsblur.domain.CustomIcon
 import com.newsblur.domain.Story
+import com.newsblur.service.NbSyncManager
 import com.newsblur.util.AppConstants
 import com.newsblur.util.BidiText
 import com.newsblur.util.CustomIconRenderer
 import com.newsblur.fragment.ReturnedStoryScrollDecider
 import com.newsblur.fragment.StoryIntelTrainerFragment
+import com.newsblur.network.FolderPath
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.relevance.RelevanceIntroPreference
+import com.newsblur.relevance.RelevanceLearnedActivity
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
+import com.newsblur.relevance.RelevanceRules
+import com.newsblur.relevance.RelevanceViews
+import com.newsblur.team.TeamBanners
+import com.newsblur.team.TeamDialogActivity
+import com.newsblur.team.TeamFaces
+import com.newsblur.team.TeamNotifyRules
+import com.newsblur.team.TeamNotifySummary
+import com.newsblur.team.TeamNotifyViews
+import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamRuleEditor
+import com.newsblur.team.TeamSheetViews
+import com.newsblur.team.TeamReads
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
+import com.newsblur.team.TeamText
 import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.GestureAction
@@ -78,6 +112,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -133,7 +169,7 @@ class StoryViewAdapter(
     private val storyBookTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private var thumbnailStyle: ThumbnailStyle
     private var spacingStyle: SpacingStyle
-    private lateinit var storyOrder: StoryOrder
+    private var storyOrder: StoryOrder = StoryOrder.NEWEST
     private val prefsRepo: PrefsRepo
     private var activeFeedIds: Set<String>? = null
     private val clusterThumbnailUrls = mutableMapOf<String, String?>()
@@ -254,6 +290,13 @@ class StoryViewAdapter(
             fs?.let(::applyFeedSetFlags)
         }
         this.fs = fs
+        // StoryViewAdapter.kt: the list's order can change in place (Relevance chosen from its options), and each batch
+        // is drawn in the order it was read in.
+        fs?.let(::refreshStoryOrder)
+    }
+
+    private fun refreshStoryOrder(fs: FeedSet) {
+        storyOrder = prefsRepo.getStoryOrder(fs)
     }
 
     private fun invalidateStoryDiffs() {
@@ -281,6 +324,7 @@ class StoryViewAdapter(
         displayItems.clear()
         storyDisplayPositions.clear()
         newStoriesRow = null
+        teamBanner = null
         notifyDataSetChanged()
     }
 
@@ -313,6 +357,10 @@ class StoryViewAdapter(
         return when (displayItems.getOrNull(position)) {
             is DisplayItem.ClusterRow -> VIEW_TYPE_CLUSTER_ROW
             is DisplayItem.NewStoriesRow -> VIEW_TYPE_NEW_STORIES_ROW
+            is DisplayItem.TeamBanner -> VIEW_TYPE_TEAM_BANNER
+            is DisplayItem.RelevanceHeader -> VIEW_TYPE_RELEVANCE_HEADER
+            is DisplayItem.RelevanceEnd -> VIEW_TYPE_RELEVANCE_END
+            is DisplayItem.RelevanceIntro -> VIEW_TYPE_RELEVANCE_INTRO
             else ->
                 if (listStyle == StoryListStyle.LIST) {
                     VIEW_TYPE_STORY_ROW
@@ -374,7 +422,15 @@ class StoryViewAdapter(
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "start id=${submission.loadId} rows=${submission.stories.size}")
         activeFeedIds = null
         val filtered = applySkipBackfill(submission.stories, submission.skipBackfill, submission.pinnedStoryHashes)
-        val newItems = withNewStoriesRow(buildDisplayItems(filtered), newStoriesRow)
+        val relevance = RelevanceLists.peek(fs).takeIf { storyOrder == StoryOrder.RELEVANCE }
+        val grouped = withRelevanceHeaders(buildDisplayItems(filtered), relevance, relevanceIntroDismissed(relevance))
+        val newItems =
+            withTeamBanner(
+                withNewStoriesRow(grouped, newStoriesRow),
+                teamBanner,
+                unackedMustReads = countUnackedMustReads(filtered, userId?.toLongOrNull()),
+                rankedForTeam = storyOrder == StoryOrder.RELEVANCE,
+            )
         val oldItems = synchronized(this) { displayItems.toList() }
         val diff = DiffUtil.calculateDiff(DisplayItemDiffer(oldItems, newItems), false)
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "end id=${submission.loadId} rows=${newItems.size} elapsedMs=${SystemClock.elapsedRealtime() - startedAt}")
@@ -386,7 +442,9 @@ class StoryViewAdapter(
         val rv = submission.grid
         if (submission.generation != diffGeneration || rv.adapter !== this) return
         synchronized(this) {
-            val replacingEmptyList = stories.isEmpty() && result.stories.isNotEmpty()
+            // StoryViewAdapter.kt: a list in relevance order with every group collapsed has headers and no story.
+            val relevanceRowsOnly = result.items.any { it is DisplayItem.RelevanceHeader || it is DisplayItem.RelevanceEnd || it is DisplayItem.RelevanceIntro }
+            val replacingEmptyList = stories.isEmpty() && (result.stories.isNotEmpty() || relevanceRowsOnly)
             val startAtFirstStory = replacingEmptyList && oldScrollState == null && pendingScrollStoryHash == null
             clusterThumbnailUrls.clear()
             stories.clear()
@@ -449,9 +507,12 @@ class StoryViewAdapter(
         val visibleStories =
             if (fs?.let { UIUtils.needsSubscriptionAccess(it, prefsRepo) } == true) stories.take(3) else stories
 
+        // StoryViewAdapter.kt: a story's More like this or Less like this shows on its row, so a press redraws the row.
+        val presses = RelevanceRules.hasPlan(prefsRepo) && RelevanceRules.offers(fs)
         return buildList {
             visibleStories.forEachIndexed { storyIndex, story ->
-                add(DisplayItem.StoryRow(story, storyIndex))
+                val vote = if (presses) story.storyHash?.let { RelevanceLists.shownVote(it) } ?: 0 else 0
+                add(DisplayItem.StoryRow(story, storyIndex, teamPillFor(story), vote))
 
                 if (!showClusterRows || story.isBriefingSummary) return@forEachIndexed
 
@@ -468,6 +529,59 @@ class StoryViewAdapter(
         }
     }
 
+    // StoryViewAdapter.kt: a group's header collapses or opens it, kept per list, and the list loads again asking only
+    // for the open groups (relevance/RelevanceList.kt pageParams).
+    private fun toggleRelevanceGroup(tier: Int) {
+        val list = RelevanceLists.peek(fs) ?: return
+        list.toggle(tier)
+        RelevanceLists.keepCollapsed(list, prefsRepo)
+        (context as? ItemsList)?.restartReadingSession()
+    }
+
+    // StoryViewAdapter.kt: whether the first run card was put away (relevance/RelevanceIntroPreference.kt), asked only of
+    // a list in relevance order, the only list that has one.
+    private fun relevanceIntroDismissed(relevance: RelevanceList?): Boolean = relevance != null && RelevanceIntroPreference.dismissed(prefsRepo)
+
+    // StoryViewAdapter.kt: Got it and Dismiss put the first run card away for good, on the account as the web keeps it;
+    // the list redraws without it, with the quiet line when there is still nothing to go on.
+    private fun dismissRelevanceIntro() {
+        val userApi = RelevanceIntroPreference.userApi(context)
+        // StoryViewAdapter.kt: UserApi.kt posts on the thread that calls it, so the post goes off the main thread.
+        RelevanceIntroPreference.dismiss(prefsRepo, RelevanceLists.appScope) { key, value ->
+            withContext(Dispatchers.IO) { userApi.setPreference(key, value) }
+        }
+        NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
+    }
+
+    // StoryViewAdapter.kt: an end line's Show opens every collapsed group, kept per list, and the list loads again.
+    private fun showRelevanceGroups() {
+        val list = RelevanceLists.peek(fs) ?: return
+        list.collapsed.forEach { list.toggle(it) }
+        RelevanceLists.keepCollapsed(list, prefsRepo)
+        (context as? ItemsList)?.restartReadingSession()
+    }
+
+    // StoryViewAdapter.kt: a group's Mark as read marks its unread stories loaded in the list. One on a team site reaches
+    // the teammates who read it with the team, so it asks first.
+    private fun markRelevanceGroupRead(group: RelevanceList.Group) {
+        val list = RelevanceLists.peek(fs) ?: return
+        val shown = synchronized(this) { stories.toList() }
+        val hashes = list.groupMarks(group.tier, shown.map { RelevanceList.Shown(it.storyHash, it.read) }).toSet()
+        val marking = shown.filter { it.storyHash in hashes }
+        if (marking.isEmpty()) return
+        val name = context.getString(RelevanceRules.tierLabel(group.tier))
+        val team = TeamStateStore.peek()
+        if (marking.none { team?.isTeamSite(it.feedId) == true }) {
+            marking.forEach { feedUtils.markStoryAsRead(it, context) }
+            return
+        }
+        MaterialAlertDialogBuilder(context)
+            .setMessage(context.resources.getQuantityString(R.plurals.relevance_group_mark_team, marking.size, marking.size, name))
+            .setPositiveButton(R.string.menu_mark_story_as_read) { _, _ -> marking.forEach { feedUtils.markStoryAsRead(it, context) } }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun applySkipBackfill(
         incoming: List<Story>,
         skip: Boolean,
@@ -475,7 +589,8 @@ class StoryViewAdapter(
     ): List<Story> {
         // ItemSetFragment.java enables backfill suppression on pause. Saved Stories is ordered by save time,
         // so a publication-date cutoff can hide a new save indefinitely after returning from the reader.
-        if (!skip || fs?.isUnfilteredSavedList == true) return incoming
+        // StoryViewAdapter.kt: a list in relevance order isn't by date, so a date cutoff would hide whole pages of it.
+        if (!skip || fs?.isUnfilteredSavedList == true || storyOrder == StoryOrder.RELEVANCE) return incoming
 
         val currentHashes = getStoryHashes(stories)
         // StoryViewAdapter.kt measures the list's date range without the stories NewStoriesPill.kt pinned to
@@ -483,15 +598,15 @@ class StoryViewAdapter(
         val dated = stories.filter { it.storyHash !in pinnedStoryHashes }.ifEmpty { stories }.toMutableList()
         val threshold: Long =
             when (storyOrder) {
-                StoryOrder.NEWEST -> getOldestStoryTimestamp(dated)
                 StoryOrder.OLDEST -> getNewestStoryTimestamp(dated)
+                else -> getOldestStoryTimestamp(dated)
             }
 
         return incoming.filter { s ->
             if (s.storyHash in currentHashes) return@filter true
             when (storyOrder) {
-                StoryOrder.NEWEST -> s.timestamp < threshold
                 StoryOrder.OLDEST -> s.timestamp > threshold
+                else -> s.timestamp < threshold
             }
         }
     }
@@ -523,6 +638,13 @@ class StoryViewAdapter(
         }
     }
 
+    /**
+     * Whether the list shows a relevance group's header or its end lines, which a list with every group collapsed, or
+     * one whose first page was refused, shows alone.
+     */
+    @Synchronized
+    fun showsRelevanceHeaders(): Boolean = displayItems.any { it is DisplayItem.RelevanceHeader || it is DisplayItem.RelevanceEnd }
+
     /** StoryViewAdapter.kt's stories in list order, for Listen's Up Next (ListenManager.kt). */
     @Synchronized
     fun storiesSnapshot(): List<Story> = stories.toList()
@@ -535,7 +657,7 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story
                 is DisplayItem.ClusterRow -> stories.getOrNull(item.parentStoryIndex)
-                is DisplayItem.NewStoriesRow -> null
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> null
             }
         }
 
@@ -551,7 +673,7 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story.storyHash
                 is DisplayItem.ClusterRow -> item.parentStoryHash
-                is DisplayItem.NewStoriesRow -> null
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> null
             }
         }
 
@@ -571,7 +693,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash in added) motionSeen.add(item.story.storyHash)
                 is DisplayItem.ClusterRow -> if (item.parentStoryHash in added) motionSeen.add(item.clusterStory.storyHash)
-                is DisplayItem.NewStoriesRow -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> Unit
             }
         }
     }
@@ -584,7 +706,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash == storyHash) return index
                 is DisplayItem.ClusterRow -> if (item.clusterStory.storyHash == storyHash) return index
-                is DisplayItem.NewStoriesRow -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> Unit
             }
         }
 
@@ -765,6 +887,7 @@ class StoryViewAdapter(
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
+        TeamNotifySummary.listen(::teamNotifyChanged)
         fun finishOpeningEntrances() = finishOpeningEntrances(recyclerView)
         motionScrollListener = object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(view: RecyclerView, newState: Int) {
@@ -830,6 +953,14 @@ class StoryViewAdapter(
             return ClusterRowViewHolder(v)
         } else if (viewType == VIEW_TYPE_NEW_STORIES_ROW) {
             return NewStoriesRowViewHolder(LayoutInflater.from(viewGroup.context).inflate(R.layout.row_new_stories, viewGroup, false))
+        } else if (viewType == VIEW_TYPE_RELEVANCE_HEADER) {
+            return RelevanceViews.header(viewGroup)
+        } else if (viewType == VIEW_TYPE_RELEVANCE_END) {
+            return RelevanceViews.end(viewGroup)
+        } else if (viewType == VIEW_TYPE_RELEVANCE_INTRO) {
+            return RelevanceViews.intro(viewGroup)
+        } else if (viewType == VIEW_TYPE_TEAM_BANNER) {
+            return TeamBannerViewHolder(LayoutInflater.from(viewGroup.context).inflate(R.layout.row_team_banner, viewGroup, false))
         } else if (viewType == VIEW_TYPE_STORY_ROW) {
             val v = LayoutInflater.from(viewGroup.context).inflate(R.layout.view_story_row, viewGroup, false)
             if (useHardwareRowLayers) v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -842,6 +973,7 @@ class StoryViewAdapter(
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
+        TeamNotifySummary.unlisten(::teamNotifyChanged)
         motionScrollListener?.let(recyclerView::removeOnScrollListener)
         motionScrollListener = null
         isFollowingReadingStory = false
@@ -878,6 +1010,8 @@ class StoryViewAdapter(
         val storyDate: TextView = view.findViewById(R.id.story_item_date)
         val savedView: View = view.findViewById(R.id.story_item_saved_icon)
         val sharedView: View = view.findViewById(R.id.story_item_shared_icon)
+        val teamRead: TextView? = view.findViewById(R.id.story_item_team_read)
+        val teamSummary: TextView? = view.findViewById(R.id.story_item_team_summary)
 
         var story: Story? = null
         private var storyMenu: PopupWindow? = null
@@ -975,12 +1109,14 @@ class StoryViewAdapter(
             val inflater = MenuInflater(context)
             val storyOrder = fs?.let { prefsRepo.getStoryOrder(it) } ?: StoryOrder.NEWEST
             UIUtils.inflateStoryContextMenu(menu, inflater, fs, story, storyOrder)
+            story?.let { RelevanceViews.addPresses(context, menu, fs, it) }
             for (i in 0 until menu.size()) {
                 menu.getItem(i).setOnMenuItemClickListener(this)
             }
         }
 
         override fun onMenuItemClick(item: MenuItem): Boolean {
+            if (RelevanceViews.pressed(context, item.itemId, fs, story)) return true
             if (item.itemId == R.id.menu_mark_story_as_read) {
                 feedUtils.markStoryAsRead(story!!, context)
                 return true
@@ -1223,7 +1359,8 @@ class StoryViewAdapter(
                     bindClusterReadState(viewHolder, item.clusterStory, animated = true)
                     return
                 }
-                is DisplayItem.NewStoriesRow, null -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro, null,
+                -> Unit
             }
         }
         onBindViewHolder(viewHolder, position)
@@ -1287,6 +1424,30 @@ class StoryViewAdapter(
                 com.newsblur.view.NewStoriesPill.style(label)
                 label.setOnClickListener { onNewStoriesRowClick?.run() }
             }
+            is DisplayItem.TeamBanner ->
+                bindTeamBanner(viewHolder as TeamBannerViewHolder, item.content, item.unackedMustReads, item.rankedForTeam)
+            is DisplayItem.RelevanceHeader ->
+                RelevanceViews.bindHeader(
+                    viewHolder as RelevanceViews.HeaderHolder,
+                    item.group,
+                    onToggle = { toggleRelevanceGroup(item.group.tier) },
+                    onMarkRead = { markRelevanceGroupRead(item.group) },
+                )
+            is DisplayItem.RelevanceIntro ->
+                RelevanceViews.bindIntro(
+                    viewHolder as RelevanceViews.IntroHolder,
+                    item.intro,
+                    onLearned = { RelevanceLearnedActivity.start(context) },
+                    onDismiss = ::dismissRelevanceIntro,
+                    onSort = { (context as? ItemsList)?.restartReadingSession() },
+                )
+            is DisplayItem.RelevanceEnd ->
+                RelevanceViews.bindEnd(
+                    viewHolder as RelevanceViews.EndHolder,
+                    item.lines,
+                    onRefresh = { (context as? ItemsList)?.restartReadingSession() },
+                    onShow = ::showRelevanceGroups,
+                )
         }
         retainedHighlight?.afterRebind()
     }
@@ -1316,8 +1477,15 @@ class StoryViewAdapter(
             vh.intelDot.setImageResource(android.R.color.transparent)
         }
 
-        vh.storyTitleView.text = titleCache.get(story.title)
+        vh.storyTitleView.text =
+            if (RelevanceRules.hasPlan(prefsRepo) && RelevanceRules.offers(fs)) {
+                RelevanceViews.markTitle(context, titleCache.get(story.title), RelevanceLists.shownVote(story.storyHash))
+            } else {
+                titleCache.get(story.title)
+            }
         vh.storyDate.text = StoryUtils.formatShortDate(context, story.timestamp)
+        bindTeamPill(vh, story)
+        bindTeamSummary(vh, story)
 
         // lists with mixed feeds get added info, but single feeds do not
         if (!singleFeed) {
@@ -1394,6 +1562,8 @@ class StoryViewAdapter(
             textColors += vh.storySnippet to metadataColor
         }
         textColors.forEach { it.first.alpha = 1f }
+        // StoryViewAdapter.kt: a read story's "Read by" pill steps back as the web's does.
+        vh.teamRead?.alpha = if (isRead) TEAM_PILL_READ_ALPHA else 1f
         val imageAlpha = if (isRead) READ_STORY_ALPHA_B255 else 255
         val images = listOfNotNull(vh.intelDot, vh.feedIconView, vh.thumbViewLeft, vh.thumbViewRight, vh.thumbTileView)
         vh.readStateAnimator.update(
@@ -1638,6 +1808,632 @@ class StoryViewAdapter(
             }
         }
 
+    }
+
+    // StoryViewAdapter.kt: the person's team (TeamState.kt) as the list's last batch read it, for the rows' "Read by"
+    // pills and the banner, or null on no team, when the list draws nothing of a team.
+    @Volatile
+    private var team: TeamState? = null
+
+    // StoryViewAdapter.kt reads this while diffing off the main thread.
+    @Volatile
+    private var teamBanner: TeamBanners.Content? = null
+
+    /**
+     * The team the list's stories were read with (StoriesViewModel.kt), which decides the rows' pills and the banner
+     * over a team folder's or team site's stories. Like the "N new stories" row, the banner is no story: next and
+     * previous, mark-read-on-scroll, selection and the story positions all pass over it.
+     */
+    @Synchronized
+    fun setTeam(team: TeamState?) {
+        val sameTeam = team === this.team
+        this.team = team
+        val banner = teamBannerFor(team, fs)
+        // StoryViewAdapter.kt: a team read again (TeamStateStore.kt replaces it on each feed list sync) can change
+        // the rows' pills even when the banner stays, so the rows are diffed again; only rows whose pill changed redraw.
+        if (sameTeam && banner == teamBanner) return
+        teamBanner = banner
+        val pending = latestSubmission
+        invalidateStoryDiffs()
+        val before = displayItems.toList()
+        rebuildDisplayItemsFromCurrentStories()
+        DiffUtil.calculateDiff(DisplayItemDiffer(before, displayItems.toList()), false).dispatchUpdatesTo(this)
+        pending?.let {
+            submitStories(it.stories, it.loadId, it.grid, null, it.skipBackfill, it.onCommitted, it.pinnedStoryHashes)
+        }
+    }
+
+    private fun teamBannerFor(
+        team: TeamState?,
+        fs: FeedSet?,
+    ): TeamBanners.Content? {
+        if (team == null || fs == null || fs.isFilterSaved || fs.searchQuery != null) return null
+        val viewerId = userId?.toLongOrNull()
+        val banner =
+            when {
+                fs.isFolder -> TeamBanners.forFolder(team, FolderPath.parts(fs.folderName), viewerId)
+                fs.isSingleNormal -> TeamBanners.forSite(team, fs.singleFeed, viewerId)
+                else -> null
+            } ?: return null
+        return TeamBanners.content(context, team, banner, FolderPath.parts(fs.folderName).takeIf { fs.isFolder }, viewerId)
+    }
+
+    // StoryViewAdapter.kt: a story's "Read by" pill under the team the list holds now, or null when it shows none.
+    private fun teamPillFor(story: Story): TeamReadStatus.Pill? {
+        val team = team
+        if (team == null || story.teamReads == null) return null
+        return TeamReadStatus.pill(
+            TeamReads.toList(story.teamReads),
+            team.members,
+            userId?.toLongOrNull(),
+            team.siteMode(story.feedId),
+            team.siteReceivers[story.feedId],
+            TeamStateStore.formerReaders(),
+        )
+    }
+
+    private fun bindTeamPill(
+        vh: StoryViewHolder,
+        story: Story,
+    ) {
+        val view = vh.teamRead ?: return
+        val pill = teamPillFor(story)
+        if (pill == null) {
+            view.visibility = View.GONE
+            view.text = null
+            view.contentDescription = null
+            return
+        }
+        val text = TeamText(context)
+        view.text = text.pill(pill)
+        view.contentDescription = text.pillDescription(pill)
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (pill is TeamReadStatus.Pill.Receipts) R.drawable.ic_team_receipts_small else R.drawable.ic_team_shared_small,
+            0,
+            0,
+            0,
+        )
+        view.visibility = View.VISIBLE
+    }
+
+    private fun bindTeamSummary(
+        vh: StoryViewHolder,
+        story: Story,
+    ) {
+        val view = vh.teamSummary ?: return
+        val team = team
+        val state = if (team != null) com.newsblur.team.TeamStoryState.fromJsonString(story.teamStoryJson) else null
+        if (team == null || state == null) {
+            view.visibility = View.GONE
+            view.text = null
+            return
+        }
+        val colors = AiClassifierPalette.colors(prefsRepo.getResolvedTheme(context))
+        val formatted = com.newsblur.team.TeamStoryViews.formatRowSummary(context, state, team, userId?.toLongOrNull(), colors)
+        if (formatted.isNullOrEmpty()) {
+            view.visibility = View.GONE
+            view.text = null
+            return
+        }
+        view.text = formatted
+        view.alpha = if (story.read || state.status == "ignored") 0.72f else 1f
+        view.visibility = View.VISIBLE
+    }
+
+    // StoryViewAdapter.kt: F4 ("Quiet Status Bar + Conditional Alert Line") folder header above team story lists.
+    private fun bindTeamBanner(
+        vh: TeamBannerViewHolder,
+        content: TeamBanners.Content,
+        unackedMustReads: Int,
+        rankedForTeam: Boolean,
+    ) {
+        val theme = prefsRepo.getResolvedTheme(context)
+        val dark = theme == ThemeValue.DARK || theme == ThemeValue.BLACK
+        val colors = AiClassifierPalette.colors(theme)
+        val dp = { v: Int -> UIUtils.dp2px(context, v) }
+
+        vh.statusBar.setBackgroundColor(colors.statusBarBackground)
+        vh.dividerTop.setBackgroundColor(colors.hairline)
+        vh.dividerBottom.setBackgroundColor(colors.hairline)
+
+        // Left: overlapping small assignee faces (keep container VISIBLE at 0dp when empty so ConstraintLayout's packed chain stays flush left).
+        TeamFaces.bind(vh.faces, content.assignees, 16, dark, iconLoader)
+        vh.faces.visibility = View.VISIBLE
+        (vh.faces.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+            val targetMargin = if (content.assignees.isEmpty()) 0 else dp(6)
+            if (lp.marginEnd != targetMargin) {
+                lp.marginEnd = targetMargin
+                vh.faces.layoutParams = lp
+            }
+        }
+
+        // Bold team name · compact read-mode label
+        val teamLabel = content.teamName.ifBlank { content.title }
+        val statusText = SpannableStringBuilder(teamLabel)
+        statusText.setSpan(StyleSpan(Typeface.BOLD), 0, statusText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        statusText.setSpan(ForegroundColorSpan(colors.textPrimary), 0, statusText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (content.compactMode.isNotBlank()) {
+            val modeStart = statusText.length
+            statusText.append(" · ").append(content.compactMode)
+            statusText.setSpan(ForegroundColorSpan(colors.textSecondary), modeStart, statusText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        vh.statusText.text = statusText
+
+        // Compact ? info button right beside the read-mode label
+        vh.infoGlyph.setTextColor(colors.textSecondary)
+        vh.infoGlyph.background =
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(1), colors.cardBorder)
+            }
+
+        // Right: compact gear icon button for Folder settings
+        val folder = content.settingsFolder
+        vh.settingsBtn.visibility = if (folder == null) View.GONE else View.VISIBLE
+        vh.settingsBtn.imageTintList = ColorStateList.valueOf(colors.textSecondary)
+        vh.settingsBtn.setOnClickListener {
+            folder?.let { TeamDialogActivity.openFolder(context, it.id) }
+        }
+
+        val openHandoff: (() -> Unit)? =
+            if (content.teamId != null && content.folderId != null && content.folderTitle != null) {
+                {
+                    com.newsblur.team.TeamScheduleViews.showHandoffDialog(
+                        context = context,
+                        scope = context.lifecycleScope,
+                        colors = colors,
+                        send = { req -> context.teamApi.send(req) },
+                        teamId = content.teamId,
+                        folderId = content.folderId,
+                        folderTitle = content.folderTitle,
+                    ) {
+                        teamBanner = teamBannerFor(team, fs)
+                        val pos = displayItems.indexOfFirst { it is DisplayItem.TeamBanner }
+                        rebuildDisplayItemsFromCurrentStories()
+                        if (pos >= 0) notifyItemChanged(pos) else notifyDataSetChanged()
+                    }
+                }
+            } else {
+                null
+            }
+
+        // Right: compact clickable notification checkup indicator (bell + reach count like 2/2)
+        val notifyLine = bindTeamNotifyIndicator(vh, content.notify, colors)
+
+        vh.infoBtn.setOnClickListener {
+            showTeamBannerExplainerDialog(content, notifyLine, colors, dark, openHandoff)
+        }
+
+        // Tier 2: Conditional Alert Line (flat full-width hairline-bounded strip, shown ONLY when needed).
+        val alerts = TeamBanners.evaluateAlerts(content, unackedMustReads, rankedForTeam)
+        vh.alertStrip.removeAllViews()
+        if (!alerts.visible) {
+            vh.alertStrip.visibility = View.GONE
+            vh.dividerBottom.visibility = View.GONE
+        } else {
+            vh.alertStrip.setBackgroundColor(colors.alertStripBackground)
+            val rows = mutableListOf<View>()
+
+            fun makeAlertAction(
+                label: String,
+                onClick: () -> Unit,
+            ): TextView =
+                TextView(context).apply {
+                    text = label
+                    textSize = 12f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(colors.scopeActive)
+                    setPadding(dp(8), dp(2), dp(2), dp(2))
+                    isClickable = true
+                    isFocusable = true
+                    val outVal = android.util.TypedValue()
+                    context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outVal, true)
+                    if (outVal.resourceId != 0) setBackgroundResource(outVal.resourceId)
+                    setOnClickListener { onClick() }
+                }
+
+            fun makeAlertRow(
+                label: CharSequence,
+                labelColor: Int,
+                bold: Boolean = false,
+                maxLinesCount: Int = 2,
+                onRowClick: (() -> Unit)? = null,
+                actions: List<View> = emptyList(),
+            ): LinearLayout =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(12), dp(6), dp(12), dp(6))
+                    if (onRowClick != null) setOnClickListener { onRowClick() }
+                    addView(
+                        TextView(context).apply {
+                            text = label
+                            textSize = 12f
+                            if (bold) setTypeface(typeface, Typeface.BOLD)
+                            setTextColor(labelColor)
+                            maxLines = maxLinesCount
+                            ellipsize = TextUtils.TruncateAt.END
+                            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                        },
+                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+                    )
+                    actions.forEach { action ->
+                        addView(
+                            action,
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                                marginStart = dp(6)
+                            },
+                        )
+                    }
+                }
+
+            // 1. Unacknowledged must-read waiting
+            if (alerts.unackedMustReads > 0) {
+                val mrText =
+                    if (alerts.unackedMustReads == 1) {
+                        "⚑ ${context.getString(R.string.team_must_read_waiting_one)}"
+                    } else {
+                        "⚑ ${context.getString(R.string.team_must_read_waiting_many, alerts.unackedMustReads)}"
+                    }
+                val showText =
+                    context.getString(
+                        if (alerts.unackedMustReads == 1) R.string.team_must_read_show_one else R.string.team_must_read_show_many,
+                    )
+                val openMustRead = {
+                    com.newsblur.team.TeamPlacesActivity.open(context, com.newsblur.team.TeamPlacesActivity.Place.MUST_READ)
+                }
+                rows +=
+                    makeAlertRow(
+                        label = mrText,
+                        labelColor = colors.mustReadAccent,
+                        bold = true,
+                        onRowClick = openMustRead,
+                        actions = listOf(makeAlertAction(showText, openMustRead)),
+                    )
+            }
+
+            // 2. Schedule gap / shift-end prompt / rotation on-duty handoff
+            if (alerts.hasScheduleGap || alerts.hasShiftEndPrompt || alerts.hasRotationHandOn) {
+                val primaryText =
+                    when {
+                        !content.shiftEndPromptText.isNullOrBlank() -> content.shiftEndPromptText
+                        content.scheduleGapNow && !content.dutyText.isNullOrBlank() -> content.dutyText
+                        content.scheduleGapHours > 0.0 ->
+                            context.getString(
+                                R.string.team_schedule_gap_hours,
+                                com.newsblur.team.TeamScheduleRules.formatGapHours(content.scheduleGapHours),
+                            )
+                        !content.dutyText.isNullOrBlank() -> content.dutyText
+                        else -> null
+                    }
+                val isWarning = alerts.hasScheduleGap || alerts.hasShiftEndPrompt
+                val scheduleActions = mutableListOf<View>()
+                if (content.canHandItOn && content.teamId != null && content.folderId != null && content.eligibleForHandOn.isNotEmpty()) {
+                    scheduleActions +=
+                        makeAlertAction(context.getString(R.string.team_schedule_hand_it_on)) {
+                            showHandItOnDialog(content.teamId, content.folderId, content.eligibleForHandOn)
+                        }
+                }
+                if (openHandoff != null) {
+                    scheduleActions +=
+                        makeAlertAction(context.getString(R.string.team_handoff_leave)) {
+                            openHandoff()
+                        }
+                }
+                if (!primaryText.isNullOrBlank()) {
+                    rows +=
+                        makeAlertRow(
+                            label = primaryText,
+                            labelColor = if (isWarning) colors.warningText else colors.textSecondary,
+                            bold = isWarning,
+                            onRowClick = openHandoff,
+                            actions = scheduleActions,
+                        )
+                }
+            }
+
+            // 3. Pinned handoff note
+            val handoff = content.handoffNote
+            if (handoff != null) {
+                val header = context.getString(R.string.team_handoff_pinned_by, handoff.author)
+                val body = SpannableStringBuilder(header)
+                body.setSpan(StyleSpan(Typeface.BOLD), 0, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                body.setSpan(ForegroundColorSpan(colors.textPrimary), 0, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val noteStart = body.length
+                body.append(": ").append(handoff.text)
+                body.setSpan(ForegroundColorSpan(colors.textSecondary), noteStart, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val actions =
+                    if (openHandoff != null) {
+                        listOf(makeAlertAction(context.getString(R.string.team_handoff_title), openHandoff))
+                    } else {
+                        emptyList()
+                    }
+                rows +=
+                    makeAlertRow(
+                        label = body,
+                        labelColor = colors.textPrimary,
+                        onRowClick = openHandoff,
+                        actions = actions,
+                    )
+            }
+
+            // 4. Live presence
+            if (!content.presenceText.isNullOrBlank()) {
+                rows +=
+                    makeAlertRow(
+                        label = "● ${content.presenceText}",
+                        labelColor = colors.matchText,
+                        bold = true,
+                    )
+            }
+
+            // 5. Ranked for the team (Relevance sort active)
+            if (alerts.rankedForTeam) {
+                val openLearned = { RelevanceLearnedActivity.start(context) }
+                rows +=
+                    makeAlertRow(
+                        label = context.getString(R.string.team_banner_ranked_for_team),
+                        labelColor = colors.textSecondary,
+                        bold = true,
+                        onRowClick = openLearned,
+                        actions = listOf(makeAlertAction(context.getString(R.string.relevance_intro_learned_link), openLearned)),
+                    )
+            }
+
+            rows.forEachIndexed { idx, rowView ->
+                if (idx > 0) {
+                    vh.alertStrip.addView(
+                        View(context).apply { setBackgroundColor(colors.hairline) },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)),
+                    )
+                }
+                vh.alertStrip.addView(rowView)
+            }
+            vh.alertStrip.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+            vh.dividerBottom.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+        }
+
+        vh.itemView.contentDescription = listOfNotNull(content.title, content.sentence, content.assigned).joinToString(" ")
+    }
+
+    // StoryViewAdapter.kt: opens the F4 `?` explainer dialog with the full team folder explanation and actions.
+    private fun showTeamBannerExplainerDialog(
+        content: TeamBanners.Content,
+        notifyLine: TeamRuleEditor.BannerLine?,
+        colors: AiClassifierPalette.Colors,
+        dark: Boolean,
+        openHandoff: (() -> Unit)?,
+    ) {
+        val sheet = TeamSheetViews(context, colors)
+        val dp = { v: Int -> UIUtils.dp2px(context, v) }
+        val body =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(colors.cardBackground)
+                setPadding(dp(20), dp(12), dp(20), dp(8))
+            }
+
+        body.addView(sheet.text(content.sentence, 14f, colors.textPrimary))
+
+        if (content.assigned != null) {
+            val assignedRow =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(10), 0, 0)
+                }
+            if (content.assignees.isNotEmpty()) {
+                val faces =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                TeamFaces.bind(faces, content.assignees, 18, dark, iconLoader)
+                assignedRow.addView(
+                    faces,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginEnd = dp(8)
+                    },
+                )
+            }
+            assignedRow.addView(sheet.fill(content.assigned, 13f, colors.textSecondary))
+            body.addView(assignedRow)
+        }
+
+        if (notifyLine != null) {
+            val notifyText = SpannableStringBuilder()
+            notifyLine.sentences.forEach {
+                if (notifyText.isNotEmpty()) notifyText.append(' ').append(sheet.sentence(it)) else notifyText.append(sheet.sentence(it))
+            }
+            notifyLine.reach?.let { reach ->
+                val start = notifyText.length + 1
+                notifyText.append(' ').append(sheet.sentence(reach))
+                if (notifyLine.failing) {
+                    notifyText.setSpan(ForegroundColorSpan(colors.pausedText), start, notifyText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+            if (notifyText.isNotEmpty()) {
+                body.addView(
+                    View(context).apply { setBackgroundColor(colors.hairline) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                        topMargin = dp(10)
+                        bottomMargin = dp(8)
+                    },
+                )
+                body.addView(sheet.text(notifyText, 13f, colors.textSecondary))
+                val notify = content.notify
+                if (notify != null) {
+                    val actionLabel = context.getString(if (notifyLine.sends) R.string.team_notify_checkup else R.string.team_banner_set_up)
+                    body.addView(
+                        sheet.link(actionLabel) {
+                            val ruleId = notifyLine.ruleId
+                            if (notifyLine.sends && ruleId != null) {
+                                TeamDialogActivity.openCheckup(context, ruleId)
+                            } else {
+                                TeamDialogActivity.openNotifications(context, notify.folderId, null)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        if (!content.dutyText.isNullOrBlank()) {
+            body.addView(
+                View(context).apply { setBackgroundColor(colors.hairline) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                    topMargin = dp(10)
+                    bottomMargin = dp(8)
+                },
+            )
+            body.addView(
+                sheet.text(
+                    content.dutyText,
+                    13f,
+                    if (content.dutyFallback || content.scheduleGapNow) colors.warningText else colors.textSecondary,
+                    bold = true,
+                ),
+            )
+            if (openHandoff != null) {
+                body.addView(
+                    sheet.link(context.getString(R.string.team_handoff_leave)) {
+                        openHandoff()
+                    },
+                )
+            }
+        }
+
+        val scroll =
+            ScrollView(context).apply {
+                setBackgroundColor(colors.cardBackground)
+                addView(body)
+            }
+        val builder =
+            MaterialAlertDialogBuilder(context)
+                .setTitle(content.title)
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null)
+        content.settingsFolder?.let { folder ->
+            builder.setNeutralButton(R.string.team_banner_settings) { _, _ ->
+                TeamDialogActivity.openFolder(context, folder.id)
+            }
+        }
+        builder.show()
+    }
+
+    // StoryViewAdapter.kt: one-off rotation handoff picker invoked from the F4 conditional alert strip's "Hand it on".
+    private fun showHandItOnDialog(
+        teamId: Long,
+        folderId: Long,
+        eligibleMembers: List<com.newsblur.team.TeamMember>,
+    ) {
+        val labels = eligibleMembers.map { it.username }.toTypedArray()
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.team_schedule_hand_it_on_title)
+            .setItems(labels) { _, which ->
+                val target = eligibleMembers[which]
+                context.lifecycleScope.launch {
+                    val answer = context.teamApi.send(com.newsblur.team.TeamScheduleRequests.turnRotation(teamId, folderId, target.userId))
+                    if (answer.ok) {
+                        FeedUtils.triggerSync(context)
+                    }
+                }
+            }.setNegativeButton(R.string.team_cancel, null)
+            .show()
+    }
+
+    // StoryViewAdapter.kt: compact bell + reach count (e.g. 2/2) on the right side of the F4 quiet status bar.
+    // Returns the resolved BannerLine (when cached/loaded) so the `?` explainer can display its full text.
+    private fun bindTeamNotifyIndicator(
+        vh: TeamBannerViewHolder,
+        notify: TeamBanners.Notify?,
+        colors: AiClassifierPalette.Colors,
+    ): TeamRuleEditor.BannerLine? {
+        if (notify == null) {
+            vh.notifyBtn.visibility = View.GONE
+            return null
+        }
+        val kept = TeamNotifySummary.summary(notify.teamId, userId, context.lifecycleScope) { request -> context.teamApi.send(request) }
+        val listing = kept?.listing
+        if (listing == null) {
+            vh.notifyBtn.visibility = View.VISIBLE
+            vh.notifyIcon.setImageResource(R.drawable.ic_notifications)
+            vh.notifyIcon.imageTintList = ColorStateList.valueOf(colors.textSecondary)
+            vh.notifyCount.visibility = View.GONE
+            vh.notifyBtn.contentDescription = context.getString(R.string.team_banner_notify_description)
+            vh.notifyBtn.setOnClickListener {
+                TeamDialogActivity.openNotifications(context, notify.folderId, null)
+            }
+            return null
+        }
+        val team = team
+        val words = TeamNotifyRules.PlaceWords(context.getString(R.string.team_notify_a_site), context.getString(R.string.team_notify_top_folder))
+        val names: (List<Long>) -> List<String> = { ids -> ids.mapNotNull { id -> team?.member(id)?.username } }
+        val line = TeamRuleEditor.bannerLine(listing, kept.checkup, notify.folderIds, notify.title, words, names, TeamNotifyViews.formats(context))
+
+        vh.notifyBtn.visibility = View.VISIBLE
+        vh.notifyIcon.setImageResource(if (line.sends) R.drawable.ic_notifications else R.drawable.ic_team_notify_off)
+        val tintColor =
+            when {
+                line.failing -> colors.pausedText
+                line.sends -> colors.scopeActive
+                else -> colors.textSecondary
+            }
+        vh.notifyIcon.imageTintList = ColorStateList.valueOf(tintColor)
+
+        val compact = line.compactReach
+        if (compact != null) {
+            vh.notifyCount.text = context.getString(R.string.team_banner_notify_reach_compact, compact.first, compact.second)
+            vh.notifyCount.setTextColor(if (line.failing) colors.pausedText else colors.textSecondary)
+            vh.notifyCount.visibility = View.VISIBLE
+        } else if (line.sends) {
+            vh.notifyCount.text = context.getString(R.string.team_notify_checkup)
+            vh.notifyCount.setTextColor(colors.textSecondary)
+            vh.notifyCount.visibility = View.VISIBLE
+        } else {
+            vh.notifyCount.visibility = View.GONE
+        }
+
+        val descAction = context.getString(if (line.sends) R.string.team_notify_checkup else R.string.team_banner_set_up)
+        vh.notifyBtn.contentDescription =
+            if (compact != null) "$descAction ${compact.first}/${compact.second}" else descAction
+        vh.notifyBtn.setOnClickListener {
+            val ruleId = line.ruleId
+            if (line.sends && ruleId != null) {
+                TeamDialogActivity.openCheckup(context, ruleId)
+            } else {
+                TeamDialogActivity.openNotifications(context, notify.folderId, null)
+            }
+        }
+        return line
+    }
+
+    // StoryViewAdapter.kt: the team's rules came in, or the team dialog changed one: a team folder's banner on screen
+    // draws its line again. Any other list does nothing with it.
+    private fun teamNotifyChanged() {
+        if (teamBanner?.notify == null) return
+        val position = displayItems.indexOfFirst { it is DisplayItem.TeamBanner }
+        if (position >= 0) notifyItemChanged(position)
+    }
+
+    /** The F4 quiet status bar + conditional alert strip over a team folder's or team site's stories. */
+    class TeamBannerViewHolder(
+        view: View,
+    ) : RecyclerView.ViewHolder(view) {
+        val statusBar: View = view.findViewById(R.id.team_banner_status_bar)
+        val faces: LinearLayout = view.findViewById(R.id.team_banner_faces)
+        val statusText: TextView = view.findViewById(R.id.team_banner_status_text)
+        val infoBtn: View = view.findViewById(R.id.team_banner_info_btn)
+        val infoGlyph: TextView = view.findViewById(R.id.team_banner_info_glyph)
+        val notifyBtn: View = view.findViewById(R.id.team_banner_notify_btn)
+        val notifyIcon: ImageView = view.findViewById(R.id.team_banner_notify_icon)
+        val notifyCount: TextView = view.findViewById(R.id.team_banner_notify_count)
+        val settingsBtn: ImageView = view.findViewById(R.id.team_banner_settings_btn)
+        val dividerTop: View = view.findViewById(R.id.team_banner_divider_top)
+        val alertStrip: LinearLayout = view.findViewById(R.id.team_banner_alert_strip)
+        val dividerBottom: View = view.findViewById(R.id.team_banner_divider_bottom)
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */
@@ -1902,7 +2698,16 @@ class StoryViewAdapter(
     private fun rebuildDisplayItemsFromCurrentStories() {
         activeFeedIds = null
         displayItems.clear()
-        displayItems.addAll(withNewStoriesRow(buildDisplayItems(stories), newStoriesRow))
+        val relevance = RelevanceLists.peek(fs).takeIf { storyOrder == StoryOrder.RELEVANCE }
+        val grouped = withRelevanceHeaders(buildDisplayItems(stories), relevance, relevanceIntroDismissed(relevance))
+        displayItems.addAll(
+            withTeamBanner(
+                withNewStoriesRow(grouped, newStoriesRow),
+                teamBanner,
+                unackedMustReads = countUnackedMustReads(stories, userId?.toLongOrNull()),
+                rankedForTeam = storyOrder == StoryOrder.RELEVANCE,
+            ),
+        )
         rebuildStoryDisplayPositions()
     }
 
@@ -1956,13 +2761,48 @@ class StoryViewAdapter(
         data class StoryRow(
             val story: Story,
             val storyIndex: Int,
+            // StoryViewAdapter.kt: the row's "Read by" pill, which reads the team as well as the story, so a change to
+            // the team (a folder's read mode, who gets a site, who is on the team) redraws the rows it changes.
+            val teamPill: TeamReadStatus.Pill? = null,
+            // StoryViewAdapter.kt: the story's More like this (1) or Less like this (-1) as shown (relevance/RelevanceLists.kt).
+            val relevanceVote: Int = 0,
         ) : DisplayItem {
             override val stableId: Long = story.storyHash.hashCode().toLong()
             override val read = story.read
             private val content = StoryRowContent(story)
 
             override fun presentationMatches(other: DisplayItem): Boolean =
-                other is StoryRow && content == other.content
+                other is StoryRow && content == other.content && teamPill == other.teamPill && relevanceVote == other.relevanceVote
+        }
+
+        /** The lines under a list in relevance order once it has paged to its end (relevance/RelevanceViews.kt). */
+        data class RelevanceEnd(
+            val lines: List<RelevanceList.EndLine>,
+        ) : DisplayItem {
+            override val stableId: Long = "relevance-end".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean = other is RelevanceEnd && other.lines == lines
+        }
+
+        /** What sits above a list in relevance order: the first run card and the ranking line (relevance/RelevanceViews.kt). */
+        data class RelevanceIntro(
+            val intro: RelevanceList.Intro,
+        ) : DisplayItem {
+            override val stableId: Long = "relevance-intro".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean = other is RelevanceIntro && other.intro == intro
+        }
+
+        /** A group's header in a list in relevance order (relevance/RelevanceViews.kt). */
+        data class RelevanceHeader(
+            val group: RelevanceList.Group,
+        ) : DisplayItem {
+            override val stableId: Long = "relevance-group:${group.tier}".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean = other is RelevanceHeader && other.group == group
         }
 
         data class ClusterRow(
@@ -1987,6 +2827,22 @@ class StoryViewAdapter(
 
             override fun presentationMatches(other: DisplayItem): Boolean = other is NewStoriesRow && other.count == count
         }
+
+        /** The banner over a team folder's or team site's stories (TeamBanners.kt), the list's first row. */
+        data class TeamBanner(
+            val content: TeamBanners.Content,
+            val unackedMustReads: Int = 0,
+            val rankedForTeam: Boolean = false,
+        ) : DisplayItem {
+            override val stableId: Long = "team-banner".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean =
+                other is TeamBanner &&
+                    other.content == content &&
+                    other.unackedMustReads == unackedMustReads &&
+                    other.rankedForTeam == rankedForTeam
+        }
     }
 
     private object ReadStatePayload
@@ -1997,6 +2853,69 @@ class StoryViewAdapter(
         const val VIEW_TYPE_FOOTER: Int = 3
         const val VIEW_TYPE_CLUSTER_ROW: Int = 4
         const val VIEW_TYPE_NEW_STORIES_ROW: Int = 6
+        const val VIEW_TYPE_TEAM_BANNER: Int = 7
+        const val VIEW_TYPE_RELEVANCE_HEADER: Int = 8
+        const val VIEW_TYPE_RELEVANCE_END: Int = 9
+        const val VIEW_TYPE_RELEVANCE_INTRO: Int = 10
+        private const val TEAM_PILL_READ_ALPHA = 0.75f
+
+        /**
+         * In relevance order, a header before each group's first story (RelevanceList.groups), and one for a collapsed
+         * group with unread stories once paging has passed it. Rows keep the server's order, so each group's stories
+         * follow its header; a row whose group isn't known yet (a story loaded before the list was in relevance order)
+         * goes after them. Once the list has paged to its end, its end lines follow. list is null for a list in another
+         * order.
+         */
+        private fun withRelevanceHeaders(
+            items: List<DisplayItem>,
+            list: RelevanceList?,
+            introDismissed: Boolean,
+        ): List<DisplayItem> {
+            if (list == null) return items
+            val rows = items.filterIsInstance<DisplayItem.StoryRow>()
+            val shown = rows.map { RelevanceList.Shown(it.story.storyHash, it.story.read) }
+            val groups = list.groups(shown)
+            val end = list.endLines(shown)
+            val intro = list.intro(shown, introDismissed)
+            val byTier = linkedMapOf<Int?, MutableList<DisplayItem>>()
+            var tier: Int? = null
+            for (item in items) {
+                if (item is DisplayItem.StoryRow) tier = list.tierOf(item.story.storyHash)
+                byTier.getOrPut(tier) { mutableListOf() }.add(item)
+            }
+            return buildList {
+                // StoryViewAdapter.kt: the first run card and the ranking line sit above the groups, once a page is in.
+                if (!intro.empty && (groups.isNotEmpty() || rows.isNotEmpty())) add(DisplayItem.RelevanceIntro(intro))
+                for (group in groups) {
+                    add(DisplayItem.RelevanceHeader(group))
+                    byTier.remove(group.tier)?.let { addAll(it) }
+                }
+                byTier.values.forEach { addAll(it) }
+                if (end.isNotEmpty()) add(DisplayItem.RelevanceEnd(end))
+            }
+        }
+
+        private fun countUnackedMustReads(
+            list: List<Story>,
+            viewerId: Long?,
+        ): Int {
+            if (viewerId == null) return 0
+            return list.count { st ->
+                val mr = com.newsblur.team.TeamStoryState.fromJsonString(st.teamStoryJson)?.mustRead
+                mr != null && mr.acks.none { it.userId == viewerId }
+            }
+        }
+
+        // StoryViewAdapter.kt puts a team folder's or team site's banner above everything else in its list.
+        private fun withTeamBanner(
+            items: List<DisplayItem>,
+            banner: TeamBanners.Content?,
+            unackedMustReads: Int = 0,
+            rankedForTeam: Boolean = false,
+        ): List<DisplayItem> {
+            if (banner == null || items.isEmpty()) return items
+            return listOf<DisplayItem>(DisplayItem.TeamBanner(banner, unackedMustReads, rankedForTeam)) + items
+        }
 
         // StoryViewAdapter.kt puts the "N new stories" row first in a newest-first list and last in an oldest-first one.
         private fun withNewStoriesRow(

@@ -3,8 +3,9 @@
 A proposal's "icons" section (apps/reorganize/plan.py) gives a folder that would show no icon one of
 the icon picker's preset icons (media/js/newsblur/common/icon_picker.js): a Lucide outline icon
 ("lucide") or a Heroicons solid one ("heroicons-solid"), never an emoji, in a color from the
-picker's palette. apps/reorganize/generate.py asks the model for one for each of bare_folders(), and
-chosen_icons() keeps only what a reader could have picked by hand. apps/reorganize/apply.py gives a
+picker's palette. apps/reorganize/generate.py asks the model for one for each of bare_folders(), or
+for a run on a team's folders bare_team_folders(), and chosen_icons() keeps only what a reader could
+have picked by hand. apps/reorganize/apply.py gives a
 folder its approved icon under the folder's own name, as the web saves one, only while the folder
 still shows none.
 
@@ -22,7 +23,13 @@ from django.conf import settings
 from apps.reader.models import MFolderIcon
 from apps.reorganize import prompts
 from apps.reorganize.derive import final_folders
-from apps.reorganize.plan import ICON_SETS, RESERVED_FOLDER_NAMES, FolderTree, is_icon
+from apps.reorganize.plan import (
+    ICON_SETS,
+    RESERVED_FOLDER_NAMES,
+    FolderTree,
+    is_icon,
+    team_names,
+)
 from apps.reorganize.sites import folder_label
 from apps.reorganize.state import PATH_SEPARATOR, carried_keys
 from utils import log as logging
@@ -120,11 +127,13 @@ def shows_icon(path, titles):
     return path[-1] in titles or PATH_SEPARATOR.join(path) in titles
 
 
-def shared_names(folders):
-    """The folder names more than one folder of the stored list `folders` has. The web finds a
-    folder's icon by its own name alone, so an icon saved for one of them would show on every one."""
+def shared_names(folders, team_names=()):
+    """The folder names more than one folder of the stored list `folders` has, and `team_names`, the
+    own names of the person's team folders (plan.team_names()). The web finds a folder's icon by its
+    own name alone, a team folder's too (apps/reader/folders.py ResolvedFolders.folder_icons), so an
+    icon saved for one of them would show on every one."""
     counts = Counter(path[-1] for path in FolderTree.from_list(folders).folder_keys().values())
-    return {name for name, count in counts.items() if count > 1}
+    return {name for name, count in counts.items() if count > 1} | set(team_names)
 
 
 def needs_icon(path, titles, shared):
@@ -146,9 +155,25 @@ def bare_folders(user_id, folders, proposal, locks):
     rename or move, as apps/reorganize/state.py carries it, so that folder has one, and a new folder
     whose name already has an icon shows that one. Reads the user's folder icons from MongoDB."""
     after = final_folders(folders, proposal, locks)
-    titles = carried_keys(icon_titles(user_id), after["path_changes"], folders, after["tree"])
-    shared = shared_names(after["tree"])
+    titles = carried_keys(
+        icon_titles(user_id), after["path_changes"], folders, after["tree"], team_names(locks)
+    )
+    shared = shared_names(after["tree"], team_names(locks))
     return [folder for folder in after["folders"] if needs_icon(folder["path"], titles, shared)]
+
+
+def bare_team_folders(folders, proposal, locks, icon_paths):
+    """bare_folders() for a run on a team's folders (apps/reorganize/team_scope.py), whose stored list
+    is `folders`: the open folders `proposal` leaves the team that show no icon, in the new tree's
+    order. A team folder shows the icon kept on its own TeamFolder row, which stays with the folder
+    through a rename or a move, so an existing folder needs one when its path now is not among
+    `icon_paths` (TeamRunScope.icon_paths), and every new folder does. A person's own folder icons
+    and the names folders share play no part. Reads nothing."""
+    after = final_folders(folders, proposal, locks)
+    shown = {
+        key for key, path in FolderTree.from_list(folders).folder_keys().items() if tuple(path) in icon_paths
+    }
+    return [folder for folder in after["folders"] if folder["key"] not in shown]
 
 
 def request(folders, sites):

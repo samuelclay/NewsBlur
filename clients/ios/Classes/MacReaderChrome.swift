@@ -39,6 +39,11 @@ enum MacReaderChrome {
         ] as NSDictionary)
     }
 
+    static func updateTeamMenuBar(_ payload: NSDictionary) {
+        // MacReaderChrome.swift forwards team folder menu bar state to MacWindowChrome/WindowChrome.swift.
+        nativeChrome?.perform(NSSelectorFromString("updateTeamMenuBar:"), with: payload)
+    }
+
     static func clearBackground(of view: UIView?) {
         view?.backgroundColor = .clear
         view?.isOpaque = false

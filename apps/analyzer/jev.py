@@ -104,12 +104,26 @@ def _description_cache_key(prompt_text, classifier_type, include_images):
     return "%s:%s" % (DESCRIPTION_CACHE_PREFIX, digest)
 
 
-def describe_filter(prompt_text, classifier_type="focus", include_images=False, user_id=None):
+def describe_filter(
+    prompt_text,
+    classifier_type="focus",
+    include_images=False,
+    user_id=None,
+    feature="classifier_description",
+    may_ask=None,
+):
     """The neutral description of the stories a filter matches, e.g. "Hide anything about sports" -> "sports".
 
     Cached for 90 days per filter text and direction. When no chat model is configured or
     the call fails, the filter text is used as written, which still works for filters
-    typed as plain topics.
+    typed as plain topics. feature is what the rewrite's cost is recorded as: an interest a
+    reader types for Sort by relevance is rewritten the same way and recorded as relevance's
+    own, and neither spends credits (apps/relevance/interests.py).
+
+    jev.py: may_ask, when given, is called only when the chat model is about to be asked, no
+    description being cached and a model configured; when it answers False the filter text
+    is used as written and nothing is asked. Sort by relevance counts an account's rewrites of
+    typed interests with it (apps/relevance/interests.py _count_rewrite).
     """
     prompt_text = (prompt_text or "").strip()
     if not prompt_text:
@@ -126,6 +140,8 @@ def describe_filter(prompt_text, classifier_type="focus", include_images=False, 
     from apps.ask_ai.providers import AnthropicProvider
 
     if not AnthropicProvider().is_configured():
+        return prompt_text
+    if may_ask is not None and not may_ask():
         return prompt_text
 
     subject = "images" if include_images else "stories"
@@ -167,7 +183,7 @@ def describe_filter(prompt_text, classifier_type="focus", include_images=False, 
         LLMCostTracker.record_usage(
             provider="anthropic",
             model=ANTHROPIC_MODEL,
-            feature="classifier_description",
+            feature=feature,
             input_tokens=response.usage.input_tokens,
             output_tokens=response.usage.output_tokens,
             user_id=user_id,
@@ -348,29 +364,38 @@ def _chunks(items, size):
     return [items[i : i + size] for i in range(0, len(items), size)]
 
 
-def _classify_text(filters, stories, user_id):
+def _text_request(filters, batch):
+    """(state, questions) of one text request asking every filter, [(key, description)], about every story of batch."""
+    state = {"stories": []}
+    for i, story in enumerate(batch):
+        title, text = story_plain_text(story)
+        state["stories"].append({"id": "s%d" % i, "title": title, "text": text})
+    questions = {}
+    for i in range(len(batch)):
+        for j, (_, description) in enumerate(filters):
+            # jev.py: Readers often list several topics in one filter ("recipes, college
+            # sports and veganism"). Asked whether a story is "about this", Jev looks for
+            # all of them at once, so it's asked about "any of these".
+            questions["s%d_f%d" % (i, j)] = {
+                "type": "noul",
+                "instructions": "Is story s%d about any of these: %s?" % (i, description),
+            }
+    return state, questions
+
+
+def classify_text(filters, stories, user_id, feature="story_classification", metadata=None):
+    """{filter key: {story_hash: probability}} of every text filter, [(key, description)], asked about every story, in
+    requests of TEXT_STORIES_PER_REQUEST stories, each recorded as feature with metadata. A story missing from a
+    filter's dict wasn't answered because its request failed, so the caller leaves it unasked."""
     results = {}
     for batch in _chunks(stories, TEXT_STORIES_PER_REQUEST):
-        state = {"stories": []}
-        for i, story in enumerate(batch):
-            title, text = story_plain_text(story)
-            state["stories"].append({"id": "s%d" % i, "title": title, "text": text})
-        questions = {}
-        for i in range(len(batch)):
-            for j, (_, description) in enumerate(filters):
-                # jev.py: Readers often list several topics in one filter ("recipes, college
-                # sports and veganism"). Asked whether a story is "about this", Jev looks for
-                # all of them at once, so it's asked about "any of these".
-                questions["s%d_f%d" % (i, j)] = {
-                    "type": "noul",
-                    "instructions": "Is story s%d about any of these: %s?" % (i, description),
-                }
+        state, questions = _text_request(filters, batch)
         probabilities = _decide(
             state,
             questions,
-            feature="story_classification",
+            feature=feature,
             user_id=user_id,
-            metadata={"story_count": len(batch), "filter_count": len(filters)},
+            metadata=dict(metadata or {}, story_count=len(batch), filter_count=len(filters)),
         )
         if probabilities is None:
             continue
@@ -462,7 +487,7 @@ def classify_stories(filters, stories, user_id=None):
 
     probabilities = {}
     if text_filters:
-        probabilities.update(_classify_text(text_filters, stories, user_id))
+        probabilities.update(classify_text(text_filters, stories, user_id))
     if image_filters:
         probabilities.update(_classify_images(image_filters, stories, user_id))
 

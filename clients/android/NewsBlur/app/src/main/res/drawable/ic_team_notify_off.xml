@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_team_notify_off.xml: a circle crossed out, the Notifications tab's mark for a rule or a channel a teammate turned
+     off (team/TeamNotifyViews.kt), tinted grey where it is drawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,3.5a8.5,8.5 0,1 0,0.001 0Z M6,6L18,18"
+        android:strokeWidth="2"
+        android:strokeColor="#FF000000" />
+</vector>

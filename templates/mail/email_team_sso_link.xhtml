@@ -1,0 +1,13 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n %}
+
+{% block body %}
+    <p style="line-height: 20px;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with username=user.username team=team_name %}Someone signing in with {{ team }}'s single sign-on asked to use your NewsBlur account, {{ username }}. If that was you, open this link on the same device and in the same browser:{% endblocktrans %}</p>
+    <p style="line-height: 20px;"><a href="{{ link }}">{% trans "Use my NewsBlur account" %}</a></p>
+    <p style="line-height: 20px;">{% blocktrans trimmed count minutes=minutes %}It works once, for {{ minutes }} minute. If it wasn't you, ignore this email and nothing changes.{% plural %}It works once, for {{ minutes }} minutes. If it wasn't you, ignore this email and nothing changes.{% endblocktrans %}</p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

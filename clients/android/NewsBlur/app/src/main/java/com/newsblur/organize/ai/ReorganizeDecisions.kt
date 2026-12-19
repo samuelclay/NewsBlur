@@ -214,4 +214,13 @@ class ReorganizeQueue {
         locks = null
         overlay = ReviewOverlay()
     }
+
+    /**
+     * The tab moved to the other scope's folders (ReorganizeViewModel.kt resetRun), which lets go of the request that
+     * was out too: its answer is about the scope left, so none is awaited.
+     */
+    fun clear() {
+        reset()
+        sending = false
+    }
 }

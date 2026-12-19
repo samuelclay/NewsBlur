@@ -569,6 +569,8 @@ class Test_RedListenPoller(SimpleTestCase):
 
     def test_no_poll_in_development_or_while_another_runs(self, _sleep):
         poller, client = self.poller([])
+        # test_redlisten.py: ORIGINAL_DEBUG is pinned here too, for the reason given in
+        # test_development_only_spends_on_one_offs.
         with self.settings(DEBUG=True, ORIGINAL_DEBUG=True):
             self.assertIsNone(poller.poll())
         self.r.set("redlisten:poll_lock", 1)

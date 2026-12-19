@@ -84,6 +84,44 @@
             white-space: pre-wrap;
         }
 
+        .invoice-tax-ids {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #eee;
+            font-size: 13px;
+            color: #444;
+        }
+
+        .invoice-tax-ids .tax-id-row {
+            margin: 2px 0;
+        }
+
+        .invoice-po-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            background: #f0f4ff;
+            color: #2b4c8c;
+            border: 1px solid #cddaf5;
+        }
+
+        .invoice-po-badge.status-paid {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-color: #c8e6c9;
+        }
+
+        .invoice-po-badge.status-void {
+            background: #ffebee;
+            color: #c62828;
+            border-color: #ffcdd2;
+        }
+
         .invoice-details .section h3 {
             font-size: 11px;
             text-transform: uppercase;
@@ -152,6 +190,23 @@
         .invoice-table .amount {
             font-weight: 600;
             font-size: 16px;
+        }
+
+        .invoice-table .receipt-line-teammate td,
+        .invoice-table .receipt-line-rounding td {
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+
+        .invoice-table .receipt-line-teammate td:first-child,
+        .invoice-table .receipt-line-rounding td:first-child {
+            padding-inline-start: 32px;
+        }
+
+        .invoice-table .receipt-line-teammate .amount,
+        .invoice-table .receipt-line-rounding .amount {
+            font-weight: normal;
+            font-size: 14px;
         }
 
         .invoice-total-section {
@@ -307,22 +362,47 @@
         <div class="company-name">NewsBlur Inc.</div>
     </div>
     <div class="invoice-title">
-        <h1>{% trans "Invoice" %}</h1>
+        <h1>{% if purchase_order %}{% trans "Invoice / Purchase Order" %}{% else %}{% trans "Invoice" %}{% endif %}</h1>
         <div class="invoice-number">{{ invoice_number }}</div>
+        {% if team_billing.po_number %}<div class="invoice-number">{% trans "PO" %}: {{ team_billing.po_number }}</div>{% endif %}
+        {% if purchase_order %}<div class="invoice-po-badge status-{{ purchase_order.status }}">{{ purchase_order.get_status_display }}</div>{% endif %}
     </div>
 </div>
 
 <div class="invoice-details">
     <div class="section">
         <h3>{% trans "Bill To" %}</h3>
+        {% if team_billing and team_billing.company_name %}
+        <p class="name">{{ team_billing.company_name }}</p>
+        {% if team_billing.team_name %}<p>{{ team_billing.team_name }}</p>{% endif %}
+        {% else %}
         <p class="name">{{ user.username }}</p>
-        <p>{{ user.email }}</p>
+        {% endif %}
+        <p>{% if team_billing and team_billing.billing_email %}{{ team_billing.billing_email }}{% else %}{{ user.email }}{% endif %}</p>
+        {% if team_billing and team_billing.billing_address %}<p class="invoice-custom-text" dir="auto">{{ team_billing.billing_address }}</p>{% endif %}
+        {% if team_billing and team_billing.tax_ids %}
+        <div class="invoice-tax-ids">
+            {% for tax in team_billing.tax_ids %}
+            <div class="tax-id-row"><strong>{{ tax.label }}:</strong> {{ tax.value }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if team_billing and team_billing.notes %}<p class="invoice-custom-text" dir="auto">{{ team_billing.notes }}</p>{% endif %}
         {% if invoice_text %}<p class="invoice-custom-text" dir="auto">{{ invoice_text }}</p>{% endif %}
     </div>
 
     <div class="section section-right">
         <h3>{% trans "Invoice Date" %}</h3>
+        {% if purchase_order %}
+        <p class="name">{{ purchase_order.created_date|date:"F j, Y" }}</p>
+        {% if purchase_order.due_date %}
+        <h3 style="margin-top: 16px;">{% trans "Payment Due" %}</h3>
+        <p class="name">{{ purchase_order.due_date|date:"F j, Y" }}</p>
+        <p>{% blocktrans with days=purchase_order.net_days %}Terms: Net {{ days }}{% endblocktrans %}</p>
+        {% endif %}
+        {% else %}
         <p class="name">{{ payment.payment_date|date:"F j, Y" }}</p>
+        {% endif %}
     </div>
 </div>
 
@@ -334,13 +414,47 @@
         </tr>
     </thead>
     <tbody>
+        {% if receipt_lines %}
+        {% for line in receipt_lines %}
+        <tr class="receipt-line receipt-line-{{ line.kind }}">
+            <td>
+                {% if line.kind == "base" %}
+                <div class="description">{% blocktrans with plan=line.plan_name month=line.month|date:"F Y" %}{{ plan }} base for {{ month }}{% endblocktrans %}</div>
+                <div class="description-sub">{% blocktrans with start=line.start|date:"F j" end=line.last_day|date:"F j, Y" %}{{ start }} to {{ end }}{% endblocktrans %}</div>
+                {% elif line.kind == "unused" %}
+                <div class="description">{% blocktrans with plan=line.plan_name month=line.month|date:"F Y" %}Unused {{ plan }} base for {{ month }}{% endblocktrans %}</div>
+                <div class="description-sub">{% blocktrans with start=line.start|date:"F j" end=line.last_day|date:"F j, Y" %}{{ start }} to {{ end }}{% endblocktrans %}</div>
+                {% elif line.kind == "plan" %}
+                <div class="description">{% blocktrans with plan=line.plan_name %}NewsBlur {{ plan }} Subscription{% endblocktrans %}</div>
+                <div class="description-sub">{% blocktrans with start=line.start|date:"F j, Y" end=line.last_day|date:"F j, Y" %}Coverage period: {{ start }} &ndash; {{ end }}{% endblocktrans %}</div>
+                {% elif line.kind == "teammates" or line.kind == "teammates_total" %}
+                <div class="description">{% blocktrans with month=line.month|date:"F Y" %}Active teammates for {{ month }}{% endblocktrans %}</div>
+                {% elif line.kind == "teammate" %}
+                <div class="description-sub">{{ line.username }}: {% for start, end in line.held %}{% blocktrans with start=start|date:"F j" end=end|date:"F j" %}{{ start }} to {{ end }}{% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+                {% elif line.kind == "rounding" %}
+                <div class="description-sub">{% trans "Rounded down to whole dollars" %}</div>
+                {% elif line.kind == "not_charged" %}
+                <div class="description">{% blocktrans with month=line.month|date:"F Y" %}Active teammates for {{ month }}: not charged{% endblocktrans %}</div>
+                {% elif line.kind == "credit" %}
+                <div class="description">{% trans "Paid from your account credit" %}</div>
+                {% elif line.kind == "brought_forward" %}
+                <div class="description">{% trans "Brought forward from an earlier invoice" %}</div>
+                {% else %}
+                <div class="description">{{ line.description|default:"" }}</div>
+                {% endif %}
+            </td>
+            <td class="amount">{{ line.amount|default:"" }}</td>
+        </tr>
+        {% endfor %}
+        {% else %}
         <tr>
             <td>
-                <div class="description">{% trans "NewsBlur Premium Subscription" %}</div>
+                <div class="description">{% if plan_name %}{% blocktrans with plan=plan_name %}NewsBlur {{ plan }} Subscription{% endblocktrans %}{% else %}{% trans "NewsBlur Premium Subscription" %}{% endif %}</div>
                 <div class="description-sub">{% blocktrans with start=coverage_start|date:"F j, Y" end=coverage_end|date:"F j, Y" %}Coverage period: {{ start }} &ndash; {{ end }}{% endblocktrans %}</div>
             </td>
-            <td class="amount">${{ payment.payment_amount }}.00</td>
+            <td class="amount">{{ total }}</td>
         </tr>
+        {% endif %}
     </tbody>
 </table>
 
@@ -348,24 +462,31 @@
     <div class="invoice-total">
         <div class="row">
             <span class="label">{% trans "Subtotal" %}</span>
-            <span class="value">${{ payment.payment_amount }}.00</span>
+            <span class="value">{{ total }}</span>
         </div>
         <div class="row total">
-            <span class="label">{% trans "Total Paid" %}</span>
-            <span class="value">${{ payment.payment_amount }}.00</span>
+            <span class="label">{% if purchase_order and purchase_order.status != "paid" %}{% trans "Amount Due" %}{% else %}{% trans "Total Paid" %}{% endif %}</span>
+            <span class="value">{{ total }}</span>
         </div>
     </div>
 </div>
 
-{% if payment.refunded %}
+{% if payment and payment.refunded %}
 <div class="refund-notice">
-    {% trans "This payment has been refunded." %}
+    {% if refunded_part %}{% blocktrans with amount=refunded_part total=total %}{{ amount }} of this payment of {{ total }} has been refunded.{% endblocktrans %}{% else %}{% trans "This payment has been refunded." %}{% endif %}
 </div>
 {% endif %}
 
 <div class="payment-info">
     <div class="label">{% trans "Payment Method" %}</div>
+    {% if purchase_order %}
+    <div class="value">{% blocktrans with days=purchase_order.net_days %}Invoice / Purchase Order (Net {{ days }}){% endblocktrans %}{% if purchase_order.po_number %} &middot; PO #{{ purchase_order.po_number }}{% endif %}</div>
+    {% if purchase_order.stripe_hosted_url %}
+    <p style="margin: 8px 0 0 0; font-size: 13px;"><a href="{{ purchase_order.stripe_hosted_url }}">{% trans "Pay online via Stripe Invoice" %}</a></p>
+    {% endif %}
+    {% else %}
     <div class="value">{{ payment.payment_provider|title }}</div>
+    {% endif %}
 </div>
 
 <div class="invoice-footer">

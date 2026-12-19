@@ -24,23 +24,33 @@ class ReorganizeApi
     ) {
         // ReorganizeApi.kt: the Final preview names every site the reader follows, so status, locks and decisions ask
         // for it (`preview=1`, apps/reorganize/views.py _wants_preview) only while the review shows that view.
-        suspend fun status(preview: Boolean = false): ReorganizeAnswer =
-            request("/reorganize/status", previewParams(linkedMapOf(), preview), post = false)
+        suspend fun status(
+            preview: Boolean = false,
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
+        ): ReorganizeAnswer = request("/reorganize/status", scoped(previewParams(linkedMapOf(), preview), scope), post = false)
 
-        // ReorganizeApi.kt: every lock the app saves is "skip" (contract CHANGELOG), so "keep" always goes out empty.
+        // ReorganizeApi.kt: every lock the app saves on the reader's own folders is "skip" (contract CHANGELOG), so
+        // "keep" goes out empty. On the team's folders [keep] is each of the team's "keep" locks still locked
+        // (ReorganizeTeamLocks.split), since the server clears a list sent empty and they are every manager's.
         suspend fun saveLocks(
             skip: List<List<String>>,
             proposalId: String?,
             preview: Boolean = false,
+            keep: List<List<String>> = emptyList(),
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
         ): ReorganizeAnswer {
-            val params = linkedMapOf("keep" to "[]", "skip" to pathsJson(skip))
+            val params = linkedMapOf("keep" to pathsJson(keep), "skip" to pathsJson(skip))
             if (proposalId != null) params["proposal_id"] = proposalId
-            return request("/reorganize/locks", previewParams(params, preview))
+            return request("/reorganize/locks", scoped(previewParams(params, preview), scope))
         }
 
-        suspend fun propose(form: ProposeForm): ReorganizeAnswer =
-            request(
-                "/reorganize/propose",
+        /** [setAside] is the team's ready proposal the reader agreed to set aside (team_proposals.py), sent only then. */
+        suspend fun propose(
+            form: ProposeForm,
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
+            setAside: String? = null,
+        ): ReorganizeAnswer {
+            val params =
                 linkedMapOf(
                     "level" to form.level,
                     "find_dead" to form.findDead.toString(),
@@ -48,13 +58,16 @@ class ReorganizeApi
                     "site_amount" to form.siteAmount,
                     "max_folder_sites" to form.maxFolderSites.toString(),
                     "instructions" to form.instructions,
-                ),
-            )
+                )
+            if (scope == ReorganizeScope.TEAM && setAside != null) params["set_aside"] = setAside
+            return request("/reorganize/propose", scoped(params, scope))
+        }
 
         suspend fun decide(
             proposalId: String,
             actions: List<ReorganizeIntent>,
             preview: Boolean = false,
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
         ): ReorganizeAnswer {
             val list = JsonArray()
             actions.forEach { list.add(it.toJson()) }
@@ -62,25 +75,47 @@ class ReorganizeApi
             // ReorganizeApi.kt: most intents flip a choice, so a retry after a lost answer would flip it back. They're
             // sent once, as reader_organizer_ai.js and ReorganizeViewModel.swift send them, and a failure reloads what
             // the server saved (ReorganizeViewModel.kt).
-            return request("/reorganize/decisions", previewParams(params, preview), once = true)
+            return request("/reorganize/decisions", scoped(previewParams(params, preview), scope), once = true)
         }
 
         suspend fun revise(
             proposalId: String,
             text: String,
-        ): ReorganizeAnswer = request("/reorganize/revise", linkedMapOf("proposal_id" to proposalId, "request" to text))
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
+        ): ReorganizeAnswer = request("/reorganize/revise", scoped(linkedMapOf("proposal_id" to proposalId, "request" to text), scope))
 
         // ReorganizeApi.kt: an apply or undo rewrites every folder at once and is never sent twice, as assetmodel.js
-        // sends it: a lost answer is found out from status instead.
-        suspend fun apply(proposalId: String): ReorganizeAnswer =
-            request("/reorganize/apply", linkedMapOf("proposal_id" to proposalId), once = true)
+        // sends it: a lost answer is found out from status instead. The team's proposal is applied only with the
+        // version of the choices the screen shows ([decisionsVersion], required there), and a reader's own with none.
+        suspend fun apply(
+            proposalId: String,
+            decisionsVersion: Int? = null,
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
+        ): ReorganizeAnswer {
+            val params = linkedMapOf("proposal_id" to proposalId)
+            if (decisionsVersion != null) params["decisions_version"] = decisionsVersion.toString()
+            return request("/reorganize/apply", scoped(params, scope), once = true)
+        }
 
-        suspend fun undo(proposalId: String): ReorganizeAnswer =
-            request("/reorganize/undo", linkedMapOf("proposal_id" to proposalId), once = true)
+        suspend fun undo(
+            proposalId: String,
+            scope: ReorganizeScope = ReorganizeScope.PERSONAL,
+        ): ReorganizeAnswer = request("/reorganize/undo", scoped(linkedMapOf("proposal_id" to proposalId), scope), once = true)
 
         /** The organize growth prompt's "shown", "clicked" or "dismissed", counted for its rollout and never retried. */
         suspend fun promptEvent(event: String) {
             request("/reorganize/prompt", linkedMapOf("event" to event), once = true)
+        }
+
+        // ReorganizeApi.kt: on Team folders every request carries scope=team. The server reads it on status, locks and
+        // propose, and finds the team's proposal by its id on the rest (apps/reorganize/views.py _asked_proposal), so
+        // it changes nothing there. A reader's own requests carry no scope at all, as they always went.
+        private fun scoped(
+            params: LinkedHashMap<String, String>,
+            scope: ReorganizeScope,
+        ): LinkedHashMap<String, String> {
+            if (scope == ReorganizeScope.TEAM) params["scope"] = ReorganizeScope.TEAM.param
+            return params
         }
 
         private fun previewParams(

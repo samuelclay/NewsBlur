@@ -74,14 +74,27 @@ struct WidgetEntryView : View {
 //            }
             
             if let error = entry.cache.error {
-                Link(destination: WidgetLink.status(error.rawValue).url(source: entry.cache.source)) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if entry.cache.isTeamFolder, let teamTitle = entry.cache.teamFolderTitle {
+                        WidgetTeamHeaderView(title: teamTitle, badge: entry.cache.teamFolderBadge)
+                        Divider()
+                    }
+                    Link(destination: WidgetLink.status(error.rawValue).url(source: entry.cache.source)) {
                         Text(message(for: error))
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                        .containerBackground(.fill, for: .widget)
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .containerBackground(for: .widget) {
+                    Color("WidgetBackground")
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0, content: {
+                    if entry.cache.isTeamFolder, let teamTitle = entry.cache.teamFolderTitle {
+                        WidgetTeamHeaderView(title: teamTitle, badge: entry.cache.teamFolderBadge)
+                        Divider()
+                    }
                     let stories = entry.cache.stories(count: isCompact ? 3 : 6)
                     
                     ForEach(Array(stories.enumerated()), id: \.element.id) { index, story in
@@ -94,7 +107,7 @@ struct WidgetEntryView : View {
                         }
                     }
                 })
-                .padding(.top, 5)
+                .padding(.top, entry.cache.isTeamFolder ? 0 : 5)
                 .padding(.bottom, 5)
                 .containerBackground(for: .widget) {
                     Color("WidgetBackground")
@@ -163,11 +176,38 @@ struct WidgetExtension_Previews: PreviewProvider {
         return cache
     }()
     
+    static let teamCache: WidgetCache = {
+        let catalog = WidgetSourceCatalog(dictionary: [
+            "feeds": [
+                "sample": ["feed_title": "Sample Feed"],
+                "another": ["feed_title": "Another One"]
+            ],
+            "flat_folders": [
+                "Harbor Dispatch": [],
+                "Harbor Dispatch - City Hall": ["sample", "another"]
+            ],
+            "team_folders": [
+                "Harbor Dispatch": ["id": 1, "path": ["Harbor Dispatch"], "root": true, "team_name": "Harbor Dispatch", "read_mode": "shared"],
+                "Harbor Dispatch - City Hall": ["id": 2, "path": ["Harbor Dispatch", "City Hall"], "read_mode": "shared"]
+            ]
+        ])
+        let cache = WidgetCache(source: "folder:Harbor Dispatch - City Hall", catalog: catalog)
+        cache.feeds = Self.cache.feeds
+        cache.stories = Self.cache.stories
+        return cache
+    }()
+
     static var previews: some View {
         WidgetEntryView(entry: SimpleEntry(date: Date(), cache: cache, isPlaceholder: true))
             .previewContext(WidgetPreviewContext(family: .systemMedium))
             .colorScheme(.light)
         WidgetEntryView(entry: SimpleEntry(date: Date(), cache: cache, isPlaceholder: false))
+            .previewContext(WidgetPreviewContext(family: .systemMedium))
+            .colorScheme(.dark)
+        WidgetEntryView(entry: SimpleEntry(date: Date(), cache: teamCache, isPlaceholder: false))
+            .previewContext(WidgetPreviewContext(family: .systemMedium))
+            .colorScheme(.light)
+        WidgetEntryView(entry: SimpleEntry(date: Date(), cache: teamCache, isPlaceholder: false))
             .previewContext(WidgetPreviewContext(family: .systemMedium))
             .colorScheme(.dark)
         WidgetEntryView(entry: SimpleEntry(date: Date(), cache: cache, isPlaceholder: false))

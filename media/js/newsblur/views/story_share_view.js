@@ -9,7 +9,8 @@ NEWSBLUR.Views.StoryShareView = Backbone.View.extend({
         "click .NB-sideoption-share-quote-remove": "remove_quote",
         "keypress .NB-sideoption-share-comments": "autosize",
         "keyup .NB-sideoption-share-comments": "update_share_button_label",
-        "keydown .NB-sideoption-share-comments": "maybe_close"
+        "keydown .NB-sideoption-share-comments": "maybe_close",
+        "click .NB-team-share-send": "toggle_team_send_picker"
     },
 
     initialize: function () {
@@ -51,9 +52,47 @@ NEWSBLUR.Views.StoryShareView = Backbone.View.extend({
             <textarea class="NB-sideoption-share-comments"><%= comments_without_quote %></textarea>\
             <div class="NB-menu-manage-story-share-save NB-modal-submit-green NB-sideoption-share-save NB-modal-submit-button"><%- gettext("Share") %></div>\
             <div class="NB-menu-manage-story-share-unshare NB-modal-submit-grey NB-sideoption-share-unshare NB-modal-submit-button"><%- gettext("Delete Share") %></div>\
+            <% if (NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root()) { %>\
+                <div class="NB-team-share-divider"></div>\
+                <button type="button" class="NB-team-share-send">\
+                    <span class="NB-team-icon NB-team-icon-paper-plane" aria-hidden="true"></span>\
+                    <%- gettext("Send to a teammate instead") %>\
+                </button>\
+                <div class="NB-team-share-send-slot"></div>\
+            <% } %>\
         </div>\
     </div>\
     '),
+
+    // story_share_view.js: inline "Send to a teammate" picker inside the Share panel (W3, Q10).
+    toggle_team_send_picker: function (e) {
+        e.preventDefault();
+        var $slot = this.$('.NB-team-share-send-slot');
+        if (this.team_send_picker) {
+            this.team_send_picker.remove();
+            this.team_send_picker = null;
+            $slot.empty();
+            this.resize({ resize_open: true });
+            return;
+        }
+        var close = _.bind(function () {
+            if (this.team_send_picker) {
+                this.team_send_picker.remove();
+                this.team_send_picker = null;
+            }
+            $slot.empty();
+            this.resize({ resize_open: true });
+        }, this);
+        this.team_send_picker = new NEWSBLUR.Views.TeamSendPickerView({
+            model: this.model,
+            kind: 'send',
+            inline: true,
+            on_done: close,
+            on_cancel: close
+        });
+        $slot.empty().append(this.team_send_picker.render().$el);
+        this.resize({ resize_open: true });
+    },
 
     set_quote: function (text) {
         this.pending_quote = text;

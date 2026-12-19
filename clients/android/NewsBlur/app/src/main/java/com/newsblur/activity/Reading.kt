@@ -216,7 +216,7 @@ private fun shouldInsertRestoredStoryBefore(
     val restoredHash = restoredStory.storyHash.orEmpty()
     val existingHash = existingStory.storyHash.orEmpty()
 
-    return if (storyOrder == StoryOrder.NEWEST) {
+    return if (storyOrder != StoryOrder.OLDEST) {
         restoredStory.timestamp > existingStory.timestamp ||
             (restoredStory.timestamp == existingStory.timestamp && restoredHash > existingHash)
     } else {

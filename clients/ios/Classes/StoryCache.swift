@@ -75,6 +75,15 @@ import SwiftUI
     @Published var after = [Story]()
     /// NewStoriesPill.swift's inline "N new stories" row, standing in for a tucked-away pill.
     @Published var newStoriesRow: NewStoriesRowState?
+    /// The team's banner above a team folder's or site's cards (TeamReading.swift), or nil.
+    @Published var teamBanner: TeamBanner?
+    /// A list in relevance order's group headers, worked out once per reload (RelevanceOrder.swift), or nil.
+    @Published var relevanceHeaders: RelevanceHeaderPlan?
+    /// The first run card and its line above a list in relevance order's first group (RelevanceViews.swift), or nil.
+    @Published var relevanceIntro: RelevanceIntro?
+    /// The first new story the pill placed in its group in a list in relevance order, which FeedDetailGridView.swift
+    /// scrolls to (NewStoriesPill.swift presentNewStoriesInCards), or nil.
+    @Published var placedArrival: PlacedArrival?
     @Published var openSwipeStoryID: String?
     
     static private(set) var cachedDashboard = [DashList]()
@@ -169,6 +178,9 @@ import SwiftUI
             currentFeed = nil
         }
         
+        relevanceHeaders = RelevanceList.shared.headerPlan(storiesCollection)
+        relevanceIntro = RelevanceList.shared.intro(storiesCollection)
+
         if isNonGridStoryTitlesLayout {
             before = beforeSelection.flatMap { visibleRows(for: $0, selectedIndex: selectedIndex) }
             selected = selectedIndex >= 0 ? Story(index: selectedIndex) : nil
@@ -204,6 +216,13 @@ import SwiftUI
             return
         }
 
+        // StoryCache.swift: a story read or unread changes its group's count.
+        if let storiesCollection = appDelegate.storiesCollection {
+            let headers = RelevanceList.shared.headerPlan(storiesCollection)
+            if headers != relevanceHeaders { relevanceHeaders = headers }
+            let intro = RelevanceList.shared.intro(storiesCollection)
+            if intro != relevanceIntro { relevanceIntro = intro }
+        }
         if story == selected {
             selected = Story(index: story.index)
         } else if let index = before.firstIndex(of: story) {

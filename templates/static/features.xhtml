@@ -650,7 +650,25 @@
         </div>
     </div>
 
-    <!-- 38. Self-Hosted -->
+    <!-- 38. Premium Team -->
+    <div class="NB-feature-section" id="team">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-team">{% trans "Premium Team & Enterprise" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "NewsBlur for Teams" %}</h2>
+            <p class="NB-feature-section-description">
+                {% blocktrans with tb=team_base ts=team_per_member trimmed %}Read and monitor the news together without burying your team in chat links. Share folders with Shared, Read receipts, or Personal read modes while keeping private feeds private; claim, assign, and comment on stories; verify alerts across Slack, Microsoft Teams, Discord, PagerDuty, and webhooks; send branded digests and reports; search team archives with AI; and add Enterprise SSO, SCIM, White Label, and SIEM. Starts at ${{ tb }}/month plus ${{ ts }} per active teammate.{% endblocktrans %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="{% url "feature-team" %}" class="NB-feature-section-cta">{% trans "See Premium Team" %}</a>
+                <a href="{% url "index" %}?next=premium" class="NB-feature-section-cta">{% trans "Start a team" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/team/team-reader-folder.png" alt="{% trans 'NewsBlur Premium Team reader with shared folders, story claims, must-read tracking, and private team comments' %}">
+        </div>
+    </div>
+
+    <!-- 39. Self-Hosted -->
     <div class="NB-feature-section" id="self-hosted">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Open Source" %}</div>

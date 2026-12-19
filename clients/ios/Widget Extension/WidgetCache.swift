@@ -25,7 +25,14 @@ class WidgetCache {
     private var cacheFilename = "Stories.json"
     private var catalog = WidgetSourceCatalog(dictionary: [:])
 
-    init(source: String = "all") { self.source = source }
+    init(source: String = "all", catalog: WidgetSourceCatalog = WidgetSourceCatalog(dictionary: [:])) {
+        self.source = source
+        self.catalog = catalog
+    }
+
+    var isTeamFolder: Bool { catalog.isTeamFolder(source: source) }
+    var teamFolderTitle: String? { catalog.teamFolderTitle(for: source) }
+    var teamFolderBadge: String? { catalog.teamFolderBadge(for: source) }
 
     /// The base URL of the NewsBlur server.
     var host: String?

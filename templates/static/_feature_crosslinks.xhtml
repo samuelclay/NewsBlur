@@ -3,6 +3,10 @@
 <div class="NB-feature-detail-crosslinks">
     <h2>{% trans "Explore more features" %}</h2>
     <div class="NB-feature-detail-crosslinks-grid">
+        <a href="{% url "feature-team" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-team">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/team.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-blue">{% trans "Premium Team" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Shared folders, live triage, verified alerts, digests & SSO" %}</div>
+        </a>
         <a href="{% url "feature-intelligence-training" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-training">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-blue">{% trans "Intelligence Training" %}</div>
             <div class="NB-feature-detail-crosslink-desc">{% trans "Train by author, tag, title, full text, URL, regex & AI" %}</div>

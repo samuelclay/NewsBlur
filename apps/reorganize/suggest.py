@@ -10,6 +10,13 @@ A candidate passes every rule a suggestion has to: it exists, the reader does no
 an ordinary public site that subscribing would not refuse (add_feed_ids in
 apps/reader/subscription_batch.py), it is healthy and publishing, and it is not the same site as one
 the reader follows or as a better candidate.
+
+For a run on a team's folders (apps/reorganize/team_scope.py TeamRunScope, passed as `team`), the
+team is the reader: its sites are every site in any of its folders, covered by the run or not, each
+as the account holding the team's sites has it (the team's name for it and its mute), and nothing of
+anyone's own subscriptions counts, the asker's included. A candidate must also be one the asker
+could put in a team folder (team_site_refusals in apps/reader/subscription_batch.py), which no
+newsletter, briefing or private branch is (personal_site_reason in apps/team/sites.py).
 """
 
 import datetime
@@ -28,10 +35,12 @@ from apps.reader.subscription_batch import (
     TWITTER_ADDRESS,
     _access_error,
     public_catalog_ids,
+    team_site_refusals,
 )
 from apps.reorganize import sites
 from apps.rss_feeds.models import Feed, FeedData
 from apps.search.models import SearchFeed
+from apps.team.sites import personal_site_reason
 
 # A folder is asked about when at least this many of the sites that will be directly in it are active.
 MIN_ACTIVE_SITES = 3
@@ -332,13 +341,13 @@ def health_problem(feed):
     return None
 
 
-def askable_folders(user, folders, muted=()):
-    """The keys of the folders of `folders` that find_candidates() can ask about, with `folders` and
-    `muted` as it takes them (_active_sites)."""
-    return set(_active_sites(folders, _subscriptions(user), muted))
+def askable_folders(user, folders, muted=(), team=None):
+    """The keys of the folders of `folders` that find_candidates() can ask about, with `folders`,
+    `muted` and `team` as it takes them (_active_sites)."""
+    return set(_active_sites(folders, _subscriptions(user, team), muted))
 
 
-def find_candidates(user, folders, muted=(), folder_limit=None, asked=None):
+def find_candidates(user, folders, muted=(), folder_limit=None, asked=None, team=None):
     """The folders worth asking the model about, each with its candidates.
 
     `folders` is the list derive.final_folders() in apps/reorganize/derive.py returns, and `muted`
@@ -352,10 +361,14 @@ def find_candidates(user, folders, muted=(), folder_limit=None, asked=None):
     stored vector, and its vector is the mean of theirs. A chosen folder with none is not asked
     about, and no other takes its place.
 
+    With `team`, a TeamRunScope (apps/reorganize/team_scope.py), the folders are the team's and the
+    team is the reader, as the module's docstring says; `user`, who asked for the run, is only whom
+    subscribing is checked for.
+
     Returns {"folders": [SuggestFolder] in the order of `folders`, holding only the folders with
     candidates, "queried": how many folders were asked about, "removed": {rule: feeds removed}}.
     """
-    subscriptions = _subscriptions(user)
+    subscriptions = _subscriptions(user, team)
     active = _active_sites(folders, subscriptions, muted)
     chosen = [key for key in active if asked is None or key in asked]
     if folder_limit is not None and len(chosen) > folder_limit:
@@ -366,7 +379,11 @@ def find_candidates(user, folders, muted=(), folder_limit=None, asked=None):
     if not queried:
         return {"folders": [], "queried": 0, "removed": {}}
 
-    followed_ids = set(subscriptions) | {feed_id for folder in folders for feed_id in folder["feed_ids"]}
+    followed_ids = (
+        set(subscriptions)
+        | set(team.feed_ids if team is not None else ())
+        | {feed_id for folder in folders for feed_id in folder["feed_ids"]}
+    )
     found = SearchFeed.nearest_feeds(
         [(vectors[folder["key"]], followed_ids) for folder in queried], HITS_PER_FOLDER
     )
@@ -374,7 +391,7 @@ def find_candidates(user, folders, muted=(), folder_limit=None, asked=None):
 
     feeds = Feed.objects.in_bulk({feed_id for folder_hits in hits.values() for feed_id, _ in folder_hits})
     newest = sites._newest_stories(list(feeds))
-    rows = _feed_rows(user, feeds, newest)
+    rows = _feed_rows(user, feeds, newest, team)
     followed_feeds = {
         row["id"]: row
         for row in Feed.objects.filter(pk__in=list(followed_ids)).values(
@@ -406,12 +423,15 @@ def find_candidates(user, folders, muted=(), folder_limit=None, asked=None):
     return {"folders": suggest_folders, "queried": len(queried), "removed": removed}
 
 
-def _subscriptions(user):
-    """{feed id: {"feed_id", "user_title", "active"}} for each of `user`'s subscriptions."""
-    return {
-        row["feed_id"]: row
-        for row in UserSubscription.objects.filter(user=user).values("feed_id", "user_title", "active")
-    }
+def _subscriptions(user, team=None):
+    """{feed id: {"feed_id", "user_title", "active"}} for each of `user`'s subscriptions, or with
+    `team` (TeamRunScope) for each of the team's sites, from the subscriptions of the account holding
+    them, which hold the team's name for each and its mute. One query."""
+    if team is not None:
+        rows = UserSubscription.objects.filter(user_id=team.holder_id, feed_id__in=list(team.feed_ids))
+    else:
+        rows = UserSubscription.objects.filter(user=user)
+    return {row["feed_id"]: row for row in rows.values("feed_id", "user_title", "active")}
 
 
 def _active_sites(folders, subscriptions, muted):
@@ -432,10 +452,12 @@ def _active_sites(folders, subscriptions, muted):
     return active
 
 
-def _feed_rows(user, feeds, newest):
+def _feed_rows(user, feeds, newest, team=None):
     """{feed id: FeedRow} for each of `feeds`, {feed id: Feed}, with `newest`, the newest stories
-    _newest_stories() in apps/reorganize/sites.py found for them."""
+    _newest_stories() in apps/reorganize/sites.py found for them. With `team` (TeamRunScope), a feed
+    is also refused when `user` could not put it in a team folder (_team_refusals)."""
     popular_ids = public_catalog_ids(feeds)
+    team_refused = _team_refusals(user, feeds, team) if team is not None else set()
     recent = datetime.datetime.utcnow() - datetime.timedelta(days=RECENT_DAYS)
     newest_times = {feed_id: stories[0][1] for feed_id, stories in newest.items() if stories}
     suspects = [
@@ -456,13 +478,27 @@ def _feed_rows(user, feeds, newest):
             site=site_key(feed.feed_link, feed.feed_address),
             kind=kind_of(feed),
             # The Twitter check asks the remote account, and kind_of() already leaves Twitter out.
-            refused=_access_error(user, feed, False, popular_ids, BANNED_URLS, None) is not None,
+            refused=_access_error(user, feed, False, popular_ids, BANNED_URLS, None) is not None
+            or feed_id in team_refused,
             num_subscribers=feed.num_subscribers,
             popular=feed_id in popular_ids,
             health=health_problem(feed),
             publishing=feed_id not in suspects or feed_id in with_recent_stories,
         )
     return rows
+
+
+def _team_refusals(user, feeds, team):
+    """The ids of those of `feeds` that `user` could not put in a folder of `team`'s: one that
+    team_site_refusals() in apps/reader/subscription_batch.py refuses, as every path that files a
+    site in a team folder asks it, or that personal_site_reason() in apps/team/sites.py keeps in its
+    follower's own folders. team_site_refusals() is asked only about ordinary public sites
+    (kind_of()), since the "kind" rule leaves the rest out anyway and it would ask the remote account
+    about a Twitter feed. Today the "refused" rule's own check refuses each feed it refuses, whoever
+    asks, so the asker's own subscriptions, which it reads, can let nothing more through."""
+    ordinary = {feed_id: feed for feed_id, feed in feeds.items() if kind_of(feed) is None}
+    refused = set(team_site_refusals(user, team.feed_ids, ordinary, BANNED_URLS))
+    return refused | {feed_id for feed_id, feed in feeds.items() if personal_site_reason(feed)}
 
 
 def _followed(feed_ids, feeds, subscriptions):

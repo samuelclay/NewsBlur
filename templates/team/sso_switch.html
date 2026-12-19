@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_switch.html: a sign in started at the team's provider that would sign this browser in to
+another account than the one signed in here (apps/team/sso_signin.py _switch_page). Nothing changes until the button is
+pressed; staying is a link that changes nothing. Everything shown is escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Switch accounts?" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-switch" data-reason="">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% trans "Switch accounts?" %}</h1>
+        <p class="NB-static-card-tagline">{% blocktrans %}You're signed in to NewsBlur as {{ current }}. Signing in through {{ team }}'s provider signs you in as {{ username }} instead.{% endblocktrans %}</p>
+        <form method="post" action="{% url 'sso-switch' %}">
+            {% csrf_token %}
+            <input type="hidden" name="switch" value="{{ switch }}" />
+            <button type="submit" class="NB-static-card-submit">{% blocktrans %}Sign in as {{ username }}{% endblocktrans %}</button>
+        </form>
+        <a class="NB-static-card-altlink NB-sso-stay" href="{{ continue_url }}">{% blocktrans %}Stay signed in as {{ current }}{% endblocktrans %}</a>
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}
