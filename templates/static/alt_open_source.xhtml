@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and Tiny Tiny RSS compared" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur is open source under the MIT license, from the web reader to the iPhone, iPad, Mac and Android apps. Here is what that covers, how to contribute, and how NewsBlur compares with FreshRSS, Miniflux and Tiny Tiny RSS.
+NewsBlur is open source under the MIT license, from the web reader to the native apps. Here is what that covers, how to contribute and how it compares with FreshRSS, Miniflux and Tiny Tiny RSS.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -32,12 +32,12 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ features_url }}">{% trans "Every feature is in the code" %}</a></b>
-        <span>{% trans "Training, Listen, Ask AI, Web Feeds, Story Clustering and an MCP server are all in the open code." %}</span>
+        <span>{% trans "Training, Listen, Ask AI, Web Feeds and Story Clustering are all in the open code." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/export-fill.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ import_url }}">{% trans "No lock-in" %}</a></b>
-        <span>{% trans "Download your sites as OPML any time, and fork the code if you ever want to." %}</span>
+        <span>{% trans "Download your sites as OPML any time, or fork the code." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -62,10 +62,10 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
         <div class="NB-manual-step">
             <div class="NB-manual-step-text">
                 <p>{% blocktrans trimmed %}
-                All of NewsBlur's code is in one repository, <a href="https://github.com/samuelclay/NewsBlur">github.com/samuelclay/NewsBlur</a>, under the permissive MIT license. You can read it, change it, run it and build on it, in personal or commercial work, as long as the copyright notice stays with it.
+                All of NewsBlur's code is in one repository, <a href="https://github.com/samuelclay/NewsBlur">github.com/samuelclay/NewsBlur</a>, under the permissive MIT license. You can read, change, run and build on it, in personal or commercial work, as long as the copyright notice stays with it.
                 {% endblocktrans %}</p>
                 <p>{% blocktrans trimmed %}
-                Your news reader sees everything you read, search and save. With the code open, you can audit how your data is handled, contribute improvements, or fork the code if priorities ever change. To run it on a server of your own, see <a href="{{ self_hosted_url }}">the self-hosted guide</a>.
+                Your news reader sees everything you read, search and save. With the code open, you can audit how your data is handled, contribute improvements, or fork it if priorities change. To run it on your own server, see <a href="{{ self_hosted_url }}">the self-hosted guide</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -119,7 +119,7 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Run it locally" %}</h3>
                 <p>{% blocktrans trimmed %}
-                With Docker and Docker Compose installed, clone the repository and run <code>make</code>. The <a href="{{ self_hosted_url }}">self-hosted guide</a> walks through it. The web and Node servers restart on their own when you change code, and running <code>make</code> after a <code>git pull</code> applies new migrations.
+                With Docker and Docker Compose installed, clone the repository and run <code>make</code>, as the <a href="{{ self_hosted_url }}">self-hosted guide</a> shows. The web and Node servers restart on their own when you change code, and <code>make</code> after a <code>git pull</code> applies new migrations.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -128,7 +128,7 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Follow the conventions" %}</h3>
                 <p>{% blocktrans trimmed %}
-                <code>AGENTS.md</code> in the repository covers code style and development conventions. <code>make test</code> runs the tests and <code>make lint</code> formats the code.
+                <code>AGENTS.md</code> covers code style and development conventions. <code>make test</code> runs the tests and <code>make lint</code> formats the code.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -147,7 +147,7 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
 <section class="NB-manual-section" id="vs">
     <h2>{% trans "NewsBlur vs FreshRSS, Miniflux and Tiny Tiny RSS" %}</h2>
     <p>{% blocktrans trimmed %}
-    All four are open source and let you inspect the code. They differ in license, in whether there is an official hosted service, and in how much they do beyond reading feeds.
+    All four are open source. They differ in license, in whether there is an official hosted service, and in how much they do beyond reading feeds.
     {% endblocktrans %}</p>
     <div class="NB-manual-card">
         <table class="NB-manual-table NB-manual-vs NB-manual-vs-wide">
@@ -178,13 +178,13 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
             <div class="NB-manual-know-item">
                 <h3>{% trans "Hosted, without giving up open source" %}</h3>
                 <p>{% blocktrans trimmed %}
-                FreshRSS and Tiny Tiny RSS need a server you set up and maintain. Miniflux offers a minimal hosted plan at miniflux.app, focused on lightweight feed reading. NewsBlur runs newsblur.com, with a free plan for 64 sites and paid plans from $36 a year, and you can still <a href="{{ self_hosted_url }}">self-host</a> whenever you like.
+                FreshRSS and Tiny Tiny RSS need a server you set up and maintain. Miniflux offers a minimal hosted plan at miniflux.app, focused on lightweight feed reading. NewsBlur runs newsblur.com, with a free plan for 64 sites and paid plans from $36 a year, and you can still <a href="{{ self_hosted_url }}">self-host</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Open source doesn't have to mean bare-bones" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Lightweight readers keep their features minimal on purpose. NewsBlur's open code includes training with Hide rules, natural language text and image classifiers and regex, Ask AI with Claude, GPT, Gemini or Grok, Daily Briefing, Story Clustering, Listen and podcasts, Web Feeds, newsletters, Reddit and X feeds, 21 interface languages and the MCP server and CLI.
+                Lightweight readers keep their features minimal on purpose. NewsBlur's open code includes training, Ask AI with Claude, GPT, Gemini or Grok, Daily Briefing, Story Clustering, Listen, Web Feeds, 21 interface languages and the MCP server and CLI.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -192,13 +192,13 @@ NewsBlur is open source under the MIT license, from the web reader to the iPhone
             <div class="NB-manual-know-item">
                 <h3>{% trans "Moving over" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Export an OPML file from the reader you use now, then in NewsBlur open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b>. The <a href="{{ import_url }}">import guide</a> has the details.
+                Export an OPML file from the reader you use now, then in NewsBlur open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b>. The <a href="{{ import_url }}">import guide</a> has details.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your list stays yours" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On every plan, <b>Download OPML</b> in Account or Preferences gives you every site and folder you follow in one file, ready for any other reader.
+                On every plan, <b>Download OPML</b> in Account or Preferences gives you every site and folder in one file, ready for any other reader.
                 {% endblocktrans %}</p>
             </div>
         </div>

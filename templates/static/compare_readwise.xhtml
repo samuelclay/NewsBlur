@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "NewsBlur vs Readwise Reader: what's different, and how to use both" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur is an RSS reader built for following many sites, with training to sort them. Readwise Reader is a read-later app for saved articles, PDFs and highlights, and it costs $96 a year where NewsBlur Premium costs $36.
+NewsBlur is an RSS reader for following many sites, with training to sort them. Readwise Reader is a read-later app for saved articles, PDFs and highlights, and costs $96 a year where NewsBlur Premium costs $36.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -27,12 +27,12 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/web-feed.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ web_feeds_url }}">{% trans "Follow sites without RSS" %}</a></b>
-        <span>{% trans "Web Feeds keeps watching a site for new stories. Readwise Reader clips one page at a time." %}</span>
+        <span>{% trans "Web Feeds watches a site for new stories. Readwise Reader clips one page at a time." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></b>
-        <span>{% trans "Stories read aloud, and podcast feeds in the same player. Readwise Reader reads aloud but has no podcast feeds." %}</span>
+        <span>{% trans "Stories read aloud, with podcasts in the same player. Readwise Reader reads aloud but has no podcast feeds." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
@@ -65,7 +65,7 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
 <section class="NB-manual-section" id="vs">
     <h2>{% trans "NewsBlur vs Readwise Reader" %}</h2>
     <p>{% blocktrans trimmed %}
-    The two are built for different jobs, so the table starts with that. Where a NewsBlur feature needs a paid plan, the plan is named.
+    The two are built for different jobs, so the table starts there. Where a NewsBlur feature needs a paid plan, the plan is named.
     {% endblocktrans %}</p>
     <div class="NB-manual-card">
         <table class="NB-manual-table NB-manual-vs">
@@ -108,7 +108,7 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
         </table>
     </div>
     <p>{% blocktrans trimmed %}
-    NewsBlur Premium includes full-text search, the River of News, Text view, saved story tags and 10 credits a month. Premium Archive, $99 a year for 4,096 sites, adds every story kept forever, Ask AI, Daily Briefing, an hour of <a href="{{ listen_url }}">Listen</a> a month, Web Feeds, Describe Feeds, Reorganize with AI, the MCP server and CLI, and 100 credits a month. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro, $29 a month for 10,000 sites, fetches every site every 5 to 15 minutes. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
+    NewsBlur Premium includes full-text search, the River of News, Text view, saved story tags and 10 credits a month. Premium Archive, $99 a year for 4,096 sites, adds every story kept forever, Ask AI, Daily Briefing, Web Feeds, an hour of <a href="{{ listen_url }}">Listen</a> a month and 100 credits a month, plus the rest marked Archive and Pro above. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro, $29 a month for 10,000 sites, fetches every site every 5 to 15 minutes. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
     {% endblocktrans %}</p>
 </section>
 
@@ -120,7 +120,7 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Get your feed list as an OPML file" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Export the sites you follow as an OPML file from the reader you follow them in now. The <a href="{{ import_url }}">import guide</a> lists where export lives in other readers.
+                Export your sites as an OPML file from the reader you use now. The <a href="{{ import_url }}">import guide</a> lists where export lives in other readers.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -129,7 +129,7 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Upload it to NewsBlur" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open the <b>Manage</b> menu and choose <b>Import or upload sites</b>, then click <b>Upload OPML File</b> and pick the file. Your sites and folders come over in the background, and NewsBlur emails you when the import is done.
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites and folders in the background and emails you when it finishes.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -141,7 +141,7 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Send the keepers to Readwise" %}</h3>
                 <p>{% blocktrans trimmed %}
-                To keep Readwise for highlights, triage your feeds in NewsBlur and send saved or focused stories to Readwise with IFTTT or Zapier, on every plan. See <a href="{{ integrations_url }}#ifttt-and-zapier">IFTTT and Zapier</a>.
+                To keep Readwise for highlights, triage feeds in NewsBlur and send saved or focused stories there with IFTTT or Zapier, on every plan. See <a href="{{ integrations_url }}#ifttt-and-zapier">IFTTT and Zapier</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -155,13 +155,13 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
             <div class="NB-manual-know-item">
                 <h3>{% trans "Different tools for different needs" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Readwise Reader combines RSS feeds, saved links, PDFs, EPUBs and newsletters with deep highlighting and annotation. NewsBlur is built for people who follow dozens or thousands of feeds and want training, Web Feeds, Story Clustering, Daily Briefing, Listen and podcasts to bring up what matters.
+                Readwise Reader combines RSS feeds, saved links, PDFs, EPUBs and newsletters with deep highlighting and annotation. NewsBlur is built for people who follow dozens or thousands of feeds, with training, Story Clustering and Daily Briefing to bring up what matters.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Training you can read" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Training sorts stories by the authors, tags, title words, full text, URLs and plain language descriptions you choose, and highlights the rule that matched, so you always see why a story was shown or hidden. See <a href="{{ training_url }}">Intelligence Training</a>.
+                Training sorts stories by the authors, tags, title words, full text, URLs and plain language descriptions you choose, and each story highlights the rule that matched. See <a href="{{ training_url }}">Intelligence Training</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -169,13 +169,13 @@ NewsBlur is an RSS reader built for following many sites, with training to sort 
             <div class="NB-manual-know-item">
                 <h3>{% trans "Open source, and no lock-in" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur is <a href="{{ open_source_url }}">open source under the MIT license</a>, and you can <a href="{{ self_hosted_url }}">run your own copy</a> with Docker Compose. On every plan, <b>Download OPML</b> in Account or Preferences gives you every site and folder you follow in one file.
+                NewsBlur is <a href="{{ open_source_url }}">open source under the MIT license</a>, and you can <a href="{{ self_hosted_url }}">run your own copy</a> with Docker Compose. On every plan, <b>Download OPML</b> in Account or Preferences gives you every site and folder in one file.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Read in other apps" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Reeder, ReadKit, Unread, NetNewsWire and other apps sync with your NewsBlur account on every plan, including Free. See <a href="{{ integrations_url }}">Integrations</a>.
+                Reeder, ReadKit, Unread, NetNewsWire and other apps sync with NewsBlur on every plan, including Free. See <a href="{{ integrations_url }}">Integrations</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>

@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "NewsBlur as a Feedly alternative: what's different and how to switch" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur lets you decide what to read instead of leaving it to an algorithm, costs $36 a year where Feedly Pro costs $72, and is open source with its own apps for iPhone, iPad, Mac and Android. Your Feedly sites come over in one OPML file.
+With NewsBlur you decide what to read, not an algorithm. It costs $36 a year where Feedly Pro costs $72, and it's open source with its own apps for iPhone, iPad, Mac and Android. Your Feedly sites come over in one OPML file.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -22,7 +22,7 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ training_url }}">{% trans "You decide what to read" %}</a></b>
-        <span>{% trans "Like, Dislike or Hide stories by author, tag, title or site. Feedly uses an algorithm to decide what's important." %}</span>
+        <span>{% trans "Like, Dislike or Hide stories by author, tag, title or site. Feedly's algorithm decides what's important." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
@@ -66,7 +66,7 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
 <section class="NB-manual-section" id="vs">
     <h2>{% trans "NewsBlur vs Feedly" %}</h2>
     <p>{% blocktrans trimmed %}
-    The two readers feature by feature. Where a NewsBlur feature needs a paid plan, the plan is named.
+    Feature by feature, with the paid plan named where a NewsBlur feature needs one.
     {% endblocktrans %}</p>
     <div class="NB-manual-card">
         <table class="NB-manual-table NB-manual-vs">
@@ -113,7 +113,7 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
         </table>
     </div>
     <p>{% blocktrans trimmed %}
-    Premium already includes full-text search, the River of News, saved story tags with their own RSS feeds, Text view and 10 credits a month. Premium Archive adds every story kept forever, Ask AI, Daily Briefing, an hour of <a href="{{ listen_url }}">Listen</a> a month, Web Feeds, Describe Feeds, Reorganize with AI, the MCP server and CLI, and 100 credits a month. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro adds 10 hours of Listen a week, 1,000 credits a month, regex classifiers and OAuth applications. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
+    Premium includes full-text search, the River of News, saved story tags with their own RSS feeds, Text view and 10 credits a month. Premium Archive adds every story kept forever, Ask AI, Daily Briefing, Web Feeds, an hour of <a href="{{ listen_url }}">Listen</a> a month and 100 credits a month, plus the rest marked Archive and Pro above. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro adds 10 hours of Listen a week, 1,000 credits a month, regex classifiers and OAuth applications. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
     {% endblocktrans %}</p>
 </section>
 
@@ -125,7 +125,7 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Export your OPML file from Feedly" %}</h3>
                 <p>{% blocktrans trimmed %}
-                In Feedly, open <b>Settings</b>, then <b>Organize Sources</b>, and click <b>Export OPML</b>. You get one .opml file with your sources and the folders they're in.
+                In Feedly, open <b>Settings</b>, then <b>Organize Sources</b>, and click <b>Export OPML</b>. You get one .opml file with your sources and folders.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -134,7 +134,7 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Upload it to NewsBlur" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open the <b>Manage</b> menu and choose <b>Import or upload sites</b>, then click <b>Upload OPML File</b> and pick the file. NewsBlur adds your sites in the background and emails you when the import is done.
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you when it finishes.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -146,13 +146,13 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "What comes across" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Your sites, your folders and the folders inside them, and any names you gave your sites. New accounts start with a 30 day Premium trial, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has the details.
+                Your sites, folders, nested folders and the names you gave your sites. New accounts start with a 30 day Premium trial, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has details.
                 {% endblocktrans %}</p>
             </div>
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    If your fingers know Feedly's keys, press <b>?</b> in NewsBlur and pick the Feedly preset in the keyboard shortcuts dialog. It follows Feedly's keys as closely as NewsBlur's features allow. Changing keys and presets comes with Premium.
+    If you know Feedly's keys, press <b>?</b> in NewsBlur and pick the Feedly preset, which matches Feedly as closely as NewsBlur's features allow. Changing keys and presets comes with Premium.
     {% endblocktrans %}</p>
 </section>
 
@@ -163,19 +163,19 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
             <div class="NB-manual-know-item">
                 <h3>{% trans "Open source, and yours to run" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur is open source under the MIT license. The web and Mobile Web reader, the iPhone, iPad, Mac and Android apps and every backend service are on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>, and you can <a href="{{ self_hosted_url }}">run your own copy with Docker</a>. Feedly is proprietary and has no self-hosted option.
+                NewsBlur's web reader, its apps and every backend service are on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> under the MIT license, and you can <a href="{{ self_hosted_url }}">run your own copy with Docker</a>. Feedly is proprietary and has no self-hosted option.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "No lock-in" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On every plan, open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> to get every site and folder you follow in one file, ready for any other reader.
+                On every plan, click <b>Download OPML</b> in <b>Account</b> or <b>Preferences</b> to get every site and folder in one file, ready for any other reader.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Independent since 2009" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur has been built and run independently since 2009, and it is paid for directly by its subscribers.
+                NewsBlur has been independent since 2009, paid for directly by its subscribers.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -183,13 +183,13 @@ NewsBlur lets you decide what to read instead of leaving it to an algorithm, cos
             <div class="NB-manual-know-item">
                 <h3>{% trans "Read in other apps" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Reeder, ReadKit, Unread, NetNewsWire and other apps sync with your NewsBlur account on every plan, including Free. See <a href="{{ integrations_url }}">Integrations</a>.
+                Reeder, ReadKit, Unread, NetNewsWire and other apps sync with NewsBlur on every plan, including Free. See <a href="{{ integrations_url }}">Integrations</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "21 languages and four themes" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Use NewsBlur in 21 languages, with right-to-left layouts for Arabic and Hebrew, in a Light, Warm, Gray or Dark theme, on the web, iOS, Mac and Android.
+                Use NewsBlur in 21 languages, with right-to-left layouts for Arabic and Hebrew, in a Light, Warm, Gray or Dark theme.
                 {% endblocktrans %}</p>
             </div>
         </div>

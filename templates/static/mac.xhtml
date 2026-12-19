@@ -36,7 +36,7 @@
 {% block manual_title %}{% trans "RSS reader for Mac" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur for Mac is a free, native RSS reader that puts your folders and sites in desktop and Notification Center widgets, and notifies you about the stories you pick. It stays in sync with the web, iPhone, iPad and Android.
+NewsBlur for Mac is a free, native RSS reader that puts your folders and sites in desktop and Notification Center widgets, and notifies you of the stories you pick. It stays in sync with the web, iPhone, iPad and Android.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_lede_wrap %}{{ block.super }}
@@ -84,7 +84,7 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-step-text">
                 <h3>{% trans "One window, three panes" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur 17 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open with all three panes. New stories stream in as they're published, and your read stories, saved stories and training stay in sync everywhere. The feed list can hide itself while you read, and trackpad swipes move between stories.
+                NewsBlur 17 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open with all three panes. The feed list can hide while you read, and trackpad swipes move between stories.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -95,10 +95,10 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-step-text">
                 <h3>{% trans "Widgets on your desktop and in Notification Center" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Each widget has its own source: All Site Stories, one of your folders or a single site. Medium shows three stories and large shows six, and stories you've trained away stay out. Click a story to open it in the app.
+                Each widget shows All Site Stories, one folder or a single site, minus stories you've trained away. Click a story to open it in the app.
                 {% endblocktrans %}</p>
                 <p>{% blocktrans trimmed %}
-                To add one, click the date and time in the menu bar, click <b>Edit Widgets</b>, search for NewsBlur and pick a size. To put it on your desktop, right click the desktop and choose <b>Edit Widgets</b> there. Then right click the widget, choose <b>Edit Widget</b> and pick a folder or site.
+                To add one, click the date and time in the menu bar, click <b>Edit Widgets</b>, search for NewsBlur and pick a size. For your desktop, right click the desktop and choose <b>Edit Widgets</b>. Then right click the widget, choose <b>Edit Widget</b> and pick a folder or site.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -109,7 +109,7 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-step-text">
                 <h3>{% trans "Notifications for the stories you pick" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open a site and choose <b>Site &gt; Notifications</b> from the menu bar. Pick every unread story or only Focus stories, and turn on <b>iOS</b>, which covers your iPhone and the Mac app. <b>File &gt; Notifications</b> lists every site you've set up, so you can change them in one place. Click a notification to go straight to its story.
+                Open a site and choose <b>Site &gt; Notifications</b> from the menu bar. Pick every unread story or only Focus stories, and turn on <b>iOS</b>, which covers your iPhone and the Mac app. <b>File &gt; Notifications</b> lists every site you've set up. Click a notification to open its story.
                 {% endblocktrans %}</p>
                 <p>{% blocktrans trimmed %}
                 If you've <a href="{{ training_url }}">trained</a> a site, Focus sends only the stories you like. When a busy site matters only for one topic or author, per-classifier notifications ping you for just those stories.
@@ -125,13 +125,13 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-know-item">
                 <h3>{% trans "Listen and podcasts" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Press <code>y</code> to hear a story read aloud in any of 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. Your place and your Up Next queue sync between the Mac, your phone and the web.
+                Press <code>y</code> to hear a story read aloud in any of 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. Your place and Up Next queue sync with your phone and the web.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Ask AI and Daily Briefing" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Ask questions about any story with <a href="{{ ask_ai_url }}">Ask AI</a>, using the AI model you pick, and open your scheduled <a href="{{ briefing_url }}">Daily Briefing</a> right in the sidebar.
+                Ask about any story with <a href="{{ ask_ai_url }}">Ask AI</a>, using the model you pick, and open your scheduled <a href="{{ briefing_url }}">Daily Briefing</a> in the sidebar.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -139,13 +139,13 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-know-item">
                 <h3>{% trans "21 languages" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Choose a language from the NewsBlur menu, or follow your Mac's language settings. Arabic and Hebrew read right to left, and your stories stay exactly as they were published.
+                Choose a language from the NewsBlur menu, or follow your Mac's language. Arabic and Hebrew read right to left, and stories stay as they were published.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Training, themes and app icons" %}</h3>
                 <p>{% blocktrans trimmed %}
-                <a href="{{ training_url }}">Training</a> works right in the app. Read in the Light, Warm, Gray or Dark theme, or leave it on Auto to follow your Mac. Premium adds 24 app icons for your Dock in 12 colors, each in a light and a dark version.
+                <a href="{{ training_url }}">Training</a> works in the app. Read in the Light, Warm, Gray or Dark theme, or Auto to follow your Mac. Premium adds 24 app icons for your Dock: 12 colors, each light and dark.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -155,7 +155,7 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
 <section class="NB-manual-section" id="keyboard-shortcuts">
     <h2>{% trans "Keyboard shortcuts" %}</h2>
     <p>{% blocktrans trimmed %}
-    The whole reader works from the keyboard, and the shortcuts work while the story list has focus. Set how far each press of Space scrolls in Preferences or in the Keyboard Shortcuts dialog.
+    The whole reader works from the keyboard, with shortcuts active while the story list has focus. Set how far Space scrolls in Preferences or the Keyboard Shortcuts dialog.
     {% endblocktrans %}</p>
     <div class="NB-manual-card">
         <table class="NB-manual-table">
@@ -178,13 +178,13 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your plan comes with you" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur for Mac is free on the Mac App Store, and a free account follows up to 64 sites. Every new account starts with a 30 day Premium trial with no credit card, and whatever plan you have applies on every device.
+                NewsBlur for Mac is free on the Mac App Store, and a free account follows up to 64 sites. New accounts start with a 30 day Premium trial with no credit card, and your plan applies on every device.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Upgrading an old widget" %}</h3>
                 <p>{% blocktrans trimmed %}
-                If you added a NewsBlur widget before NewsBlur 16, remove it and add it again to get the version that can show any folder or site.
+                If you added a NewsBlur widget before NewsBlur 16, remove and re-add it to show any folder or site.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -192,7 +192,7 @@ NewsBlur for Mac is a free, native RSS reader that puts your folders and sites i
             <div class="NB-manual-know-item">
                 <h3>{% trans "Less motion" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Stories and menus move into place as they load. Turn on <b>Reduce motion</b> under Appearance in Preferences and nothing slides, though things still fade in. NewsBlur also follows your Mac's own Reduce Motion setting.
+                Stories and menus move into place as they load. Turn on <b>Reduce motion</b> under Appearance in Preferences and nothing slides, though things still fade in. NewsBlur also follows your Mac's Reduce Motion setting.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">

@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "Self-hosted RSS reader: run NewsBlur on your own server with Docker" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-The code that runs newsblur.com runs on your server too. Clone the repository and run <code>make</code>, and Docker Compose starts the whole stack, ready for the web, your phone's browser and the native apps.
+The code that runs newsblur.com runs on your server too. Clone the repository and run <code>make</code>, and Docker Compose starts the whole stack for the web, Mobile Web and the native apps.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -58,7 +58,7 @@ The code that runs newsblur.com runs on your server too. Clone the repository an
         <li>{% blocktrans trimmed %}A machine with 2 to 4 GB of memory. NewsBlur runs a full stack: a Django web app, Celery workers, Node.js services, PostgreSQL, MongoDB, Redis and Elasticsearch, which is optional and powers search.{% endblocktrans %}</li>
     </ul>
     <p>{% blocktrans trimmed %}
-    For the license, what the repository holds and how to contribute, see <a href="{{ open_source_url }}">NewsBlur as an open source RSS reader</a>.
+    For the license and how to contribute, see <a href="{{ open_source_url }}">NewsBlur as an open source RSS reader</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -91,7 +91,7 @@ make</code></pre>
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Set your domain" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Create <code>newsblur_web/local_settings.py</code> to override the settings in <code>docker_local_settings.py</code>. Set <code>DOMAIN</code>, <code>ALLOWED_HOSTS</code> and <code>NEWSBLUR_URL</code> to your hostname, and add any AI keys you want to use.
+                Create <code>newsblur_web/local_settings.py</code> to override the settings in <code>docker_local_settings.py</code>. Set <code>DOMAIN</code>, <code>ALLOWED_HOSTS</code> and <code>NEWSBLUR_URL</code> to your hostname, and add any AI keys.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -100,7 +100,7 @@ make</code></pre>
                 <span class="NB-manual-step-number" aria-hidden="true">4</span>
                 <h3>{% trans "Bring your sites" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b>, or connect the <a href="{{ apps_url }}">iPhone, iPad, Mac and Android apps</a> to your server. The <a href="{{ import_url }}">import guide</a> has the details.
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b>, or connect the <a href="{{ apps_url }}">native apps</a> to your server. The <a href="{{ import_url }}">import guide</a> has details.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -113,14 +113,14 @@ make</code></pre>
     These go in <code>newsblur_web/local_settings.py</code>. The full list is in <code>docker_local_settings.py</code> and <code>settings.py</code>.
     {% endblocktrans %}</p>
     <ul class="NB-manual-list">
-        <li>{% blocktrans trimmed %}<code>NEWSBLUR_URL</code>: your domain, <code>https://localhost</code> by default. It is also used for the Archive browser extension's sign-in.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>NEWSBLUR_URL</code>: your domain, <code>https://localhost</code> by default, also used for the Archive browser extension's sign-in.{% endblocktrans %}</li>
         <li>{% blocktrans trimmed %}<code>SESSION_COOKIE_DOMAIN</code>: the cookie domain for signing in.{% endblocktrans %}</li>
         <li>{% blocktrans trimmed %}<code>AUTO_PREMIUM</code>: gives new users premium features, on by default.{% endblocktrans %}</li>
-        <li>{% blocktrans trimmed %}<code>AUTO_ENABLE_NEW_USERS</code>: turns on new accounts as they sign up, on by default.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>AUTO_ENABLE_NEW_USERS</code>: turns on new accounts at sign up, on by default.{% endblocktrans %}</li>
         <li>{% blocktrans trimmed %}<code>ENFORCE_SIGNUP_CAPTCHA</code>: asks for a captcha on sign up, off by default.{% endblocktrans %}</li>
         <li>{% blocktrans trimmed %}<code>OPENAI_API_KEY</code>: AI features, and Discover for related stories.{% endblocktrans %}</li>
         <li>{% blocktrans trimmed %}<code>ASK_AI_MODELS</code> and <code>BRIEFING_MODELS</code>: run Ask AI, Daily Briefing and Web Feeds on your own model, such as Ollama, vLLM, OpenRouter or any OpenAI-compatible server.{% endblocktrans %}</li>
-        <li>{% blocktrans trimmed %}<code>DAYS_OF_UNREAD</code> and <code>DAYS_OF_UNREAD_FREE</code>: how many days stories stay unread, 30 for premium users and 14 for free users by default.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>DAYS_OF_UNREAD</code> and <code>DAYS_OF_UNREAD_FREE</code>: days stories stay unread, 30 for premium and 14 for free users by default.{% endblocktrans %}</li>
     </ul>
     <p>{% blocktrans trimmed %}
     The <a href="{{ mcp_url }}">MCP server</a> runs as its own container on port 8099. Start it with <code>docker compose up newsblur_mcp</code> and point your MCP client at <code>https://your-newsblur-domain/mcp/</code>. The <a href="{{ cli_url }}">CLI</a> takes a <code>--server</code> flag for your instance.
@@ -136,13 +136,13 @@ newsblur --server https://my-newsblur.example.com auth login</code></pre>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Every feature" %}</h3>
                 <p>{% blocktrans trimmed %}
-                <a href="{{ training_url }}">Intelligence training</a> with regex classifiers for titles, authors, text and URLs, Ask AI, Daily Briefing, Listen and podcasts, Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering, the MCP server with 28 tools, the CLI, email newsletters and Mobile Web, beside the native apps.
+                <a href="{{ training_url }}">Intelligence training</a> with regex classifiers, Ask AI, Daily Briefing, Listen and podcasts, Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering, the MCP server with 28 tools, the CLI, email newsletters and Mobile Web, beside the native apps.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "AI on your own keys" %}</h3>
                 <p>{% blocktrans trimmed %}
-                A self-hosted server has no credits or usage billing. With your own API keys, natural language text and image classifiers, Ask AI, Daily Briefing, Describe Feeds and Reorganize with AI run straight against your provider, with no NewsBlur credit limit, for every account on your server.
+                A self-hosted server has no credits or usage billing. With your own API keys, natural language text and image classifiers, Ask AI, Daily Briefing, Describe Feeds and Reorganize with AI call your provider directly, for every account on your server.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -195,7 +195,7 @@ newsblur --server https://my-newsblur.example.com auth login</code></pre>
 <section class="NB-manual-section" id="hosted-or-self-hosted">
     <h2>{% trans "Move between hosted and self-hosted" %}</h2>
     <p>{% blocktrans trimmed %}
-    You can start on newsblur.com with no server to look after, free for up to 64 sites. When you're ready to run your own, open <b>Account</b> and click <b>Download OPML</b>, then upload the file to your server. If you tire of server upkeep, the same file takes you back. <a href="{{ pricing_url }}">Pricing</a> has the hosted plans.
+    Start on newsblur.com with no server to look after, free for up to 64 sites. When you're ready to run your own, click <b>Download OPML</b> in <b>Account</b> and upload the file to your server. If you tire of server upkeep, the same file takes you back. <a href="{{ pricing_url }}">Pricing</a> has the hosted plans.
     {% endblocktrans %}</p>
 </section>
 {% endblock %}

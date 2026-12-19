@@ -36,7 +36,7 @@
 {% block manual_title %}{% trans "RSS reader app for Android" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a side by side layout for tablets and foldables, offline reading, Listen, Ask AI and Daily Briefing. Sign in and your sites, folders, training and saved stories stay in sync with the web, iPhone, iPad and Mac.
+NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a side by side layout for tablets and foldables, offline reading, Listen, Ask AI and Daily Briefing. Your sites, folders, training and saved stories stay in sync with the web, iPhone, iPad and Mac.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_lede_wrap %}{{ block.super }}
@@ -61,7 +61,7 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/wifi-slash-fill.svg)" aria-hidden="true"></span></span>
         <b>{% trans "Reads offline" %}</b>
-        <span>{% trans "Feeds and stories load straight from the phone, even with no connection." %}</span>
+        <span>{% trans "Feeds and stories load from the phone, even offline." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/moon-fill.svg)" aria-hidden="true"></span></span>
@@ -87,7 +87,7 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-step-text">
                 <h3>{% trans "Side by side on tablets and foldables" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On a tablet or an unfolded foldable, your story list and the story you're reading sit side by side, in portrait and landscape. Your feeds slide in over the top when you need them and slide away when you pick one. Tap another story and the reader pages over to it.
+                On a tablet or an unfolded foldable, your story list and the open story sit side by side, in portrait and landscape. Your feeds slide in over the top and slide away when you pick one. Tap another story and the reader pages over to it.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -98,7 +98,7 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-step-text">
                 <h3>{% trans "A fast story list with floating controls" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The story list controls float at the bottom of the screen within reach of your thumb, and your stories scroll behind them. If you'd rather have them at the top, there's a setting in Preferences. A story you've read before opens in about 0.2 seconds, and your feeds load straight from the local cache.
+                The story list controls float at the bottom within reach of your thumb, and stories scroll behind them. Preferences can move them to the top. A story you've read before opens in about 0.2 seconds, and feeds load straight from the local cache.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -109,10 +109,10 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-step-text">
                 <h3>{% trans "Ask AI and Daily Briefing" %}</h3>
                 <p>{% blocktrans trimmed %}
-                <a href="{{ ask_ai_url }}">Ask AI</a> slides up as a sheet on any story. Summarize it, get the background or fact check a claim, with the AI model you pick, and keep going with follow-up questions.
+                <a href="{{ ask_ai_url }}">Ask AI</a> slides up as a sheet on any story. Summarize it, get the background or fact check a claim with the AI model you pick, then ask follow-up questions.
                 {% endblocktrans %}</p>
                 <p>{% blocktrans trimmed %}
-                Your <a href="{{ briefing_url }}">Daily Briefing</a> sits in the feed list as ordinary story rows, in sections like Top Stories, Based on Your Interests and Long Reads. Set how often it comes, its writing style and its sections from the briefing itself.
+                Your <a href="{{ briefing_url }}">Daily Briefing</a> sits in the feed list as ordinary story rows, in sections like Top Stories, Based on Your Interests and Long Reads. Set its frequency, writing style and sections from the briefing itself.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -123,7 +123,7 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-step-text">
                 <h3>{% trans "Add + Discover Sites" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The + button opens Add Site. Paste an address and pick a folder, or browse more than 63,000 sites under Popular, Trending, YouTube, Reddit, Newsletters, Podcasts and Google News. The <a href="{{ web_feeds_url }}">Web Feed</a> tab follows a site that has no RSS feed. Every site shows its latest stories with images, and <b>Try</b> lets you browse a whole site before you subscribe. To find sites by what they cover, use <a href="{{ discover_url }}">Describe Feeds</a>.
+                The + button opens Add Site. Paste an address and pick a folder, or browse more than 63,000 sites under Popular, Trending, YouTube, Reddit, Newsletters, Podcasts and Google News. The <a href="{{ web_feeds_url }}">Web Feed</a> tab follows a site with no RSS feed. Each site shows its latest stories, and <b>Try</b> lets you browse it before subscribing. Or find sites by what they cover with <a href="{{ discover_url }}">Describe Feeds</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -136,13 +136,13 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-know-item">
                 <h3>{% trans "Listen, podcasts and Listen over music" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Have any story read aloud in 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. It plays over your music, with lock screen media controls, an output picker and one Up Next queue on all your devices.
+                Hear any story read aloud in 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. It plays over your music, with lock screen controls, an output picker and one Up Next queue across devices.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Themes and app icons" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Read in Light or Warm, or in Gray or true Black when it's dark, and leave the theme on Auto to follow your phone. Premium adds 24 app icons in 12 colors, each in a light and a dark version.
+                Read in Light or Warm, or Gray or true Black when it's dark, or set Auto to follow your phone. Premium adds 24 app icons: 12 colors, each light and dark.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -150,13 +150,13 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-know-item">
                 <h3>{% trans "Gestures and images" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Choose what swiping left and right and a long press do on feeds and on stories, and swipe back with Android's predictive back gesture. Tap an image to open it full screen and pinch to zoom. Long press it for its hover text and Copy, Save and Share Image, and saved GIFs stay animated.
+                Set what left and right swipes and a long press do on feeds and stories, and go back with Android's predictive back gesture. Tap an image to open it full screen and pinch to zoom. Long press it for its hover text and Copy, Save and Share Image, and saved GIFs stay animated.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "21 languages and your sign in" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Pick a language in the first row of Settings or in Android's own per-app language settings. Arabic and Hebrew read right to left. Sign in with Google, with Apple or with your NewsBlur account, and <a href="{{ training_url }}">train</a> stories right in the app.
+                Pick a language in the first row of Settings or in Android's per-app language settings. Arabic and Hebrew read right to left. Sign in with Google, Apple or your NewsBlur account, and <a href="{{ training_url }}">train</a> stories in the app.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -166,7 +166,7 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
 <section class="NB-manual-section" id="widgets">
     <h2>{% trans "Home screen news widgets" %}</h2>
     <p>{% blocktrans trimmed %}
-    Put your headlines on your Android home screen with the NewsBlur widget. Choose exactly which sites it shows with <b>Widget Sites</b>, and pick the <b>Default</b> card background or a <b>Transparent</b> one that blends into your wallpaper. The widget refreshes in the background, and tapping a headline opens the full story in NewsBlur.
+    Choose which sites the NewsBlur widget puts on your home screen with <b>Widget Sites</b>, and pick the <b>Default</b> card background or a <b>Transparent</b> one. The widget refreshes in the background, and tapping a headline opens the story in NewsBlur.
     {% endblocktrans %}</p>
 </section>
 
@@ -177,13 +177,13 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your plan comes with you" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The app is free to download, and a free account follows up to 64 sites. Every new account starts with a 30 day Premium trial with no credit card. You can subscribe to Premium Archive or Premium Pro right in the app, and whatever plan you have applies on every device.
+                The app is free, and a free account follows up to 64 sites. New accounts start with a 30 day Premium trial with no credit card. Subscribe to Premium Archive or Premium Pro in the app, and your plan applies on every device.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Offline reading" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Feeds and stories load from the phone's own cache, so they show up right away even when you're offline, and the app syncs in the background.
+                Feeds and stories show up right away from the phone's cache, even offline, and the app syncs in the background.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
@@ -197,7 +197,7 @@ NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a
             <div class="NB-manual-know-item">
                 <h3>{% trans "Other apps work too" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur's open API lets other readers sync with your account on every plan. See <a href="{{ integrations_url }}">integrations</a> for the apps that support it.
+                NewsBlur's open API lets other readers sync with your account on every plan. See <a href="{{ integrations_url }}">integrations</a> for the list.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">

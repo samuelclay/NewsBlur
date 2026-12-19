@@ -36,7 +36,7 @@
 {% block manual_title %}{% trans "RSS reader for iPhone and iPad" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, Listen, Ask AI and Daily Briefing. Sign in and your sites, folders, training and saved stories stay in sync with the web, Mac and Android.
+NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, Listen, Ask AI and Daily Briefing. Your sites, folders, training and saved stories stay in sync with the web, Mac and Android.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_lede_wrap %}{{ block.super }}
@@ -86,7 +86,7 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-step-text">
                 <h3>{% trans "Three columns on iPad" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On iPad your feeds, your stories and the open story sit side by side in three columns. Drag the divider to resize the feeds and stories columns, and show the story list as a List, a Magazine or a Grid. Tap any photo and it opens full screen over all three columns.
+                On iPad your feeds, stories and the open story sit side by side. Drag the divider to resize the columns, and show the story list as a List, Magazine or Grid. Tap any photo to open it full screen over all three columns.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -97,7 +97,7 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-step-text">
                 <h3>{% trans "A fast story list with a glass toolbar" %}</h3>
                 <p>{% blocktrans trimmed %}
-                New stories load in place as you scroll, and All Site Stories opens in about 0.2 seconds. The toolbar floats at the bottom of the screen with Related Sites, story order and search on the left, and Add and Mark as read on the right. You can move it back to the top in Preferences.
+                New stories load as you scroll, and All Site Stories opens in about 0.2 seconds. The floating toolbar at the bottom holds Related Sites, story order, search, Add and Mark as read, and Preferences can move it to the top.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -108,7 +108,7 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-step-text">
                 <h3>{% trans "A reader that gets out of the way" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The reading controls hide as you scroll down and come back when you scroll up, and the Text view shows a story's full article text. Tap an image to open it full screen, pinch or double tap to zoom, and swipe to go back. Long press an image to see its hover text, where comics like xkcd hide the punchline, with Copy, Save and Share Image beside it.
+                The reading controls hide as you scroll down, and Text view shows a story's full article. Tap an image to open it full screen, pinch or double tap to zoom, and swipe to go back. Long press an image for its hover text, where comics like xkcd hide the punchline, plus Copy, Save and Share Image.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -119,7 +119,7 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-step-text">
                 <h3>{% trans "Ask AI and Daily Briefing" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open <a href="{{ ask_ai_url }}">Ask AI</a> on any story to summarize it, get the background, find the main arguments or fact check it. Pick the AI model you like and keep going with follow-up questions. Your scheduled <a href="{{ briefing_url }}">Daily Briefing</a> is right in the feed list.
+                Open <a href="{{ ask_ai_url }}">Ask AI</a> on any story to summarize it, get the background or fact check it. Pick your AI model and ask follow-up questions. Your scheduled <a href="{{ briefing_url }}">Daily Briefing</a> is in the feed list.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -130,7 +130,7 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-step-text">
                 <h3>{% trans "Add + Discover Sites" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The + button opens Add + Discover Sites. Paste an address or search, or browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts by category. Each site shows its latest stories, and <b>Try</b> lets you read it before you subscribe. To find sites by what they cover, describe it in your own words with <a href="{{ discover_url }}">Describe Feeds</a>.
+                The + button opens Add + Discover Sites. Paste an address, search, or browse over 63,000 blogs, YouTube channels, subreddits, newsletters and podcasts by category. Each site shows its latest stories, and <b>Try</b> lets you read it before subscribing. Or describe what you want to read with <a href="{{ discover_url }}">Describe Feeds</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot NB-manual-step-tall">
@@ -143,13 +143,13 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-know-item">
                 <h3>{% trans "Listen and podcasts" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Have any story read aloud in 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. It plays over your music, works from the lock screen, Control Center and AirPlay, and keeps one Up Next queue on all your devices.
+                Hear any story read aloud in 21 languages, or play podcast episodes, in the same <a href="{{ listen_url }}">Listen</a> player as the web. It plays over your music, works from the lock screen, Control Center and AirPlay, and keeps one Up Next queue across devices.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Training, themes and app icons" %}</h3>
                 <p>{% blocktrans trimmed %}
-                <a href="{{ training_url }}">Train</a> stories by author, tag, title and full text right in the app. Read in the Light, Warm, Gray or Dark theme, or leave it on Auto to follow your iPhone. Premium adds 24 app icons in 12 colors, each in a light and a dark version.
+                <a href="{{ training_url }}">Train</a> stories by author, tag, title and full text in the app. Read in the Light, Warm, Gray or Dark theme, or Auto to follow your iPhone. Premium adds 24 app icons: 12 colors, each light and dark.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -157,13 +157,13 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-know-item">
                 <h3>{% trans "21 languages" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The app follows your iPhone's language, or you can pick one under Language at the top of Preferences. Arabic and Hebrew read right to left, and your stories stay in the language they were published in.
+                The app follows your iPhone's language, or pick one under Language at the top of Preferences. Arabic and Hebrew read right to left, and stories stay in their original language.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Sign in your way" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Sign in with Apple, with Google or with your NewsBlur account. The Share extension saves stories and subscribes to sites from other apps.
+                Sign in with Apple, Google or your NewsBlur account. The Share extension saves stories and subscribes to sites from other apps.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -177,19 +177,19 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your plan comes with you" %}</h3>
                 <p>{% blocktrans trimmed %}
-                The app is free to download, and a free account follows up to 64 sites. Every new account starts with a 30 day Premium trial with no credit card, and whatever plan you have applies on every device.
+                The app is free, and a free account follows up to 64 sites. New accounts start with a 30 day Premium trial with no credit card, and your plan applies on every device.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Offline reading" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Stories, article text and images download in the background for flights and subways. NewsBlur keeps them within the Stories to store limit you set, and <b>Delete offline stories</b> in Preferences gives the space back. What you read and save offline syncs when you reconnect.
+                Offline stories stay within the Stories to store limit you set, and <b>Delete offline stories</b> in Preferences frees the space. What you read and save offline syncs when you reconnect.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Less motion" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Stories and menus move into place as they load. Turn on <b>Reduce motion</b> under Appearance in Preferences and nothing slides, though things still fade in. NewsBlur also follows your iPhone's own Reduce Motion setting.
+                Stories and menus move into place as they load. Turn on <b>Reduce motion</b> under Appearance in Preferences and nothing slides, though things still fade in. NewsBlur also follows your iPhone's Reduce Motion setting.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -197,13 +197,13 @@ NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline readin
             <div class="NB-manual-know-item">
                 <h3>{% trans "Notifications" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On Premium and up, NewsBlur can notify you about new stories from the sites you pick, or only their Focus stories. Each notification shows the site's icon, so you know where a story is from before you open it.
+                On Premium and up, NewsBlur can notify you of new stories from the sites you pick, or only their Focus stories. Each notification shows the site's icon.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Other apps work too" %}</h3>
                 <p>{% blocktrans trimmed %}
-                You can also read in another app. Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds sync with your NewsBlur account through its open API, on every plan. See <a href="{{ integrations_url }}">integrations</a>.
+                Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds sync with NewsBlur through its open API, on every plan. See <a href="{{ integrations_url }}">integrations</a>.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">

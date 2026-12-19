@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "A Google Reader alternative, running since 2009" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur launched in 2009, four years before Google Reader shut down, and it is still independent and open source. It keeps what people liked about Google Reader, from folders and the River of News to keyboard shortcuts and shared stories, and adds training, Listen, AI and native apps.
+NewsBlur launched in 2009, four years before Google Reader shut down, and is still independent and open source. It keeps Google Reader's folders, River of News, keyboard shortcuts and shared stories, and adds training, Listen, AI and native apps.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -21,7 +21,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-check-fill.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ about_url }}">{% trans "Here since 2009" %}</a></b>
-        <span>{% trans "NewsBlur has been built and run independently for over 17 years, and outlasted Google Reader." %}</span>
+        <span>{% trans "NewsBlur has run independently for over 17 years and outlasted Google Reader." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/folder-open.svg)" aria-hidden="true"></span></span>
@@ -36,7 +36,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ training_url }}">{% trans "Training Google never had" %}</a></b>
-        <span>{% trans "Like, Dislike or Hide authors, tags and titles to focus on the stories that matter to you." %}</span>
+        <span>{% trans "Like, Dislike or Hide stories by author, tag and title." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -63,7 +63,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
 <section class="NB-manual-section" id="vs">
     <h2>{% trans "NewsBlur vs Google Reader" %}</h2>
     <p>{% blocktrans trimmed %}
-    If you used Google Reader, here is what carried over to NewsBlur.
+    Here is what carried over from Google Reader.
     {% endblocktrans %}</p>
     <div class="NB-manual-card">
         <table class="NB-manual-table NB-manual-vs">
@@ -80,7 +80,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
         </table>
     </div>
     <p>{% blocktrans trimmed %}
-    Every site can have its own layout, Split, Full, List, Grid or Magazine, and you can read in a Light, Warm, Gray or Dark theme in any of 21 languages.
+    Each site can have its own layout: Split, Full, List, Grid or Magazine. Read in a Light, Warm, Gray or Dark theme, in any of 21 languages.
     {% endblocktrans %}</p>
 </section>
 
@@ -110,7 +110,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/web-feed.svg)" aria-hidden="true"></span>
             <b><a href="{{ web_feeds_url }}">{% trans "More than RSS" %}</a></b>
-            <span>{% trans "Web Feeds for sites without RSS, email newsletters, Reddit and X, all beside your feeds." %}</span>
+            <span>{% trans "Web Feeds for sites without RSS, plus email newsletters, Reddit and X." %}</span>
         </li>
         <li>
             <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/mcp-agent.svg)" aria-hidden="true"></span>
@@ -119,7 +119,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
         </li>
     </ul>
     <p>{% blocktrans trimmed %}
-    You can also find new sites by <a href="{{ discover_url }}">describing what you want to read</a>, tidy a long list of sites with <a href="{{ reorganize_url }}">Reorganize with AI</a>, and send <a href="{{ newsletters_url }}">newsletters</a> and <a href="{{ reddit_url }}">subreddits</a> to the same place you read everything else. Read on the web, Mobile Web or the <a href="{{ apps_url }}">apps for iPhone, iPad, Mac and Android</a>.
+    Find sites by <a href="{{ discover_url }}">describing what you want to read</a>, tidy a long list with <a href="{{ reorganize_url }}">Reorganize with AI</a>, and read <a href="{{ newsletters_url }}">newsletters</a> and <a href="{{ reddit_url }}">subreddits</a> beside your feeds, on the web, Mobile Web or the <a href="{{ apps_url }}">apps for iPhone, iPad, Mac and Android</a>.
     {% endblocktrans %}</p>
 </section>
 
@@ -162,7 +162,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
                 <span class="NB-manual-step-number" aria-hidden="true">1</span>
                 <h3>{% trans "Find your subscriptions file" %}</h3>
                 <p>{% blocktrans trimmed %}
-                If you kept your Google Takeout archive of Google Reader, your subscriptions are in its <b>subscriptions.xml</b> file. If you moved to another reader since, export an OPML file from that reader instead.
+                If you kept your Google Reader Takeout archive, your subscriptions are in its <b>subscriptions.xml</b> file. If you've moved to another reader since, export an OPML file from it instead.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -171,7 +171,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
                 <span class="NB-manual-step-number" aria-hidden="true">2</span>
                 <h3>{% trans "Upload it to NewsBlur" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Open the <b>Manage</b> menu and choose <b>Import or upload sites</b>, then click <b>Upload OPML File</b> and pick the file. NewsBlur adds your sites in the background and emails you when the import is done.
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you when it finishes.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-step-shot">
@@ -183,13 +183,13 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
                 <span class="NB-manual-step-number" aria-hidden="true">3</span>
                 <h3>{% trans "Bring your keys too" %}</h3>
                 <p>{% blocktrans trimmed %}
-                Your folders and feeds come over, and dead sites are skipped. Then press <b>?</b> and pick the <b>Google Reader</b> preset: <b>g</b> then <b>a</b> opens everything, <b>g</b> then <b>s</b> your saved stories, <b>g</b> then <b>h</b> the dashboard, and <b>u</b> the sidebar.
+                Your folders and feeds come over, minus dead sites. Then press <b>?</b> and pick the <b>Google Reader</b> preset: <b>g</b> then <b>a</b> opens everything, <b>g</b> then <b>s</b> saved stories, <b>g</b> then <b>h</b> the dashboard, and <b>u</b> the sidebar.
                 {% endblocktrans %}</p>
             </div>
         </div>
     </div>
     <p>{% blocktrans trimmed %}
-    New accounts start with a 30 day Premium trial with no credit card, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has every detail.
+    New accounts start with a 30 day Premium trial with no credit card, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has details.
     {% endblocktrans %}</p>
 </section>
 
@@ -200,13 +200,13 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
             <div class="NB-manual-know-item">
                 <h3>{% trans "When Google Reader shut down" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur was founded in 2009 as an independent project to build a better RSS reader. When Google announced the end of Google Reader in March 2013, hundreds of thousands of readers moved to NewsBlur.
+                NewsBlur was founded in 2009 as an independent RSS reader. When Google announced the end of Google Reader in March 2013, hundreds of thousands of readers moved to NewsBlur.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
                 <h3>{% trans "Why it won't disappear" %}</h3>
                 <p>{% blocktrans trimmed %}
-                NewsBlur is funded directly by its subscribers. Its code, from the web reader and the iPhone, iPad, Mac and Android apps to every backend service, is <a href="{{ open_source_url }}">open source under the MIT license</a> on GitHub, so you can audit it, contribute or <a href="{{ self_hosted_url }}">run your own copy with Docker</a>.
+                NewsBlur is funded directly by its subscribers. Its code, from the apps to every backend service, is <a href="{{ open_source_url }}">open source under the MIT license</a> on GitHub, so you can audit it, contribute or <a href="{{ self_hosted_url }}">run your own copy with Docker</a>.
                 {% endblocktrans %}</p>
             </div>
         </div>
@@ -214,7 +214,7 @@ NewsBlur launched in 2009, four years before Google Reader shut down, and it is 
             <div class="NB-manual-know-item">
                 <h3>{% trans "Your list stays yours" %}</h3>
                 <p>{% blocktrans trimmed %}
-                On every plan, open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> to get every site and folder you follow in one file.
+                On every plan, click <b>Download OPML</b> in <b>Account</b> or <b>Preferences</b> to get every site and folder in one file.
                 {% endblocktrans %}</p>
             </div>
             <div class="NB-manual-know-item">
