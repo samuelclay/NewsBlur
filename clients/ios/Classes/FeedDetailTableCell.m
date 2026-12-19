@@ -1348,6 +1348,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
          siteColor:(UIColor *)siteColor siteInk:(UIColor *)siteInk {
     BOOL isSection = [self.activeRowLayout isEqualToString:@"section"];
     BOOL isCover = [self.activeRowLayout isEqualToString:@"cover"];
+    BOOL isSectionPill = isSection && [StoryRowLayout sectionIsPill];
     UIColor *color = isCover ? UIColor.whiteColor : siteInk;
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     style.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -1363,15 +1364,48 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         attributes[NSFontAttributeName] = font;
         attributes[NSKernAttributeName] = @0.9;
         kicker = [kicker localizedUppercaseString];
-        if (showKickerFavicon) {
-            UIImage *siteIcon = [cell roundedSiteFaviconImage];
+        UIImage *siteIcon = showKickerFavicon ? [cell roundedSiteFaviconImage] : nil;
+        if (isSectionPill) {
+            // FeedDetailTableCell.m: Section's Pill kicker wraps the kicker (and optional site icon) in a soft site-tinted capsule.
+            CGFloat padH = 7.0f;
+            CGFloat iconSize = 11.0f;
+            CGFloat iconGap = 5.0f;
+            CGFloat iconSpace = siteIcon ? (iconSize + iconGap) : 0.0f;
+            CGFloat maxTextWidth = MAX(0.0f, width - padH * 2.0f - iconSpace);
+            CGSize measured = [kicker boundingRectWithSize:CGSizeMake(maxTextWidth, ceil(font.lineHeight))
+                                                   options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
+                                                attributes:attributes context:nil].size;
+            CGFloat textWidth = MIN(ceil(measured.width), maxTextWidth);
+            CGFloat pillHeight = 17.0f;
+            CGFloat pillY = origin.y;
+            CGFloat pillWidth = MIN(width, textWidth + iconSpace + padH * 2.0f);
+            CGRect pillRect = [self nb_directionalRect:CGRectMake(x, pillY, pillWidth, pillHeight) within:r];
+            CGContextRef context = UIGraphicsGetCurrentContext();
+            CGContextSaveGState(context);
+            UIColor *pillFill = [siteColor colorWithAlphaComponent:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.06f] : 0.14f)];
+            [pillFill setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:pillRect cornerRadius:pillHeight / 2.0f] fill];
+            CGContextRestoreGState(context);
+
+            CGFloat innerX = x + padH;
             if (siteIcon) {
-                CGRect iconRect = [self nb_directionalRect:CGRectMake(x, origin.y + 1, 13, 13) within:r];
+                CGRect iconRect = [self nb_directionalRect:CGRectMake(innerX, pillY + floor((pillHeight - iconSize) / 2.0f), iconSize, iconSize) within:r];
                 [siteIcon drawInRect:iconRect blendMode:0
                                alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
-                x += 18;
-                width -= 18;
+                innerX += iconSpace;
             }
+            CGRect textFrame = CGRectMake(innerX, pillY + floor((pillHeight - font.lineHeight) / 2.0f), textWidth, ceil(font.lineHeight));
+            [kicker drawWithRect:[self nb_directionalRect:textFrame within:r]
+                         options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
+                      attributes:attributes context:nil];
+            return;
+        }
+        if (siteIcon) {
+            CGRect iconRect = [self nb_directionalRect:CGRectMake(x, origin.y + 1, 13, 13) within:r];
+            [siteIcon drawInRect:iconRect blendMode:0
+                           alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+            x += 18;
+            width -= 18;
         } else {
             CGRect square = CGRectMake(x, origin.y + 3, 7, 7);
             CGContextRef context = UIGraphicsGetCurrentContext();
@@ -1490,7 +1524,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
         style.lineBreakMode = NSLineBreakByClipping;
         style.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
-        UIFont *font = [UIFont monospacedDigitSystemFontOfSize:round(fontSize * 1.6) weight:UIFontWeightLight];
+        BOOL monoBold = [StoryRowLayout indexIsMono];
+        UIFont *font = monoBold
+            ? [UIFont monospacedSystemFontOfSize:round(fontSize * 1.3) weight:UIFontWeightBold]
+            : [UIFont monospacedDigitSystemFontOfSize:round(fontSize * 1.6) weight:UIFontWeightLight];
         NSString *number = [StoryRowLayout indexLabelForNumber:cell.storyIndex];
         [number drawInRect:leadingRect(0, titleMiddle - font.lineHeight / 2, leading + 12, ceil(font.lineHeight))
             withAttributes:@{NSFontAttributeName: font, NSKernAttributeName: @(-0.4),

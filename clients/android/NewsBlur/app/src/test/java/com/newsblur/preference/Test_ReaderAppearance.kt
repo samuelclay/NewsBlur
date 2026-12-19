@@ -803,5 +803,14 @@ class Test_ReaderAppearance {
         values.remove("sg_site")
         values["sg_card"] = "standard"
         assertEquals("on", appearance.value("sg_site"))
+
+        // Pre-split readers who turned Site off keep site icons off while *_siteicon is unset.
+        for ((siteKey, iconKey) in listOf("st_site" to "st_siteicon", "sm_site" to "sm_siteicon", "sg_site" to "sg_siteicon")) {
+            values.remove(iconKey)
+            values[siteKey] = "off"
+            assertEquals("$iconKey must inherit legacy $siteKey=off when unset", "off", appearance.value(iconKey))
+            values[iconKey] = "on"
+            assertEquals("explicit $iconKey=on must override $siteKey=off", "on", appearance.value(iconKey))
+        }
     }
 }

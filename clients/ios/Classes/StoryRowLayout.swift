@@ -287,7 +287,7 @@ final class StoryRowLayout: NSObject {
     }
 
     /// The height of the line a kicker takes over the title (Section's label, Front Page's wordmark).
-    static let kickerHeight: CGFloat = 17
+    static var kickerHeight: CGFloat { sectionIsPill ? 21 : 17 }
 
     /// The room Cover keeps over its title, and the least height a cover has.
     private static let coverTopRoom: CGFloat = 45

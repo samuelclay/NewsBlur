@@ -96,6 +96,7 @@ class NewStoriesEntrance private constructor(
     private val adapter: StoryViewAdapter,
     private val newStoryHashes: Set<String>,
     private val atTop: Boolean,
+    private val includeInlineRow: Boolean = false,
 ) {
     private class Moving(
         val view: View,
@@ -121,8 +122,14 @@ class NewStoriesEntrance private constructor(
     private var rowHeights = FloatArray(0)
     private var newRows = IntArray(0)
 
-    // An oldest-first list's new rows: their display positions, and when each started rising once it was laid out.
-    private val newPositions = adapter.displayPositionsOfStories(newStoryHashes)
+    // An oldest-first list's new rows (or a newest-first list's inline row): their display positions, and when each
+    // started rising once it was laid out.
+    private val newPositions =
+        if (includeInlineRow) {
+            listOfNotNull(adapter.newStoriesRowPosition.takeIf { it >= 0 })
+        } else {
+            adapter.displayPositionsOfStories(newStoryHashes)
+        }
     private val risingStarts = HashMap<Int, Float>()
     private val risingViews = HashMap<View, Rect?>()
 
@@ -184,7 +191,19 @@ class NewStoriesEntrance private constructor(
                     val position = list.getChildAdapterPosition(view)
                     if (position == RecyclerView.NO_POSITION) null else view to position
                 }.sortedBy { it.second }
-        val isNew = children.map { (_, position) -> adapter.storyHashAtDisplayPosition(position) in newStoryHashes }
+        val inlineRowPosition = if (includeInlineRow) adapter.newStoriesRowPosition else -1
+        if (includeInlineRow && inlineRowPosition < 0) {
+            finish()
+            return true
+        }
+        val isNew =
+            children.map { (_, position) ->
+                if (includeInlineRow) {
+                    position == inlineRowPosition
+                } else {
+                    adapter.storyHashAtDisplayPosition(position) in newStoryHashes
+                }
+            }
         if (isNew.none { it }) return waitForLayout(now)
         // NewStoriesEntrance.kt replaces the item animator's moves for this update; otherwise the old rows slide
         // down first and the new ones appear in the gap.
@@ -251,7 +270,8 @@ class NewStoriesEntrance private constructor(
             var correctionY = 0f
             val shift = newPositionsSorted.count { it < position }
             val earlier = position - shift
-            if (!isNew[index] && columns > 1 && shift % columns != 0 && decoratedLeft.containsKey(earlier)) {
+            // NewStoriesEntrance.kt: full-width inline rows push every grid row straight down without column shifts.
+            if (!includeInlineRow && !isNew[index] && columns > 1 && shift % columns != 0 && decoratedLeft.containsKey(earlier)) {
                 correctionX = (decoratedLeft.getValue(earlier) - decoratedLeft.getValue(position)).toFloat()
                 correctionY = decoratedTop.getValue(earlier) - decoratedTop.getValue(position) + startOffsets[rowOf[index]]
             }
@@ -280,6 +300,10 @@ class NewStoriesEntrance private constructor(
     }
 
     private fun applyPush(elapsedMs: Float) {
+        if (includeInlineRow && adapter.newStoriesRowPosition < 0) {
+            finish()
+            return
+        }
         val newRowProgress = NewStoriesTimeline.rowProgress(newRows.size, elapsedMs)
         val progress = FloatArray(rowHeights.size) { 1f }
         newRows.forEachIndexed { rank, row -> progress[row] = newRowProgress[rank] }
@@ -299,7 +323,17 @@ class NewStoriesEntrance private constructor(
             // the list's top edge) instead of drawing over it.
             val hidden = rowHeights[row.row] * (1f - progress[row.row])
             val clipTop = (hidden - row.topInset).toInt().coerceIn(0, view.height)
-            view.clipBounds = if (clipTop > 0) Rect(0, clipTop, view.width, view.height) else row.originalClip
+            view.clipBounds =
+                if (clipTop > 0) {
+                    Rect().apply {
+                        left = 0
+                        top = clipTop
+                        right = view.width
+                        bottom = view.height
+                    }
+                } else {
+                    row.originalClip
+                }
             view.alpha = progress[row.row]
         }
     }
@@ -383,6 +417,44 @@ class NewStoriesEntrance private constructor(
         /** The rows just appear when the system or NewsBlur's own setting turns motion off. */
         @JvmStatic
         fun isEnabled(context: Context): Boolean = ReaderMotion.canSlide(context)
+
+        /**
+         * Whether ItemSetFragment.java should scroll to position 0 and grow the inline "N new stories" row down
+         * from the top edge: only on its initial appearance at the top while the reader is already at the top.
+         */
+        @JvmStatic
+        fun shouldGrowInlineRowAtTop(
+            wasAbsent: Boolean,
+            count: Int,
+            atTop: Boolean,
+            canScrollUp: Boolean,
+            firstVisiblePosition: Int,
+        ): Boolean = wasAbsent && count > 0 && atTop && !canScrollUp && firstVisiblePosition <= 0
+
+        /**
+         * Starts the top-clipped push-down entrance for the inline "N new stories" row that ItemSetFragment.java
+         * just inserted at the top of the list.
+         */
+        @JvmStatic
+        fun startForInlineRow(
+            list: RecyclerView,
+            adapter: StoryViewAdapter,
+        ): NewStoriesEntrance? {
+            val layoutManager = list.layoutManager as? StoryGridLayoutManager ?: return null
+            if (!isEnabled(list.context) || !list.isAttachedToWindow) return null
+            val entrance =
+                NewStoriesEntrance(
+                    list = list,
+                    layoutManager = layoutManager,
+                    adapter = adapter,
+                    newStoryHashes = emptySet(),
+                    atTop = true,
+                    includeInlineRow = true,
+                )
+            if (entrance.newPositions.isEmpty()) return null
+            entrance.begin()
+            return entrance
+        }
 
         /**
          * Starts the entrance for stories the adapter has just committed. ItemSetFragment.java calls this from the

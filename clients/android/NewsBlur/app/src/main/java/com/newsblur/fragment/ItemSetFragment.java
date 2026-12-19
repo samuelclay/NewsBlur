@@ -1,5 +1,6 @@
 package com.newsblur.fragment;
 
+import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -8,11 +9,13 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
@@ -87,6 +90,8 @@ public class ItemSetFragment extends NbFragment {
     private static final float BOTTOM_NEXT_FEED_REVEAL_DP = 72f;
     private static final float BOTTOM_NEXT_FEED_ACTIVATION_OFFSET_DP = 82f;
     private static final float BOTTOM_NEXT_FEED_ACTIVATION_DISTANCE_DP = 68f;
+    private static final long INLINE_ROW_REDUCED_MOTION_FADE_MS = 150L;
+    private static final long INLINE_ROW_FADE_LAYOUT_WAIT_MS = 500L;
 
     @Inject
     FeedUtils feedUtils;
@@ -166,6 +171,8 @@ public class ItemSetFragment extends NbFragment {
     private RealtimeUpdates.NewStories.Placement pendingNewStoryPlacement;
     @Nullable
     private NewStoriesEntrance newStoriesEntrance;
+    @Nullable
+    private Runnable cancelInlineRowFade;
     @Nullable
     private FeedSet realtimeOpenList;
     private RowFleuronBinding fleuronBinding;
@@ -428,9 +435,24 @@ public class ItemSetFragment extends NbFragment {
                 }, (count, placement) -> {
                     // NewStoriesPill.kt stepped aside: the stories it still offers wait in a row at the list's edge.
                     if (adapter != null) {
+                        boolean wasAbsent = adapter.getNewStoriesRowPosition() < 0;
+                        boolean atTop = placement == RealtimeUpdates.NewStories.Placement.TOP;
+                        boolean canScrollUp = binding != null && binding.itemgridfragmentGrid.canScrollVertically(-1);
+                        int firstVisible = layoutManager != null ? layoutManager.findFirstVisibleItemPosition() : RecyclerView.NO_POSITION;
+                        boolean growAtTop = NewStoriesEntrance.shouldGrowInlineRowAtTop(wasAbsent, count, atTop, canScrollUp, firstVisible);
                         // StoryViewAdapter.kt inserts it without moving what the reader sees (the list keeps its anchor).
-                        adapter.setNewStoriesRow(count > 0 ? new StoryViewAdapter.NewStoriesRowState(count,
-                                placement == RealtimeUpdates.NewStories.Placement.TOP) : null);
+                        adapter.setNewStoriesRow(count > 0 ? new StoryViewAdapter.NewStoriesRowState(count, atTop) : null);
+                        if (growAtTop && binding != null) {
+                            finishNewStoriesEntrance();
+                            scrollToTop();
+                            RecyclerView grid = binding.itemgridfragmentGrid;
+                            if (NewStoriesEntrance.isEnabled(grid.getContext())) {
+                                newStoriesEntrance = NewStoriesEntrance.startForInlineRow(grid, adapter);
+                            } else {
+                                fadeInlineRowAtTop(grid);
+                            }
+                            if (newStoriesPill != null) newStoriesPill.setInlineRowOnScreen(true);
+                        }
                         if (binding != null) binding.itemgridfragmentGrid.post(this::updateNewStoriesRowOnScreen);
                     }
                     return kotlin.Unit.INSTANCE;
@@ -605,15 +627,111 @@ public class ItemSetFragment extends NbFragment {
     private void updateNewStoriesRowOnScreen() {
         if (newStoriesPill == null || adapter == null || layoutManager == null) return;
         int row = adapter.getNewStoriesRowPosition();
+        if (row >= 0 && binding != null && binding.itemgridfragmentGrid.isAttachedToWindow() &&
+                binding.itemgridfragmentGrid.getVisibility() != View.GONE &&
+                (binding.itemgridfragmentGrid.isLayoutRequested() || binding.itemgridfragmentGrid.hasPendingAdapterUpdates())) {
+            binding.itemgridfragmentGrid.postOnAnimation(this::updateNewStoriesRowOnScreen);
+            return;
+        }
         boolean onScreen = row >= 0 && row >= layoutManager.findFirstVisibleItemPosition() &&
                 row <= layoutManager.findLastVisibleItemPosition();
         newStoriesPill.setInlineRowOnScreen(onScreen);
+    }
+
+    /** Under Reduce Motion, ItemSetFragment.java fades the newly inserted top inline row in place without sliding. */
+    private void fadeInlineRowAtTop(@NonNull RecyclerView grid) {
+        if (!grid.isAttachedToWindow()) return;
+        ViewTreeObserver observer = grid.getViewTreeObserver();
+        boolean[] cancelled = { false };
+        long[] waitingSince = { 0L };
+        View[] fadingView = { null };
+        ViewTreeObserver.OnPreDrawListener[] listenerRef = new ViewTreeObserver.OnPreDrawListener[1];
+        Runnable cleanup = new Runnable() {
+            @Override
+            public void run() {
+                if (cancelled[0]) return;
+                cancelled[0] = true;
+                if (listenerRef[0] != null) {
+                    if (observer.isAlive()) observer.removeOnPreDrawListener(listenerRef[0]);
+                    grid.getViewTreeObserver().removeOnPreDrawListener(listenerRef[0]);
+                }
+                if (fadingView[0] != null) {
+                    fadingView[0].animate().cancel();
+                    fadingView[0].setAlpha(1f);
+                    fadingView[0] = null;
+                }
+                if (cancelInlineRowFade == this) cancelInlineRowFade = null;
+            }
+        };
+        ViewTreeObserver.OnPreDrawListener preDrawListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (cancelled[0] || binding == null || binding.itemgridfragmentGrid != grid ||
+                        adapter == null || layoutManager == null || !grid.isAttachedToWindow()) {
+                    cleanup.run();
+                    return true;
+                }
+                int rowPos = adapter.getNewStoriesRowPosition();
+                if (rowPos < 0) {
+                    cleanup.run();
+                    return true;
+                }
+                long now = SystemClock.uptimeMillis();
+                if (waitingSince[0] == 0L) waitingSince[0] = now;
+                if (grid.isLayoutRequested() || grid.hasPendingAdapterUpdates()) {
+                    if (now - waitingSince[0] > INLINE_ROW_FADE_LAYOUT_WAIT_MS) {
+                        cleanup.run();
+                    } else {
+                        grid.postInvalidateOnAnimation();
+                    }
+                    return true;
+                }
+                View rowView = layoutManager.findViewByPosition(rowPos);
+                if (rowView == null) {
+                    if (now - waitingSince[0] > INLINE_ROW_FADE_LAYOUT_WAIT_MS) {
+                        cleanup.run();
+                    } else {
+                        grid.postInvalidateOnAnimation();
+                    }
+                    return true;
+                }
+                if (observer.isAlive()) observer.removeOnPreDrawListener(this);
+                grid.getViewTreeObserver().removeOnPreDrawListener(this);
+                RecyclerView.ItemAnimator itemAnimator = grid.getItemAnimator();
+                if (itemAnimator != null) itemAnimator.endAnimations();
+                if (ValueAnimator.areAnimatorsEnabled() && !ViewUtils.isPowerSaveMode(grid.getContext())) {
+                    fadingView[0] = rowView;
+                    rowView.animate().cancel();
+                    rowView.setAlpha(0f);
+                    rowView.animate()
+                            .alpha(1f)
+                            .setDuration(INLINE_ROW_REDUCED_MOTION_FADE_MS)
+                            .withEndAction(() -> {
+                                rowView.setAlpha(1f);
+                                if (fadingView[0] == rowView) fadingView[0] = null;
+                                if (cancelInlineRowFade == cleanup) cancelInlineRowFade = null;
+                            })
+                            .start();
+                } else {
+                    cleanup.run();
+                }
+                return true;
+            }
+        };
+        listenerRef[0] = preDrawListener;
+        cancelInlineRowFade = cleanup;
+        observer.addOnPreDrawListener(preDrawListener);
+        grid.postInvalidateOnAnimation();
     }
 
     private void finishNewStoriesEntrance() {
         if (newStoriesEntrance != null) {
             newStoriesEntrance.finish();
             newStoriesEntrance = null;
+        }
+        if (cancelInlineRowFade != null) {
+            cancelInlineRowFade.run();
+            cancelInlineRowFade = null;
         }
     }
 

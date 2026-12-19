@@ -319,6 +319,7 @@ class StoryRowLayoutStyle(
             val kicker = views.kicker ?: makeKicker(views)
             kicker.text = kickerText
             kicker.visibility = View.VISIBLE
+            kicker.maxWidth = pieces.textWidth.coerceAtLeast(dp(80f))
             if (layout == StoryRowLayout.SECTION) {
                 kicker.isAllCaps = true
                 kicker.letterSpacing = 0.09f
@@ -828,9 +829,9 @@ class StoryRowLayoutStyle(
     private fun makeKicker(views: StoryRowViews): TextView {
         val kicker = text(views)
         kicker.id = R.id.story_item_kicker
+        // StoryRowLayoutStyle.kt omits START_OF thumbnail_right so WRAP_CONTENT hugs pill-kicker tightly instead of stretching full width.
         val params = RelativeLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         params.addRule(RelativeLayout.END_OF, views.dotContainer.id)
-        params.addRule(RelativeLayout.START_OF, R.id.story_item_thumbnail_right)
         params.marginEnd = dp(8f)
         views.canvas.addView(kicker, params)
         views.kicker = kicker

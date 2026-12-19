@@ -444,9 +444,7 @@ struct FeedDetailGridView: View {
     /// above the end of an oldest-first one.
     @ViewBuilder
     func makeNewStoriesRow(atBottom: Bool) -> some View {
-        if let row = cache.newStoriesRow, row.atBottom == atBottom {
-            NewStoriesRowView(row: row, isGrid: cache.isGrid)
-        }
+        NewStoriesRowSlot(row: cache.newStoriesRow, atBottom: atBottom, isGrid: cache.isGrid)
     }
 
     @ViewBuilder

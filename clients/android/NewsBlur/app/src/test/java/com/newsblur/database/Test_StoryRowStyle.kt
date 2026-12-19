@@ -27,7 +27,6 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -540,16 +539,5 @@ class Test_StoryRowStyle {
         assertNull(StoryCardChrome.indicatorTint(-1, darkTint))
         val darkInk = 0xEB18181A.toInt()
         assertEquals(darkInk, StoryCardChrome.surfaceNeutralUnreadTint(darkInk))
-
-        // Every List row layout, including Inbox in unread and read states, uses standard NewsBlur icons (never the blue Inbox dot).
-        for (layout in StoryRowLayout.entries) {
-            for (isRead in listOf(false, true)) {
-                val neutralRes = StoryViewAdapter.indicatorDrawableRes(0, layout, isRead)
-                assertEquals("$layout (isRead=$isRead) must use ic_indicator_unread", R.drawable.ic_indicator_unread, neutralRes)
-                assertNotEquals("$layout (isRead=$isRead) must not use ic_indicator_inbox_unread", R.drawable.ic_indicator_inbox_unread, neutralRes)
-                assertEquals(R.drawable.ic_indicator_focus, StoryViewAdapter.indicatorDrawableRes(1, layout, isRead))
-                assertEquals(R.drawable.ic_indicator_hidden, StoryViewAdapter.indicatorDrawableRes(-1, layout, isRead))
-            }
-        }
     }
 }

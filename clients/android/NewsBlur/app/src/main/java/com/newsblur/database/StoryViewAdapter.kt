@@ -1390,13 +1390,7 @@ class StoryViewAdapter(
         vh.leftBarTwo?.setBackgroundColor(UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY))
 
         if (!ignoreIntel) {
-            vh.intelDot?.setImageResource(
-                indicatorDrawableRes(
-                    intelScore = story.extern_intelTotalScore,
-                    layout = rowLayout,
-                    isRead = !ignoreReadStatus && story.read,
-                ),
-            )
+            vh.intelDot?.setImageResource(StoryCardChrome.indicatorDrawableRes(story.extern_intelTotalScore))
         } else {
             vh.intelDot?.setImageResource(android.R.color.transparent)
         }
@@ -1582,7 +1576,7 @@ class StoryViewAdapter(
             textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", theme, isRead, tint = tint)
             imageAlpha = if (isCover) 255 else rowStyle.readAlpha(READ_STORY_ALPHA_B255, isRead)
             if (!ignoreIntel && story.extern_intelTotalScore == 0) {
-                vh.intelDot?.setImageResource(indicatorDrawableRes(intelScore = 0, layout = rowLayout, isRead = isRead))
+                vh.intelDot?.setImageResource(StoryCardChrome.indicatorDrawableRes(0))
             }
             // StoryViewAdapter.kt: what the row's layout colors with the site's color or fades when read (StoryRowLayoutStyle.kt).
             rowLayouts.applyReadState(vh.rowViews, theme, isRead, title, byline, rowStyle.siteTypeface())
@@ -2406,13 +2400,6 @@ class StoryViewAdapter(
         const val VIEW_TYPE_CLUSTER_ROW: Int = 4
         const val VIEW_TYPE_NEW_STORIES_ROW: Int = 6
         const val VIEW_TYPE_STORY_MAGAZINE: Int = 7
-
-        // StoryViewAdapter.kt: every row layout (including Inbox) uses NewsBlur's standard indicator icons.
-        internal fun indicatorDrawableRes(
-            intelScore: Int,
-            @Suppress("UNUSED_PARAMETER") layout: StoryRowLayout = StoryRowLayout.STANDARD,
-            @Suppress("UNUSED_PARAMETER") isRead: Boolean = false,
-        ): Int = StoryCardChrome.indicatorDrawableRes(intelScore)
 
         // StoryViewAdapter.kt puts the "N new stories" row first in a newest-first list and last in an oldest-first one.
         private fun withNewStoriesRow(

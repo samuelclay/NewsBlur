@@ -922,7 +922,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 // NewStoriesPill.swift shows or removes the inline "N new stories" row, or changes its count. Only that row changes,
 // and a row added or removed above the reader moves the list by its height, so the stories on screen stay put.
 - (void)newStoriesRowDidChange {
-    if (!self.isLegacyTable || storiesCollection.isDailyBriefing || !self.isViewLoaded) return;
+    if (!self.isLegacyTable || storiesCollection.isDailyBriefing || !self.isViewLoaded ||
+        ![self isKindOfClass:[FeedDetailViewController class]]) return;
+    FeedDetailViewController *controller = (FeedDetailViewController *)self;
     UITableView *table = self.storyTitlesTable;
     NSArray<NSDictionary *> *oldRows = self.visibleStoryRows;
     NSArray<NSDictionary *> *newRows = [self buildVisibleStoryRows];
@@ -942,32 +944,106 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     self.storyRowHeightCache = nil;
     if (!sameStories || table.hasUncommittedUpdates || !self.messageView.hidden || table.numberOfSections != 1 ||
         [table numberOfRowsInSection:0] != oldRows.count + 1) {
+        [controller cancelNewStoriesRowGrowth];
+        [table reloadData];
+        return;
+    }
+    if (oldIndex == NSNotFound && newIndex == NSNotFound) {
+        return;
+    }
+    if (oldIndex != NSNotFound && newIndex != NSNotFound && oldIndex == newIndex) {
+        NSIndexPath *path = [NSIndexPath indexPathForRow:newIndex inSection:0];
+        UITableViewCell *cell = [table cellForRowAtIndexPath:path];
+        if ([cell isKindOfClass:[NewStoriesRowCell class]]) {
+            [(NewStoriesRowCell *)cell configureWithCount:controller.newStoriesRowCount
+                                                 atBottom:controller.newStoriesRowAtBottom];
+        } else {
+            [UIView performWithoutAnimation:^{
+                [table reloadRowsAtIndexPaths:@[path] withRowAnimation:UITableViewRowAnimationNone];
+            }];
+        }
+        return;
+    }
+    [controller cancelNewStoriesRowGrowth];
+    if (oldIndex != NSNotFound && newIndex != NSNotFound) {
         [table reloadData];
         return;
     }
     CGFloat top = -table.adjustedContentInset.top;
-    BOOL readerIsBelowTop = table.contentOffset.y > top + 1;
-    [UIView performWithoutAnimation:^{
-        if (oldIndex != NSNotFound && newIndex != NSNotFound) {
-            [table reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
-                         withRowAnimation:UITableViewRowAnimationNone];
-            return;
+    CGFloat oldOffset = table.contentOffset.y;
+    BOOL readerIsBelowTop = oldOffset > top + 1;
+    if (newIndex != NSNotFound) {
+        if (newIndex == 0 && readerIsBelowTop) {
+            [UIView performWithoutAnimation:^{
+                [controller newStoriesListScrollsItself];
+                [table insertRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
+                             withRowAnimation:UITableViewRowAnimationNone];
+                [table layoutIfNeeded];
+                table.contentOffset = CGPointMake(table.contentOffset.x,
+                                                  MAX(top, oldOffset + NewStoriesRowCell.height));
+                [table layoutIfNeeded];
+            }];
+        } else {
+            UIView *beforeSnapshot = nil;
+            if (newIndex == 0 && !ReaderMotion.reduceMotion && table.window != nil) {
+                beforeSnapshot = [table snapshotViewAfterScreenUpdates:NO];
+            }
+            [UIView performWithoutAnimation:^{
+                [controller newStoriesListScrollsItself];
+                [table insertRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
+                             withRowAnimation:UITableViewRowAnimationNone];
+                [table layoutIfNeeded];
+                if (newIndex == 0 && fabs(table.contentOffset.y - oldOffset) > 0.5) {
+                    table.contentOffset = CGPointMake(table.contentOffset.x, oldOffset);
+                    [table layoutIfNeeded];
+                }
+            }];
+            [controller animateNewStoriesRowInsertionAtIndex:newIndex beforeSnapshot:beforeSnapshot];
         }
-        if (newIndex != NSNotFound) {
-            [table insertRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
-                         withRowAnimation:UITableViewRowAnimationNone];
-        } else if (oldIndex != NSNotFound) {
+        return;
+    }
+    if (oldIndex == 0 && readerIsBelowTop) {
+        [UIView performWithoutAnimation:^{
+            [controller newStoriesListScrollsItself];
             [table deleteRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:oldIndex inSection:0]]
                          withRowAnimation:UITableViewRowAnimationNone];
+            [table layoutIfNeeded];
+            table.contentOffset = CGPointMake(table.contentOffset.x,
+                                              MAX(top, oldOffset - NewStoriesRowCell.height));
+            [table layoutIfNeeded];
+        }];
+    } else {
+        UIView *rowSnapshot = nil;
+        CGRect rowFrame = CGRectZero;
+        if (!controller.suppressNewStoriesRowRemovalAnimation &&
+            oldIndex == 0 && !readerIsBelowTop && !ReaderMotion.reduceMotion && table.window != nil) {
+            UITableViewCell *rowCell = [table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:oldIndex inSection:0]];
+            if (rowCell) {
+                rowFrame = rowCell.frame;
+                rowSnapshot = [rowCell snapshotViewAfterScreenUpdates:NO];
+                if (!rowSnapshot && !CGRectIsEmpty(rowCell.bounds)) {
+                    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:rowCell.bounds.size];
+                    UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+                        [rowCell.layer renderInContext:context.CGContext];
+                    }];
+                    rowSnapshot = [[UIImageView alloc] initWithImage:image];
+                }
+            }
         }
-        [table layoutIfNeeded];
-        BOOL changedAtTop = (newIndex == 0) || (oldIndex == 0 && newIndex == NSNotFound);
-        if (changedAtTop && readerIsBelowTop) {
-            CGFloat shift = newIndex != NSNotFound ? NewStoriesRowCell.height : -NewStoriesRowCell.height;
-            [(FeedDetailViewController *)self newStoriesListScrollsItself];
-            table.contentOffset = CGPointMake(table.contentOffset.x, MAX(top, table.contentOffset.y + shift));
+        [UIView performWithoutAnimation:^{
+            [controller newStoriesListScrollsItself];
+            [table deleteRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:oldIndex inSection:0]]
+                         withRowAnimation:UITableViewRowAnimationNone];
+            [table layoutIfNeeded];
+            if (oldIndex == 0 && fabs(table.contentOffset.y - oldOffset) > 0.5) {
+                table.contentOffset = CGPointMake(table.contentOffset.x, oldOffset);
+                [table layoutIfNeeded];
+            }
+        }];
+        if (rowSnapshot) {
+            [controller animateNewStoriesRowRemovalWithSnapshot:rowSnapshot frame:rowFrame];
         }
-    }];
+    }
 }
 
 - (NSDictionary *)storyAppendContext {
@@ -5632,7 +5708,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     if ([cell class] == [NBLoadingCell class]) {
         [ReaderMotion row:cell key:[NSString stringWithFormat:@"loading-%ld", (long)storiesCollection.storyLocationsCount] owner:self scrolling:NO];
         [(NBLoadingCell *)cell animate];
-    } else if (![cell isKindOfClass:[FeedDetailTableCell class]]) {
+    } else if (![cell isKindOfClass:[FeedDetailTableCell class]] && ![cell isKindOfClass:[NewStoriesRowCell class]]) {
         [ReaderMotion row:cell key:[NSString stringWithFormat:@"status-%ld-%ld-%ld", (long)indexPath.section, (long)indexPath.row, (long)storiesCollection.storyLocationsCount] owner:self scrolling:tableView.dragging || tableView.decelerating];
     }
     if (tableView == self.storyTitlesTable &&
@@ -6098,6 +6174,9 @@ finish_height_measurement:
 - (void)scrollViewWillBeginDragging:(UIScrollView *)scroll {
     if (scroll == self.storyTitlesTable) {
         [[ReaderMotion session:self] stopEntrances];
+        if ([self isKindOfClass:[FeedDetailViewController class]]) {
+            [(FeedDetailViewController *)self cancelNewStoriesRowGrowth];
+        }
         self.pendingNotificationAnchorHash = nil;
         self.notificationSelectionAnchorHash = nil;
         self.bottomNextFeedReady = NO;

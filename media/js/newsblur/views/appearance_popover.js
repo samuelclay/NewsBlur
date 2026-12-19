@@ -1369,6 +1369,10 @@ NEWSBLUR.Appearance = {
             var site_variant = this.current_variant(site_area);
             return this.style_baseline(site_area, site_style, site_variant)[setting.pref] || setting.def;
         }
+        if (!value && _.contains(['st_siteicon', 'sm_siteicon', 'sg_siteicon'], setting.pref)) {
+            var matching_site_pref = setting.pref.replace('_siteicon', '_site');
+            if (NEWSBLUR.Preferences[matching_site_pref] == 'off') return 'off';
+        }
         if (!value && setting.pref == 'sd_tint') {
             var detail_style = this.current_style('detail');
             var detail_variant = this.current_variant('detail');

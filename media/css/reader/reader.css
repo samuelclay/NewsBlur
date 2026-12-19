@@ -1798,13 +1798,12 @@ img.feed_favicon {
 }
 
 /* reader.css: the row new_stories_indicator_view.js puts at the top of the list (the end of an oldest-first one)
-   while scrolling keeps the pill away, laid out like a story title but plainly a button. */
+   while scrolling keeps the pill away, laid out like a story title but plainly a button. Its height grows from
+   zero while .NB-new-stories-row-inner slides down inside the overflow clip. */
 .NB-new-stories-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 12px 16px;
+    display: block;
+    overflow: hidden;
+    box-sizing: border-box;
     background: #EAF1FA;
     color: #3F6EA8;
     border-bottom: 1px solid #D5E2F2;
@@ -1815,6 +1814,14 @@ img.feed_favicon {
     user-select: none;
     grid-column: 1 / -1;
     transition: background-color 120ms ease-out;
+}
+
+.NB-new-stories-row-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 12px 16px;
 }
 
 .NB-new-stories-row.NB-at-bottom {

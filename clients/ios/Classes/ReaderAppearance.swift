@@ -458,6 +458,12 @@ class ReaderAppearance: NSObject {
                                                   rawStyle: defaults.string(forKey: "sg_card"),
                                                   rawVariant: defaults.string(forKey: "sg_variant"))
             return resolved.variant.values["sg_site"] ?? resolved.style.values["sg_site"]
+        case "st_siteicon":
+            return defaults.string(forKey: "st_site") == "off" ? "off" : nil
+        case "sm_siteicon":
+            return defaults.string(forKey: "sm_site") == "off" ? "off" : nil
+        case "sg_siteicon":
+            return defaults.string(forKey: "sg_site") == "off" ? "off" : nil
         case "sg_cols":
             guard let old = defaults.string(forKey: "grid_columns")?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !old.isEmpty else { return nil }

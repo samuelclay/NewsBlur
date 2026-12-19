@@ -334,6 +334,15 @@ final class Test_ReaderAppearance: XCTestCase {
         defaults.removeObject(forKey: "sg_site")
         defaults.set("standard", forKey: "sg_card")
         XCTAssertEqual(ReaderAppearance.value("sg_site"), "on")
+
+        // Pre-split readers who turned Site off keep site icons off while *_siteicon is unset.
+        for (siteKey, iconKey) in [("st_site", "st_siteicon"), ("sm_site", "sm_siteicon"), ("sg_site", "sg_siteicon")] {
+            defaults.removeObject(forKey: iconKey)
+            defaults.set("off", forKey: siteKey)
+            XCTAssertEqual(ReaderAppearance.value(iconKey), "off", "\(iconKey) must inherit legacy \(siteKey)=off when unset")
+            defaults.set("on", forKey: iconKey)
+            XCTAssertEqual(ReaderAppearance.value(iconKey), "on", "explicit \(iconKey)=on must override \(siteKey)=off")
+        }
     }
 }
 
@@ -1253,7 +1262,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
     private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000, domain: String = "",
                                 briefing: Bool = false, river: Bool? = nil, score: Int32 = 0,
-                                isRead: Bool = false, siteColor: UIColor = .systemBlue) -> (image: UIImage, leading: Int) {
+                                isRead: Bool = false, siteColor: UIColor = .systemBlue,
+                                tags: [String] = []) -> (image: UIImage, leading: Int) {
         let size = CGSize(width: 340, height: 72)
         let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
         cell.frame = CGRect(origin: .zero, size: size)
@@ -1269,9 +1279,10 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         cell.isRead = isRead
         let isRiver = river ?? (icon != nil)
         cell.isRiverOrSocial = isRiver
-        if isRiver {
-            cell.storyKicker = StoryRowLayout.kicker(story: [:], siteTitle: cell.siteTitle, river: true)
-            cell.storyKickerIsSite = StoryRowLayout.kickerIsSite(story: [:])
+        let storyDict: NSDictionary = tags.isEmpty ? [:] : ["story_tags": tags]
+        if isRiver || !tags.isEmpty {
+            cell.storyKicker = StoryRowLayout.kicker(story: storyDict, siteTitle: cell.siteTitle, river: isRiver)
+            cell.storyKickerIsSite = StoryRowLayout.kickerIsSite(story: storyDict)
         }
         if let icon {
             cell.siteFavicon = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { ctx in
@@ -1560,6 +1571,24 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertNotEqual(insetPng, fullPng)
         XCTAssertNotEqual(fullPng, twoTonePng)
         XCTAssertNotEqual(insetPng, twoTonePng)
+
+        // Section variants (Square kicker vs Pill kicker) and Index variants (Default vs Mono bold) must visibly change the row.
+        ReaderAppearance.applyStyle(named: "section", area: .titles, variantId: "default")
+        let sectionSquarePng = renderStoryRow(icon: .blue, tags: ["Design"]).image.pngData()
+        let sectionSiteSquarePng = renderStoryRow(icon: .blue, tags: []).image.pngData()
+        ReaderAppearance.applyStyle(named: "section", area: .titles, variantId: "pill-kicker")
+        XCTAssertTrue(StoryRowLayout.sectionIsPill)
+        let sectionPillPng = renderStoryRow(icon: .blue, tags: ["Design"]).image.pngData()
+        let sectionSitePillPng = renderStoryRow(icon: .blue, tags: []).image.pngData()
+        XCTAssertNotEqual(sectionSquarePng, sectionPillPng, "Section Pill kicker must visibly differ from Square kicker for tagged stories")
+        XCTAssertNotEqual(sectionSiteSquarePng, sectionSitePillPng, "Section Pill kicker must visibly differ from Square kicker for site kickers")
+
+        ReaderAppearance.applyStyle(named: "index", area: .titles, variantId: "default")
+        let indexDefaultPng = renderStoryRow(icon: .blue).image.pngData()
+        ReaderAppearance.applyStyle(named: "index", area: .titles, variantId: "mono-bold")
+        XCTAssertTrue(StoryRowLayout.indexIsMono)
+        let indexMonoPng = renderStoryRow(icon: .blue).image.pngData()
+        XCTAssertNotEqual(indexDefaultPng, indexMonoPng, "Index Mono bold variant must visibly differ from Default")
     }
 
     func test_unreadCountBadgesUseWhiteDigitsAndPreservePlainHues() {

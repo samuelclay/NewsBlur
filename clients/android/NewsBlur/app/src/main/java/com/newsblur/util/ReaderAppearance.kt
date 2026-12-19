@@ -265,6 +265,9 @@ class ReaderAppearance(
             "fl_foldericons" -> unsetStyleDefault(ReaderAppearanceArea.FEEDS, key)
             "st_site" -> unsetStyleDefault(ReaderAppearanceArea.TITLES, key)
             "sg_site" -> unsetStyleDefault(ReaderAppearanceArea.GRID, key)
+            "st_siteicon" -> if (prefs.getString("st_site", null) == "off") "off" else null
+            "sm_siteicon" -> if (prefs.getString("sm_site", null) == "off") "off" else null
+            "sg_siteicon" -> if (prefs.getString("sg_site", null) == "off") "off" else null
             else -> null
         }
 

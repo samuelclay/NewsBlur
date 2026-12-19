@@ -80,10 +80,11 @@ struct WidgetStoryStyle {
 
     var bylineAboveTitle: Bool { value("st_place", "below") == "above" }
     var bylineStyle: String { value("st_meta", "site") }
+    var showsSiteIcon: Bool { values["st_siteicon"] != nil ? value("st_siteicon", "on") != "off" : showsSite }
     var showsSite: Bool { value("st_site", "on") != "off" }
     var showsAuthor: Bool { value("st_author", "on") != "off" }
     var showsTime: Bool { value("st_time", "on") != "off" }
-    var showsByline: Bool { showsSite || showsAuthor || showsTime }
+    var showsByline: Bool { showsSiteIcon || showsSite || showsAuthor || showsTime }
 
     /// Width of each color bar, or zero for no bar.
     var barWidth: CGFloat {
@@ -132,22 +133,27 @@ struct WidgetStoryView: View {
         let lead = parts.site.isEmpty ? trailing.joined(separator: " · ") :
             ([""] + trailing).joined(separator: " · ")
 
-        if style.showsByline && !(parts.site.isEmpty && trailing.isEmpty && (!timeOnRight || parts.time.isEmpty)) {
+        let siteIconImage = style.showsSiteIcon ? cache.feed(for: story).flatMap { cache.cachedFeedImage(for: $0.id) } : nil
+        let hasBylineText = !(parts.site.isEmpty && trailing.isEmpty && (!timeOnRight || parts.time.isEmpty))
+
+        if style.showsByline && (siteIconImage != nil || hasBylineText) {
             HStack(spacing: 4) {
-                if style.showsSite, let feed = cache.feed(for: story), let image = cache.cachedFeedImage(for: feed.id) {
+                if let image = siteIconImage {
                     Image(uiImage: image)
                         .resizable()
                         .frame(width: 12, height: 12)
                 }
 
-                (Text(capitals ? parts.site.uppercased() : parts.site)
-                    .font(.custom(style.bylineFontName(strong: boldSite), size: size))
-                    .foregroundColor(boldSite ? style.bylineSiteColor : style.bylineColor)
-                 + Text(capitals ? lead.uppercased() : lead)
-                    .font(.custom(style.bylineFontName(strong: false), size: size))
-                    .foregroundColor(style.bylineColor))
-                    .kerning(capitals ? 0.6 : 0)
-                    .lineLimit(1)
+                if hasBylineText {
+                    (Text(capitals ? parts.site.uppercased() : parts.site)
+                        .font(.custom(style.bylineFontName(strong: boldSite), size: size))
+                        .foregroundColor(boldSite ? style.bylineSiteColor : style.bylineColor)
+                     + Text(capitals ? lead.uppercased() : lead)
+                        .font(.custom(style.bylineFontName(strong: false), size: size))
+                        .foregroundColor(style.bylineColor))
+                        .kerning(capitals ? 0.6 : 0)
+                        .lineLimit(1)
+                }
 
                 if timeOnRight && !parts.time.isEmpty {
                     Spacer(minLength: 4)
