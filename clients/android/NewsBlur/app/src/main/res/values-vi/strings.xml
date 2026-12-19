@@ -114,7 +114,9 @@
     <string name="reader_style_bar">Thanh</string>
     <string name="reader_style_hairline">Nét mảnh</string>
     <string name="reader_style_read_stories">Bài viết đã đọc</string>
+    <string name="reader_style_muted">Dịu</string>
     <string name="reader_style_faded">Mờ</string>
+    <string name="reader_style_dim">Tối mờ</string>
     <string name="reader_style_lightly">Nhẹ</string>
     <string name="reader_style_regular_weight">Độ đậm thông thường</string>
     <string name="reader_style_dimmer">Làm tối</string>

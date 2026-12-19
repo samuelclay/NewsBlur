@@ -3305,6 +3305,9 @@ msgstr "מכשירים"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "עמום"
+
 msgid "Dimmer"
 msgstr "עמעום"
 

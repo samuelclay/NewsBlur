@@ -3196,6 +3196,9 @@ msgstr "Cihazlar"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Loş"
+
 msgid "Dimmer"
 msgstr "Karartma"
 

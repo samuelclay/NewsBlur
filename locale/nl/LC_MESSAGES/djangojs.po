@@ -3330,6 +3330,9 @@ msgstr "Apparaten"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Gedimd"
+
 msgid "Dimmer"
 msgstr "Dimmer"
 

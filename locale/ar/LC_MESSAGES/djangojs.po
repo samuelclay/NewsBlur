@@ -3886,6 +3886,9 @@ msgstr "الأجهزة"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "خافت"
+
 msgid "Dimmer"
 msgstr "التعتيم"
 

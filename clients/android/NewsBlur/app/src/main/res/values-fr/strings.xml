@@ -114,7 +114,9 @@
     <string name="reader_style_bar">Barre</string>
     <string name="reader_style_hairline">Trait fin</string>
     <string name="reader_style_read_stories">Articles lus</string>
+    <string name="reader_style_muted">Atténué</string>
     <string name="reader_style_faded">Estompé</string>
+    <string name="reader_style_dim">Assombri</string>
     <string name="reader_style_lightly">Légèrement</string>
     <string name="reader_style_regular_weight">Graisse normale</string>
     <string name="reader_style_dimmer">Assombrissement</string>

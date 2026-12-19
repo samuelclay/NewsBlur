@@ -3342,6 +3342,9 @@ msgstr "Dispositivi"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Oscurato"
+
 msgid "Dimmer"
 msgstr "Oscuramento"
 

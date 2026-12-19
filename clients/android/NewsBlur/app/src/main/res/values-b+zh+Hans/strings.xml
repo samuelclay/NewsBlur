@@ -114,7 +114,9 @@
     <string name="reader_style_bar">栏</string>
     <string name="reader_style_hairline">细线</string>
     <string name="reader_style_read_stories">已读文章</string>
+    <string name="reader_style_muted">柔和</string>
     <string name="reader_style_faded">淡化</string>
+    <string name="reader_style_dim">变暗</string>
     <string name="reader_style_lightly">轻微</string>
     <string name="reader_style_regular_weight">常规字重</string>
     <string name="reader_style_dimmer">调暗</string>

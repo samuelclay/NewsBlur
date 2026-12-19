@@ -3347,6 +3347,9 @@ msgstr "Appareils"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Assombri"
+
 msgid "Dimmer"
 msgstr "Assombrissement"
 

@@ -3328,6 +3328,9 @@ msgstr "Dispositivos"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Escurecido"
+
 msgid "Dimmer"
 msgstr "Escurecedor"
 

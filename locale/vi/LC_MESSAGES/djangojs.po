@@ -3181,6 +3181,9 @@ msgstr "Thiết bị"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Tối mờ"
+
 msgid "Dimmer"
 msgstr "Làm tối"
 

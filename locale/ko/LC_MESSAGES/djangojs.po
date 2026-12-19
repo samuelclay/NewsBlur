@@ -3142,6 +3142,9 @@ msgstr "기기"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "어둡게"
+
 msgid "Dimmer"
 msgstr "어둡게"
 

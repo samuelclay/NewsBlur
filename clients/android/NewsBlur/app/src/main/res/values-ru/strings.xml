@@ -114,7 +114,9 @@
     <string name="reader_style_bar">Полоса</string>
     <string name="reader_style_hairline">Тонкая линия</string>
     <string name="reader_style_read_stories">Прочитанные статьи</string>
+    <string name="reader_style_muted">Приглушённый</string>
     <string name="reader_style_faded">Блеклый</string>
+    <string name="reader_style_dim">Тусклый</string>
     <string name="reader_style_lightly">Слегка</string>
     <string name="reader_style_regular_weight">Обычная насыщенность</string>
     <string name="reader_style_dimmer">Затемнение</string>

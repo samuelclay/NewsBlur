@@ -114,7 +114,9 @@
     <string name="reader_style_bar">Смуга</string>
     <string name="reader_style_hairline">Тонка лінія</string>
     <string name="reader_style_read_stories">Прочитані статті</string>
+    <string name="reader_style_muted">Стриманий</string>
     <string name="reader_style_faded">Блідий</string>
+    <string name="reader_style_dim">Тьмяний</string>
     <string name="reader_style_lightly">Легкий</string>
     <string name="reader_style_regular_weight">Звичайна товщина</string>
     <string name="reader_style_dimmer">Затемнення</string>

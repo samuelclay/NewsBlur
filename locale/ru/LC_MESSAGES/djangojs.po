@@ -3492,6 +3492,9 @@ msgstr "Устройства"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Тусклый"
+
 msgid "Dimmer"
 msgstr "Затемнение"
 

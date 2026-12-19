@@ -114,7 +114,9 @@
     <string name="reader_style_bar">バー</string>
     <string name="reader_style_hairline">極細線</string>
     <string name="reader_style_read_stories">既読の記事</string>
+    <string name="reader_style_muted">控えめ</string>
     <string name="reader_style_faded">薄く表示</string>
+    <string name="reader_style_dim">暗め</string>
     <string name="reader_style_lightly">控えめ</string>
     <string name="reader_style_regular_weight">標準の太さ</string>
     <string name="reader_style_dimmer">暗さ</string>

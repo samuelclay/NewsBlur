@@ -3358,6 +3358,9 @@ msgstr "Geräte"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Abgedunkelt"
+
 msgid "Dimmer"
 msgstr "Abdunklung"
 

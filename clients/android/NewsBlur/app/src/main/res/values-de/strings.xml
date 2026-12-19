@@ -114,7 +114,9 @@
     <string name="reader_style_bar">Leiste</string>
     <string name="reader_style_hairline">Haarlinie</string>
     <string name="reader_style_read_stories">Gelesene Artikel</string>
+    <string name="reader_style_muted">Gedämpft</string>
     <string name="reader_style_faded">Abgeblendet</string>
+    <string name="reader_style_dim">Abgedunkelt</string>
     <string name="reader_style_lightly">Leicht</string>
     <string name="reader_style_regular_weight">Normale Stärke</string>
     <string name="reader_style_dimmer">Abdunklung</string>

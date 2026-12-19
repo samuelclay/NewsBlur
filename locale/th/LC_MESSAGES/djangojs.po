@@ -3174,6 +3174,9 @@ msgstr "อุปกรณ์"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "สลัว"
+
 msgid "Dimmer"
 msgstr "ตัวหรี่"
 

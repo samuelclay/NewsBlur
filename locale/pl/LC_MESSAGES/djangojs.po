@@ -3479,6 +3479,9 @@ msgstr "Urządzenia"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Przyciemnione"
+
 msgid "Dimmer"
 msgstr "Przyciemnienie"
 

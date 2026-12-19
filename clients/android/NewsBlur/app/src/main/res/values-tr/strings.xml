@@ -114,7 +114,9 @@
     <string name="reader_style_bar">Çubuk</string>
     <string name="reader_style_hairline">İnce çizgi</string>
     <string name="reader_style_read_stories">Okunmuş Haberler</string>
+    <string name="reader_style_muted">Yumuşak</string>
     <string name="reader_style_faded">Soluk</string>
+    <string name="reader_style_dim">Loş</string>
     <string name="reader_style_lightly">Hafifçe</string>
     <string name="reader_style_regular_weight">Normal kalınlık</string>
     <string name="reader_style_dimmer">Karartma</string>

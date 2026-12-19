@@ -3334,6 +3334,9 @@ msgstr "Dispositivos"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Tenue"
+
 msgid "Dimmer"
 msgstr "Atenuador"
 

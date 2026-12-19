@@ -114,7 +114,9 @@
     <string name="reader_style_bar">막대</string>
     <string name="reader_style_hairline">가는 선</string>
     <string name="reader_style_read_stories">읽은 스토리</string>
+    <string name="reader_style_muted">은은하게</string>
     <string name="reader_style_faded">흐리게</string>
+    <string name="reader_style_dim">어둡게</string>
     <string name="reader_style_lightly">약하게</string>
     <string name="reader_style_regular_weight">일반 굵기</string>
     <string name="reader_style_dimmer">어둡게</string>

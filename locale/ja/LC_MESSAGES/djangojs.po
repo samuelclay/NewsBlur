@@ -3138,6 +3138,9 @@ msgstr "デバイス"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "暗め"
+
 msgid "Dimmer"
 msgstr "暗さ"
 

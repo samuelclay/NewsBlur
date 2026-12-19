@@ -114,7 +114,9 @@
     <string name="reader_style_bar">แถบ</string>
     <string name="reader_style_hairline">เส้นบาง</string>
     <string name="reader_style_read_stories">บทความที่อ่านแล้ว</string>
+    <string name="reader_style_muted">นุ่มนวล</string>
     <string name="reader_style_faded">จาง</string>
+    <string name="reader_style_dim">สลัว</string>
     <string name="reader_style_lightly">เล็กน้อย</string>
     <string name="reader_style_regular_weight">น้ำหนักปกติ</string>
     <string name="reader_style_dimmer">ตัวหรี่</string>

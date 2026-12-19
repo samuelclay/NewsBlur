@@ -3334,6 +3334,9 @@ msgstr "Perangkat"
 msgid "Digest Stack"
 msgstr ""
 
+msgid "Dim"
+msgstr "Redup"
+
 msgid "Dimmer"
 msgstr "Peredup"
 
