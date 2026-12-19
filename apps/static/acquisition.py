@@ -73,6 +73,9 @@ URL_NAME_TO_PAGE = {
     "faq": "faq",
     "what-is-rss": "what_is_rss",
     "integrations": "integrations",
+    # acquisition.py: /compare/feedly and /compare/inoreader now redirect to the alternative pages, so no new
+    # visit lands on them. Their keys stay here and in PATH_TO_PAGE so accounts that signed up from them, and
+    # Search Console rows for the old addresses, keep their own line in the funnel instead of joining "other".
     "compare-feedly": "compare_feedly",
     "compare-inoreader": "compare_inoreader",
     "compare-readwise": "compare_readwise",
