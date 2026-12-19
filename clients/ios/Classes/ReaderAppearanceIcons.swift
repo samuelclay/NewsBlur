@@ -113,6 +113,7 @@ enum ReaderAppearanceIcon {
         "fl_list": "list",
         "fl_lines": "title",
         "fl_favicons": "favicon",
+        "fl_foldericons": "folder",
         "fl_folders": "folder",
         "fl_counts": "counts",
         ReaderAppearance.feedFontSizeKey: "size",

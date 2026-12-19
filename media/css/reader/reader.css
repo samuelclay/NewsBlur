@@ -5069,24 +5069,28 @@ body {
     line-height: 1.5em;
 }
 
+.NB-story-content-container {
+    line-height: calc(var(--sd-line-spacing, 1.5) * var(--sd-body-lh-scale, 1) * 1em);
+}
+
 .NB-line-spacing-xs .NB-story-content-container {
-    line-height: 1.1em;
+    --sd-line-spacing: 1.1;
 }
 
 .NB-line-spacing-s .NB-story-content-container {
-    line-height: 1.3em;
+    --sd-line-spacing: 1.3;
 }
 
 .NB-line-spacing-m .NB-story-content-container {
-    line-height: 1.5em;
+    --sd-line-spacing: 1.5;
 }
 
 .NB-line-spacing-l .NB-story-content-container {
-    line-height: 1.8em;
+    --sd-line-spacing: 1.8;
 }
 
 .NB-line-spacing-xl .NB-story-content-container {
-    line-height: 2.0em;
+    --sd-line-spacing: 2.0;
 }
 
 .NB-image-preview-0 .NB-storytitles-story-image,

@@ -30,11 +30,11 @@ final class FeedListLayout: NSObject {
     /// Mail, Dots, Spine, Terminal, Index and Meter gray out a site with nothing to read and darken one with stories.
     static var graysReadSites: Bool { isOne(of: "mail", "dots", "spine", "terminal", "index", "meter") }
 
-    /// Mail, Ledger, Index, Sidebar, Large, Shelf and Meter draw folders as headings, with no folder icon.
-    static var hidesFolderIcon: Bool { isOne(of: "mail", "ledger", "index", "sidebar", "large", "shelf", "meter") }
+    /// Folders keep their icons unless the reader explicitly turns Folder icons off (Terminal defaults off).
+    static var hidesFolderIcon: Bool { !ReaderAppearance.isOn("fl_foldericons") }
 
-    /// Terminal and Tree put a disclosure arrow where the folder icon was.
-    static var foldersUseDisclosure: Bool { isOne(of: "terminal", "tree") }
+    /// Terminal shows a disclosure arrow when Folder icons are off; turning Folder icons on draws real folder icons.
+    static var foldersUseDisclosure: Bool { name == "terminal" && !ReaderAppearance.isOn("fl_foldericons") }
 
     /// Terminal is set in a fixed width face, with folders as paths and optional counts in brackets.
     static var usesMono: Bool { name == "terminal" }

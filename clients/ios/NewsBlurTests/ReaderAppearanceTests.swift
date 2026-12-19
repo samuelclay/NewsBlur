@@ -710,7 +710,188 @@ final class Test_StoryHeaderLayouts: XCTestCase {
     }
 
     @MainActor
-    private func loadHeader(width: CGFloat = 390, siteColor: String? = nil) async throws -> WKWebView {
+    func test_storyDetailDensityScalesHeightsPaddingElementSpacingAndBodyRhythmMonotonically() async throws {
+        // ReaderAppearanceTests.swift: audit every Story Detail style across all 5 density levels
+        // (tight < compact < comfortable < roomy < airy) to guarantee monotonic header heights,
+        // vertical padding, inter-element spacing, hero heights, and story body rhythm.
+        let densities = ["tight", "compact", "comfortable", "roomy", "airy"]
+        let styles: [(preset: String, variant: String?, width: CGFloat, expectHero: Bool)] = [
+            ("standard", nil, 700, false),
+            ("standard", "band", 700, false),
+            ("reader", nil, 700, false),
+            ("reader", "ledger", 700, false),
+            ("byline", nil, 700, false),
+            ("byline", "emblem", 700, false),
+            ("quiet", nil, 700, false),
+            ("terminal", nil, 700, false),
+            ("gazette", nil, 700, false),
+            ("section", nil, 700, false),
+            ("margin", nil, 700, false),
+            ("dateline", nil, 700, false),
+            ("dossier", nil, 700, false),
+            ("tinted", nil, 700, false),
+            ("poster", nil, 700, false),
+            ("spine", nil, 700, false),
+            ("cover", nil, 700, true),
+            ("cover", "tall", 700, true),
+            ("card", nil, 700, true),
+            ("card", "wide-thumb", 700, true),
+            ("splithero", nil, 700, true),
+            ("overlap", nil, 700, true),
+            ("standard", nil, 390, false),
+            ("cover", nil, 390, true),
+            ("overlap", nil, 390, true),
+        ]
+
+        let wideWebView = try await loadHeader(width: 700, siteColor: "2d7a4f", withLeadImage: true)
+        let phoneWebView = try await loadHeader(width: 390, siteColor: "2d7a4f", withLeadImage: true)
+
+        let measureJS = """
+            (() => {
+                const header = document.querySelector('.NB-header');
+                const inner = document.querySelector('.NB-header-inner');
+                const preface = document.querySelector('.NB-feed-story-preface');
+                const title = document.querySelector('.NB-story-title');
+                const byline = document.querySelector('.NB-feed-story-date-line');
+                const dossierCell = document.querySelector('.NB-feed-story-dossier-cell');
+                const leadBelow = document.querySelector('.NB-feed-story-lead-below');
+                const leadInside = document.querySelector('.NB-feed-story-lead-inside');
+                const story = document.querySelector('#NB-story');
+                const para = document.querySelector('#NB-story p');
+                const csHeader = getComputedStyle(header);
+                const csInner = getComputedStyle(inner);
+                const csStory = getComputedStyle(story);
+                const csPara = getComputedStyle(para);
+                const headerRect = header.getBoundingClientRect();
+                const titleRect = title.getBoundingClientRect();
+                const bylineRect = byline.getBoundingClientRect();
+                const prefaceRect = preface.getBoundingClientRect();
+                const leadBelowRect = leadBelow ? leadBelow.getBoundingClientRect() : null;
+                const leadInsideRect = leadInside ? leadInside.getBoundingClientRect() : null;
+                let gap = 0;
+                if (dossierCell && getComputedStyle(dossierCell.parentElement).display !== 'none') {
+                    gap = dossierCell.getBoundingClientRect().height + parseFloat(getComputedStyle(preface).marginBottom);
+                } else {
+                    const preGap = getComputedStyle(preface).display !== 'none' && prefaceRect.height > 0 && titleRect.top >= prefaceRect.bottom - 1
+                        ? (titleRect.top - prefaceRect.bottom) : 0;
+                    const byGap = getComputedStyle(byline).display !== 'none' && bylineRect.height > 0 && bylineRect.top >= titleRect.bottom - 1
+                        ? (bylineRect.top - titleRect.bottom)
+                        : (getComputedStyle(byline).display !== 'none' && titleRect.top >= bylineRect.bottom - 1 ? (titleRect.top - bylineRect.bottom) : 0);
+                    gap = Math.max(0, preGap) + Math.max(0, byGap);
+                }
+                let heroH = 0;
+                if (leadBelow && getComputedStyle(leadBelow).display !== 'none' && leadBelowRect.height > 0) {
+                    heroH = leadBelowRect.height;
+                } else if (leadInside && getComputedStyle(leadInside).display !== 'none' && leadInsideRect.height > 0) {
+                    heroH = leadInsideRect.height;
+                }
+                const isStd = document.body.classList.contains('NB-sd-header-standard') && !document.body.classList.contains('NB-sd-variant-band');
+                const padTop = isStd ? parseFloat(csHeader.paddingTop) + parseFloat(csInner.paddingTop) : parseFloat(csInner.paddingTop);
+                const padBot = isStd ? parseFloat(csHeader.paddingBottom) + parseFloat(csInner.paddingBottom) : parseFloat(csInner.paddingBottom);
+                return {
+                    headerH: headerRect.height,
+                    padTop: padTop,
+                    padBot: padBot,
+                    padSum: padTop + padBot,
+                    innerPadTop: parseFloat(csInner.paddingTop),
+                    gap: gap,
+                    heroH: heroH,
+                    storyPadTop: parseFloat(csStory.paddingTop),
+                    storyLH: parseFloat(csStory.lineHeight),
+                    paraMB: parseFloat(csPara.marginBottom),
+                };
+            })()
+        """
+
+        for entry in styles {
+            let webView = entry.width >= 560 ? wideWebView : phoneWebView
+            ReaderAppearance.applyPreset(named: entry.preset, area: .detail)
+            if let variant = entry.variant {
+                ReaderAppearance.set(variant, for: "sd_variant")
+            }
+            var heights: [Double] = []
+            var padSums: [Double] = []
+            var gaps: [Double] = []
+            var heroHs: [Double] = []
+            let label = "\(entry.preset)\(entry.variant.map { "+\($0)" } ?? "")@\(Int(entry.width))"
+
+            for density in densities {
+                ReaderAppearance.set(density, for: "sd_spacing")
+                _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+                let raw = try await webView.evaluateJavaScript(measureJS)
+                let m = try XCTUnwrap(raw as? [String: Any])
+                let headerH = try XCTUnwrap(m["headerH"] as? Double)
+                let padTop = try XCTUnwrap(m["padTop"] as? Double)
+                let padSum = try XCTUnwrap(m["padSum"] as? Double)
+                let innerPadTop = try XCTUnwrap(m["innerPadTop"] as? Double)
+                let gap = try XCTUnwrap(m["gap"] as? Double)
+                let heroH = try XCTUnwrap(m["heroH"] as? Double)
+
+                if entry.preset == "dossier" {
+                    XCTAssertEqual(innerPadTop, 0, accuracy: 0.5, "\(label) \(density) must keep spec bar flush at top")
+                }
+                if entry.preset == "standard" && entry.variant == nil {
+                    XCTAssertEqual(innerPadTop, 0, accuracy: 0.5, "\(label) \(density) must scale .NB-header instead of adding padding to .NB-header-inner")
+                }
+                if entry.preset == "overlap" {
+                    XCTAssertGreaterThanOrEqual(padTop, 16.0, "\(label) \(density) must keep paddingTop >= 16px so floating pill clears title")
+                }
+                heights.append(headerH)
+                padSums.append(padSum)
+                gaps.append(gap)
+                heroHs.append(heroH)
+            }
+
+            for i in 0..<(densities.count - 1) {
+                XCTAssertLessThan(heights[i], heights[i + 1],
+                                  "\(label) header height must strictly increase: \(densities[i])=\(heights[i]) vs \(densities[i + 1])=\(heights[i + 1])")
+                XCTAssertLessThan(padSums[i], padSums[i + 1],
+                                  "\(label) vertical padding must strictly increase: \(densities[i])=\(padSums[i]) vs \(densities[i + 1])=\(padSums[i + 1])")
+                if entry.expectHero {
+                    XCTAssertLessThan(heroHs[i], heroHs[i + 1],
+                                      "\(label) hero height must strictly increase: \(densities[i])=\(heroHs[i]) vs \(densities[i + 1])=\(heroHs[i + 1])")
+                }
+            }
+            if entry.preset != "margin" || entry.width < 560 {
+                XCTAssertLessThan(gaps[0], gaps[2], "\(label) inter-element spacing must grow from tight (\(gaps[0])) to comfortable (\(gaps[2]))")
+                XCTAssertLessThan(gaps[2], gaps[4], "\(label) inter-element spacing must grow from comfortable (\(gaps[2])) to airy (\(gaps[4]))")
+            }
+        }
+
+        // Story body rhythm: top padding, line-height, and paragraph margin-bottom must strictly increase
+        // across all 5 densities AND compose cleanly with user Line Spacing (small vs large).
+        ReaderAppearance.applyPreset(named: "standard", area: .detail)
+        var storyPads: [Double] = []
+        var storyLHs: [Double] = []
+        var paraMBs: [Double] = []
+        for density in densities {
+            ReaderAppearance.set(density, for: "sd_spacing")
+            _ = try await wideWebView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+            let raw = try await wideWebView.evaluateJavaScript(measureJS)
+            let m = try XCTUnwrap(raw as? [String: Any])
+            storyPads.append(try XCTUnwrap(m["storyPadTop"] as? Double))
+            storyLHs.append(try XCTUnwrap(m["storyLH"] as? Double))
+            paraMBs.append(try XCTUnwrap(m["paraMB"] as? Double))
+        }
+        for i in 0..<(densities.count - 1) {
+            XCTAssertLessThan(storyPads[i], storyPads[i + 1], "Story body paddingTop must increase \(densities[i]) -> \(densities[i + 1])")
+            XCTAssertLessThan(storyLHs[i], storyLHs[i + 1], "Story body line-height must increase \(densities[i]) -> \(densities[i + 1])")
+            XCTAssertLessThan(paraMBs[i], paraMBs[i + 1], "Story paragraph margin-bottom must increase \(densities[i]) -> \(densities[i + 1])")
+        }
+        // Verify Density composes with Line Spacing (doesn't flatten NB-line-spacing-small == NB-line-spacing-large).
+        ReaderAppearance.set("airy", for: "sd_spacing")
+        _ = try await wideWebView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        _ = try await wideWebView.evaluateJavaScript("document.body.classList.remove('NB-line-spacing-large'); document.body.classList.add('NB-line-spacing-small');")
+        let smallRaw = try await wideWebView.evaluateJavaScript(measureJS)
+        let smallAiryLH = try XCTUnwrap((smallRaw as? [String: Any])?["storyLH"] as? Double)
+        _ = try await wideWebView.evaluateJavaScript("document.body.classList.remove('NB-line-spacing-small'); document.body.classList.add('NB-line-spacing-large');")
+        let largeRaw = try await wideWebView.evaluateJavaScript(measureJS)
+        let largeAiryLH = try XCTUnwrap((largeRaw as? [String: Any])?["storyLH"] as? Double)
+        XCTAssertLessThan(smallAiryLH, largeAiryLH, "Story Detail Density must compose with Line Spacing instead of overriding it")
+    }
+
+    @MainActor
+    private func loadHeader(width: CGFloat = 390, siteColor: String? = nil, withLeadImage: Bool = false) async throws -> WKWebView {
         let app = NewsBlurAppDelegate()
         app.storiesCollection = StoriesCollection()
         app.storiesCollection.isRiverView = true
@@ -719,15 +900,20 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         app.dictFeeds = ["42": feed]
         let page = StoryDetailViewController()
         page.appDelegate = app
-        page.activeStory = [
-            "story_hash": "42:abc", "story_feed_id": 42, "story_title": "A story", "story_timestamp": 1_800_000_000,
+        var story: [String: Any] = [
+            "story_hash": "42:abc", "story_feed_id": 42, "story_title": "A story headline for density checks", "story_timestamp": 1_800_000_000,
             "story_permalink": "https://example.com/story", "story_tags": ["Swift", "iOS"], "story_authors": "Jo",
         ]
+        if withLeadImage {
+            story["image_urls"] = ["https://example.com/lead.jpg"]
+            story["story_content"] = "<p><img src=\"https://example.com/lead.jpg\"></p><p>First paragraph of the story body.</p><p>Second paragraph of the story body.</p>"
+        }
+        page.activeStory = NSMutableDictionary(dictionary: story)
         let header = try XCTUnwrap(page.getHeader())
         let cssURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "css"))
         let css = try String(contentsOf: cssURL, encoding: .utf8)
 
-        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 600))
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 900))
         let navDelegate = HeaderCSSNavigationDelegate()
         webView.navigationDelegate = navDelegate
         let bodyClass = width >= 560 ? "NB-ipad-wide" : "NB-iphone"
@@ -735,8 +921,9 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         <!DOCTYPE html>
         <html>
         <head><style>\(css)</style></head>
-        <body id="story_pane" class="\(bodyClass) NB-river \(ReaderAppearance.storyBodyClasses)">
+        <body id="story_pane" class="\(bodyClass) NB-river NB-line-spacing-medium \(ReaderAppearance.storyBodyClasses)">
           \(header)
+          <div id="NB-story" class="NB-story"><p>First paragraph of the story body.</p><p>Second paragraph of the story body.</p></div>
         </body>
         </html>
         """
@@ -869,7 +1056,9 @@ final class Test_StoryHeaderLayouts: XCTestCase {
     private let keys = ["st_row", "st_variant", "st_title", "st_size", "st_time", "st_site", "st_author", "st_place", "st_dot", "st_bar",
                         "st_meta", "st_mcolor", "st_mweight", "st_msize", "st_read", "st_image", "st_psize",
                         "story_list_preview_images_size", "story_list_preview_text_size", "story_title_spacing",
-                        "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
+                        "fl_list", "fl_variant", "fl_lines", "fl_counts", "fl_favicons", "fl_foldericons",
+                        "fl_folders", "fl_ssize", "fl_scolor", "fl_sweight", "fl_fsize", "fl_fcolor", "fl_fweight",
+                        "fl_csize", "fl_ccolor", "fl_cweight", "feed_list_spacing"]
     private var saved: [String: Any] = [:]
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
     private var savedWidgetStyle: Any?
@@ -1167,6 +1356,76 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         ReaderAppearance.set("plain", for: "fl_counts")
         ReaderAppearance.set("standard", for: "fl_list")
         XCTAssertEqual(ReaderAppearance.countsStyle, "plain")
+    }
+
+    func test_feedPresetsKeepFolderIconsOnExceptTerminalAndTerminalCanEnableBothIcons() throws {
+        // Show row exposes Folder icons right after Site icons with the folder glyph.
+        let showSetting = try XCTUnwrap(ReaderAppearance.groups(for: .feeds).first?.settings.first(where: { $0.key == "fl_show" }))
+        XCTAssertEqual(showSetting.options.map(\.value), ["fl_favicons", "fl_foldericons", "fl_lines"])
+        if #available(iOS 16.0, *) {
+            XCTAssertEqual(ReaderAppearanceIcon.name(forSetting: "fl_foldericons"), "folder")
+        }
+
+        // Every feed preset except Terminal defaults fl_foldericons on (showing real folder icons, no disclosure).
+        for preset in ReaderAppearance.presets(for: .feeds) {
+            ReaderAppearance.applyPreset(named: preset.name, area: .feeds)
+            if preset.name == "terminal" {
+                XCTAssertEqual(ReaderAppearance.value("fl_foldericons"), "off")
+                XCTAssertEqual(ReaderAppearance.value("fl_favicons"), "off")
+                XCTAssertTrue(FeedListLayout.hidesFolderIcon)
+                XCTAssertTrue(FeedListLayout.foldersUseDisclosure)
+            } else {
+                XCTAssertEqual(ReaderAppearance.value("fl_foldericons"), "on", "\(preset.name) must default fl_foldericons on")
+                XCTAssertFalse(FeedListLayout.hidesFolderIcon, "\(preset.name) must show folder icons by default")
+                XCTAssertFalse(FeedListLayout.foldersUseDisclosure, "\(preset.name) must draw real folder icons, not disclosure triangles")
+            }
+        }
+
+        // Turning fl_foldericons off explicitly hides folder icons on non-terminal layouts (including Tree & Ledger).
+        for presetName in ["standard", "tree", "ledger", "mail"] {
+            ReaderAppearance.applyPreset(named: presetName, area: .feeds)
+            ReaderAppearance.set("off", for: "fl_foldericons")
+            XCTAssertTrue(FeedListLayout.hidesFolderIcon, "\(presetName) must hide folder icons when explicitly turned off")
+            XCTAssertFalse(FeedListLayout.foldersUseDisclosure, "\(presetName) must not fall back to disclosure triangles")
+            XCTAssertTrue(ReaderAppearance.isModified(for: .feeds))
+        }
+
+        // In Terminal, toggling fl_foldericons and fl_favicons on enables both cleanly and renders favicons on FeedTableCell.
+        ReaderAppearance.applyPreset(named: "terminal", area: .feeds)
+        XCTAssertTrue(FeedListLayout.hidesFolderIcon)
+        XCTAssertTrue(FeedListLayout.foldersUseDisclosure)
+
+        func renderTerminalFeedCell(faviconColor: UIColor) -> Data? {
+            let size = CGSize(width: 280, height: 34)
+            let app = NewsBlurAppDelegate()
+            let cell = FeedTableCell(style: .default, reuseIdentifier: "TerminalFeedCell")
+            cell.appDelegate = app
+            cell.frame = CGRect(origin: .zero, size: size)
+            cell.feedTitle = "Daring Fireball"
+            cell.neutralCount = 3
+            cell.feedFavicon = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { ctx in
+                faviconColor.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+            }
+            cell.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                cell.layer.render(in: ctx.cgContext)
+            }.pngData()
+        }
+
+        XCTAssertEqual(renderTerminalFeedCell(faviconColor: .systemRed),
+                       renderTerminalFeedCell(faviconColor: .systemGreen),
+                       "Terminal defaults fl_favicons off and should not draw site favicons")
+
+        ReaderAppearance.set("on", for: "fl_foldericons")
+        ReaderAppearance.set("on", for: "fl_favicons")
+        XCTAssertFalse(FeedListLayout.hidesFolderIcon, "Turning fl_foldericons on in Terminal must show real folder icons")
+        XCTAssertFalse(FeedListLayout.foldersUseDisclosure, "Turning fl_foldericons on in Terminal must replace disclosure arrows")
+        XCTAssertNotEqual(renderTerminalFeedCell(faviconColor: .systemRed),
+                          renderTerminalFeedCell(faviconColor: .systemGreen),
+                          "Turning fl_favicons on in Terminal must draw site favicons")
     }
 
     func test_largeFeedLayoutWrapsLongTitleToTwoLinesWhenEnabled() throws {

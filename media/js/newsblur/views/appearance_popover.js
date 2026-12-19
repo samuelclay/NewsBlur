@@ -50,6 +50,7 @@ NEWSBLUR.Appearance = {
             actions: this.shapes([[1.5, 6, 3.6, 4, 1.2], [6.2, 6, 3.6, 4, 1.2], [10.9, 6, 3.6, 4, 1.2]]),
             counts: this.shapes([[3, 4, 10, 8, 2.4]]),
             favicon: this.svg('<rect x="3" y="3" width="10" height="10" rx="2.5" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
+            folder: this.svg('<path d="M2 4.5a1.5 1.5 0 0 1 1.5-1.5h3.1l1.4 1.6h4.5A1.5 1.5 0 0 1 14 6.1v5.9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12z" ' + line + '/>'),
             dot: this.svg('<circle cx="8" cy="8" r="3.2"/>'),
             clock: this.svg('<circle cx="8" cy="8" r="5.5" ' + line + '/><path d="M8 5v3.2l2 1.3" ' + line + '/>'),
             author: this.svg('<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.5c.6-2.6 2.5-4 5-4s4.4 1.4 5 4z"/>'),
@@ -194,7 +195,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Bracket [14]') },
                     { id: 'plain', label: gettext('Bare digits') }
                 ],
-                set: { fl_list: 'terminal', fl_sweight: 'regular', fl_favicons: 'off', fl_fcolor: 'black', fl_fweight: 'bold', fl_counts: 'plain', fl_cweight: 'regular' }
+                set: { fl_list: 'terminal', fl_sweight: 'regular', fl_favicons: 'off', fl_foldericons: 'off', fl_fcolor: 'black', fl_fweight: 'bold', fl_counts: 'plain', fl_cweight: 'regular' }
             },
             {
                 name: 'index', label: gettext('Index'), group: 'plain',
@@ -849,6 +850,7 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Customize'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'favicons', def: 'on', label: gettext('Site icons'), icon: 'favicon' },
+                            { key: 'foldericons', def: 'on', label: gettext('Folder icons'), icon: 'folder' },
                             { key: 'lines', def: 'one', on_value: 'two', off_value: 'one', label: gettext('Two-line names'), icon: 'title' }
                         ] },
                         { key: 'counts', def: 'square', spectrum: true, label: gettext('Counts'), icon: 'counts', options: [
@@ -1352,6 +1354,11 @@ NEWSBLUR.Appearance = {
         if (!value && old_title && setting.pref == 'sd_tsize') return old_title[0];
         if (!value && old_title && setting.pref == 'sd_tweight') return old_title[1];
         if (!value && setting.pref == 'fl_fweight' && NEWSBLUR.Preferences.fl_folders == 'quiet') return 'medium';
+        if (!value && setting.pref == 'fl_foldericons') {
+            var feed_style = this.current_style('feeds');
+            var feed_variant = this.current_variant('feeds');
+            return this.style_baseline('feeds', feed_style, feed_variant).fl_foldericons || setting.def;
+        }
         if (!value && setting.pref == 'sd_tint') {
             var detail_style = this.current_style('detail');
             var detail_variant = this.current_variant('detail');

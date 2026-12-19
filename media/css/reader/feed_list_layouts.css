@@ -74,11 +74,12 @@ body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-termi
     body.NB-fl-scolor-black & { --fl-unread-ink: var(--fl-ink); }
 }
 
-/* ---- Shared: folders as headings, with no folder icon ----
+/* ---- Shared: hide folder icons only when explicitly turned off (fl_foldericons: off) ----
  * The arrow that opens a folder's menu takes the icon's place on hover in reader.css. With no icon
- * it sits on the right instead, beside the collapse button. */
+ * it sits on the right instead, beside the collapse button. Terminal keeps its disclosure arrow
+ * when folder icons are off and switches to real folder icons when turned on. */
 
-body:is(.NB-fl-list-airy, .NB-fl-list-mail, .NB-fl-list-ledger, .NB-fl-list-index, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-shelf, .NB-fl-list-meter) #feed_list {
+body.NB-fl-foldericons-off:not(.NB-fl-list-terminal) #feed_list {
     li.folder .NB-folder-icon {
         display: none;
     }
@@ -145,9 +146,9 @@ body:is(.NB-fl-list-airy, .NB-fl-list-mail, .NB-fl-list-index, .NB-fl-list-sideb
     }
 }
 
-/* ---- Shared: a disclosure arrow in place of the folder icon ---- */
+/* ---- Terminal: a disclosure arrow in place of the folder icon when folder icons are off ---- */
 
-body:is(.NB-fl-list-terminal, .NB-fl-list-tree) #feed_list li.folder {
+body.NB-fl-list-terminal.NB-fl-foldericons-off #feed_list li.folder {
     .NB-folder-icon {
         background: none !important;
     }
@@ -370,6 +371,21 @@ body.NB-fl-list-ledger:not(.NB-fl-counts-hidden) #feed_list {
     }
 }
 
+/* With folder icons on (default), place the folder icon cleanly after the leading count column. */
+body.NB-fl-list-ledger:not(.NB-fl-counts-hidden, .NB-fl-foldericons-off) #feed_list {
+    li.folder .NB-folder-icon {
+        left: calc(var(--fl-column) + 14px);
+    }
+
+    .folder_title {
+        padding-left: calc(var(--fl-column) + 42px);
+    }
+
+    .folder_title.NB-toplevel .NB-feedlist-manage-icon {
+        left: calc(var(--fl-column) + 12px);
+    }
+}
+
 /* ==================== */
 /* = Plain: Terminal  = */
 /* ==================== */
@@ -490,6 +506,22 @@ body.NB-fl-list-index #feed_list {
         position: static;
         margin-top: 0;
         font-family: "Palatino Linotype", "Palatino", Georgia, serif;
+    }
+}
+
+body.NB-fl-list-index:not(.NB-fl-foldericons-off) #feed_list {
+    & .folder_title {
+        padding-left: 24px !important;
+    }
+
+    & li.folder .NB-folder-icon {
+        left: 0;
+        top: 6px;
+    }
+
+    & .folder_title.NB-toplevel .NB-feedlist-manage-icon {
+        left: -2px;
+        top: 4px;
     }
 }
 

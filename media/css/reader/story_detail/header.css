@@ -117,14 +117,14 @@ body .NB-feed-story .NB-feed-story-tags {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--sd-tag-gap, 6px);
+    gap: var(--sd-tag-gap, calc(6px * var(--sd-gap-scale)));
     padding: 0;
 }
 
 body.NB-sd-tagsat-line .NB-feed-story {
     & .NB-feed-story-tags {
         flex-basis: 100%;
-        margin-top: 6px !important;
+        margin-top: calc(6px * var(--sd-gap-scale)) !important;
     }
 
     & .NB-feed-story-tags .NB-middot {
@@ -321,7 +321,7 @@ body.NB-sd-tags-pill .NB-feed-story .NB-feed-story-tag {
 }
 
 body.NB-sd-tags-hash .NB-feed-story {
-    --sd-tag-gap: 4px 12px;
+    --sd-tag-gap: calc(4px * var(--sd-gap-scale)) 12px;
 
     & .NB-feed-story-tag {
         font-size: 13px;
@@ -334,7 +334,7 @@ body.NB-sd-tags-hash .NB-feed-story {
 }
 
 body.NB-sd-tags-caps .NB-feed-story {
-    --sd-tag-gap: 4px 14px;
+    --sd-tag-gap: calc(4px * var(--sd-gap-scale)) 14px;
 
     & .NB-feed-story-tag {
         font-size: 10.5px;
@@ -344,7 +344,7 @@ body.NB-sd-tags-caps .NB-feed-story {
 }
 
 body.NB-sd-tags-link .NB-feed-story {
-    --sd-tag-gap: 4px 12px;
+    --sd-tag-gap: calc(4px * var(--sd-gap-scale)) 12px;
 
     --sd-tag-plain-ink: #805908;
 

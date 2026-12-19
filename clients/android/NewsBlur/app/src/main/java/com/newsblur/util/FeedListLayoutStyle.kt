@@ -195,20 +195,41 @@ class FeedListLayoutStyle(
         val ink = ReaderTextStyle.originalColor(name)
         val decor = decorFor(row, name)
 
-        // The folder's icon: gone where folders are headings, an arrow where they disclose.
-        icon.visibility = if (layout.hasHeadingFolders) View.GONE else View.VISIBLE
-        if (layout.hasDisclosure) {
-            icon.setImageResource(R.drawable.ic_feed_list_disclosure)
-            icon.setColorFilter(ReaderTextStyle.fade(ink, 0.6f))
-            icon.rotation = if (isExpanded) 0f else if (isRtl(row)) 90f else -90f
-        } else {
-            icon.clearColorFilter()
-            if (icon.rotation != 0f) icon.rotation = 0f
+        // Folder icon: controlled by fl_foldericons (on for every preset except Terminal).
+        // When off, only Terminal draws its disclosure triangle; every other layout hides the icon.
+        val showFolderIcon = appearance.isOn("fl_foldericons")
+        val folderIconLayout = folderIconPresentation(layout, showFolderIcon)
+        when (folderIconLayout.mode) {
+            FolderIconMode.REAL_ICON -> {
+                icon.visibility = View.VISIBLE
+                icon.clearColorFilter()
+                if (icon.rotation != 0f) icon.rotation = 0f
+            }
+            FolderIconMode.DISCLOSURE -> {
+                icon.visibility = View.VISIBLE
+                icon.setImageResource(R.drawable.ic_feed_list_disclosure)
+                icon.setColorFilter(ReaderTextStyle.fade(ink, 0.6f))
+                icon.rotation = if (isExpanded) 0f else if (isRtl(row)) 90f else -90f
+            }
+            FolderIconMode.HIDDEN -> {
+                icon.visibility = View.GONE
+                icon.clearColorFilter()
+                if (icon.rotation != 0f) icon.rotation = 0f
+            }
+        }
+
+        val iconParams = icon.layoutParams as RelativeLayout.LayoutParams
+        val iconStart = dp(folderIconLayout.iconStartDp)
+        val iconEnd = dp(folderIconLayout.iconEndDp)
+        if (iconParams.marginStart != iconStart || iconParams.marginEnd != iconEnd) {
+            iconParams.marginStart = iconStart
+            iconParams.marginEnd = iconEnd
+            icon.layoutParams = iconParams
         }
 
         val isLedger = layout == FeedListLayout.LEDGER
         val nameParams = name.layoutParams as RelativeLayout.LayoutParams
-        val nameStart = if (isLedger) dp(54f) else if (layout.hasHeadingFolders) dp(14f) else 0
+        val nameStart = dp(folderIconLayout.nameStartDp)
         if (nameParams.marginStart != nameStart) {
             nameParams.marginStart = nameStart
             name.layoutParams = nameParams
@@ -744,7 +765,46 @@ class FeedListLayoutStyle(
     /** What the Large layout writes beneath a site's name (FeedListLayoutStyle.kt). */
     internal enum class UnreadCaption { HIDDEN, MUTED, UNREAD, ALL_READ }
 
+    /** How a folder row draws its leading icon slot (FeedListLayoutStyle.kt). */
+    internal enum class FolderIconMode { REAL_ICON, DISCLOSURE, HIDDEN }
+
+    /** Pure folder-icon presentation metrics applied by [styleFolderRow] (FeedListLayoutStyle.kt). */
+    internal data class FolderIconPresentation(
+        val mode: FolderIconMode,
+        val iconStartDp: Float,
+        val iconEndDp: Float,
+        val nameStartDp: Float,
+    )
+
     companion object {
+        /**
+         * FeedListLayoutStyle.kt resolves folder icon visibility and Ledger/non-Ledger start margins so
+         * folder icons always show when `fl_foldericons` is on (including Ledger and Terminal), and fall back
+         * to Terminal's disclosure triangle or a flush name margin only when turned off.
+         */
+        internal fun folderIconPresentation(
+            layout: FeedListLayout,
+            showFolderIcon: Boolean,
+        ): FolderIconPresentation {
+            val mode =
+                when {
+                    showFolderIcon -> FolderIconMode.REAL_ICON
+                    layout == FeedListLayout.TERMINAL -> FolderIconMode.DISCLOSURE
+                    else -> FolderIconMode.HIDDEN
+                }
+            val isLedger = layout == FeedListLayout.LEDGER
+            return FolderIconPresentation(
+                mode = mode,
+                iconStartDp = if (isLedger) 54f else 12f,
+                iconEndDp = if (isLedger) 8f else 12f,
+                nameStartDp =
+                    when {
+                        isLedger -> if (showFolderIcon) 0f else 54f
+                        !showFolderIcon && layout != FeedListLayout.TERMINAL -> 14f
+                        else -> 0f
+                    },
+            )
+        }
         /**
          * FeedListLayoutStyle.kt chooses the Large layout's secondary caption, hiding it for saved-filter
          * and fetch-pending rows where [isCounted] is false even though the site is active.

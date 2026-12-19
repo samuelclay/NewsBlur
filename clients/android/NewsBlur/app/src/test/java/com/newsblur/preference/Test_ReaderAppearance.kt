@@ -1,6 +1,8 @@
 package com.newsblur.preference
 
 import android.content.SharedPreferences
+import com.newsblur.R
+import com.newsblur.fragment.ReaderStyleIcons
 import com.newsblur.util.FeedListLayout
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ListTextSize
@@ -212,7 +214,11 @@ class Test_ReaderAppearance {
     fun test_five_step_density_scales_monotonically_across_all_options() {
         val steps = listOf(SpacingStyle.TIGHT, SpacingStyle.COMPACT, SpacingStyle.COMFORTABLE, SpacingStyle.ROOMY, SpacingStyle.AIRY)
         val scales = steps.map { it.densityScale() }
+        val gapScales = steps.map { it.headerGapScale() }
+        val heroScales = steps.map { it.headerHeroScale() }
         assertTrue("Density scales must strictly increase: $scales", scales.zipWithNext().all { (a, b) -> a < b })
+        assertTrue("Header gap scales must strictly increase: $gapScales", gapScales.zipWithNext().all { (a, b) -> a < b })
+        assertTrue("Header hero scales must strictly increase: $heroScales", heroScales.zipWithNext().all { (a, b) -> a < b })
 
         // Grid gutters grow strictly from tight to airy.
         val gutters = steps.map { StoryGridCardLayout.gutterDp(StoryGridCardLayout.STANDARD, it.prefValue, false).first }
@@ -622,5 +628,58 @@ class Test_ReaderAppearance {
         appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
         assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
         assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+    }
+
+    @Test
+    fun test_feed_list_folder_icons_default_on_every_preset_except_terminal_and_toggle_cleanly() {
+        val expectedShowKeys = listOf("fl_favicons", "fl_foldericons", "fl_lines")
+        val instanceShowKeys =
+            appearance
+                .groups(ReaderAppearanceArea.FEEDS)
+                .first()
+                .settings
+                .first { it.key == "fl_show" }
+                .options
+                .map { it.value }
+        val staticShowKeys =
+            ReaderAppearance
+                .groups(ReaderAppearanceArea.FEEDS)
+                .first()
+                .settings
+                .first { it.key == "fl_show" }
+                .options
+                .map { it.value }
+        assertEquals(expectedShowKeys, instanceShowKeys)
+        assertEquals(expectedShowKeys, staticShowKeys)
+        assertEquals(R.drawable.ic_reader_style_folder, ReaderStyleIcons.toggle("fl_foldericons"))
+
+        // Every feed preset defaults fl_foldericons to "on" except terminal ("off").
+        ReaderAppearance.presets(ReaderAppearanceArea.FEEDS).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.FEEDS)
+            val expected = if (style.name == "terminal") "off" else "on"
+            assertEquals("${style.name} default fl_foldericons", expected, appearance.value("fl_foldericons"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.FEEDS))
+        }
+
+        // Terminal lets the reader turn both folder icons and favicons ON, marks modified, and resets cleanly.
+        appearance.applyStyle("terminal", ReaderAppearanceArea.FEEDS)
+        assertEquals("off", appearance.value("fl_foldericons"))
+        assertEquals("off", appearance.value("fl_favicons"))
+
+        appearance.set("fl_foldericons", "on")
+        appearance.set("fl_favicons", "on")
+        assertEquals("terminal", appearance.currentStyle(ReaderAppearanceArea.FEEDS).name)
+        assertEquals("on", appearance.value("fl_foldericons"))
+        assertEquals("on", appearance.value("fl_favicons"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.resetStyle(ReaderAppearanceArea.FEEDS)
+        assertEquals("off", appearance.value("fl_foldericons"))
+        assertEquals("off", appearance.value("fl_favicons"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        // Switching away from terminal restores folder icons to "on".
+        appearance.applyStyle("ledger", ReaderAppearanceArea.FEEDS)
+        assertEquals("on", appearance.value("fl_foldericons"))
     }
 }

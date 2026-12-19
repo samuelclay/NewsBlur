@@ -230,6 +230,7 @@ object ReaderStyleIcons {
     private val TOGGLES =
         mapOf(
             "fl_favicons" to R.drawable.ic_reader_style_favicon,
+            "fl_foldericons" to R.drawable.ic_reader_style_folder,
             "fl_lines" to R.drawable.ic_reader_style_title,
             "st_site" to R.drawable.ic_reader_style_favicon,
             "st_author" to R.drawable.ic_reader_style_author,

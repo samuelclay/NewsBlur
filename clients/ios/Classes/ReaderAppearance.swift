@@ -143,7 +143,7 @@ class ReaderAppearance: NSObject {
 
     private static let defaultValues: [String: String] = [
         "fl_list": "standard", "fl_variant": "default",
-        "fl_counts": "square", "fl_lines": "one", "fl_favicons": "on", "fl_folders": "regular",
+        "fl_counts": "square", "fl_lines": "one", "fl_favicons": "on", "fl_foldericons": "on", "fl_folders": "regular",
         // ReaderAppearance.swift: site and folder names have always been drawn in Whitney Medium here, so
         // Medium is their default weight and the default row looks as it did.
         "fl_ssize": "m", "fl_scolor": "dark", "fl_sweight": "medium",
@@ -1137,7 +1137,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "terminal", title: NBLocalization.text("Terminal"),
-                values: ["fl_list": "terminal", "fl_sweight": "regular", "fl_favicons": "off", "fl_fcolor": "black", "fl_fweight": "bold", "fl_counts": "plain", "fl_cweight": "regular"],
+                values: ["fl_list": "terminal", "fl_sweight": "regular", "fl_favicons": "off", "fl_foldericons": "off", "fl_fcolor": "black", "fl_fweight": "bold", "fl_counts": "plain", "fl_cweight": "regular"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Bracket counts")),
@@ -2113,6 +2113,7 @@ class ReaderAppearance: NSObject {
                 ReaderAppearanceGroup(title: NBLocalization.text("Customize"), settings: [
                     ReaderAppearanceSetting(key: "fl_show", title: NBLocalization.text("Show"), options: [
                         option("fl_favicons", NBLocalization.text("Site icons"), iconName: "favicon"),
+                        option("fl_foldericons", NBLocalization.text("Folder icons"), iconName: "folder"),
                         option("fl_lines", NBLocalization.text("Two-line names"), iconName: "title", onValue: "two", offValue: "one"),
                     ], isShowRow: true),
                     spectrum("fl_counts", title: NBLocalization.text("Counts"), options: countsOptions),

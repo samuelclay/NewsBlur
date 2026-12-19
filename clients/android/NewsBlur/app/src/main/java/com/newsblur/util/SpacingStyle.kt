@@ -21,11 +21,31 @@ enum class SpacingStyle {
     /** Balanced 5-step multiplier centered at 1.0f for Comfortable, matching Web & iOS. */
     fun densityScale(): Float =
         when (this) {
-            TIGHT -> 0.52f
+            TIGHT -> 0.50f
             COMPACT -> 0.74f
             COMFORTABLE -> 1.0f
+            ROOMY -> 1.36f
+            AIRY -> 1.76f
+        }
+
+    /** Inter-element gap multiplier for Story Detail headers (ReadingStoryHeader.kt), matching Web & iOS. */
+    fun headerGapScale(): Float =
+        when (this) {
+            TIGHT -> 0.62f
+            COMPACT -> 0.80f
+            COMFORTABLE -> 1.0f
             ROOMY -> 1.28f
-            AIRY -> 1.58f
+            AIRY -> 1.60f
+        }
+
+    /** Gentle hero/photo height multiplier for Story Detail headers (ReadingStoryHeader.kt), matching Web & iOS. */
+    fun headerHeroScale(): Float =
+        when (this) {
+            TIGHT -> 0.80f
+            COMPACT -> 0.90f
+            COMFORTABLE -> 1.0f
+            ROOMY -> 1.12f
+            AIRY -> 1.25f
         }
 
     fun getGroupTitleVerticalPadding(context: Context): Int =
@@ -96,5 +116,11 @@ enum class SpacingStyle {
 
         @JvmStatic
         fun densityScaleFor(value: String?): Float = fromStored(value).densityScale()
+
+        @JvmStatic
+        fun headerGapScaleFor(value: String?): Float = fromStored(value).headerGapScale()
+
+        @JvmStatic
+        fun headerHeroScaleFor(value: String?): Float = fromStored(value).headerHeroScale()
     }
 }

@@ -658,6 +658,7 @@ class ReaderAppearance(
                                 options =
                                     listOf(
                                         ReaderAppearanceOption("fl_favicons", R.string.reader_style_site_icons),
+                                        ReaderAppearanceOption("fl_foldericons", R.string.reader_style_folder_icons),
                                         ReaderAppearanceOption("fl_lines", R.string.reader_style_two_line_names, onValue = "two", offValue = "one"),
                                     ),
                                 isShowRow = true,
@@ -1077,7 +1078,7 @@ class ReaderAppearance(
         private val DEFAULTS =
             mapOf(
                 "fl_list" to "standard", "fl_variant" to "default",
-                "fl_counts" to "square", "fl_lines" to "one", "fl_favicons" to "on", "fl_folders" to "regular",
+                "fl_counts" to "square", "fl_lines" to "one", "fl_favicons" to "on", "fl_foldericons" to "on", "fl_folders" to "regular",
                 "fl_ssize" to "m", "fl_scolor" to "dark", "fl_sweight" to "regular",
                 "fl_fsize" to "m", "fl_fcolor" to "black", "fl_fweight" to "regular",
                 "fl_csize" to "m", "fl_ccolor" to "black", "fl_cweight" to "bold",
@@ -1182,7 +1183,7 @@ class ReaderAppearance(
                     "terminal",
                     R.string.reader_style_header_terminal,
                     mapOf(
-                        "fl_list" to "terminal", "fl_sweight" to "regular", "fl_favicons" to "off",
+                        "fl_list" to "terminal", "fl_sweight" to "regular", "fl_favicons" to "off", "fl_foldericons" to "off",
                         "fl_fcolor" to "black", "fl_fweight" to "bold", "fl_counts" to "plain",
                         "fl_cweight" to "regular", FEED_SPACING to "comfortable",
                     ),
@@ -2054,6 +2055,7 @@ class ReaderAppearance(
                                     R.string.reader_style_show,
                                     listOf(
                                         option("fl_favicons", R.string.reader_style_site_icons),
+                                        option("fl_foldericons", R.string.reader_style_folder_icons),
                                         ReaderAppearanceOption("fl_lines", R.string.reader_style_two_line_names, onValue = "two", offValue = "one"),
                                     ),
                                     isShowRow = true,

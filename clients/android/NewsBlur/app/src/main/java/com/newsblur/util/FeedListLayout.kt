@@ -7,27 +7,25 @@ package com.newsblur.util
  * of each layout from its name.
  */
 enum class FeedListLayout(
-    /** Folders are headings, with no folder icon before their names. */
-    val hasHeadingFolders: Boolean = false,
     /** Sites start under their folder's name instead of indented from it. */
     val hasFlushSites: Boolean = false,
-    /** A disclosure arrow stands where the folder's icon was. */
+    /** When folder icons are turned off (`fl_foldericons = off`), a disclosure arrow stands in their place. */
     val hasDisclosure: Boolean = false,
     /** A site with nothing to read is gray and one with stories is dark. */
     val graysReadSites: Boolean = false,
 ) {
     STANDARD,
-    AIRY(hasHeadingFolders = true, hasFlushSites = true),
+    AIRY(hasFlushSites = true),
     MAIL(graysReadSites = true),
     DOTS(graysReadSites = true),
-    LEDGER(hasHeadingFolders = true, hasFlushSites = true),
+    LEDGER(hasFlushSites = true),
     TERMINAL(hasDisclosure = true, graysReadSites = true),
-    INDEX(hasHeadingFolders = true, hasFlushSites = true),
-    SIDEBAR(hasHeadingFolders = true, hasFlushSites = true),
+    INDEX(hasFlushSites = true),
+    SIDEBAR(hasFlushSites = true),
     CARDS(hasFlushSites = true),
-    TREE(hasDisclosure = true),
-    LARGE(hasHeadingFolders = true, hasFlushSites = true),
-    SHELF(hasHeadingFolders = true, hasFlushSites = true),
+    TREE,
+    LARGE(hasFlushSites = true),
+    SHELF(hasFlushSites = true),
     COLORDOTS,
     TINTCOUNTS,
     SPINE(graysReadSites = true),

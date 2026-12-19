@@ -339,10 +339,13 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         titleAttributes[NSFontAttributeName] = [font fontWithSize:round(font.pointSize * 0.86)];
         titleAttributes[NSKernAttributeName] = @(font.pointSize * 0.08);
     }
-    // FolderTitleView.m: where the name starts (FeedListLayout.swift). A folder drawn as a heading has no icon to
-    // clear, Ledger's starts with its sites' names after the column of counts, and Terminal writes it as a path.
+    // FolderTitleView.m: where the name starts (FeedListLayout.swift). Folders keep their icon unless
+    // fl_foldericons is off; Ledger places the icon after its leading count column, and Terminal draws
+    // a disclosure arrow when fl_foldericons is off so the title still clears the leading glyph.
     BOOL hidesFolderIcon = isUserFolder && [FeedListLayout hidesFolderIcon];
-    CGFloat titleX = countsLead ? 50.0 : (hidesFolderIcon ? 14.0 : 36.0);
+    BOOL usesDisclosure = isUserFolder && [FeedListLayout foldersUseDisclosure];
+    BOOL hidesLeadingGlyph = hidesFolderIcon && !usesDisclosure;
+    CGFloat titleX = countsLead ? (hidesLeadingGlyph ? 50.0 : 72.0) : (hidesLeadingGlyph ? 14.0 : 36.0);
     if (isUserFolder && [FeedListLayout usesMono]) {
         folderTitle = [folderTitle stringByAppendingString:@"/"];
     }
@@ -593,6 +596,10 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         allowLongPress = YES;
     }
 
+    if (isUserFolder && countsLead) {
+        folderImageViewX = 50;
+    }
+
     // Only tint default icons, not custom icons (custom icons already have their color applied)
     if (!hasCustomIcon) {
         folderImage = [folderImage imageWithTintColor:UIColorFromLightDarkRGB(0x95968F, 0x95968F)];
@@ -600,8 +607,8 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     
     CGRect folderImageRect = [self nb_directionalRect:CGRectMake(rect.origin.x + folderImageViewX, CGRectGetMidY(rect)-height/2, width, height) within:headerBounds];
     if (isUserFolder && [FeedListLayout foldersUseDisclosure]) {
-        // FolderTitleView.m: Terminal and Tree put a disclosure arrow where the folder's icon was
-        // (FeedListLayout.swift): down for an open folder, toward the reading direction for a closed one.
+        // FolderTitleView.m: Terminal puts a disclosure arrow where the folder's icon was when fl_foldericons
+        // is off (FeedListLayout.swift): down for an open folder, toward the reading direction for a closed one.
         CGFloat middleX = CGRectGetMidX(folderImageRect);
         CGFloat middleY = CGRectGetMidY(folderImageRect);
         UIBezierPath *arrow = [UIBezierPath bezierPath];

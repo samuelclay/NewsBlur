@@ -11,6 +11,54 @@
  * first line, and the byline laid out as a wrapping row.
  */
 
+/* story_detail/_base.css: 5-step density scale (Tight -> Airy, centered at Comfortable = 1).
+ * Defined on both body and .NB-feed-story so .NB-story-content-container and header layouts
+ * share the same tokens. */
+body,
+body .NB-feed-story {
+    --sd-pad-scale: 1;
+    --sd-gap-scale: 1;
+    --sd-hero-scale: 1;
+    --sd-body-lh-scale: 1;
+    --sd-para-gap: 1.08em;
+}
+
+body.NB-sd-spacing-tight,
+body.NB-sd-spacing-tight .NB-feed-story {
+    --sd-pad-scale: 0.50;
+    --sd-gap-scale: 0.62;
+    --sd-hero-scale: 0.80;
+    --sd-body-lh-scale: 0.90;
+    --sd-para-gap: 0.72em;
+}
+
+body.NB-sd-spacing-compact,
+body.NB-sd-spacing-compact .NB-feed-story {
+    --sd-pad-scale: 0.74;
+    --sd-gap-scale: 0.80;
+    --sd-hero-scale: 0.90;
+    --sd-body-lh-scale: 0.95;
+    --sd-para-gap: 0.88em;
+}
+
+body.NB-sd-spacing-roomy,
+body.NB-sd-spacing-roomy .NB-feed-story {
+    --sd-pad-scale: 1.36;
+    --sd-gap-scale: 1.28;
+    --sd-hero-scale: 1.12;
+    --sd-body-lh-scale: 1.07;
+    --sd-para-gap: 1.32em;
+}
+
+body.NB-sd-spacing-airy,
+body.NB-sd-spacing-airy .NB-feed-story {
+    --sd-pad-scale: 1.76;
+    --sd-gap-scale: 1.60;
+    --sd-hero-scale: 1.25;
+    --sd-body-lh-scale: 1.15;
+    --sd-para-gap: 1.62em;
+}
+
 body .NB-feed-story {
     --sd-ink: #1b1a18;
     --sd-body: #2c2b28;
@@ -22,13 +70,15 @@ body .NB-feed-story {
     --sd-fill-hover: #e6e3db;
     --sd-action-ink: #33322e;
     --sd-action-rest: #a3a19a;
+    --sd-pad-top: 22px;
+    --sd-pad-bottom: 20px;
 
     /* The header keeps its own color and its place. Where the title and the story sit across
      * the pane is still the reader's Story position setting (left, center, right or full width;
      * reader.css .NB-pref-story-position-*), so this file leaves every width and margin alone. */
     & .NB-feed-story-header-info {
-        padding-top: 22px !important;
-        padding-bottom: 20px !important;
+        padding-top: calc(var(--sd-pad-top) * var(--sd-pad-scale)) !important;
+        padding-bottom: calc(var(--sd-pad-bottom) * var(--sd-pad-scale)) !important;
     }
 
     & .NB-feed-story-title {
@@ -56,8 +106,8 @@ body .NB-feed-story {
         flex-wrap: wrap;
         align-items: center;
         /* headers.css supplies a column gap in place of separators in narrow panes. */
-        row-gap: 4px;
-        margin-top: 12px !important;
+        row-gap: calc(4px * var(--sd-gap-scale));
+        margin-top: calc(var(--sd-byline-gap, 12px) * var(--sd-gap-scale)) !important;
         color: var(--sd-meta);
         font-size: 13px;
         font-weight: var(--sd-byline-weight, 400);
@@ -111,7 +161,7 @@ body .NB-feed-story {
 
     & .NB-feed-story-ai-classifiers {
         flex-wrap: wrap;
-        row-gap: 4px;
+        row-gap: calc(4px * var(--sd-gap-scale));
     }
 
     & .NB-feed-story-content {

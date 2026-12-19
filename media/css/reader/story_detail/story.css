@@ -4,7 +4,11 @@
  */
 
 body .NB-feed-story .NB-feed-story-content {
-    padding-top: 24px;
+    padding-top: calc(24px * var(--sd-pad-scale, 1));
+
+    & p {
+        margin-bottom: var(--sd-para-gap, 1.08em);
+    }
 
     & img {
         border-radius: 8px;

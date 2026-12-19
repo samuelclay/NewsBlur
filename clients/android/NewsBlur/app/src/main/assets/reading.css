@@ -4,7 +4,7 @@ html {
 
 body {
     overflow: hidden;
-    line-height: 1.5em;
+    line-height: calc(var(--sd-line-spacing, 1.5) * var(--sd-body-lh-scale, 1));
     width: auto;
     max-width: 100%;
     margin: 0px !important;
@@ -16,6 +16,11 @@ body {
     height: auto !important;
     max-height: none !important;
     margin: 0;
+}
+
+.NB-story {
+    padding-top: 9px;
+    line-height: calc(var(--sd-line-spacing, 1.5) * var(--sd-body-lh-scale, 1));
 }
 
 .NB-story .NB-large-image {
@@ -37,7 +42,7 @@ body {
 
 p, div, table {
     clear: both;
-    line-height: 1.5em;
+    line-height: inherit;
 }
 
 p, a, table, video, embed, object, iframe, div, figure, dl, dt, center {
@@ -131,7 +136,7 @@ img {
 }
 
 p {
-    margin-bottom: 0.9em !important;
+    margin-bottom: var(--sd-para-gap, 1.08em) !important;
 }
 
 iframe {
@@ -224,31 +229,38 @@ del.NB-hidden-text {
 
 /* reading.css: 5-step Story Detail density (ReaderAppearance.kt sd_spacing) scales top breathing room
    and paragraph rhythm alongside the native header padding in ReadingStoryHeader.kt. */
+body.NB-sd-spacing-tight {
+    --sd-para-gap: 0.72em;
+    --sd-body-lh-scale: 0.90;
+}
 body.NB-sd-spacing-tight .NB-story {
     padding-top: 2px;
-    line-height: 1.42;
 }
-body.NB-sd-spacing-tight .NB-story p {
-    margin-bottom: 0.65em;
+body.NB-sd-spacing-compact {
+    --sd-para-gap: 0.88em;
+    --sd-body-lh-scale: 0.95;
 }
 body.NB-sd-spacing-compact .NB-story {
-    padding-top: 4px;
-    line-height: 1.48;
+    padding-top: 5px;
 }
-body.NB-sd-spacing-compact .NB-story p {
-    margin-bottom: 0.8em;
+body.NB-sd-spacing-comfortable {
+    --sd-para-gap: 1.08em;
+    --sd-body-lh-scale: 1;
+}
+body.NB-sd-spacing-comfortable .NB-story {
+    padding-top: 9px;
+}
+body.NB-sd-spacing-roomy {
+    --sd-para-gap: 1.32em;
+    --sd-body-lh-scale: 1.07;
 }
 body.NB-sd-spacing-roomy .NB-story {
-    padding-top: 12px;
-    line-height: 1.66;
+    padding-top: 14px;
 }
-body.NB-sd-spacing-roomy .NB-story p {
-    margin-bottom: 1.25em;
+body.NB-sd-spacing-airy {
+    --sd-para-gap: 1.62em;
+    --sd-body-lh-scale: 1.15;
 }
 body.NB-sd-spacing-airy .NB-story {
-    padding-top: 18px;
-    line-height: 1.76;
-}
-body.NB-sd-spacing-airy .NB-story p {
-    margin-bottom: 1.45em;
+    padding-top: 20px;
 }

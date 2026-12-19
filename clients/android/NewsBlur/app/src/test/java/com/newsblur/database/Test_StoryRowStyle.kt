@@ -10,10 +10,15 @@ import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.domain.Story
+import com.newsblur.fragment.ReadingStoryHeader
+import com.newsblur.util.FeedListLayout
+import com.newsblur.util.FeedListLayoutStyle
 import com.newsblur.util.FeedListStyle
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderTextStyle
+import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryHeaderLayout
+import com.newsblur.util.StoryHeaderLead
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
 import io.mockk.every
@@ -261,4 +266,122 @@ class Test_StoryRowStyle {
                 assertTrue("Plain focus count must keep its green hue in $theme", Color.green(plainGreen) > Color.red(plainGreen) + 40)
             }
         }
+
+    @Test
+    fun test_story_header_density_metrics_scale_strictly_monotonically_for_every_layout() {
+        val densities = listOf(SpacingStyle.TIGHT, SpacingStyle.COMPACT, SpacingStyle.COMFORTABLE, SpacingStyle.ROOMY, SpacingStyle.AIRY)
+
+        // Standard scales title top margin (5/7/10/14/18dp), bottom padding (4/6/8/11/14dp), byline and tags cleanly.
+        val stdMetrics =
+            densities.map { ReadingStoryHeader.densityMetrics(StoryHeaderLayout.STANDARD, "default", it, isWide = false, hasLead = false) }
+        assertEquals(listOf(5, 7, 10, 14, 18), stdMetrics.map { it.titleTopMarginDp })
+        assertEquals(listOf(4, 6, 8, 11, 14), stdMetrics.map { it.bottomDp })
+
+        val layoutVariants =
+            mapOf(
+                StoryHeaderLayout.COVER to listOf("default", "tall"),
+                StoryHeaderLayout.TERMINAL to listOf("default", "boxed"),
+                StoryHeaderLayout.CARD to listOf("default", "wide-thumb"),
+                StoryHeaderLayout.SPLITHERO to listOf("default", "photo-left"),
+                StoryHeaderLayout.DOSSIER to listOf("default", "grid-2x2"),
+            )
+
+        for (layout in StoryHeaderLayout.entries) {
+            val variants = layoutVariants[layout] ?: listOf("default")
+            for (variant in variants) {
+                for (isWide in listOf(false, true)) {
+                    val hasLead = layout.lead != StoryHeaderLead.NONE
+                    val steps =
+                        densities.map { spacing ->
+                            ReadingStoryHeader.densityMetrics(layout, variant, spacing, isWide = isWide, hasLead = hasLead)
+                        }
+                    val label = "$layout/$variant/wide=$isWide"
+
+                    // Outer vertical padding strictly increases across all 5 density steps.
+                    val outerVertical = steps.map { it.topDp + it.bottomDp }
+                    assertTrue("$label outer top+bottom must strictly increase: $outerVertical", outerVertical.zipWithNext().all { (a, b) -> a < b })
+                    if (layout == StoryHeaderLayout.STANDARD) {
+                        val titleTops = steps.map { it.titleTopMarginDp }
+                        assertTrue("$label Standard titleTopMarginDp must strictly increase: $titleTops", titleTops.zipWithNext().all { (a, b) -> a < b })
+                    }
+                    if (layout == StoryHeaderLayout.OVERLAP) {
+                        assertTrue("$label Overlap header top must stay >= 12dp: ${steps.map { it.topDp }}", steps.all { it.topDp >= 12 })
+                    }
+
+                    // Inter-element spacing strictly increases across all 5 density steps.
+                    val interElementGap = steps.map { it.prefaceBottomDp + it.bylineTopDp + it.tagsTopDp }
+                    assertTrue("$label inter-element gap must strictly increase: $interElementGap", interElementGap.zipWithNext().all { (a, b) -> a < b })
+                    if (layout == StoryHeaderLayout.BYLINE) {
+                        val titleRowTops = steps.map { it.titleRowTopMarginDp }
+                        assertTrue("$label Byline titleRowTopMarginDp must strictly increase: $titleRowTops", titleRowTops.zipWithNext().all { (a, b) -> a < b })
+                    }
+                    if (layout == StoryHeaderLayout.DOSSIER) {
+                        val dossierGaps = steps.map { it.dossierGridTopDp + it.dossierCellPadTopDp + it.dossierCellPadBottomDp }
+                        assertTrue("$label Dossier spec bar padding must strictly increase: $dossierGaps", dossierGaps.zipWithNext().all { (a, b) -> a < b })
+                    }
+                    if (layout == StoryHeaderLayout.CARD || (layout == StoryHeaderLayout.TERMINAL && variant == "boxed")) {
+                        val framePad = steps.map { it.frameTopPadDp + it.frameBottomPadDp }
+                        assertTrue("$label frame padding must strictly increase: $framePad", framePad.zipWithNext().all { (a, b) -> a < b })
+                    }
+
+                    // Hero / photo height strictly increases across all 5 density steps for every photo layout.
+                    val heroScales = steps.map { it.heroScale }
+                    assertTrue("$label heroScale must strictly increase: $heroScales", heroScales.zipWithNext().all { (a, b) -> a < b })
+                    when {
+                        layout == StoryHeaderLayout.COVER -> {
+                            val heights = steps.map { it.coverMinHeightDp }
+                            assertTrue("$label Cover minHeight must strictly increase: $heights", heights.zipWithNext().all { (a, b) -> a < b })
+                            // Fallback without lead image also keeps strictly monotonic header top+bottom.
+                            val noLeadOuter =
+                                densities.map { spacing ->
+                                    val m = ReadingStoryHeader.densityMetrics(layout, variant, spacing, isWide = isWide, hasLead = false)
+                                    m.topDp + m.bottomDp
+                                }
+                            assertTrue("$label Cover without lead must strictly increase: $noLeadOuter", noLeadOuter.zipWithNext().all { (a, b) -> a < b })
+                        }
+                        layout == StoryHeaderLayout.CARD -> {
+                            val widths = steps.map { it.cardThumbWidthDp }
+                            val heights = steps.map { it.cardThumbHeightDp }
+                            assertTrue("$label Card thumb width must strictly increase: $widths", widths.zipWithNext().all { (a, b) -> a < b })
+                            assertTrue("$label Card thumb height must strictly increase: $heights", heights.zipWithNext().all { (a, b) -> a < b })
+                        }
+                        layout == StoryHeaderLayout.SPLITHERO && isWide -> {
+                            val heights = steps.map { it.splitHeroWideHeightDp }
+                            assertTrue("$label SplitHero wide height must strictly increase: $heights", heights.zipWithNext().all { (a, b) -> a < b })
+                        }
+                        hasLead -> {
+                            val renderedHeights = steps.map { 400f / it.leadAspectRatio }
+                            assertTrue("$label lead image height must strictly increase: $renderedHeights", renderedHeights.zipWithNext().all { (a, b) -> a < b })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun test_feed_list_folder_icons_render_on_every_layout_and_fall_back_only_when_off() {
+        for (layout in FeedListLayout.entries) {
+            val whenOn = FeedListLayoutStyle.folderIconPresentation(layout, showFolderIcon = true)
+            assertEquals("$layout must show real folder icon when fl_foldericons is on", FeedListLayoutStyle.FolderIconMode.REAL_ICON, whenOn.mode)
+            assertEquals("$layout folder name sits beside visible folder icon", 0f, whenOn.nameStartDp, 0f)
+            if (layout == FeedListLayout.LEDGER) {
+                assertEquals("Ledger folder icon clears leading count column", 54f, whenOn.iconStartDp, 0f)
+                assertEquals(8f, whenOn.iconEndDp, 0f)
+            } else {
+                assertEquals(12f, whenOn.iconStartDp, 0f)
+                assertEquals(12f, whenOn.iconEndDp, 0f)
+            }
+
+            val whenOff = FeedListLayoutStyle.folderIconPresentation(layout, showFolderIcon = false)
+            if (layout == FeedListLayout.TERMINAL) {
+                assertEquals(FeedListLayoutStyle.FolderIconMode.DISCLOSURE, whenOff.mode)
+                assertEquals(0f, whenOff.nameStartDp, 0f)
+            } else {
+                assertEquals(FeedListLayoutStyle.FolderIconMode.HIDDEN, whenOff.mode)
+                val expectedNameStart = if (layout == FeedListLayout.LEDGER) 54f else 14f
+                assertEquals("$layout off nameStartDp", expectedNameStart, whenOff.nameStartDp, 0f)
+            }
+        }
+    }
 }
