@@ -1382,7 +1382,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             CGRect pillRect = [self nb_directionalRect:CGRectMake(x, pillY, pillWidth, pillHeight) within:r];
             CGContextRef context = UIGraphicsGetCurrentContext();
             CGContextSaveGState(context);
-            UIColor *pillFill = [siteColor colorWithAlphaComponent:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.06f] : 0.14f)];
+            UIColor *pillFill = [siteColor colorWithAlphaComponent:0.14f * (cell.isRead ? [ReaderAppearance readOpacity] : 1.0f)];
             [pillFill setFill];
             [[UIBezierPath bezierPathWithRoundedRect:pillRect cornerRadius:pillHeight / 2.0f] fill];
             CGContextRestoreGState(context);

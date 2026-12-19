@@ -351,6 +351,106 @@ final class Test_ReaderAppearance: XCTestCase {
             XCTAssertEqual(ReaderAppearance.value(iconKey), "on", "explicit \(iconKey)=on must override \(siteKey)=off")
         }
     }
+
+    // ReaderAppearanceTests.swift: Read stories (`st_read`, `sm_read`, `sg_read`) defaults to Dim,
+    // exposes Full · Muted · Faded · Dim · Ghost over backward-compatible keys, scales strictly linearly
+    // without a piecewise kink, and leaves bold->regular read title weight strictly to Wire.
+    func test_readStoriesScaleDefaultsToDimIsStrictlyLinearAndOnlyWireDropsTitleWeight() throws {
+        let defaults = UserDefaults.standard
+        let tracked = ["st_read", "sm_read", "sg_read", "st_row", "st_title"]
+        let savedState = Dictionary(uniqueKeysWithValues: tracked.compactMap { key in
+            defaults.object(forKey: key).map { (key, $0) }
+        })
+        defer {
+            for key in tracked {
+                if let value = savedState[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+        tracked.forEach { defaults.removeObject(forKey: $0) }
+
+        // 1. List, Magazine, and Grid default to Dim ("dim").
+        XCTAssertEqual(ReaderAppearance.value("st_read"), "dim")
+        XCTAssertEqual(ReaderAppearance.value("sm_read"), "dim")
+        XCTAssertEqual(ReaderAppearance.value("sg_read"), "dim")
+
+        // 2. Options expose Full · Muted · Faded · Dim · Ghost with backward-compatible stored keys.
+        let orderedSteps = ["weight", "soft", "fade", "dim", "ghost"]
+        let expectedLabels = ["Full", "Muted", "Faded", "Dim", "Ghost"]
+        for (area, key) in [(ReaderAppearanceArea.titles, "st_read"), (.magazine, "sm_read"), (.grid, "sg_read")] {
+            let setting = try XCTUnwrap(
+                ReaderAppearance.groups(for: area).flatMap(\.settings).first(where: { $0.key == key })
+            )
+            XCTAssertEqual(setting.options.map(\.value), orderedSteps, "\(area).\(key) stored values")
+            XCTAssertEqual(setting.options.map(\.title), expectedLabels, "\(area).\(key) display labels")
+        }
+
+        // 3. StoryCardPalette.readOpacity and ReaderAppearance.readOpacity follow the same linear 5-step scale.
+        let expectedOpacities: [Double] = [0.88, 0.70, 0.52, 0.35, 0.18]
+        for kind in [StoryCardPalette.ThemeKind.light, .sepia, .dark, .black] {
+            let palette = StoryCardPalette(kind: kind)
+            XCTAssertEqual(palette.readOpacity(style: "ghost", isRead: false), 1.0, accuracy: 0.0001)
+            let values = orderedSteps.map { palette.readOpacity(style: $0, isRead: true) }
+            for (actual, expected) in zip(values, expectedOpacities) {
+                XCTAssertEqual(actual, expected, accuracy: 0.0001, "StoryCardPalette(\(kind)) readOpacity mismatch")
+            }
+            let deltas = zip(values, values.dropFirst()).map(-)
+            for delta in deltas {
+                XCTAssertEqual(delta, 0.175, accuracy: 0.01, "StoryCardPalette(\(kind)) step delta must be uniform")
+            }
+            XCTAssertEqual(palette.readOpacity(style: "unknown", isRead: true), 0.35, accuracy: 0.0001)
+        }
+
+        let readerOpacities = orderedSteps.map { step -> CGFloat in
+            ReaderAppearance.set(step, for: "st_read")
+            return ReaderAppearance.readOpacity
+        }
+        for (actual, expected) in zip(readerOpacities, expectedOpacities) {
+            XCTAssertEqual(Double(actual), expected, accuracy: 0.0001)
+        }
+        let opacityDeltas = zip(readerOpacities, readerOpacities.dropFirst()).map(-)
+        for delta in opacityDeltas {
+            XCTAssertEqual(Double(delta), 0.175, accuracy: 0.01, "ReaderAppearance.readOpacity step delta must be uniform")
+        }
+        defaults.set("unknown", forKey: "st_read")
+        XCTAssertEqual(Double(ReaderAppearance.readOpacity), 0.35, accuracy: 0.0001)
+
+        // 4. ReaderAppearance.readAlpha(faded:) and readBlend are strictly linear with uniform step deltas (no kink at fade).
+        let blends = orderedSteps.map { step -> CGFloat in
+            ReaderAppearance.set(step, for: "st_read")
+            return ReaderAppearance.readBlend
+        }
+        let blendDeltas = zip(blends.dropFirst(), blends).map(-)
+        for delta in blendDeltas {
+            XCTAssertEqual(Double(delta), 0.36, accuracy: 0.0001, "readBlend must step uniformly by 0.36")
+        }
+
+        for faded in [CGFloat(0.15), 0.25, 0.34, 0.60] {
+            let alphas = orderedSteps.map { step -> CGFloat in
+                ReaderAppearance.set(step, for: "st_read")
+                return ReaderAppearance.readAlpha(faded: faded)
+            }
+            let deltas = zip(alphas, alphas.dropFirst()).map(-)
+            let expectedStep = try XCTUnwrap(deltas.first)
+            XCTAssertGreaterThan(expectedStep, 0, "readAlpha(faded: \(faded)) must strictly decrease")
+            for delta in deltas {
+                XCTAssertEqual(Double(delta), Double(expectedStep), accuracy: 0.0001,
+                               "readAlpha(faded: \(faded)) must have uniform step deltas with no kink at fade")
+            }
+        }
+
+        // 5. Only Wire drops read titles to regular weight; st_read = "weight" (Full) never changes title weight.
+        ReaderAppearance.set("standard", for: "st_row")
+        for step in orderedSteps {
+            ReaderAppearance.set(step, for: "st_read")
+            XCTAssertFalse(ReaderAppearance.readChangesTitleFont, "Standard with st_read=\(step) must not change title font")
+        }
+        XCTAssertEqual(StoryCardFonts.effectiveTitleWeight("bold", isRead: true, readStyle: "weight"), "bold")
+        XCTAssertEqual(StoryCardFonts.effectiveTitleWeight("medium", isRead: true, readStyle: "weight"), "medium")
+
+        ReaderAppearance.set("wire", for: "st_row")
+        ReaderAppearance.set("dim", for: "st_read")
+        XCTAssertTrue(ReaderAppearance.readChangesTitleFont, "Wire must still drop read titles to regular weight")
+    }
 }
 
 /// ReaderAppearanceTests.swift: the Story header layouts, their presets and the pieces they draw
@@ -1243,8 +1343,10 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             previous = contrasts
         }
         XCTAssertLessThan(titleContrastsByStyle["ghost"] ?? 99, 3.0, "Ghost read headlines must visibly fade, not stay near-black")
+        XCTAssertLessThan(titleContrastsByStyle["dim"] ?? 99, (titleContrastsByStyle["weight"] ?? 0) * 0.5,
+                          "Default Dim read headlines must drop noticeably below Full read contrast")
         XCTAssertLessThan(titleContrastsByStyle["fade"] ?? 99, (titleContrastsByStyle["weight"] ?? 0) * 0.5,
-                          "Default Faded read headlines must drop noticeably below unread/weight contrast")
+                          "Faded read headlines must drop noticeably below Full read contrast")
     }
 
     func test_fixedAndEmptyBylinesSuspendTheReadersPositionChoice() {

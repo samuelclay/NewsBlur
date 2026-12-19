@@ -1,8 +1,11 @@
 package com.newsblur.database
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Color
+import android.graphics.Typeface
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.design.FeedListLayoutPalette
@@ -15,6 +18,7 @@ import com.newsblur.util.FeedListLayout
 import com.newsblur.util.FeedListLayoutStyle
 import com.newsblur.util.FeedListStyle
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryHeaderLayout
@@ -33,6 +37,7 @@ import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.abs
 
 /**
  * Test_StoryRowStyle.kt verifies read fades in StoryRowStyle.kt and StoryCardPalette.kt, tag contrast in
@@ -149,14 +154,37 @@ class Test_StoryRowStyle {
             }
         }
 
+    private fun inMemoryAppearance(initial: Map<String, String> = emptyMap()): ReaderAppearance {
+        val store = initial.toMutableMap<String, Any>()
+        val editor =
+            mockk<SharedPreferences.Editor>(relaxed = true).apply {
+                every { putString(any(), any()) } answers {
+                    store[firstArg()] = secondArg<String>()
+                    this@apply
+                }
+            }
+        val prefs =
+            mockk<SharedPreferences> {
+                every { getString(any(), any()) } answers { store[firstArg()] as? String ?: secondArg() }
+                every { getFloat(any(), any()) } answers { store[firstArg()] as? Float ?: secondArg() }
+                every { contains(any()) } answers { store.containsKey(firstArg()) }
+                every { edit() } returns editor
+            }
+        return ReaderAppearance(prefs)
+    }
+
     @Test
     fun test_story_text_preserves_tone_and_read_order_even_at_the_faintest_settings() {
         val tones = listOf("black", "dark", "gray", "light", "lighter")
         val reads = listOf("weight", "soft", "fade", "dim", "ghost")
         for (tone in tones) {
+            val unread = ReaderTextStyle.storyFade(tone, null)
             val fades = reads.map { ReaderTextStyle.storyFade(tone, it) }
-            assertEquals(ReaderTextStyle.storyFade(tone, null), fades.first(), 0f)
+            assertTrue("$tone Full must fade gently below unread: $unread vs ${fades.first()}", unread < fades.first())
             assertTrue("$tone $fades", fades.all { it in 0f..1f } && fades.zipWithNext().all { (a, b) -> a < b })
+            val steps = (listOf(unread) + fades).zipWithNext().map { (a, b) -> b - a }
+            assertTrue("$tone storyFade steps must be strictly linear: $steps", steps.all { abs(it - steps.first()) < 0.0001f })
+            assertEquals(ReaderTextStyle.storyFade(tone, "dim"), ReaderTextStyle.storyFade(tone, "unknown"), 0f)
         }
         for (read in reads) {
             val fades = tones.map { ReaderTextStyle.storyFade(it, read) }
@@ -165,19 +193,104 @@ class Test_StoryRowStyle {
     }
 
     @Test
-    fun test_read_opacity_scales_by_fade_choice_and_keeps_unread_opaque() {
+    fun test_read_scale_steps_linearly_across_all_five_options_with_dim_default() {
+        val choices = listOf("weight", "soft", "fade", "dim", "ghost")
+
+        // ReaderTextStyle.readKeep: 1.0 unread, linear 0.88 / 0.70 / 0.52 / 0.35 / 0.18, Dim (0.35) default.
+        assertEquals(1.0f, ReaderTextStyle.readKeep(null), 0.0001f)
+        val keeps = choices.map { ReaderTextStyle.readKeep(it) }
+        assertEquals(listOf(0.88f, 0.70f, 0.52f, 0.35f, 0.18f), keeps)
+        assertEquals(ReaderTextStyle.readKeep("dim"), ReaderTextStyle.readKeep("unknown"), 0.0001f)
+        val keepDrops = keeps.zipWithNext().map { (a, b) -> a - b }
+        assertTrue("readKeep must drop linearly: $keepDrops", keepDrops.all { it in 0.16f..0.19f })
+
+        // StoryRowStyle.readOpacity & readBlendFor: unread stays 1f, Faded matches base, default matches Dim.
         val base = StoryCardPalette.colors(ThemeValue.LIGHT).readOpacity
-        for (choice in listOf("fade", "soft", "weight", "dim", "ghost")) {
+        for (choice in choices) {
             assertEquals(1f, StoryRowStyle.readOpacity(base, isRead = false, blend = StoryRowStyle.readBlendFor(choice)), 0.0001f)
         }
-        val weight = StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor("weight"))
-        val soft = StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor("soft"))
-        val fade = StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor("fade"))
-        val dim = StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor("dim"))
-        val ghost = StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor("ghost"))
+        val blends = choices.map { StoryRowStyle.readBlendFor(it) }
+        val blendSteps = blends.zipWithNext().map { (a, b) -> b - a }
+        assertTrue("readBlendFor must step linearly: $blends", blendSteps.all { abs(it - 0.36f) < 0.0001f })
+        assertEquals(StoryRowStyle.readBlendFor("dim"), StoryRowStyle.readBlendFor("unknown"), 0.0001f)
 
-        assertEquals(base, fade, 0.0001f)
-        assertTrue(weight > soft && soft > fade && fade > dim && dim > ghost && ghost > 0f)
+        val opacities = choices.map { StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor(it)) }
+        assertEquals(base, opacities[2], 0.0001f)
+        assertTrue("$opacities", opacities.zipWithNext().all { (a, b) -> a > b } && opacities.last() > 0f)
+
+        // StoryRowStyle.readAlpha: 255 unread, strictly linear across all 5 read choices, default matches Dim.
+        val fadedAlpha = (255f * 0.35f).toInt()
+        val appearance = inMemoryAppearance()
+        val rowStyle = StoryRowStyle(mockk(), appearance, mockk())
+        val alphas =
+            choices.map { choice ->
+                appearance.set("st_read", choice)
+                assertEquals(255, rowStyle.readAlpha(fadedAlpha, isRead = false))
+                rowStyle.readAlpha(fadedAlpha, isRead = true)
+            }
+        assertTrue("Full must gently dim images below 255: $alphas", alphas.first() < 255)
+        assertTrue("readAlpha must strictly decrease: $alphas", alphas.zipWithNext().all { (a, b) -> a > b } && alphas.last() >= 13)
+        val alphaDrops = alphas.zipWithNext().map { (a, b) -> a - b }
+        assertTrue("readAlpha drops must be linear within rounding: $alphaDrops", alphaDrops.max() - alphaDrops.min() <= 1)
+        assertEquals(alphas[3], StoryRowStyle.readAlpha(fadedAlpha, isRead = true, choice = "unknown"))
+    }
+
+    @Test
+    fun test_read_title_weight_stays_bold_on_standard_full_and_drops_only_on_wire_and_quiet() {
+        val context = mockk<Context>()
+        val layouts =
+            mockk<StoryRowLayoutStyle> {
+                every { titleTypeface(any(), any()) } returns null
+            }
+        val regular = mockk<Typeface>()
+        val medium = mockk<Typeface>()
+        val bold = mockk<Typeface>()
+        mockkStatic(ResourcesCompat::class)
+        try {
+            every { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) } returns regular
+            every { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) } returns medium
+            every { ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas) } returns bold
+
+            val appearance = inMemoryAppearance(mapOf("st_title" to "bold"))
+            val rowStyle = StoryRowStyle(context, appearance, layouts)
+
+            // Standard never drops read title weight, even under Full ("weight").
+            for (choice in listOf("weight", "soft", "fade", "dim", "ghost")) {
+                appearance.set("st_read", choice)
+                assertEquals("Standard unread ($choice)", bold, rowStyle.titleTypeface(isRead = false, layout = StoryRowLayout.STANDARD))
+                assertEquals("Standard read ($choice) must keep bold weight", bold, rowStyle.titleTypeface(isRead = true, layout = StoryRowLayout.STANDARD))
+            }
+
+            // Wire and Quiet still drop bold -> regular on read regardless of st_read.
+            for (choice in listOf("weight", "dim")) {
+                appearance.set("st_read", choice)
+                assertEquals("Wire unread ($choice)", bold, rowStyle.titleTypeface(isRead = false, layout = StoryRowLayout.WIRE))
+                assertEquals("Wire read ($choice) must drop to regular", regular, rowStyle.titleTypeface(isRead = true, layout = StoryRowLayout.WIRE))
+                assertEquals("Quiet read ($choice) must drop to regular", regular, rowStyle.titleTypeface(isRead = true, layout = StoryRowLayout.QUIET))
+            }
+        } finally {
+            unmockkStatic(ResourcesCompat::class)
+        }
+
+        // Card chrome drops the old readChoice == "weight" font-weight mode while keeping Quiet's forceLightRead.
+        val cardRegular = mockk<Typeface>()
+        val cardBold = mockk<Typeface>()
+        val cardTypefaces =
+            mockk<StoryCardTypefaces> {
+                every { sans("regular") } returns cardRegular
+                every { sans("bold") } returns cardBold
+            }
+        for (choice in listOf("weight", "soft", "fade", "dim", "ghost")) {
+            assertFalse(StoryCardChrome.shouldLightenReadWeight(choice, isRead = true))
+            assertEquals(
+                cardBold,
+                StoryCardChrome.resolveTitleTypeface(cardTypefaces, weight = "bold", readChoice = choice, isRead = true),
+            )
+        }
+        assertEquals(
+            cardRegular,
+            StoryCardChrome.resolveTitleTypeface(cardTypefaces, weight = "bold", readChoice = "weight", isRead = true, forceLightRead = true),
+        )
     }
 
     @Test
@@ -186,23 +299,29 @@ class Test_StoryRowStyle {
         for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
             val palette = StoryCardPalette.colors(theme)
             val strengths = choices.map { palette.photoReadTint(it, isRead = true) ushr 24 }
-            assertEquals(0, strengths.first())
+            assertTrue("$theme Full must apply a gentle non-zero photo tint: $strengths", strengths.first() > 0)
             assertTrue("$theme $strengths", strengths.zipWithNext().all { (a, b) -> a < b })
+            val tintSteps = strengths.zipWithNext().map { (a, b) -> b - a }
+            assertTrue("$theme photoReadTint steps must be linear: $tintSteps", tintSteps.max() - tintSteps.min() <= 3)
             assertTrue(strengths.last() < 255)
+            assertEquals(strengths[3], palette.photoReadTint("unknown", isRead = true) ushr 24)
             for (choice in choices) {
                 assertEquals(0, palette.photoReadTint(choice, isRead = false) ushr 24)
+                assertEquals(1f, StoryCardChrome.readContentAlpha(choice, palette.readOpacity, isRead = false), 0.0001f)
             }
             val opacity = choices.map { StoryCardChrome.readContentAlpha(it, palette.readOpacity, isRead = true) }
-            assertTrue("$theme $opacity", opacity.zipWithNext().all { (a, b) -> a > b })
+            assertEquals(listOf(0.88f, 0.70f, 0.52f, 0.35f, 0.18f), opacity)
+            assertEquals(0.35f, StoryCardChrome.readContentAlpha("unknown", palette.readOpacity, isRead = true), 0.0001f)
         }
     }
 
     @Test
     fun test_poster_fade_preserves_the_same_strength_but_changes_direction_with_the_ink() {
         val palette = StoryCardPalette.colors(ThemeValue.LIGHT)
-        for (choice in listOf("soft", "fade", "dim", "ghost")) {
+        for (choice in listOf("weight", "soft", "fade", "dim", "ghost")) {
             val dark = palette.photoReadTint(choice, isRead = true, ink = Color.WHITE)
             val light = palette.photoReadTint(choice, isRead = true, ink = Color.BLACK)
+            assertTrue((dark ushr 24) > 0)
             assertEquals(dark ushr 24, light ushr 24)
             for (shift in listOf(0, 8, 16)) {
                 assertTrue((dark ushr shift and 255) < 128)

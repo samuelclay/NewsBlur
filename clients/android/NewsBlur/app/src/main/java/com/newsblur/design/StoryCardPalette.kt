@@ -62,13 +62,15 @@ object StoryCardPalette {
             isRead: Boolean,
             ink: Int = Color.WHITE,
         ): Int {
-            if (!isRead || choice == "weight") return Color.TRANSPARENT
+            if (!isRead) return Color.TRANSPARENT
             val strength =
                 when (choice) {
-                    "soft" -> 0.28f
-                    "dim" -> 0.68f
-                    "ghost" -> 0.80f
-                    else -> 1f - readOpacity
+                    "weight" -> 0.12f
+                    "soft" -> 0.30f
+                    "fade" -> 0.48f
+                    "dim" -> 0.65f
+                    "ghost" -> 0.82f
+                    else -> 0.65f
                 }
             val tint = if (ink == Color.WHITE) 0xFF101012.toInt() else Color.WHITE
             return ColorUtils.setAlphaComponent(tint, (255f * strength).roundToInt())

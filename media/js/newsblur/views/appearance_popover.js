@@ -103,8 +103,8 @@ NEWSBLUR.Appearance = {
             ['airy', gettext('Airy')]
         ];
         var read_styles = [
-            ['weight', gettext('Weight')],
-            ['soft', gettext('Soft')],
+            ['weight', gettext('Full')],
+            ['soft', gettext('Muted')],
             ['fade', gettext('Faded')],
             ['dim', gettext('Dim')],
             ['ghost', gettext('Ghost')]
@@ -925,7 +925,7 @@ NEWSBLUR.Appearance = {
                             ['large', gettext('Large')]
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
-                        { key: 'read', def: 'fade', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
+                        { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         title_density,
                         title_size,
                         feed_font
@@ -975,7 +975,7 @@ NEWSBLUR.Appearance = {
                             ['show', gettext('Show')]
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
-                        { key: 'read', def: 'fade', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
+                        { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'column', def: 'center', keep_on_preset: true, spectrum: true, label: gettext('Column'), icon: 'position', options: [
                             ['left', start_label], ['center', gettext('Center')], ['right', end_label], ['wide', gettext('Wide')]
@@ -1030,7 +1030,7 @@ NEWSBLUR.Appearance = {
                             ['16x9', '16:9'], ['16x10', '16:10'], ['4x3', '4:3'], ['square', '1:1']
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
-                        { key: 'read', def: 'fade', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
+                        { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'cols', def: 'auto', keep_on_preset: true, spectrum: true, label: gettext('Columns'), icon: 'grid', options: [
                             ['auto', gettext('Auto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']

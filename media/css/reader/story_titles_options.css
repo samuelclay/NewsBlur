@@ -40,16 +40,16 @@
  * independently, using the fade chosen for the parent's layout. */
 :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-grid, .NB-story-title-magazine).read,
 .NB-story-cluster-sources > .read {
-    --st-read-strength: 52%;
-    --st-read-shade: 0.48;
+    --st-read-strength: 35%;
+    --st-read-shade: 0.65;
 }
 
 body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-weight .NB-story-title-grid,
 body.NB-sm-read-weight .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 100%;
-        --st-read-shade: 0;
+        --st-read-strength: 88%;
+        --st-read-shade: 0.12;
     }
 }
 
@@ -57,8 +57,17 @@ body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-soft .NB-story-title-grid,
 body.NB-sm-read-soft .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 72%;
-        --st-read-shade: 0.28;
+        --st-read-strength: 70%;
+        --st-read-shade: 0.30;
+    }
+}
+
+body.NB-st-read-fade :is(.NB-story-title-split, .NB-story-title-list),
+body.NB-sg-read-fade .NB-story-title-grid,
+body.NB-sm-read-fade .NB-story-title-magazine {
+    &.read, & + .NB-story-cluster-sources > .read {
+        --st-read-strength: 52%;
+        --st-read-shade: 0.48;
     }
 }
 
@@ -66,8 +75,8 @@ body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-dim .NB-story-title-grid,
 body.NB-sm-read-dim .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 36%;
-        --st-read-shade: 0.68;
+        --st-read-strength: 35%;
+        --st-read-shade: 0.65;
     }
 }
 
@@ -75,8 +84,8 @@ body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list),
 body.NB-sg-read-ghost .NB-story-title-grid,
 body.NB-sm-read-ghost .NB-story-title-magazine {
     &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 23%;
-        --st-read-shade: 0.8;
+        --st-read-strength: 18%;
+        --st-read-shade: 0.82;
     }
 }
 
@@ -240,58 +249,65 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     /* ---- Read stories ---- */
 
-    body.NB-st-read-soft &.read {
+    body.NB-st-read-weight &.read {
         & .NB-storytitles-story-image,
         & .NB-story-feed .feed_favicon {
-            opacity: 0.78;
+            opacity: 0.88;
         }
 
         & .NB-storytitles-feed-border-outer,
         & .NB-storytitles-feed-border-inner {
-            opacity: 0.45;
+            opacity: 0.78;
+        }
+    }
+
+    body.NB-st-read-soft &.read {
+        & .NB-storytitles-story-image,
+        & .NB-story-feed .feed_favicon {
+            opacity: 0.70;
+        }
+
+        & .NB-storytitles-feed-border-outer,
+        & .NB-storytitles-feed-border-inner {
+            opacity: 0.60;
+        }
+    }
+
+    body.NB-st-read-fade &.read {
+        & .NB-storytitles-story-image,
+        & .NB-story-feed .feed_favicon {
+            opacity: 0.52;
+        }
+
+        & .NB-storytitles-feed-border-outer,
+        & .NB-storytitles-feed-border-inner {
+            opacity: 0.42;
         }
     }
 
     /* The image and color bar can fade further than the text. */
-    body.NB-st-read-dim &.read {
+    body.NB-st-read-dim &.read,
+    body:not([class*="NB-st-read-"]) &.read {
         & .NB-storytitles-story-image,
         & .NB-story-feed .feed_favicon {
-            opacity: 0.32;
+            opacity: 0.35;
         }
 
         & .NB-storytitles-feed-border-outer,
         & .NB-storytitles-feed-border-inner {
-            opacity: 0.22;
+            opacity: 0.26;
         }
     }
 
     body.NB-st-read-ghost &.read {
         & .NB-storytitles-story-image,
         & .NB-story-feed .feed_favicon {
-            opacity: 0.16;
+            opacity: 0.18;
         }
 
         & .NB-storytitles-feed-border-outer,
         & .NB-storytitles-feed-border-inner {
             opacity: 0.12;
-        }
-    }
-
-    /* Unread is bold and read is regular, so nothing has to fade. */
-    body.NB-st-read-weight &.read {
-        --st-title-weight: 400;
-
-        & .NB-storytitles-story-image,
-        & .NB-story-feed .feed_favicon {
-            opacity: 1;
-        }
-
-        & .NB-storytitles-feed-border-outer {
-            opacity: 0.5;
-        }
-
-        & .NB-story-feed {
-            font-weight: 500;
         }
     }
 

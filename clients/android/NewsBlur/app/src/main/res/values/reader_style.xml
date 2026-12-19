@@ -78,7 +78,9 @@
     <string name="reader_style_bar">Bar</string>
     <string name="reader_style_hairline">Hairline</string>
     <string name="reader_style_read_stories">Read stories</string>
+    <string name="reader_style_muted">Muted</string>
     <string name="reader_style_faded">Faded</string>
+    <string name="reader_style_dim">Dim</string>
     <string name="reader_style_lightly">Lightly</string>
     <string name="reader_style_regular_weight">Regular weight</string>
     <string name="reader_style_dimmer">Dimmer</string>

@@ -156,7 +156,7 @@ class ReaderAppearance: NSObject {
         "st_place": "below", "st_meta": "site", "st_siteicon": "on", "st_site": "on", "st_author": "on",
         "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
         "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
-        "st_read": "fade",
+        "st_read": "dim",
         // Story detail
         "sd_header": "standard", "sd_variant": "default", "sd_spacing": "comfortable", "sd_tint": "none",
         "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "bold",
@@ -174,7 +174,7 @@ class ReaderAppearance: NSObject {
         "sg_siteicon": "on", "sg_site": "on", "sg_author": "on", "sg_time": "on", "sg_dot": "on", "sg_tag": "off",
         "sg_msize": "m", "sg_mcolor": "light",
         "sg_psize": "s", "sg_pcolor": "gray",
-        "sg_read": "fade", "sg_spacing": "comfortable",
+        "sg_read": "dim", "sg_spacing": "comfortable",
         // Magazine (sm_*)
         "sm_layout": "standard", "sm_variant": "default", "sm_width": "standard", "sm_image": "right",
         "sm_preview": "large", "sm_bar": "inset",
@@ -182,7 +182,7 @@ class ReaderAppearance: NSObject {
         "sm_siteicon": "on", "sm_site": "on", "sm_author": "on", "sm_time": "on", "sm_dot": "on", "sm_tag": "on",
         "sm_msize": "m", "sm_mcolor": "light",
         "sm_psize": "m", "sm_pcolor": "dark",
-        "sm_read": "fade", "sm_spacing": "comfortable",
+        "sm_read": "dim", "sm_spacing": "comfortable",
     ]
 
     /// User-scoped preferences that stay intact when switching styles and do not mark a style as Modified.
@@ -795,9 +795,9 @@ class ReaderAppearance: NSObject {
             return lighten ? adjusted >= target : adjusted <= target
         }
         guard opacity < 0.999 else { return unreadInk }
-        // Read story text blends smoothly toward the row surface across Soft / Faded / Dim / Ghost
+        // Read story text blends smoothly toward the row surface across Full / Muted / Faded / Dim / Ghost
         // so read headlines and metadata dim alongside photos while keeping all five tones ordered.
-        let keep = max(0.20, min(1.0, CGFloat(opacity)))
+        let keep = max(0.18, min(1.0, CGFloat(opacity)))
         return mix(background, unreadInk, amount: keep)
     }
 
@@ -883,13 +883,14 @@ class ReaderAppearance: NSObject {
 
     static var barIsInset: Bool { value("st_bar") == "inset" }
 
-    static var readOpacity: CGFloat {
+    @objc static var readOpacity: CGFloat {
         switch value("st_read") {
-        case "soft": return 0.72
-        case "weight": return 1.0
-        case "dim": return 0.32
+        case "weight": return 0.88
+        case "soft": return 0.70
+        case "fade": return 0.52
+        case "dim": return 0.35
         case "ghost": return 0.18
-        default: return 0.5
+        default: return 0.35
         }
     }
 
@@ -942,7 +943,7 @@ class ReaderAppearance: NSObject {
     }
 
     @objc static var readChangesTitleFont: Bool {
-        isValue("st_read", "weight") || StoryRowLayout.readDropsTitleWeight
+        StoryRowLayout.readDropsTitleWeight
     }
 
     @objc(previewFontWithSize:)
@@ -1004,19 +1005,32 @@ class ReaderAppearance: NSObject {
 
     @objc static var readBlend: CGFloat {
         switch value("st_read") {
-        case "soft": return 0.5
-        case "weight": return 0.15
-        case "dim": return 1.38
-        case "ghost": return 1.64
-        default: return 1.0
+        case "weight": return 0.28
+        case "soft": return 0.64
+        case "fade": return 1.0
+        case "dim": return 1.36
+        case "ghost": return 1.72
+        default: return 1.36
+        }
+    }
+
+    private static var readStepPosition: CGFloat {
+        switch value("st_read") {
+        case "weight": return 0.0
+        case "soft": return 0.25
+        case "fade": return 0.50
+        case "dim": return 0.75
+        case "ghost": return 1.0
+        default: return 0.75
         }
     }
 
     @objc(readAlphaFromFaded:)
     static func readAlpha(faded: CGFloat) -> CGFloat {
-        let blend = readBlend
-        if blend > 1 { return max(0.05, faded * (2 - blend)) }
-        return 1 - (1 - faded) * blend
+        let t = readStepPosition
+        let maxAlpha = 1 - (1 - faded) * 0.22
+        let minAlpha = max(0.05, faded * 0.32)
+        return maxAlpha + (minAlpha - maxAlpha) * t
     }
 
     static func luminance(_ color: UIColor) -> CGFloat {
@@ -2083,8 +2097,8 @@ class ReaderAppearance: NSObject {
 
     private static var readStyleOptions: [ReaderAppearanceOption] {
         [
-            option("weight", NBLocalization.text("Weight")),
-            option("soft", NBLocalization.text("Soft")),
+            option("weight", NBLocalization.text("Full")),
+            option("soft", NBLocalization.text("Muted")),
             option("fade", NBLocalization.text("Faded")),
             option("dim", NBLocalization.text("Dim")),
             option("ghost", NBLocalization.text("Ghost")),

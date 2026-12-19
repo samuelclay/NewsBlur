@@ -26,6 +26,9 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Test_ReaderAppearance.kt covers the style system rules in ReaderAppearance.kt that a reader would
@@ -818,6 +821,56 @@ class Test_ReaderAppearance {
             assertEquals("$iconKey must inherit legacy $siteKey=off when unset", "off", appearance.value(iconKey))
             values[iconKey] = "on"
             assertEquals("explicit $iconKey=on must override $siteKey=off", "on", appearance.value(iconKey))
+        }
+    }
+
+    @Test
+    fun test_read_stories_default_to_dim_and_use_linear_five_step_labels() {
+        // Untouched defaults across List, Magazine, and Grid are all "dim".
+        assertEquals("dim", appearance.value("st_read"))
+        assertEquals("dim", appearance.value("sm_read"))
+        assertEquals("dim", appearance.value("sg_read"))
+
+        // Resolve string labels from reader_style.xml so label text regressions are caught.
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values/reader_style.xml"))
+        val nodes = document.getElementsByTagName("string")
+        val xmlStrings = (0 until nodes.length).map { nodes.item(it) as Element }.associate { it.getAttribute("name") to it.textContent }
+        val resNames = R.string::class.java.fields.associate { it.getInt(null) to it.name }
+
+        val expectedValues = listOf("weight", "soft", "fade", "dim", "ghost")
+        val expectedLabels = listOf("Full", "Muted", "Faded", "Dim", "Ghost")
+        for ((area, key) in listOf(
+            ReaderAppearanceArea.TITLES to "st_read",
+            ReaderAppearanceArea.MAGAZINE to "sm_read",
+            ReaderAppearanceArea.GRID to "sg_read",
+        )) {
+            val instanceSetting = appearance.groups(area).flatMap { it.settings }.first { it.key == key }
+            val staticSetting = ReaderAppearance.groups(area).flatMap { it.settings }.first { it.key == key }
+            for (setting in listOf(instanceSetting, staticSetting)) {
+                assertEquals("$area.$key option values", expectedValues, setting.options.map { it.value })
+                val labels = setting.options.map { xmlStrings.getValue(resNames.getValue(it.title)) }
+                assertEquals("$area.$key option labels", expectedLabels, labels)
+            }
+            assertEquals("$area.$key default dot", "dim", instanceSetting.defaultOptionValue)
+        }
+
+        // Standard and all presets without an override default to "dim"; Wire list and Quiet magazine keep "weight".
+        ReaderAppearance.presets(ReaderAppearanceArea.TITLES).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.TITLES)
+            val expected = if (style.name == "wire") "weight" else "dim"
+            assertEquals("TITLES/${style.name} st_read", expected, appearance.value("st_read"))
+            assertFalse("TITLES/${style.name} unmodified", appearance.isModified(ReaderAppearanceArea.TITLES))
+        }
+        ReaderAppearance.presets(ReaderAppearanceArea.MAGAZINE).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.MAGAZINE)
+            val expected = if (style.name == "quiet") "weight" else "dim"
+            assertEquals("MAGAZINE/${style.name} sm_read", expected, appearance.value("sm_read"))
+            assertFalse("MAGAZINE/${style.name} unmodified", appearance.isModified(ReaderAppearanceArea.MAGAZINE))
+        }
+        ReaderAppearance.presets(ReaderAppearanceArea.GRID).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.GRID)
+            assertEquals("GRID/${style.name} sg_read", "dim", appearance.value("sg_read"))
+            assertFalse("GRID/${style.name} unmodified", appearance.isModified(ReaderAppearanceArea.GRID))
         }
     }
 }

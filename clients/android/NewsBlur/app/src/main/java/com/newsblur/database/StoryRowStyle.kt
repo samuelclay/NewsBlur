@@ -102,26 +102,29 @@ class StoryRowByline(
  * it owns and recycled rows stay right. The row's Layout choice (StoryRowLayoutStyle.kt) builds on it: a layout
  * may take the site out of the byline, decide where the byline goes, and add pieces of its own to the row.
  */
-class StoryRowStyle(
+class StoryRowStyle internal constructor(
     private val context: Context,
     private val appearance: ReaderAppearance,
+    val layouts: StoryRowLayoutStyle,
 ) {
-    val layouts = StoryRowLayoutStyle(context, appearance)
+    constructor(
+        context: Context,
+        appearance: ReaderAppearance,
+    ) : this(context, appearance, StoryRowLayoutStyle(context, appearance))
 
     private val book by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private val medium by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) }
     private val bold by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas) }
 
     /**
-     * The title's typeface. The "regular weight" read style changes it for a read story, as Quiet does, and
-     * Gazette sets it in a serif.
+     * The title's typeface. Wire and Quiet drop read titles to regular weight, and Gazette sets them in a serif.
      */
     fun titleTypeface(
         isRead: Boolean,
         layout: StoryRowLayout = StoryRowLayout.STANDARD,
     ): Typeface? {
         val weight = appearance.value("st_title")
-        val isLight = isRead && (appearance.value("st_read") == "weight" || layout == StoryRowLayout.QUIET)
+        val isLight = isRead && (layout == StoryRowLayout.WIRE || layout == StoryRowLayout.QUIET)
         layouts.titleTypeface(layout, isHeavy = !isLight && ReaderTextStyle.isHeavy(weight))?.let { return it }
         if (isLight) return book
         return when (weight) {
@@ -151,12 +154,7 @@ class StoryRowStyle(
     fun readAlpha(
         faded: Int,
         isRead: Boolean,
-    ): Int {
-        if (!isRead) return 255
-        val blend = readBlendFor(appearance.value("st_read"))
-        if (blend <= 1f) return (255 - (255 - faded) * blend).roundToInt()
-        return (faded * (2f - blend)).roundToInt().coerceAtLeast(13)
-    }
+    ): Int = readAlpha(faded, isRead, appearance.value("st_read"))
 
     fun textColor(
         key: String,
@@ -704,17 +702,39 @@ class StoryRowStyle(
             )
         }
 
-        /** StoryRowStyle.kt maps the stored st_read choice onto its fade multiplier (1f is Faded). */
+        /** StoryRowStyle.kt maps the 5 Read stories choices strictly linearly onto [minAlpha, maxAlpha] for images/marks. */
+        internal fun readAlpha(
+            faded: Int,
+            isRead: Boolean,
+            choice: String?,
+        ): Int {
+            if (!isRead) return 255
+            val stepT =
+                when (choice) {
+                    "weight" -> 0f
+                    "soft" -> 0.25f
+                    "fade" -> 0.5f
+                    "dim" -> 0.75f
+                    "ghost" -> 1f
+                    else -> 0.75f
+                }
+            val maxAlpha = 255f - (255f - faded) * 0.22f
+            val minAlpha = maxOf(13f, faded * 0.32f)
+            return (maxAlpha + (minAlpha - maxAlpha) * stepT).roundToInt()
+        }
+
+        /** StoryRowStyle.kt maps the stored st_read choice onto its linear fade multiplier (1f is Faded). */
         internal fun readBlendFor(choice: String?): Float =
             when (choice) {
-                "soft" -> 0.5f
-                "weight" -> 0.15f
-                "dim" -> 1.38f
-                "ghost" -> 1.64f
-                else -> 1f
+                "weight" -> 0.28f
+                "soft" -> 0.64f
+                "fade" -> 1.00f
+                "dim" -> 1.36f
+                "ghost" -> 1.72f
+                else -> 1.36f
             }
 
-        /** StoryCardChrome.kt scales read card content by [blend], keeping [faded] for Faded and 1f when unread. */
+        /** StoryRowStyle.kt scales read opacity by [blend], keeping [faded] for Faded and 1f when unread. */
         internal fun readOpacity(
             faded: Float,
             isRead: Boolean,

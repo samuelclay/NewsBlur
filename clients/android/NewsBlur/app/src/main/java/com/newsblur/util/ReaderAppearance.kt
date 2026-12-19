@@ -1113,7 +1113,7 @@ class ReaderAppearance(
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
                 "st_psize" to "s", "st_pcolor" to "gray", "st_pweight" to "regular",
-                "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
+                "st_image" to "tall", "st_bar" to "inset", "st_read" to "dim",
                 // Story detail
                 "sd_header" to "standard", "sd_variant" to "default", "sd_spacing" to "comfortable", "sd_tint" to "none",
                 "sd_sticky" to "on", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
@@ -1131,7 +1131,7 @@ class ReaderAppearance(
                 "sg_siteicon" to "on", "sg_site" to "on", "sg_author" to "on", "sg_time" to "on", "sg_dot" to "on", "sg_tag" to "off",
                 "sg_msize" to "m", "sg_mcolor" to "light",
                 "sg_psize" to "s", "sg_pcolor" to "gray",
-                "sg_read" to "fade", "sg_spacing" to "comfortable",
+                "sg_read" to "dim", "sg_spacing" to "comfortable",
                 // Magazine (sm_*)
                 "sm_layout" to "standard", "sm_variant" to "default",
                 "sm_width" to "standard", "sm_image" to "right",
@@ -1140,7 +1140,7 @@ class ReaderAppearance(
                 "sm_siteicon" to "on", "sm_site" to "on", "sm_author" to "on", "sm_time" to "on", "sm_dot" to "on", "sm_tag" to "on",
                 "sm_msize" to "m", "sm_mcolor" to "light",
                 "sm_psize" to "m", "sm_pcolor" to "dark",
-                "sm_read" to "fade", "sm_spacing" to "comfortable",
+                "sm_read" to "dim", "sm_spacing" to "comfortable",
             )
 
         private val listeners = java.util.concurrent.CopyOnWriteArraySet<Listener>()
@@ -2043,11 +2043,11 @@ class ReaderAppearance(
 
         private val readOptions =
             listOf(
-                option("weight", R.string.reader_style_regular),
-                option("soft", R.string.reader_style_lightly),
+                option("weight", R.string.reader_style_full),
+                option("soft", R.string.reader_style_muted),
                 option("fade", R.string.reader_style_faded),
-                option("dim", R.string.reader_style_dimmer),
-                option("ghost", R.string.reader_style_faintest),
+                option("dim", R.string.reader_style_dim),
+                option("ghost", R.string.reader_style_ghost),
             )
 
         private val titlePreviewOptions =

@@ -33,7 +33,6 @@
     --sg-tint-pct: 8%;
     --sg-tint-border-pct: 20%;
     --sg-pill-bg: rgba(27, 27, 29, 0.06);
-    --sg-read-opacity: 0.52;
     --sg-serif: 'Chronicle Display A', 'Chronicle Display B', "Palatino Linotype", "Palatino", Georgia, serif;
     --sg-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -73,7 +72,6 @@ body.NB-sepia #story_titles.NB-layout-grid {
     --sg-tint-pct: 9%;
     --sg-tint-border-pct: 22%;
     --sg-pill-bg: rgba(74, 54, 28, 0.08);
-    --sg-read-opacity: 0.54;
 }
 
 /* Dark (deep slate, matching darkmode.css #171b20 / #222a31). Cards stay clearly raised. */
@@ -97,7 +95,6 @@ body.NB-dark #story_titles.NB-layout-grid {
     --sg-tint-pct: 13%;
     --sg-tint-border-pct: 30%;
     --sg-pill-bg: rgba(255, 255, 255, 0.09);
-    --sg-read-opacity: 0.48;
 }
 
 /* Gray (neutral medium dark, matching graymode.css and contract Dark palette). */
@@ -144,7 +141,6 @@ body.NB-dark.NB-black #story_titles.NB-layout-grid {
     --sg-tint-pct: 14%;
     --sg-tint-border-pct: 32%;
     --sg-pill-bg: rgba(255, 255, 255, 0.09);
-    --sg-read-opacity: 0.44;
 }
 
 /* Preset canvas adjustments (Borderless, Gazette, Terminal, Tinted use canvas; Folio uses surface). */
@@ -1106,49 +1102,51 @@ body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid.read:where
     background-color: var(--sg-surface);
 }
 
-body.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine),
-body:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: var(--sg-read-opacity);
-}
-
-body.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image,
-body:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.75);
-    opacity: 0.78;
-}
-
-body.NB-sg-read-soft #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.74;
-}
-
-body.NB-sg-read-soft #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
+body.NB-sg-read-weight #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
     opacity: 0.88;
 }
 
-body.NB-sg-read-dim #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.36;
+body.NB-sg-read-weight #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
+    filter: saturate(0.95);
+    opacity: 0.92;
 }
 
-body.NB-sg-read-dim #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.5);
-    opacity: 0.48;
+body.NB-sg-read-soft #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
+    opacity: 0.70;
+}
+
+body.NB-sg-read-soft #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
+    filter: saturate(0.80);
+    opacity: 0.76;
+}
+
+body.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
+    opacity: 0.52;
+}
+
+body.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
+    filter: saturate(0.65);
+    opacity: 0.60;
+}
+
+body.NB-sg-read-dim #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine),
+body:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
+    opacity: 0.35;
+}
+
+body.NB-sg-read-dim #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image,
+body:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
+    filter: saturate(0.50);
+    opacity: 0.44;
 }
 
 body.NB-sg-read-ghost #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.22;
+    opacity: 0.18;
 }
 
 body.NB-sg-read-ghost #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
     filter: saturate(0.35);
-    opacity: 0.30;
-}
-
-body.NB-sg-read-weight #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-storytitles-title {
-    font-weight: 400;
-}
-
-body.NB-sg-read-weight #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    opacity: 1;
+    opacity: 0.28;
 }
 
 /* ================================================================ */

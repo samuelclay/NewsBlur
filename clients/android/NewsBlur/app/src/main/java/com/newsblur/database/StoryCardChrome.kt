@@ -162,23 +162,22 @@ internal object StoryCardChrome {
     }
 
     /** Computes the card body opacity for a read story under `sg_read` / `sm_read`. */
+    @Suppress("UNUSED_PARAMETER")
     fun readContentAlpha(
         readChoice: String?,
         paletteReadOpacity: Float,
         isRead: Boolean,
-    ): Float {
-        if (!isRead) return 1f
-        if (readChoice == "weight") return 0.90f
-        return StoryRowStyle.readOpacity(paletteReadOpacity, true, StoryRowStyle.readBlendFor(readChoice))
-    }
+    ): Float = if (!isRead) 1f else ReaderTextStyle.readKeep(readChoice)
 
     /** True when the title typeface should drop to regular weight for a read story. */
+    @Suppress("UNUSED_PARAMETER")
     fun shouldLightenReadWeight(
         readChoice: String?,
         isRead: Boolean,
-    ): Boolean = isRead && readChoice == "weight"
+    ): Boolean = false
 
     /** Resolves effective title typeface honoring read-weight softening and serif presets. */
+    @Suppress("UNUSED_PARAMETER")
     fun resolveTitleTypeface(
         typefaces: StoryCardTypefaces,
         weight: String?,
@@ -188,7 +187,7 @@ internal object StoryCardChrome {
         italic: Boolean = false,
         forceLightRead: Boolean = false,
     ): Typeface {
-        val dropWeight = isRead && (forceLightRead || readChoice == "weight")
+        val dropWeight = isRead && forceLightRead
         val effectiveWeight = if (dropWeight) "regular" else weight
         return if (serif) typefaces.serif(effectiveWeight, italic) else typefaces.sans(effectiveWeight)
     }

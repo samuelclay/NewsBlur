@@ -595,13 +595,21 @@ import QuartzCore
     }
 
     func test_markingStoryReadReusesCachedRowHeightUnlessWeightStyleIsActive() throws {
+        let originalRowStyle = defaults.object(forKey: "st_row")
         let originalReadStyle = defaults.object(forKey: "st_read")
+        let originalTitleWeight = defaults.object(forKey: "st_title")
         defer {
+            if let originalRowStyle { defaults.set(originalRowStyle, forKey: "st_row") }
+            else { defaults.removeObject(forKey: "st_row") }
             if let originalReadStyle { defaults.set(originalReadStyle, forKey: "st_read") }
             else { defaults.removeObject(forKey: "st_read") }
+            if let originalTitleWeight { defaults.set(originalTitleWeight, forKey: "st_title") }
+            else { defaults.removeObject(forKey: "st_title") }
         }
 
-        defaults.set("fade", forKey: "st_read")
+        defaults.set("standard", forKey: "st_row")
+        defaults.set("bold", forKey: "st_title")
+        defaults.set("weight", forKey: "st_read")
         let fixture = makeFixture(storyCount: 40)
         let path = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: 5))
         let unreadHeight = fixture.controller.tableView(fixture.table, heightForRowAt: path)
@@ -611,18 +619,18 @@ import QuartzCore
 
         let readHeight = fixture.controller.tableView(fixture.table, heightForRowAt: path)
         XCTAssertEqual(readHeight, unreadHeight)
-        XCTAssertEqual(fixture.heights.lookups, 0, "Fade read style uses the same title font and must keep cached row height.")
+        XCTAssertEqual(fixture.heights.lookups, 0, "Standard rows use the same title font for every read style and must keep cached row height.")
 
-        defaults.set("weight", forKey: "st_read")
-        let weightFixture = makeFixture(storyCount: 40)
-        let weightPath = try XCTUnwrap(weightFixture.controller.indexPath(forStoryLocation: 5))
-        _ = weightFixture.controller.tableView(weightFixture.table, heightForRowAt: weightPath)
-        let weightStory = try XCTUnwrap(weightFixture.controller.getStoryAtLocation(5))
-        weightFixture.controller.storiesCollection.markStoryRead(weightStory)
-        weightFixture.resetMeasurements()
+        defaults.set("wire", forKey: "st_row")
+        let wireFixture = makeFixture(storyCount: 40)
+        let wirePath = try XCTUnwrap(wireFixture.controller.indexPath(forStoryLocation: 5))
+        _ = wireFixture.controller.tableView(wireFixture.table, heightForRowAt: wirePath)
+        let wireStory = try XCTUnwrap(wireFixture.controller.getStoryAtLocation(5))
+        wireFixture.controller.storiesCollection.markStoryRead(wireStory)
+        wireFixture.resetMeasurements()
 
-        _ = weightFixture.controller.tableView(weightFixture.table, heightForRowAt: weightPath)
-        XCTAssertGreaterThan(weightFixture.heights.lookups, 0, "Weight read style changes the title font and must separate read heights.")
+        _ = wireFixture.controller.tableView(wireFixture.table, heightForRowAt: wirePath)
+        XCTAssertGreaterThan(wireFixture.heights.lookups, 0, "Wire rows drop read title weight and must separate read heights.")
     }
 
     func test_estimatedRowHeightAdaptsToMeasuredAverage() throws {

@@ -11,6 +11,6 @@
         android:pathData="M3,4h10a1,1 0 0 1 1,1v0.6a1,1 0 0 1 -1,1h-10a1,1 0 0 1 -1,-1v-0.6a1,1 0 0 1 1,-1z" />
     <path
         android:fillColor="#FF000000"
-        android:fillAlpha="0.22"
+        android:fillAlpha="0.52"
         android:pathData="M3,9.4h10a1,1 0 0 1 1,1v0.6a1,1 0 0 1 -1,1h-10a1,1 0 0 1 -1,-1v-0.6a1,1 0 0 1 1,-1z" />
 </vector>

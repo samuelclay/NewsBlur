@@ -281,23 +281,15 @@ struct StoryCardPalette {
         }
     }
 
-    var defaultReadOpacity: Double {
-        switch kind {
-        case .light: return 0.52
-        case .sepia: return 0.54
-        case .dark: return 0.48
-        case .black: return 0.44
-        }
-    }
-
     func readOpacity(style: String, isRead: Bool) -> Double {
         guard isRead else { return 1 }
         switch style {
-        case "weight": return 1.0
-        case "soft": return 0.72
-        case "dim": return 0.32
-        case "ghost": return 0.20
-        default: return defaultReadOpacity
+        case "weight": return 0.88
+        case "soft": return 0.70
+        case "fade": return 0.52
+        case "dim": return 0.35
+        case "ghost": return 0.18
+        default: return 0.35
         }
     }
 
@@ -545,12 +537,9 @@ enum StoryCardFonts {
         }
     }
 
-    /// Clean weight adjusted when `readStyle == "weight"` on a read story.
+    /// Returns the configured title weight without changing font weight on read cards.
     static func effectiveTitleWeight(_ weight: String, isRead: Bool, readStyle: String) -> String {
-        if isRead && readStyle == "weight" {
-            return "regular"
-        }
-        return weight
+        weight
     }
 
     /// Pulls a concise excerpt quote for no-image pull-quote plates (`M13`, `G5`, `G15`).

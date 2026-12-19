@@ -104,6 +104,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-title-leading: 1.3;
         align-items: baseline;
 
+        &.read {
+            --st-title-weight: 400;
+        }
+
         body.NB-density-tight & { --st-pad-y: 4px; }
         body.NB-density-compact & { --st-pad-y: 6px; }
         body.NB-density-roomy & { --st-pad-y: 12px; }

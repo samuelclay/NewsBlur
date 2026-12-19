@@ -19,13 +19,28 @@ final class Test_StoryTextLayoutCache: XCTestCase {
     }
 
     func test_readStoryDrawnInRegularWeightIsMeasuredApartFromTheUnreadStory() {
-        let previous = ReaderAppearance.value("st_read")
-        defer { ReaderAppearance.set(previous, for: "st_read") }
+        let defaults = UserDefaults.standard
+        let originalRow = defaults.object(forKey: "st_row")
+        let originalRead = defaults.object(forKey: "st_read")
+        let originalTitle = defaults.object(forKey: "st_title")
+        defer {
+            if let originalRow { defaults.set(originalRow, forKey: "st_row") } else { defaults.removeObject(forKey: "st_row") }
+            if let originalRead { defaults.set(originalRead, forKey: "st_read") } else { defaults.removeObject(forKey: "st_read") }
+            if let originalTitle { defaults.set(originalTitle, forKey: "st_title") } else { defaults.removeObject(forKey: "st_title") }
+        }
+        ReaderAppearance.set("standard", for: "st_row")
+        ReaderAppearance.set("bold", for: "st_title")
         ReaderAppearance.set("weight", for: "st_read")
+        let standardCache = StoryTextLayoutCache()
+        let standardUnread = request()
+        standardCache.cacheLayout(standardUnread.measure(), for: standardUnread)
+        XCTAssertNotNil(standardCache.cachedLayout(for: request(read: true)))
+
+        ReaderAppearance.set("wire", for: "st_row")
         let cache = StoryTextLayoutCache()
         let unread = request()
         cache.cacheLayout(unread.measure(), for: unread)
-        // The lighter font wraps at different words, so the unread story's lines must not be reused.
+        // Wire drops read titles to regular weight, which wraps at different words, so the unread story's lines must not be reused.
         XCTAssertNil(cache.cachedLayout(for: request(read: true)))
         XCTAssertNotNil(cache.cachedLayout(for: request()))
     }

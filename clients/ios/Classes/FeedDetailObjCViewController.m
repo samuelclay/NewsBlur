@@ -5858,7 +5858,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 }
 
 // FeedDetailObjCViewController.m: the two things about a story that change its fitted height besides its text:
-// whether it is read (only when st_read == "weight", since fade/soft use the same title font) and whether its
+// whether it is read (only when the row layout drops read title weight, i.e. Wire) and whether its
 // image is still expected. Both are part of every height key, so a row that changes either is measured again.
 - (NSInteger)storyHeightStateForStory:(NSDictionary *)story {
     if (!story) return 0;

@@ -57,23 +57,27 @@ object ReaderTextStyle {
             }
         val strength =
             when (read) {
-                null, "weight" -> 0
-                "soft" -> 1
-                "dim" -> 3
-                "ghost" -> 4
-                else -> 2
+                null -> 0
+                "weight" -> 1
+                "soft" -> 2
+                "fade" -> 3
+                "dim" -> 4
+                "ghost" -> 5
+                else -> 4
             }
-        return (4 * tone + 5 * strength) / 36f
+        return (4 * tone + 5 * strength) / 41f
     }
 
     /** How much of a story's unread ink remains after reading across all five Read stories choices. */
     internal fun readKeep(read: String?): Float =
         when (read) {
-            null, "weight" -> 1.0f
+            null -> 1.0f
+            "weight" -> 0.88f
             "soft" -> 0.70f
-            "dim" -> 0.34f
-            "ghost" -> 0.22f
-            else -> 0.50f
+            "fade" -> 0.52f
+            "dim" -> 0.35f
+            "ghost" -> 0.18f
+            else -> 0.35f
         }
 
     /** StoryRowLayoutPalette.kt and StoryCardPalette.kt compute this range once for each paper color. */

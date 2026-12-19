@@ -30,7 +30,6 @@
     --sm-tint-pct: 8%;
     --sm-tint-border-pct: 20%;
     --sm-pill-bg: rgba(27, 27, 29, 0.06);
-    --sm-read-opacity: 0.52;
     --sm-serif: 'Chronicle Display A', 'Chronicle Display B', "Palatino Linotype", "Palatino", Georgia, serif;
     --sm-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -66,7 +65,6 @@ body.NB-sepia #story_titles.NB-layout-magazine {
     --sm-tint-pct: 9%;
     --sm-tint-border-pct: 22%;
     --sm-pill-bg: rgba(74, 54, 28, 0.08);
-    --sm-read-opacity: 0.54;
 }
 
 /* Dark (deep slate, matching darkmode.css #171b20 / #222a31). */
@@ -87,7 +85,6 @@ body.NB-dark #story_titles.NB-layout-magazine {
     --sm-tint-pct: 13%;
     --sm-tint-border-pct: 30%;
     --sm-pill-bg: rgba(255, 255, 255, 0.09);
-    --sm-read-opacity: 0.48;
 }
 
 /* Gray (neutral medium dark, matching graymode.css and contract Dark palette). */
@@ -128,7 +125,6 @@ body.NB-dark.NB-black #story_titles.NB-layout-magazine {
     --sm-tint-pct: 14%;
     --sm-tint-border-pct: 32%;
     --sm-pill-bg: rgba(255, 255, 255, 0.09);
-    --sm-read-opacity: 0.44;
 }
 
 /* Card-based Magazine layouts sit on the slightly deeper canvas so raised cards read cleanly. */
@@ -1000,45 +996,51 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-sel
 /* =================== */
 
 /* Fade ornaments and artwork separately. story_titles_options.css sets the text colors. */
-body.NB-sm-read-fade #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar),
-body:not([class*="NB-sm-read-"]) #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: var(--sm-read-opacity);
-}
-
-body.NB-sm-read-fade #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image,
-body:not([class*="NB-sm-read-"]) #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.75);
-    opacity: 0.78;
-}
-
-body.NB-sm-read-soft #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.74;
-}
-
-body.NB-sm-read-soft #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
+body.NB-sm-read-weight #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
     opacity: 0.88;
 }
 
-body.NB-sm-read-dim #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.36;
+body.NB-sm-read-weight #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
+    filter: saturate(0.95);
+    opacity: 0.92;
 }
 
-body.NB-sm-read-dim #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.5);
-    opacity: 0.48;
+body.NB-sm-read-soft #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
+    opacity: 0.70;
+}
+
+body.NB-sm-read-soft #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
+    filter: saturate(0.80);
+    opacity: 0.76;
+}
+
+body.NB-sm-read-fade #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
+    opacity: 0.52;
+}
+
+body.NB-sm-read-fade #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
+    filter: saturate(0.65);
+    opacity: 0.60;
+}
+
+body.NB-sm-read-dim #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar),
+body:not([class*="NB-sm-read-"]) #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
+    opacity: 0.35;
+}
+
+body.NB-sm-read-dim #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image,
+body:not([class*="NB-sm-read-"]) #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
+    filter: saturate(0.50);
+    opacity: 0.44;
 }
 
 body.NB-sm-read-ghost #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.22;
+    opacity: 0.18;
 }
 
 body.NB-sm-read-ghost #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
     filter: saturate(0.35);
-    opacity: 0.30;
-}
-
-body.NB-sm-read-weight #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-storytitles-title {
-    font-weight: 400;
+    opacity: 0.28;
 }
 
 /* ================================================================ */

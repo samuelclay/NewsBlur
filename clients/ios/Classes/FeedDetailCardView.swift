@@ -232,7 +232,6 @@ struct CardView: View {
         let readStyle = ReaderAppearance.value("st_read")
         let text = StoryCardText(palette: palette, background: UIColor(clusterBackgroundColor),
                                  opacity: palette.readOpacity(style: readStyle, isRead: story.isRead))
-        let lightTitle = dash == nil && story.isRead && readStyle == "weight"
         let tightLayout = dash == nil && (listWidth ?? .infinity) < 320
         return ZStack(alignment: .leading) {
             Rectangle()
@@ -261,7 +260,7 @@ struct CardView: View {
                     }
 
                     Text(story.title)
-                        .font(Font.custom(lightTitle ? "WhitneySSm-Book" : "WhitneySSm-Medium", size: 13, relativeTo: .caption))
+                        .font(Font.custom("WhitneySSm-Medium", size: 13, relativeTo: .caption))
                         .foregroundColor(dash == nil ? text.tone("dark") : clusterTitleColor)
                         .lineLimit(1)
                         .truncationMode(.tail)
