@@ -433,6 +433,9 @@ def welcome(request, **kwargs):
 
     logging.user(request, "~FBLoading welcome")
 
+    from apps.static import manual
+    from apps.static.acquisition import expected_signup_intent
+
     return {
         "user_profile": hasattr(user, "profile") and user.profile,
         "login_form": login_form,
@@ -440,6 +443,11 @@ def welcome(request, **kwargs):
         "statistics": statistics,
         "social_profile": social_profile,
         "post_request": request.method == "POST",
+        # views.py: a sign-up button on a public page (templates/static/manual_base.xhtml) arrives with
+        # ?intent=, so the form card opens on Sign Up for that visitor.
+        "signup_first": request.method == "GET" and "intent" in request.GET,
+        # views.py: the feature a sign-up from here will be taken to, named under the sign-up form.
+        "signup_intent_label": manual.intent_label(expected_signup_intent(request)),
     }, "reader/welcome.xhtml"
 
 
@@ -1287,6 +1295,11 @@ def load_single_feed(request, feed_id):
     include_story_content = is_true(request.GET.get("include_story_content", True))
     include_hidden = is_true(request.GET.get("include_hidden", False))
     include_feeds = is_true(request.GET.get("include_feeds", False))
+    # apps/reader/views.py: background catch-up and dashboard calls pass dashboard=true so they
+    # don't inflate usersub.feed_opens, trigger unread recalcs, or skew page_load metrics.
+    on_dashboard = is_true(request.GET.get("dashboard", False)) or is_true(
+        request.GET.get("on_dashboard", False)
+    )
     message = None
     user_search = None
 
@@ -1619,7 +1632,7 @@ def load_single_feed(request, feed_id):
         feeds = Feed.objects.filter(pk__in=set([story["story_feed_id"] for story in stories]))
         feeds = [f.canonical(include_favicon=False) for f in feeds]
 
-    if usersub:
+    if usersub and not on_dashboard:
         usersub.feed_opens += 1
         usersub.needs_unread_recalc = True
         try:
@@ -1695,10 +1708,11 @@ def load_single_feed(request, feed_id):
             f"story_meta_ms={int(phase_story_meta * 1000)}"
         )
 
-    MAnalyticsLoader.add(page_load=timediff)
-    if hasattr(request, "start_time"):
-        seconds = time.time() - request.start_time
-        RStats.add("page_load", duration=seconds)
+    if not on_dashboard:
+        MAnalyticsLoader.add(page_load=timediff)
+        if hasattr(request, "start_time"):
+            seconds = time.time() - request.start_time
+            RStats.add("page_load", duration=seconds)
 
     if not include_hidden:
         hidden_stories_removed = 0

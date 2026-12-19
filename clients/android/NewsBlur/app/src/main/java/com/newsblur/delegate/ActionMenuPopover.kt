@@ -115,7 +115,7 @@ object ActionMenuPopover {
                     val segments = if (item.itemId == R.id.menu_theme) {
                         ListMenuSegments.theme(activity, choose)
                     } else {
-                        ListMenuSegments.fontSize(activity, choose)
+                        ListMenuSegments.fontSize(activity, selected = choose)
                     }
                     rows.addView(segments, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                         setMargins(dp(10), dp(6), dp(10), dp(6))

@@ -674,6 +674,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "ตอบกลับคำตอบของคุณ:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "ดึงข้อมูลฟีด <strong>%(feeds)s</strong> รายการในวันที่ผ่านมา"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> บน App Store"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> ดาวบน GitHub"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -749,9 +761,6 @@ msgid ""
 msgstr ""
 "โปรแกรมอ่าน RSS สำหรับ macOS โดยเฉพาะ ที่แสดงแดชบอร์ดบนวิดเจ็ตเดสก์ท็อปและศูนย์การแจ้งเตือน "
 "ส่งการแจ้งเตือนบทความโฟกัสที่เลือก และใช้งานคีย์บอร์ดได้รวดเร็ว"
-
-msgid "A new sound of an old instrument"
-msgstr "เสียงใหม่ของเครื่องดนตรีเก่า"
 
 msgid "A new sound of an old instrument."
 msgstr "เสียงใหม่จากเครื่องดนตรีเก่า"
@@ -1159,8 +1168,8 @@ msgstr ""
 "href=\"/pricing/pro\">Premium Pro ($29/month)</a> และการเปลี่ยนแปลงที่นำไปใช้จะซิงค์ทันทีระหว่างเว็บ, "
 "iPhone, iPad, Mac และ Android"
 
-msgid "App Icon (PNG)"
-msgstr "ไอคอนแอป (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "เว็บไซต์ของแอปพลิเคชัน"
@@ -3540,10 +3549,6 @@ msgstr ""
 msgid "From infrequent sites"
 msgstr "จากเว็บไซต์ที่อัปเดตไม่บ่อย"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "เต็ม"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "API <a href=\"/api\">NewsBlur API</a> แบบเต็ม + การลงทะเบียนแอป OAuth แบบบริการตนเอง"
 
@@ -3555,9 +3560,6 @@ msgstr "ควบคุมด้วยแป้นพิมพ์ได้คร
 
 msgid "Full Text Search"
 msgstr "ค้นหาข้อความทั้งหมด"
-
-msgid "Full Wordmark"
-msgstr "โลโก้ตัวอักษรแบบเต็ม"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "โพสต์ X ลิงก์ และสื่อฉบับเต็ม พร้อมกับฟีด RSS ที่คุณติดตามเป็นประจำ"
@@ -3825,10 +3827,6 @@ msgstr "สีเทา"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "ข่าวดี %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "ตาราง"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "จัดกลุ่มบทความซ้ำและทำเครื่องหมายว่าอ่านแล้วโดยอัตโนมัติ"
@@ -4625,9 +4623,6 @@ msgstr ""
 msgid "Keep sharing your referral link to earn more free subscription time. Every referral adds up!"
 msgstr "แชร์ลิงก์แนะนำของคุณต่อไปเพื่อรับเวลาสมัครใช้งานฟรีเพิ่ม ทุกการแนะนำมีค่า!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "เก็บแต่เนื้อหา ตัดเสียงรบกวน"
-
 msgid "Keep up-to-date"
 msgstr "ติดตามข่าวสารล่าสุด"
 
@@ -4648,9 +4643,6 @@ msgstr "คำสำคัญ"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "คำชื่นชมที่ผู้คนมีต่อ NewsBlur"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "กฎตัวกรองตามป้ายกำกับ"
@@ -4714,10 +4706,6 @@ msgstr "จำนวนจำกัดต้องเป็นค่าบวก
 
 msgid "Limited"
 msgstr "จำกัด"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "รายการ"
 
 msgid "Listen"
 msgstr "ฟัง"
@@ -4917,9 +4905,6 @@ msgstr "กำลังมองหาการผสานรวม AI agent �
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "ต่ำ (PHP + SQLite: ~256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "เซิร์ฟเวอร์ MCP"
 
@@ -4953,10 +4938,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "คีย์ลัดบน Mac"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "นิตยสาร"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "เลย์เอาต์มุมมองนิตยสารที่แสดงการ์ดบทความพร้อมภาพขนาดย่อ"
@@ -5198,6 +5179,9 @@ msgstr ""
 "แอป iOS เนทีฟที่พัฒนาด้วย Swift และ Objective-C พร้อมมุมมองแยก 3 คอลัมน์บน iPad มุมมองนิตยสาร "
 "และการอ่านแบบออฟไลน์"
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "แอปแบบเนทีฟสำหรับเว็บ, iPhone, iPad, Mac และ Android พร้อมซิงค์ข้อมูลระหว่างกัน"
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "แอปเนทีฟ เว็บบนมือถือ และการซิงค์กับบริการภายนอก"
 
@@ -5364,9 +5348,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - กำลังเชื่อมต่อ..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "ไอคอนแอป NewsBlur ขนาด 512x512"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "แอป NewsBlur Android v17 บนแท็บเล็ต"
@@ -5550,6 +5531,9 @@ msgstr ""
 "รวมถึงแอปเนทีฟสำหรับ iOS, iPad, macOS และ Android ไว้บนโปรแกรมอ่านที่รวดเร็วและปรับแต่งได้ พร้อมธีมเว็บ 4 "
 "แบบและภาษาส่วนติดต่อผู้ใช้ 21 ภาษา"
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5596,9 +5580,6 @@ msgstr ""
 "ที่รองรับหลายโมเดล (Claude, GPT, Gemini, Grok) ฟีเจอร์เสียง Listen และพอดแคสต์ Describe Feeds "
 "จัดระเบียบใหม่ด้วย AI เซิร์ฟเวอร์ MCP แบบโฮสต์ (เครื่องมือ 28 รายการ) และ CLI แอปเนทีฟสำหรับ iOS, iPad, "
 "macOS และ Android พร้อม Mobile Web รวมถึงความโปร่งใสของโอเพนซอร์ส MIT อย่างเต็มรูปแบบ"
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "โลโก้ตัวอักษรบนพื้นหลังสีเข้ม NewsBlur"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur เกิดข้อผิดพลาด"
@@ -5655,9 +5636,6 @@ msgstr ""
 "โดย <a href=\"https://www.samuelclay.com\">Samuel Clay</a> ในซานฟรานซิสโกและแมสซาชูเซตส์ตะวันตก "
 "ดูโค้ดหรือร่วมพัฒนาได้ที่ <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>"
 
-msgid "NewsBlur full wordmark logo"
-msgstr "โลโก้ตัวอักษรเต็มของ NewsBlur"
-
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
 " Grok 4.7) for up to 100 Ask AI questions per day, plus natural language text and image classifiers, Daily "
@@ -5665,11 +5643,10 @@ msgid ""
 "single-provider built-in AI summaries and topic monitoring without multi-model choice or an official MCP "
 "server."
 msgstr ""
-"NewsBlur ให้คุณเลือกใช้โมเดลล้ำสมัย 4 โมเดล (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash และ Grok 4.7) "
-"โดยถาม AI ได้สูงสุด 100 ครั้งต่อวัน พร้อมตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ สรุปข่าวประจำวัน "
-"ฟีเจอร์อธิบายฟีด การจัดระเบียบโฟลเดอร์ด้วย AI และ MCP Server แบบโฮสต์ที่มีเครื่องมือ 28 รายการ ส่วน "
-"Inoreader มีสรุปด้วย AI ในตัวและการติดตามหัวข้อจากผู้ให้บริการรายเดียว โดยไม่มีตัวเลือกหลายโมเดลหรือ MCP "
-"Server อย่างเป็นทางการ"
+"NewsBlur ให้คุณเลือกใช้โมเดลชั้นนำได้ 4 แบบ (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash และ Grok 4.7) "
+"สำหรับถาม AI ได้สูงสุด 100 คำถามต่อวัน พร้อมตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ สรุปข่าวประจำวัน "
+"อธิบายฟีด จัดระเบียบโฟลเดอร์ด้วย AI และ MCP Server ที่โฮสต์ไว้พร้อมเครื่องมือ 28 รายการ Inoreader มีสรุป AI"
+" ในตัวจากผู้ให้บริการรายเดียวและการติดตามหัวข้อ โดยไม่มีตัวเลือกหลายโมเดลหรือ MCP server อย่างเป็นทางการ"
 
 msgid ""
 "NewsBlur gives you more control over your reading, costs half as much, runs natively on Mac, iOS, Android, "
@@ -5917,8 +5894,11 @@ msgstr ""
 "NewsBlur เปิดให้สาธารณชนใช้งานและได้รับคำวิจารณ์ในแง่ดี บัญชี Premium เปิดให้บริการในเดือนตุลาคม "
 "เพื่อช่วยรับภาระค่าเซิร์ฟเวอร์ที่เพิ่มขึ้นของ NewsBlur"
 
-msgid "NewsBlur light-background wordmark"
-msgstr "โลโก้ตัวอักษร NewsBlur บนพื้นหลังสีอ่อน"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "โลโก้ NewsBlur สำหรับพื้นหลังสีเข้ม"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "โลโก้ NewsBlur สำหรับพื้นหลังสีอ่อน"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlur ตรวจสอบหน้าเว็บตามกำหนดการอัปเดตฟีดปกติของคุณ และส่งบทความใหม่มาเหมือน RSS มาตรฐาน"
@@ -6089,6 +6069,9 @@ msgstr ""
 " พร้อมคลังบทความถาวร, ถาม AI, สรุปข่าวประจำวัน, ฟัง, ฟีดเว็บ, อธิบายและจัดระเบียบด้วย AI และ MCP/CLI) และ "
 "Premium Pro ราคา $29/เดือน (ดึงข้อมูลจาก 10,000 เว็บไซต์ทุก 5–15 นาที, ฟัง 10 ชั่วโมง/สัปดาห์, "
 "เครดิตรายเดือน 1,000 เครดิต, ตัวจำแนก regex และ OAuth แบบบริการตนเอง)"
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6528,6 +6511,9 @@ msgstr ""
 "ใช้งานได้บนเว็บและแอป iPhone, iPad, Mac และ Android คิว Up Next และตำแหน่งเล่นจะซิงค์ระหว่างอุปกรณ์ พร้อม "
 "AirPlay บนอุปกรณ์ Apple และตัวเลือกเอาต์พุตเสียงบน Android"
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "ใช้ได้บนเว็บ, iPhone, iPad, Mac และ Android ฝึกให้แสดงสิ่งที่สำคัญสำหรับคุณ"
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "ฟีดหัวข้อที่ตั้งค่าไว้ล่วงหน้า เพียงคลิกเดียว ครอบคลุมข่าวทั่วโลก ธุรกิจ เทคโนโลยี กีฬา และอื่นๆ"
 
@@ -6638,6 +6624,9 @@ msgstr "โอเพนซอร์สไม่จำเป็นต้องม
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "ซอฟต์แวร์โอเพนซอร์สหมายความว่าไม่มีวันถูกยุติด้วยการตัดสินใจของบริษัท"
+
+msgid "Open source since 2009"
+msgstr "เป็นโอเพนซอร์สมาตั้งแต่ปี 2009"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "โอเพนซอร์ส แอป Mac และมือถือแบบเนทีฟ ไม่ผูกติดกับแพลตฟอร์ม"
@@ -7286,8 +7275,8 @@ msgstr "REST API และ OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API, OAuth แบบบริการตนเอง, การส่งออก RSS และระบบอัตโนมัติ"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "ฟีด RSS และฟีดเว็บ ซิงค์บนทุกแพลตฟอร์มที่คุณใช้"
+msgid "RSS and web feeds on every platform"
+msgstr "RSS และฟีดเว็บบนทุกแพลตฟอร์ม"
 
 msgid "RSS only"
 msgstr "เฉพาะ RSS"
@@ -7331,11 +7320,11 @@ msgstr "กำลังวิเคราะห์หน้าเว็บอี
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "สมัครสมาชิกอีกครั้งในอัตราใหม่ $36/ปี"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "อ่านฟีด RSS และฟีดเว็บได้ในที่เดียว"
+
 msgid "Read Stories"
 msgstr "บทความที่อ่านแล้ว"
-
-msgid "Read Your Way"
-msgstr "อ่านในแบบของคุณ"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7491,6 +7480,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "การอ่าน"
+
+msgid "Reading & Layouts"
+msgstr "การอ่านและเค้าโครง"
 
 msgid "Reading Archive"
 msgstr "คลังการอ่าน"
@@ -7864,9 +7856,6 @@ msgstr ""
 "และบันทึกโทเค็นไว้ในเครื่องที่ <code>%(path)s</code> เปิดใช้ <code>%(readonly_cmd)s</code> "
 "เพื่อบล็อกคำสั่งที่เปลี่ยนแปลงข้อมูลทั้งหมด (บันทึก แชร์ ฝึก สมัครรับข้อมูล และทำเครื่องหมายว่าอ่านแล้ว); "
 "เมื่อปิดโหมดอ่านอย่างเดียว ระบบจะนำคุณออกจากระบบและต้องยืนยันตัวตนอีกครั้งผ่านเบราว์เซอร์"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "ผู้เชี่ยวชาญ SEO"
@@ -8520,10 +8509,6 @@ msgstr "ลองใช้ <a href=\"https://%(domain)s%(autologin_url)s\">NewsB
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "ลองใช้ NewsBlur อีกครั้งสักสองสามวัน หวังว่าคุณจะชอบ"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "แบ่งหน้าจอ"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "จัดเรียงวิดเจ็ตตามโฟลเดอร์และเว็บไซต์ในศูนย์การแจ้งเตือนหรือบนเดสก์ท็อป"
@@ -9360,6 +9345,9 @@ msgstr "ติดตามการเปลี่ยนแปลง / เปร
 msgid "Track changes and edits in stories"
 msgstr "ติดตามการเปลี่ยนแปลงและการแก้ไขในบทความ"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "ฝึก NewsBlur ให้แสดงบทความที่ต้องการและซ่อนบทความที่ไม่ต้องการ"
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -9901,9 +9889,6 @@ msgstr ""
 "ได้ที่นี่</a> รวมถึง <a "
 "href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">นิยาม API ใน YAML</a>"
 
-msgid "Web & Mobile Web"
-msgstr "เว็บและเว็บบนมือถือ"
-
 msgid "Web & third-party apps only"
 msgstr "ใช้ได้เฉพาะบนเว็บและแอปของบุคคลที่สาม"
 
@@ -10244,9 +10229,6 @@ msgstr "มีแอปแบบเนทีฟบนแพลตฟอร์ม
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "แอป RSS จากผู้พัฒนาภายนอกรายใดบ้างที่ทำงานร่วมกับ NewsBlur ได้"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "อุ๊ย รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง"
 
@@ -10273,6 +10255,9 @@ msgstr "มีการรายงานอย่างแพร่หลาย
 
 msgid "Widely-read, long reads, good reads"
 msgstr "บทความที่มีผู้อ่านมาก บทความอ่านยาว และบทความน่าอ่าน"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -10356,12 +10341,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "ส่งโพสต์ X แล้ว"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

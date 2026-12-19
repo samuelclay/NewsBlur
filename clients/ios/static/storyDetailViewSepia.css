@@ -353,6 +353,31 @@ span.NB-listen-run.NB-listen-highlight {
     background-color: rgba(0, 0, 0, .14);
 }
 
+/* storyDetailViewSepia.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
+body {
+    --sd-ink: #3c3226;
+    --sd-tone-lighter: #605447;
+    --sd-meta: #554837;
+    --sd-fill: rgba(92, 64, 30, 0.09);
+    --sd-fill-active: rgba(92, 64, 30, 0.18);
+    --sd-rule: rgba(92, 64, 30, 0.24);
+    --sd-action-ink: rgba(60, 50, 38, 0.72);
+    --sd-tag-fill: #eadfcd;
+    --sd-tag-line: #d4c8b8;
+    --sd-tag-link: #5d4210;
+}
+
+/* storyDetailViewSepia.css: the colors the Header layouts (storyDetailView.css, "Header layouts") draw differently
+ * in this theme: the story's ground, a header panel, a strong rule, and Night's ground. */
+body {
+    --sd-paper: #FAF3E8;
+    --sd-panel: #F3E8D8;
+    --sd-rule-strong: rgba(92, 64, 30, 0.4);
+}
+.NB-header {
+    --sd-night: #2b2318;
+}
+
 /* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */
 del.NB-hidden-text,
 .NB-story del.NB-hidden-text {

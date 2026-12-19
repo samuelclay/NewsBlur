@@ -937,6 +937,130 @@ private final class ReadFadeAppDelegate: NewsBlurAppDelegate {
         }
     }
 
+    func test_scrollingFeedListStopsEntrancesWhileFolderCascadeAndFilterSwitchStillAnimate() throws {
+        // StoryReadStateAnimationTests.swift keeps scrolled feed rows opaque on both touch drag and offset-only wheel scrolling,
+        // while preserving folder-expand cascades and intelligence filter resets.
+        let defaults = UserDefaults.standard
+        let oldIntelligence = defaults.object(forKey: "selectedIntelligence")
+        defer {
+            if let oldIntelligence { defaults.set(oldIntelligence, forKey: "selectedIntelligence") }
+            else { defaults.removeObject(forKey: "selectedIntelligence") }
+        }
+        let controller = ReaderMotionFeedsController()
+        controller.appDelegate = NewsBlurAppDelegate()
+        controller.appDelegate.selectedIntelligence = 0
+        let table = ReaderMotionFeedOrderTable(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 45))
+        let initialCell = feedMotionCell(frame: CGRect(x: 0, y: 45, width: 320, height: 45))
+        initialCell.accessibilityIdentifier = "feed-initial"
+        let scrolledCell = feedMotionCell(frame: CGRect(x: 0, y: 300, width: 320, height: 45))
+        scrolledCell.accessibilityIdentifier = "feed-scrolled"
+        table.displayedCells = [initialCell, scrolledCell]
+        controller.view = UIView(frame: table.frame)
+        controller.view.addSubview(table)
+        [header, initialCell, scrolledCell].forEach(table.addSubview)
+        controller.feedTitlesTable = table
+        controller.intelligenceControl = UISegmentedControl(items: ["All", "Unread", "Focus", "Saved"])
+        controller.intelligenceControl.selectedSegmentIndex = 1
+        let window = motionWindow(containing: [controller.view])
+        defer { window.isHidden = true }
+        let delegate: UITableViewDelegate = controller
+
+        delegate.tableView?(table, willDisplayHeaderView: header, forSection: 1)
+        delegate.tableView?(table, willDisplay: initialCell, forRowAt: IndexPath(row: 0, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNotNil(header.layer.animation(forKey: "readerEntrance"))
+        XCTAssertNotNil(initialCell.layer.animation(forKey: "readerEntrance"))
+
+        // Safe-area / nav-bar top inset adjustment keeping scrollTop == 0 must not stop the opening cascade.
+        table.contentInset = UIEdgeInsets(top: 64, left: 0, bottom: 0, right: 0)
+        table.contentOffset = CGPoint(x: 0, y: -64)
+        let settledCell = feedMotionCell(frame: CGRect(x: 0, y: 90, width: 320, height: 45))
+        settledCell.accessibilityIdentifier = "feed-settled"
+        table.addSubview(settledCell)
+        delegate.tableView?(table, willDisplay: settledCell, forRowAt: IndexPath(row: 1, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNotNil(settledCell.layer.animation(forKey: "readerEntrance"),
+                        "Top inset settlement with unchanged scrollTop must keep the opening cascade")
+
+        // Touch drag cancels active opening entrances and suppresses newly exposed rows.
+        delegate.scrollViewWillBeginDragging?(table)
+        XCTAssertNil(header.layer.animation(forKey: "readerEntrance"))
+        XCTAssertNil(initialCell.layer.animation(forKey: "readerEntrance"))
+        delegate.tableView?(table, willDisplay: scrolledCell, forRowAt: IndexPath(row: 1, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNil(scrolledCell.layer.animation(forKey: "readerEntrance"),
+                     "Rows exposed after dragging the feed list must not fade in")
+        XCTAssertTrue(ReaderMotion.session(controller).hasSeen("feed-scrolled"))
+
+        // Folder expand cascade directly targets cell.contentView and still plays after scrolling.
+        ReaderMotion.cascade([scrolledCell.contentView])
+        XCTAssertNotNil(scrolledCell.contentView.layer.animation(forKey: "readerEntrance"),
+                        "Expanding a folder must still cascade after scrolling")
+        scrolledCell.contentView.layer.removeAnimation(forKey: "readerEntrance")
+
+        // Switching intelligence filter resets the session and restores the cascade.
+        controller.intelligenceControl.selectedSegmentIndex = 2
+        controller.selectIntelligence()
+        XCTAssertNotNil(header.layer.animation(forKey: "readerEntrance"),
+                        "Switching intelligence filter must restore the feed list cascade")
+        XCTAssertNotNil(scrolledCell.layer.animation(forKey: "readerEntrance"))
+
+        // Offset-only scrolling (e.g. Mac Catalyst mouse wheel/scrollbar without dragging or decelerating) stops entrances too.
+        table.contentOffset = CGPoint(x: 0, y: 180)
+        let wheelCell = feedMotionCell(frame: CGRect(x: 0, y: 345, width: 320, height: 45))
+        wheelCell.accessibilityIdentifier = "feed-wheel-scrolled"
+        table.addSubview(wheelCell)
+        delegate.tableView?(table, willDisplay: wheelCell, forRowAt: IndexPath(row: 1, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNil(header.layer.animation(forKey: "readerEntrance"),
+                     "Offset-only scrolling must cancel active opening entrances")
+        XCTAssertNil(wheelCell.layer.animation(forKey: "readerEntrance"),
+                     "Offset-only scrolling must not fade in newly visible feed rows")
+    }
+
+    func test_intelligenceFilterCalloutReusesOneNonBlockingStampWithLiveCountsAndOriginalIcons() throws {
+        // StoryReadStateAnimationTests.swift protects rapid filter switching against stacked callouts, blocking hits,
+        // edge clipping, and monochrome Liquid Glass icon flattening.
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 568))
+        let control = UISegmentedControl(items: ["All", "Unread", "Focus", "Saved"])
+        control.frame = CGRect(x: 48, y: 500, width: 168, height: 36)
+        control.selectedSegmentIndex = 2
+        host.addSubview(control)
+        let window = motionWindow(containing: [host])
+        defer { window.isHidden = true }
+
+        IntelligenceFilterCalloutView.present(
+            segment: 2, previousSegment: 1, title: "Focus Stories", countText: "1,942",
+            in: host, anchorControl: control, toolbar: nil
+        )
+        let first = try XCTUnwrap(IntelligenceFilterCalloutView.existing(in: host))
+        XCTAssertFalse(first.isHidden)
+        XCTAssertFalse(first.isUserInteractionEnabled, "Callout must never block table or toolbar touches")
+        XCTAssertEqual(first.displayedTitle, "Focus Stories")
+        XCTAssertEqual(first.displayedCount, "1,942")
+
+        // Rapid switches morph the same callout instance in place without stacking overlays.
+        IntelligenceFilterCalloutView.present(
+            segment: 0, previousSegment: 2, title: "All Site Stories", countText: "248 sites",
+            in: host, anchorControl: control, toolbar: nil
+        )
+        let second = try XCTUnwrap(IntelligenceFilterCalloutView.existing(in: host))
+        XCTAssertTrue(first === second, "Rapid filter switching must reuse one live callout view")
+        XCTAssertEqual(host.subviews.filter { $0 is IntelligenceFilterCalloutView }.count, 1)
+        XCTAssertEqual(second.displayedTitle, "All Site Stories")
+        XCTAssertEqual(second.displayedCount, "248 sites")
+
+        // Compact bar icons must stay .alwaysOriginal so iOS 26/27 Liquid Glass preserves semantic colors.
+        for segment in [1, 2, 3] {
+            let icon = try XCTUnwrap(IntelligenceFilterCalloutView.toolbarIcon(forSegment: segment, active: true, size: 14))
+            XCTAssertEqual(icon.renderingMode, .alwaysOriginal)
+        }
+
+        IntelligenceFilterCalloutView.dismiss(in: host)
+        XCTAssertTrue(second.isHidden)
+    }
+
     func test_returningToPreviouslyPresentedListDoesNotHideNewlyPreparedRows() {
         let owner = FeedDetailObjCViewController()
         let session = ReaderMotion.session(owner)

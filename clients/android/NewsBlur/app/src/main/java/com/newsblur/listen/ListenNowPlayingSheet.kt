@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -50,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.newsblur.R
 import com.newsblur.design.ListenPalette
+import com.newsblur.design.WindowLightSheetHandle
+import com.newsblur.design.WindowLightSheetHeader
+import com.newsblur.design.WindowLightSheetMetrics
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -81,182 +83,192 @@ fun ListenNowPlayingSheet(
     onPlayOverOtherAudio: (Boolean) -> Unit,
     onLowerMusic: (Boolean) -> Unit,
     onVoiceVolume: (Double) -> Unit,
+    onDismiss: () -> Unit = {},
 ) {
     val story = state.story ?: return
     var speedOpen by rememberSaveable { mutableStateOf(false) }
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.9f
+    val sheetShape =
+        RoundedCornerShape(
+            topStart = WindowLightSheetMetrics.topCornerRadius,
+            topEnd = WindowLightSheetMetrics.topCornerRadius,
+        )
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight),
+        shape = sheetShape,
         color = colors.sheetBackground,
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
-        ) {
-            Box(
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+            WindowLightSheetHandle(colors.sheetColors)
+            WindowLightSheetHeader(
+                title = stringResource(R.string.listen_now_playing_title),
+                colors = colors.sheetColors,
+                onClose = onDismiss,
+            )
+            Column(
                 modifier =
                     Modifier
-                        .padding(top = 10.dp, bottom = 14.dp)
-                        .width(42.dp)
-                        .height(4.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .clip(CircleShape)
-                        .background(colors.border),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ListenFeedIcon(icon = icon, colors = colors, size = 48)
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = story.title,
-                        color = colors.textPrimary,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    story.feedTitle?.takeIf { it.isNotBlank() }?.let {
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = WindowLightSheetMetrics.horizontalPadding),
+            ) {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ListenFeedIcon(icon = icon, colors = colors, size = 48)
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = it,
-                            color = colors.textSecondary,
-                            fontSize = 13.sp,
-                            maxLines = 1,
+                            text = story.title,
+                            color = colors.textPrimary,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                        story.feedTitle?.takeIf { it.isNotBlank() }?.let {
+                            Text(
+                                text = it,
+                                color = colors.textSecondary,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!state.isMedia) {
+                        ListenChip(
+                            text =
+                                state.voice?.name?.let { stringResource(R.string.listen_voice_label, it) }
+                                    ?: stringResource(R.string.listen_voice_settings),
+                            icon = {
+                                Icon(
+                                    Icons.Rounded.GraphicEq,
+                                    null,
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            colors = colors,
+                            onClick = onVoiceSettings,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    ListenSpeedChip(
+                        speed = state.speed,
+                        open = speedOpen,
+                        colors = colors,
+                        onClick = { speedOpen = !speedOpen },
+                    )
+                }
+                AnimatedVisibility(visible = speedOpen) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.cardBackground,
+                        modifier =
+                            Modifier
+                                .padding(top = 10.dp)
+                                .fillMaxWidth()
+                                .border(
+                                    WindowLightSheetMetrics.hairlineBorder,
+                                    colors.border,
+                                    RoundedCornerShape(14.dp),
+                                ),
+                    ) {
+                        ListenSpeedControl(
+                            speed = state.speed,
+                            colors = colors,
+                            onSpeed = onSpeed,
+                            modifier = Modifier.padding(14.dp),
                         )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(14.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!state.isMedia) {
-                    ListenChip(
-                        text =
-                            state.voice?.name?.let { stringResource(R.string.listen_voice_label, it) }
-                                ?: stringResource(R.string.listen_voice_settings),
-                        icon = {
-                            Icon(
-                                Icons.Rounded.GraphicEq,
-                                null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
-                        colors = colors,
-                        onClick = onVoiceSettings,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                when {
+                    state.phase == ListenPhase.ERROR ->
+                        ListenErrorCard(
+                            state = state,
+                            colors = colors,
+                            onRetry = onRetry,
+                            onUpgrade = onUpgrade,
+                        )
+                    state.phase == ListenPhase.PREVIEW_ENDED ->
+                        ListenPreviewEndedCard(state = state, colors = colors, onUpgrade = onUpgrade)
+                    state.isPreview -> ListenPreviewBanner(state = state, colors = colors)
                 }
-                ListenSpeedChip(
-                    speed = state.speed,
-                    open = speedOpen,
-                    colors = colors,
-                    onClick = { speedOpen = !speedOpen },
-                )
-            }
-            AnimatedVisibility(visible = speedOpen) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.cardBackground,
-                    modifier =
-                        Modifier
-                            .padding(top = 10.dp)
-                            .fillMaxWidth()
-                            .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(14.dp)),
+
+                Spacer(Modifier.height(10.dp))
+                ListenScrubber(state = state, colors = colors, onSeek = onSeek)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ListenSpeedControl(
-                        speed = state.speed,
-                        colors = colors,
-                        onSpeed = onSpeed,
-                        modifier = Modifier.padding(14.dp),
+                    ListenSkipButton(
+                        seconds = state.skipBackSeconds,
+                        forward = false,
+                        tint = colors.textPrimary,
+                        onClick = onSkipBack,
+                        size = 52,
+                        iconSize = 34,
                     )
-                }
-            }
-
-            when {
-                state.phase == ListenPhase.ERROR ->
-                    ListenErrorCard(
+                    ListenPlayPauseButton(
                         state = state,
                         colors = colors,
-                        onRetry = onRetry,
-                        onUpgrade = onUpgrade,
+                        size = 68,
+                        onClick = onPlayPause,
                     )
-                state.phase == ListenPhase.PREVIEW_ENDED ->
-                    ListenPreviewEndedCard(state = state, colors = colors, onUpgrade = onUpgrade)
-                state.isPreview -> ListenPreviewBanner(state = state, colors = colors)
-            }
+                    ListenSkipButton(
+                        seconds = state.skipForwardSeconds,
+                        forward = true,
+                        tint = colors.textPrimary,
+                        onClick = onSkipForward,
+                        size = 52,
+                        iconSize = 34,
+                    )
+                    ListenIconButton(
+                        icon = Icons.Rounded.SkipNext,
+                        description = stringResource(R.string.listen_next_story),
+                        tint = colors.textPrimary,
+                        onClick = onNext,
+                        size = 52,
+                        iconSize = 32,
+                        enabled = state.nextStory != null,
+                    )
+                }
 
-            Spacer(Modifier.height(10.dp))
-            ListenScrubber(state = state, colors = colors, onSeek = onSeek)
+                if (!state.isMedia) ListenUsageFooter(usage = state.usage, colors = colors, onUpgrade = onUpgrade)
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ListenSkipButton(
-                    seconds = state.skipBackSeconds,
-                    forward = false,
-                    tint = colors.textPrimary,
-                    onClick = onSkipBack,
-                    size = 52,
-                    iconSize = 34,
-                )
-                ListenPlayPauseButton(
+                if (!state.isMedia) {
+                    Spacer(Modifier.height(8.dp))
+                    ListenMusicSection(
+                        settings = audioMix,
+                        colors = colors,
+                        onCollapsed = onMusicSectionCollapsed,
+                        onPlayOverOtherAudio = onPlayOverOtherAudio,
+                        onLowerMusic = onLowerMusic,
+                        onVoiceVolume = onVoiceVolume,
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+                ListenUpNextSection(
                     state = state,
                     colors = colors,
-                    size = 68,
-                    onClick = onPlayPause,
+                    onPlay = onPlayQueued,
+                    onRemove = onRemoveQueued,
+                    onMove = onMoveQueued,
                 )
-                ListenSkipButton(
-                    seconds = state.skipForwardSeconds,
-                    forward = true,
-                    tint = colors.textPrimary,
-                    onClick = onSkipForward,
-                    size = 52,
-                    iconSize = 34,
-                )
-                ListenIconButton(
-                    icon = Icons.Rounded.SkipNext,
-                    description = stringResource(R.string.listen_next_story),
-                    tint = colors.textPrimary,
-                    onClick = onNext,
-                    size = 52,
-                    iconSize = 32,
-                    enabled = state.nextStory != null,
-                )
+                Spacer(Modifier.height(20.dp))
             }
-
-            if (!state.isMedia) ListenUsageFooter(usage = state.usage, colors = colors, onUpgrade = onUpgrade)
-
-            if (!state.isMedia) {
-                Spacer(Modifier.height(8.dp))
-                ListenMusicSection(
-                    settings = audioMix,
-                    colors = colors,
-                    onCollapsed = onMusicSectionCollapsed,
-                    onPlayOverOtherAudio = onPlayOverOtherAudio,
-                    onLowerMusic = onLowerMusic,
-                    onVoiceVolume = onVoiceVolume,
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            ListenUpNextSection(
-                state = state,
-                colors = colors,
-                onPlay = onPlayQueued,
-                onRemove = onRemoveQueued,
-                onMove = onMoveQueued,
-            )
-            Spacer(Modifier.height(20.dp))
         }
     }
 }

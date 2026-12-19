@@ -681,6 +681,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "đã trả lời câu trả lời của bạn:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "<strong>%(feeds)s</strong> nguồn cấp đã được tải trong ngày qua"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> trên App Store"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> sao trên GitHub"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -757,9 +769,6 @@ msgid ""
 msgstr ""
 "Trình đọc RSS gốc cho macOS, hiển thị bảng điều khiển trong các tiện ích trên máy tính và Trung tâm thông "
 "báo, gửi thông báo Tập trung cho những bài viết bạn chọn và hoạt động nhanh bằng bàn phím."
-
-msgid "A new sound of an old instrument"
-msgstr "Âm thanh mới từ nhạc cụ cũ"
 
 msgid "A new sound of an old instrument."
 msgstr "Âm thanh mới mẻ từ một nhạc cụ xưa."
@@ -1176,8 +1185,8 @@ msgstr ""
 "href=\"/pricing/pro\">Premium Pro ($29/tháng)</a>, và các thay đổi được áp dụng sẽ đồng bộ ngay trên web, "
 "iPhone, iPad, Mac và Android."
 
-msgid "App Icon (PNG)"
-msgstr "Biểu tượng ứng dụng (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "Trang web của ứng dụng"
@@ -3582,10 +3591,6 @@ msgstr ""
 msgid "From infrequent sites"
 msgstr "Từ các trang web ít cập nhật"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Đầy đủ"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "API <a href=\"/api\">NewsBlur đầy đủ</a> + đăng ký ứng dụng OAuth tự phục vụ"
 
@@ -3597,9 +3602,6 @@ msgstr "Điều hướng hoàn toàn bằng bàn phím"
 
 msgid "Full Text Search"
 msgstr "Tìm kiếm toàn văn"
-
-msgid "Full Wordmark"
-msgstr "Logo chữ đầy đủ"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "Bài đăng X đầy đủ, liên kết và nội dung đa phương tiện bên cạnh các nguồn cấp RSS thông thường của bạn"
@@ -3872,10 +3874,6 @@ msgstr "Xám"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Tin vui, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Lưới"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "Nhóm bài viết trùng lặp và tự động đánh dấu là đã đọc"
@@ -4691,9 +4689,6 @@ msgstr ""
 "Hãy tiếp tục chia sẻ liên kết giới thiệu để nhận thêm thời gian đăng ký miễn phí. Mỗi lượt giới thiệu đều "
 "có ích!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "Giữ lại nội dung đáng chú ý, loại bỏ những thứ nhiễu."
-
 msgid "Keep up-to-date"
 msgstr "Theo dõi tin mới"
 
@@ -4714,9 +4709,6 @@ msgstr "Từ khóa"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "Những lời tốt đẹp mọi người dành cho NewsBlur"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "Quy tắc lọc dựa trên nhãn"
@@ -4781,10 +4773,6 @@ msgstr "Giới hạn phải là một giá trị dương"
 
 msgid "Limited"
 msgstr "Giới hạn"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Danh sách"
 
 msgid "Listen"
 msgstr "Nghe"
@@ -4993,9 +4981,6 @@ msgstr "Bạn đang tìm cách tích hợp tác nhân AI tự lưu trữ (28 cô
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "Thấp (PHP + SQLite: ~256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Máy chủ MCP"
 
@@ -5029,10 +5014,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Phím tắt trên Mac"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Tạp chí"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Bố cục chế độ xem Tạp chí với các thẻ bài viết có hình thu nhỏ"
@@ -5277,6 +5258,9 @@ msgstr ""
 "Ứng dụng iOS gốc bằng Swift và Objective-C, có bố cục chia 3 cột trên iPad, chế độ xem Tạp chí và khả năng "
 "đọc ngoại tuyến."
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "Ứng dụng gốc cho web, iPhone, iPad, Mac và Android, tất cả đều được đồng bộ."
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "Ứng dụng gốc, web di động và đồng bộ với bên thứ ba"
 
@@ -5446,9 +5430,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Đang kết nối..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "Biểu tượng ứng dụng NewsBlur 512x512"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "Ứng dụng Android v17 của NewsBlur trên máy tính bảng"
@@ -5632,6 +5613,9 @@ msgstr ""
 " cùng ứng dụng gốc cho iOS, iPad, macOS và Android trên nền trình đọc nhanh, tùy chỉnh được với 4 giao diện"
 " web và 21 ngôn ngữ giao diện."
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5678,9 +5662,6 @@ msgstr ""
 "thông thường, Hỏi AI đa mô hình (Claude, GPT, Gemini, Grok), nghe âm thanh và podcast bằng Listen, Mô tả "
 "nguồn cấp, Sắp xếp lại bằng AI, máy chủ MCP tự lưu trữ (28 công cụ) và CLI, ứng dụng gốc cho iOS, iPad, "
 "macOS và Android cùng Web di động, và sự minh bạch hoàn toàn của mã nguồn mở MIT."
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur wordmark trên nền tối"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur đã gặp lỗi"
@@ -5737,9 +5718,6 @@ msgstr ""
 "href=\"https://www.samuelclay.com\">Samuel Clay</a> phát triển công khai theo giấy phép MIT tại San "
 "Francisco và miền Tây Massachusetts. Xem mã nguồn hoặc đóng góp trên <a "
 "href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>."
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur logo chữ đầy đủ"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -6002,8 +5980,11 @@ msgstr ""
 "NewsBlur ra mắt công chúng và nhận được nhiều đánh giá tích cực. Tài khoản Premium ra mắt vào tháng 10, "
 "giúp trang trải chi phí máy chủ ngày càng tăng của NewsBlur."
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur logo chữ nền sáng"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo NewsBlur dành cho nền tối"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo NewsBlur dành cho nền sáng"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr ""
@@ -6177,6 +6158,9 @@ msgstr ""
 " kho lưu trữ vĩnh viễn, Hỏi AI, Bản tin hằng ngày, Nghe, Nguồn cấp web, Mô tả và Sắp xếp lại bằng AI, cùng "
 "MCP/CLI), còn Premium Pro có giá $29/tháng (10.000 trang web được lấy dữ liệu mỗi 5–15 phút, 10 giờ Nghe "
 "mỗi tuần, 1.000 tín dụng mỗi tháng, bộ phân loại regex và OAuth tự phục vụ)."
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6626,6 +6610,9 @@ msgstr ""
 "Trên web và trong các ứng dụng iPhone, iPad, Mac và Android. Hàng đợi Tiếp theo và vị trí phát được đồng bộ"
 " giữa các thiết bị, với AirPlay trên thiết bị Apple và bộ chọn đầu ra âm thanh trên Android."
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "Trên web, iPhone, iPad, Mac và Android. Huấn luyện để ứng dụng hiển thị nội dung quan trọng với bạn."
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "Thêm nhanh nguồn cấp theo chủ đề có sẵn về Thế giới, Kinh doanh, Công nghệ, Thể thao và nhiều chủ đề khác"
 
@@ -6741,6 +6728,9 @@ msgstr "Mã nguồn mở không có nghĩa là sơ sài"
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "Mã nguồn mở có nghĩa là không bao giờ có thể bị khai tử bởi một quyết định của doanh nghiệp"
+
+msgid "Open source since 2009"
+msgstr "Mã nguồn mở từ năm 2009"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "Mã nguồn mở, ứng dụng Mac và di động nguyên bản, không bị khóa chặt"
@@ -7402,8 +7392,8 @@ msgstr "REST API & OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "API REST, OAuth tự phục vụ, xuất RSS và tự động hóa"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "Nguồn cấp dữ liệu RSS và web, đồng bộ trên mọi nền tảng bạn sử dụng."
+msgid "RSS and web feeds on every platform"
+msgstr "RSS và nguồn cấp web trên mọi nền tảng"
 
 msgid "RSS only"
 msgstr "Chỉ RSS"
@@ -7447,11 +7437,11 @@ msgstr "Đang phân tích lại trang"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "Đăng ký lại với mức giá mới 36 USD/năm"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "Đọc nguồn cấp RSS và web ở cùng một nơi"
+
 msgid "Read Stories"
 msgstr "Bài viết đã đọc"
-
-msgid "Read Your Way"
-msgstr "Đọc theo cách của bạn"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7607,6 +7597,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "Đọc"
+
+msgid "Reading & Layouts"
+msgstr "Cách đọc và bố cục"
 
 msgid "Reading Archive"
 msgstr "Kho lưu trữ bài viết"
@@ -7983,9 +7976,6 @@ msgstr ""
 "bị tại <code>%(path)s</code>. Bật <code>%(readonly_cmd)s</code> để chặn mọi lệnh ghi (lưu, chia sẻ, huấn "
 "luyện, đăng ký, đánh dấu đã đọc); khi tắt chế độ chỉ đọc, bạn sẽ bị đăng xuất và cần xác thực lại trong "
 "trình duyệt."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "Chuyên gia SEO"
@@ -8648,10 +8638,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Hãy dùng thử lại NewsBlur trong vài ngày. Mong rằng bạn sẽ yêu thích dịch vụ này."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Chia đôi"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "Xếp chồng tiện ích theo thư mục và trang web trong Trung tâm thông báo hoặc trên màn hình máy tính"
@@ -9513,6 +9499,9 @@ msgstr "Theo dõi thay đổi / điểm khác biệt"
 msgid "Track changes and edits in stories"
 msgstr "Theo dõi các thay đổi và chỉnh sửa trong bài viết"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "Huấn luyện NewsBlur để hiển thị những bài viết bạn muốn và ẩn những bài bạn không muốn."
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -10062,9 +10051,6 @@ msgstr ""
 "href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">định nghĩa API ở định "
 "dạng YAML</a>."
 
-msgid "Web & Mobile Web"
-msgstr "Web và web di động"
-
 msgid "Web & third-party apps only"
 msgstr "Chỉ dùng trên web và ứng dụng bên thứ ba"
 
@@ -10407,9 +10393,6 @@ msgstr "Những nền tảng nào có ứng dụng NewsBlur chính thức?"
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "Những ứng dụng RSS bên thứ ba nào tích hợp với NewsBlur?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ôi, sai mật khẩu rồi. Hãy thử lại."
 
@@ -10436,6 +10419,9 @@ msgstr "Được đưa tin rộng rãi"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "Được đọc nhiều, bài dài, bài hay"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -10520,12 +10506,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "Đã gửi bài đăng X"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

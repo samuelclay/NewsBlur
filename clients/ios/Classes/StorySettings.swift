@@ -91,7 +91,7 @@ import Foundation
     }
     
     var fontSize: FontSize {
-        if let string = defaults.string(forKey: "feed_list_font_size"), let value = FontSize(rawValue: string) {
+        if let value = FontSize(rawValue: ReaderAppearance.titleFontSize) {
             return value
         } else {
             return .medium
@@ -99,12 +99,15 @@ import Foundation
     }
     
     enum Spacing: String, RawRepresentable {
+        case tight
         case compact
         case comfortable
+        case roomy
+        case airy
     }
     
     var spacing: Spacing {
-        if let string = defaults.string(forKey: "feed_list_spacing"), let value = Spacing(rawValue: string) {
+        if let value = Spacing(rawValue: ReaderAppearance.value(ReaderAppearance.titleSpacingKey)) {
             return value
         } else {
             return .comfortable
@@ -112,40 +115,25 @@ import Foundation
     }
     
     var gridColumns: Int {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_columns"), let columns = Int(pref) else {
-            if NewsBlurAppDelegate.shared.isCompactWidth {
-                return 1
-            } else if NewsBlurAppDelegate.shared.isPortrait || NewsBlurAppDelegate.shared.detailViewController.isPhoneOrCompact {
-                return 2
-            } else {
-                return 4
-            }
-        }
-        
-        if NewsBlurAppDelegate.shared.isPortrait, columns > 3 {
-            return 3
-        }
-        
-        return columns
+        // StorySettings.swift delegates column resolution to StoryGridLayout.swift using sg_cols (with legacy grid_columns fallback).
+        let app = NewsBlurAppDelegate.shared
+        let detail = app?.detailViewController
+        let width = detail?.viewIfLoaded?.bounds.width ?? app?.window?.bounds.width ?? (app?.isCompactWidth == true ? 390 : 1024)
+        let isPhoneOrCompact = detail?.isPhoneOrCompact ?? (app?.isCompactWidth ?? false)
+        return StoryGridLayout.columnCount(preference: ReaderAppearance.value("sg_cols"),
+                                           width: width,
+                                           isPhoneOrCompact: isPhoneOrCompact)
     }
-    
-    var gridHeight: CGFloat {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_height") else {
-            return 400
-        }
-        
-        switch pref {
-            case "xs":
-                return 250
-            case "short":
-                return 300
-            case "tall":
-                return 500
-            case "xl":
-                return 600
-            default:
-                return 400
-        }
+
+    func gridColumns(forWidth width: CGFloat, isPhoneOrCompact: Bool) -> Int {
+        StoryGridLayout.columnCount(preference: ReaderAppearance.value("sg_cols"),
+                                    width: width,
+                                    isPhoneOrCompact: isPhoneOrCompact)
+    }
+
+    /// Returns an explicit card height when the user picks Short/Medium/Tall, or nil for "auto" so Grid cards size to content with no void.
+    var gridHeight: CGFloat? {
+        StoryGridLayout.fixedHeight(preference: ReaderAppearance.value("sg_height"))
     }
     
     enum DashboardLayout: String, RawRepresentable {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- view_widget_story_byline.xml: a widget story's line of site, author and time. WidgetStoryRow.kt fills one
+     and adds it to the slot of view_widget_story_item.xml that the Story titles byline position names. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+
+    <ImageView
+        android:id="@+id/story_item_feedicon"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginEnd="5dp" />
+
+    <TextView
+        android:id="@+id/story_item_byline"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textAlignment="viewStart"
+        android:textColor="@color/widget_story_date_time"
+        android:textDirection="firstStrong"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/story_item_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:maxLines="1"
+        android:textColor="@color/widget_story_date_time"
+        android:textSize="12sp" />
+</LinearLayout>

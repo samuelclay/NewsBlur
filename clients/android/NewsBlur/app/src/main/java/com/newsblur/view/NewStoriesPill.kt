@@ -155,12 +155,13 @@ class NewStoriesPill(
         onInlineRowChanged(if (scrollAway.showsInlineRow(storiesWaiting)) waitingCount else 0, placement)
     }
 
-    private fun render(state: RealtimeUpdates.NewStories) {
+    internal fun render(state: RealtimeUpdates.NewStories) {
         val current = feedSet()
         if (current == null || state.feedSet != current || state.count == 0) {
             // Another list, a reload, a tap, or every waiting story read elsewhere: start over.
             storiesWaiting = false
             waitingCount = 0
+            rowOnScreen = false
             scrollAway.reset()
             pill.removeCallbacks(returnCheck)
             pill.removeCallbacks(hideCheck)
@@ -176,9 +177,11 @@ class NewStoriesPill(
         pill.contentDescription = pill.text
         applyTheme()
         refreshPosition()
+        // NewStoriesPill.kt updates the inline row before showing the pill so ItemSetFragment.java can mark a newly
+        // grown top row on screen and keep the floating pill from flashing for a frame.
+        updateInlineRow()
         // A pill the reader scrolled away from keeps counting while hidden and returns after an idle wait.
         setShown(scrollAway.pillShows(storiesWaiting, rowOnScreen))
-        updateInlineRow()
     }
 
     private fun setShown(show: Boolean) {

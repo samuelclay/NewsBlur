@@ -684,6 +684,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "yanıtınıza yanıt verdi:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "Son bir günde getirilen <strong>%(feeds)s</strong> akış"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> App Store'da"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> GitHub yıldızı"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -762,9 +774,6 @@ msgid ""
 msgstr ""
 "Kontrol panelinizi masaüstü ve Bildirim Merkezi araç takımlarına taşıyan, seçtiğiniz haberler için Odak "
 "bildirimleri gönderen ve klavyeyle ışık hızında kullanılabilen yerel bir macOS RSS okuyucusu."
-
-msgid "A new sound of an old instrument"
-msgstr "Eski bir enstrümandan yeni bir ses"
 
 msgid "A new sound of an old instrument."
 msgstr "Eski bir enstrümandan yeni bir ses."
@@ -1186,8 +1195,8 @@ msgstr ""
 "href=\"/pricing/pro\">Premium Pro (aylık 29 $)</a> gerekir. Uygulanan değişiklikler web, iPhone, iPad, Mac "
 "ve Android'de anında eşitlenir."
 
-msgid "App Icon (PNG)"
-msgstr "Uygulama simgesi (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "Uygulama web sitesi"
@@ -3607,10 +3616,6 @@ msgstr "Gündelik okumadan profesyonel haber analizine. Her plan, 30 günlük ü
 msgid "From infrequent sites"
 msgstr "Seyrek Güncellenen Sitelerden"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Tam"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "Eksiksiz <a href=\"/api\">NewsBlur API</a> + Kendi Kendine OAuth uygulama kaydı"
 
@@ -3622,9 +3627,6 @@ msgstr "Tam klavye gezintisi"
 
 msgid "Full Text Search"
 msgstr "Tam Metin Arama"
-
-msgid "Full Wordmark"
-msgstr "Tam logotip"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "Normal RSS akışlarınızın yanında X gönderilerinin tamamı, bağlantılar ve medya"
@@ -3898,10 +3900,6 @@ msgstr "Gri"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Harika haber, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Izgara"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "Yinelenen haberleri grupla ve otomatik olarak okundu işaretle"
@@ -4721,9 +4719,6 @@ msgstr ""
 "Daha fazla ücretsiz abonelik süresi kazanmak için davet bağlantınızı paylaşmaya devam edin. Her davet katkı"
 " sağlar!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "Özü koru, gürültüyü ele."
-
 msgid "Keep up-to-date"
 msgstr "Güncel kalın"
 
@@ -4744,9 +4739,6 @@ msgstr "Anahtar kelimeler"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "İnsanların NewsBlur hakkında söylediği güzel sözler"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "Etiket tabanlı filtre kuralları"
@@ -4811,10 +4803,6 @@ msgstr "Limit pozitif bir değer olmalıdır"
 
 msgid "Limited"
 msgstr "Sınırlı"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Liste"
 
 msgid "Listen"
 msgstr "Dinle"
@@ -5021,9 +5009,6 @@ msgstr "Barındırılan yapay zekâ ajanı entegrasyonunu mu arıyorsunuz (28 ar
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "Düşük (PHP + SQLite: ~256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP Sunucusu"
 
@@ -5057,10 +5042,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Mac kısayolu"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Dergi"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Küçük resimli haber kartlarını gösteren dergi görünümü düzeni"
@@ -5305,6 +5286,9 @@ msgstr ""
 "iPad'de 3 sütunlu bölünmüş görünüm, Dergi görünümü ve çevrimdışı okuma özelliklerine sahip yerel Swift ve "
 "Objective-C iOS uygulaması."
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "Web, iPhone, iPad, Mac ve Android için yerel uygulamalar; tümü eşitlenir."
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "Yerel uygulamalar, mobil web ve üçüncü taraf eşitleme"
 
@@ -5476,9 +5460,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Bağlanıyor..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "NewsBlur 512x512 uygulama simgesi"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "NewsBlur Android v17 uygulaması tablette"
@@ -5663,6 +5644,9 @@ msgstr ""
 "zekâyla klasörleri yeniden düzenleme, MCP ve CLI erişimi, yerel iOS, iPad, macOS ve Android uygulamaları, 4"
 " web teması ve 21 arayüz dili sunar."
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5709,9 +5693,6 @@ msgstr ""
 "Yapay Zekâya Sor'u (Claude, GPT, Gemini, Grok), Dinle sesli içerik ve podcast'leri, Akışları Açıklama'yı, "
 "yapay zekâyla yeniden düzenlemeyi, barındırılan MCP Sunucusu'nu (28 araç) ve CLI'ı, yerel iOS, iPad, macOS "
 "ve Android uygulamalarını, Mobil Web'i ve MIT açık kaynak şeffaflığını bir araya getirir."
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur koyu arka planlı logotip"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur bir hatayla karşılaştı"
@@ -5769,9 +5750,6 @@ msgstr ""
 "href=\"https://www.samuelclay.com\">Samuel Clay</a> tarafından MIT lisansı kapsamında açık olarak "
 "geliştirilmiştir. Kodu inceleyin veya <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a> "
 "üzerinden katkıda bulunun."
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur tam yazı logosu"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -6042,8 +6020,11 @@ msgstr ""
 "NewsBlur herkese açıldı ve olumlu yorumlar aldı. NewsBlur'ın artan sunucu maliyetlerini karşılamak için "
 "Ekim ayında Premium hesaplar kullanıma sunuldu."
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur açık renkli zemin için yazı logosu"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Koyu renkli arka planlar için NewsBlur logosu"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Açık renkli arka planlar için NewsBlur logosu"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlur, sayfayı olağan akış zamanlamanıza göre izler ve standart RSS gibi yeni haberleri sunar"
@@ -6219,6 +6200,9 @@ msgstr ""
 "Akışları, yapay zekâyla Açıkla ve Yeniden Düzenle ile MCP/CLI özelliklerini içerir). Premium Pro ise ayda "
 "29 ABD dolarıdır (5–15 dakikada bir getirilen 10.000 site, haftada 10 saat Dinle, ayda 1.000 kredi, düzenli"
 " ifade sınıflandırıcıları ve Self-Serve OAuth)."
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6672,6 +6656,9 @@ msgstr ""
 "konumunuz cihazlar arasında eşitlenir; Apple aygıtlarında AirPlay, Android'de ise ses çıkışı seçici "
 "kullanılabilir."
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "Web'de, iPhone, iPad, Mac ve Android'de. Önemli olanları göstermesi için onu eğitin."
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "Dünya, İş Dünyası, Teknoloji, Spor ve daha fazlasını kapsayan, tek tıkla eklenebilen hazır konu akışları"
 
@@ -6790,6 +6777,9 @@ msgstr "Açık kaynak, temel özelliklerle yetinmek anlamına gelmez"
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "Açık kaynak olması, kurumsal bir kararla asla ortadan kaldırılamayacağı anlamına gelir"
+
+msgid "Open source since 2009"
+msgstr "2009'dan beri açık kaynaklı"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "Açık kaynak, yerel Mac ve mobil uygulamalar, sağlayıcıya bağımlılık yok"
@@ -7456,8 +7446,8 @@ msgstr "REST API ve OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API, Self-Serve OAuth, RSS dışa aktarımları ve otomasyonlar"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "Kullandığınız her platformda eşitlenen RSS ve web akışları."
+msgid "RSS and web feeds on every platform"
+msgstr "Her platformda RSS ve web akışları"
 
 msgid "RSS only"
 msgstr "Yalnızca RSS"
@@ -7502,11 +7492,11 @@ msgstr "Sayfa yeniden analiz ediliyor"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "Yeni yıllık 36 $ fiyatıyla yeniden abone olun"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "RSS ve web akışlarını tek bir yerde okuyun"
+
 msgid "Read Stories"
 msgstr "Okunmuş Haberler"
-
-msgid "Read Your Way"
-msgstr "Dilediğiniz Gibi Okuyun"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7664,6 +7654,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "Okuma"
+
+msgid "Reading & Layouts"
+msgstr "Okuma ve Düzenler"
 
 msgid "Reading Archive"
 msgstr "Okuma Arşivi"
@@ -8043,9 +8036,6 @@ msgstr ""
 "paylaşma, eğitim, abone olma ve okundu olarak işaretleme) engellemek için <code>%(readonly_cmd)s</code> "
 "seçeneğini açın; salt okunur modu kapatırsanız oturumunuz kapatılır ve tarayıcıda yeniden kimlik "
 "doğrulamanız gerekir."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO Uzmanı"
@@ -8708,10 +8698,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "NewsBlur'ı yeniden denemek için birkaç gün ayırın. Umarız çok seversiniz."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Bölünmüş"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "Klasör ve site başına araç takımlarını Bildirim Merkezi'nde veya masaüstünüzde üst üste yerleştirin"
@@ -9575,6 +9561,9 @@ msgstr "Değişiklikleri / Farkları İzle"
 msgid "Track changes and edits in stories"
 msgstr "Haberlerdeki değişiklikleri ve düzenlemeleri takip edin"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "İstediğiniz haberleri göstermek ve istemediklerinizi gizlemek için NewsBlur'i eğitin."
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -10129,9 +10118,6 @@ msgstr ""
 "href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">YAML biçimindeki API "
 "tanımları</a> bölümlerinde bulabilirsiniz."
 
-msgid "Web & Mobile Web"
-msgstr "Web ve Mobil Web"
-
 msgid "Web & third-party apps only"
 msgstr "Yalnızca web ve üçüncü taraf uygulamalar"
 
@@ -10478,9 +10464,6 @@ msgstr "Hangi platformlarda yerel NewsBlur uygulamalar var?"
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "Hangi üçüncü taraf RSS uygulamaları NewsBlur ile entegre oluyor?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Hay aksi, yanlış şifre. Tekrar deneyin."
 
@@ -10507,6 +10490,9 @@ msgstr "Geniş yer bulan haberler"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "Çok okunanlar, uzun okumalar, okumaya değer haberler"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -10591,12 +10577,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "X gönderisi iletildi"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

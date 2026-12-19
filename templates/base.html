@@ -11,9 +11,10 @@
       </title>
       <link rel="shortcut icon"
             href="{{ MEDIA_URL }}img/favicon.ico"
-            type="image/png" />
+            type="image/x-icon" />
       <link rel="icon" href="{{ MEDIA_URL }}img/favicon_32.png" sizes="32x32" />
       <link rel="icon" href="{{ MEDIA_URL }}img/favicon_64.png" sizes="64x64" />
+      <link rel="icon" href="{{ MEDIA_URL }}img/brand/mark.svg" type="image/svg+xml" sizes="any" />
       <link rel="apple-touch-icon"
             href="/media/img/mobile/apple-touch-icon-precomposed.png" />
       <meta http-equiv="Content-type" content="text/html; charset=utf-8">
@@ -146,6 +147,34 @@
       'mark_read_on_scroll_titles' : false,
       'realtime_new_stories'    : true,
       'density'                 : 'comfortable',
+      'list_style'              : 'stacked',
+      'fl_counts'               : 'square',
+      'fl_lines'                : 'one',
+      'fl_favicons'             : 'on',
+      'fl_folders'              : 'regular',
+      'st_title'                : 'semibold',
+      'st_place'                : 'below',
+      'st_meta'                 : 'site',
+      'st_site'                 : 'on',
+      'st_author'               : 'on',
+      'st_time'                 : 'on',
+      'st_dot'                  : 'on',
+      'st_image'                : 'tall',
+      'st_bar'                  : 'inset',
+      'st_read'                 : 'fade',
+      'sd_meta'                 : 'inline',
+      'sd_sticky'               : 'on',
+      'sd_date'                 : 'on',
+      'sd_author'               : 'on',
+      'sd_showtags'             : 'on',
+      'sd_tags'                 : 'pill',
+      'sd_tagsat'               : 'line',
+      'sd_related'              : 'hover',
+      'sd_lede'                 : 'off',
+      'sd_actions'              : 'soft',
+      'sd_actionsize'             : 'small',
+      'sd_actionrest'             : 'ghost',
+      'sd_labels'               : 'on',
       'doubleclick_feed'        : 'open',
       'doubleclick_unread'      : 'markread',
       'mark_read_river_confirm' : 'folders_only',
@@ -211,6 +240,7 @@
       {% endif %}
       {% block header %}{% endblock %}
       <div class="NB-body-inner">
+        {% block splash_top %}{# base.html: templates/static/manual_base.xhtml swaps this bar for the manual's header. #}
         <div class="NB-splash-info NB-splash-top">
           <div class="NB-splash-top-nav">
             {% block nav_language %}{% endblock %}
@@ -273,6 +303,8 @@
                         <a href="{% url "feature-discover" %}" class="NB-splash-dropdown-grid-item">{% trans "Discover & Describe" %}</a>
                         <a href="{% url "feature-reorganize" %}" class="NB-splash-dropdown-grid-item">{% trans "Reorganize with AI" %}</a>
                         <a href="{% url "feature-reddit-and-x" %}" class="NB-splash-dropdown-grid-item">{% trans "Reddit & X Feeds" %}</a>
+                        <a href="{% url "feature-youtube" %}" class="NB-splash-dropdown-grid-item">{% trans "YouTube Channels" %}</a>
+                        <a href="{% url "feature-import" %}" class="NB-splash-dropdown-grid-item">{% trans "Import & Export" %}</a>
                         <a href="{% url "feature-mcp" %}" class="NB-splash-dropdown-grid-item">{% trans "MCP Server" %}</a>
                         <a href="{% url "feature-cli" %}" class="NB-splash-dropdown-grid-item">{% trans "CLI Tool" %}</a>
                         <a href="{% url "integrations" %}" class="NB-splash-dropdown-grid-item">{% trans "Integrations & API" %}</a>
@@ -289,8 +321,6 @@
                       <div class="NB-splash-dropdown-divider"></div>
                       <div class="NB-splash-dropdown-heading">{% trans "Compare" %}</div>
                       <div class="NB-splash-dropdown-grid">
-                        <a href="{% url "compare-feedly" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-feedly">{% trans "vs Feedly" %}</a>
-                        <a href="{% url "compare-inoreader" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-inoreader">{% trans "vs Inoreader" %}</a>
                         <a href="{% url "compare-readwise" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-readwise">{% trans "vs Readwise" %}</a>
                         <a href="{% url "compare-the-old-reader" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-old-reader">{% trans "vs Old Reader" %}</a>
                         <a href="{% url "compare-feedbin" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-feedbin">{% trans "vs Feedbin" %}</a>
@@ -365,6 +395,7 @@
         <a href="{% url "index" %}" class="NB-mobile-logo-link">
           <div class="NB-mobile-logo"></div>
         </a>
+        {% endblock splash_top %}
         {% block content %}{% endblock %}
         {% block footer %}
           {% render_footer "welcome" %}

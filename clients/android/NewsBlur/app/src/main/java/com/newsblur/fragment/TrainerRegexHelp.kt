@@ -3,21 +3,27 @@ package com.newsblur.fragment
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.GridLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
+import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.TrainerPalette
+import com.newsblur.util.NewsBlurBottomSheet
+import com.newsblur.util.PrefConstants.ThemeValue
 import kotlin.math.roundToInt
 
 /**
  * The regex help behind the (i) beside a trainer's Regex toggle, from
- * clients/ios/Classes/TrainerRegexInput.swift regexHelpContent: four cards of example patterns.
+ * clients/ios/Classes/TrainerRegexInput.swift regexHelpContent: four Window Light cards of example patterns
+ * with a circular close button.
  * TrainerPhraseInput.kt and TrainerHiddenTextSection.kt open it.
  */
 object TrainerRegexHelp {
@@ -25,6 +31,7 @@ object TrainerRegexHelp {
     @JvmStatic
     fun show(
         context: Context,
+        theme: ThemeValue,
         colors: TrainerPalette.Colors,
     ) {
         val density = context.resources.displayMetrics.density
@@ -44,19 +51,32 @@ object TrainerRegexHelp {
 
         val content = LinearLayout(context)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(20), dp(20), dp(20), dp(12))
-        content.setBackgroundColor(colors.sheetBackground)
-        content.addView(
+        content.setPadding(0, dp(10), 0, dp(12))
+        val headerRow =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp(20), 0, dp(7), dp(8))
+            }
+        headerRow.addView(
             TextView(context).apply {
                 setText(R.string.trainer_regex_help_title)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-                setTextColor(colors.regexAccent)
-                setPadding(0, 0, 0, dp(14))
+                letterSpacing = -0.02f
+                setTextColor(colors.textPrimary)
             },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
         )
+        val closeButton =
+            ImageButton(context).apply {
+                NewsBlurBottomSheet.styleCloseButton(this, theme)
+            }
+        headerRow.addView(closeButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        content.addView(headerRow)
         val grid = GridLayout(context)
         grid.columnCount = 2
+        grid.setPadding(dp(16), 0, dp(16), 0)
         val cards =
             listOf(
                 R.string.trainer_regex_help_word_matching to
@@ -88,7 +108,7 @@ object TrainerRegexHelp {
             val card = LinearLayout(context)
             card.orientation = LinearLayout.VERTICAL
             card.setPadding(dp(12), dp(12), dp(12), dp(12))
-            card.background = rounded(colors.cardBackground, dp(10).toFloat(), ColorUtils.setAlphaComponent(colors.regexAccent, 38))
+            card.background = rounded(colors.cardBackground, dp(13).toFloat(), colors.cardBorder)
             card.addView(
                 TextView(context).apply {
                     text = context.getString(title).uppercase()
@@ -126,7 +146,7 @@ object TrainerRegexHelp {
                 card,
                 GridLayout.LayoutParams(GridLayout.spec(index / 2), GridLayout.spec(index % 2, 1f)).apply {
                     width = 0
-                    setMargins(if (index % 2 == 0) 0 else dp(6), if (index < 2) 0 else dp(12), if (index % 2 == 0) dp(6) else 0, 0)
+                    setMargins(if (index % 2 == 0) 0 else dp(4), if (index < 2) 0 else dp(8), if (index % 2 == 0) dp(4) else 0, 0)
                 },
             )
         }
@@ -137,7 +157,7 @@ object TrainerRegexHelp {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTextColor(colors.textSecondary)
                 gravity = Gravity.CENTER
-                setPadding(0, dp(16), 0, 0)
+                setPadding(dp(16), dp(14), dp(16), 0)
             },
         )
         val scroll = ScrollView(context)
@@ -148,9 +168,13 @@ object TrainerRegexHelp {
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .create()
+        closeButton.setOnClickListener { dialog.dismiss() }
         dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(rounded(colors.sheetBackground, dp(16).toFloat()))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(colors.regexAccent)
+            val inset = dp(16)
+            dialog.window?.setBackgroundDrawable(
+                InsetDrawable(rounded(colors.sheetBackground, dp(18).toFloat(), colors.cardBorder), inset),
+            )
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(ReaderSheetPalette.primaryActionArgb(theme))
         }
         dialog.show()
     }

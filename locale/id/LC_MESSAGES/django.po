@@ -707,6 +707,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "membalas balasan Anda:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "<strong>%(feeds)s</strong> feed diambil dalam 24 jam terakhir"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> di App Store"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> bintang di GitHub"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -782,9 +794,6 @@ msgid ""
 msgstr ""
 "Pembaca RSS macOS native yang menampilkan dasbor Anda di widget desktop dan Pusat Notifikasi, mengirim "
 "notifikasi Fokus untuk artikel pilihan Anda, dan berjalan cepat dengan pintasan keyboard."
-
-msgid "A new sound of an old instrument"
-msgstr "Suara baru dari instrumen lama"
 
 msgid "A new sound of an old instrument."
 msgstr "Nuansa baru dari instrumen lama."
@@ -1201,8 +1210,8 @@ msgstr ""
 "href=\"/pricing/pro\">Premium Pro ($29/bulan)</a>, dan perubahan yang diterapkan langsung disinkronkan ke "
 "web, iPhone, iPad, Mac, dan Android."
 
-msgid "App Icon (PNG)"
-msgstr "Ikon Aplikasi (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "Situs web aplikasi"
@@ -3634,10 +3643,6 @@ msgstr ""
 msgid "From infrequent sites"
 msgstr "Dari situs yang jarang diperbarui"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Lengkap"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "API <a href=\"/api\">NewsBlur lengkap</a> + pendaftaran aplikasi OAuth mandiri"
 
@@ -3649,9 +3654,6 @@ msgstr "Navigasi Keyboard Lengkap"
 
 msgid "Full Text Search"
 msgstr "Pencarian Teks Lengkap"
-
-msgid "Full Wordmark"
-msgstr "Logo lengkap"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "Postingan X lengkap, tautan, dan media bersama feed RSS reguler Anda"
@@ -3927,10 +3929,6 @@ msgstr "Abu-abu"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Kabar baik, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Kisi"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "Kelompokkan artikel duplikat dan tandai sebagai sudah dibaca secara otomatis"
@@ -4765,9 +4763,6 @@ msgstr ""
 "Terus bagikan tautan referral Anda untuk mendapatkan tambahan waktu langganan gratis. Setiap referral ikut "
 "dihitung!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "Pertahankan informasi penting, singkirkan gangguan."
-
 msgid "Keep up-to-date"
 msgstr "Terus ikuti perkembangan"
 
@@ -4788,9 +4783,6 @@ msgstr "Kata kunci"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "Kata-kata baik yang orang sampaikan tentang NewsBlur"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "Aturan filter berbasis label"
@@ -4858,10 +4850,6 @@ msgstr "Batas harus berupa angka positif"
 
 msgid "Limited"
 msgstr "Terbatas"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Daftar"
 
 msgid "Listen"
 msgstr "Dengarkan"
@@ -5073,9 +5061,6 @@ msgstr "Mencari integrasi agen AI yang di-host (28 alat)?"
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "Rendah (PHP + SQLite: ~256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Server MCP"
 
@@ -5109,10 +5094,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Pintasan Mac"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Majalah"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Tata letak tampilan majalah yang menampilkan kartu artikel dengan gambar mini"
@@ -5355,6 +5336,9 @@ msgstr ""
 "Aplikasi iOS native dengan Swift & Objective-C, tampilan terpisah 3 kolom di iPad, tampilan Majalah, dan "
 "membaca offline."
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "Aplikasi native untuk web, iPhone, iPad, Mac, dan Android, semuanya tersinkron."
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "Aplikasi native, Web Seluler, dan sinkronisasi pihak ketiga"
 
@@ -5523,9 +5507,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Menghubungkan..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "Ikon aplikasi NewsBlur 512x512"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "Aplikasi Android v17 NewsBlur di tablet"
@@ -5711,6 +5692,9 @@ msgstr ""
 " MCP & CLI, serta aplikasi asli iOS, iPad, macOS, dan Android pada pembaca cepat yang dapat disesuaikan "
 "dengan 4 tema web dan 21 bahasa UI."
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5759,9 +5743,6 @@ msgstr ""
 "sederhana, Tanya AI multi-model (Claude, GPT, Gemini, Grok), audio Dengarkan & podcast, Deskripsikan Feed, "
 "Atur Ulang dengan AI, Server MCP yang di-host (28 alat) & CLI, aplikasi asli iOS, iPad, macOS, dan Android "
 "serta Web Seluler, dan transparansi penuh sebagai perangkat lunak sumber terbuka MIT."
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur wordmark berlatar gelap"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur mengalami kesalahan"
@@ -5818,9 +5799,6 @@ msgstr ""
 "href=\"https://apps.apple.com/app/newsblur/id463981119\">App Store</a> dan dibuat secara terbuka dengan "
 "lisensi MIT oleh <a href=\"https://www.samuelclay.com\">Samuel Clay</a> di San Francisco dan Massachusetts "
 "Barat. Tinjau kode atau berkontribusi di <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>."
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur logo tulisan lengkap"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -6089,8 +6067,11 @@ msgstr ""
 "NewsBlur diluncurkan untuk publik dan mendapat ulasan positif. Akun Premium diluncurkan pada bulan Oktober "
 "untuk menanggung biaya server NewsBlur yang terus meningkat."
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur logo tulisan berlatar terang"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo NewsBlur untuk latar belakang gelap"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo NewsBlur untuk latar belakang terang"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlur memantau halaman sesuai jadwal feed reguler Anda dan mengirimkan artikel baru seperti RSS standar"
@@ -6262,6 +6243,9 @@ msgstr ""
 "seharga $144/tahun, dengan arsip selamanya, Tanya AI, Ringkasan Harian, Dengarkan, Feed Web, Deskripsikan &"
 " Atur Ulang dengan AI, serta MCP/CLI), dan Premium Pro seharga $29/bulan (10.000 situs yang diambil setiap "
 "5–15 menit, Dengarkan 10 jam/minggu, 1.000 kredit bulanan, pengklasifikasi regex, dan OAuth mandiri)."
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6713,6 +6697,9 @@ msgstr ""
 "Di web dan aplikasi iPhone, iPad, Mac, serta Android. Antrean Berikutnya dan posisi pemutaran Anda "
 "disinkronkan antarperangkat, dengan AirPlay di perangkat Apple dan pemilih output audio Android."
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "Di web, iPhone, iPad, Mac, dan Android. Latih agar menampilkan hal yang penting bagi Anda."
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "Feed topik siap pakai dengan sekali klik, mencakup Dunia, Bisnis, Teknologi, Olahraga, dan lainnya"
 
@@ -6829,6 +6816,9 @@ msgstr "Sumber terbuka bukan berarti fiturnya terbatas"
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "Sumber terbuka berarti tidak akan pernah bisa dihentikan oleh keputusan perusahaan"
+
+msgid "Open source since 2009"
+msgstr "Bersumber terbuka sejak 2009"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "Sumber terbuka, aplikasi native Mac & seluler, dan bebas keterikatan"
@@ -7502,8 +7492,8 @@ msgstr "REST API & OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API, OAuth mandiri, ekspor RSS & otomatisasi"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "Feed RSS dan web, disinkronkan di setiap platform yang Anda gunakan."
+msgid "RSS and web feeds on every platform"
+msgstr "RSS dan feed web di setiap platform"
 
 msgid "RSS only"
 msgstr "Hanya RSS"
@@ -7548,11 +7538,11 @@ msgstr "Menganalisis ulang halaman"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "Berlangganan kembali dengan tarif baru $36/tahun"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "Baca feed RSS dan Feed Web di satu tempat"
+
 msgid "Read Stories"
 msgstr "Artikel yang Sudah Dibaca"
-
-msgid "Read Your Way"
-msgstr "Baca dengan Cara Anda"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7711,6 +7701,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "Membaca"
+
+msgid "Reading & Layouts"
+msgstr "Tampilan Baca & Tata Letak"
 
 msgid "Reading Archive"
 msgstr "Arsip Bacaan"
@@ -8090,9 +8083,6 @@ msgstr ""
 "secara lokal di <code>%(path)s</code>. Aktifkan <code>%(readonly_cmd)s</code> untuk memblokir semua "
 "perintah yang mengubah data (menyimpan, berbagi, melatih, berlangganan, menandai sudah dibaca); "
 "menonaktifkan mode hanya-baca akan mengeluarkan Anda dan mengharuskan otorisasi ulang melalui browser."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "Ahli SEO"
@@ -8760,10 +8750,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Coba gunakan NewsBlur lagi selama beberapa hari. Semoga Anda menyukainya."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Terpisah"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "Susun widget per folder dan per situs di Pusat Notifikasi atau di desktop Anda"
@@ -9466,12 +9452,12 @@ msgid ""
 "or trained up (tilted toward smaller sites), and Global Shared Stories curates reader shares with "
 "commentary."
 msgstr ""
-"Keempat feed komunitas ini ada di bilah samping Anda dan diurutkan berdasarkan apa yang dibaca dan "
-"dibagikan oleh pembaca NewsBlur sungguhan, bukan berdasarkan clickbait: Artikel yang Banyak Dibaca "
-"menampilkan artikel yang menarik perhatian para pembaca, Bacaan Panjang menampilkan artikel mendalam "
-"berdasarkan rata-rata waktu baca, Bacaan Bagus menyoroti artikel yang selesai dibaca lalu disimpan, "
-"dibagikan, atau dilatih oleh pembaca (dengan kecenderungan ke situs yang lebih kecil), dan Artikel yang "
-"Dibagikan Secara Global mengkurasi artikel yang dibagikan pembaca beserta komentarnya."
+"Keempatnya adalah feed komunitas di sidebar Anda, diurutkan berdasarkan apa yang dibaca dan dibagikan oleh "
+"pembaca nyata NewsBlur, bukan berdasarkan clickbait: Artikel yang Banyak Dibaca melacak artikel yang "
+"menarik perhatian pembaca, Bacaan Panjang menampilkan artikel mendalam berdasarkan rata-rata waktu membaca,"
+" Bacaan Bagus menyoroti artikel yang diselesaikan pembaca lalu disimpan, dibagikan, atau dilatih (lebih "
+"mengutamakan situs yang lebih kecil), dan Artikel yang Dibagikan Secara Global mengkurasi artikel yang "
+"dibagikan pembaca beserta komentarnya."
 
 msgid "They'll be able to sign up or log in and activate their subscription instantly."
 msgstr "Mereka dapat mendaftar atau masuk dan langsung mengaktifkan langganan mereka."
@@ -9637,6 +9623,9 @@ msgstr "Lacak Perubahan / Perbedaan"
 
 msgid "Track changes and edits in stories"
 msgstr "Lacak perubahan dan suntingan pada artikel"
+
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "Latih NewsBlur untuk menampilkan artikel yang Anda inginkan dan menyembunyikan yang tidak Anda inginkan."
 
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
@@ -10191,9 +10180,6 @@ msgstr ""
 "serta <a href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">definisi API "
 "dalam YAML</a>."
 
-msgid "Web & Mobile Web"
-msgstr "Web & Web Seluler"
-
 msgid "Web & third-party apps only"
 msgstr "Hanya aplikasi web & pihak ketiga"
 
@@ -10537,9 +10523,6 @@ msgstr "Platform mana yang memiliki aplikasi NewsBlur bawaan?"
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "Aplikasi RSS pihak ketiga apa saja yang terintegrasi dengan NewsBlur?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ups, kata sandi salah. Coba lagi."
 
@@ -10566,6 +10549,9 @@ msgstr "Banyak dibahas"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "Banyak dibaca, bacaan panjang, bacaan bagus"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -10651,12 +10637,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "Postingan X terkirim"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

@@ -709,6 +709,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "respondeu à sua resposta:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "<strong>%(feeds)s</strong> feeds buscados no último dia"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> na App Store"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> estrelas no GitHub"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -787,9 +799,6 @@ msgstr ""
 "Um leitor de RSS nativo para macOS que exibe seu Painel em widgets na mesa e na Central de Notificações, "
 "envia notificações do modo Foco sobre os artigos que você escolher e permite navegar rapidamente pelo "
 "teclado."
-
-msgid "A new sound of an old instrument"
-msgstr "Um novo som para um instrumento antigo"
 
 msgid "A new sound of an old instrument."
 msgstr "Um novo som de um instrumento antigo."
@@ -1210,8 +1219,8 @@ msgstr ""
 "href=\"/pricing/pro\">Premium Pro (US$ 29/mês)</a>, e as alterações aplicadas são sincronizadas "
 "imediatamente na web, no iPhone, iPad, Mac e Android."
 
-msgid "App Icon (PNG)"
-msgstr "Ícone do app (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "Site do aplicativo"
@@ -3635,10 +3644,6 @@ msgstr ""
 msgid "From infrequent sites"
 msgstr "De sites pouco ativos"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Completo"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "API completa <a href=\"/api\">NewsBlur API</a> + registro de aplicativos OAuth de autoatendimento"
 
@@ -3650,9 +3655,6 @@ msgstr "Navegação completa pelo teclado"
 
 msgid "Full Text Search"
 msgstr "Pesquisa no texto completo"
-
-msgid "Full Wordmark"
-msgstr "Logotipo completo"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "Publicações completas, links e mídia do X junto com seus feeds RSS habituais"
@@ -3927,10 +3929,6 @@ msgstr "Cinza"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Ótimas notícias, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Grade"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "Agrupe artigos duplicados e marque-os automaticamente como lidos"
@@ -4761,9 +4759,6 @@ msgstr ""
 "Continue compartilhando seu link de indicação para ganhar mais tempo de assinatura grátis. Cada indicação "
 "conta!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "Fique com o que importa e descarte o ruído."
-
 msgid "Keep up-to-date"
 msgstr "Mantenha-se atualizado"
 
@@ -4784,9 +4779,6 @@ msgstr "Palavras-chave"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "Palavras gentis que as pessoas dizem sobre o NewsBlur"
-
-msgid "L"
-msgstr "G"
 
 msgid "Label-based filter rules"
 msgstr "Regras de filtro baseadas em rótulos"
@@ -4854,10 +4846,6 @@ msgstr "O limite deve ser um valor positivo"
 
 msgid "Limited"
 msgstr "Limitado"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Lista"
 
 msgid "Listen"
 msgstr "Ouvir"
@@ -5069,9 +5057,6 @@ msgstr "Procurando a integração hospedada do agente de IA (28 ferramentas)?"
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "Baixo (PHP + SQLite: ~256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Servidor MCP"
 
@@ -5105,10 +5090,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Atalho para Mac"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Revista"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Layout de visualização em revista com cartões de artigos e miniaturas"
@@ -5353,6 +5334,9 @@ msgstr ""
 "Aplicativo nativo para iOS em Swift e Objective-C, com visualização dividida em 3 colunas no iPad, "
 "visualização de revista e leitura offline."
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "Aplicativos nativos para web, iPhone, iPad, Mac e Android, todos sincronizados."
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "Apps nativos, web para celular e sincronização com serviços de terceiros"
 
@@ -5525,9 +5509,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Conectando..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "Ícone do aplicativo NewsBlur de 512 x 512"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "Aplicativo NewsBlur para Android v17 em um tablet"
@@ -5715,6 +5696,9 @@ msgstr ""
 "iPad, macOS e Android a um leitor rápido e personalizável, com 4 temas para a web e 21 idiomas de "
 "interface."
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5764,9 +5748,6 @@ msgstr ""
 "simples, Ask AI com vários modelos (Claude, GPT, Gemini, Grok), áudio e podcasts no Listen, Descrever "
 "feeds, Reorganizar com IA, servidor MCP hospedado (28 ferramentas) e CLI, apps nativos para iOS, iPad, "
 "macOS e Android, além da Web móvel e transparência total com código aberto sob a licença MIT."
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur logotipo para fundos escuros"
 
 msgid "NewsBlur experienced an error"
 msgstr "O NewsBlur encontrou um erro"
@@ -5824,9 +5805,6 @@ msgstr ""
 " a licença MIT por <a href=\"https://www.samuelclay.com\">Samuel Clay</a> em São Francisco e no oeste de "
 "Massachusetts. Consulte o código ou contribua no <a "
 "href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>."
-
-msgid "NewsBlur full wordmark logo"
-msgstr "Logotipo completo NewsBlur"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -6096,8 +6074,11 @@ msgstr ""
 "O NewsBlur foi lançado ao público e recebeu críticas favoráveis. As contas Premium foram lançadas em "
 "outubro, ajudando a cobrir os custos crescentes dos servidores do NewsBlur."
 
-msgid "NewsBlur light-background wordmark"
-msgstr "Logotipo em fundo claro NewsBlur"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logotipo do NewsBlur para fundos escuros"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logotipo do NewsBlur para fundos claros"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr ""
@@ -6276,6 +6257,9 @@ msgstr ""
 "web, Descrever e reorganizar com IA e MCP/CLI) e o Premium Pro custa US$ 29/mês (10.000 sites atualizados a"
 " cada 5–15 minutos, 10 horas semanais de Ouvir, 1.000 créditos mensais, classificadores regex e OAuth self-"
 "service)."
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6729,6 +6713,9 @@ msgstr ""
 "Na web e nos aplicativos para iPhone, iPad, Mac e Android. Sua fila de Próximos e a posição de reprodução "
 "sincronizam entre dispositivos, com AirPlay em dispositivos Apple e seletor de saída de áudio no Android."
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "Na web, iPhone, iPad, Mac e Android. Treine-o para mostrar o que importa para você."
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "Feeds temáticos predefinidos com um clique, sobre mundo, negócios, tecnologia, esportes e muito mais"
 
@@ -6845,6 +6832,9 @@ msgstr "Código aberto não precisa ser básico"
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "Código aberto significa que uma decisão corporativa nunca poderá acabar com ele"
+
+msgid "Open source since 2009"
+msgstr "De código aberto desde 2009"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "Código aberto, aplicativos nativos para Mac e celular e sem dependência de uma plataforma"
@@ -7520,8 +7510,8 @@ msgstr "API REST e OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "API REST, OAuth self-service, exportações RSS e automações"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "Feeds RSS e da web, sincronizados em todas as plataformas que você usa."
+msgid "RSS and web feeds on every platform"
+msgstr "RSS e feeds da web em todas as plataformas"
 
 msgid "RSS only"
 msgstr "Somente RSS"
@@ -7566,11 +7556,11 @@ msgstr "Reanalisando a página"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "Assine novamente pelo novo valor de US$ 36/ano"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "Leia feeds RSS e feeds da web em um só lugar"
+
 msgid "Read Stories"
 msgstr "Artigos lidos"
-
-msgid "Read Your Way"
-msgstr "Leia do seu jeito"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7728,6 +7718,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "Leitura"
+
+msgid "Reading & Layouts"
+msgstr "Leitura e layout"
 
 msgid "Reading Archive"
 msgstr "Arquivo de leitura"
@@ -8105,9 +8098,6 @@ msgstr ""
 "em <code>%(path)s</code>. Ative <code>%(readonly_cmd)s</code> para bloquear todos os comandos de escrita "
 "(salvar, compartilhar, treinar, assinar e marcar como lido); desativar o modo somente leitura encerra sua "
 "sessão e exige uma nova autenticação pelo navegador."
-
-msgid "S"
-msgstr "P"
 
 msgid "SEO Expert"
 msgstr "Especialista em SEO"
@@ -8771,10 +8761,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Passe alguns dias experimentando o NewsBlur novamente. Esperamos que você goste."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Dividido"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "Empilhe widgets por pasta e por site na Central de Notificações ou na área de trabalho"
@@ -9648,6 +9634,9 @@ msgstr "Acompanhar alterações / diferenças"
 msgid "Track changes and edits in stories"
 msgstr "Acompanhe alterações e edições nos artigos"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "Treine NewsBlur para exibir os artigos que você quer e ocultar os que não quer."
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -10200,9 +10189,6 @@ msgstr ""
 "href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">the API definitions in "
 "YAML</a>."
 
-msgid "Web & Mobile Web"
-msgstr "Web e web para celular"
-
 msgid "Web & third-party apps only"
 msgstr "Somente na web e em aplicativos de terceiros"
 
@@ -10546,9 +10532,6 @@ msgstr "Quais plataformas têm aplicativos nativos do NewsBlur?"
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "Quais apps RSS de terceiros se integram ao NewsBlur?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ops, senha incorreta. Tente novamente."
 
@@ -10575,6 +10558,9 @@ msgstr "Abordado amplamente"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "Mais lidos, leituras longas e boas leituras"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -10659,12 +10645,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "Publicação no X entregue"
-
-msgid "XL"
-msgstr "GG"
-
-msgid "XS"
-msgstr "PP"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

@@ -1,0 +1,222 @@
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
+{% load manual_tags %}
+{% comment %}feature_import.xhtml: the Import & Export manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-import{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Import & Export" %}</span><span class="NB-manual-badge">{% trans "All plans" %}</span></div>
+{% endblock %}
+
+{% block manual_title %}{% trans "Import OPML from any RSS reader, and export it any time" %}{% endblock %}
+
+{% block manual_lede %}{% blocktrans trimmed %}
+Export an OPML file from Feedly, Inoreader or any other reader, upload it to NewsBlur, and your sites and folders come over. Exporting your own is one click.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/tray-arrow-down-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Any reader's OPML" %}</b>
+        <span>{% trans "Upload the .opml or .xml file your old reader exports." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folders-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Folders come along" %}</b>
+        <span>{% trans "Folders, folders inside them and your site names come over too." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/checks-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Nothing added twice" %}</b>
+        <span>{% trans "Sites you follow stay put, and folders with the same name merge." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/download-simple-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Export any time" %}</b>
+        <span>{% trans "Download every site and folder as OPML, on every plan." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "integrations" as integrations_url %}
+{% url "what-is-rss" as rss_url %}
+{% url "feature-discover" as discover_url %}
+{% url "alt-feedly" as feedly_url %}
+{% url "alt-inoreader" as inoreader_url %}
+{% url "compare-feedbin" as feedbin_url %}
+{% url "compare-the-old-reader" as old_reader_url %}
+{% url "alt-google-reader" as google_reader_url %}
+{% url "compare-readwise" as readwise_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Export an OPML file from your old reader" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Almost every RSS reader saves subscriptions as OPML. In Feedly it's <b>Settings</b>, <b>Organize Sources</b>, <b>Export OPML</b>. In Inoreader, <b>Preferences</b>, <b>Import/Export</b>, <b>Export Subscriptions</b>. Good to know lists a few more.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Upload it to NewsBlur" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On the web, open <b>Manage</b>, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur adds your sites in the background and emails you when done.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-upload.webp" width="1180" height="700" alt="{% trans "The Upload panel with an Upload OPML File button" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Or import on your phone" %}</h3>
+                <p>{% blocktrans trimmed %}
+                New accounts in the iPhone, iPad or Android app start setup with <b>Import OPML</b>: pick a file your phone can reach. With an existing account, open <b>Import or upload sites</b> from the iOS menu or <b>Import and feed bundles</b> from the Android menu.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-phones.webp" width="1480" height="734" loading="lazy" alt="{% trans "The first-time setup on iPhone and on Android, each with an Already have feeds? card and an Import OPML button above Explore interests" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Export from NewsBlur whenever you like" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> next to <b>Backup your sites</b>. One file holds every site and folder, for another reader or a backup.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+    <p>{% blocktrans trimmed %}
+    Starting from nothing? Browse thousands of feeds by topic in <a href="{{ discover_url }}">Add + Discover Sites</a>, or read <a href="{{ rss_url }}">what RSS is</a> first.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/swap-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Switch readers in a minute" %}</b>
+            <span>{% trans "Export, upload, and your folders are waiting in NewsBlur." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/floppy-disk-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Keep a backup" %}</b>
+            <span>{% trans "Download your OPML now and then for a copy of every site you follow." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/archive-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Bring back an old list" %}</b>
+            <span>{% trans "A Google Reader Takeout subscriptions.xml file still imports, folders and all." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-merge-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Combine two readers" %}</b>
+            <span>{% trans "Import one file, then another, and the lists merge." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/device-mobile-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Set up on your phone" %}</b>
+            <span>{% trans "Import during the app's first setup, then add interest bundles from 50 categories." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-check-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Try NewsBlur with your real feeds" %}</b>
+            <span>{% trans "New accounts get a 30 day Premium trial: up to 1,024 imported sites update while you decide." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    To read NewsBlur in another app or send stories elsewhere, see <a href="{{ integrations_url }}">Integrations</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Coming from another reader" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Reader" %}</th><th scope="col">{% trans "Where its export is" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row"><a href="{{ feedly_url }}">Feedly</a></th><td>{% trans "Settings, Organize Sources, Export OPML" %}</td></tr>
+                            <tr><th scope="row"><a href="{{ inoreader_url }}">Inoreader</a></th><td>{% trans "Preferences, Import/Export, Export Subscriptions" %}</td></tr>
+                            <tr><th scope="row"><a href="{{ feedbin_url }}">Feedbin</a></th><td>{% trans "Import & Export settings" %}</td></tr>
+                            <tr><th scope="row"><a href="{{ old_reader_url }}">The Old Reader</a></th><td>{% trans "Settings" %}</td></tr>
+                            <tr><th scope="row"><a href="{{ google_reader_url }}">Google Reader</a></th><td>{% trans "The subscriptions.xml file in a Takeout archive" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Each name links to a side by side comparison, and there's one for <a href="{{ readwise_url }}">Readwise Reader</a> too.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What an OPML file is" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A plain text file listing your RSS subscriptions and their folders, readable by any reader. Upload the <b>.opml</b> or <b>.xml</b> file itself, not a zip.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What an import keeps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The file's sites and folders, including folders inside folders, and any names you gave sites in your old reader. An import only adds: your sites stay put, folders with matching names merge, and no site is added twice.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "How many sites come over" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Free follows 64 sites, Premium 1,024, Premium Archive 4,096 and Premium Pro 10,000. New accounts get a 30 day Premium trial with no credit card, then a Free account keeps up to 64 sites.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What an export holds" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Each site's name, web address and feed address, in your folders, in a file named after your username and the date. Email newsletters and Web Feeds only work inside NewsBlur, so other readers can't follow them. A very large export may arrive by email instead.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "OPML import" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "OPML export" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/10/11/new-first-time-experience-ios-android/">{% trans "From the blog: A new first-time experience on iOS and Android: find your first feeds" %}</a></li>
+        <li><a href="{% url "integrations" %}">{% trans "Integrations: third-party apps, the API, IFTTT and Zapier" %}</a></li>
+        <li><a href="{% url "feature-discover" %}">{% trans "Find RSS feeds by topic, or describe what you want to read" %}</a></li>
+        <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

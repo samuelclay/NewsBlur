@@ -1,196 +1,188 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-integrations{% endblock %}
-{% block title %}{% trans "NewsBlur Integrations — Third-Party Apps, API, MCP Server, CLI, IFTTT & OPML" %}{% endblock %}
-{% block nav_title %}{% trans "Integrations" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Connect NewsBlur to third-party RSS apps (Reeder, NetNewsWire, Unread, ReadKit), Claude &amp; AI agents via MCP, the NewsBlur CLI, REST API &amp; OAuth, IFTTT, Zapier, and OPML import/export.">
-    <meta property="og:title" content="NewsBlur Integrations — Third-Party Apps, API, MCP Server, CLI, IFTTT &amp; OPML">
-    <meta property="og:description" content="Connect NewsBlur with Reeder, NetNewsWire, Unread, Claude MCP, CLI, REST API, self-serve OAuth, IFTTT, Zapier, email newsletters, and OPML.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Integrations — Third-Party Apps, API, MCP Server, CLI, IFTTT &amp; OPML">
-    <meta name="twitter:description" content="Sync with third-party RSS apps, connect AI agents via MCP, script with the CLI &amp; REST API, automate with IFTTT/Zapier, and import/export OPML.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Which third-party RSS apps integrate with NewsBlur?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers using NewsBlur's open REST API on all plans, including Free."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does NewsBlur support OPML import and export?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, on all plans including Free. Open Manage -> Import or upload sites (or Add Site (+) -> Import feeds) to import an OPML file from Feedly, Inoreader, Feedbin, or any other RSS reader. Export a full OPML backup anytime via Account -> Download OPML (or Preferences -> Download OPML)."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does NewsBlur have an API and Self-Serve OAuth?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur offers a free, documented REST API at newsblur.com/api on all plans. Self-Serve OAuth application registration is included on Premium Pro, and end users connecting their accounts to registered OAuth apps can be on any plan, including Free."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I connect NewsBlur to Claude or other AI agents?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. On Premium Archive and Premium Pro, NewsBlur runs a hosted MCP server at https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 authentication for Claude, Cursor, Windsurf, Codex, and other MCP-compatible clients, plus a standalone CLI tool."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I export RSS feeds from my saved stories or trained folders?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Every saved-story tag exposes its own RSS feed on Premium and above, and Premium Archive and Pro also let you export trained stories from any folder as a custom RSS feed."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}integrations.xhtml: the Integrations guide, covering third-party apps, IFTTT and Zapier, RSS feeds out of NewsBlur, the MCP server, the CLI and the API. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-integrations{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Integrations" %}</span><span class="NB-manual-badge">{% trans "All plans" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur integrations: third-party apps, IFTTT, Zapier and more" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Read NewsBlur in apps like Reeder and NetNewsWire, send stories onward with IFTTT and Zapier, and connect AI agents, scripts and your own apps through the MCP server, the CLI and the open API.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "NewsBlur Integrations" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "Connect NewsBlur to your favorite reading apps, AI agents, terminal scripts, and automation tools — backed by an open REST API and zero-lock-in OPML." %}</p>
+{% block manual_body %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-saved-stories" as saved_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "api" as api_url %}
+{% url "pricing-pro" as pro_url %}
+{% url "feature-import" as import_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+<section class="NB-manual-section" id="at-a-glance">
+    <h2>{% trans "At a glance" %}</h2>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table">
+            <thead><tr><th scope="col">{% trans "Integration" %}</th><th scope="col">{% trans "What it connects" %}</th><th scope="col">{% trans "Plans" %}</th></tr></thead>
+            <tbody>
+                <tr><th scope="row"><a href="#third-party-apps">{% trans "Third-party apps" %}</a></th><td>Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire</td><td>{% trans "All plans" %}</td></tr>
+                <tr><th scope="row"><a href="#ifttt-and-zapier">{% trans "IFTTT and Zapier" %}</a></th><td>{% trans "Readwise, Instapaper, Notion, Slack, email and webhooks" %}</td><td>{% trans "All plans" %}</td></tr>
+                <tr><th scope="row"><a href="#rss-feeds-out">{% trans "RSS feeds out of NewsBlur" %}</a></th><td>{% trans "Saved story tags and trained folders" %}</td><td>{% trans "Tags on Premium and up, folders on Archive & Pro" %}</td></tr>
+                <tr><th scope="row"><a href="#mcp-and-cli">{% trans "MCP server" %}</a></th><td>{% trans "Claude, Cursor, Windsurf, Codex and other AI agents, with 28 tools" %}</td><td>{% trans "Archive & Pro" %}</td></tr>
+                <tr><th scope="row"><a href="#mcp-and-cli">{% trans "CLI" %}</a></th><td>{% trans "Your terminal, shell scripts and JSON pipelines" %}</td><td>{% trans "Archive & Pro" %}</td></tr>
+                <tr><th scope="row"><a href="#api-and-oauth">{% trans "REST API and OAuth" %}</a></th><td>{% trans "Your own apps, bots and scripts" %}</td><td>{% trans "API on all plans, registering OAuth apps on Pro" %}</td></tr>
+                <tr><th scope="row"><a href="#opml">{% trans "OPML import and export" %}</a></th><td>{% trans "Feedly, Inoreader, Feedbin, The Old Reader and any other reader" %}</td><td>{% trans "All plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own @newsletters.newsblur.com address" %}</td><td>{% trans "All plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Web Feeds, Reddit and X" %}</a></th><td>{% trans "Sites without RSS, subreddits and public X profiles" %}</td><td>{% trans "Reddit on all plans, X with credits, Web Feeds on Archive & Pro" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+</section>
 
-    <table class="NB-compare-table">
-        <thead>
-            <tr>
-                <th>{% trans "Integration" %}</th>
-                <th>{% trans "What It Connects" %}</th>
-                <th>{% trans "Availability" %}</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{% trans "Third-Party RSS Apps" %}</td>
-                <td>Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire</td>
-                <td>{% trans "All plans (including Free)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "OPML Import & Export" %}</td>
-                <td>{% trans "Feedly, Inoreader, Feedbin, The Old Reader, any RSS reader" %}</td>
-                <td>{% trans "All plans (including Free)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "REST API & OAuth" %}</td>
-                <td>{% blocktrans trimmed %}Full <a href="/api">NewsBlur API</a> + Self-Serve OAuth app registration{% endblocktrans %}</td>
-                <td>{% trans "API all plans; OAuth app registration on Pro (end users any plan)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "IFTTT & Zapier" %}</td>
-                <td>{% trans "Readwise, Instapaper, Notion, Slack, email, webhooks" %}</td>
-                <td>{% trans "All plans (including Free)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Saved-Story Tag & Trained Folder RSS" %}</td>
-                <td>{% blocktrans trimmed %}Custom RSS feeds for <a href="/features/saved-stories">saved-story tags</a> and trained folders{% endblocktrans %}</td>
-                <td>{% trans "Tag RSS on Premium+; trained folder RSS on Archive & Pro" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "MCP Server (AI Agents)" %}</td>
-                <td>{% blocktrans trimmed %}Claude, Cursor, Windsurf, Codex via hosted <a href="/features/mcp">MCP Server</a> (28 tools){% endblocktrans %}</td>
-                <td>{% trans "Premium Archive & Pro" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "CLI Tool" %}</td>
-                <td>{% blocktrans trimmed %}Terminal reading, search, and JSON pipelines via <a href="/features/cli">NewsBlur CLI</a>{% endblocktrans %}</td>
-                <td>{% trans "Premium Archive & Pro" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Email Newsletters" %}</td>
-                <td>{% blocktrans trimmed %}Unique <code>@newsletters.newsblur.com</code> <a href="/features/newsletters">newsletter address</a>{% endblocktrans %}</td>
-                <td>{% trans "All plans (including Free)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Web Feeds, Reddit & X" %}</td>
-                <td>{% blocktrans trimmed %}Sites without RSS via <a href="/features/web-feeds">Web Feeds</a>, plus <a href="/features/reddit-and-x">Reddit &amp; X feeds</a>{% endblocktrans %}</td>
-                <td>{% trans "Reddit all plans; X all plans (requires usage billing / credits); Web Feeds Archive & Pro" %}</td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Third-party RSS reading apps" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Prefer a dedicated Mac, iOS, or desktop client alongside NewsBlur's <a href="/features/native-apps">official web, mobile web, iOS, iPad, macOS, and Android apps</a>? NewsBlur's open sync API is supported natively by Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and dozens of other apps. Your subscriptions, read state, saved stories, and intelligence training stay in sync everywhere.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "AI agents (MCP Server) & terminal (CLI)" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}On Premium Archive and Pro, connect Claude, Cursor, Windsurf, Codex, or any Model Context Protocol client to your feeds with NewsBlur's hosted <a href="/features/mcp">MCP Server</a> (<code>https://newsblur.com/mcp/</code>, 28 tools) using OAuth 2.0. For shell scripts and terminal workflows, install the <a href="/features/cli">NewsBlur CLI</a> to read stories, train classifiers, and pipe <code>--json</code> output straight into <code>jq</code>.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "REST API, Self-Serve OAuth, RSS exports & automations" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Build custom apps or bots against the <a href="/api">NewsBlur REST API</a> &mdash; the exact same API that powers NewsBlur's web and mobile apps, free on all plans. Register OAuth 2.0 applications directly on the web with <a href="/pricing/pro">Premium Pro</a> (end users authorizing your app can be on any plan, including Free). Connect NewsBlur to IFTTT and Zapier to send saved or focused stories to Readwise, Instapaper, Notion, Slack, email, or webhooks. On Premium and above, every saved-story tag exposes its own RSS feed; on Premium Archive and Pro, you can also export trained stories from any folder as an RSS feed.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "OPML import & export (zero lock-in)" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Bringing your feeds from Feedly, Inoreader, Feedbin, or The Old Reader takes under a minute: open <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) and upload your <code>.opml</code> file to import every feed and folder structure intact. You can download a complete OPML backup at any time via <strong>Account &rarr; Download OPML</strong> (or <strong>Preferences &rarr; Download OPML</strong>).{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which third-party RSS apps integrate with NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers using NewsBlur's open REST API on all plans, including Free." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does NewsBlur support OPML import and export?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes, on all plans including Free. Open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) to import an OPML file from Feedly, Inoreader, Feedbin, or any other RSS reader. Export a full OPML backup anytime via Account &rarr; Download OPML (or Preferences &rarr; Download OPML).{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does NewsBlur have an API and Self-Serve OAuth?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. NewsBlur offers a free, documented REST API at <a href="/api">newsblur.com/api</a> on all plans. Self-Serve OAuth application registration is included on Premium Pro, and end users connecting their accounts to registered OAuth apps can be on any plan, including Free.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I connect NewsBlur to Claude or other AI agents?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. On Premium Archive and Premium Pro, NewsBlur runs a hosted <a href="/features/mcp">MCP server</a> at <code>https://newsblur.com/mcp/</code> with 28 tools and OAuth 2.0 authentication for Claude, Cursor, Windsurf, Codex, and other MCP-compatible clients, plus a standalone <a href="/features/cli">CLI tool</a>.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I export RSS feeds from my saved stories or trained folders?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Every saved-story tag exposes its own RSS feed on Premium and above, and Premium Archive and Pro also let you export trained stories from any folder as a custom RSS feed." %}</p>
+<section class="NB-manual-section" id="third-party-apps">
+    <h2>{% trans "Third-party reading apps" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <p>{% blocktrans trimmed %}
+                Besides NewsBlur's own <a href="{{ apps_url }}">apps for the web, iPhone, iPad, Mac and Android</a>, its open sync API works in Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire and dozens of other apps.
+                {% endblocktrans %}</p>
+                <p>{% blocktrans trimmed %}
+                Your subscriptions, read stories, saved stories and intelligence training stay in sync between them, on every plan including Free.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/integrations-apps.webp" width="520" height="520" alt="{% trans "App icons of four third-party readers that sync with NewsBlur" %}">
+            </div>
         </div>
     </div>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="ifttt-and-zapier">
+    <h2>{% trans "IFTTT and Zapier" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <p>{% blocktrans trimmed %}
+                IFTTT and Zapier connect NewsBlur to dozens of services on every plan. Send saved or focused stories to Readwise, Notion, Slack or a webhook as they arrive or match your training.
+                {% endblocktrans %}</p>
+                <p>{% blocktrans trimmed %}
+                An IFTTT trigger watches one saved story tag, blurblog, folder or site, and can take only your unread focus stories, the ones your <a href="{{ training_url }}">training</a> marks green.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/integrations-ifttt.webp" width="726" height="514" loading="lazy" alt="{% trans "An IFTTT trigger asking for a blurblog username, with a list of NewsBlur blurblogs and their story counts" %}">
+            </div>
+        </div>
+    </div>
+</section>
 
-    {% include "static/_feature_crosslinks.xhtml" %}
+<section class="NB-manual-section" id="rss-feeds-out">
+    <h2>{% trans "RSS feeds out of NewsBlur" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Every <a href="{{ saved_url }}">saved story tag</a> has its own RSS feed on Premium and up, ready for another reader or an automation. Premium Archive and Premium Pro can also export any folder's trained stories as an RSS feed, and anyone can follow a public blurblog by RSS.
+    {% endblocktrans %}</p>
+</section>
 
-</div>
+<section class="NB-manual-section" id="mcp-and-cli">
+    <h2>{% trans "AI agents and the terminal" %}</h2>
+    <p>{% blocktrans trimmed with url="https://newsblur.com/mcp/" %}
+    On Premium Archive and Premium Pro, the hosted <a href="{{ mcp_url }}">MCP server</a> at <code>{{ url }}</code> connects Claude, Cursor, Windsurf, Codex or any other MCP client to your feeds, with 28 tools and OAuth 2.0 sign-in. In Claude Code it is one command:
+    {% endblocktrans %}</p>
+<pre class="NB-manual-code"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/</code></pre>
+    <p>{% blocktrans trimmed %}
+    For scripts and the terminal, install the <a href="{{ cli_url }}">NewsBlur CLI</a> to read stories, train classifiers and pipe <code>--json</code> output into <code>jq</code>:
+    {% endblocktrans %}</p>
+<pre class="NB-manual-code"><code>uv pip install newsblur-cli
+newsblur auth login</code></pre>
+</section>
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "integrations" %}
-{% endblock footer %}
+<section class="NB-manual-section" id="api-and-oauth">
+    <h2>{% trans "The API and OAuth apps" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Build your own apps and bots on the <a href="{{ api_url }}">NewsBlur REST API</a>, the same one behind NewsBlur's own web and mobile apps, free on every plan.
+    {% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}
+    With <a href="{{ pro_url }}">Premium Pro</a>, register an OAuth 2.0 application yourself under <b>Account</b>, <b>OAuth applications</b> on the web and get a client ID and secret right away. People who connect their NewsBlur accounts to it can be on any plan, including Free.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="opml">
+    <h2>{% trans "OPML import and export" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Upload an OPML file to bring your sites and folders from Feedly, Inoreader, Feedbin or The Old Reader, and download your own any time. The <a href="{{ import_url }}">import and export guide</a> has the steps for each reader.
+    {% endblocktrans %}</p>
+</section>
+
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "Third-party apps" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "IFTTT and Zapier" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "REST API" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "RSS feeds for saved story tags" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Export trained stories from folders" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "MCP server and CLI" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Register OAuth applications" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/">{% trans "From the blog: The NewsBlur CLI Tool, AI Skill, and MCP Server" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/11/25/connect-your-app-to-newsblur-with-self-serve-oauth/">{% trans "From the blog: Connect your app to NewsBlur with self-serve OAuth." %}</a></li>
+        <li><a href="https://blog.newsblur.com/2014/02/20/connect-newsblur-to-dozens-of-web-services-with/">{% trans "From the blog: Connect NewsBlur to dozens of web services with IFTTT" %}</a></li>
+        <li><a href="{% url "api" %}">{% trans "The NewsBlur API" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

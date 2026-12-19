@@ -659,6 +659,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span>님이"
 " 회원님의 답글에 답했습니다:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "지난 하루 동안 가져온 피드 <strong>%(feeds)s</strong>개"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> App Store에서"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> GitHub 스타"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -725,9 +737,6 @@ msgid ""
 "A native macOS RSS reader that puts your dashboard in desktop and Notification Center widgets, delivers "
 "Focus notifications for stories you pick, and flies under the keyboard."
 msgstr "대시보드를 데스크톱 및 알림 센터 위젯으로 제공하고, 선택한 스토리에 대한 집중 알림을 보내며, 키보드로 빠르게 사용할 수 있는 macOS 네이티브 RSS 리더입니다."
-
-msgid "A new sound of an old instrument"
-msgstr "오래된 악기의 새로운 소리"
 
 msgid "A new sound of an old instrument."
 msgstr "오래된 악기에 더해진 새로운 사운드."
@@ -1114,8 +1123,8 @@ msgstr ""
 "($99/year)</a> 또는 <a href=\"/pricing/pro\">Premium Pro ($29/month)</a>가 필요하며, 적용한 변경 사항은 웹, iPhone, iPad, "
 "Mac, Android에 즉시 동기화됩니다."
 
-msgid "App Icon (PNG)"
-msgstr "앱 아이콘 (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "애플리케이션 웹사이트"
@@ -3348,10 +3357,6 @@ msgstr "가벼운 읽을거리부터 전문적인 뉴스 인사이트까지. 모
 msgid "From infrequent sites"
 msgstr "업데이트가 드문 사이트에서"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "전체"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "전체 <a href=\"/api\">NewsBlur API</a> 및 셀프 서비스 OAuth 앱 등록"
 
@@ -3363,9 +3368,6 @@ msgstr "전체 키보드 탐색"
 
 msgid "Full Text Search"
 msgstr "전체 텍스트 검색"
-
-msgid "Full Wordmark"
-msgstr "전체 워드마크"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "전체 X 게시물, 링크, 미디어를 일반 RSS 피드와 함께 확인하세요"
@@ -3620,10 +3622,6 @@ msgstr "회색"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "%(username)s님, 좋은 소식이 있습니다!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "그리드"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "중복 스토리 묶기 및 자동 읽음 표시"
@@ -4372,9 +4370,6 @@ msgstr "화면이 꺼져 있어도 계속 듣고, 기기 간에 재생 대기열
 msgid "Keep sharing your referral link to earn more free subscription time. Every referral adds up!"
 msgstr "추천 링크를 계속 공유하고 무료 구독 기간을 더 받으세요. 추천이 쌓일수록 혜택이 커집니다!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "핵심은 남기고 잡음은 덜어내세요."
-
 msgid "Keep up-to-date"
 msgstr "최신 상태 유지"
 
@@ -4395,9 +4390,6 @@ msgstr "키워드"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "사람들이 NewsBlur에 대해 전하는 따뜻한 이야기"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "레이블 기반 필터 규칙"
@@ -4459,10 +4451,6 @@ msgstr "제한값은 양수여야 합니다"
 
 msgid "Limited"
 msgstr "제한됨"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "목록"
 
 msgid "Listen"
 msgstr "듣기"
@@ -4653,9 +4641,6 @@ msgstr "호스팅형 AI 에이전트 통합(도구 28개)을 찾으시나요?"
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "낮음 (PHP + SQLite: 약 256MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP 서버"
 
@@ -4689,10 +4674,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Mac 단축키"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "매거진"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "썸네일이 있는 스토리 카드로 구성된 매거진 보기 레이아웃"
@@ -4922,6 +4903,9 @@ msgstr "Swift 및 Objective-C로 네이티브 개발"
 msgid "Native Swift & Objective-C iOS app with iPad 3-column split, Magazine view, and offline reading."
 msgstr "iPad 3열 분할 보기, 매거진 보기, 오프라인 읽기를 지원하는 네이티브 Swift 및 Objective-C iOS 앱."
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "웹, iPhone, iPad, Mac 및 Android용 네이티브 앱을 제공하며, 모든 앱이 동기화됩니다."
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "네이티브 앱, 모바일 웹 및 타사 동기화"
 
@@ -5081,9 +5065,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - 연결 중..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "NewsBlur 512x512 앱 아이콘"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "태블릿에서 실행 중인 NewsBlur Android 앱 v17"
@@ -5251,6 +5232,9 @@ msgstr ""
 " 빠르고 맞춤 설정이 가능한 리더를 바탕으로 인텔리전스 학습, 자연어 텍스트 및 이미지 분류기, 오디오 듣기 및 팟캐스트 재생, 데일리 브리핑, 스토리 클러스터링, 피드 설명, AI 폴더 "
 "재구성, MCP 및 CLI 액세스, 네이티브 iOS, iPad, macOS 및 Android 앱, 웹 테마 4종과 UI 언어 21종을 제공합니다."
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5292,9 +5276,6 @@ msgstr ""
 "NewsBlur는 시각적 인텔리전스 학습, 쉬운 문장으로 설정하는 텍스트 및 이미지 AI 분류기, 여러 모델을 지원하는 AI에게 질문(Claude, GPT, Gemini, Grok), "
 "Listen 오디오 및 팟캐스트, 피드 설명, AI로 재구성, 호스팅형 MCP 서버(도구 28개) 및 CLI, iOS, iPad, macOS, Android 네이티브 앱과 모바일 웹, MIT "
 "오픈 소스의 완전한 투명성을 제공합니다."
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur 어두운 배경용 워드마크"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur에서 오류가 발생했습니다"
@@ -5347,9 +5328,6 @@ msgstr ""
 "iPhone 및 iPad용 NewsBlur은 <a href=\"https://apps.apple.com/app/newsblur/id463981119\">App Store</a>에서 무료로 "
 "다운로드할 수 있습니다. 샌프란시스코와 매사추세츠 서부에서 <a href=\"https://www.samuelclay.com\">Samuel Clay</a>가 MIT 라이선스로 오픈소스 "
 "개발했습니다. 코드를 살펴보거나 <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>에서 기여할 수 있습니다."
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur 전체 워드마크 로고"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -5575,8 +5553,11 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur가 대중에게 공개되어 호평을 받았습니다. 늘어나는 NewsBlur의 서버 비용을 충당하기 위해 10월에 프리미엄 계정이 출시되었습니다."
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur 밝은 배경용 워드마크"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "어두운 배경용 NewsBlur 로고"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "밝은 배경용 NewsBlur 로고"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlur는 일반 피드 일정에 따라 페이지를 모니터링하고 표준 RSS처럼 새 스토리를 제공합니다."
@@ -5725,6 +5706,9 @@ msgstr ""
 "NewsBlur은 무료로 시작할 수 있습니다(사이트 64개 + 프리미엄 30일 무료 체험). NewsBlur 프리미엄은 연 $36입니다(연 $72인 Feedly Pro의 절반). 프리미엄 "
 "아카이브는 연 $99입니다(영구 아카이브, AI에게 질문, 데일리 브리핑, 듣기, 웹 피드, AI로 설명 및 재구성, MCP/CLI 포함. 연 $144인 Feedly Pro+보다 저렴합니다)."
 " 프리미엄 프로는 월 $29입니다(5~15분마다 사이트 10,000개 가져오기, 주 10시간 듣기, 월 1,000크레딧, 정규식 분류기, 셀프 서비스 OAuth 포함)."
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6142,6 +6126,9 @@ msgstr ""
 "웹과 iPhone, iPad, Mac, Android 앱에서 이용할 수 있습니다. 다음 재생 대기열과 재생 위치가 기기 간에 동기화되며, Apple 기기에서는 AirPlay를, "
 "Android에서는 오디오 출력 선택기를 사용할 수 있습니다."
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "웹, iPhone, iPad, Mac 및 Android에서 사용할 수 있습니다. 중요한 내용을 보여주도록 학습시키세요."
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "세계, 비즈니스, 기술, 스포츠 등 주제별 피드를 한 번의 클릭으로 추가하세요."
 
@@ -6243,6 +6230,9 @@ msgstr "오픈 소스라고 해서 기본 기능만 제공해야 하는 것은 �
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "오픈 소스는 기업의 결정으로도 사라질 수 없다는 뜻입니다"
+
+msgid "Open source since 2009"
+msgstr "2009년부터 오픈 소스로 운영"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "오픈 소스, 네이티브 Mac 및 모바일 앱, 종속성 없음"
@@ -6854,8 +6844,8 @@ msgstr "REST API 및 OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API, 셀프 서비스 OAuth, RSS 내보내기 및 자동화"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "사용하는 모든 플랫폼에서 동기화되는 RSS 및 웹 피드."
+msgid "RSS and web feeds on every platform"
+msgstr "모든 플랫폼에서 RSS 및 웹 피드"
 
 msgid "RSS only"
 msgstr "RSS만"
@@ -6896,11 +6886,11 @@ msgstr "페이지 재분석 중"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "새 요금인 연 $36로 다시 구독하세요"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "RSS와 웹 피드를 한곳에서 읽기"
+
 msgid "Read Stories"
 msgstr "읽은 스토리"
-
-msgid "Read Your Way"
-msgstr "원하는 방식으로 읽기"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7046,6 +7036,9 @@ msgstr "광고 없이 독자 후원으로 운영 — 무료(사이트 최대 64�
 
 msgid "Reading"
 msgstr "읽기"
+
+msgid "Reading & Layouts"
+msgstr "읽기 및 레이아웃"
 
 msgid "Reading Archive"
 msgstr "읽기 아카이브"
@@ -7400,9 +7393,6 @@ msgstr ""
 "<code>%(login_cmd)s</code>을 실행하면 OAuth 인증을 위해 브라우저가 열리고, 토큰은 <code>%(path)s</code>에 로컬로 저장됩니다. "
 "<code>%(readonly_cmd)s</code>을 켜면 모든 쓰기 명령(저장, 공유, 학습, 구독, 읽음으로 표시)이 차단됩니다. 읽기 전용 모드를 끄면 로그아웃되며 브라우저에서 다시 "
 "인증해야 합니다."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO 전문가"
@@ -8036,10 +8026,6 @@ msgstr "며칠 동안 <a href=\"https://%(domain)s%(autologin_url)s\">NewsBlur</
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "며칠 동안 NewsBlur를 다시 이용해 보세요. 마음에 드시길 바랍니다."
 
-msgctxt "story layout"
-msgid "Split"
-msgstr "분할"
-
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "알림 센터나 데스크톱에 폴더별 및 사이트별 위젯을 쌓아 표시하세요."
 
@@ -8158,7 +8144,7 @@ msgstr "분류기가 이미 점수를 매긴 스토리는 점수가 유지되며
 msgid ""
 "Stories, article text, and images sync in the background for offline reading on flights and subways, with "
 "automatic cache cleanup so NewsBlur stays within your chosen storage limit."
-msgstr ""
+msgstr "스토리, 기사 텍스트 및 이미지가 백그라운드에서 동기화되어 비행기와 지하철에서도 오프라인으로 읽을 수 있습니다. 캐시를 자동으로 정리해 NewsBlur가 선택한 저장 공간 한도 내에 유지됩니다."
 
 msgid "Story"
 msgstr "스토리"
@@ -8824,6 +8810,9 @@ msgstr "변경 사항 추적 / 차이점"
 msgid "Track changes and edits in stories"
 msgstr "스토리의 변경 사항 및 수정 내역 추적"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "원하는 스토리는 표시하고 원하지 않는 스토리는 숨기도록 NewsBlur을 학습시키세요."
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -9328,9 +9317,6 @@ msgstr ""
 " 소스 </a>와 <a href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">YAML 형식의 "
 "API 정의</a>를 확인할 수 있습니다."
 
-msgid "Web & Mobile Web"
-msgstr "웹 및 모바일 웹"
-
 msgid "Web & third-party apps only"
 msgstr "웹 및 타사 앱에서만 이용 가능"
 
@@ -9660,9 +9646,6 @@ msgstr "네이티브 NewsBlur 앱을 제공하는 플랫폼은 어디인가요?"
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "어떤 타사 RSS 앱이 NewsBlur와 연동되나요?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "앗, 비밀번호가 틀렸네요. 다시 시도하세요."
 
@@ -9689,6 +9672,9 @@ msgstr "많이 다뤄진"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "많이 읽힌 글, 긴 글, 좋은 글"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -9761,12 +9747,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "X 게시물이 전달되었습니다"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

@@ -347,6 +347,7 @@ struct NewStoriesRowView: View {
 
     let row: NewStoriesRowState
     let isGrid: Bool
+    var reportsFrame = true
 
     var body: some View {
         let title = NewStoriesAppearance.title(count: row.count)
@@ -370,12 +371,113 @@ struct NewStoriesRowView: View {
         // NewStoriesPill.swift keeps the floating pill away while any of this row is on screen.
         .background(GeometryReader { geometry in
             Color.clear
-                .onAppear { report(geometry.frame(in: .global)) }
-                .onChange(of: geometry.frame(in: .global)) { report($0) }
-                .onDisappear { report(nil) }
+                .onAppear {
+                    if reportsFrame { report(geometry.frame(in: .global)) }
+                }
+                .onChange(of: geometry.frame(in: .global)) { _, frame in
+                    if reportsFrame { report(frame) }
+                }
+                .onChange(of: reportsFrame) { _, shouldReport in
+                    if shouldReport { report(geometry.frame(in: .global)) }
+                }
+                .onDisappear {
+                    if reportsFrame { report(nil) }
+                }
         })
         .accessibilityLabel(Text(title))
         .accessibilityIdentifier("new-stories-row")
+    }
+}
+
+/// FeedDetailGridView.swift and FeedDetailMagazineView.swift keep this slot permanently in the list's VStack so
+/// SwiftUI animates its height smoothly between 0 and NewStoriesRowView.height aligned to the bottom edge.
+struct NewStoriesRowSlot: View {
+    let row: NewStoriesRowState?
+    let atBottom: Bool
+    let isGrid: Bool
+
+    @State private var retainedRow: NewStoriesRowState?
+    @State private var pendingWork: DispatchWorkItem?
+    @State private var reducedMotionOpacity: Double
+
+    init(row: NewStoriesRowState?, atBottom: Bool, isGrid: Bool) {
+        self.row = row
+        self.atBottom = atBottom
+        self.isGrid = isGrid
+        let matching = row?.atBottom == atBottom ? row : nil
+        _retainedRow = State(initialValue: matching)
+        _reducedMotionOpacity = State(initialValue: matching == nil ? 0 : 1)
+    }
+
+    private var matchingRow: NewStoriesRowState? {
+        row?.atBottom == atBottom ? row : nil
+    }
+
+    private var isVisible: Bool {
+        matchingRow != nil
+    }
+
+    private var activeRow: NewStoriesRowState? {
+        matchingRow ?? retainedRow
+    }
+
+    private var rowHeight: CGFloat {
+        NewStoriesRowView.height(isGrid: isGrid)
+    }
+
+    var body: some View {
+        let reduceMotion = ReaderMotion.reduceMotion
+        ZStack(alignment: .bottom) {
+            if let activeRow {
+                NewStoriesRowView(row: activeRow, isGrid: isGrid, reportsFrame: isVisible)
+                    .transition(.identity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: isVisible ? rowHeight : 0, alignment: .bottom)
+        .clipped()
+        .opacity(reduceMotion ? reducedMotionOpacity : (isVisible ? 1 : 0))
+        .allowsHitTesting(isVisible)
+        .accessibilityHidden(!isVisible)
+        .onChange(of: matchingRow) { oldRow, newRow in
+            pendingWork?.cancel()
+            pendingWork = nil
+            if let newRow {
+                retainedRow = newRow
+                if ReaderMotion.reduceMotion {
+                    if oldRow == nil {
+                        reducedMotionOpacity = 0
+                        let work = DispatchWorkItem {
+                            withAnimation(.easeOut(duration: NewStoriesArrivalTiming.reducedMotionFade)) {
+                                reducedMotionOpacity = 1
+                            }
+                        }
+                        pendingWork = work
+                        DispatchQueue.main.async(execute: work)
+                    } else {
+                        reducedMotionOpacity = 1
+                    }
+                } else {
+                    reducedMotionOpacity = 1
+                }
+            } else if ReaderMotion.reduceMotion {
+                reducedMotionOpacity = 0
+                retainedRow = nil
+            } else {
+                reducedMotionOpacity = 0
+                if let oldRow { retainedRow = oldRow }
+                let work = DispatchWorkItem {
+                    retainedRow = nil
+                }
+                pendingWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + NewStoriesArrivalTiming.duration + 0.05,
+                                              execute: work)
+            }
+        }
+        .onDisappear {
+            pendingWork?.cancel()
+            pendingWork = nil
+        }
     }
 }
 
@@ -394,6 +496,8 @@ struct NewStoriesRowView: View {
     var waiting = 0
     /// FeedDetailGridView.swift's row, in window coordinates, while SwiftUI has it laid out.
     var rowFrame: CGRect?
+    /// True while tapping the pill/row hides the inline row immediately before stories unfold.
+    var suppressRowRemovalAnimation = false
 
     func stopWatching() {
         stopScrollWatch()
@@ -453,9 +557,9 @@ extension FeedDetailViewController {
         state.stopWatching()
         state.presence = NewStoriesPillPresence()
         state.waiting = 0
-        state.rowFrame = nil
         slideNewStoriesPill(in: false)
         updateNewStoriesRow()
+        state.rowFrame = nil
     }
 
     /// The inline row FeedDetailObjCViewController.m and FeedDetailGridView.swift show while stories wait, or nil.
@@ -468,18 +572,70 @@ extension FeedDetailViewController {
     /// The inline row's count for FeedDetailObjCViewController.m, 0 when it isn't shown.
     @objc var newStoriesRowCount: Int { newStoriesRow?.count ?? 0 }
     @objc var newStoriesRowAtBottom: Bool { newStoriesRow?.atBottom ?? false }
+    @objc var suppressNewStoriesRowRemovalAnimation: Bool { newStoriesPillState.suppressRowRemovalAnimation }
 
     /// Shows, updates or removes the inline row, keeping the stories on screen where they are.
     func updateNewStoriesRow() {
         let state = newStoriesPillState
+        let previous = state.shownRow
         let row = newStoriesRow
-        guard row != state.shownRow else { return }
+        guard row != previous else { return }
+        let wasRowOnScreen = isNewStoriesRowOnScreen
         state.shownRow = row
         if isLegacyTable {
             newStoriesRowDidChange()
+            return
+        }
+        let inserted = previous == nil && row != nil
+        let removed = previous != nil && row == nil
+        let scrollView = gridScrollView
+        let top = -(scrollView?.adjustedContentInset.top ?? 0)
+        let atTopEdge = scrollView.map { $0.contentOffset.y <= top + 1 } ?? true
+
+        let shouldAnimate: Bool
+        if ReaderMotion.reduceMotion {
+            shouldAnimate = false
+        } else if inserted, let row {
+            shouldAnimate = row.atBottom ? isNewStoriesRowOnScreen : atTopEdge
+        } else if removed, let previous, !state.suppressRowRemovalAnimation {
+            shouldAnimate = previous.atBottom ? wasRowOnScreen : atTopEdge
         } else {
-            // SwiftUI's lazy layout keeps the cards on screen in place when a header appears or leaves above them.
-            storyCache.newStoriesRow = row
+            shouldAnimate = false
+        }
+
+        if shouldAnimate {
+            withAnimation(NewStoriesArrivalTiming.animation) {
+                storyCache.newStoriesRow = row
+            }
+        } else {
+            var transaction = SwiftUI.Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                storyCache.newStoriesRow = row
+            }
+            // FeedDetailGridView.swift and FeedDetailMagazineView.swift use a VStack, so inserting or removing
+            // a top row while scrolled down shifts the cards below unless contentOffset tracks its height.
+            let changedAtTop = (inserted && row?.atBottom == false) || (removed && previous?.atBottom == false)
+            if changedAtTop, !atTopEdge, !state.suppressRowRemovalAnimation,
+               storyCache.isGrid || storyCache.isMagazine, let scrollView {
+                let shift = inserted ? NewStoriesRowView.height(isGrid: storyCache.isGrid)
+                    : -NewStoriesRowView.height(isGrid: storyCache.isGrid)
+                let targetRow = row
+                let expectedOffset = scrollView.contentOffset.y
+                DispatchQueue.main.async { [weak self, weak scrollView] in
+                    guard let self, let scrollView, scrollView.window != nil,
+                          self.newStoriesPillState.shownRow == targetRow,
+                          self.newStoriesTableArrival == nil,
+                          !self.storyCache.newStoryArrivals.isSettling else { return }
+                    self.gridViewController?.view.layoutIfNeeded()
+                    let currentTop = -scrollView.adjustedContentInset.top
+                    guard scrollView.contentOffset.y > currentTop + 1,
+                          abs(scrollView.contentOffset.y - expectedOffset) < 2 else { return }
+                    self.newStoriesListScrollsItself()
+                    scrollView.contentOffset = CGPoint(x: scrollView.contentOffset.x,
+                                                       y: max(currentTop, scrollView.contentOffset.y + shift))
+                }
+            }
         }
     }
 
@@ -492,8 +648,12 @@ extension FeedDetailViewController {
         let inset = scrollView.adjustedContentInset
         let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: inset.top, left: 0, bottom: inset.bottom, right: 0))
         guard let frame = state.rowFrame else {
-            // FeedDetailGridView.swift lays the row out on its next pass; at the top of the list, it's there.
-            return !row.atBottom && visible.minY < NewStoriesRowView.height(isGrid: storyCache.isGrid) + 16
+            // FeedDetailGridView.swift lays the row out on its next pass; at the top or bottom of the list, it's there.
+            let margin = NewStoriesRowView.height(isGrid: storyCache.isGrid) + 16
+            if row.atBottom {
+                return scrollView.contentSize.height > 0 && visible.maxY >= scrollView.contentSize.height - margin - 100
+            }
+            return visible.minY < margin
         }
         return frame.intersects(scrollView.convert(visible, to: nil))
     }
@@ -683,6 +843,10 @@ extension FeedDetailViewController {
     }
 
     @objc private func didTapNewStoriesPill() {
+        newStoriesRowGrowth?.finish(cancelled: true)
+        let state = newStoriesPillState
+        state.suppressRowRemovalAnimation = true
+        defer { state.suppressRowRemovalAnimation = false }
         hideNewStoriesPill()
         RealtimeUpdates.shared.insertBufferedStories()
     }
@@ -693,6 +857,7 @@ extension FeedDetailViewController {
     /// added nothing; `reload` redraws the list. RealtimeUpdates.swift supplies both.
     func presentNewStories(atBottom: Bool, insert: @escaping () -> [String]?, reload: @escaping () -> Void) {
         newStoriesTableArrival?.finish(cancelled: true)
+        newStoriesRowGrowth?.finish(cancelled: true)
         guard isViewLoaded, !isDashboard else {
             if insert() != nil { reload() }
             return
@@ -707,6 +872,38 @@ extension FeedDetailViewController {
     /// The list opened another feed or folder, or loaded its first page again: stop sliding rows that left it.
     @objc func cancelNewStoriesArrival() {
         newStoriesTableArrival?.finish(cancelled: true)
+        newStoriesRowGrowth?.finish(cancelled: true)
+    }
+
+    /// FeedDetailObjCViewController.m cancels an in-flight inline row grow/collapse when the reader grabs the list.
+    @objc func cancelNewStoriesRowGrowth() {
+        newStoriesRowGrowth?.finish(cancelled: true)
+    }
+
+    /// FeedDetailObjCViewController.m animates a newly inserted NewStoriesRowCell growing smoothly from its top edge.
+    @objc(animateNewStoriesRowInsertionAtIndex:beforeSnapshot:)
+    func animateNewStoriesRowInsertion(at index: Int, beforeSnapshot: UIView?) {
+        newStoriesRowGrowth?.finish(cancelled: true)
+        guard let table = storyTitlesTable else { return }
+        let growth = NewStoriesRowGrowth()
+        if growth.startInsert(in: table, index: index, beforeSnapshot: beforeSnapshot, onFinish: { [weak self, weak growth] in
+            if let self, self.newStoriesRowGrowth === growth { self.newStoriesRowGrowth = nil }
+        }) {
+            newStoriesRowGrowth = growth
+        }
+    }
+
+    /// FeedDetailObjCViewController.m collapses a removed top NewStoriesRowCell smoothly upward.
+    @objc(animateNewStoriesRowRemovalWithSnapshot:frame:)
+    func animateNewStoriesRowRemoval(snapshot: UIView, frame: CGRect) {
+        newStoriesRowGrowth?.finish(cancelled: true)
+        guard let table = storyTitlesTable else { return }
+        let growth = NewStoriesRowGrowth()
+        if growth.startRemoval(in: table, snapshot: snapshot, frame: frame, onFinish: { [weak self, weak growth] in
+            if let self, self.newStoriesRowGrowth === growth { self.newStoriesRowGrowth = nil }
+        }) {
+            newStoriesRowGrowth = growth
+        }
     }
 
     private func presentNewStoriesInTable(atBottom: Bool, insert: @escaping () -> [String]?,
@@ -823,7 +1020,8 @@ extension FeedDetailViewController {
             let arrivals = cache.newStoryArrivals
             // Grid cards keep their own places, so only the cards that land on screen cascade; staggering the rest
             // would leave the top of the screen empty while cards below it go first.
-            let rowHeight: CGFloat = cache.isGrid ? cache.settings.gridHeight + 20 : 90
+            let estimatedGridHeight = cache.settings.gridHeight ?? 280
+            let rowHeight: CGFloat = cache.isGrid ? estimatedGridHeight + 16 : 90
             let columns = cache.isGrid ? max(cache.settings.gridColumns, 1) : 1
             let onScreen = max(1, Int(ceil((scrollView?.bounds.height ?? 800) / rowHeight)) * columns)
             let total = arrivals.plan(hashes: hashes, atBottom: atBottom, start: start, reduceMotion: reduceMotion,
@@ -833,7 +1031,7 @@ extension FeedDetailViewController {
                 // old cards with a picture of them that slides down, uncovering the new cards above it.
                 if cache.isGrid, cache.settings.gridColumns == 1, let scrollView {
                     self.slideLeavingCards(in: scrollView,
-                                           by: CGFloat(hashes.count) * (cache.settings.gridHeight + 20))
+                                           by: CGFloat(hashes.count) * (estimatedGridHeight + 16))
                 }
                 // The cards already listed glide down to their new places as the new ones slide in above them;
                 // FeedDetailCardView.swift keeps the reload from also crossfading every card's contents.
@@ -884,11 +1082,247 @@ extension FeedDetailViewController {
     }
 
     private static var newStoriesTableArrivalKey: UInt8 = 0
+    private static var newStoriesRowGrowthKey: UInt8 = 0
 
     /// The running table arrival, held here so a second tap, or a list that reloads, can stop it.
     var newStoriesTableArrival: NewStoriesTableArrival? {
         get { objc_getAssociatedObject(self, &Self.newStoriesTableArrivalKey) as? NewStoriesTableArrival }
         set { objc_setAssociatedObject(self, &Self.newStoriesTableArrivalKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+
+    /// The running inline "N new stories" row grow/collapse animation, so drags, taps or reloads stop it cleanly.
+    var newStoriesRowGrowth: NewStoriesRowGrowth? {
+        get { objc_getAssociatedObject(self, &Self.newStoriesRowGrowthKey) as? NewStoriesRowGrowth }
+        set { objc_setAssociatedObject(self, &Self.newStoriesRowGrowthKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
+    }
+}
+
+/// NewStoriesPill.swift animates FeedDetailObjCViewController.m's inline "N new stories" row growing smoothly from
+/// its top edge (pushing existing story rows downward) or collapsing back up when dismissed without a tap.
+@MainActor final class NewStoriesRowGrowth: NSObject {
+    static let animationKey = "newStoriesRowGrowth"
+
+    private weak var rowCell: UITableViewCell?
+    private weak var maskLayer: CALayer?
+    private let animatedCells = NSHashTable<UITableViewCell>.weakObjects()
+    private var overlayViews: [UIView] = []
+    private var cleanupWork: DispatchWorkItem?
+    private var onFinish: (() -> Void)?
+    private var isFinished = false
+
+    func startInsert(in table: UITableView, index: Int, beforeSnapshot: UIView?,
+                     onFinish: @escaping () -> Void) -> Bool {
+        guard table.window != nil,
+              let rowCell = table.cellForRow(at: IndexPath(row: index, section: 0)) as? NewStoriesRowCell else {
+            return false
+        }
+        self.rowCell = rowCell
+        self.onFinish = onFinish
+
+        if ReaderMotion.reduceMotion {
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0
+            fade.toValue = 1
+            fade.duration = NewStoriesArrivalTiming.reducedMotionFade
+            fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            fade.fillMode = .backwards
+            fade.isRemovedOnCompletion = true
+            rowCell.contentView.layer.add(fade, forKey: Self.animationKey)
+            scheduleFinish(after: NewStoriesArrivalTiming.reducedMotionFade + 0.02)
+            return true
+        }
+
+        let height = max(table.rectForRow(at: IndexPath(row: index, section: 0)).height, NewStoriesRowCell.height)
+        let duration = NewStoriesArrivalTiming.duration
+        let timing = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
+
+        // NewStoriesPill.swift clip-grows the row from its top edge so it unfolds downward rather than popping in.
+        let mask = CALayer()
+        mask.backgroundColor = UIColor.black.cgColor
+        mask.anchorPoint = CGPoint(x: 0.5, y: 0)
+        mask.position = CGPoint(x: rowCell.bounds.midX, y: 0)
+        mask.bounds = CGRect(x: 0, y: 0, width: max(rowCell.bounds.width, 4096), height: height)
+        rowCell.layer.mask = mask
+        self.maskLayer = mask
+
+        let maskGrowth = CABasicAnimation(keyPath: "bounds.size.height")
+        maskGrowth.fromValue = 0
+        maskGrowth.toValue = height
+        maskGrowth.duration = duration
+        maskGrowth.timingFunction = timing
+        maskGrowth.fillMode = .backwards
+        maskGrowth.isRemovedOnCompletion = true
+        mask.add(maskGrowth, forKey: Self.animationKey)
+
+        // NewStoriesPill.swift slides the row's contents down from above inside the growing clip while fading in.
+        let slide = CABasicAnimation(keyPath: "transform.translation.y")
+        slide.fromValue = -height
+        slide.toValue = 0
+        slide.isAdditive = true
+        slide.duration = duration
+
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0
+        fade.toValue = 1
+        fade.duration = duration
+
+        let contentGroup = CAAnimationGroup()
+        contentGroup.animations = [slide, fade]
+        contentGroup.duration = duration
+        contentGroup.timingFunction = timing
+        contentGroup.fillMode = .backwards
+        contentGroup.isRemovedOnCompletion = true
+        rowCell.contentView.layer.add(contentGroup, forKey: Self.animationKey)
+
+        // Push every visible cell below the inserted row downward in lockstep with the growing clip.
+        for cell in table.visibleCells {
+            guard (table.indexPath(for: cell)?.row ?? -1) > index else { continue }
+            let push = CABasicAnimation(keyPath: "transform.translation.y")
+            push.fromValue = -height
+            push.toValue = 0
+            push.isAdditive = true
+            push.duration = duration
+            push.timingFunction = timing
+            push.fillMode = .backwards
+            push.isRemovedOnCompletion = true
+            cell.layer.add(push, forKey: Self.animationKey)
+            animatedCells.add(cell)
+        }
+
+        // Slide the bottom strip pushed out of the viewport off the bottom edge instead of cutting it off.
+        if index == 0, let beforeSnapshot, table.bounds.height > height {
+            let strip = UIView(frame: CGRect(x: 0, y: table.contentOffset.y + table.bounds.height,
+                                             width: table.bounds.width, height: height))
+            strip.clipsToBounds = true
+            strip.isUserInteractionEnabled = false
+            beforeSnapshot.frame = CGRect(x: 0, y: -(table.bounds.height - height),
+                                          width: table.bounds.width, height: table.bounds.height)
+            strip.addSubview(beforeSnapshot)
+            table.addSubview(strip)
+            let stripPush = CABasicAnimation(keyPath: "transform.translation.y")
+            stripPush.fromValue = -height
+            stripPush.toValue = 0
+            stripPush.isAdditive = true
+            stripPush.duration = duration
+            stripPush.timingFunction = timing
+            stripPush.fillMode = .backwards
+            stripPush.isRemovedOnCompletion = true
+            strip.layer.add(stripPush, forKey: Self.animationKey)
+            overlayViews.append(strip)
+        }
+
+        scheduleFinish(after: duration + 0.02)
+        return true
+    }
+
+    func startRemoval(in table: UITableView, snapshot: UIView, frame: CGRect,
+                      onFinish: @escaping () -> Void) -> Bool {
+        guard table.window != nil, !ReaderMotion.reduceMotion else { return false }
+        self.onFinish = onFinish
+
+        let height = max(frame.height, NewStoriesRowCell.height)
+        let duration: Double = 0.24
+        let timing = CAMediaTimingFunction(name: .easeOut)
+
+        let container = UIView(frame: CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: height))
+        container.isUserInteractionEnabled = false
+        snapshot.frame = CGRect(origin: .zero, size: CGSize(width: frame.width, height: height))
+        container.addSubview(snapshot)
+        table.addSubview(container)
+        overlayViews.append(container)
+
+        let mask = CALayer()
+        mask.backgroundColor = UIColor.black.cgColor
+        mask.anchorPoint = CGPoint(x: 0.5, y: 0)
+        mask.position = CGPoint(x: container.bounds.midX, y: 0)
+        mask.bounds = CGRect(x: 0, y: 0, width: max(container.bounds.width, 4096), height: 0)
+        container.layer.mask = mask
+
+        let maskCollapse = CABasicAnimation(keyPath: "bounds.size.height")
+        maskCollapse.fromValue = height
+        maskCollapse.toValue = 0
+        maskCollapse.duration = duration
+        maskCollapse.timingFunction = timing
+        maskCollapse.fillMode = .backwards
+        maskCollapse.isRemovedOnCompletion = true
+        mask.add(maskCollapse, forKey: Self.animationKey)
+
+        let slide = CABasicAnimation(keyPath: "transform.translation.y")
+        slide.fromValue = 0
+        slide.toValue = -height
+        slide.isAdditive = true
+        slide.duration = duration
+
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1
+        fade.toValue = 0
+        fade.duration = duration
+
+        let group = CAAnimationGroup()
+        group.animations = [slide, fade]
+        group.duration = duration
+        group.timingFunction = timing
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        snapshot.layer.add(group, forKey: Self.animationKey)
+
+        for cell in table.visibleCells {
+            let pullUp = CABasicAnimation(keyPath: "transform.translation.y")
+            pullUp.fromValue = height
+            pullUp.toValue = 0
+            pullUp.isAdditive = true
+            pullUp.duration = duration
+            pullUp.timingFunction = timing
+            pullUp.fillMode = .backwards
+            pullUp.isRemovedOnCompletion = true
+            cell.layer.add(pullUp, forKey: Self.animationKey)
+            animatedCells.add(cell)
+        }
+
+        scheduleFinish(after: duration + 0.02)
+        return true
+    }
+
+    func finish(cancelled: Bool) {
+        guard !isFinished else { return }
+        isFinished = true
+        cleanupWork?.cancel()
+        cleanupWork = nil
+        if let rowCell {
+            if rowCell.layer.mask === maskLayer {
+                rowCell.layer.mask = nil
+            }
+            if cancelled {
+                rowCell.layer.removeAnimation(forKey: Self.animationKey)
+                rowCell.contentView.layer.removeAnimation(forKey: Self.animationKey)
+            }
+        }
+        maskLayer?.removeAnimation(forKey: Self.animationKey)
+        maskLayer = nil
+        if cancelled {
+            for cell in animatedCells.allObjects {
+                cell.layer.removeAnimation(forKey: Self.animationKey)
+            }
+        }
+        animatedCells.removeAllObjects()
+        for overlay in overlayViews {
+            overlay.layer.removeAnimation(forKey: Self.animationKey)
+            overlay.removeFromSuperview()
+        }
+        overlayViews.removeAll()
+        let onFinish = self.onFinish
+        self.onFinish = nil
+        onFinish?()
+    }
+
+    private func scheduleFinish(after delay: Double) {
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                self?.finish(cancelled: false)
+            }
+        }
+        cleanupWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 }
 

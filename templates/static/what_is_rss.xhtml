@@ -1,161 +1,149 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-what-is-rss{% endblock %}
-{% block title %}{% trans "What Is an RSS Feed? How RSS Readers Work (2026 Guide) — NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "What Is RSS?" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Learn what an RSS feed is, how an RSS reader works, whether RSS feeds still exist in 2026, and how to find and subscribe to any site—even websites without RSS.">
-    <meta property="og:title" content="What Is an RSS Feed? How RSS Readers Work (2026 Guide) — NewsBlur">
-    <meta property="og:description" content="Plain-English guide to RSS feeds and RSS readers: how they work, how to find any site's feed URL, and how to follow websites without algorithms.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="What Is an RSS Feed? How RSS Readers Work (2026 Guide) — NewsBlur">
-    <meta name="twitter:description" content="What an RSS feed is, how RSS readers work, and how to follow blogs, news, newsletters, YouTube, podcasts, Reddit, and X in one place.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Are RSS feeds free?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. RSS is an open web standard and subscribing to feeds is free. NewsBlur's free tier lets you follow up to 64 sites (plus a free 30-day Premium trial), with optional Premium plans starting at $36/year for up to 1,024 sites, full-text search, and River of News."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does every website have an RSS feed?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Most blogs, news publications, podcasts, Substacks, and YouTube channels publish RSS or Atom feeds, though some modern sites do not. On NewsBlur Premium Archive and Pro, Web Feeds uses AI to analyze any public website and extract 3-5 feed variants so you can follow it automatically."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do I find a website's RSS feed URL?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "You usually do not need to hunt for a raw XML link. Paste the regular website URL into NewsBlur's Add Site (+) dialog and NewsBlur discovers the RSS or Atom feed automatically — or browse 63,000+ sites with Discover and Describe Feeds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What is an RSS subscription or OPML file?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Subscribing to an RSS feed simply tells your reader to check that site for new posts. An OPML file is a portable backup list of all your RSS subscriptions and folders, so you can import via Manage -> Import or upload sites or export via Account -> Download OPML with zero lock-in. See our integrations & OPML guide."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I sync RSS feeds across web, mobile web, iPhone, iPad, Mac, and Android?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur keeps your feeds, unread counts, saved stories, and training synced in real time across web, mobile web, native iOS, iPad, macOS, and Android apps, and third-party clients like Reeder, NetNewsWire, Unread, and ReadKit."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I read email newsletters alongside RSS feeds?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Every NewsBlur account (including Free) includes a unique @newsletters.newsblur.com address so email newsletters arrive right alongside your RSS feeds, keeping your inbox clean."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}what_is_rss.xhtml: the What is RSS guide for people new to RSS. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-what-is-rss{% endblock %}
+
+{% block manual_title %}{% trans "What is an RSS feed? How RSS readers work" %}{% endblock %}
+
+{% block manual_lede %}{% blocktrans trimmed %}
+An RSS feed is a small file a website updates every time it publishes. An RSS reader checks the feeds you follow and shows every new post in order, with no algorithm deciding what you see.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-youtube" as youtube_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-import" as import_url %}
+{% manual_signup_url as signup_url %}
+<section class="NB-manual-section" id="what-is-an-rss-feed">
+    <h2>{% trans "What is an RSS feed?" %}</h2>
+    <p>{% blocktrans trimmed %}
+    RSS stands for Really Simple Syndication. When a blog, podcast or YouTube channel publishes, it adds the headline, link, date and often the full article to its feed. Your reader shows each new story as it goes live, so you don't have to visit dozens of bookmarks.
+    {% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}
+    Atom is a sibling format that does the same job, and NewsBlur reads both.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="what-is-an-rss-reader">
+    <h2>{% trans "What is an RSS reader?" %}</h2>
+    <p>{% blocktrans trimmed %}
+    An RSS reader, also called a news reader or feed aggregator, follows the sites you pick and tracks what you've read. Unlike a social feed, it shows every post from those sites, in order, and nothing else.
+    {% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}
+    In NewsBlur you sort sites into folders, read a folder as one stream, <a href="{{ search_url }}">search your stories</a>, <a href="{{ listen_url }}">listen to them read aloud</a>, and use <a href="{{ training_url }}">intelligence training</a> to highlight the authors and topics you like and hide the rest. What you've read syncs across the web and the <a href="{{ apps_url }}">iPhone, iPad, Mac and Android apps</a>.
+    {% endblocktrans %}</p>
+    <figure class="NB-manual-figure">
+        <img class="NB-manual-shot" src="{{ MEDIA_URL }}img/features/apps-mac.webp" width="1480" height="932" alt="{% trans "The NewsBlur Mac app with folders of sites in the sidebar, the Cooking folder's stories in the middle and an open story on the right" %}">
+        <figcaption>{% trans "An RSS reader on a Mac: folders on the left, a folder's newest stories in the middle and the open story on the right." %}</figcaption>
+    </figure>
+</section>
+
+<section class="NB-manual-section" id="are-rss-feeds-still-a-thing">
+    <h2>{% trans "Are RSS feeds still a thing in 2026?" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Yes. Every major blog platform, including WordPress, Ghost, Substack and Medium, publishes RSS feeds, and so do podcasts, YouTube channels, GitHub repositories, academic journals and thousands of independent newsrooms.
+    {% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}
+    NewsBlur also follows <a href="{{ newsletters_url }}">email newsletters</a>, <a href="{{ reddit_url }}">subreddits and public X accounts</a> (X with usage billing), <a href="{{ youtube_url }}">YouTube channels</a> and <a href="{{ listen_url }}">podcasts</a>. For websites without RSS, there are <a href="{{ web_feeds_url }}">Web Feeds</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="how-to-use-rss">
+    <h2>{% trans "How to use RSS feeds in 4 steps" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Create a free account" %}</h3>
+                <p>{% blocktrans trimmed %}
+                <a href="{{ signup_url }}">Sign up for NewsBlur</a>. The free plan follows up to 64 sites, and new accounts get a 30 day Premium trial with no credit card.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Add a site" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Click the <b>+</b> at the bottom of the sidebar, paste any website's address and NewsBlur finds its RSS feed. Or browse over 63,000 feeds by topic in <a href="{{ discover_url }}">Add + Discover Sites</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/reddit-x-add-site.webp" width="1222" height="648" loading="lazy" alt="{% trans "The Add any site or feed box with a field for a site address or name, and buttons for YouTube, Reddit, Newsletters, Podcasts and Google News below it" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Bring your feeds from another reader" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Export an OPML file from Feedly, Inoreader or Feedbin. In NewsBlur, open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b> to bring over every site and folder. The <a href="{{ import_url }}">import guide</a> shows where each reader keeps its export.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-upload.webp" width="1180" height="700" loading="lazy" alt="{% trans "The Upload panel with an Upload OPML File button" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Organize and train" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Sort your sites into folders. Like, Dislike or Hide a story's authors, tags and words: stories you like show in Focus, and the ones you hide stay out of the way.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/training-like-dislike-hide.webp" width="800" height="670" loading="lazy" alt="{% trans "The trainer's explainer: Like shows matching stories in Focus, Dislike hides them unless a like also matches, and Hide always hides them" %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="find-rss-feed-url">
+    <h2>{% trans "How to find an RSS feed URL" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Paste the site's address" %}</h3>
+                <p>{% blocktrans trimmed %}
+                You rarely need a raw <code>/feed</code> or <code>/rss.xml</code> link. Paste the regular address, like <code>example.com</code> or a YouTube channel link, and NewsBlur looks for its RSS and Atom feeds.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Or search by name" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Type a site's name or a topic into the same box, or browse feeds, YouTube channels and podcasts by category in <a href="{{ discover_url }}">Add + Discover Sites</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "When a site has no feed" %}</h3>
+                <p>{% blocktrans trimmed %}
+                <a href="{{ web_feeds_url }}">Web Feeds</a>, on Premium Archive and Premium Pro, analyzes the page and finds 3 to 5 story patterns for you to pick from.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}
 
-{% block content %}
-
-<div class="NB-static-compare-container">
-
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "What is an RSS feed? How RSS readers work" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "An RSS feed is a lightweight file a website updates whenever it publishes something new. An RSS reader collects all of those updates into one clean, chronological inbox — with no algorithms, no tracking, and no missed posts." %}</p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "What is an RSS feed?" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "RSS stands for Really Simple Syndication (alongside its sibling format, Atom). When a blog, newspaper, podcast, or YouTube channel publishes a new post, it appends the headline, link, date, and article content to its feed file. Instead of checking dozens of bookmarks or hoping a social network shows you a post, your reader checks the feed for you and delivers every new story as soon as it goes live." %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "What is an RSS reader (and why use one)?" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}An RSS reader &mdash; also called a news reader or feed aggregator &mdash; subscribes to the sites you care about and syncs what you have read across web, mobile web, iOS, iPad, macOS, and Android. With <a href="/">NewsBlur</a>, you can organize feeds into folders, read everything in one chronological River of News, search your archive, listen to stories aloud, and use <a href="/features/intelligence-training">intelligence training</a> to highlight favorite authors and topics while hiding noise.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Are RSS feeds still a thing in 2026?" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost, Substack, Medium), every podcast, every YouTube channel, every GitHub repository, academic journals, and thousands of independent newsrooms publish RSS feeds. NewsBlur also supports <a href="/features/newsletters">email newsletters</a>, <a href="/features/reddit-and-x">Reddit subreddits and public X accounts</a> (with optional usage billing for X feeds), and <a href="/features/web-feeds">Web Feeds</a> for websites that don't publish RSS at all.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How to use RSS feeds in 4 steps" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Create a free <a href="/account/signup">NewsBlur account</a> (includes up to 64 free sites plus a 30-day Premium trial){% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Click <strong>+ (Add Site)</strong> and paste any website address &mdash; NewsBlur discovers the RSS feed URL automatically, or browse 63,000+ feeds in <a href="/features/discover">Discover</a>{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Already using Feedly, Inoreader, or Feedbin? Upload your OPML file under <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) to bring every feed and folder over in seconds{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "Organize sites into folders, read across web, mobile web, iOS, iPad, macOS, and Android, and train stories thumbs-up, thumbs-down, or Hide to filter your reading" %}</li>
-        </ol>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "How to find an RSS feed URL (and what if a site doesn't have one?)" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}You rarely need to hunt for a raw <code>/feed</code> or <code>/rss.xml</code> link. Paste the regular homepage URL (like <code>example.com</code> or a YouTube channel link) into NewsBlur and it automatically inspects the page for RSS and Atom feeds. If a website truly doesn't publish an RSS feed, NewsBlur's <a href="/features/web-feeds">Web Feeds</a> feature (Archive &amp; Pro) uses AI to analyze the page and extract 3&ndash;5 feed variants so you can pick the exact section you want to follow.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Are RSS feeds free?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. RSS is an open web standard and subscribing to feeds is free. NewsBlur's free tier lets you follow up to 64 sites (plus a free 30-day Premium trial), with optional <a href="/pricing">Premium plans</a> starting at $36/year for up to 1,024 sites, full-text search, and River of News.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does every website have an RSS feed?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Most blogs, news publications, podcasts, Substacks, and YouTube channels publish RSS or Atom feeds, though some modern sites do not. On NewsBlur Premium Archive and Pro, <a href="/features/web-feeds">Web Feeds</a> uses AI to analyze any public website and extract 3&ndash;5 feed variants so you can follow it automatically.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do I find a website's RSS feed URL?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}You usually do not need to hunt for a raw XML link. Paste the regular website URL into NewsBlur's Add Site (+) dialog and NewsBlur discovers the RSS or Atom feed automatically &mdash; or browse 63,000+ sites with <a href="/features/discover">Discover and Describe Feeds</a>.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What is an RSS subscription or OPML file?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Subscribing to an RSS feed simply tells your reader to check that site for new posts. An OPML file is a portable backup list of all your RSS subscriptions and folders, so you can import via Manage &rarr; Import or upload sites or export via Account &rarr; Download OPML with zero lock-in. See our <a href="/integrations">integrations &amp; OPML guide</a>.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I sync RSS feeds across web, mobile web, iPhone, iPad, Mac, and Android?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. NewsBlur keeps your feeds, unread counts, saved stories, and training synced in real time across web, mobile web, <a href="/features/native-apps">native iOS, iPad, macOS, and Android apps</a>, and third-party clients like Reeder, NetNewsWire, Unread, and ReadKit.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I read email newsletters alongside RSS feeds?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Every NewsBlur account (including Free) includes a unique <code>@newsletters.newsblur.com</code> address so <a href="/features/newsletters">email newsletters</a> arrive right alongside your RSS feeds, keeping your inbox clean.{% endblocktrans %}</p>
-        </div>
-    </div>
-
-    {% include "static/_compare_links.xhtml" %}
-
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/03/04/add-and-discover-sites/">{% trans "From the blog: Add + Discover Sites: YouTube, Reddit, podcasts, newsletters, and thousands of feeds to explore" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/03/13/web-feeds/">{% trans "From the blog: Web Feeds: Turn any website into an RSS feed" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+        <li><a href="{% url "features" %}">{% trans "Everything NewsBlur does" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

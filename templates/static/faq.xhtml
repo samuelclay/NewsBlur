@@ -1,94 +1,103 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-faq{% endblock %}
-{% block title %}{% trans "FAQ - Frequently Asked Questions About NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "FAQ" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Frequently asked questions about NewsBlur: what is RSS, OPML import/export, open source &amp; self-hosting, intelligence training, Ask AI, Reddit &amp; X feeds, pricing, and more.">
-    <meta property="og:title" content="NewsBlur FAQ - Frequently Asked Questions">
-    <meta property="og:description" content="Everything you need to know about NewsBlur. Learn about RSS feeds, OPML import/export, open source, intelligence training, AI features, search, archive, and pricing.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur FAQ - Frequently Asked Questions">
-    <meta name="twitter:description" content="Everything you need to know about NewsBlur: RSS feeds, OPML import/export, open source, intelligence training, AI features, pricing, and more.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+{% load manual_tags %}
+{% comment %}faq.xhtml: the FAQ, rendered from templates/static/faq.yml by apps/static/views.py (faq). Its search title and description are in apps/static/manual_copy.py; its questions and FAQPage structured data come from faq.yml, so the layout's own Questions section is turned off.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-faq-page{% endblock %}
+
+{% block manual_head %}
     {% if faq_json_ld %}<script type="application/ld+json">{{ faq_json_ld|safe }}</script>{% endif %}
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur FAQ: frequently asked questions" %}{% endblock %}
 
-<div class="NB-faq-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Answers to the questions people ask most about NewsBlur, from importing your feeds and why a site might not update, to training, AI, the apps and changing or cancelling your plan.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-faq-hero">
-        <h1 class="NB-faq-hero-title">{% trans "Everything you need to know about NewsBlur" %}</h1>
-        <p class="NB-faq-hero-subtitle">{% trans "Find answers to common questions about features, pricing, training, AI, and more." %}</p>
-    </div>
-
-    {% comment %}
-        faq.xhtml: render faq.yml server-side so Googlebot, AI crawlers, and
-        hash deep-links see every question and answer in the initial HTML.
-        base.html opens autoescape off, so enable autoescaping around YAML fields.
-    {% endcomment %}
-    <div class="NB-faq-body">
-        {% autoescape on %}
+{% block manual_points %}
+{% autoescape on %}
+<nav aria-label="{% trans "FAQ topics" %}">
+    <ul class="NB-manual-related">
         {% for section in faq_data.sections %}
-        <div class="NB-faq-section" id="{{ section.id }}">
-            <h2 class="NB-about-section-title">{{ section.title }}</h2>
-            <div class="NB-faq-items">
-                {% for item in section.items %}
-                <div class="NB-faq-item" id="faq-{{ item.id }}">
-                    <h3 class="NB-faq-question">{{ item.question }}</h3>
-                    <div class="NB-faq-answer">{{ item.answer|safe }}</div>
-                    {% if item.show_tier_grid and faq_data.tiers %}
-                    <div class="NB-faq-tier-summary">
-                        {% for tier in faq_data.tiers %}
-                        <a class="NB-faq-tier NB-faq-tier-{{ tier.id }}" href="{{ tier.href }}">
-                            <div class="NB-faq-tier-name">{{ tier.name }}{% if tier.price %} &mdash; {{ tier.price }}{% endif %}</div>
-                            <p class="NB-faq-tier-desc">{{ tier.description }}</p>
-                        </a>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if item.feature_image %}
-                    <figure class="NB-faq-feature-image">
-                        <img src="{{ item.feature_image }}"{% if item.feature_image_2x %} srcset="{{ item.feature_image }} 2x"{% endif %} alt="{% if item.feature_image_alt %}{{ item.feature_image_alt }}{% elif item.feature_label %}{{ item.feature_label }}{% endif %}" loading="lazy">
-                    </figure>
-                    {% endif %}
-                    {% if item.feature_url or item.blog_url %}
-                    <div class="NB-faq-item-links">
-                        {% if item.feature_url %}
-                        <a class="NB-faq-button NB-faq-button-primary" href="{{ item.feature_url }}">{% if item.feature_label %}{% blocktrans with feature=item.feature_label %}See {{ feature }}{% endblocktrans %}{% else %}{% trans "See feature" %}{% endif %} &rarr;</a>
-                        {% endif %}
-                        {% if item.blog_url %}
-                        <a class="NB-faq-button NB-faq-button-secondary" href="{{ item.blog_url }}" target="_blank" rel="noopener"><span class="NB-faq-blog-icon"></span>{% trans "Read more on the NewsBlur Blog" %}</a>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                </div>
+        <li><a href="#{{ section.id }}">{{ section.title }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endautoescape %}
+{% endblock %}
+
+{% block manual_body %}
+{% comment %}
+    faq.xhtml: render faq.yml server-side so Googlebot, AI crawlers, and
+    hash deep-links see every question and answer in the initial HTML.
+    base.html opens autoescape off, so enable autoescaping around YAML fields.
+{% endcomment %}
+{% autoescape on %}
+{% for section in faq_data.sections %}
+<section class="NB-manual-section" id="{{ section.id }}">
+    <h2>{{ section.title }}</h2>
+    <div class="NB-manual-faq NB-manual-faq-single">
+        {% for item in section.items %}
+        <div class="NB-manual-faq-item" id="faq-{{ item.id }}">
+            <h3>{{ item.question }}</h3>
+            <div class="NB-manual-faq-answer">{{ item.answer|safe }}</div>
+            {% if item.show_tier_grid and faq_data.tiers %}
+            <ul class="NB-manual-hub NB-manual-hub-plain">
+                {% for tier in faq_data.tiers %}
+                <li>
+                    <a href="{{ tier.href }}">
+                        <b>{{ tier.name }}</b>
+                        <span class="NB-manual-hub-text">{{ tier.description }}</span>
+                        {% if tier.price %}<span class="NB-manual-badge">{{ tier.price }}</span>{% endif %}
+                    </a>
+                </li>
                 {% endfor %}
+            </ul>
+            {% endif %}
+            {% if item.feature_image %}
+            <figure class="NB-manual-figure">
+                <img src="{{ item.feature_image }}"{% if item.feature_image_2x %} srcset="{{ item.feature_image }} 2x"{% endif %} alt="{% if item.feature_image_alt %}{{ item.feature_image_alt }}{% elif item.feature_label %}{{ item.feature_label }}{% endif %}" loading="lazy">
+            </figure>
+            {% endif %}
+            {% if item.feature_url or item.blog_url %}
+            <div class="NB-manual-faq-links">
+                {% if item.feature_url %}
+                <a href="{{ item.feature_url }}">{% if item.feature_label %}{% blocktrans with feature=item.feature_label %}See {{ feature }}{% endblocktrans %}{% else %}{% trans "See feature" %}{% endif %}</a>
+                {% endif %}
+                {% if item.blog_url %}
+                <a href="{{ item.blog_url }}" target="_blank" rel="noopener">{% trans "Read more on the NewsBlur Blog" %}</a>
+                {% endif %}
             </div>
+            {% endif %}
         </div>
         {% endfor %}
-        {% endautoescape %}
     </div>
+</section>
+{% endfor %}
+{% endautoescape %}
 
-    <!-- Bottom CTA -->
-    <div class="NB-faq-bottom-cta">
-        <div class="NB-faq-bottom-cta-text">{% trans "Still have questions?" %}</div>
-        <p class="NB-faq-bottom-cta-subtext">{% trans "Ask the community or try NewsBlur for yourself." %}</p>
-        <a href="https://forum.newsblur.com" class="NB-pricing-cta NB-pricing-cta-free">{% trans "Visit the forum" %}</a>
-        <a href="{% url "index" %}" class="NB-pricing-cta NB-pricing-cta-archive">{% trans "Try it free" %}</a>
+<section class="NB-manual-section" id="still-have-questions">
+    <h2>{% trans "Still have questions?" %}</h2>
+    <p>{% trans "Ask the community or try NewsBlur for yourself." %}</p>
+    <div class="NB-manual-actions">
+        <a class="NB-manual-button" href="https://forum.newsblur.com">{% trans "Visit the forum" %}</a>
+        {% if not user.is_authenticated %}
+            <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Try it free" %}</a>
+        {% endif %}
     </div>
+</section>
+{% endblock %}
 
-    {% include "static/_compare_links.xhtml" %}
+{% block manual_questions %}{% endblock %}
 
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "faq" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "features" %}">{% trans "Everything NewsBlur does" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "Compare NewsBlur's plans" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+        <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

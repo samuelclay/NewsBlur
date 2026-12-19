@@ -655,6 +655,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "回覆了你的回覆："
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "過去一天擷取了 <strong>%(feeds)s</strong> 個訂閱來源"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> App Store 下載"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> GitHub 星星"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -717,9 +729,6 @@ msgid ""
 "A native macOS RSS reader that puts your dashboard in desktop and Notification Center widgets, delivers "
 "Focus notifications for stories you pick, and flies under the keyboard."
 msgstr "原生 macOS RSS 閱讀器，可將儀表板放入桌面和通知中心小工具，為你挑選的文章傳送焦點通知，並提供流暢的鍵盤操作。"
-
-msgid "A new sound of an old instrument"
-msgstr "古老樂器的新聲音"
 
 msgid "A new sound of an old instrument."
 msgstr "舊樂器的新聲音。"
@@ -1093,8 +1102,8 @@ msgstr ""
 "Free 或 Premium 帳戶的使用者每月都能產生並檢視一份提案。套用重新整理需要 <a href=\"/pricing/archive\">Premium Archive（每年 $99）</a> 或 <a "
 "href=\"/pricing/pro\">Premium Pro（每月 $29）</a>，套用的變更會立即同步至網頁、iPhone、iPad、Mac 和 Android。"
 
-msgid "App Icon (PNG)"
-msgstr "App 圖示（PNG）"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "應用程式網站"
@@ -3271,10 +3280,6 @@ msgstr "從輕鬆閱讀到專業新聞情報。所有方案均提供 30 天免�
 msgid "From infrequent sites"
 msgstr "來自不常更新的網站"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "完整"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "完整 <a href=\"/api\">NewsBlur API</a>＋自助式 OAuth 應用程式註冊"
 
@@ -3286,9 +3291,6 @@ msgstr "完整鍵盤導覽"
 
 msgid "Full Text Search"
 msgstr "全文搜尋"
-
-msgid "Full Wordmark"
-msgstr "完整字標"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "完整 X 貼文、連結和媒體內容，與你平常的 RSS 訂閱來源並列"
@@ -3537,10 +3539,6 @@ msgstr "灰色"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "好消息，%(username)s！"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "格狀"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "將重複文章分組並自動標記為已讀"
@@ -4273,9 +4271,6 @@ msgstr "螢幕關閉時繼續聆聽，跨裝置同步播放佇列和播放位置
 msgid "Keep sharing your referral link to earn more free subscription time. Every referral adds up!"
 msgstr "持續分享你的推薦連結，即可獲得更多免費訂閱時間。每次推薦都會累積！"
 
-msgid "Keep the signal, lose the noise."
-msgstr "保留重點，排除雜訊。"
-
 msgid "Keep up-to-date"
 msgstr "隨時掌握最新動態"
 
@@ -4296,9 +4291,6 @@ msgstr "關鍵字"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "大家對 NewsBlur 的好評"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "依標籤篩選規則"
@@ -4358,10 +4350,6 @@ msgstr "上限必須是正數"
 
 msgid "Limited"
 msgstr "有限"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "清單"
 
 msgid "Listen"
 msgstr "聆聽"
@@ -4548,9 +4536,6 @@ msgstr "正在尋找託管式 AI 代理程式整合（28 個工具）嗎？"
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "低（PHP + SQLite：約 256 MB）"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP 伺服器"
 
@@ -4582,10 +4567,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Mac 快速鍵"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "雜誌"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "以縮圖文章卡片呈現的雜誌檢視版面"
@@ -4810,6 +4791,9 @@ msgstr "原生 Swift 與 Objective-C"
 msgid "Native Swift & Objective-C iOS app with iPad 3-column split, Magazine view, and offline reading."
 msgstr "原生 Swift 和 Objective-C iOS App，具備 iPad 三欄分割畫面、雜誌檢視和離線閱讀功能。"
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "提供網頁、iPhone、iPad、Mac 和 Android 原生 App，並保持同步。"
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "原生 App、行動版網頁與第三方同步"
 
@@ -4965,9 +4949,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - 正在連線…"
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "NewsBlur 512x512 程式圖示"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "平板上的 NewsBlur Android v17 App"
@@ -5133,6 +5114,9 @@ msgstr ""
 "則在快速且可自訂的閱讀器之上，提供智慧訓練、自然語言文字與圖片分類器、聆聽音訊和 Podcast 播放、每日簡報、文章分群、訂閱來源描述、AI 資料夾重新整理、MCP 與 CLI 存取，以及原生 "
 "iOS、iPad、macOS 和 Android App，並支援 4 種網頁佈景主題和 21 種介面語言。"
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5171,9 +5155,6 @@ msgid ""
 msgstr ""
 "NewsBlur 結合視覺智慧訓練、自然語言文字與圖片 AI 分類器、多模型詢問 AI（Claude、GPT、Gemini、Grok）、Listen 音訊與 Podcast、「描述訂閱來源」、AI 重新整理、託管式"
 " MCP 伺服器（28 個工具）與 CLI、原生 iOS、iPad、macOS 和 Android App、行動版網頁，以及完整透明的 MIT 開放原始碼。"
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur 深色背景版文字標誌"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur 發生錯誤"
@@ -5225,9 +5206,6 @@ msgstr ""
 "NewsBlur iPhone 和 iPad 版可在 <a href=\"https://apps.apple.com/app/newsblur/id463981119\">App Store</a> 免費下載，由"
 " <a href=\"https://www.samuelclay.com\">Samuel Clay</a> 在舊金山和麻薩諸塞州西部以 MIT 授權公開開發。你可以在 <a "
 "href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a> 檢視程式碼或參與貢獻。"
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur 完整字標 Logo"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -5444,8 +5422,11 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur 正式向大眾推出，並獲得好評。付費方案於 10 月推出，以支付 NewsBlur 日益增加的伺服器成本。"
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur 淺色背景字標"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "適用於深色背景的 NewsBlur 標誌"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "適用於淺色背景的 NewsBlur 標誌"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlur 會依照你平常的訂閱來源排程監控頁面，並像標準 RSS 一樣提供新文章"
@@ -5592,6 +5573,9 @@ msgstr ""
 "NewsBlur 可免費開始使用（64 個網站 + 30 天 Premium 試用）。NewsBlur Premium 每年 36 美元（Feedly Pro 每年 72 美元的一半）；Premium "
 "Archive 每年 99 美元（低於 Feedly Pro+ 每年 144 美元，並包含永久封存、詢問 AI、每日簡報、聆聽、網頁訂閱來源、AI 描述與重新整理，以及 MCP／CLI）；Premium Pro "
 "每月 29 美元（擷取 10,000 個網站，每 5–15 分鐘更新一次、每週聆聽 10 小時、每月 1,000 點、正規表示式分類器，以及自助式 OAuth）。"
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -5992,6 +5976,9 @@ msgid ""
 "across devices, with AirPlay on Apple devices and the Android audio output picker."
 msgstr "可在網頁版以及 iPhone、iPad、Mac 和 Android 程式中使用。「接著播放」佇列和播放位置會跨裝置同步；Apple 裝置支援 AirPlay，Android 則支援音訊輸出選擇器。"
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "可在網頁、iPhone、iPad、Mac 和 Android 上使用。訓練它，讓它顯示你在意的內容。"
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "一鍵新增涵蓋世界、商業、科技、體育等主題的預設訂閱來源"
 
@@ -6091,6 +6078,9 @@ msgstr "開放原始碼不代表功能陽春"
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "開放原始碼代表企業決策永遠無法讓它消失"
+
+msgid "Open source since 2009"
+msgstr "自 2009 年起開放原始碼"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "開放原始碼、原生 Mac 與行動 App，沒有平台綁定"
@@ -6695,8 +6685,8 @@ msgstr "REST API 與 OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API、自助式 OAuth、RSS 匯出與自動化"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "RSS 與網頁訂閱來源，會在你使用的所有平台上同步。"
+msgid "RSS and web feeds on every platform"
+msgstr "所有平台皆支援 RSS 和網頁訂閱來源"
 
 msgid "RSS only"
 msgstr "僅限 RSS"
@@ -6736,11 +6726,11 @@ msgstr "正在重新分析頁面"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "以新的每年 $36 費率重新訂閱"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "在同一處閱讀 RSS 和網頁訂閱來源"
+
 msgid "Read Stories"
 msgstr "已讀文章"
-
-msgid "Read Your Way"
-msgstr "依你的方式閱讀"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -6883,6 +6873,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "閱讀"
+
+msgid "Reading & Layouts"
+msgstr "閱讀與版面配置"
 
 msgid "Reading Archive"
 msgstr "閱讀封存"
@@ -7230,9 +7223,6 @@ msgid ""
 msgstr ""
 "執行 <code>%(login_cmd)s</code> 會開啟瀏覽器進行 OAuth 授權，並將權杖儲存在本機的 <code>%(path)s</code>。開啟 "
 "<code>%(readonly_cmd)s</code> 即可封鎖所有寫入指令（儲存、分享、訓練、訂閱、標記為已讀）；關閉唯讀模式會將你登出，並要求透過瀏覽器重新驗證。"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO 專家"
@@ -7852,10 +7842,6 @@ msgstr "花幾天時間再次試用 <a href=\"https://%(domain)s%(autologin_url)
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "花幾天時間再次試用 NewsBlur 吧。希望你會喜歡。"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "分割"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "在通知中心或桌面上，堆疊顯示每個資料夾和網站的小工具"
@@ -8622,6 +8608,9 @@ msgstr "追蹤變更／差異"
 msgid "Track changes and edits in stories"
 msgstr "追蹤文章中的變更與編輯"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "訓練 NewsBlur，顯示你想看的文章，並隱藏不想看的文章。"
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -9113,9 +9102,6 @@ msgstr ""
 "檢視原始碼</a>，以及 <a href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">YAML 格式的"
 " API 定義</a> 中找到原始碼。"
 
-msgid "Web & Mobile Web"
-msgstr "網頁與行動網頁"
-
 msgid "Web & third-party apps only"
 msgstr "僅限網頁和第三方應用程式"
 
@@ -9439,9 +9425,6 @@ msgstr "哪些平台有原生 NewsBlur App？"
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "哪些第三方 RSS App 可與 NewsBlur 整合？"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "哎呀，密碼錯了。請再試一次。"
 
@@ -9468,6 +9451,9 @@ msgstr "廣受報導"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "廣受閱讀、長篇閱讀、優質閱讀"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -9540,12 +9526,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "X 貼文已送達"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

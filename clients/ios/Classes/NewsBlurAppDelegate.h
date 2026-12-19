@@ -603,6 +603,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback;
 - (void)prepareActiveCachedImages:(FMDatabase *)db;
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash;
+- (BOOL)isStoryImageKnownMissingForStoryHash:(NSString *)storyHash;
 - (void)prefetchCachedStoryImageForStoryHash:(NSString *)storyHash operation:(NSOperation *)operation;
 - (void)cacheStoryImage:(UIImage *)image forStoryHash:(NSString *)storyHash;
 - (BOOL)cachedStoryImageForStoryHash:(NSString *)storyHash matchesSourceURLs:(NSArray *)sourceURLs;

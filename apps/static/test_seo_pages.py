@@ -10,12 +10,16 @@ from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from apps.static import manual
 from apps.static.sitemaps import StaticSitemap
 from apps.static.views import _load_faq_data
 
 JSON_LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 META_DESC_RE = re.compile(r'<meta\s+name="description"\s+content="([^"]+)"', re.I)
 H1_RE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.S | re.I)
+TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S | re.I)
+TABLE_CELL_RE = re.compile(r"<td\b[^>]*>(.*?)</td>", re.S | re.I)
+CURRENT_LINK_RE = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"', re.I)
 LOCAL_MEDIA_RE = re.compile(
     r'(?:src|content)="(?:https://www\.newsblur\.com)?/media/([^"?#]+)"',
     re.I,
@@ -53,16 +57,32 @@ class Test_StaticSeoPages(TestCase):
         for question in expected_questions:
             self.assertIn(question, unescaped_html)
 
-        json_ld_blocks = JSON_LD_RE.findall(page_html)
-        self.assertEqual(len(json_ld_blocks), 1)
-        schema = json.loads(json_ld_blocks[0])
-        self.assertEqual(schema["@type"], "FAQPage")
+        # A second FAQPage on the page would make search engines drop both.
+        faq_schemas = [
+            schema
+            for schema in map(json.loads, JSON_LD_RE.findall(page_html))
+            if schema["@type"] == "FAQPage"
+        ]
+        self.assertEqual(len(faq_schemas), 1)
+        schema = faq_schemas[0]
         self.assertEqual(len(schema["mainEntity"]), len(expected_questions))
         for entry in schema["mainEntity"]:
             answer_text = entry["acceptedAnswer"]["text"]
             self.assertTrue(answer_text)
             self.assertNotIn("<p>", answer_text)
             self.assertNotIn("</p>", answer_text)
+
+    def test_pages_folded_into_another_redirect_permanently_to_it(self):
+        """A merged page must answer 301 with the page that replaced it, so the links and search standing
+        it earned carry over instead of ending at a 404."""
+        merged = {
+            "/compare/feedly": reverse("alt-feedly"),
+            "/compare/inoreader": reverse("alt-inoreader"),
+        }
+        for old_path, new_path in merged.items():
+            response = self.client.get(old_path)
+            self.assertEqual(response.status_code, 301, f"{old_path} returned {response.status_code}")
+            self.assertEqual(response["Location"], new_path)
 
     def test_sitemap_pages_render_with_valid_json_ld_headings_and_existing_media(self):
         """Every page in StaticSitemap must appear in /sitemap.xml, render HTTP 200, emit valid JSON-LD
@@ -124,3 +144,103 @@ class Test_StaticSeoPages(TestCase):
                         (media_root / rel_media).is_file(),
                         f"{path} references missing media asset: /media/{rel_media}",
                     )
+
+
+@override_settings(
+    DEBUG_ASSETS=False,
+    STATICFILES_STORAGE="django.contrib.staticfiles.storage.StaticFilesStorage",
+    PIPELINE=FAST_STATIC_PIPELINE,
+)
+class Test_ManualPages(TestCase):
+    """Pages on templates/static/manual_base.xhtml, whose shared parts come from apps/static/manual.py."""
+
+    def test_sidebar_and_sitemap_list_the_same_pages(self):
+        """A page in the sitemap but not the sidebar can only be reached from a search, and a page in the
+        sidebar but not the sitemap is one search engines are never told about."""
+        in_sitemap = set(StaticSitemap().items()) - {"index"}
+        in_sidebar = {page.url_name for page in manual.ORDERED_PAGES}
+        self.assertEqual(in_sitemap, in_sidebar)
+
+    def test_plan_page_buttons_never_lead_back_to_the_page_they_are_on(self):
+        """The plans table ends with a button for its plan. On that plan's own page the button has to start
+        the sign-up, because a link to the page being read goes nowhere."""
+        for url_name in ("pricing", "pricing-premium", "pricing-archive", "pricing-pro"):
+            path = reverse(url_name)
+            page = self.client.get(path).content.decode()
+            buttons = re.findall(r'<a class="NB-manual-(?:cta|button)" href="([^"]+)"', page)
+            self.assertTrue(buttons, f"{url_name} has no buttons")
+            self.assertNotIn(path, buttons, f"{url_name} has a button that links to itself")
+
+    def test_search_titles_and_descriptions_are_never_shared_between_pages(self):
+        """Two pages with the same title or description compete for the same search, so each must be its own.
+        A page added to the sidebar without copy in apps/static/manual_copy.py has neither and fails here."""
+        pages = manual.ORDERED_PAGES
+        for field in ("title", "description"):
+            seen = {}
+            for page in pages:
+                value = str(getattr(page, field) or "")
+                self.assertTrue(value, f"{page.url_name} has no search {field}")
+                self.assertNotIn(value, seen, f"{page.url_name} and {seen.get(value)} share a search {field}")
+                seen[value] = page.url_name
+
+    def test_page_shows_its_own_title_sidebar_entry_and_breadcrumb_trail(self):
+        """A manual page must serve its registry title, highlight itself alone in the sidebar, and publish a
+        BreadcrumbList that ends at its own address."""
+        for page in manual.ORDERED_PAGES:
+            response = self.client.get(page.url)
+            self.assertEqual(response.status_code, 200, f"{page.url} returned {response.status_code}")
+            page_html = response.content.decode("utf-8")
+
+            served_title = _normalize_text(TITLE_RE.search(page_html).group(1))
+            self.assertEqual(served_title, str(page.title), f"{page.url} serves the wrong <title>")
+
+            self.assertEqual(
+                CURRENT_LINK_RE.findall(page_html),
+                [page.url],
+                f"{page.url} must mark exactly its own sidebar link as the current page",
+            )
+
+            trails = [
+                parsed
+                for parsed in map(json.loads, JSON_LD_RE.findall(page_html))
+                if parsed.get("@type") == "BreadcrumbList"
+            ]
+            self.assertEqual(len(trails), 1, f"{page.url} needs one BreadcrumbList")
+            steps = trails[0]["itemListElement"]
+            self.assertEqual([step["position"] for step in steps], list(range(1, len(steps) + 1)))
+            self.assertEqual(steps[-1]["item"], manual.SITE_ROOT + page.url)
+
+    def test_a_table_cell_that_draws_something_also_says_it_in_words(self):
+        """A plans table draws a check mark or a dash where a plan has or lacks a feature. The cell must keep
+        its words, or a screen reader and a search engine read a cell with nothing in it."""
+        marks = 0
+        for page in manual.ORDERED_PAGES:
+            page_html = self.client.get(page.url).content.decode("utf-8")
+            for cell in TABLE_CELL_RE.findall(page_html):
+                if "<" not in cell:
+                    continue
+                marks += "NB-manual-mark" in cell
+                self.assertTrue(
+                    _normalize_text(re.sub(r"<[^>]+>", " ", cell)),
+                    f"{page.url} has a table cell that draws something without words: {cell[:120]!r}",
+                )
+        self.assertGreater(marks, 0, "no plans table draws a mark, so this test checks nothing")
+
+    def test_questions_on_the_page_match_the_faqpage_answers(self):
+        """The visible answers and the FAQPage answers come from one list, so a page can never tell search
+        engines something its readers do not see."""
+        for page in manual.ORDERED_PAGES:
+            if not page.faq:
+                continue
+            page_html = self.client.get(page.url).content.decode("utf-8")
+            body_without_scripts = re.sub(r"<script\b.*?</script>", "", page_html, flags=re.S | re.I)
+            visible_text = _normalize_text(re.sub(r"<[^>]+>", " ", body_without_scripts))
+            schemas = [
+                parsed
+                for parsed in map(json.loads, JSON_LD_RE.findall(page_html))
+                if parsed.get("@type") == "FAQPage"
+            ]
+            self.assertEqual(len(schemas), 1, f"{page.url} needs one FAQPage")
+            self.assertEqual(len(schemas[0]["mainEntity"]), len(page.faq))
+            for entry in schemas[0]["mainEntity"]:
+                self.assertIn(_normalize_text(entry["acceptedAnswer"]["text"]), visible_text)

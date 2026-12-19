@@ -707,6 +707,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s </span> "
 "ने आपके जवाब का जवाब दिया:"
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "पिछले दिन में फ़ेच की गई <strong>%(feeds)s</strong> फ़ीड"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> App Store पर"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> GitHub पर स्टार"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -781,9 +793,6 @@ msgid ""
 msgstr ""
 "एक नेटिव macOS RSS रीडर, जो आपका डैशबोर्ड डेस्कटॉप और सूचना केंद्र के विजेट में दिखाता है, आपके चुने हुए "
 "लेखों के लिए फ़ोकस सूचनाएँ भेजता है और कीबोर्ड पर तेज़ी से काम करता है।"
-
-msgid "A new sound of an old instrument"
-msgstr "एक पुराने वाद्य की नई ध्वनि"
 
 msgid "A new sound of an old instrument."
 msgstr "एक पुराने वाद्य की नई ध्वनि।"
@@ -1197,8 +1206,8 @@ msgstr ""
 "href=\"/pricing/pro\">Premium Pro ($29/month)</a> आवश्यक है। लागू किए गए बदलाव वेब, iPhone, iPad, Mac और "
 "Android पर तुरंत सिंक हो जाते हैं।"
 
-msgid "App Icon (PNG)"
-msgstr "ऐप आइकन (PNG)"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "एप्लिकेशन की वेबसाइट"
@@ -3601,10 +3610,6 @@ msgstr "आम पढ़ने से लेकर पेशेवर समा�
 msgid "From infrequent sites"
 msgstr "कम प्रकाशित होने वाली साइटों से"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "पूर्ण"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "पूरा <a href=\"/api\">NewsBlur API</a> + स्वयं OAuth ऐप पंजीकरण"
 
@@ -3616,9 +3621,6 @@ msgstr "कीबोर्ड से पूरा नेविगेशन"
 
 msgid "Full Text Search"
 msgstr "पूर्ण-पाठ खोज"
-
-msgid "Full Wordmark"
-msgstr "पूरा वर्डमार्क"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "आपकी नियमित RSS फ़ीड के साथ X की पूरी पोस्ट, लिंक और मीडिया"
@@ -3888,10 +3890,6 @@ msgstr "धूसर"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "बहुत अच्छी ख़बर, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "ग्रिड"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "डुप्लिकेट लेखों को समूहित करें और अपने-आप पढ़ा हुआ चिह्नित करें"
@@ -4715,9 +4713,6 @@ msgstr ""
 msgid "Keep sharing your referral link to earn more free subscription time. Every referral adds up!"
 msgstr "ज़्यादा मुफ़्त सदस्यता समय पाने के लिए अपना रेफ़रल लिंक साझा करते रहें। हर रेफ़रल से लाभ बढ़ता है!"
 
-msgid "Keep the signal, lose the noise."
-msgstr "ज़रूरी जानकारी रखें, गैरज़रूरी शोर हटाएँ।"
-
 msgid "Keep up-to-date"
 msgstr "अपडेट रहें"
 
@@ -4738,9 +4733,6 @@ msgstr "कीवर्ड"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "NewsBlur के बारे में लोगों की अच्छी बातें"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "लेबल-आधारित फ़िल्टर नियम"
@@ -4805,10 +4797,6 @@ msgstr "सीमा धनात्मक होनी चाहिए"
 
 msgid "Limited"
 msgstr "सीमित"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "सूची"
 
 msgid "Listen"
 msgstr "सुनें"
@@ -5012,9 +5000,6 @@ msgstr "क्या आप होस्ट किए गए AI एजेंट 
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "कम (PHP + SQLite: ~256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP सर्वर"
 
@@ -5048,10 +5033,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Mac शॉर्टकट"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "पत्रिका"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "मैगज़ीन दृश्य का लेआउट, जिसमें थंबनेल वाले लेख कार्ड दिखते हैं"
@@ -5293,6 +5274,9 @@ msgstr "नेटिव Swift और Objective-C"
 msgid "Native Swift & Objective-C iOS app with iPad 3-column split, Magazine view, and offline reading."
 msgstr "नेटिव Swift और Objective-C iOS ऐप, जिसमें iPad के लिए 3-कॉलम स्प्लिट, Magazine दृश्य और ऑफ़लाइन पठन है।"
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "वेब, iPhone, iPad, Mac और Android के लिए नेटिव ऐप, सभी आपस में सिंक रहते हैं।"
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "नेटिव ऐप, मोबाइल वेब और थर्ड-पार्टी सिंक"
 
@@ -5462,9 +5446,6 @@ msgstr ""
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - कनेक्ट हो रहा है..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "NewsBlur का 512x512 ऐप आइकन"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "टैबलेट पर NewsBlur Android ऐप v17"
@@ -5648,6 +5629,9 @@ msgstr ""
 "टेक्स्ट और इमेज क्लासिफ़ायर, ऑडियो सुनने और पॉडकास्ट चलाने की सुविधा, दैनिक ब्रीफ़िंग, लेख क्लस्टरिंग, फ़ीड"
 " का वर्णन, AI फ़ोल्डर पुनर्गठन, MCP और CLI ऐक्सेस तथा नेटिव iOS, iPad, macOS और Android ऐप उपलब्ध कराता है।"
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5696,9 +5680,6 @@ msgstr ""
 "पूछें (Claude, GPT, Gemini, Grok), Listen ऑडियो और पॉडकास्ट, Describe Feeds, AI से फिर से व्यवस्थित करें, "
 "होस्ट किया गया MCP Server (28 टूल) और CLI, मूल iOS, iPad, macOS और Android ऐप तथा Mobile Web शामिल हैं। साथ"
 " ही, MIT ओपन-सोर्स पारदर्शिता भी पूरी है।"
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur गहरे बैकग्राउंड वाला वर्डमार्क"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur में एक त्रुटि हुई"
@@ -5755,9 +5736,6 @@ msgstr ""
 " से मुफ़्त डाउनलोड किया जा सकता है। इसे सैन फ़्रांसिस्को और पश्चिमी मैसाचुसेट्स में <a "
 "href=\"https://www.samuelclay.com\">Samuel Clay</a> ने MIT लाइसेंस के तहत खुले तौर पर बनाया है। कोड देखें "
 "या <a href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a> पर योगदान करें।"
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur पूरा वर्डमार्क लोगो"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -6018,8 +5996,11 @@ msgstr ""
 "NewsBlur जनता के लिए लॉन्च हुआ और इसे अनुकूल समीक्षाएँ मिलीं। प्रीमियम खाते अक्टूबर में लॉन्च हुए, जिससे "
 "NewsBlur की बढ़ती सर्वर लागत का भुगतान किया गया।"
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur हल्की पृष्ठभूमि वाला वर्डमार्क"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "गहरे रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "हल्के रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlur आपके नियमित फ़ीड शेड्यूल के अनुसार पेज पर नज़र रखता है और सामान्य RSS की तरह नए लेख उपलब्ध कराता है"
@@ -6190,6 +6171,9 @@ msgstr ""
 "स्थायी संग्रह, AI से पूछें, दैनिक ब्रीफ़िंग, सुनें, वेब फ़ीड, AI से विवरण दें और पुनर्गठित करें, और MCP/CLI"
 " शामिल हैं), और Premium Pro की कीमत $29/महीना है (हर 5–15 मिनट में 10,000 साइटों से फ़ीड, हर हफ़्ते 10 घंटे"
 " सुनें, हर महीने 1,000 क्रेडिट, regex क्लासिफ़ायर और स्वयं सेवा OAuth)।"
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -6634,6 +6618,9 @@ msgstr ""
 "वेब और iPhone, iPad, Mac तथा Android ऐप्स पर। आपकी Up Next कतार और प्लेबैक स्थिति सभी उपकरणों पर सिंक होती "
 "है; Apple उपकरणों पर AirPlay और Android पर ऑडियो आउटपुट पिकर उपलब्ध है।"
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "वेब, iPhone, iPad, Mac और Android पर। महत्वपूर्ण सामग्री दिखाने के लिए इसे प्रशिक्षित करें।"
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "दुनिया, कारोबार, तकनीक, खेल और अन्य विषयों को कवर करने वाली विषय-आधारित फ़ीड के लिए एक-क्लिक प्रीसेट"
 
@@ -6749,6 +6736,9 @@ msgstr "ओपन सोर्स का मतलब यह नहीं कि
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "ओपन सोर्स का मतलब है कि किसी कॉर्पोरेट फैसले से इसे कभी बंद नहीं किया जा सकता"
+
+msgid "Open source since 2009"
+msgstr "2009 से ओपन सोर्स"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "ओपन सोर्स, नेटिव Mac और मोबाइल ऐप, और किसी एक सेवा से बँधे रहने की बाध्यता नहीं"
@@ -7408,8 +7398,8 @@ msgstr "REST API और OAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API, Self-Serve OAuth, RSS एक्सपोर्ट और ऑटोमेशन"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "RSS और वेब फ़ीड, आपके हर प्लेटफ़ॉर्म पर सिंक किए गए।"
+msgid "RSS and web feeds on every platform"
+msgstr "हर प्लेटफ़ॉर्म पर RSS और वेब फ़ीड"
 
 msgid "RSS only"
 msgstr "केवल RSS"
@@ -7453,11 +7443,11 @@ msgstr "पृष्ठ का फिर से विश्लेषण हो 
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "नई $36/वर्ष की दर पर फिर से सदस्यता लें"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "RSS और वेब फ़ीड एक ही जगह पढ़ें"
+
 msgid "Read Stories"
 msgstr "पढ़े गए लेख"
-
-msgid "Read Your Way"
-msgstr "अपने तरीके से पढ़ें"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -7614,6 +7604,9 @@ msgstr ""
 
 msgid "Reading"
 msgstr "पढ़ना"
+
+msgid "Reading & Layouts"
+msgstr "पढ़ना और लेआउट"
 
 msgid "Reading Archive"
 msgstr "रीडिंग आर्काइव"
@@ -7985,9 +7978,6 @@ msgstr ""
 " <code>%(path)s</code> पर सहेजा जाएगा। सभी लेखन कमांड (सहेजना, साझा करना, प्रशिक्षण, सदस्यता लेना, पढ़ा हुआ"
 " चिह्नित करना) रोकने के लिए <code>%(readonly_cmd)s</code> चालू करें। केवल-पढ़ने की सुविधा बंद करने पर आप "
 "लॉग आउट हो जाएँगे और ब्राउज़र से फिर से प्रमाणीकरण करना होगा।"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO विशेषज्ञ"
@@ -8650,10 +8640,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "NewsBlur को फिर से आज़माने के लिए कुछ दिन निकालें। हमें उम्मीद है कि आपको यह पसंद आएगा।"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "विभाजित"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "सूचना केंद्र या अपने डेस्कटॉप पर हर फ़ोल्डर और साइट के विजेट एक साथ रखें"
@@ -9517,6 +9503,9 @@ msgstr "बदलाव / अंतर ट्रैक करें"
 msgid "Track changes and edits in stories"
 msgstr "लेखों में बदलाव और संपादन ट्रैक करें"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "अपनी पसंद के लेख दिखाने और बाकी छिपाने के लिए NewsBlur को प्रशिक्षित करें।"
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -10059,9 +10048,6 @@ msgstr ""
 "href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">YAML में API "
 "परिभाषाएँ</a> यहाँ पा सकते हैं।"
 
-msgid "Web & Mobile Web"
-msgstr "वेब और मोबाइल वेब"
-
 msgid "Web & third-party apps only"
 msgstr "केवल वेब और तृतीय-पक्ष ऐप"
 
@@ -10406,9 +10392,6 @@ msgstr "किन प्लैटफ़ॉर्म के नेटिव NewsB
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "कौन-से तृतीय-पक्ष RSS ऐप NewsBlur के साथ एकीकृत होते हैं?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "ओह, पासवर्ड गलत है। फिर से कोशिश करें।"
 
@@ -10435,6 +10418,9 @@ msgstr "कई जगहों पर प्रकाशित"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "व्यापक रूप से पढ़े गए लेख, लंबे लेख, अच्छे लेख"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -10519,12 +10505,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "X पोस्ट डिलीवर हुआ"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

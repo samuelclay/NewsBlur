@@ -16,8 +16,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.newsblur.R
 import com.newsblur.design.NewsBlurTheme
@@ -91,6 +89,7 @@ class AskAiBottomSheetFragment : BottomSheetDialogFragment() {
                         onModelSelected = viewModel::selectModel,
                         onUpgrade = { UIUtils.startSubscriptionActivity(requireContext()) },
                         onVoiceClick = ::toggleVoiceRecording,
+                        onDismiss = ::dismiss,
                     )
                 }
             }

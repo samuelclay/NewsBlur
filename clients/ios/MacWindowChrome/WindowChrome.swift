@@ -7,6 +7,7 @@ final class WindowChrome: NSObject {
     private let backdrop = NSVisualEffectView()
     private let tint = NSView()
     private var appearanceOptions = NSDictionary()
+    private var appearanceObservation: NSKeyValueObservation?
 
     override init() {
         super.init()
@@ -15,6 +16,17 @@ final class WindowChrome: NSObject {
                                                name: NSWindow.didUpdateNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowsDidFinishRestoring),
                                                name: NSApplication.didFinishRestoringWindowsNotification, object: nil)
+        // WindowChrome.swift watches NSApplication.effectiveAppearance so Auto mode tracks live macOS Light/Dark changes.
+        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance, options: [.new]) { _, _ in
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: Notification.Name("NewsBlurMacSystemAppearanceDidChange"), object: nil)
+            }
+        }
+    }
+
+    @objc func isSystemDark() -> NSNumber {
+        // WindowChrome.swift queries NSApplication.effectiveAppearance so a pinned NSWindow.appearance cannot mask macOS's real appearance.
+        NSNumber(value: NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
     }
 
     @objc private func windowsDidFinishRestoring() {
@@ -59,9 +71,11 @@ final class WindowChrome: NSObject {
         }), let content = window.contentView else { return }
         self.window = window
 
+        let auto = options["auto"] as? Bool ?? false
         let dark = options["dark"] as? Bool ?? false
         let warm = options["warm"] as? Bool ?? false
-        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        // WindowChrome.swift clears NSWindow.appearance in Auto mode so Catalyst inherits macOS's live appearance.
+        window.appearance = auto ? nil : NSAppearance(named: dark ? .darkAqua : .aqua)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.titlebarAppearsTransparent = true

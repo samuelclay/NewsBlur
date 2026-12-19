@@ -1,130 +1,211 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-alt-inoreader{% endblock %}
-{% block title %}{% trans "Best Inoreader Alternative (2026): Open Source RSS Reader — NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Inoreader Alternative" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Switch from Inoreader to NewsBlur in 60 seconds with OPML import. MIT open source, $36/yr Premium, $99/yr Archive, visual training, multi-model Ask AI, Listen, MCP/CLI, and native iOS, Mac &amp; Android apps.">
-    <meta property="og:title" content="Best Inoreader Alternative (2026): Open Source RSS Reader — NewsBlur">
-    <meta property="og:description" content="Switch from Inoreader to NewsBlur in under a minute with OPML import. MIT open source, visual intelligence training, multi-model Ask AI, Listen, MCP/CLI, and native Mac/iOS/Android apps.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Best Inoreader Alternative (2026): Open Source RSS Reader — NewsBlur">
-    <meta name="twitter:description" content="Open source Inoreader alternative with $36/yr Premium, visual training, multi-model AI, Listen, MCP/CLI, native apps, and 60-second OPML import.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "How do I move my feeds from Inoreader to NewsBlur?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "In Inoreader, open Preferences -> Import/Export and click Export Subscriptions to download your .opml file. In NewsBlur, open Manage -> Import or upload sites (or Add Site (+) -> Import feeds) and upload that file. Every feed and folder transfers in seconds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Why switch from Inoreader to NewsBlur?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur combines visual intelligence training, plain-language text and image AI classifiers, multi-model Ask AI (Claude, GPT, Gemini, Grok), Listen audio & podcasts, Describe Feeds, Reorganize with AI, hosted MCP Server (28 tools) & CLI, native iOS, iPad, macOS, and Android apps plus Mobile Web, and full MIT open-source transparency."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do NewsBlur and Inoreader compare on price?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur offers a free plan (64 sites + 30-day Premium trial), Premium at $36/year (1,024 sites), Premium Archive at $99/year (4,096 sites, slightly less than Inoreader Pro at $99.99/year), and Premium Pro at $29/month (10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth)."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does NewsBlur support regex filters and web feeds like Inoreader?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur Premium Archive includes AI-powered Web Feeds (extracting 3-5 feed variants for sites without RSS) and full-text, folder, and global training, while Premium Pro adds regex classifiers across titles, authors, body text, and URLs."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}alt_inoreader.xhtml: NewsBlur as an Inoreader alternative, with the NewsBlur vs Inoreader table that /compare/inoreader used to hold (that address now redirects here). Its search title, description and questions are in apps/static/manual_copy.py. The vs table is styled in media/css/pages/manual.css.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-alt-inoreader{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>Inoreader</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur as an Inoreader alternative: what's different and how to switch" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur sorts stories by what you Like, Dislike or Hide, where Inoreader relies on rules you configure. It offers four AI models, open source code and its own Mac app, and Premium Archive costs $99 a year against $99.99 for Inoreader Pro.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "Looking for an Inoreader alternative?" %}</h1>
-        <p class="NB-static-compare-subtitle">{% blocktrans trimmed %}NewsBlur pairs visual intelligence training with multi-model AI, Listen audio &amp; podcasts, MCP &amp; CLI, native Mac, iOS, and Android apps, and full MIT open-source transparency. See the full <a href="/compare/inoreader">NewsBlur vs Inoreader comparison</a>.{% endblocktrans %}</p>
+{% block manual_points %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "alt-open-source" as open_source_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ training_url }}">{% trans "Training you can see" %}</a></b>
+        <span>{% trans "Like an author, tag or title and its stories turn green. No rules to build first." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/prompt.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ ask_ai_url }}">{% trans "Your choice of AI model" %}</a></b>
+        <span>{% trans "Ask about any story with Claude, GPT, Gemini or Grok, up to 100 times a day on Premium Archive and Premium Pro." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ apps_url }}">{% trans "A native Mac app" %}</a></b>
+        <span>{% trans "NewsBlur has its own apps for iPhone, iPad, Mac and Android. Inoreader has no native Mac app." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/github-logo-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ open_source_url }}">{% trans "Open source" %}</a></b>
+        <span>{% trans "All of NewsBlur is on GitHub under the MIT license. Inoreader is closed source." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-reorganize" as reorganize_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-archive" as archive_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "pricing" as pricing_url %}
+{% url "pricing-pro" as pro_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "features" as features_url %}
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs Inoreader" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Both are RSS readers for people who follow many sites. Where a NewsBlur feature needs a paid plan, the plan is named.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Feature" %}</th><th scope="col">NewsBlur</th><th scope="col">Inoreader</th></tr></thead>
+            <tbody>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Training" %}</a></th><td>{% trans "Like, Dislike and Hide on authors, tags, titles and sites, shown in color" %}</td><td>{% trans "Rules and filters, no visual training" %}</td></tr>
+                <tr><th scope="row">{% trans "Regex classifiers" %}</th><td>{% trans "Titles, authors, text and URLs, Premium Pro" %}</td><td>{% trans "Rules with regex, Pro" %}</td></tr>
+                <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "AI" %}</a></th><td>{% trans "Ask AI with Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro, and natural language classifiers on Premium and up" %}</td><td>{% trans "Built-in AI summaries and intelligence, Pro and Custom" %}</td></tr>
+                <tr><th scope="row"><a href="{{ briefing_url }}">{% trans "Daily briefing" %}</a></th><td>{% trans "Your top stories and keywords on a schedule, by email too, Archive and Pro" %}</td><td>{% trans "AI topic briefs, Pro" %}</td></tr>
+                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories" %}</a></th><td>{% trans "Read aloud in 21 languages on Archive and Pro, podcasts on every plan" %}</td><td>{% trans "Podcast feeds and basic text to speech" %}</td></tr>
+                <tr><th scope="row"><a href="{{ clustering_url }}">{% trans "Duplicate stories" %}</a></th><td>{% trans "Story Clustering groups them and can mark the copies read" %}</td><td>{% trans "Duplicate filter, Pro" %}</td></tr>
+                <tr><th scope="row"><a href="{{ discover_url }}">{% trans "Find feeds by description" %}</a></th><td>{% trans "Describe Feeds, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ reorganize_url }}">{% trans "Reorganize folders with AI" %}</a></th><td>{% trans "With a 30-day undo, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up" %}</td><td>{% trans "Paid plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ archive_url }}">{% trans "Story archive" %}</a></th><td>{% trans "Every story kept forever, with back-fill, Archive and Pro" %}</td><td>{% trans "Paid plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Sites without RSS" %}</a></th><td>{% trans "Web Feeds, Archive and Pro" %}</td><td>{% trans "Web feeds, Pro" %}</td></tr>
+                <tr><th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit and X" %}</a></th><td>{% trans "Reddit on every plan, X with credits" %}</td><td>{% trans "Social feeds, Pro" %}</td></tr>
+                <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own address, every plan" %}</td><td>{% trans "Your own address, Pro" %}</td></tr>
+                <tr><th scope="row"><a href="{{ pro_url }}">{% trans "Every feed every 5 to 15 minutes" %}</a></th><td>{% trans "All 10,000 feeds, Premium Pro" %}</td><td>{% trans "Boosted feeds, capped by quota" %}</td></tr>
+                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official apps" %}</a></th><td>{% trans "Web, Mobile Web, iPhone, iPad, Mac and Android" %}</td><td>{% trans "Web, iOS and Android, no native Mac app" %}</td></tr>
+                <tr><th scope="row"><a href="{{ open_source_url }}">{% trans "Open source" %}</a></th><td>{% trans "MIT license, on GitHub" %}</td><td>{% trans "Proprietary" %}</td></tr>
+                <tr><th scope="row"><a href="{{ self_hosted_url }}">{% trans "Self-hosting" %}</a></th><td>{% trans "With Docker Compose" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#languages">{% trans "Interface languages" %}</a></th><td>{% trans "21, with right-to-left layouts" %}</td><td>{% trans "Multiple languages" %}</td></tr>
+                <tr><th scope="row"><a href="{{ import_url }}">{% trans "OPML import and export" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Yes" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "Switch from Inoreader in 4 steps" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}In Inoreader, open <strong>Preferences &rarr; Import/Export &rarr; Export Subscriptions</strong> to download your <code>.opml</code> file{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Create a free <a href="/account/signup">NewsBlur account</a> (includes a free 30-day Premium trial with no credit card required){% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}In NewsBlur, open <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) and upload your OPML file{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "All your subscriptions and folders appear immediately — ready on Web, Mobile Web, iOS, iPad, macOS, Android, and third-party apps" %}</li>
-        </ol>
+<section class="NB-manual-section" id="prices">
+    <h2>{% trans "Prices" %}</h2>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">NewsBlur</th><th scope="col">Inoreader</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "64 sites, and a 30 day Premium trial with no credit card" %}</td><td>{% trans "150 sources" %}</td></tr>
+                <tr><th scope="row">{% trans "Entry" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "Supporter, $30 a year, 500 sources" %}</td></tr>
+                <tr><th scope="row">{% trans "Power" %}</th><td>{% trans "Premium Archive, $99 a year, 4,096 sites" %}</td><td>{% trans "Pro, $99.99 a year" %}</td></tr>
+                <tr><th scope="row">{% trans "Monitoring" %}</th><td>{% trans "Premium Pro, $29 a month, 10,000 sites fetched every 5 to 15 minutes" %}</td><td>{% trans "Pro, with boosted feeds capped by quota" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+    <p>{% blocktrans trimmed %}
+    For about the price of Inoreader Pro, Premium Archive gives you 4,096 sites, every story kept forever with back-fill, up to 100 Ask AI questions a day, Daily Briefing, Web Feeds, an hour of <a href="{{ listen_url }}">Listen</a> a month, 100 credits a month, Story Clustering across all your feeds and the rest marked Archive and Pro above. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro adds 10 hours of Listen a week, 1,000 credits a month, regex classifiers and OAuth applications. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Visual intelligence training + natural language & regex filters" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "Inoreader relies on manually configured rules. NewsBlur makes filtering immediate and visual: thumbs up an author, tag, title, URL, or full-text keyword to highlight stories green (focus), thumbs down to fade them red, or use Hide classifiers to suppress unwanted stories cleanly. Want even deeper control? Write plain-language text and image classifiers (Jev 1.14), apply training across folders or globally, or use regex classifiers on titles, authors, body text, and URLs with Premium Pro." %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Multi-model AI, Listen, Describe Feeds, AI Reorganize & MCP" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}At $99/year &mdash; slightly less than Inoreader Pro ($99.99/year) &mdash; <a href="/pricing/archive">Premium Archive</a> gives you 4,096 sites, forever archiving with backfill, up to 100 daily <a href="/features/ask-ai">Ask AI</a> queries across Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and Grok 4.7, scheduled <a href="/features/daily-briefing">Daily Briefings</a> with email/push delivery, <a href="/features/listen">Listen</a> (1 hr/month, or 10 hrs/month with Archive Extra at $159/yr, plus podcasts, voice rotation &amp; listen over music), <a href="/features/web-feeds">Web Feeds</a>, <a href="/features/discover">Describe Feeds</a>, <a href="/features/reorganize">Reorganize with AI</a> (with 30-day undo), Story Clustering, hosted <a href="/features/mcp">MCP Server</a> (28 tools) &amp; <a href="/features/cli">CLI</a>, and 100 monthly usage credits. Need monitoring-grade speed? <a href="/pricing/pro">Premium Pro</a> ($29/month) fetches all 10,000 sites every 5&ndash;15 minutes with 10 hrs/week Listen, 1,000 credits, regex classifiers, and Self-Serve OAuth.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Fully open source, native Mac app, and zero lock-in" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur is 100% open source under the MIT license &mdash; Web, Mobile Web, native iPhone, iPad, Mac, and Android apps, and every backend service on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> &mdash; translated into 21 UI languages with 4 web themes. Inoreader is closed source with no native Mac app and no self-hosted option. NewsBlur also syncs with Reeder, ReadKit, Unread, and NetNewsWire, and lets you export OPML anytime via <strong>Account &rarr; Download OPML</strong>. For a complete feature table, check <a href="/compare/inoreader">NewsBlur vs Inoreader</a>.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do I move my feeds from Inoreader to NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}In Inoreader, open Preferences &rarr; Import/Export and click Export Subscriptions to download your .opml file. In NewsBlur, open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) and upload that file. Every feed and folder transfers in seconds.{% endblocktrans %}</p>
+<section class="NB-manual-section" id="how-to-switch">
+    <h2>{% trans "How to switch from Inoreader" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Export your subscriptions from Inoreader" %}</h3>
+                <p>{% blocktrans trimmed %}
+                In Inoreader, open <b>Preferences</b>, then <b>Import/Export</b>, and click <b>Export Subscriptions</b> to download your .opml file.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Why switch from Inoreader to NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur combines visual intelligence training, plain-language text and image AI classifiers, multi-model Ask AI (Claude, GPT, Gemini, Grok), Listen audio & podcasts, Describe Feeds, Reorganize with AI, hosted MCP Server (28 tools) & CLI, native iOS, iPad, macOS, and Android apps plus Mobile Web, and full MIT open-source transparency." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Upload it to NewsBlur" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Create a free NewsBlur account, open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you when it finishes.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-upload.webp" width="1180" height="700" alt="{% trans "The Upload panel with an Upload OPML File button" %}">
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do NewsBlur and Inoreader compare on price?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur offers a free plan (64 sites + 30-day Premium trial), Premium at $36/year (1,024 sites), Premium Archive at $99/year (4,096 sites, slightly less than Inoreader Pro at $99.99/year), and Premium Pro at $29/month (10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth)." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does NewsBlur support regex filters and web feeds like Inoreader?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur Premium Archive includes AI-powered Web Feeds (extracting 3-5 feed variants for sites without RSS) and full-text, folder, and global training, while Premium Pro adds regex classifiers across titles, authors, body text, and URLs." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "What comes across" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Your sites, folders, nested folders and the names you gave your sites, ready on the web, in the NewsBlur apps and in third-party apps. New accounts start with a 30 day Premium trial, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has details.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    If you know Inoreader's keys, press <b>?</b> in NewsBlur and pick the Inoreader preset, which matches Inoreader as closely as NewsBlur's features allow. Changing keys and presets comes with Premium.
+    {% endblocktrans %}</p>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Training and rules together" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Like, Dislike and Hide work on every plan. Premium adds URL rules and natural language text and image classifiers, Premium Archive trains on full text and applies rules to a folder or every site, and Premium Pro adds regular expressions. See <a href="{{ training_url }}">Intelligence Training</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Open source, and yours to run" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur's web reader, its apps and every backend service are on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> under the MIT license, and you can <a href="{{ self_hosted_url }}">run your own copy with Docker</a>. Inoreader is closed source with no self-hosted option.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "No lock-in" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On every plan, click <b>Download OPML</b> in <b>Account</b> or <b>Preferences</b> to get every site and folder in one file, ready for any other reader.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Read in other apps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Reeder, ReadKit, Unread, NetNewsWire and other apps sync with NewsBlur on every plan, including Free. See <a href="{{ integrations_url }}">Integrations</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "21 languages and four themes" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Use NewsBlur in 21 languages, with right-to-left layouts for Arabic and Hebrew, in a Light, Warm, Gray or Dark theme.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "compare" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/01/22/intelligence-trainer-overhaul/">{% trans "From the blog: Intelligence Trainer Overhaul, URL classifiers, regex mode, and manage all training in one place" %}</a></li>
+        <li><a href="{% url "alt-feedly" %}">{% trans "NewsBlur as a Feedly alternative" %}</a></li>
+        <li><a href="{% url "compare-the-old-reader" %}">{% trans "NewsBlur vs The Old Reader" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "NewsBlur pricing and plans" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

@@ -2,6 +2,7 @@
 layout: post
 title: "Matching Stories: see every story behind a tag, author, or classifier"
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 The Intelligence Trainer has always asked you to decide blind. You see a tag or an author on a story and you can train it up or down, but you can't see what else that decision would touch. Is this author a regular on this site or a one-time guest? Does the "review" tag mean product reviews or book reviews? How many stories does "sponsored" actually hit? Until now the only way to find out was to train it and watch the scores change across the feed.

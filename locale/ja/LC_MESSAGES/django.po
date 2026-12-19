@@ -656,6 +656,18 @@ msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-id=\"%(user_id)s\"> %(username)s "
 "</span>さんがあなたの返信に返信しました："
 
+#, python-format
+msgid "<strong>%(feeds)s</strong> feeds fetched in the past day"
+msgstr "過去1日間に取得したフィード：<strong>%(feeds)s</strong>"
+
+#, python-format
+msgid "<strong>%(rating)s</strong> on the App Store"
+msgstr "<strong>%(rating)s</strong> App Storeで"
+
+#, python-format
+msgid "<strong>%(stars)s</strong> stars on GitHub"
+msgstr "<strong>%(stars)s</strong> GitHubスター"
+
 msgid ""
 "<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like "
 "<code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or "
@@ -720,9 +732,6 @@ msgid ""
 "A native macOS RSS reader that puts your dashboard in desktop and Notification Center widgets, delivers "
 "Focus notifications for stories you pick, and flies under the keyboard."
 msgstr "ダッシュボードをデスクトップや通知センターのウィジェットに表示し、選んだ記事のフォーカス通知を届ける、キーボード操作も軽快なmacOSネイティブのRSSリーダーです。"
-
-msgid "A new sound of an old instrument"
-msgstr "古い楽器の新しい音色"
 
 msgid "A new sound of an old instrument."
 msgstr "古い楽器に新しい響きを。"
@@ -1100,8 +1109,8 @@ msgstr ""
 "無料またはプレミアムのアカウントなら、毎月1件の提案を作成して確認できます。再編成の適用には、<a href=\"/pricing/archive\">プレミアムアーカイブ（年額99ドル）</a>または<a "
 "href=\"/pricing/pro\">プレミアム Pro（月額29ドル）</a>が必要です。適用した変更はウェブ、iPhone、iPad、Mac、Androidにすぐ同期されます。"
 
-msgid "App Icon (PNG)"
-msgstr "アプリアイコン（PNG）"
+msgid "App Icon & Badge"
+msgstr ""
 
 msgid "Application website"
 msgstr "アプリケーションのウェブサイト"
@@ -3267,10 +3276,6 @@ msgstr "気軽な読書からプロ向けのニュース分析まで。どのプ
 msgid "From infrequent sites"
 msgstr "更新頻度の低いサイトの記事"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "フル"
-
 msgid "Full <a href=\"/api\">NewsBlur API</a> + Self-Serve OAuth app registration"
 msgstr "<a href=\"/api\">NewsBlur API</a>の全機能＋セルフサービス型OAuthアプリ登録"
 
@@ -3282,9 +3287,6 @@ msgstr "キーボードだけで操作"
 
 msgid "Full Text Search"
 msgstr "全文検索"
-
-msgid "Full Wordmark"
-msgstr "完全版ワードマーク"
 
 msgid "Full X posts, links, and media alongside your regular RSS feeds"
 msgstr "通常のRSSフィードと並べて、Xの投稿全文、リンク、メディアを表示"
@@ -3533,10 +3535,6 @@ msgstr "グレー"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "%(username)sさん、うれしいお知らせです！"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "グリッド"
 
 msgid "Group duplicate stories & auto-mark read"
 msgstr "重複記事をまとめて自動で既読にする"
@@ -4267,9 +4265,6 @@ msgstr "画面をオフにしても再生を続け、キューと再生位置を
 msgid "Keep sharing your referral link to earn more free subscription time. Every referral adds up!"
 msgstr "紹介リンクを共有し続けると、無料のサブスクリプション期間を延長できます。紹介するたびに加算されます。"
 
-msgid "Keep the signal, lose the noise."
-msgstr "ノイズを取り除き、大事な情報だけを。"
-
 msgid "Keep up-to-date"
 msgstr "最新情報をチェック"
 
@@ -4290,9 +4285,6 @@ msgstr "キーワード"
 
 msgid "Kind words people say about NewsBlur"
 msgstr "NewsBlurへの好意的なコメント"
-
-msgid "L"
-msgstr "L"
 
 msgid "Label-based filter rules"
 msgstr "ラベルベースのフィルタールール"
@@ -4350,10 +4342,6 @@ msgstr "上限には正の値を指定してください"
 
 msgid "Limited"
 msgstr "制限あり"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "リスト"
 
 msgid "Listen"
 msgstr "読み上げ"
@@ -4540,9 +4528,6 @@ msgstr "ホスト型AIエージェント連携（28ツール）をお探しで�
 msgid "Low (PHP + SQLite: ~256 MB)"
 msgstr "低（PHP + SQLite：約256 MB）"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCPサーバー"
 
@@ -4576,10 +4561,6 @@ msgstr "Mac"
 
 msgid "Mac Shortcut"
 msgstr "Mac用ショートカット"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "マガジン"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "サムネイル付きの記事カードを表示するマガジン表示レイアウト"
@@ -4802,6 +4783,9 @@ msgstr "ネイティブのSwiftとObjective-C"
 msgid "Native Swift & Objective-C iOS app with iPad 3-column split, Magazine view, and offline reading."
 msgstr "ネイティブSwift・Objective-C製iOSアプリ。iPadの3カラム分割表示、マガジン表示、オフライン閲覧に対応。"
 
+msgid "Native apps for the web, iPhone, iPad, Mac and Android, all kept in sync."
+msgstr "ウェブ、iPhone、iPad、Mac、Android向けのネイティブアプリ。すべて同期されます。"
+
 msgid "Native apps, Mobile Web, and third-party sync"
 msgstr "ネイティブアプリ、モバイルウェブ、サードパーティとの同期"
 
@@ -4953,9 +4937,6 @@ msgstr "NewsBlur（newsblur.com）とMiniflux（miniflux.app）は、どちら�
 
 msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - 接続中..."
-
-msgid "NewsBlur 512x512 app icon"
-msgstr "NewsBlur 512x512 アプリアイコン"
 
 msgid "NewsBlur Android v17 app on a tablet"
 msgstr "タブレットで動作するNewsBlur Android v17アプリ"
@@ -5123,6 +5104,9 @@ msgid ""
 "Android apps on top of a fast, customizable reader with 4 web themes and 21 UI languages."
 msgstr "NewsBlurとFeedbinは、どちらも小規模チームが開発する独立系でプライバシーを尊重したMITライセンスのRSSリーダーです。Feedbinは、すっきりとしたシンプルな読書体験に重点を置いています。NewsBlurは、高速でカスタマイズ可能なリーダーに、インテリジェンス学習、自然言語によるテキスト・画像分類器、音声再生とポッドキャスト再生、デイリーブリーフィング、記事のクラスタリング、フィードの説明、AIによるフォルダーの再編成、MCPとCLIの利用、iOS、iPad、macOS、Androidのネイティブアプリを追加しています。ウェブテーマは4種類、UI言語は21種類です。"
 
+msgid "NewsBlur app icon"
+msgstr ""
+
 #, python-format
 msgid "NewsBlur archive backfill is complete: %(count)s story"
 msgid_plural "NewsBlur archive backfill is complete: %(count)s stories"
@@ -5160,9 +5144,6 @@ msgid ""
 " Server (28 tools) & CLI, native iOS, iPad, macOS, and Android apps plus Mobile Web, and full MIT open-"
 "source transparency."
 msgstr "NewsBlurには、ビジュアルによるインテリジェンス学習、自然な言葉で設定できるテキスト・画像AI分類器、複数モデル対応のAIに質問（Claude、GPT、Gemini、Grok）、音声・ポッドキャストのListen、フィードの説明、AIによる再編成、ホスト型MCPサーバー（28ツール）とCLI、iOS、iPad、macOS、Androidのネイティブアプリとモバイルウェブ、そしてMITオープンソースによる完全な透明性が備わっています。"
-
-msgid "NewsBlur dark-background wordmark"
-msgstr "NewsBlur ダーク背景のワードマーク"
 
 msgid "NewsBlur experienced an error"
 msgstr "NewsBlur でエラーが発生しました"
@@ -5216,9 +5197,6 @@ msgstr ""
 "Store</a>から無料でダウンロードでき、<a href=\"https://www.samuelclay.com\">Samuel "
 "Clay</a>がサンフランシスコと西マサチューセッツでMITライセンスのもとオープンに開発しています。コードの確認や貢献は<a "
 "href=\"https://github.com/samuelclay/NewsBlur\">GitHub</a>から行えます。"
-
-msgid "NewsBlur full wordmark logo"
-msgstr "NewsBlur フルワードマークのロゴ"
 
 msgid ""
 "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and"
@@ -5435,8 +5413,11 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlurは一般公開され、好意的な評価を受けました。10月にはプレミアムアカウントが開始され、増加するNewsBlurのサーバー費用を賄いました。"
 
-msgid "NewsBlur light-background wordmark"
-msgstr "NewsBlur 明るい背景用のワードマーク"
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "暗い背景用のNewsBlurロゴ"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "明るい背景用のNewsBlurロゴ"
 
 msgid "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS"
 msgstr "NewsBlurは通常のフィード更新間隔でページを監視し、標準のRSSと同様に新しい記事を配信します"
@@ -5581,6 +5562,9 @@ msgstr ""
 "NewsBlurは無料で始められます（64サイト + プレミアムの30日間無料トライアル）。NewsBlurプレミアムは年額36ドル（年額72ドルのFeedly "
 "Proの半額）、プレミアムアーカイブは年額99ドル（記事の永久保存、AIに質問、デイリーブリーフィング、聴く、ウェブフィード、AIで説明・再編成、MCP/CLIを含み、年額144ドルのFeedly "
 "Pro+よりお得）、プレミアム Proは月額29ドル（5〜15分ごとに取得する10,000サイト、週10時間の聴く、月1,000クレジット、正規表現分類器、セルフサービスOAuth）です。"
+
+msgid "NewsBlur sun mark"
+msgstr ""
 
 msgid ""
 "NewsBlur syncs directly with Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, and other readers "
@@ -5977,6 +5961,9 @@ msgid ""
 "across devices, with AirPlay on Apple devices and the Android audio output picker."
 msgstr "ウェブ、iPhone、iPad、Mac、Androidアプリで利用できます。「次に再生」キューと再生位置はデバイス間で同期されます。Apple製デバイスではAirPlay、Androidでは音声出力の選択機能を利用できます。"
 
+msgid "On the web, iPhone, iPad, Mac and Android. Train it to show you what matters."
+msgstr "ウェブ、iPhone、iPad、Mac、Androidで利用できます。重要な情報が表示されるように学習させましょう。"
+
 msgid "One-click preset topic feeds covering World, Business, Technology, Sports, and more"
 msgstr "ワンクリックで、世界、ビジネス、テクノロジー、スポーツなどのトピック別フィードを追加できます"
 
@@ -6073,6 +6060,9 @@ msgstr "オープンソースでも、機能を絞る必要はありません"
 
 msgid "Open source means it can never be killed by a corporate decision"
 msgstr "オープンソースなら、企業の判断で消されることはありません"
+
+msgid "Open source since 2009"
+msgstr "2009年からオープンソース"
 
 msgid "Open source, native Mac & mobile apps, and no lock-in"
 msgstr "オープンソース、Mac・モバイル向けネイティブアプリ、囲い込みなし"
@@ -6667,8 +6657,8 @@ msgstr "REST APIとOAuth"
 msgid "REST API, Self-Serve OAuth, RSS exports & automations"
 msgstr "REST API、セルフサービス OAuth、RSS エクスポート、自動化"
 
-msgid "RSS and web feeds, synced on every platform you use."
-msgstr "RSSフィードとウェブフィードを、お使いのすべてのプラットフォームで同期。"
+msgid "RSS and web feeds on every platform"
+msgstr "すべてのプラットフォームでRSSとウェブフィードに対応"
 
 msgid "RSS only"
 msgstr "RSSのみ"
@@ -6708,11 +6698,11 @@ msgstr "ページを再解析中"
 msgid "Re-subscribe at the new $36/year rate"
 msgstr "新しい年額36ドルの料金で再購読する"
 
+msgid "Read RSS and web feeds in one place"
+msgstr "RSSとウェブフィードをまとめて読む"
+
 msgid "Read Stories"
 msgstr "既読の記事"
-
-msgid "Read Your Way"
-msgstr "自分らしい読み方で"
 
 msgid ""
 "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds &mdash; just "
@@ -6851,6 +6841,9 @@ msgstr "広告なし、読者の支援で運営 — 無料（最大64サイト�
 
 msgid "Reading"
 msgstr "閲覧"
+
+msgid "Reading & Layouts"
+msgstr "読書とレイアウト"
 
 msgid "Reading Archive"
 msgstr "閲覧アーカイブ"
@@ -7195,9 +7188,6 @@ msgid ""
 "sharing, training, subscribing, marking read); turning readonly off logs you out and requires browser re-"
 "authentication."
 msgstr "<code>%(login_cmd)s</code>を実行すると、ブラウザーでOAuth認証が開き、トークンがローカルの<code>%(path)s</code>に保存されます。<code>%(readonly_cmd)s</code>をオンにすると、すべての書き込み操作（保存、共有、学習、購読、既読にする）がブロックされます。読み取り専用をオフにするとログアウトされ、ブラウザーで再認証が必要になります。"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEOエキスパート"
@@ -7820,10 +7810,6 @@ msgstr "数日間、もう一度<a href=\"https://%(domain)s%(autologin_url)s\">
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "数日間、もう一度 NewsBlur をお試しください。気に入っていただけるとうれしいです。"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "分割"
 
 msgid "Stack per-folder and per-site widgets in Notification Center or on your desktop"
 msgstr "通知センターやデスクトップに、フォルダー別・サイト別のウィジェットを積み重ねて表示"
@@ -8589,6 +8575,9 @@ msgstr "変更の追跡／差分"
 msgid "Track changes and edits in stories"
 msgstr "記事の変更や編集を追跡"
 
+msgid "Train NewsBlur to show the stories you want and hide the ones you don't."
+msgstr "NewsBlurを学習させて、表示したい記事を表示し、見たくない記事を非表示にできます。"
+
 msgid ""
 "Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or "
 "site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of "
@@ -9078,9 +9067,6 @@ msgstr ""
 " "
 "href=\"https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml\">YAML形式のAPI定義</a>でご覧いただけます。"
 
-msgid "Web & Mobile Web"
-msgstr "ウェブとモバイルウェブ"
-
 msgid "Web & third-party apps only"
 msgstr "ウェブとサードパーティ製アプリのみ"
 
@@ -9404,9 +9390,6 @@ msgstr "NewsBlurのネイティブアプリがあるプラットフォームは�
 msgid "Which third-party RSS apps integrate with NewsBlur?"
 msgstr "NewsBlurと連携できるサードパーティ製RSSアプリはありますか？"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "おっと、パスワードが違います。もう一度お試しください。"
 
@@ -9433,6 +9416,9 @@ msgstr "複数のサイトで取り上げられている記事"
 
 msgid "Widely-read, long reads, good reads"
 msgstr "よく読まれている記事、長文記事、おすすめ記事"
+
+msgid "Window Light Mark"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -9504,12 +9490,6 @@ msgstr ""
 
 msgid "X post delivered"
 msgstr "Xの投稿を配信しました"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost,"

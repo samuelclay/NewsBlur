@@ -719,6 +719,19 @@ public class UIUtils {
     }
 
     public static void showSnackBar(View view, String message) {
+        // UIUtils.java routes snackbar feedback into the unified 6F Top Band-Strip card when hosted in an NbActivity.
+        Context ctx = view != null ? view.getContext() : null;
+        while (ctx instanceof android.content.ContextWrapper && !(ctx instanceof com.newsblur.activity.NbActivity)) {
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        }
+        if (ctx instanceof com.newsblur.activity.NbActivity) {
+            ((com.newsblur.activity.NbActivity) ctx).showActivityToast(
+                    message,
+                    com.newsblur.view.ReaderToastCardView.Style.INFO,
+                    1600L
+            );
+            return;
+        }
         Snackbar.make(view, message, 600).show();
     }
 }

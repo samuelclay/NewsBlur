@@ -28,6 +28,18 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
 
     show_stories_progress_bar: function (feeds_loading, message) {
         message = message || gettext("Fetching stories");
+        if (NEWSBLUR.ReaderToast) {
+            // reader_taskbar_info.js routes story-list loading into the unified 6F Top Band-Strip card.
+            var accent = NEWSBLUR.ReaderToast.feed_accent_color(NEWSBLUR.reader && NEWSBLUR.reader.active_feed);
+            NEWSBLUR.ReaderToast.show({
+                title: message,
+                style: 'loading',
+                owner: 'stories',
+                accent_color: accent,
+                auto_dismiss_ms: 0
+            });
+            return;
+        }
         var $progress = $.make('div', { className: 'NB-river-progress' }, [
             $.make('div', { className: 'NB-river-progress-text' }),
             $.make('div', { className: 'NB-river-progress-bar' })
@@ -48,7 +60,14 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
     },
 
     hide_stories_progress_bar: function (callback) {
+        if (NEWSBLUR.ReaderToast) {
+            NEWSBLUR.ReaderToast.hide({ only_if_loading: true, owner: 'stories' });
+        }
         var $progress = this.$('.NB-river-progress');
+        if (!$progress.length) {
+            if (callback) callback();
+            return;
+        }
         $progress.stop().animate({ 'opacity': 0 }, {
             'duration': 250,
             'queue': false,
@@ -84,6 +103,18 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
             NEWSBLUR.app.story_list.end_loading();
         }
 
+        if (NEWSBLUR.ReaderToast) {
+            // reader_taskbar_info.js routes story-list and server errors into the unified 6F Top Band-Strip card.
+            NEWSBLUR.ReaderToast.show({
+                title: message,
+                style: 'error',
+                owner: 'stories',
+                shows_dismiss: true,
+                auto_dismiss_ms: 0
+            });
+            return;
+        }
+
         var type = data.proxied_https ? 'proxy' : 'feed';
         var $error = $.make('div', { className: 'NB-feed-error NB-feed-error-type-' + type }, [
             $.make('div', { className: 'NB-feed-error-icon' }),
@@ -97,6 +128,9 @@ NEWSBLUR.Views.ReaderTaskbarInfo = Backbone.View.extend({
     },
 
     hide_stories_error: function () {
+        if (NEWSBLUR.ReaderToast && NEWSBLUR.ReaderToast.current_style === 'error') {
+            NEWSBLUR.ReaderToast.hide();
+        }
         var $error = this.$('.NB-feed-error');
         $error.animate({ 'opacity': 0 }, {
             'duration': 250,

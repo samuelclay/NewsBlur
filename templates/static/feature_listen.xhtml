@@ -1,167 +1,221 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-listen{% endblock %}
-{% block title %}{% trans "Listen & Podcasts - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Listen" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Have any story read aloud or queue podcasts in one unified Up Next queue on web, iPhone, iPad, Mac, and Android. 21 languages with ElevenLabs voices, voice rotation, paragraph highlighting, and Listen over your music.">
-    <meta property="og:title" content="Listen &amp; Podcasts - NewsBlur">
-    <meta property="og:description" content="Have any story read aloud or play podcasts in one unified Up Next queue across web, iOS, Mac, and Android — with 21 languages, voice rotation, and Listen over your music.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/listen.jpg">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Listen &amp; Podcasts - NewsBlur">
-    <meta name="twitter:description" content="Have any story read aloud or play podcasts in one unified Up Next queue across web, iOS, Mac, and Android.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/listen.jpg">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Where does Listen work?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "On the web and in the iPhone, iPad, Mac, and Android apps. Your Up Next queue and playback position sync across devices, with AirPlay on Apple devices and the Android audio output picker."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I play podcasts alongside read-aloud articles?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Podcasts in Listen use the same unified Up Next queue with Play, Play Next, and Play Last controls and cross-device position sync."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I listen over my music?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. On iOS, iPadOS, and Android, Listen can play over background music with automatic ducking and a Music/Voice balance slider."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Which languages and voices are available?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Listen works out each story's language across NewsBlur's 21 languages, offers 10 recommended ElevenLabs voices per language plus full ElevenLabs library search, and supports voice rotation across stories."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What if a feed only publishes a summary?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Listen fetches the full article from the site and reads that instead. Images, captions, code, and tables are skipped."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What plan and listening quotas do I need?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Free and Premium accounts include a 60-second preview of any story. Premium Archive ($99/year) includes 1 hour per month, Archive Extra ($159/year) includes 10 hours per month, and Premium Pro ($29/month) includes 10 hours per week. Cached audio does not count against your quota."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}feature_listen.xhtml: the Listen & Podcasts manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-listen{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Listen & Podcasts" %}</span><span class="NB-manual-badge">{% trans "Archive & Pro" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Listen to your RSS feeds read aloud" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Press Listen on any story and NewsBlur reads it aloud, then starts the next. Stories and podcast episodes share one Up Next queue on the web, iPhone, iPad, Mac and Android.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Listen" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Have any story read aloud or queue podcasts together on the web, iPhone, iPad, Mac, and Android." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/headphones-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Any story, read aloud" %}</b>
+        <span>{% trans "Every story has a Listen button, and summary-only feeds are read in full." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/highlighter-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Follow along" %}</b>
+        <span>{% trans "The current paragraph is highlighted, and a tap jumps to any other." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/queue-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "One queue for everything" %}</b>
+        <span>{% trans "Up Next holds stories and podcast episodes, saved to your account." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/translate-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "21 languages" %}</b>
+        <span>{% trans "Each story is read in its own language, with ten recommended voices each." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/listen.jpg" alt="{% trans 'Listen playing on a MacBook, an iPad, an iPhone, and an Android phone' %}">
-            <div class="NB-feature-detail-caption">{% trans "Listen on the web, Mac, iPad, iPhone, and Android" %}</div>
-        </div>
-    </div>
-
-    <div class="NB-feature-detail-screenshots">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/listen-follow-along.jpg" alt="{% trans 'Paragraphs highlighted as they are read on an iPad, an iPhone, and an Android phone' %}">
-            <div class="NB-feature-detail-caption">{% trans "Paragraph highlighting and tap-to-jump" %}</div>
-        </div>
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/listen-languages.jpg" alt="{% trans 'Recommended ElevenLabs voices for each of NewsBlur’s 21 languages' %}">
-            <div class="NB-feature-detail-caption">{% trans "10 recommended ElevenLabs voices across 21 languages" %}</div>
-        </div>
-    </div>
-
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-askai">
-        <div class="NB-feature-detail-screenshots-left">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/listen-music-balance.webp" alt="{% trans 'Listen over your music with auto-ducking and Music/Voice balance slider' %}">
-                <div class="NB-feature-detail-caption">{% trans "Listen over your music with auto-ducking & balance slider" %}</div>
+{% block manual_body %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-native-apps" as apps_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Press Listen and follow along" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On the web, Listen sits with the other story buttons, or press <b>y</b>. In the iPhone, iPad and Android apps it's in the buttons at the end of each story, and on the Mac in the <b>Story</b> menu. NewsBlur reads the headline, then each paragraph, highlighting as it goes.
+                {% endblocktrans %}</p>
             </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/listen-voice-rotation.webp" alt="{% trans 'Voice rotation setting cycling through preferred voices across stories' %}">
-                <div class="NB-feature-detail-caption">{% trans "Voice rotation across consecutive stories" %}</div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/listen-follow-along.webp" width="1400" height="1040" alt="{% trans "A story on an iPhone, an Android phone and an iPad, each with the paragraph being read highlighted and a mini player at the bottom" %}">
             </div>
         </div>
-        <div class="NB-feature-detail-screenshot NB-feature-detail-screenshot-tall">
-            <img src="{{ MEDIA_URL }}img/features/android-podcast-card.webp" alt="{% trans 'Podcasts in Listen with Play, Play Next, and Play Last controls in the unified Up Next queue' %}">
-            <div class="NB-feature-detail-caption">{% trans "Podcasts in Listen in the unified Up Next queue" %}</div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Queue stories in Up Next" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The <b>+</b> next to Listen adds a story to <b>Up Next</b>. Queue a few, press play and walk away. When the queue runs out, Listen continues with the next unread stories in your feed or folder, marking each read when done.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/listen-up-next.webp" width="1400" height="1000" loading="lazy" alt="{% trans "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player with two stories in Up Next" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Pick a voice and a speed" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Voices come from ElevenLabs: ten recommended per language, and the rest searchable by gender, age, accent and style, each with a preview. Speed goes from 0.5× to 3× and the pitch stays put.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/listen-voices.webp" width="1400" height="1000" loading="lazy" alt="{% trans "The voice picker on iPhone and the web, with recommended English voices, Delivery set to Natural and the speed control, and the speed presets on Android" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Play podcasts in the same player" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Each podcast episode in a story is a card with <b>Play audio</b>, <b>Play Next</b> and <b>Play Last</b>. Your place saves to your account every few seconds, so you can switch from phone to web.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/listen-podcast-card.webp" width="720" height="570" loading="lazy" alt="{% trans "A podcast episode card in a story on Android with Play audio, Play Next and Play Last buttons, above the Listen button" %}">
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    Listen works on the web and in the <a href="{{ apps_url }}">NewsBlur apps</a>, and a story you queue on your phone waits on the web.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "Open any story and press Listen, or queue podcast episodes with Play, Play Next, or Play Last in one unified Up Next queue" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Follow along as each paragraph is highlighted, and tap any paragraph to jump straight to it" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Choose from 10 recommended ElevenLabs voices per language across 21 languages, search the full ElevenLabs library, or enable voice rotation" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Listen over your music on iOS, iPadOS, and Android with automatic ducking and a Music/Voice balance slider" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Keep listening with the screen off, sync your queue and playback position across devices, and route audio via AirPlay or Android's audio picker" %}</li>
-        </ol>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/person-simple-walk-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Your feeds on a walk" %}</b>
+            <span>{% trans "Queue a few stories, lock your phone and keep listening." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/envelope-simple-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Newsletters, read to you" %}</b>
+            <span>{% trans "Hear long newsletters instead of reading them." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/music-notes-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Over your music" %}</b>
+            <span>{% trans "On iPhone, iPad and Android, Listen reads over Apple Music or Spotify." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/translate-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Feeds in several languages" %}</b>
+            <span>{% trans "A French story gets your French voice and an English one your English voice, automatically." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/user-sound-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A new voice each story" %}</b>
+            <span>{% trans "Put voices in a rotation and each story gets the next one." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/skip-forward-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Skip the long intro" %}</b>
+            <span>{% trans "Tap the paragraph where the story really starts and Listen jumps there." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    Listen reads <a href="{{ newsletters_url }}">your newsletters</a> too, and for new shows, browse the Podcasts tab in <a href="{{ discover_url }}">Add + Discover Sites</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "How much listening you get" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">{% trans "Stories read aloud" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Free and Premium" %}</th><td>{% trans "60-second previews" %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium Archive" %}</th><td>{% trans "1 hour a month" %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium Archive Extra" %}</th><td>{% trans "10 hours a month, for $159 a year" %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium Pro" %}</th><td>{% trans "10 hours a week" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Audio already made doesn't count against your time. Podcast episodes play on every plan, including Free.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What gets read" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The headline, then paragraphs, headings, lists and quotes. Listen skips images, captions, code blocks, tables and embeds. For a summary-only feed, it fetches the full article from the site.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "With the screen off" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On iPhone, iPad and Android, Listen keeps going when you lock your phone or switch apps. Lock screen, Control Center and Android media controls offer 15 and 30 second skips, and headphone buttons play and pause. iPhone and iPad have AirPlay, and Android its output picker.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Listening over music" %}</h3>
+                <p>{% blocktrans trimmed %}
+                In Now Playing, turn on <b>Play over other audio</b>. <b>Lower music while voice speaks</b> is on by default, and the Music and Voice slider sets the balance. Mac apps already play over each other.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Tone and stopping" %}</h3>
+                <p>{% blocktrans trimmed %}
+                <b>Delivery</b> sets how much emotion the reading has: Steady, Natural or Expressive. Turn off <b>Auto-continue</b> to stop after each story. Hide the Listen button with the other story buttons in Preferences.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Where does Listen work?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "On the web and in the iPhone, iPad, Mac, and Android apps. Your Up Next queue and playback position sync across devices, with AirPlay on Apple devices and the Android audio output picker." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I play podcasts alongside read-aloud articles?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Podcasts in Listen use the same unified Up Next queue with Play, Play Next, and Play Last controls and cross-device position sync." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I listen over my music?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. On iOS, iPadOS, and Android, Listen can play over background music with automatic ducking and a Music/Voice balance slider." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which languages and voices are available?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Listen works out each story's language across NewsBlur's 21 languages, offers 10 recommended ElevenLabs voices per language plus full ElevenLabs library search, and supports voice rotation across stories." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What if a feed only publishes a summary?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Listen fetches the full article from the site and reads that instead. Images, captions, code, and tables are skipped." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What plan and listening quotas do I need?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Free and Premium accounts include a 60-second preview of any story. Premium Archive ($99/year) includes 1 hour per month, Archive Extra ($159/year) includes 10 hours per month, and Premium Pro ($29/month) includes 10 hours per week. Cached audio does not count against your quota." %}</p>
-        </div>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
+                <tr>
+                    <th scope="row">{% trans "Listen" %}</th>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "1 hour a month, or 10 hours a month with Archive Extra" %}</td>
+                    <td>{% trans "10 hours a week" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Podcast playback" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/10/30/listen-to-your-stories/">{% trans "From the blog: Listen: NewsBlur reads your stories aloud on the web, iOS, Mac, and Android" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/11/19/podcasts-in-listen-and-listen-over-your-music/">{% trans "From the blog: Three new features in Listen: podcasts, your music, and voice rotation" %}</a></li>
+        <li><a href="{% url "feature-newsletters" %}">{% trans "Read your email newsletters in an RSS reader" %}</a></li>
+        <li><a href="{% url "pricing-archive" %}">{% trans "What Premium Archive adds" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

@@ -168,9 +168,17 @@ class SplitViewController: UISplitViewController {
     private var hasManagedDuoSidebarWidth = false
     private var isUpdatingDuoSidebarWidth = false
 
-    /// A folded Duo must retain the user's width instead of persisting a transient native column width.
-    var preservesDuoSidebarWidth: Bool {
-        hasManagedDuoSidebarWidth && traitCollection.userInterfaceIdiom == .phone
+    private var hasMacSplitReader: Bool {
+        #if targetEnvironment(macCatalyst)
+        (readerNavigationController?.viewControllers.first as? DetailViewController)?.hasMacSplitReader == true
+        #else
+        false
+        #endif
+    }
+
+    /// SplitViewController.swift saves explicit divider drags even when window or fold changes cap the rendered width.
+    var preservesPreferredSidebarWidth: Bool {
+        hasMacSplitReader || (hasManagedDuoSidebarWidth && traitCollection.userInterfaceIdiom == .phone)
     }
 
     /// Preference key for the feeds column width.
@@ -235,7 +243,6 @@ class SplitViewController: UISplitViewController {
         // Add draggable divider between feeds and detail columns.
         // Hide the drawn line since UISplitViewController already draws a column separator.
         feedsDividerView.showsLine = false
-        feedsDividerView.handleOffset = 8
         feedsDividerView.isAccessibilityElement = true
         feedsDividerView.accessibilityIdentifier = "feeds-sidebar-resize-handle"
         feedsDividerView.accessibilityLabel = NBLocalization.text("Resize sidebar")
@@ -270,6 +277,8 @@ class SplitViewController: UISplitViewController {
         super.viewWillTransition(to: size, with: coordinator)
 
         coordinator.animate(alongsideTransition: { _ in
+            // StoryAutoCollapseDecision.swift leaves Mac pane selection to the reader, including a hidden sidebar.
+            guard !self.hasMacSplitReader else { return }
             NewsBlurAppDelegate.shared?.updateSplitBehavior(false)
         })
 
@@ -371,7 +380,6 @@ class SplitViewController: UISplitViewController {
             width: dividerWidth,
             height: max(0, min(view.bounds.maxY, primaryFrame.maxY) - safeTop)
         )
-        feedsDividerView.handleOffset = resizesDuoPrimaryOverlay ? 0 : 8
         feedsDividerView.setNeedsLayout()
 
         view.bringSubviewToFront(feedsDividerView)
@@ -416,9 +424,14 @@ class SplitViewController: UISplitViewController {
         let direction: CGFloat = primaryColumnIsOnLeft ? 1 : -1
         let requestedWidth = feedsDividerInitialWidth + (point.x - feedsDividerDragStart.x) * direction
         let limits = duoPrimaryWidthLimits ?? (minimum: minimumPrimaryColumnWidth, maximum: maximumPrimaryColumnWidth)
-        let maximumWidth = min(limits.maximum, view.bounds.width - 200)
+        var secondary: CGFloat = 200
+        #if targetEnvironment(macCatalyst)
+        if hasMacSplitReader { secondary = max(secondary, minimumSecondaryColumnWidth) }
+        #endif
+        let maximumWidth = min(limits.maximum, view.bounds.width - secondary)
         guard maximumWidth >= limits.minimum else { return }
         let newWidth = min(max(requestedWidth, limits.minimum), maximumWidth)
+        if hasMacSplitReader && newWidth == primaryColumnFrame?.width { return }
 
         UIView.performWithoutAnimation {
             if isExpandedDuoSplit {
@@ -436,6 +449,8 @@ class SplitViewController: UISplitViewController {
 
     private func persistRenderedPrimaryWidth() {
         guard let primaryFrame = primaryColumnFrame else { return }
+        if hasMacSplitReader, primaryFrame.width == feedsDividerInitialWidth,
+           preferredPrimaryColumnWidth != primaryFrame.width { return }
         UserDefaults.standard.set(Float(primaryFrame.width), forKey: Self.feedsWidthKey)
     }
 

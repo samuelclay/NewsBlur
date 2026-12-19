@@ -270,6 +270,191 @@ import WebKit
         }
     }
 
+    // Reproduces the bug where inserting the inline "N new stories" row snapped cells down without animation and then
+    // ReaderMotion's status-row fallback animated NewStoriesRowCell up from the bottom (+16pt -> 0pt).
+    func test_inlineNewStoriesRowGrowsFromTopInsteadOfUpwardReaderMotionEntrance() throws {
+        try withGeometryPreferences {
+            let defaults = UserDefaults.standard
+            let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+            defaults.set(false, forKey: "reduce_motion")
+            defer {
+                if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+                else { defaults.removeObject(forKey: "reduce_motion") }
+            }
+
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 6)
+            let window = UIWindow(frame: fixture.table.frame)
+            window.addSubview(fixture.controller.view)
+            window.makeKeyAndVisible()
+            defer {
+                fixture.controller.cancelNewStoriesArrival()
+                fixture.controller.view.removeFromSuperview()
+                window.isHidden = true
+            }
+
+            fixture.controller.runRealWillDisplay = true
+            ReaderMotion.session(fixture.controller).didAppear()
+
+            fixture.controller.newStoriesRowForTest = NewStoriesRowState(count: 2, atBottom: false)
+            fixture.controller.newStoriesRowDidChange()
+
+            let rowPath = IndexPath(row: 0, section: 0)
+            let rowCell = try XCTUnwrap(fixture.table.cellForRow(at: rowPath) as? NewStoriesRowCell)
+            XCTAssertNil(rowCell.layer.animation(forKey: "readerEntrance"),
+                         "NewStoriesRowCell must never receive ReaderMotion's upward status-row entrance")
+
+            let mask = try XCTUnwrap(rowCell.layer.mask,
+                                     "Inserting at the top must clip-grow NewStoriesRowCell from its top edge")
+            XCTAssertEqual(mask.anchorPoint.y, 0, accuracy: 0.001)
+            let maskGrowth = try XCTUnwrap(mask.animation(forKey: "newStoriesRowGrowth") as? CABasicAnimation)
+            XCTAssertEqual(maskGrowth.keyPath, "bounds.size.height")
+            XCTAssertEqual((maskGrowth.fromValue as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.01)
+            XCTAssertEqual((maskGrowth.toValue as? NSNumber)?.doubleValue ?? -1, Double(NewStoriesRowCell.height), accuracy: 0.01)
+
+            let contentGroup = try XCTUnwrap(rowCell.contentView.layer.animation(forKey: "newStoriesRowGrowth") as? CAAnimationGroup)
+            let contentSlide = try XCTUnwrap(contentGroup.animations?.compactMap { $0 as? CABasicAnimation }.first { $0.keyPath == "transform.translation.y" })
+            XCTAssertEqual((contentSlide.fromValue as? NSNumber)?.doubleValue ?? 0, -Double(NewStoriesRowCell.height), accuracy: 0.01)
+            XCTAssertEqual((contentSlide.toValue as? NSNumber)?.doubleValue ?? 1, 0, accuracy: 0.01)
+
+            let firstStoryCell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 1, section: 0)) as? FeedDetailTableCell)
+            let storyPush = try XCTUnwrap(firstStoryCell.layer.animation(forKey: "newStoriesRowGrowth") as? CABasicAnimation)
+            XCTAssertEqual(storyPush.keyPath, "transform.translation.y")
+            XCTAssertEqual((storyPush.fromValue as? NSNumber)?.doubleValue ?? 0, -Double(NewStoriesRowCell.height), accuracy: 0.01)
+            XCTAssertEqual((storyPush.toValue as? NSNumber)?.doubleValue ?? 1, 0, accuracy: 0.01)
+
+            // Updating the count in place updates the label without reloading the row or restarting the growth.
+            let reloadCountBeforeUpdate = fixture.table.rowReloadCount
+            fixture.controller.newStoriesRowForTest = NewStoriesRowState(count: 3, atBottom: false)
+            fixture.controller.newStoriesRowDidChange()
+            XCTAssertEqual(fixture.table.rowReloadCount, reloadCountBeforeUpdate)
+            XCTAssertEqual(rowCell.accessibilityLabel, NewStoriesAppearance.title(count: 3))
+        }
+    }
+
+    // When the reader is scrolled down below the top edge, inserting the inline row keeps visible stories anchored
+    // without running the top-edge grow animation.
+    func test_inlineNewStoriesRowInsertionBelowTopPreservesScrollWithoutGrowAnimation() throws {
+        try withGeometryPreferences {
+            let defaults = UserDefaults.standard
+            let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+            defaults.set(false, forKey: "reduce_motion")
+            defer {
+                if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+                else { defaults.removeObject(forKey: "reduce_motion") }
+            }
+
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 20)
+            let window = UIWindow(frame: fixture.table.frame)
+            window.addSubview(fixture.controller.view)
+            window.makeKeyAndVisible()
+            defer {
+                fixture.controller.cancelNewStoriesArrival()
+                fixture.controller.view.removeFromSuperview()
+                window.isHidden = true
+            }
+
+            let scrolledOffset: CGFloat = 240
+            fixture.table.setContentOffset(CGPoint(x: 0, y: scrolledOffset), animated: false)
+            fixture.table.layoutIfNeeded()
+
+            fixture.controller.newStoriesRowForTest = NewStoriesRowState(count: 2, atBottom: false)
+            fixture.controller.newStoriesRowDidChange()
+
+            XCTAssertEqual(fixture.table.contentOffset.y, scrolledOffset + NewStoriesRowCell.height, accuracy: 0.5)
+            for cell in fixture.table.visibleCells {
+                XCTAssertNil(cell.layer.animation(forKey: "newStoriesRowGrowth"))
+            }
+        }
+    }
+
+    // With Reduce Motion enabled, inserting the inline row must fade opacity only without any mask or spatial slide.
+    func test_inlineNewStoriesRowInsertionUsesFadeOnlyUnderReduceMotion() throws {
+        try withGeometryPreferences {
+            let defaults = UserDefaults.standard
+            let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+            defaults.set(true, forKey: "reduce_motion")
+            defer {
+                if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+                else { defaults.removeObject(forKey: "reduce_motion") }
+            }
+
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 6)
+            let window = UIWindow(frame: fixture.table.frame)
+            window.addSubview(fixture.controller.view)
+            window.makeKeyAndVisible()
+            defer {
+                fixture.controller.cancelNewStoriesArrival()
+                fixture.controller.view.removeFromSuperview()
+                window.isHidden = true
+            }
+
+            fixture.controller.runRealWillDisplay = true
+            ReaderMotion.session(fixture.controller).didAppear()
+
+            fixture.controller.newStoriesRowForTest = NewStoriesRowState(count: 2, atBottom: false)
+            fixture.controller.newStoriesRowDidChange()
+
+            let rowCell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 0, section: 0)) as? NewStoriesRowCell)
+            XCTAssertNil(rowCell.layer.animation(forKey: "readerEntrance"))
+            XCTAssertNil(rowCell.layer.mask, "Reduce Motion must not attach a clip-grow mask")
+
+            let fade = try XCTUnwrap(rowCell.contentView.layer.animation(forKey: "newStoriesRowGrowth") as? CABasicAnimation,
+                                     "Reduce Motion must fade NewStoriesRowCell.contentView opacity only")
+            XCTAssertEqual(fade.keyPath, "opacity")
+            XCTAssertEqual((fade.fromValue as? NSNumber)?.doubleValue ?? -1, 0, accuracy: 0.01)
+            XCTAssertEqual((fade.toValue as? NSNumber)?.doubleValue ?? -1, 1, accuracy: 0.01)
+
+            let firstStoryCell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 1, section: 0)) as? FeedDetailTableCell)
+            XCTAssertNil(firstStoryCell.layer.animation(forKey: "newStoriesRowGrowth"),
+                         "Reduce Motion must not translate existing story cells")
+        }
+    }
+
+    // Grabbing the list cancels an in-flight row growth immediately, and dismissing the top row without a tap
+    // smoothly pulls visible story rows back up by its height.
+    func test_inlineNewStoriesRowDraggingCancelsGrowthAndTopRemovalCollapsesUpward() throws {
+        try withGeometryPreferences {
+            let defaults = UserDefaults.standard
+            let previousReduceMotion = defaults.object(forKey: "reduce_motion")
+            defaults.set(false, forKey: "reduce_motion")
+            defer {
+                if let previousReduceMotion { defaults.set(previousReduceMotion, forKey: "reduce_motion") }
+                else { defaults.removeObject(forKey: "reduce_motion") }
+            }
+
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 6)
+            let window = UIWindow(frame: fixture.table.frame)
+            window.addSubview(fixture.controller.view)
+            window.makeKeyAndVisible()
+            defer {
+                fixture.controller.cancelNewStoriesArrival()
+                fixture.controller.view.removeFromSuperview()
+                window.isHidden = true
+            }
+
+            fixture.controller.newStoriesRowForTest = NewStoriesRowState(count: 2, atBottom: false)
+            fixture.controller.newStoriesRowDidChange()
+
+            let rowCell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 0, section: 0)) as? NewStoriesRowCell)
+            let firstStoryCell = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 1, section: 0)) as? FeedDetailTableCell)
+            XCTAssertNotNil(rowCell.layer.mask)
+
+            fixture.controller.scrollViewWillBeginDragging(fixture.table)
+            XCTAssertNil(rowCell.layer.mask)
+            XCTAssertNil(rowCell.contentView.layer.animation(forKey: "newStoriesRowGrowth"))
+            XCTAssertNil(firstStoryCell.layer.animation(forKey: "newStoriesRowGrowth"))
+
+            fixture.controller.newStoriesRowForTest = nil
+            fixture.controller.newStoriesRowDidChange()
+
+            let collapsedFirstStory = try XCTUnwrap(fixture.table.cellForRow(at: IndexPath(row: 0, section: 0)) as? FeedDetailTableCell)
+            let pullUp = try XCTUnwrap(collapsedFirstStory.layer.animation(forKey: "newStoriesRowGrowth") as? CABasicAnimation)
+            XCTAssertEqual(pullUp.keyPath, "transform.translation.y")
+            XCTAssertEqual((pullUp.fromValue as? NSNumber)?.doubleValue ?? 0, Double(NewStoriesRowCell.height), accuracy: 0.01)
+            XCTAssertEqual((pullUp.toValue as? NSNumber)?.doubleValue ?? 1, 0, accuracy: 0.01)
+        }
+    }
+
     func test_scrollingPreservesClusterMarkReadPreference() throws {
         try withGeometryPreferences {
             for clusterMarkRead in [true, false] {
@@ -342,13 +527,18 @@ import WebKit
 @MainActor private final class StoryListGeometryController: FeedDetailViewController {
     var marked = [String]()
     var newStoriesRowForTest: NewStoriesRowState?
+    var runRealWillDisplay = false
     override var newStoriesRowCount: Int { newStoriesRowForTest?.count ?? 0 }
     override var newStoriesRowAtBottom: Bool { newStoriesRowForTest?.atBottom ?? false }
     override var isLegacyTable: Bool { true }
     override var isMarkReadOnScroll: Bool { true }
     override func viewDidLoad() {}
     override func scrollViewDidScroll(_ scrollView: UIScrollView!) {}
-    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {}
+    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        if runRealWillDisplay {
+            super.tableView(tableView, willDisplay: cell, forRowAt: indexPath)
+        }
+    }
 
     override func markStoryReadIfNeeded(_ story: [AnyHashable: Any]!, isScrolling: Bool) -> Bool {
         guard storiesCollection.isStoryUnread(story) else { return false }

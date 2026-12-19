@@ -2766,7 +2766,7 @@ private final class FeedListResponseTask: URLSessionDataTask, @unchecked Sendabl
     }
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { testRowHeight }
     @objc(beginOfflineTimer) func suppressUnownedSQLiteFallback() {}
-    @objc(cacheImagesForStories:) func suppressImageDownloads(_ stories: Any?) {}
+    override func cacheImages(forStories stories: [Any]!) {}
     @objc(warmStoryPreviewCacheAroundLocation:) func suppressWarmup(_ location: Int) {}
     @objc(updateBottomNextFeedControlForScroll:) func suppressNavigationControls(_ scroll: UIScrollView) {}
 }

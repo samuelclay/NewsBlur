@@ -3631,3 +3631,53 @@ class Test_LowerPlanSwitchButton(TestCase):
         self.profile.save()
 
         self.assertFalse(self._can_switch_to_lower_plan())
+
+
+class Test_ClearViewSetting(TestCase):
+    """/profile/clear_view_setting (apps/profile/views.py) reverts either a single feed/folder
+    override when feed_id is passed (Style menu View switcher) or all overrides when omitted
+    (Preferences)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="clearview", password="password", email="clearview@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.view_settings = json.encode(
+            {
+                "42": {"l": "magazine", "v": "text", "o": "oldest"},
+                "river:Apple News": {"l": "grid", "r": "all"},
+                "99": "feed",
+            }
+        )
+        self.profile.save()
+        self.client.login(username="clearview", password="password")
+
+    def test_clears_single_feed_layout_override_only(self):
+        resp = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout", "feed_id": "42"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertEqual(data["removed"], 1)
+        self.assertNotIn("l", data["view_settings"]["42"])
+        self.assertEqual(data["view_settings"]["42"]["v"], "text")
+        self.assertEqual(data["view_settings"]["42"]["o"], "oldest")
+        self.assertEqual(data["view_settings"]["river:Apple News"]["l"], "grid")
+        self.profile.refresh_from_db()
+        stored = json.decode(self.profile.view_settings)
+        self.assertNotIn("l", stored["42"])
+        self.assertEqual(stored["river:Apple News"]["l"], "grid")
+
+    def test_clears_all_layout_overrides_when_feed_id_omitted(self):
+        resp = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertEqual(data["removed"], 2)
+        self.assertNotIn("l", data["view_settings"]["42"])
+        self.assertNotIn("l", data["view_settings"]["river:Apple News"])
+        self.assertEqual(data["view_settings"]["99"], {"v": "feed"})

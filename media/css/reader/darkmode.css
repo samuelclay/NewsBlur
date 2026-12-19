@@ -2497,7 +2497,7 @@ border-bottom-color: #303739;
 
 /* Unread feed count badge */
 .NB-dark .unread_count_neutral {
-    background-color: var(--nb-dark-selected);
+    --nb-count-fill: var(--nb-dark-selected);
     color: var(--nb-dark-text);
     /* text-shadow: 0 1px 0 rgba(0, 0, 0, .3); */
 }

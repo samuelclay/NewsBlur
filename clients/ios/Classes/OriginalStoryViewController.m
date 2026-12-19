@@ -285,10 +285,16 @@
     [self updateBarItems];
     
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.webView animated:YES];
-    HUD.labelText = [NBLocalization text:@"On its way..."];
-    [HUD hide:YES afterDelay:2];
-    HUD.userInteractionEnabled = NO;
+    // OriginalStoryViewController.m presents page-load status in the unified 6F Top Band-Strip card.
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"On its way..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:2.0
+                       bottomOffset:18.0];
     
     [self loadAddress:nil];
 }

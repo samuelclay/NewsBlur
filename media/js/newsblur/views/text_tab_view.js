@@ -9,6 +9,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
 
     initialize: function () {
         _.bindAll(this, 'render', 'error');
+        this.text_fetch_generation = 0;
 
         if (this.collection) {
             this.collection.bind('change:selected', this.select_story, this);
@@ -65,9 +66,31 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
     // assetmodel.js cancels the previous article request. A Hide Text save can replace
     // the initial load, so every response must finish the same loading and error handling.
     load_original_text: function (show_hidden_text) {
-        NEWSBLUR.assets.fetch_original_text(this.story.get('story_hash'), this.render, this.error, {
-            show_hidden_text: show_hidden_text
-        });
+        this.text_fetch_generation = (this.text_fetch_generation || 0) + 1;
+        var generation = this.text_fetch_generation;
+        var self = this;
+        NEWSBLUR.assets.fetch_original_text(
+            this.story.get('story_hash'),
+            function (data) {
+                if (generation !== self.text_fetch_generation) return;
+                self.render(data);
+            },
+            function () {
+                if (generation !== self.text_fetch_generation) return;
+                self.error();
+            },
+            { show_hidden_text: show_hidden_text }
+        );
+    },
+
+    cancel_fetch: function () {
+        // text_tab_view.js cancels an in-flight Text View fetch and returns to Story view cleanly.
+        this.text_fetch_generation = (this.text_fetch_generation || 0) + 1;
+        this.story = null;
+        this.hide_loading();
+        if (NEWSBLUR.reader && NEWSBLUR.reader.story_view === 'text') {
+            NEWSBLUR.reader.switch_taskbar_view('feed', { skip_save_type: 'feed' });
+        }
     },
 
     render: function (data) {
@@ -86,7 +109,8 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             this.error();
         } else {
             $content.html(this.story.original_text());
-            // story_detail_view.js adds or removes the reveal link when a rule changes.
+            // story_detail_view.js adds or removes the reveal link when a rule changes, and
+            // render_header marks the lead image again in the new text.
             this.story_detail.render_header();
             this.story_detail.attach_handlers();
             this.resize_starred_tags();
@@ -106,26 +130,67 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
     },
 
     unload: function () {
+        this.text_fetch_generation = (this.text_fetch_generation || 0) + 1;
         this.story = null;
         this.$el.empty();
+        this.hide_loading();
     },
 
     show_loading: function () {
-        NEWSBLUR.app.taskbar_info.hide_stories_error();
-        NEWSBLUR.app.taskbar_info.show_stories_progress_bar(10, gettext("Fetching text"));
+        if (NEWSBLUR.app && NEWSBLUR.app.taskbar_info && NEWSBLUR.app.taskbar_info.hide_stories_error) {
+            NEWSBLUR.app.taskbar_info.hide_stories_error();
+        }
+        if (NEWSBLUR.ReaderToast) {
+            // text_tab_view.js presents Text View extraction in the unified 6F Top Band-Strip card with Cancel.
+            var permalink = this.story && this.story.get('story_permalink');
+            var self = this;
+            NEWSBLUR.ReaderToast.show({
+                title: gettext("Fetching text"),
+                subtitle: NEWSBLUR.ReaderToast.host_subtitle(permalink, gettext("Text")),
+                style: 'loading',
+                owner: 'text',
+                accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this.story),
+                on_cancel: function () {
+                    self.cancel_fetch();
+                },
+                auto_dismiss_ms: 0
+            });
+            return;
+        }
+        if (NEWSBLUR.app && NEWSBLUR.app.taskbar_info && NEWSBLUR.app.taskbar_info.show_stories_progress_bar) {
+            NEWSBLUR.app.taskbar_info.show_stories_progress_bar(10, gettext("Fetching text"));
+        }
     },
 
     hide_loading: function () {
-        NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();
+        if (NEWSBLUR.ReaderToast) {
+            NEWSBLUR.ReaderToast.hide({ only_if_loading: true, owner: 'text' });
+            return;
+        }
+        if (NEWSBLUR.app && NEWSBLUR.app.taskbar_info && NEWSBLUR.app.taskbar_info.hide_stories_progress_bar) {
+            NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();
+        }
     },
 
     error: function () {
         if (!this.story) return;
         this.hide_loading();
-        NEWSBLUR.app.taskbar_info.show_stories_error({}, gettext("Sorry, the story\'s text<br />could not be extracted."));
+        if (NEWSBLUR.ReaderToast) {
+            var permalink = this.story && this.story.get('story_permalink');
+            NEWSBLUR.ReaderToast.show({
+                title: gettext("Sorry, the story's text<br />could not be extracted."),
+                subtitle: NEWSBLUR.ReaderToast.host_subtitle(permalink, null),
+                style: 'error',
+                shows_dismiss: true,
+                auto_dismiss_ms: 3600
+            });
+        } else if (NEWSBLUR.app && NEWSBLUR.app.taskbar_info) {
+            NEWSBLUR.app.taskbar_info.show_stories_error({}, gettext("Sorry, the story\'s text<br />could not be extracted."));
+        }
 
         var $content = this.$('.NB-feed-story-content');
         $content.html(this.story.story_content());
+        this.story_detail.mark_lead_image();
         this.story_detail.attach_handlers();
     },
 

@@ -1,0 +1,1748 @@
+/* ==========================================================================
+ * manual.css - The manual layout shared by NewsBlur's public pages:
+ * header, grouped sidebar and the article parts of templates/static/manual_base.xhtml.
+ * Every rule starts at body.NB-static.NB-manual so it outranks the older
+ * body.NB-static element rules in static_pages.css, which loads after this file.
+ * ========================================================================== */
+
+body.NB-static.NB-manual {
+    --nbm-ink: #2d261a;
+    --nbm-body: #4f4736;
+    --nbm-mute: #665d49;
+    --nbm-link: #6f5510;
+    --nbm-card: rgba(255, 255, 255, 0.4);
+    --nbm-line: rgba(45, 38, 26, 0.16);
+    --nbm-bar: rgba(255, 255, 255, 0.35);
+    --nbm-bar-ink: #2d261a;
+    --nbm-bar-link: #5a5140;
+    --nbm-side: rgba(255, 255, 255, 0.2);
+    --nbm-current: rgba(255, 255, 255, 0.7);
+    --nbm-tint: rgba(138, 109, 27, 0.16);
+    --nbm-badge: rgba(13, 138, 124, 0.14);
+    --nbm-badge-ink: #075a50;
+    --nbm-inset: rgba(45, 38, 26, 0.07);
+    padding: 0;
+    color: var(--nbm-ink);
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.NB-dark.NB-static.NB-manual {
+    --nbm-ink: #f4f7f6;
+    --nbm-body: #d5dfdd;
+    --nbm-mute: #c6d3d1;
+    --nbm-link: #fbdb9b;
+    --nbm-card: rgba(255, 255, 255, 0.07);
+    --nbm-line: rgba(255, 255, 255, 0.16);
+    --nbm-bar: #3d7571;
+    --nbm-bar-ink: #ffffff;
+    --nbm-bar-link: #ffffff;
+    --nbm-side: rgba(0, 0, 0, 0.12);
+    --nbm-current: rgba(255, 255, 255, 0.16);
+    --nbm-tint: rgba(251, 219, 155, 0.16);
+    --nbm-badge: rgba(251, 219, 155, 0.16);
+    --nbm-badge-ink: #fbdb9b;
+    --nbm-inset: rgba(0, 0, 0, 0.18);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-body-inner {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* manual.css: the page never scrolls sideways, even if something new is too wide for a phone; long
+   code wraps at the end of this file. clip, unlike hidden, makes no scroll container, so a sticky
+   child would still stick. Safari before 16 doesn't know clip and uses hidden, where it wouldn't. */
+body.NB-static.NB-manual .NB-body-inner {
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+body.NB-static.NB-manual .NB-manual-layout a,
+body.NB-static.NB-manual .NB-manual-header a {
+    color: var(--nbm-link);
+}
+
+body.NB-static.NB-manual .NB-manual-layout a:hover {
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-layout a:focus-visible,
+body.NB-static.NB-manual .NB-manual-header a:focus-visible,
+body.NB-static.NB-manual .NB-manual-search-input:focus-visible,
+body.NB-static.NB-manual .NB-manual-side summary:focus-visible {
+    outline: 3px solid var(--nbm-link);
+    outline-offset: 2px;
+}
+
+/* ---- Header ---- */
+
+body.NB-static.NB-manual .NB-manual-header {
+    background: var(--nbm-bar);
+    border-bottom: 1px solid var(--nbm-line);
+    color: var(--nbm-bar-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-header-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 8px 24px;
+    box-sizing: border-box;
+    min-height: 70px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-logo {
+    display: flex;
+    flex: none;
+}
+
+body.NB-static.NB-manual .NB-manual-logo .NB-splash-blurred-logo {
+    width: 156px;
+    height: 30px;
+    margin: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-search {
+    flex: 1 1 200px;
+    max-width: 380px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 8px;
+    color: var(--nbm-bar-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-search-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    color: inherit;
+}
+
+body.NB-static.NB-manual .NB-manual-search-input::placeholder {
+    color: inherit;
+    opacity: 1;
+}
+
+/* manual.css: the site links and the sign-up button sit together at the right of the header. */
+body.NB-static.NB-manual .NB-manual-header-actions {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 13px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--nbm-bar-link);
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink:hover {
+    background: var(--nbm-inset);
+    color: var(--nbm-bar-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-toplinks .NB-theme-toggle {
+    margin: 0 8px 0 6px;
+}
+
+/* ---- Buttons ---- */
+
+body.NB-static.NB-manual .NB-manual-header a.NB-manual-cta,
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #fbdb9b 0%, #f0c96e 100%);
+    color: #2a2a1e;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+body.NB-static.NB-manual .NB-manual-header a.NB-manual-cta:hover,
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-cta:hover {
+    color: #2a2a1e;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    color: var(--nbm-ink);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* ---- Layout: sidebar and article ---- */
+
+body.NB-static.NB-manual .NB-manual-layout {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+body.NB-static.NB-manual .NB-manual-side {
+    flex: 1 1 250px;
+    max-width: 100%;
+    box-sizing: border-box;
+    align-self: stretch;
+    background: var(--nbm-side);
+    border-right: 1px solid var(--nbm-line);
+    padding: 14px 14px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.NB-static.NB-manual .NB-manual-side-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.NB-static.NB-manual .NB-manual-side-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 12px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-side summary.NB-manual-side-heading {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    margin-top: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side summary.NB-manual-side-heading::-webkit-details-marker {
+    display: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side summary.NB-manual-side-heading:hover {
+    background: var(--nbm-card);
+}
+
+body.NB-static.NB-manual .NB-manual-side details[open] > summary svg {
+    transform: rotate(90deg);
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--nbm-ink);
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link:hover {
+    background: var(--nbm-card);
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link[aria-current="page"] {
+    background: var(--nbm-current);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    font-weight: 700;
+}
+
+body.NB-static.NB-manual .NB-manual-side a.NB-manual-side-link.NB-manual-side-miss,
+body.NB-static.NB-manual .NB-manual-side .NB-manual-side-group.NB-manual-side-empty {
+    display: none;
+}
+
+body.NB-static.NB-manual .NB-manual-side-link img {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-side-dot {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.NB-static.NB-manual .NB-manual-side-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-main {
+    flex: 999 1 560px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 40px clamp(20px, 4vw, 56px) 72px;
+}
+
+body.NB-static.NB-manual .NB-manual-article {
+    max-width: 1040px;
+    display: flex;
+    flex-direction: column;
+    gap: 46px;
+}
+
+/* ---- Page heading ---- */
+
+body.NB-static.NB-manual .NB-manual-intro {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+body.NB-static.NB-manual .NB-manual-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-breadcrumb b {
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-badge {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--nbm-badge-ink);
+    background: var(--nbm-badge);
+    padding: 5px 10px;
+    border-radius: 4px;
+}
+
+body.NB-static.NB-manual h1.NB-manual-title {
+    margin: 0;
+    max-width: 820px;
+    font-size: clamp(34px, 5.4vw, 46px);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual p.NB-manual-lede {
+    margin: 0;
+    max-width: 720px;
+    font-size: 21px;
+    line-height: 1.5;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual p.NB-manual-lede:empty {
+    display: none;
+}
+
+/* ---- Cards: the points under the title and the ideas grid ---- */
+
+body.NB-static.NB-manual ul.NB-manual-points,
+body.NB-static.NB-manual ul.NB-manual-ideas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual ul.NB-manual-ideas {
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+body.NB-static.NB-manual .NB-manual-points li,
+body.NB-static.NB-manual .NB-manual-ideas li {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-points li img {
+    width: 64px;
+    height: 64px;
+}
+
+body.NB-static.NB-manual .NB-manual-points li b,
+body.NB-static.NB-manual .NB-manual-ideas li b {
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-points li span,
+body.NB-static.NB-manual .NB-manual-ideas li span {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--nbm-body);
+}
+
+/* manual.css: a point card that has no drawing of its own puts a .NB-manual-icon inside this tile. */
+body.NB-static.NB-manual .NB-manual-point-icon {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 4px;
+    border-radius: 12px;
+    background: var(--nbm-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.NB-static.NB-manual .NB-manual-point-icon .NB-manual-icon {
+    width: 28px;
+    height: 28px;
+}
+
+/* manual.css: an icon drawn from any SVG in media/img/icons with the text colour, so it follows the theme.
+   Set the file on the element: style="--nbm-icon: url(/media/img/icons/phosphor-fill/briefcase-fill.svg)". */
+body.NB-static.NB-manual .NB-manual-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    background: var(--nbm-ink);
+    -webkit-mask: var(--nbm-icon) center / contain no-repeat;
+    mask: var(--nbm-icon) center / contain no-repeat;
+}
+
+/* ---- Sections ---- */
+
+body.NB-static.NB-manual .NB-manual-section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+body.NB-static.NB-manual .NB-manual-section > h2 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-section h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-section p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-section p.NB-manual-note,
+body.NB-static.NB-manual .NB-manual-know p,
+body.NB-static.NB-manual .NB-manual-faq p {
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+body.NB-static.NB-manual .NB-manual-section p b,
+body.NB-static.NB-manual .NB-manual-section li b {
+    color: var(--nbm-ink);
+}
+
+/* How it works: a screenshot beside each step, sides alternating */
+
+body.NB-static.NB-manual .NB-manual-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+}
+
+body.NB-static.NB-manual .NB-manual-step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 44px;
+}
+
+body.NB-static.NB-manual .NB-manual-step:nth-child(even) {
+    flex-direction: row-reverse;
+}
+
+body.NB-static.NB-manual .NB-manual-step-text {
+    flex: 1 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+body.NB-static.NB-manual .NB-manual-step-number {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.NB-static.NB-manual .NB-manual-step-text h3 {
+    font-size: 24px;
+}
+
+body.NB-static.NB-manual .NB-manual-step-shot {
+    flex: 1.7 1 360px;
+    min-width: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-shot,
+body.NB-static.NB-manual .NB-manual-step-shot img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+    border: 1px solid var(--nbm-line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
+/* Good to know: short topics in two columns */
+
+body.NB-static.NB-manual .NB-manual-know {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px 40px;
+}
+
+body.NB-static.NB-manual .NB-manual-know > div {
+    flex: 1 1 340px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-know-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Tables */
+
+body.NB-static.NB-manual .NB-manual-card {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+body.NB-static.NB-manual table.NB-manual-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+}
+
+body.NB-static.NB-manual .NB-manual-table th,
+body.NB-static.NB-manual .NB-manual-table td {
+    padding: 13px 16px;
+    text-align: left;
+    vertical-align: top;
+    font-size: 16px;
+    line-height: 1.4;
+    border-bottom: 1px solid var(--nbm-line);
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-table th {
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-table tbody tr:last-child th,
+body.NB-static.NB-manual .NB-manual-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-table .NB-manual-on,
+body.NB-static.NB-manual .NB-manual-plans-free tr > :nth-child(2),
+body.NB-static.NB-manual .NB-manual-plans-premium tr > :nth-child(3),
+body.NB-static.NB-manual .NB-manual-plans-archive tr > :nth-child(4),
+body.NB-static.NB-manual .NB-manual-plans-pro tr > :nth-child(5) {
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual table.NB-manual-plans {
+    min-width: 620px;
+}
+
+/* manual.css: a table cell for a feature a plan has or lacks, written with {% manual_included %} and
+   {% manual_not_included %} (apps/static/templatetags/manual_tags.py). It draws a check mark or a dash
+   one line of text tall. The word stays in the page, out of sight, for screen readers and search engines. */
+body.NB-static.NB-manual .NB-manual-mark {
+    display: inline-block;
+    position: relative;
+    width: 22px;
+    height: 22px;
+    vertical-align: top;
+}
+
+body.NB-static.NB-manual .NB-manual-mark > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+body.NB-static.NB-manual .NB-manual-mark::before {
+    content: "";
+    position: absolute;
+}
+
+body.NB-static.NB-manual .NB-manual-mark-yes::before {
+    inset: 0;
+    background: var(--nbm-badge-ink);
+    -webkit-mask: url(/media/img/icons/phosphor-fill/check-circle-fill.svg) center / contain no-repeat;
+    mask: url(/media/img/icons/phosphor-fill/check-circle-fill.svg) center / contain no-repeat;
+}
+
+body.NB-static.NB-manual .NB-manual-mark-no::before {
+    left: 4px;
+    right: 4px;
+    top: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nbm-mute);
+    opacity: 0.45;
+}
+
+/* manual.css: paper and high contrast modes drop background colours, which is all a mark is drawn with,
+   so there the cell shows its word. */
+@media print, (forced-colors: active) {
+    body.NB-static.NB-manual .NB-manual-mark {
+        width: auto;
+        height: auto;
+    }
+
+    body.NB-static.NB-manual .NB-manual-mark::before {
+        display: none;
+    }
+
+    body.NB-static.NB-manual .NB-manual-mark > span {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+    }
+}
+
+/* A single screenshot with a caption, bullet lists, code, and the Keep reading links */
+
+body.NB-static.NB-manual figure.NB-manual-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.NB-static.NB-manual .NB-manual-figure figcaption {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual ul.NB-manual-list,
+body.NB-static.NB-manual ol.NB-manual-list {
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-list li {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-section code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--nbm-inset);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual pre.NB-manual-code {
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--nbm-line);
+    background: var(--nbm-inset);
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual pre.NB-manual-code code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+}
+
+body.NB-static.NB-manual ul.NB-manual-related {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    gap: 4px 32px;
+}
+
+body.NB-static.NB-manual .NB-manual-related li {
+    list-style: none;
+}
+
+body.NB-static.NB-manual .NB-manual-related a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+/* Questions and the closing links */
+
+body.NB-static.NB-manual .NB-manual-faq {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: 26px 44px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-pager {
+    padding-top: 24px;
+    border-top: 1px solid var(--nbm-line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+body.NB-static.NB-manual .NB-manual-pager a {
+    padding: 12px 0;
+}
+
+/* ---- Footer: in the page's flow, after the article and sidebar ---- */
+
+body.NB-static.NB-manual .NB-manual-footer {
+    background: var(--nbm-bar);
+    border-top: 1px solid var(--nbm-line);
+}
+
+body.NB-static.NB-manual .NB-manual-footer-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+}
+
+body.NB-static.NB-manual .NB-manual-footer-links {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-manual-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--nbm-bar-link);
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-manual-footer-links a:hover {
+    color: var(--nbm-bar-ink);
+    text-decoration: underline;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-language-selector {
+    margin: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-footer .NB-language-selector select {
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 1px solid var(--nbm-line);
+    border-radius: 8px;
+    background: var(--nbm-card);
+    color: var(--nbm-bar-ink);
+    font: inherit;
+    font-size: 14px;
+}
+
+body.NB-static.NB-manual .NB-manual-footer a:focus-visible,
+body.NB-static.NB-manual .NB-manual-footer select:focus-visible {
+    outline: 3px solid var(--nbm-link);
+    outline-offset: 2px;
+}
+
+/* Long prose pages (terms, privacy) */
+
+body.NB-static.NB-manual .NB-manual-prose {
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-prose h2 {
+    margin: 18px 0 0;
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-prose h3 {
+    margin: 8px 0 0;
+    font-size: 19px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-prose p,
+body.NB-static.NB-manual .NB-manual-prose li {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-prose ul,
+body.NB-static.NB-manual .NB-manual-prose ol {
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* feature_mcp.xhtml and feature_cli.xhtml: reader.css fixes every .NB-static pre at 604px wide,
+   so code blocks take their column's width and scroll sideways inside it instead. A step's text
+   may hold a code block, so it can shrink below the width of a long command. */
+body.NB-static.NB-manual pre.NB-manual-code {
+    width: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-static.NB-manual .NB-manual-step-text {
+    min-width: 0;
+}
+
+/* features.xhtml: the features index lists every feature page as a card that links to it,
+   looking like the point cards, with its plan badge at the bottom. */
+body.NB-static.NB-manual ul.NB-manual-hub {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual .NB-manual-hub li {
+    display: flex;
+}
+
+body.NB-static.NB-manual .NB-manual-layout .NB-manual-hub a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    color: var(--nbm-body);
+    font-weight: 400;
+    text-decoration: none;
+}
+
+body.NB-static.NB-manual .NB-manual-layout .NB-manual-hub a:hover {
+    background: var(--nbm-current);
+    border-color: var(--nbm-mute);
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-hub b {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-hub-text {
+    flex: 1;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-hub .NB-manual-badge {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+/* features.xhtml: on a phone a feature card puts its icon beside the text, so the long list stays short. */
+@media (max-width: 820px) {
+    body.NB-static.NB-manual .NB-manual-layout .NB-manual-hub:not(.NB-manual-hub-plain) a {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
+        column-gap: 14px;
+        row-gap: 6px;
+        align-content: start;
+    }
+
+    body.NB-static.NB-manual .NB-manual-hub .NB-manual-point-icon {
+        grid-row: 1 / span 3;
+        margin-bottom: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-hub a > :not(.NB-manual-point-icon) {
+        grid-column: 2;
+    }
+
+    body.NB-static.NB-manual .NB-manual-hub .NB-manual-badge {
+        justify-self: start;
+    }
+}
+
+/* faq.xhtml: the FAQ runs one question per row, with the answer HTML from faq.yml, an optional
+   screenshot at its own size and the feature and blog links under it. Its plan cards are
+   .NB-manual-hub cards without icons (.NB-manual-hub-plain). */
+body.NB-static.NB-manual .NB-manual-faq.NB-manual-faq-single {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    max-width: 820px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single .NB-manual-faq-item {
+    scroll-margin-top: 20px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-answer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-answer strong {
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-answer ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-answer li {
+    display: block;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-answer li img {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    vertical-align: -2px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-item .NB-manual-figure img {
+    display: block;
+    align-self: flex-start;
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid var(--nbm-line);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* features.xhtml: a plan badge after the name of a feature in Good to know style entries. */
+body.NB-static.NB-manual .NB-manual-know-item h3 .NB-manual-badge {
+    margin-left: 6px;
+    vertical-align: 3px;
+    white-space: nowrap;
+}
+
+/* api.xhtml: the endpoint index groups every endpoint from templates/static/api.yml in cards, and each
+   group below it lists its endpoints with a parameter table and tips. Group names come lowercase from
+   the YAML. */
+body.NB-static.NB-manual .NB-manual-api-group-title {
+    text-transform: capitalize;
+}
+
+body.NB-static.NB-manual .NB-manual-api-toc {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-toc-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-toc-group h3 {
+    font-size: 18px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-toc-group ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-toc-group li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-api-toc-group li a {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+body.NB-static.NB-manual .NB-manual-api-group {
+    gap: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-api-group > h2 {
+    margin-bottom: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--nbm-line);
+    scroll-margin-top: 20px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint:last-child {
+    border-bottom: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint h3 code {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint .NB-manual-list li {
+    font-size: 16px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint .NB-manual-list ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint pre {
+    width: auto;
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--nbm-line);
+    background: var(--nbm-inset);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+body.NB-static.NB-manual .NB-manual-api-endpoint pre code {
+    padding: 0;
+    background: none;
+    font-size: 14px;
+    white-space: inherit;
+}
+
+body.NB-static.NB-manual table.NB-manual-api-params {
+    min-width: 640px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-params th,
+body.NB-static.NB-manual .NB-manual-api-params td {
+    font-size: 15px;
+}
+
+body.NB-static.NB-manual .NB-manual-api-params thead th {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-api-params tbody th {
+    width: 22%;
+}
+
+body.NB-static.NB-manual .NB-manual-api-params code {
+    overflow-wrap: anywhere;
+}
+
+body.NB-static.NB-manual .NB-manual-api-flag {
+    display: inline-block;
+    margin: 0 4px 2px 0;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--nbm-inset);
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-api-flag.NB-manual-api-required {
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+}
+
+/* api.xhtml: on a phone each parameter becomes a block of its own, with the default and example
+   labelled from their data-label, instead of a wide table that scrolls sideways. */
+@media (max-width: 820px) {
+    body.NB-static.NB-manual table.NB-manual-api-params {
+        min-width: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-api-params thead {
+        display: none;
+    }
+
+    body.NB-static.NB-manual .NB-manual-api-params tr {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--nbm-line);
+    }
+
+    body.NB-static.NB-manual .NB-manual-api-params tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-api-params tbody th,
+    body.NB-static.NB-manual .NB-manual-api-params tbody td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-api-params td[data-label]:empty {
+        display: none;
+    }
+
+    body.NB-static.NB-manual .NB-manual-api-params td[data-label]::before {
+        content: attr(data-label);
+        margin-right: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--nbm-mute);
+    }
+
+    /* api.xhtml: an endpoint's method and path, which can run to 41 characters, wrap inside one box
+       at the size of the code blocks, so most paths fit a line under their method. */
+    body.NB-static.NB-manual .NB-manual-api-endpoint h3 code {
+        display: inline-block;
+        max-width: 100%;
+        box-sizing: border-box;
+        font-size: 15px;
+    }
+}
+
+/* pricing.xhtml: the four plan cards under the title. They look like the point cards, with the price as
+   the largest type, and the Premium Archive card (.NB-manual-plan-on) takes the tint of a highlighted
+   plans column. Four across, two by two on a tablet, one column on a phone. */
+body.NB-static.NB-manual ul.NB-manual-plan-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual .NB-manual-plan-cards > li {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.NB-static.NB-manual .NB-manual-plan-cards > li.NB-manual-plan-on {
+    background: var(--nbm-tint);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-name {
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 16px;
+    color: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-price b {
+    font-size: 42px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-sites {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--nbm-line);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-includes {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-cards ul {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-plan-cards li {
+    list-style: none;
+}
+
+body.NB-static.NB-manual .NB-manual-plan-cards ul li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--nbm-body);
+}
+
+body.NB-static.NB-manual .NB-manual-plan-cards ul li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.6em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--nbm-mute);
+}
+
+body.NB-static.NB-manual .NB-manual-layout .NB-manual-plan-cards a {
+    margin-top: 6px;
+    padding: 0 12px;
+    font-size: 15px;
+    text-align: center;
+}
+
+@media (max-width: 1100px) {
+    body.NB-static.NB-manual ul.NB-manual-plan-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    body.NB-static.NB-manual ul.NB-manual-plan-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* pricing.xhtml and the plan pages: a heading row that opens each group of rows (its own tbody) in a
+   plans table. The last row of a tbody has no bottom border, so the heading draws the line above it. */
+body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group th {
+    padding: 20px 16px 8px;
+    border-top: 1px solid var(--nbm-line);
+    background: var(--nbm-inset);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--nbm-mute);
+}
+
+/* alt_*.xhtml and compare_*.xhtml: the NewsBlur vs table, its NewsBlur column tinted like the highlighted
+   plan of a plans table. On a phone the columns share the width evenly, the cells tighten and a long word
+   wraps, so a three column table fits a 390px screen. A table that compares four readers
+   (.NB-manual-vs-wide) keeps a minimum width and scrolls inside its card, like the plans table. */
+body.NB-static.NB-manual .NB-manual-vs tr > :nth-child(2) {
+    background: var(--nbm-tint);
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual table.NB-manual-vs-wide {
+    min-width: 680px;
+}
+
+@media (max-width: 600px) {
+    body.NB-static.NB-manual table.NB-manual-vs {
+        table-layout: fixed;
+    }
+
+    body.NB-static.NB-manual .NB-manual-vs th,
+    body.NB-static.NB-manual .NB-manual-vs td {
+        padding: 10px 8px;
+        font-size: 14px;
+        overflow-wrap: break-word;
+        hyphens: auto;
+    }
+}
+
+/* ios.xhtml, mac.xhtml and android.xhtml: a phone screenshot, or a tall capture of the Mac's Notification
+   Center, keeps a narrow column beside its step so it stands no taller than the screen. When the step
+   wraps on a phone, the screenshot sits centered under the step's text. */
+body.NB-static.NB-manual .NB-manual-step-shot.NB-manual-step-tall {
+    flex: 0 1 260px;
+    max-width: 260px;
+    margin: 0 auto;
+}
+
+/* about.xhtml and press.xhtml: people with a round photo, a name, a role and their links, drawn like the
+   point cards. auto-fill keeps a single card one column wide. */
+body.NB-static.NB-manual ul.NB-manual-people {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual .NB-manual-people > li {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-people img {
+    width: 96px;
+    height: 96px;
+    margin-bottom: 6px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 1px solid var(--nbm-line);
+}
+
+body.NB-static.NB-manual .NB-manual-people b {
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-people-role {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--nbm-body);
+}
+
+/* about.xhtml and press.xhtml: a person's links, a download's files and the about page's Built with lists
+   wrap as a row of links, each tall enough to tap. */
+body.NB-static.NB-manual .NB-manual-people-links,
+body.NB-static.NB-manual .NB-manual-asset-links,
+body.NB-static.NB-manual ul.NB-manual-tech-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-tech-links li {
+    margin: 0;
+    list-style: none;
+}
+
+body.NB-static.NB-manual .NB-manual-people-links a,
+body.NB-static.NB-manual .NB-manual-asset-links a,
+body.NB-static.NB-manual .NB-manual-tech-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* press.xhtml: the logo and screenshot downloads. Each card shows its file in a preview box of fixed
+   height, then its name and links. The two wordmark boxes keep the light and dark backgrounds their
+   wordmarks are drawn for, so those two colours stay the same in both themes. */
+body.NB-static.NB-manual ul.NB-manual-assets {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 14px;
+}
+
+body.NB-static.NB-manual ul.NB-manual-assets.NB-manual-assets-shots {
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+}
+
+body.NB-static.NB-manual .NB-manual-assets > li {
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-asset-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 132px;
+    padding: 14px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: var(--nbm-inset);
+}
+
+body.NB-static.NB-manual .NB-manual-assets-shots a.NB-manual-asset-preview {
+    height: 240px;
+    padding: 10px;
+}
+
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-asset-preview.NB-manual-asset-on-light {
+    background: #f5f2ea;
+}
+
+body.NB-static.NB-manual .NB-manual-layout a.NB-manual-asset-preview.NB-manual-asset-on-dark {
+    background: #1b2028;
+}
+
+body.NB-static.NB-manual .NB-manual-asset-preview img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 6px;
+}
+
+body.NB-static.NB-manual .NB-manual-assets b {
+    font-size: 17px;
+    line-height: 1.3;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-assets-shots span {
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--nbm-body);
+}
+
+/* press.xhtml: a press quote card ends with the link to the article, under the quote. */
+body.NB-static.NB-manual .NB-manual-ideas li a.NB-manual-quote-link {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* about.xhtml: the Moondog record that closes the story, a small square image above its line. */
+body.NB-static.NB-manual .NB-manual-tagline img {
+    display: block;
+    width: 160px;
+    height: 160px;
+    border-radius: 10px;
+    border: 1px solid var(--nbm-line);
+}
+
+/* ---- Phones: the article comes first and the sidebar follows it ---- */
+
+@media (max-width: 820px) {
+    body.NB-static.NB-manual .NB-manual-side {
+        order: 2;
+        border-right: 0;
+        border-top: 1px solid var(--nbm-line);
+    }
+
+    body.NB-static.NB-manual .NB-manual-main {
+        padding-top: 28px;
+        padding-bottom: 48px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-header-inner {
+        padding: 8px 16px;
+    }
+
+    /* manual.css: on a phone the logo and sign-up button share the first row, the search takes the
+       second and the site links the third. The wrapper steps aside so the button and the nav take
+       their own places in the header's flex row; the nav itself stays a box, so it stays a landmark. */
+    body.NB-static.NB-manual .NB-manual-header-actions {
+        display: contents;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks {
+        order: 4;
+        flex: 1 0 100%;
+        gap: 6px 4px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-logo {
+        order: 1;
+    }
+
+    body.NB-static.NB-manual .NB-manual-header a.NB-manual-cta {
+        order: 2;
+        margin-left: auto;
+        min-height: 44px;
+        padding: 0 16px;
+        font-size: 15px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-search {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks .NB-manual-toplink {
+        padding: 0 7px;
+        letter-spacing: 0;
+    }
+
+    body.NB-static.NB-manual .NB-manual-header-inner {
+        column-gap: 4px;
+    }
+
+    body.NB-static.NB-manual .NB-manual-toplinks .NB-theme-toggle {
+        margin: 0 0 0 auto;
+    }
+
+    body.NB-static.NB-manual .NB-manual-logo .NB-splash-blurred-logo {
+        display: block;
+        width: 132px;
+        height: 26px;
+    }
+
+    body.NB-static.NB-manual p.NB-manual-lede {
+        font-size: 19px;
+    }
+
+    /* manual.css: reader.css keeps every .NB-static code on one line (white-space: pre), so a long
+       address or API path in running text pushed the page past a phone's edge. Here inline code
+       wraps, at its spaces first and inside a word only when the word can't fit a line. A table that
+       scrolls sideways in its card keeps its code on one line; the API parameters, laid out as blocks
+       on a phone, wrap like text. Code blocks keep their lines and scroll inside their own box. */
+    body.NB-static.NB-manual .NB-manual-main :not(pre) > code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    body.NB-static.NB-manual .NB-manual-table:not(.NB-manual-api-params) code {
+        white-space: pre;
+        overflow-wrap: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.NB-static.NB-manual,
+    body.NB-static.NB-manual * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

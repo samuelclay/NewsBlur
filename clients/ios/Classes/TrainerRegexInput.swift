@@ -125,7 +125,13 @@ struct TrainerRegexInput: View {
                             .imageScale(.medium)
                     }
                     .popover(isPresented: $showingHelp) {
-                        regexHelpContent
+                        if #available(iOS 16.0, *) {
+                            regexHelpContent
+                                .presentationDetents([.medium, .large])
+                                .presentationDragIndicator(.visible)
+                        } else {
+                            regexHelpContent
+                        }
                     }
                 }
             }
@@ -419,48 +425,55 @@ struct TrainerRegexInput: View {
 
     var regexHelpContent: some View {
         VStack(spacing: 0) {
-            Text(NBLocalization.text("Regex Patterns"))
-                .font(.system(size: 20, weight: .bold))
-                .foregroundColor(purpleAccent)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 16)
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Regex Patterns"),
+                onClose: { showingHelp = false }
+            )
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
-                regexHelpCard("Word Matching", examples: [
-                    ("\\bcat\\b", "Whole word"),
-                    ("cat|dog", "Either word"),
-                    ("\\bthe cat\\b", "Exact phrase"),
-                ])
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 12) {
+                    LazyVGrid(
+                        columns: [
+                            GridItem(.flexible(), spacing: WindowLightSheetMetrics.gridSpacing),
+                            GridItem(.flexible(), spacing: WindowLightSheetMetrics.gridSpacing),
+                        ],
+                        spacing: WindowLightSheetMetrics.gridSpacing
+                    ) {
+                        regexHelpCard("Word Matching", examples: [
+                            ("\\bcat\\b", "Whole word"),
+                            ("cat|dog", "Either word"),
+                            ("\\bthe cat\\b", "Exact phrase"),
+                        ])
 
-                regexHelpCard("Position", examples: [
-                    ("^Breaking", "Starts with"),
-                    ("update$", "Ends with"),
-                    ("breaking.*news", "Words in order"),
-                ])
+                        regexHelpCard("Position", examples: [
+                            ("^Breaking", "Starts with"),
+                            ("update$", "Ends with"),
+                            ("breaking.*news", "Words in order"),
+                        ])
 
-                regexHelpCard("Patterns", examples: [
-                    ("\\d+", "Numbers"),
-                    ("\\$\\d+", "Dollar amounts"),
-                    ("#\\w+", "Hashtags"),
-                ])
+                        regexHelpCard("Patterns", examples: [
+                            ("\\d+", "Numbers"),
+                            ("\\$\\d+", "Dollar amounts"),
+                            ("#\\w+", "Hashtags"),
+                        ])
 
-                regexHelpCard("Advanced", examples: [
-                    ("^(?!.*sponsor)", "Exclude word"),
-                    ("\\d{4}", "Exactly 4 digits"),
-                    ("[A-Z]{2,}", "Acronyms"),
-                ])
+                        regexHelpCard("Advanced", examples: [
+                            ("^(?!.*sponsor)", "Exclude word"),
+                            ("\\d{4}", "Exactly 4 digits"),
+                            ("[A-Z]{2,}", "Acronyms"),
+                        ])
+                    }
+
+                    Text(NBLocalization.text("All patterns are case-insensitive by default"))
+                        .font(.system(size: 11.5))
+                        .foregroundColor(WindowLightSheetPalette.textSecondary)
+                        .padding(.top, 2)
+                }
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.bottom, 18)
             }
-            .padding(.horizontal, 20)
-
-            Spacer()
-
-            Text(NBLocalization.text("All patterns are case-insensitive by default"))
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .padding(.bottom, 16)
         }
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .frame(minWidth: 340, minHeight: 360)
     }
 
@@ -476,10 +489,14 @@ struct TrainerRegexInput: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(pattern)
                         .font(.system(size: 12, design: .monospaced))
-                        .foregroundColor(Color(red: 0.353, green: 0.312, blue: 0.812))
+                        .foregroundColor(
+                            WindowLightSheetPalette.isDark
+                                ? Color(red: 0.72, green: 0.67, blue: 1.0)
+                                : Color(red: 0.353, green: 0.312, blue: 0.812)
+                        )
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(purpleAccent.opacity(0.1))
+                        .background(purpleAccent.opacity(WindowLightSheetPalette.isDark ? 0.22 : 0.1))
                         .cornerRadius(4)
 
                     Text(description)
@@ -490,11 +507,13 @@ struct TrainerRegexInput: View {
             }
         }
         .padding(12)
-        .background(Color(.systemBackground))
-        .cornerRadius(10)
+        // TrainerRegexInput.swift fills both grid column width and row height so the 2x2 reference cards align cleanly.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(WindowLightSheetPalette.surface)
+        .cornerRadius(WindowLightSheetMetrics.cardCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(purpleAccent.opacity(0.15), lineWidth: 1)
+            RoundedRectangle(cornerRadius: WindowLightSheetMetrics.cardCornerRadius)
+                .stroke(purpleAccent.opacity(0.18), lineWidth: 0.75)
         )
     }
 

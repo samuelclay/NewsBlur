@@ -1,0 +1,24 @@
+{% load i18n %}
+{% comment %}_manual_sidebar.xhtml: every public page, grouped. Built from apps/static/manual.py by manual_tags.manual_sidebar.{% endcomment %}
+<nav class="NB-manual-side" aria-label="{% trans "All pages" %}">
+    {% for group in groups %}
+        {% if group.collapsible %}
+            <details class="NB-manual-side-group"{% if group.open %} open{% endif %}>
+                <summary class="NB-manual-side-heading">
+                    <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    {{ group.label }}
+                </summary>
+                {% for page in group.pages %}
+                    <a class="NB-manual-side-link" href="{{ page.url }}"{% if page.current %} aria-current="page"{% endif %}>{% if page.icon %}<img src="{{ MEDIA_URL }}embed/icons/nouns/{{ page.icon }}.svg" class="NB-splash-dropdown-icon-{{ page.color }}" alt="">{% else %}<span class="NB-manual-side-dot" aria-hidden="true"></span>{% endif %}{{ page.label }}</a>
+                {% endfor %}
+            </details>
+        {% else %}
+            <div class="NB-manual-side-group">
+                <div class="NB-manual-side-heading">{{ group.label }}</div>
+                {% for page in group.pages %}
+                    <a class="NB-manual-side-link" href="{{ page.url }}"{% if page.current %} aria-current="page"{% endif %}>{% if page.icon %}<img src="{{ MEDIA_URL }}embed/icons/nouns/{{ page.icon }}.svg" class="NB-splash-dropdown-icon-{{ page.color }}" alt="">{% else %}<span class="NB-manual-side-dot" aria-hidden="true"></span>{% endif %}{{ page.label }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endfor %}
+</nav>

@@ -351,6 +351,7 @@ Other useful endpoints: `vitals.crashrate`, `vitals.anrrate`, `vitals.errors.cou
 - `?test=growth1` - Test feed_added growth prompt
 - `?test=growth2` - Test stories_read growth prompt
 - `?test=growth3` - Test the organize growth prompt that opens Reorganize with AI (shows on any plan and site count, every load, and saves nothing)
+- `?test=intent_web_feeds` - Open what a new account signed up for, with its welcome note, on any account (any sign-up intent works after `intent_`: `newsletters`, `youtube`, `training`, `archive`, `premium_archive` and the rest of `SIGNUP_INTENTS` in `apps/static/acquisition.py`); reads and clears nothing
 - `?test=faq` - Open the FAQ dialog on load (also works as `?next=faq`)
 - `?test=feedchooser` - Open the feed chooser modal on load (also works as `?next=feedchooser`)
 - `?test=premium` - Open the premium upgrade modal on load (also works as `?next=premium`)

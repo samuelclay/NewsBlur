@@ -1,0 +1,816 @@
+package com.newsblur.preference
+
+import android.content.SharedPreferences
+import com.newsblur.R
+import com.newsblur.fragment.ReaderStyleIcons
+import com.newsblur.util.FeedListLayout
+import com.newsblur.util.FeedSet
+import com.newsblur.util.ListTextSize
+import com.newsblur.util.MarkStoryReadBehavior
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.SpacingStyle
+import com.newsblur.util.StoryButton
+import com.newsblur.util.StoryButtonLayout
+import com.newsblur.util.StoryGridCardLayout
+import com.newsblur.util.StoryHeaderLayout
+import com.newsblur.util.StoryListStyle
+import com.newsblur.util.StoryMagazineLayout
+import com.newsblur.util.StoryRowLayout
+import com.newsblur.util.StorySharingService
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Test_ReaderAppearance.kt covers the style system rules in ReaderAppearance.kt that a reader would
+ * notice breaking: sticky Styles with inline reset, per-style Variants, legacy alias upgrades,
+ * 5-step density, streamlined Customize controls, and area independence.
+ */
+class Test_ReaderAppearance {
+    private val values = mutableMapOf<String, Any>()
+    private val editor =
+        mockk<SharedPreferences.Editor>(relaxed = true).apply {
+            every { putString(any(), any()) } answers {
+                values[firstArg()] = secondArg<String>()
+                this@apply
+            }
+            every { putFloat(any(), any()) } answers {
+                values[firstArg()] = secondArg<Float>()
+                this@apply
+            }
+        }
+    private val preferences =
+        mockk<SharedPreferences> {
+            every { getString(any(), any()) } answers { values[firstArg()] as? String ?: secondArg() }
+            every { getFloat(any(), any()) } answers { values[firstArg()] as? Float ?: secondArg() }
+            every { contains(any()) } answers { values.containsKey(firstArg()) }
+            every { edit() } returns editor
+        }
+    private val appearance = ReaderAppearance(preferences)
+
+    @Test
+    fun test_story_list_follows_the_feed_list_size_only_until_the_feed_list_changes() {
+        values["list_text_size"] = ListTextSize.L.size
+        assertEquals(ListTextSize.L.size, appearance.titleTextSize)
+
+        appearance.setFeedTextSize(ListTextSize.XS.size)
+
+        assertEquals("xs", appearance.value(ReaderAppearance.FEED_SIZE))
+        assertEquals(ListTextSize.L.size, appearance.titleTextSize)
+    }
+
+    @Test
+    fun test_story_list_spacing_set_on_its_own_leaves_the_feed_list_alone() {
+        appearance.setTitleSpacingStyle(SpacingStyle.COMPACT)
+
+        assertEquals(SpacingStyle.COMPACT, appearance.titleSpacingStyle)
+        assertEquals("comfortable", appearance.value(ReaderAppearance.FEED_SPACING))
+    }
+
+    @Test
+    fun test_customizing_keeps_active_style_selected_marks_modified_and_reset_restores_defaults() {
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.FEEDS).name)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.set("fl_counts", "plain")
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.FEEDS).name)
+        assertTrue(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.resetStyle(ReaderAppearanceArea.FEEDS)
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.FEEDS).name)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+        assertEquals("square", appearance.value("fl_counts"))
+    }
+
+    @Test
+    fun test_switching_variants_never_marks_style_as_modified_and_reset_keeps_active_variant() {
+        appearance.applyStyle("standard", ReaderAppearanceArea.FEEDS)
+        assertEquals("default", appearance.currentVariant(ReaderAppearanceArea.FEEDS).id)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.applyVariant("round", ReaderAppearanceArea.FEEDS)
+        assertEquals("round", appearance.currentVariant(ReaderAppearanceArea.FEEDS).id)
+        assertEquals("round", appearance.value("fl_counts"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.set(ReaderAppearance.FEED_SPACING, "tight")
+        assertTrue(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.resetStyle(ReaderAppearanceArea.FEEDS)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+        assertEquals("round", appearance.currentVariant(ReaderAppearanceArea.FEEDS).id)
+        assertEquals("round", appearance.value("fl_counts"))
+        assertEquals("comfortable", appearance.value(ReaderAppearance.FEED_SPACING))
+    }
+
+    @Test
+    fun test_every_style_is_recognized_drawable_and_stays_in_its_own_area() {
+        ReaderAppearanceArea.entries.forEach { area ->
+            ReaderAppearance.presets(area).forEach { style ->
+                appearance.applyStyle(style.name, area)
+                assertEquals(style.name, appearance.currentStyle(area).name)
+                assertFalse("${area.name}/${style.name} should start unmodified", appearance.isModified(area))
+                when (area) {
+                    ReaderAppearanceArea.FEEDS -> assertEquals(style.name, FeedListLayout.of(appearance.value("fl_list")).value)
+                    ReaderAppearanceArea.TITLES -> assertEquals(style.name, StoryRowLayout.of(appearance.value("st_row")).value)
+                    ReaderAppearanceArea.MAGAZINE -> assertEquals(style.name, StoryMagazineLayout.of(appearance.value("sm_layout")).value)
+                    ReaderAppearanceArea.GRID -> assertEquals(style.name, StoryGridCardLayout.of(appearance.value("sg_card")).value)
+                    ReaderAppearanceArea.DETAIL -> assertEquals(style.name, StoryHeaderLayout.of(appearance.value("sd_header")).value)
+                }
+            }
+            appearance.applyStyle("standard", area)
+        }
+        ReaderAppearanceArea.entries.forEach { area ->
+            assertEquals("standard", appearance.currentStyle(area).name)
+        }
+    }
+
+    @Test
+    fun test_every_style_of_every_area_is_listed_in_a_family() {
+        ReaderAppearanceArea.entries.forEach { area ->
+            val families = ReaderAppearance.presetFamilies(area)
+            val listed = families.flatMap { ReaderAppearance.presets(area, it.name) }.map { it.name }
+            assertEquals(ReaderAppearance.presets(area).map { it.name }.sorted(), listed.sorted())
+        }
+    }
+
+    @Test
+    fun test_customize_menus_omit_duplicate_layout_selectors() {
+        val duplicateKeys = setOf("fl_list", "st_row", "sm_layout", "sg_card", "sd_header")
+        ReaderAppearanceArea.entries.forEach { area ->
+            val keys =
+                appearance
+                    .groups(area)
+                    .flatMap { it.settings }
+                    .map { it.key }
+                    .toSet()
+            assertEquals("Area $area should not repeat its layout selector", emptySet<String>(), keys.intersect(duplicateKeys))
+        }
+    }
+
+    @Test
+    fun test_legacy_retired_style_names_map_cleanly_to_new_styles_and_variants() {
+        values["sd_header"] = "band"
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("band", appearance.currentVariant(ReaderAppearanceArea.DETAIL).id)
+        assertEquals(
+            StoryHeaderLayout.BAND,
+            StoryHeaderLayout.effective(
+                appearance.currentStyle(ReaderAppearanceArea.DETAIL).name,
+                appearance.currentVariant(ReaderAppearanceArea.DETAIL).id,
+            ),
+        )
+
+        values["st_row"] = "minimal"
+        assertEquals("wire", appearance.currentStyle(ReaderAppearanceArea.TITLES).name)
+
+        values["sm_layout"] = "sunday"
+        assertEquals("broadsheet", appearance.currentStyle(ReaderAppearanceArea.MAGAZINE).name)
+        assertEquals("sunday", appearance.currentVariant(ReaderAppearanceArea.MAGAZINE).id)
+
+        values["sg_card"] = "gallery"
+        assertEquals("framed", appearance.currentStyle(ReaderAppearanceArea.GRID).name)
+        assertEquals("gallery-mat", appearance.currentVariant(ReaderAppearanceArea.GRID).id)
+    }
+
+    @Test
+    fun test_unknown_stored_layout_values_fall_back_to_standard() {
+        values["sd_header"] = "unknown_header"
+        values["st_row"] = "unknown_row"
+        values["fl_list"] = "unknown_list"
+        values["sg_card"] = "unknown_card"
+        values["sm_layout"] = "unknown_spread"
+
+        assertEquals(StoryHeaderLayout.STANDARD, StoryHeaderLayout.of(appearance.value("sd_header")))
+        assertEquals(StoryRowLayout.STANDARD, StoryRowLayout.of(appearance.value("st_row")))
+        assertEquals(FeedListLayout.STANDARD, FeedListLayout.of(appearance.value("fl_list")))
+        assertEquals(StoryGridCardLayout.STANDARD, StoryGridCardLayout.of(appearance.value("sg_card")))
+        assertEquals(StoryMagazineLayout.STANDARD, StoryMagazineLayout.of(appearance.value("sm_layout")))
+    }
+
+    @Test
+    fun test_every_photo_story_title_style_restores_an_image_preview_after_wire() {
+        val textOnly = setOf("wire", "pullquote")
+        ReaderAppearance.presets(ReaderAppearanceArea.TITLES).forEach { style ->
+            appearance.applyStyle("wire", ReaderAppearanceArea.TITLES)
+            assertEquals("none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+
+            appearance.applyStyle(style.name, ReaderAppearanceArea.TITLES)
+            if (style.name in textOnly) {
+                assertEquals("none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+            } else {
+                assertNotEquals("${style.name} should show an image preview", "none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+            }
+        }
+    }
+
+    @Test
+    fun test_five_step_density_scales_monotonically_across_all_options() {
+        val steps = listOf(SpacingStyle.TIGHT, SpacingStyle.COMPACT, SpacingStyle.COMFORTABLE, SpacingStyle.ROOMY, SpacingStyle.AIRY)
+        val scales = steps.map { it.densityScale() }
+        val gapScales = steps.map { it.headerGapScale() }
+        val heroScales = steps.map { it.headerHeroScale() }
+        assertTrue("Density scales must strictly increase: $scales", scales.zipWithNext().all { (a, b) -> a < b })
+        assertTrue("Header gap scales must strictly increase: $gapScales", gapScales.zipWithNext().all { (a, b) -> a < b })
+        assertTrue("Header hero scales must strictly increase: $heroScales", heroScales.zipWithNext().all { (a, b) -> a < b })
+
+        // Grid gutters grow strictly from tight to airy.
+        val gutters = steps.map { StoryGridCardLayout.gutterDp(StoryGridCardLayout.STANDARD, it.prefValue, false).first }
+        assertTrue("Grid gutters must strictly increase: $gutters", gutters.zipWithNext().all { (a, b) -> a < b })
+    }
+
+    @Test
+    fun test_virtual_spectrum_controls_update_underlying_prefs_cleanly() {
+        // Story titles image tier preserves left/right side.
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES)
+        appearance.set(ReaderAppearance.PREVIEW_IMAGE, "large_left")
+        appearance.set("st_image_tier", "small")
+        assertEquals("small_left", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+        assertEquals("square", appearance.value("st_image"))
+        appearance.set("st_image_tier", "none")
+        assertEquals("none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+
+        // Magazine image toggle hides and restores style natural side.
+        appearance.applyStyle("standard", ReaderAppearanceArea.MAGAZINE)
+        appearance.set("sm_image_toggle", "none")
+        assertEquals("none", appearance.value("sm_image"))
+        appearance.set("sm_image_toggle", "show")
+        assertEquals("right", appearance.value("sm_image"))
+
+        // Story detail tags tier hides tags without losing saved style, then restores.
+        appearance.set("sd_tags_tier", "hash")
+        assertEquals("on", appearance.value("sd_showtags"))
+        assertEquals("hash", appearance.value("sd_tags"))
+        appearance.set("sd_tags_tier", "off")
+        assertEquals("off", appearance.value("sd_showtags"))
+        assertEquals("hash", appearance.value("sd_tags"))
+    }
+
+    @Test
+    fun test_choosing_a_feed_layout_corrects_only_the_choices_that_hide_its_features() {
+        appearance.applyStyle("standard", ReaderAppearanceArea.FEEDS, "round")
+        appearance.set("fl_ssize", "xl")
+        appearance.set("fl_list", "dots")
+        assertEquals("square", appearance.value("fl_counts"))
+        appearance.set("fl_counts", "round")
+        appearance.set("fl_list", "mail")
+        assertEquals("round", appearance.value("fl_counts"))
+
+        appearance.set("fl_list", "large")
+        assertEquals("hidden", appearance.value("fl_counts"))
+        appearance.set("fl_list", "mail")
+        assertEquals("plain", appearance.value("fl_counts"))
+        assertEquals("xl", appearance.value("fl_ssize"))
+    }
+
+    @Test
+    fun test_color_layouts_reveal_the_affected_element_and_allow_hiding_it_again() {
+        appearance.set("fl_counts", "hidden")
+        appearance.set("fl_favicons", "off")
+        appearance.set("fl_list", "colordots")
+        assertEquals("on", appearance.value("fl_favicons"))
+        assertEquals("hidden", appearance.value("fl_counts"))
+        appearance.set("fl_favicons", "off")
+        appearance.set("fl_list", "tintcounts")
+        assertEquals("off", appearance.value("fl_favicons"))
+        assertEquals("round", appearance.value("fl_counts"))
+        appearance.set("fl_counts", "hidden")
+        assertEquals("hidden", appearance.value("fl_counts"))
+    }
+
+    @Test
+    fun test_a_folder_style_saved_before_folders_had_a_color_reads_as_written() {
+        values["fl_folders"] = "quiet"
+
+        assertEquals("regular", appearance.value("fl_folders"))
+        assertEquals("gray", appearance.value("fl_fcolor"))
+
+        appearance.set("fl_folders", "caps")
+        assertEquals("caps", appearance.value("fl_folders"))
+        assertEquals("gray", appearance.value("fl_fcolor"))
+        assertEquals("regular", appearance.value("fl_fweight"))
+    }
+
+    @Test
+    fun test_a_folder_color_chosen_over_the_old_quiet_style_wins() {
+        values["fl_folders"] = "quiet"
+        appearance.set("fl_fcolor", "black")
+        appearance.set("fl_folders", "caps")
+
+        assertEquals("black", appearance.value("fl_fcolor"))
+    }
+
+    @Test
+    fun test_a_preview_style_saved_before_previews_had_a_size_and_color_still_reads() {
+        values["st_preview"] = "light"
+        assertEquals("lighter", appearance.value("st_pcolor"))
+        values["st_preview"] = "dark"
+        assertEquals("dark", appearance.value("st_pcolor"))
+        values["st_preview"] = "small"
+        assertEquals("s", appearance.value("st_psize"))
+        assertEquals("gray", appearance.value("st_pcolor"))
+
+        values["st_preview"] = "dark"
+        appearance.set("st_pcolor", "light")
+        appearance.set("st_psize", "xl")
+        assertEquals("light", appearance.value("st_pcolor"))
+        assertEquals("xl", appearance.value("st_psize"))
+    }
+
+    @Test
+    fun test_a_larger_title_saved_before_titles_had_a_size_reads_bold_and_extra_large() {
+        values["st_title"] = "larger"
+        assertEquals("bold", appearance.value("st_title"))
+        assertEquals("xl", appearance.value("st_size"))
+
+        appearance.set("st_title", "medium")
+        assertEquals("medium", appearance.value("st_title"))
+        assertEquals("xl", appearance.value("st_size"))
+
+        appearance.set("st_size", "s")
+        assertEquals("s", appearance.value("st_size"))
+    }
+
+    @Test
+    fun test_a_title_size_chosen_before_the_weight_changes_is_not_replaced() {
+        values["st_title"] = "larger"
+        appearance.set("st_size", "s")
+        appearance.set("st_title", "regular")
+
+        assertEquals("s", appearance.value("st_size"))
+    }
+
+    @Test
+    fun test_a_story_title_saved_as_one_choice_reads_as_its_size_and_weight() {
+        mapOf(
+            "medium" to ("l" to "medium"),
+            "large" to ("l" to "bold"),
+            "bold" to ("l" to "bold"),
+            "heavy" to ("xl" to "bold"),
+        ).forEach { (old, now) ->
+            values["sd_title"] = old
+            assertEquals(now.first, appearance.value("sd_tsize"))
+            assertEquals(now.second, appearance.value("sd_tweight"))
+        }
+
+        appearance.set("sd_tsize", "xs")
+        appearance.set("sd_tweight", "regular")
+        assertEquals("xs", appearance.value("sd_tsize"))
+        assertEquals("regular", appearance.value("sd_tweight"))
+    }
+
+    @Test
+    fun test_an_untouched_reader_is_on_the_standard_story_titles_style() {
+        assertEquals("s", appearance.value("st_psize"))
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.TITLES).name)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.TITLES))
+    }
+
+    @Test
+    fun test_listeners_hear_the_changed_key_and_null_for_a_style() {
+        val heard = mutableListOf<String?>()
+        val listener = ReaderAppearance.Listener { heard += it }
+        ReaderAppearance.addListener(listener)
+        try {
+            appearance.set("sd_lede", "on")
+            appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+        } finally {
+            ReaderAppearance.removeListener(listener)
+        }
+        assertEquals(listOf("sd_lede", null), heard)
+    }
+
+    @Test
+    fun test_grid_styles_preserve_columns_and_card_height() {
+        appearance.set("sg_cols", "3")
+        appearance.set("sg_height", "tall")
+
+        ReaderAppearance.presets(ReaderAppearanceArea.GRID).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.GRID)
+            assertEquals("sg_cols must survive ${style.name}", "3", appearance.value("sg_cols"))
+            assertEquals("sg_height must survive ${style.name}", "tall", appearance.value("sg_height"))
+            assertEquals(style.name, appearance.currentStyle(ReaderAppearanceArea.GRID).name)
+            assertFalse(appearance.isModified(ReaderAppearanceArea.GRID))
+        }
+    }
+
+    @Test
+    fun test_list_magazine_and_grid_styles_stay_independent() {
+        appearance.applyStyle("duplex", ReaderAppearanceArea.TITLES)
+        appearance.applyStyle("broadsheet", ReaderAppearanceArea.MAGAZINE)
+        appearance.applyStyle("glass", ReaderAppearanceArea.GRID)
+
+        appearance.set("sg_aspect", "square")
+
+        assertEquals("glass", appearance.currentStyle(ReaderAppearanceArea.GRID).name)
+        assertTrue(appearance.isModified(ReaderAppearanceArea.GRID))
+        assertEquals("duplex", appearance.currentStyle(ReaderAppearanceArea.TITLES).name)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.TITLES))
+        assertEquals("broadsheet", appearance.currentStyle(ReaderAppearanceArea.MAGAZINE).name)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.MAGAZINE))
+    }
+
+    @Test
+    fun test_top_tabs_stay_three_and_map_every_story_list_style() {
+        assertEquals(
+            listOf(ReaderAppearanceArea.FEEDS, ReaderAppearanceArea.TITLES, ReaderAppearanceArea.DETAIL),
+            ReaderAppearanceArea.topTabs,
+        )
+        assertEquals(ReaderAppearanceArea.TITLES, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.LIST))
+        assertEquals(ReaderAppearanceArea.MAGAZINE, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.MAGAZINE))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_C))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_M))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_F))
+    }
+
+    @Test
+    fun test_action_styles_return_when_a_story_has_a_button_to_style() {
+        val enabled = mutableSetOf<String>()
+
+        fun controls(
+            behavior: MarkStoryReadBehavior = MarkStoryReadBehavior.IMMEDIATELY,
+            feeds: FeedSet? = FeedSet.allFeeds(),
+            feedId: String? = null,
+        ): Set<String> {
+            val available = StoryButtonLayout.hasActions(behavior, feeds, feedId, enabled::contains)
+            return appearance
+                .groups(ReaderAppearanceArea.DETAIL, hasStoryActions = available)
+                .flatMap { it.settings }
+                .map { it.key }
+                .toSet()
+        }
+
+        appearance.set("sd_actions", "ios")
+        val empty = controls()
+        assertTrue(ReaderAppearance.STORY_BUTTONS in empty && ReaderAppearance.STORY_SHARING in empty)
+        assertFalse(empty.any { it.startsWith("sd_action") || it == "sd_labels" })
+        val manual = controls(MarkStoryReadBehavior.MANUALLY)
+        assertEquals(setOf("sd_actions", "sd_actionrest", "sd_labels"), manual - empty)
+        assertEquals(manual, controls(MarkStoryReadBehavior.MANUALLY, feeds = null))
+        assertEquals(empty, controls(MarkStoryReadBehavior.MANUALLY, FeedSet.allSaved()))
+        enabled.add(StoryButton.TRAIN.prefKey)
+        assertEquals(empty, controls(feedId = "0"))
+        assertEquals(manual, controls(feedId = "42"))
+        enabled.clear()
+        enabled.add(StorySharingService.COPY_URL.prefKey)
+        assertEquals(manual, controls())
+        assertEquals("ios", appearance.value("sd_actions"))
+    }
+
+    @Test
+    fun test_sticky_feed_bar_survives_story_styles_and_only_shows_for_bar_headers() {
+        assertEquals("on", appearance.value("sd_sticky"))
+        assertTrue(appearance.isFeedBarSticky)
+
+        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL, "band")
+        appearance.set("sd_sticky", "off")
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("band", appearance.currentVariant(ReaderAppearanceArea.DETAIL).id)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        assertFalse(appearance.isFeedBarSticky)
+        assertTrue("NB-sd-sticky-off" in appearance.storyBodyClasses().split(" "))
+
+        ReaderAppearance.presets(ReaderAppearanceArea.DETAIL).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.DETAIL)
+            assertEquals("sd_sticky must survive ${style.name}", "off", appearance.value("sd_sticky"))
+            assertEquals(style.name, appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        }
+
+        ReaderAppearance.presets(ReaderAppearanceArea.DETAIL).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.DETAIL)
+            val showChipKeys =
+                appearance
+                    .groups(ReaderAppearanceArea.DETAIL)
+                    .first()
+                    .settings
+                    .first { it.isShowRow }
+                    .options
+                    .map { it.value }
+            val hasSticky = "sd_sticky" in showChipKeys
+            val expected = style.name == "standard"
+            assertEquals("sd_sticky visibility mismatch for ${style.name}", expected, hasSticky)
+        }
+    }
+
+    @Test
+    fun test_detail_tint_control_defaults_and_body_classes() {
+        val customizeKeys = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.map { it.key }
+        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint", ReaderAppearance.READING_FONT), customizeKeys)
+        val tintOptions = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.first { it.key == "sd_tint" }.options.map { it.value }
+        assertEquals(listOf("none", "light", "dark"), tintOptions)
+
+        val expectedDefaults =
+            mapOf(
+                "tinted" to "light",
+                "spine" to "light",
+                "poster" to "dark",
+                "terminal" to "dark",
+                "standard" to "none",
+                "reader" to "none",
+                "gazette" to "none",
+                "section" to "none",
+                "margin" to "none",
+                "dateline" to "none",
+                "dossier" to "none",
+                "cover" to "none",
+                "card" to "none",
+                "splithero" to "none",
+                "overlap" to "none",
+            )
+        expectedDefaults.forEach { (style, expected) ->
+            appearance.applyStyle(style, ReaderAppearanceArea.DETAIL)
+            assertEquals("$style default sd_tint", expected, appearance.value("sd_tint"))
+            assertTrue("NB-sd-tint-$expected" in appearance.storyBodyClasses().split(" "))
+        }
+
+        // Switching tint marks Modified without losing the active Style, and Reset restores it.
+        appearance.applyStyle("dateline", ReaderAppearanceArea.DETAIL)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        appearance.set("sd_tint", "dark")
+        assertEquals("dateline", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertTrue(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        assertTrue("NB-sd-tint-dark" in appearance.storyBodyClasses().split(" "))
+        appearance.resetStyle(ReaderAppearanceArea.DETAIL)
+        assertEquals("none", appearance.value("sd_tint"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        // Pre-upgrade readers who already saved Poster/Night/Tinted/Spine/Terminal without sd_tint keep their header color.
+        mapOf(
+            "poster" to "dark",
+            "night" to "dark",
+            "terminal" to "dark",
+            "tinted" to "light",
+            "spine" to "light",
+            "gazette" to "none",
+        ).forEach { (savedHeader, expectedTint) ->
+            values.remove("sd_tint")
+            values.remove("sd_variant")
+            values["sd_header"] = savedHeader
+            assertEquals("unset sd_tint for $savedHeader", expectedTint, appearance.value("sd_tint"))
+            assertTrue("NB-sd-tint-$expectedTint" in appearance.storyBodyClasses().split(" "))
+        }
+        // Explicit "none" overrides the style default.
+        values["sd_header"] = "poster"
+        appearance.set("sd_tint", "none")
+        assertEquals("none", appearance.value("sd_tint"))
+    }
+
+    @Test
+    fun test_standard_variants_switch_feed_bars_and_every_title_style_keeps_favicons() {
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES, "default")
+        assertEquals("inset", appearance.value("st_bar"))
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES, "full-bar")
+        assertEquals("bar", appearance.value("st_bar"))
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES, "two-tone")
+        assertEquals("two-tone", appearance.value("st_bar"))
+
+        // Every story title style either draws an emblem favicon or shows the site favicon in its byline/kicker.
+        assertFalse(StoryRowLayout.BLOCK.effectiveShowsSiteIcon("default"))
+        assertTrue(StoryRowLayout.BLOCK.effectiveShowsSiteIcon("slim-stripe"))
+        assertTrue(StoryRowLayout.GAZETTE.effectiveShowsSiteIcon("front-page"))
+        for (layout in StoryRowLayout.entries) {
+            if (!layout.showsEmblem) {
+                assertTrue("${layout.name} must keep site favicon visible", layout.effectiveShowsSiteIcon("default"))
+            }
+        }
+    }
+
+    @Test
+    fun test_semibold_removed_and_detail_font_preserved_across_styles() {
+        val weightKeys = setOf("fl_sweight", "st_title", "sm_title", "sg_title", "sd_tweight")
+        for (area in ReaderAppearanceArea.entries) {
+            appearance
+                .groups(area)
+                .flatMap { it.settings }
+                .filter { it.key in weightKeys }
+                .forEach { setting ->
+                    assertEquals(
+                        "$area.${setting.key} must only offer Regular, Medium, Bold",
+                        listOf("regular", "medium", "bold"),
+                        setting.options.map { it.value },
+                    )
+                }
+        }
+
+        // Legacy saved "semibold" normalizes cleanly to "bold".
+        for (key in weightKeys) {
+            values[key] = "semibold"
+            assertEquals("$key must normalize legacy semibold to bold", "bold", appearance.value(key))
+        }
+
+        // Story Detail Customize group includes Font with all 8 Android reading fonts; changing it does not mark
+        // Modified and survives switching Story Detail styles.
+        val fontSetting =
+            appearance
+                .groups(ReaderAppearanceArea.DETAIL)
+                .first()
+                .settings
+                .firstOrNull { it.key == ReaderAppearance.READING_FONT }
+        assertNotNull("Story Detail Customize group must include Font", fontSetting)
+        assertEquals(
+            listOf("DEFAULT", "GOTHAM_NARROW", "CHRONICLE", "NOTO_SANS", "NOTO_SERIF", "OPEN_SANS_CONDENSED", "ROBOTO", "ANONYMOUS_PRO"),
+            fontSetting!!.options.map { it.value },
+        )
+
+        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        appearance.set(ReaderAppearance.READING_FONT, "CHRONICLE")
+        assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
+        assertFalse("Changing Font must not mark Style as modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
+        assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+    }
+
+    @Test
+    fun test_feed_list_folder_icons_default_on_every_preset_except_terminal_and_toggle_cleanly() {
+        val expectedShowKeys = listOf("fl_favicons", "fl_foldericons", "fl_lines")
+        val instanceShowKeys =
+            appearance
+                .groups(ReaderAppearanceArea.FEEDS)
+                .first()
+                .settings
+                .first { it.key == "fl_show" }
+                .options
+                .map { it.value }
+        val staticShowKeys =
+            ReaderAppearance
+                .groups(ReaderAppearanceArea.FEEDS)
+                .first()
+                .settings
+                .first { it.key == "fl_show" }
+                .options
+                .map { it.value }
+        assertEquals(expectedShowKeys, instanceShowKeys)
+        assertEquals(expectedShowKeys, staticShowKeys)
+        assertEquals(R.drawable.ic_reader_style_folder, ReaderStyleIcons.toggle("fl_foldericons"))
+
+        // Every feed preset defaults fl_foldericons to "on" except terminal ("off").
+        ReaderAppearance.presets(ReaderAppearanceArea.FEEDS).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.FEEDS)
+            val expected = if (style.name == "terminal") "off" else "on"
+            assertEquals("${style.name} default fl_foldericons", expected, appearance.value("fl_foldericons"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.FEEDS))
+        }
+
+        // Terminal lets the reader turn both folder icons and favicons ON, marks modified, and resets cleanly.
+        appearance.applyStyle("terminal", ReaderAppearanceArea.FEEDS)
+        assertEquals("off", appearance.value("fl_foldericons"))
+        assertEquals("off", appearance.value("fl_favicons"))
+
+        appearance.set("fl_foldericons", "on")
+        appearance.set("fl_favicons", "on")
+        assertEquals("terminal", appearance.currentStyle(ReaderAppearanceArea.FEEDS).name)
+        assertEquals("on", appearance.value("fl_foldericons"))
+        assertEquals("on", appearance.value("fl_favicons"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        appearance.resetStyle(ReaderAppearanceArea.FEEDS)
+        assertEquals("off", appearance.value("fl_foldericons"))
+        assertEquals("off", appearance.value("fl_favicons"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.FEEDS))
+
+        // Switching away from terminal restores folder icons to "on".
+        appearance.applyStyle("ledger", ReaderAppearanceArea.FEEDS)
+        assertEquals("on", appearance.value("fl_foldericons"))
+
+        // Pre-upgrade Terminal users without a stored fl_foldericons key keep folder icons off and unmodified.
+        appearance.applyStyle("terminal", ReaderAppearanceArea.FEEDS)
+        values.remove("fl_foldericons")
+        assertEquals("off", appearance.value("fl_foldericons"))
+        assertFalse("Unset fl_foldericons on terminal must not mark Modified", appearance.isModified(ReaderAppearanceArea.FEEDS))
+        appearance.set("fl_foldericons", "on")
+        assertEquals("on", appearance.value("fl_foldericons"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.FEEDS))
+    }
+
+    @Test
+    fun test_story_title_show_rows_expose_site_icon_everywhere_and_site_name_only_in_rivers() {
+        val cases =
+            listOf(
+                Triple(ReaderAppearanceArea.TITLES, "st_siteicon", "st_site"),
+                Triple(ReaderAppearanceArea.MAGAZINE, "sm_siteicon", "sm_site"),
+                Triple(ReaderAppearanceArea.GRID, "sg_siteicon", "sg_site"),
+            )
+        for ((area, iconKey, nameKey) in cases) {
+            assertEquals(R.drawable.ic_reader_style_favicon, ReaderStyleIcons.toggle(iconKey))
+            assertNotEquals(0, ReaderStyleIcons.toggle(nameKey))
+            assertNotEquals(ReaderStyleIcons.toggle(iconKey), ReaderStyleIcons.toggle(nameKey))
+
+            val staticShow =
+                ReaderAppearance.groups(area).first().settings.first { it.isShowRow }.options
+            assertEquals(iconKey, staticShow[0].value)
+            assertEquals(R.string.reader_style_site_icon, staticShow[0].title)
+            assertEquals(nameKey, staticShow[1].value)
+            assertEquals(R.string.reader_style_site_name, staticShow[1].title)
+
+            val riverShow =
+                appearance.groups(area, singleFeed = false).first().settings.first { it.isShowRow }.options.map { it.value }
+            assertTrue("$area river must include $iconKey", iconKey in riverShow)
+            assertTrue("$area river must include $nameKey", nameKey in riverShow)
+
+            val singleShow =
+                appearance.groups(area, singleFeed = true).first().settings.first { it.isShowRow }.options.map { it.value }
+            assertTrue("$area single-feed must include $iconKey", iconKey in singleShow)
+            assertFalse("$area single-feed must omit $nameKey", nameKey in singleShow)
+        }
+
+        // Timeline and Block also omit Site name in single-feed while keeping Site icon.
+        for (styleName in listOf("timeline", "block")) {
+            appearance.applyStyle(styleName, ReaderAppearanceArea.TITLES)
+            val singleShow =
+                appearance.groups(ReaderAppearanceArea.TITLES, singleFeed = true).first().settings.first { it.isShowRow }.options.map { it.value }
+            assertTrue("$styleName single-feed must expose st_siteicon", "st_siteicon" in singleShow)
+            assertFalse("$styleName single-feed must omit st_site", "st_site" in singleShow)
+        }
+    }
+
+    @Test
+    fun test_site_icon_and_site_name_preset_defaults_and_unset_upgrade_fallbacks() {
+        val iconOnlyList = setOf("wire", "block", "timeline")
+        ReaderAppearance.presets(ReaderAppearanceArea.TITLES).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.TITLES)
+            assertEquals("${style.name} st_siteicon", "on", appearance.value("st_siteicon"))
+            val expectedName = if (style.name in iconOnlyList) "off" else "on"
+            assertEquals("${style.name} st_site", expectedName, appearance.value("st_site"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.TITLES))
+        }
+
+        val iconOnlyGrid = setOf("cover", "borderless")
+        ReaderAppearance.presets(ReaderAppearanceArea.GRID).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.GRID)
+            assertEquals("${style.name} sg_siteicon", "on", appearance.value("sg_siteicon"))
+            val expectedName = if (style.name in iconOnlyGrid) "off" else "on"
+            assertEquals("${style.name} sg_site", expectedName, appearance.value("sg_site"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.GRID))
+        }
+
+        ReaderAppearance.presets(ReaderAppearanceArea.MAGAZINE).forEach { style ->
+            appearance.applyStyle(style.name, ReaderAppearanceArea.MAGAZINE)
+            assertEquals("${style.name} sm_siteicon", "on", appearance.value("sm_siteicon"))
+            assertEquals("${style.name} sm_site", "on", appearance.value("sm_site"))
+            assertFalse("${style.name} should start unmodified", appearance.isModified(ReaderAppearanceArea.MAGAZINE))
+        }
+
+        // Toggling Site icon and Site name independently marks Modified and Reset restores the preset baseline.
+        appearance.applyStyle("wire", ReaderAppearanceArea.TITLES)
+        appearance.set("st_site", "on")
+        assertEquals("on", appearance.value("st_site"))
+        assertEquals("on", appearance.value("st_siteicon"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.TITLES))
+        appearance.set("st_siteicon", "off")
+        assertEquals("off", appearance.value("st_siteicon"))
+        appearance.resetStyle(ReaderAppearanceArea.TITLES)
+        assertEquals("on", appearance.value("st_siteicon"))
+        assertEquals("off", appearance.value("st_site"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.TITLES))
+
+        // Pre-upgrade users whose prefs omit st_site/sg_site inherit icon-only preset defaults without showing Modified.
+        for (savedRow in listOf("wire", "block", "timeline", "minimal")) {
+            appearance.applyStyle(savedRow, ReaderAppearanceArea.TITLES)
+            values.remove("st_site")
+            values["st_row"] = savedRow
+            assertEquals("unset st_site on $savedRow", "off", appearance.value("st_site"))
+            assertFalse("unset st_site on $savedRow must not mark Modified", appearance.isModified(ReaderAppearanceArea.TITLES))
+        }
+        values["st_row"] = "wire"
+        appearance.set("st_site", "on")
+        assertEquals("on", appearance.value("st_site"))
+
+        for (savedCard in listOf("cover", "borderless")) {
+            appearance.applyStyle(savedCard, ReaderAppearanceArea.GRID)
+            values.remove("sg_site")
+            values["sg_card"] = savedCard
+            assertEquals("unset sg_site on $savedCard", "off", appearance.value("sg_site"))
+            assertFalse("unset sg_site on $savedCard must not mark Modified", appearance.isModified(ReaderAppearanceArea.GRID))
+        }
+        values["sg_card"] = "cover"
+        appearance.set("sg_site", "on")
+        assertEquals("on", appearance.value("sg_site"))
+
+        // Standard list/grid still fall back to "on" when unset.
+        values.remove("st_site")
+        values["st_row"] = "standard"
+        assertEquals("on", appearance.value("st_site"))
+        values.remove("sg_site")
+        values["sg_card"] = "standard"
+        assertEquals("on", appearance.value("sg_site"))
+
+        // Pre-split readers who turned Site off keep site icons off while *_siteicon is unset.
+        for ((siteKey, iconKey) in listOf("st_site" to "st_siteicon", "sm_site" to "sm_siteicon", "sg_site" to "sg_siteicon")) {
+            values.remove(iconKey)
+            values[siteKey] = "off"
+            assertEquals("$iconKey must inherit legacy $siteKey=off when unset", "off", appearance.value(iconKey))
+            values[iconKey] = "on"
+            assertEquals("explicit $iconKey=on must override $siteKey=off", "on", appearance.value(iconKey))
+        }
+    }
+}

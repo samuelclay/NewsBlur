@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_bar_hair.xml: the "bar-hair" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M2.6,1.5h1v13h-1z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M6.8,4h6.4a0.8,0.8 0 0 1 0.8,0.8v0a0.8,0.8 0 0 1 -0.8,0.8h-6.4a0.8,0.8 0 0 1 -0.8,-0.8v-0a0.8,0.8 0 0 1 0.8,-0.8z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M6.8,7.2h6.4a0.8,0.8 0 0 1 0.8,0.8v0a0.8,0.8 0 0 1 -0.8,0.8h-6.4a0.8,0.8 0 0 1 -0.8,-0.8v-0a0.8,0.8 0 0 1 0.8,-0.8z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M6.8,10.4h3.4a0.8,0.8 0 0 1 0.8,0.8v0a0.8,0.8 0 0 1 -0.8,0.8h-3.4a0.8,0.8 0 0 1 -0.8,-0.8v-0a0.8,0.8 0 0 1 0.8,-0.8z" />
+</vector>
