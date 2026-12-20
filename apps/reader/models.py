@@ -918,8 +918,11 @@ class UserSubscription(models.Model):
                             continue
                         if len(merged_story_hashes) < merge_target:
                             merged_story_hashes.append(story_hash)
-                        if cache_key:
-                            merged_with_scores.append((story_hash, original_score))
+                        elif target_read_filter == "unread":
+                            # A mark in apps/reader/views.py can change what's unread before the
+                            # next page. Only All rechecks read status on a cache hit.
+                            break
+                        merged_with_scores.append((story_hash, original_score))
             else:
                 while heap and len(merged_story_hashes) < merge_target:
                     transformed_score, feed_id, story_hash = heapq.heappop(heap)

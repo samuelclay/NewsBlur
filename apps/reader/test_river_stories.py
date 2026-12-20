@@ -2380,6 +2380,32 @@ class Test_RiverStories(TransactionTestCase):
                 self.assertEqual(pages, [story_hashes[:3], story_hashes[3:6], story_hashes[6:]])
                 self.assertEqual(has_more, [True, True, False])
 
+    def test_unread_river_honors_mark_older_read_between_pages(self):
+        """Page three must honor a cutoff set after page two, even when the merge read ahead."""
+        self.client.login(username="conesus", password="test")
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+        hashes = self._seed_paging_feed(10)
+        url = reverse("load-river-stories")
+        params = self._river_params(limit=3, read_filter="unread")
+        pages, _ = self._load_pages(url, params, pages=2)
+        self.assertEqual(pages, [hashes[:3], hashes[3:6]])
+
+        cutoff = MStory.objects.get(story_hash=hashes[7]).story_date
+        response = self.client.post(
+            "/reader/mark_feed_as_read/",
+            {
+                "feed_id": self.test_feeds[0],
+                "cutoff_timestamp": int(cutoff.timestamp()),
+                "direction": "older",
+            },
+        )
+        self.assertEqual(json.decode(response.content)["code"], 1)
+
+        page = json.decode(self.client.get(url, {**params, "page": 3}).content)
+        self.assertEqual([story["story_hash"] for story in page["stories"]], [hashes[6]])
+        self.assertFalse(page["has_more"])
+
     def test_river_stories__free_user_has_more_is_false(self):
         """Free users cannot open page 2, so a full first page must not advertise it."""
         self.client.login(username="conesus", password="test")
