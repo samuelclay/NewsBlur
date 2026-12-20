@@ -2,8 +2,6 @@ package com.newsblur.database
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.GradientDrawable
 import android.text.Layout
 import android.text.TextUtils
@@ -45,7 +43,7 @@ class StoryMagazineCardBinder(
 
     private fun hairline(): Int = StoryCardChrome.hairlinePx(context)
 
-    fun bind(
+    internal fun bind(
         cardView: StoryMagazineCardView,
         data: StoryCardBindData,
         isWide: Boolean,
@@ -55,6 +53,10 @@ class StoryMagazineCardBinder(
         bindFavicon: (ImageView) -> Unit,
         onThumbnailFailed: (String) -> Unit,
         clearFavicon: (ImageView) -> Unit = {},
+        animator: StoryReadStateAnimator? = null,
+        animated: Boolean = false,
+        fromReadAlpha: Float = cardView.readAlpha,
+        durationMs: Long = StoryReadStateAnimator.DURATION_MS,
     ) {
         val rawLayout = currentLayout()
         val variant = appearance.value("sm_variant")
@@ -222,8 +224,12 @@ class StoryMagazineCardBinder(
                     )
                 }
                 sheet.layoutParams = lp
-                sheetInner.elevation = dpF(p.floatElevationDp)
+                val sheetElevation = dpF(p.floatElevationDp)
+                sheetInner.elevation = sheetElevation
+                cardView.baseOverlapSheetElevation = sheetElevation
                 StoryCardChrome.applyCardOutline(sheetInner, r)
+            } else {
+                cardView.baseOverlapSheetElevation = 0f
             }
             if (pill != null) {
                 if (showTag) {
@@ -232,7 +238,9 @@ class StoryMagazineCardBinder(
                     StoryCardChrome.styleTagPill(pill, data.tag, background, fg, radiusDp = 99f, textSizeSp = 9.2f)
                     pill.setPadding(dp(9f), dp(3f), dp(9f), dp(3f))
                     // StoryMagazineCardBinder.kt raises the sheet on Light and Warm even without a photo.
-                    pill.elevation = dpF(if (hasImage) p.floatElevationDp + 1f else p.floatElevationDp)
+                    val pillElevation = dpF(if (hasImage) p.floatElevationDp + 1f else p.floatElevationDp)
+                    pill.elevation = pillElevation
+                    cardView.baseOverlapPillElevation = pillElevation
                     val plp = pill.layoutParams as FrameLayout.LayoutParams
                     plp.topMargin = if (hasImage) 0 else dp(12f)
                     plp.marginStart = dp(if (isWide) 18f else 14f)
@@ -251,11 +259,17 @@ class StoryMagazineCardBinder(
                     }
                 } else {
                     pill.visibility = View.GONE
+                    cardView.baseOverlapPillElevation = 0f
                     val innerLp = cardView.overlapSheetInner?.layoutParams as? FrameLayout.LayoutParams
                     innerLp?.topMargin = 0
                     cardView.overlapSheetInner?.layoutParams = innerLp
                 }
+            } else {
+                cardView.baseOverlapPillElevation = 0f
             }
+        } else {
+            cardView.baseOverlapSheetElevation = 0f
+            cardView.baseOverlapPillElevation = 0f
         }
 
         // Bind header / kicker / site row / index numeral.
@@ -362,14 +376,27 @@ class StoryMagazineCardBinder(
             smMsize = smMsize,
         )
 
-        applyReadState(cardView, data, smRead, layout)
+        applyReadState(
+            cardView = cardView,
+            data = data,
+            readChoice = smRead,
+            layout = layout,
+            animator = animator,
+            animated = animated,
+            fromReadAlpha = fromReadAlpha,
+            durationMs = durationMs,
+        )
     }
 
-    fun applyReadState(
+    internal fun applyReadState(
         cardView: StoryMagazineCardView,
         data: StoryCardBindData,
         readChoice: String = cardView.lastReadChoice,
         layout: StoryMagazineLayout = cardView.builtLayout ?: currentLayout(),
+        animator: StoryReadStateAnimator? = null,
+        animated: Boolean = false,
+        fromReadAlpha: Float = cardView.readAlpha,
+        durationMs: Long = StoryReadStateAnimator.DURATION_MS,
     ) {
         val p = data.palette
         val isRead = data.isRead
@@ -386,19 +413,13 @@ class StoryMagazineCardBinder(
                 italic = layout == StoryMagazineLayout.REVIEW && variant != "upright",
                 forceLightRead = layout == StoryMagazineLayout.QUIET,
             )
-        bindTextColors(cardView, data, layout, if (isRead) readChoice else null, variant)
-        if (layout == StoryMagazineLayout.COVER) {
-            (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(p.photoReadTint(readChoice, isRead))
-            cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
-        } else {
-            val alpha = StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead)
-            cardView.imageView?.alpha = if (isRead) (alpha + 0.16f).coerceIn(0.30f, 0.95f) else 1f
-            cardView.imageView?.tone = if (isRead) StoryCardImageView.Tone.READ else StoryCardImageView.Tone.NORMAL
-            cardView.quotePanel?.background?.let { panel ->
-                val tint = p.photoReadTint(readChoice, isRead, StoryCardPalette.foregroundOn(data.siteColor))
-                panel.colorFilter = if (tint == Color.TRANSPARENT) null else PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_ATOP)
-            }
-        }
+        // StoryMagazineCardBinder.kt renders all card interiors at full unread contrast/opacity;
+        // read dimming is applied once to the whole card surface via cardView.readAlpha.
+        bindTextColors(cardView, data, layout, variant)
+        cardView.imageView?.alpha = 1f
+        cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
+        cardView.faviconView?.alpha = 1f
+        cardView.quotePanel?.background?.colorFilter = null
 
         cardView.dotView?.let { dot ->
             val neutralTint =
@@ -432,14 +453,22 @@ class StoryMagazineCardBinder(
                 }
             }
         }
+
+        val targetAlpha = readCardAlpha(readChoice, isRead)
+        if (animator != null) {
+            animator.animateFloat(fromReadAlpha, targetAlpha, animated, durationMs) { alpha ->
+                cardView.readAlpha = alpha
+            }
+        } else {
+            cardView.readAlpha = targetAlpha
+        }
     }
 
-    /** StoryViewAdapter.kt calls applyReadState for a read toggle as well as a full bind. */
+    /** StoryViewAdapter.kt renders every card's ink at full unread contrast; read dimming fades the whole card. */
     private fun bindTextColors(
         card: StoryMagazineCardView,
         data: StoryCardBindData,
         layout: StoryMagazineLayout,
-        read: String?,
         variant: String = appearance.value("sm_variant"),
     ) {
         val p = data.palette
@@ -450,10 +479,10 @@ class StoryMagazineCardBinder(
 
         fun tone(key: String): Int {
             val color = appearance.value(key)
-            return if (cover || darkMat) ReaderTextStyle.overlayTone(color) else p.ink.tone(color, read)
+            return if (cover || darkMat) ReaderTextStyle.overlayTone(color) else p.ink.tone(color)
         }
 
-        fun siteInk(): Int = p.ink.site(p.siteInk(data.siteColor), read)
+        fun siteInk(): Int = p.ink.site(p.siteInk(data.siteColor))
         val meta = tone("sm_mcolor")
         val mastBandInk =
             if (mastheadSolid) {
@@ -474,14 +503,14 @@ class StoryMagazineCardBinder(
         card.kickerView?.setTextColor(if (layout == StoryMagazineLayout.QUIET) meta else siteInk())
         card.topTimeView?.setTextColor(if (mastheadSolid) mastBandInk else meta)
         card.indexView?.setTextColor(
-            if (layout == StoryMagazineLayout.INDEX && variant == "tinted-idx") siteInk() else p.ink.tone("lighter", read),
+            if (layout == StoryMagazineLayout.INDEX && variant == "tinted-idx") siteInk() else p.ink.tone("lighter"),
         )
         card.footerLeftView?.setTextColor(meta)
         card.footerTagView?.setTextColor(
             when {
                 layout == StoryMagazineLayout.SWISS && variant == "accent-tag" -> siteInk()
                 darkMat -> ReaderTextStyle.overlayTone("gray")
-                else -> p.ink.tone("gray", read)
+                else -> p.ink.tone("gray")
             },
         )
         if (!cover) {
@@ -655,13 +684,15 @@ class StoryMagazineCardBinder(
         val elevCard = dpF(p.cardElevationDp)
         val elevFloat = dpF(p.floatElevationDp)
         val isCompact = vPadScale < 0.85f
+        cardView.setEdgeRules()
 
         when (layout) {
             StoryMagazineLayout.STANDARD -> {
                 val pv = dp((if (isWide) 20f else 14f) * vPadScale)
                 val ph = dp(if (isWide) 0f else 2f)
                 surface.setPadding(ph, if (data.storyIndex == 0) dp(6f) else pv, ph, pv)
-                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                surface.background = null
+                cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                 surface.elevation = 0f
             }
             StoryMagazineLayout.LEAD -> {
@@ -673,7 +704,8 @@ class StoryMagazineCardBinder(
                 } else {
                     val pv = dp((if (isWide) 16f else 12f) * vPadScale)
                     surface.setPadding(0, pv, 0, pv)
-                    surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                    surface.background = null
+                    cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                     surface.elevation = 0f
                 }
             }
@@ -692,7 +724,8 @@ class StoryMagazineCardBinder(
                 } else {
                     val pv = dp((if (isWide) 20f else 14f) * vPadScale)
                     surface.setPadding(0, pv, 0, pv)
-                    surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                    surface.background = null
+                    cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                     StoryCardChrome.applyCardOutline(surface, 0f)
                     val lp = surface.layoutParams as FrameLayout.LayoutParams
                     lp.topMargin = 0
@@ -704,13 +737,15 @@ class StoryMagazineCardBinder(
             StoryMagazineLayout.SHOWCASE -> {
                 val pv = dp((if (isWide) 22f else 16f) * vPadScale)
                 surface.setPadding(0, if (data.storyIndex == 0) dp(6f) else pv, 0, pv)
-                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                surface.background = null
+                cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                 surface.elevation = 0f
             }
             StoryMagazineLayout.QUIET -> {
                 val pv = dp((if (isWide) 26f else 18f) * vPadScale)
                 surface.setPadding(dp(8f), pv, dp(8f), pv)
-                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                surface.background = null
+                cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                 surface.elevation = 0f
             }
             StoryMagazineLayout.DIGEST -> {
@@ -763,25 +798,21 @@ class StoryMagazineCardBinder(
                         }
                     val bottomCol = if (slot == 0 || slot == 1 || slot == 2) p.ruleStrong else p.rule
                     surface.setPadding(padL, if (slot == 0) dp(4f) else pv, padR, pv)
-                    surface.background =
-                        StoryCardChrome.edgeRulesDrawable(
-                            fillColor = Color.TRANSPARENT,
-                            rightColor = rightCol,
-                            bottomColor = bottomCol,
-                            strokePx = h,
-                        )
+                    surface.background = null
+                    cardView.setEdgeRules(rightColor = rightCol, bottomColor = bottomCol, strokePx = h)
                 } else {
                     val bottomCol = if (slot == 0) p.ruleStrong else p.rule
                     surface.setPadding(0, if (slot == 0) dp(4f) else pv, 0, pv)
-                    surface.background =
-                        StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = bottomCol, strokePx = h)
+                    surface.background = null
+                    cardView.setEdgeRules(bottomColor = bottomCol, strokePx = h)
                 }
                 surface.elevation = 0f
             }
             StoryMagazineLayout.REVIEW -> {
                 val pv = dp((if (isWide) 26f else 18f) * vPadScale)
                 surface.setPadding(0, if (data.storyIndex == 0) dp(8f) else pv, 0, pv)
-                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                surface.background = null
+                cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                 surface.elevation = 0f
             }
             StoryMagazineLayout.SUNDAY -> {
@@ -815,14 +846,16 @@ class StoryMagazineCardBinder(
                 } else {
                     val pv = dp((if (isWide) 18f else 14f) * vPadScale)
                     surface.setPadding(0, 0, 0, pv)
-                    surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.ruleStrong, strokePx = h)
+                    surface.background = null
+                    cardView.setEdgeRules(bottomColor = p.ruleStrong, strokePx = h)
                 }
                 surface.elevation = 0f
             }
             StoryMagazineLayout.INDEX -> {
                 val pv = dp((if (isWide) 18f else 13f) * vPadScale)
                 surface.setPadding(0, pv, 0, pv)
-                surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.ruleStrong, strokePx = h)
+                surface.background = null
+                cardView.setEdgeRules(bottomColor = p.ruleStrong, strokePx = h)
                 surface.elevation = 0f
                 if (variant == "tinted-idx") {
                     cardView.indexView?.setTextColor(p.siteInk(s1))
@@ -902,6 +935,7 @@ class StoryMagazineCardBinder(
                 surface.elevation = elevCard
             }
         }
+        cardView.baseSurfaceElevation = surface.elevation
     }
 
     private fun bindHeader(
@@ -2761,14 +2795,9 @@ class StoryMagazineCardBinder(
         val scrim = View(context).apply {
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
-        val outline = View(context).apply {
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        }
         host.addView(photo)
         host.addView(scrim)
-        host.addView(outline)
         cardView.imageView = photo
-        cardView.coverOutlineView = outline
 
         val padH = dp(if (isHero && isWide) 20f else if (isWide) 15f else 13f)
         val padV = dp(if (isHero && isWide) 16f else if (isWide) 12f else 11f)
@@ -2779,6 +2808,14 @@ class StoryMagazineCardBinder(
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
         host.addCoverOverlay(overlay)
+
+        // StoryMagazineCardBinder.kt places coverOutlineView above overlay so the theme-background read veil
+        // washes photo, scrim, pills, favicon, title, and byline smoothly together inside the rounded card.
+        val outline = View(context).apply {
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        host.addView(outline)
+        cardView.coverOutlineView = outline
 
         val topRow =
             LinearLayout(context).apply {
@@ -2991,5 +3028,16 @@ class StoryMagazineCardBinder(
         cardView.seamPill = seamPill
         cardView.titleView = title
         cardView.previewView = preview
+    }
+
+    companion object {
+        /**
+         * StoryMagazineCardBinder.kt dims the entire card surface as one unified alpha layer using the
+         * single five-step linear scale in ReaderTextStyle.kt (1.0f unread; 0.88 / 0.68 / 0.48 / 0.30 / 0.12 read).
+         */
+        internal fun readCardAlpha(
+            readChoice: String?,
+            isRead: Boolean,
+        ): Float = StoryCardChrome.readCardAlpha(readChoice, isRead)
     }
 }

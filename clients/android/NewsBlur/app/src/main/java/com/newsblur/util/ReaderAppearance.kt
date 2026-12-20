@@ -5,7 +5,13 @@ import android.content.SharedPreferences
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.newsblur.R
+import com.newsblur.database.BlurDatabaseHelper
+import com.newsblur.network.FolderPath
+import com.newsblur.preference.PrefsRepo
 
 /** One of the screens (or story title modes) a reader can style. */
 enum class ReaderAppearanceArea(
@@ -130,6 +136,76 @@ data class ReaderAppearancePresetFamily(
     val label: String? = null,
 )
 
+/** Active feed, folder, or meta-view scope for per-feed/folder style & view overrides. */
+data class ReaderAppearanceScope(
+    val feedId: String,
+    val name: String,
+    val kind: String,
+) {
+    companion object {
+        @JvmStatic
+        @JvmOverloads
+        fun fromFeedSet(
+            context: Context,
+            fs: FeedSet?,
+            dbHelper: BlurDatabaseHelper? = null,
+            fallbackName: String? = null,
+        ): ReaderAppearanceScope? {
+            if (fs == null) return null
+            val feedId = PrefsRepo.viewSettingsKey(fs) ?: return null
+            return when {
+                fs.singleFeed != null -> {
+                    val title =
+                        dbHelper?.getFeed(fs.singleFeed)?.title?.takeIf { it.isNotBlank() }
+                            ?: fallbackName?.takeIf { it.isNotBlank() }
+                            ?: fs.singleFeed
+                    ReaderAppearanceScope(feedId, title, KIND_FEED)
+                }
+                fs.multipleFeeds != null && fs.folderName != null -> {
+                    val name = FolderPath.leaf(fs.folderName).ifEmpty { fs.folderName }
+                    ReaderAppearanceScope(feedId, name, KIND_FOLDER)
+                }
+                fs.singleSocialFeed != null -> {
+                    val title =
+                        dbHelper?.getSocialFeed(fs.singleSocialFeed.key)?.feedTitle?.takeIf { it.isNotBlank() }
+                            ?: fs.singleSocialFeed.value?.takeIf { it.isNotBlank() }
+                            ?: fallbackName?.takeIf { it.isNotBlank() }
+                            ?: context.getString(R.string.all_shared_stories_title)
+                    ReaderAppearanceScope(feedId, title, KIND_FEED)
+                }
+                fs.isAllNormal -> ReaderAppearanceScope(feedId, context.getString(R.string.all_stories_title), KIND_VIEW)
+                fs.isInfrequent -> ReaderAppearanceScope(feedId, context.getString(R.string.infrequent_title), KIND_VIEW)
+                fs.isAllSocial -> ReaderAppearanceScope(feedId, context.getString(R.string.all_shared_stories_title), KIND_VIEW)
+                fs.isGlobalShared -> ReaderAppearanceScope(feedId, context.getString(R.string.global_shared_stories_title), KIND_VIEW)
+                fs.isAllRead -> ReaderAppearanceScope(feedId, context.getString(R.string.read_stories_title), KIND_VIEW)
+                fs.isAllSaved -> ReaderAppearanceScope(feedId, context.getString(R.string.saved_stories_title), KIND_VIEW)
+                fs.singleSavedTag != null -> ReaderAppearanceScope(feedId, fs.singleSavedTag, KIND_VIEW)
+                fs.isDailyBriefing -> ReaderAppearanceScope(feedId, context.getString(R.string.daily_briefing_title), KIND_VIEW)
+                fs.isTrending -> {
+                    val titleRes =
+                        when {
+                            fs.isLongReads -> R.string.long_reads_title
+                            fs.isGoodReads -> R.string.good_reads_title
+                            else -> R.string.widely_read_stories_title
+                        }
+                    ReaderAppearanceScope(feedId, context.getString(titleRes), KIND_VIEW)
+                }
+                else -> null
+            }
+        }
+
+        const val KIND_FEED = "feed"
+        const val KIND_FOLDER = "folder"
+        const val KIND_VIEW = "view"
+    }
+}
+
+/** Resolved per-feed/folder style and variant override stored in view_settings. */
+data class ReaderStyleOverride(
+    val style: ReaderAppearancePreset,
+    val variant: ReaderStyleVariant,
+)
+
 /**
  * ReaderAppearance.kt holds the redesigned 79-style system across Feeds (15), Story titles Split/List (16),
  * Magazine (16), Grid (15), and Story detail (17), matching Web (appearance_popover.js) and iOS (ReaderAppearance.swift).
@@ -147,11 +223,48 @@ data class ReaderAppearancePresetFamily(
  */
 class ReaderAppearance(
     private val prefs: SharedPreferences,
+    private val styleOverrideSync: StyleOverrideSync? = null,
 ) {
-    constructor(context: Context) : this(context.getSharedPreferences(PrefConstants.PREFERENCES, Context.MODE_PRIVATE))
+    constructor(context: Context) : this(context.getSharedPreferences(PrefConstants.PREFERENCES, Context.MODE_PRIVATE), null)
 
-    /** The reader's choice for a setting, or its default. */
-    fun value(key: String): String =
+    constructor(
+        context: Context,
+        styleOverrideSync: StyleOverrideSync?,
+    ) : this(context.getSharedPreferences(PrefConstants.PREFERENCES, Context.MODE_PRIVATE), styleOverrideSync)
+
+    // ReaderAppearance.kt caches parsed JSON blobs keyed by raw SharedPreferences text so RecyclerView binds stay allocation-free.
+    private var cachedViewSettingsRaw: String? = null
+    private var cachedViewSettings: Map<String, Map<String, String>> = emptyMap()
+    private var cachedPinnedRaw: String? = null
+    private var cachedPinnedKeys: Map<String, Set<String>> = emptyMap()
+
+    /** The reader's choice for a setting, with active per-feed/folder Baseline-Delta Override Resolution. */
+    fun value(key: String): String {
+        val globalVal = globalValue(key)
+        val area = overridableAreaForKey(key) ?: return globalVal
+        val override = styleOverride(area) ?: return globalVal
+        if (key == styleKey(area)) return override.style.name
+        if (key == variantKey(area)) return override.variant.id
+        val overrideBaseline = styleBaseline(area, override.style, override.variant)
+        if (key == "sm_image") {
+            if (globalVal == "none") return "none"
+            val overrideImg = overrideBaseline["sm_image"]
+            if (overrideImg == "none" && isPinnedCustomizeKey("sm_image", area)) return globalVal
+            return overrideImg ?: globalVal
+        }
+        if (STRUCTURAL_KEYS[area]?.contains(key) == true) {
+            return overrideBaseline[key] ?: globalVal
+        }
+        val globalBaseline = styleBaseline(area, globalStyle(area), globalVariant(area))
+        return if (globalVal == globalBaseline[key] && !isPinnedCustomizeKey(key, area)) {
+            overrideBaseline[key] ?: globalVal
+        } else {
+            globalVal
+        }
+    }
+
+    /** The global (un-overridden) setting value from SharedPreferences. */
+    private fun globalValue(key: String): String =
         when (key) {
             PREVIEW_TEXT -> previewTextValue()
             PREVIEW_IMAGE -> previewImageValue()
@@ -162,9 +275,9 @@ class ReaderAppearance(
                 if (prefs.contains(STORY_LIST_TEXT_SIZE_PREF)) {
                     sizeValue(prefs.getFloat(STORY_LIST_TEXT_SIZE_PREF, 1f))
                 } else {
-                    value(FEED_SIZE)
+                    globalValue(FEED_SIZE)
                 }
-            TITLE_SPACING -> prefs.getString(STORY_LIST_SPACING_PREF, null)?.let { spacingValue(it) } ?: value(FEED_SPACING)
+            TITLE_SPACING -> prefs.getString(STORY_LIST_SPACING_PREF, null)?.let { spacingValue(it) } ?: globalValue(FEED_SPACING)
             READING_FONT -> {
                 val stored = prefs.getString(PrefConstants.READING_FONT, null)
                 if (stored != null && stored in READING_FONT_VALUES) stored else "DEFAULT"
@@ -186,7 +299,7 @@ class ReaderAppearance(
                         val mapped =
                             when (key) {
                                 "st_title" -> LEGACY_TITLE_WEIGHTS[stored] ?: stored
-                                "fl_sweight" -> if (stored == "regular" && value("fl_list") == "mail") "bold" else stored
+                                "fl_sweight" -> if (stored == "regular" && globalValue("fl_list") == "mail") "bold" else stored
                                 "fl_folders" -> if (stored == "quiet") "regular" else stored
                                 "sm_spacing", "sg_spacing", "sd_spacing" -> SpacingStyle.fromStored(stored).prefValue
                                 else -> stored
@@ -312,6 +425,10 @@ class ReaderAppearance(
             return
         }
         write(key, newValue)
+        val overridableArea = overridableAreaForKey(key)
+        if (overridableArea != null && key != styleKey(overridableArea) && key != variantKey(overridableArea)) {
+            recordPinnedCustomizeKey(key, overridableArea)
+        }
         notifyChanged(key)
     }
 
@@ -326,23 +443,33 @@ class ReaderAppearance(
                 val curIp = value(PREVIEW_IMAGE)
                 val side = if (curIp.endsWith("_left")) "left" else "right"
                 when (newValue) {
-                    "none" -> write(PREVIEW_IMAGE, "none")
+                    "none" -> {
+                        write(PREVIEW_IMAGE, "none")
+                        recordPinnedCustomizeKey(PREVIEW_IMAGE, ReaderAppearanceArea.TITLES)
+                    }
                     "show" -> {
                         val base = styleBaseline(ReaderAppearanceArea.TITLES, style, variant)
                         val natural = base[PREVIEW_IMAGE] ?: "large_$side"
                         write(PREVIEW_IMAGE, if (natural == "none") "large_$side" else natural)
+                        recordPinnedCustomizeKey(PREVIEW_IMAGE, ReaderAppearanceArea.TITLES)
                     }
                     "small" -> {
                         write(PREVIEW_IMAGE, "small_$side")
                         write("st_image", "square")
+                        recordPinnedCustomizeKey(PREVIEW_IMAGE, ReaderAppearanceArea.TITLES)
+                        recordPinnedCustomizeKey("st_image", ReaderAppearanceArea.TITLES)
                     }
                     "medium" -> {
                         write(PREVIEW_IMAGE, "small_$side")
                         write("st_image", "tall")
+                        recordPinnedCustomizeKey(PREVIEW_IMAGE, ReaderAppearanceArea.TITLES)
+                        recordPinnedCustomizeKey("st_image", ReaderAppearanceArea.TITLES)
                     }
                     "large" -> {
                         write(PREVIEW_IMAGE, "large_$side")
                         write("st_image", "tall")
+                        recordPinnedCustomizeKey(PREVIEW_IMAGE, ReaderAppearanceArea.TITLES)
+                        recordPinnedCustomizeKey("st_image", ReaderAppearanceArea.TITLES)
                     }
                 }
                 notifyChanged(PREVIEW_IMAGE)
@@ -358,15 +485,19 @@ class ReaderAppearance(
                     val natural = base["sm_image"] ?: "right"
                     write("sm_image", if (natural == "none") "right" else natural)
                 }
+                recordPinnedCustomizeKey("sm_image", ReaderAppearanceArea.MAGAZINE)
                 notifyChanged("sm_image")
                 return true
             }
             "sd_tags_tier" -> {
                 if (newValue == "off") {
                     write("sd_showtags", "off")
+                    recordPinnedCustomizeKey("sd_showtags", ReaderAppearanceArea.DETAIL)
                 } else {
                     write("sd_showtags", "on")
                     write("sd_tags", newValue)
+                    recordPinnedCustomizeKey("sd_showtags", ReaderAppearanceArea.DETAIL)
+                    recordPinnedCustomizeKey("sd_tags", ReaderAppearanceArea.DETAIL)
                 }
                 notifyChanged("sd_tags")
                 return true
@@ -412,7 +543,7 @@ class ReaderAppearance(
                 }
             }
             FEED_SPACING -> {
-                val titles = value(TITLE_SPACING)
+                val titles = globalValue(TITLE_SPACING)
                 prefs.edit {
                     putString(STORY_LIST_SPACING_PREF, spacingName(titles))
                     putString(PrefConstants.SPACING_STYLE, spacingName(newValue))
@@ -430,7 +561,7 @@ class ReaderAppearance(
                         else -> null
                     }
                 val pinnedIcon =
-                    if (iconKey != null && prefs.getString(iconKey, null).isNullOrEmpty()) value(iconKey) else null
+                    if (iconKey != null && prefs.getString(iconKey, null).isNullOrEmpty()) globalValue(iconKey) else null
                 prefs.edit {
                     if (iconKey != null && pinnedIcon != null) putString(iconKey, pinnedIcon)
                     LEGACY_COMPANIONS[key]?.let { (old, companion, companionVal) ->
@@ -519,22 +650,229 @@ class ReaderAppearance(
         return out
     }
 
-    /** The active Style for [area]. Always non-null (sticky even when modified). */
-    fun currentStyle(area: ReaderAppearanceArea): ReaderAppearancePreset {
+    // ---- Per-Feed/Folder Style Overrides & Pinned Customize Keys ----
+
+    private fun viewSettingsMap(): Map<String, Map<String, String>> {
+        val raw = prefs.getString(PrefConstants.PREFERENCE_VIEW_SETTINGS_JSON, null)
+        if (raw == cachedViewSettingsRaw) return cachedViewSettings
+        cachedViewSettingsRaw = raw
+        if (raw.isNullOrEmpty()) {
+            cachedViewSettings = emptyMap()
+            return cachedViewSettings
+        }
+        val parsed =
+            try {
+                JsonParser.parseString(raw).takeIf { it.isJsonObject }?.asJsonObject
+            } catch (_: RuntimeException) {
+                null
+            }
+        if (parsed == null) {
+            cachedViewSettings = emptyMap()
+            return cachedViewSettings
+        }
+        val out = mutableMapOf<String, Map<String, String>>()
+        parsed.entrySet().forEach { (feedId, element) ->
+            if (!element.isJsonObject) return@forEach
+            val inner = mutableMapOf<String, String>()
+            element.asJsonObject.entrySet().forEach { (k, v) ->
+                if (v.isJsonPrimitive && v.asJsonPrimitive.isString) {
+                    inner[k] = v.asString
+                }
+            }
+            if (inner.isNotEmpty()) out[feedId] = inner
+        }
+        cachedViewSettings = out
+        return cachedViewSettings
+    }
+
+    private fun readViewSettingsJsonObject(): JsonObject {
+        val raw = prefs.getString(PrefConstants.PREFERENCE_VIEW_SETTINGS_JSON, null)
+        if (raw.isNullOrEmpty()) return JsonObject()
+        return try {
+            JsonParser.parseString(raw).takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
+        } catch (_: RuntimeException) {
+            JsonObject()
+        }
+    }
+
+    private fun writeStyleOverride(
+        feedId: String,
+        area: ReaderAppearanceArea,
+        styleName: String,
+        variantId: String,
+    ) {
+        val (shortStyleKey, shortVariantKey) = overrideShortKeys(area) ?: return
+        val root = readViewSettingsJsonObject()
+        val entry = root.get(feedId)?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject()
+        entry.addProperty(shortStyleKey, styleName)
+        entry.addProperty(shortVariantKey, variantId)
+        root.add(feedId, entry)
+        val encoded = root.toString()
+        prefs.edit { putString(PrefConstants.PREFERENCE_VIEW_SETTINGS_JSON, encoded) }
+        cachedViewSettingsRaw = null
+    }
+
+    private fun removeStyleOverride(
+        feedId: String,
+        area: ReaderAppearanceArea,
+    ) {
+        val (shortStyleKey, shortVariantKey) = overrideShortKeys(area) ?: return
+        val root = readViewSettingsJsonObject()
+        val entry = root.get(feedId)?.takeIf { it.isJsonObject }?.asJsonObject ?: return
+        entry.remove(shortStyleKey)
+        entry.remove(shortVariantKey)
+        if (entry.size() == 0) {
+            root.remove(feedId)
+        } else {
+            root.add(feedId, entry)
+        }
+        val encoded = root.toString()
+        prefs.edit { putString(PrefConstants.PREFERENCE_VIEW_SETTINGS_JSON, encoded) }
+        cachedViewSettingsRaw = null
+    }
+
+    private fun pinnedCustomizeKeysMap(): Map<String, Set<String>> {
+        val raw = prefs.getString(PINNED_CUSTOMIZE_KEYS_PREF, null)
+        if (raw == cachedPinnedRaw) return cachedPinnedKeys
+        cachedPinnedRaw = raw
+        if (raw.isNullOrEmpty()) {
+            cachedPinnedKeys = emptyMap()
+            return cachedPinnedKeys
+        }
+        val parsed =
+            try {
+                JsonParser.parseString(raw).takeIf { it.isJsonObject }?.asJsonObject
+            } catch (_: RuntimeException) {
+                null
+            }
+        if (parsed == null) {
+            cachedPinnedKeys = emptyMap()
+            return cachedPinnedKeys
+        }
+        val out = mutableMapOf<String, Set<String>>()
+        parsed.entrySet().forEach { (areaKey, element) ->
+            if (!element.isJsonArray) return@forEach
+            val keys =
+                element.asJsonArray
+                    .mapNotNull { item ->
+                        item.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+                    }.toSet()
+            if (keys.isNotEmpty()) out[areaKey] = keys
+        }
+        cachedPinnedKeys = out
+        return cachedPinnedKeys
+    }
+
+    private fun isPinnedCustomizeKey(
+        key: String,
+        area: ReaderAppearanceArea,
+    ): Boolean = pinnedCustomizeKeysMap()[area.name.lowercase()]?.contains(key) == true
+
+    private fun recordPinnedCustomizeKey(
+        key: String,
+        area: ReaderAppearanceArea,
+    ) {
+        val current = pinnedCustomizeKeysMap()
+        val areaKey = area.name.lowercase()
+        val existing = current[areaKey].orEmpty()
+        if (key in existing) return
+        val updated = current.toMutableMap()
+        updated[areaKey] = existing + key
+        savePinnedCustomizeKeys(updated)
+    }
+
+    private fun clearPinnedCustomizeKeys(area: ReaderAppearanceArea) {
+        val current = pinnedCustomizeKeysMap()
+        val areaKey = area.name.lowercase()
+        if (areaKey !in current) return
+        val updated = current.toMutableMap()
+        updated.remove(areaKey)
+        savePinnedCustomizeKeys(updated)
+    }
+
+    private fun savePinnedCustomizeKeys(map: Map<String, Set<String>>) {
+        val root = JsonObject()
+        map.forEach { (areaKey, keys) ->
+            if (keys.isEmpty()) return@forEach
+            val array = JsonArray()
+            keys.sorted().forEach { array.add(it) }
+            root.add(areaKey, array)
+        }
+        val encoded = root.toString()
+        prefs.edit { putString(PINNED_CUSTOMIZE_KEYS_PREF, encoded) }
+        cachedPinnedRaw = null
+    }
+
+    /** The global Style for [area], ignoring any active per-feed/folder override. */
+    fun globalStyle(area: ReaderAppearanceArea): ReaderAppearancePreset {
         val raw = prefs.getString(styleKey(area), null)
         val rawVariant = prefs.getString(variantKey(area), null)
         return resolveStyleAndVariant(area, raw, rawVariant).first
     }
 
-    /** Backward-compatible alias returning the sticky active Style. */
-    fun currentPreset(area: ReaderAppearanceArea): ReaderAppearancePreset = currentStyle(area)
-
-    /** The active per-style Variant for [area]. */
-    fun currentVariant(area: ReaderAppearanceArea): ReaderStyleVariant {
+    /** The global Variant for [area], ignoring any active per-feed/folder override. */
+    fun globalVariant(area: ReaderAppearanceArea): ReaderStyleVariant {
         val raw = prefs.getString(styleKey(area), null)
         val rawVariant = prefs.getString(variantKey(area), null)
         return resolveStyleAndVariant(area, raw, rawVariant).second
     }
+
+    /** Returns the resolved per-feed/folder style + variant override for [area] and [feedId], or null if inheriting global. */
+    @JvmOverloads
+    fun styleOverride(
+        area: ReaderAppearanceArea,
+        feedId: String? = activeScope?.feedId,
+    ): ReaderStyleOverride? {
+        if (area == ReaderAppearanceArea.FEEDS || feedId.isNullOrEmpty()) return null
+        val (shortStyleKey, shortVariantKey) = overrideShortKeys(area) ?: return null
+        val entry = viewSettingsMap()[feedId] ?: return null
+        val rawStyle = entry[shortStyleKey]?.takeIf { it.isNotEmpty() } ?: return null
+        val rawVariant = entry[shortVariantKey]?.takeIf { it.isNotEmpty() }
+        val (style, variant) = resolveStyleAndVariant(area, rawStyle, rawVariant)
+        return ReaderStyleOverride(style, variant)
+    }
+
+    /** True when [feedId] (defaulting to [activeScope]) has an explicit style override for [area]. */
+    @JvmOverloads
+    fun hasStyleOverride(
+        area: ReaderAppearanceArea,
+        feedId: String? = activeScope?.feedId,
+    ): Boolean = styleOverride(area, feedId) != null
+
+    /** Pins the current resolved Style + Variant for [area] to [activeScope] without altering global prefs. */
+    fun pinCurrentStyleToActiveFeed(area: ReaderAppearanceArea): Boolean {
+        if (area == ReaderAppearanceArea.FEEDS) return false
+        val feedId = activeScope?.feedId ?: return false
+        val style = currentStyle(area)
+        val variant = currentVariant(area)
+        writeStyleOverride(feedId, area, style.name, variant.id)
+        PrefsRepo.markViewSettingsWrite()
+        styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, variant.id)
+        notifyChanged(null)
+        return true
+    }
+
+    /** Removes the per-feed/folder style override for [area] on [activeScope] so it inherits global again. */
+    fun clearStyleOverrideForActiveFeed(area: ReaderAppearanceArea): Boolean {
+        if (area == ReaderAppearanceArea.FEEDS) return false
+        val feedId = activeScope?.feedId ?: return false
+        removeStyleOverride(feedId, area)
+        PrefsRepo.markViewSettingsWrite()
+        styleOverrideSync?.onClearStyleOverride(feedId, area)
+        notifyChanged(null)
+        return true
+    }
+
+    /** The active Style for [area] (override if active for this feed/folder, else global). Always non-null. */
+    fun currentStyle(area: ReaderAppearanceArea): ReaderAppearancePreset =
+        styleOverride(area)?.style ?: globalStyle(area)
+
+    /** Backward-compatible alias returning the sticky active Style. */
+    fun currentPreset(area: ReaderAppearanceArea): ReaderAppearancePreset = currentStyle(area)
+
+    /** The active per-style Variant for [area] (override if active for this feed/folder, else global). */
+    fun currentVariant(area: ReaderAppearanceArea): ReaderStyleVariant =
+        styleOverride(area)?.variant ?: globalVariant(area)
 
     /** True when any style-scoped setting in [area] diverges from the active Style + Variant baseline. */
     fun isModified(area: ReaderAppearanceArea): Boolean {
@@ -561,23 +899,31 @@ class ReaderAppearance(
         area: ReaderAppearanceArea,
     ): String = currentStyleTitle(context, area)
 
-    /** Menu row label ("Style · <Style>") with an amber dot suffix when modified (never "Custom"). */
+    /** Menu row label ("Style · <Style>"). */
     fun menuRowTitle(
         context: Context,
         area: ReaderAppearanceArea,
     ): String {
         val styleTitle = currentStyleTitle(context, area)
-        val base = context.getString(R.string.reader_style_menu_row, styleTitle)
-        return if (isModified(area)) "$base  ●" else base
+        return context.getString(R.string.reader_style_menu_row, styleTitle)
     }
 
-    /** Applies a Style (including legacy aliases) and resets all style-scoped settings to its baseline. */
+    /** Applies a Style (including legacy aliases) to the active feed override when scoped, or globally otherwise. */
     fun applyStyle(
         name: String,
         area: ReaderAppearanceArea,
         variantId: String? = null,
     ) {
         val (style, variant) = resolveStyleAndVariant(area, name, variantId)
+        val feedId = activeScope?.feedId
+        if (area != ReaderAppearanceArea.FEEDS && feedId != null && hasStyleOverride(area, feedId)) {
+            writeStyleOverride(feedId, area, style.name, variant.id)
+            PrefsRepo.markViewSettingsWrite()
+            styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, variant.id)
+            notifyChanged(null)
+            return
+        }
+        clearPinnedCustomizeKeys(area)
         val baseline = styleBaseline(area, style, variant)
         baseline.forEach { (k, v) -> write(k, v) }
         notifyChanged(null)
@@ -588,14 +934,22 @@ class ReaderAppearance(
         area: ReaderAppearanceArea,
     ) = applyStyle(name, area)
 
-    /** Switches the active Style's Variant without marking the Style as modified. */
+    /** Switches the active Style's Variant without marking the Style as modified (scoped when overridden). */
     fun applyVariant(
         variantId: String,
         area: ReaderAppearanceArea,
     ) {
         val style = currentStyle(area)
         val target = style.variants.firstOrNull { it.id == variantId } ?: style.variants.first()
-        val prev = currentVariant(area)
+        val feedId = activeScope?.feedId
+        if (area != ReaderAppearanceArea.FEEDS && feedId != null && hasStyleOverride(area, feedId)) {
+            writeStyleOverride(feedId, area, style.name, target.id)
+            PrefsRepo.markViewSettingsWrite()
+            styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, target.id)
+            notifyChanged(null)
+            return
+        }
+        val prev = globalVariant(area)
         val prevBase = styleBaseline(area, style, prev)
         val nextBase = styleBaseline(area, style, target)
         // Update variant key + any keys whose baseline changed between prev and next variant (while keeping user tweaks!).
@@ -604,19 +958,28 @@ class ReaderAppearance(
             if (key == styleKey(area) || key == variantKey(area)) return@forEach
             val prevExpected = prevBase[key]
             val nextExpected = nextBase[key]
-            if (prevExpected != nextExpected && (value(key) == prevExpected || key in target.values || key in prev.values)) {
+            if (prevExpected != nextExpected && (globalValue(key) == prevExpected || key in target.values || key in prev.values)) {
                 if (nextExpected != null) write(key, nextExpected)
             }
         }
         notifyChanged(null)
     }
 
-    /** Resets all style-scoped settings in [area] back to the active Style + Variant defaults. */
+    /** Resets Customize keys in [area] back to baseline, preserving any active per-feed/folder style override. */
     fun resetStyle(area: ReaderAppearanceArea) {
-        val style = currentStyle(area)
-        val variant = currentVariant(area)
-        val baseline = styleBaseline(area, style, variant)
-        baseline.forEach { (k, v) -> write(k, v) }
+        clearPinnedCustomizeKeys(area)
+        val gStyle = globalStyle(area)
+        val gVariant = globalVariant(area)
+        val gBaseline = styleBaseline(area, gStyle, gVariant)
+        if (area != ReaderAppearanceArea.FEEDS && hasStyleOverride(area)) {
+            val sKey = styleKey(area)
+            val vKey = variantKey(area)
+            gBaseline.forEach { (k, v) ->
+                if (k != sKey && k != vKey) write(k, v)
+            }
+        } else {
+            gBaseline.forEach { (k, v) -> write(k, v) }
+        }
         notifyChanged(null)
     }
 
@@ -955,8 +1318,23 @@ class ReaderAppearance(
             .joinToString(" ") { "NB-" + it.replace('_', '-') + "-" + value(it) }
 
     fun interface Listener {
-        /** [key] is the changed setting, or null when a style/variant/reset changed several at once. */
+        /** [key] is the changed setting, or null when a style/variant/reset/scope changed several at once. */
         fun onReaderAppearanceChanged(key: String?)
+    }
+
+    /** Callback for persisting per-feed/folder style override changes to /profile/{set,clear}_view_setting. */
+    interface StyleOverrideSync {
+        fun onSaveStyleOverride(
+            feedId: String,
+            area: ReaderAppearanceArea,
+            styleName: String,
+            variantId: String,
+        )
+
+        fun onClearStyleOverride(
+            feedId: String,
+            area: ReaderAppearanceArea,
+        )
     }
 
     companion object {
@@ -967,6 +1345,84 @@ class ReaderAppearance(
         const val TITLE_SIZE = "title_size"
         const val TITLE_SPACING = "title_spacing"
         const val READING_FONT = PrefConstants.READING_FONT
+        const val PINNED_CUSTOMIZE_KEYS_PREF = "nb_pinned_customize_keys"
+
+        /** Active feed/folder/view scope for per-feed/folder style override resolution. */
+        @JvmStatic
+        @Volatile
+        var activeScope: ReaderAppearanceScope? = null
+            private set
+
+        @JvmStatic
+        fun setActiveScope(scope: ReaderAppearanceScope?) {
+            if (activeScope == scope) return
+            activeScope = scope
+            notifyChanged(null)
+        }
+
+        /** Clears active scope without dispatching UI listeners (safe on background account logout). */
+        @JvmStatic
+        fun clearActiveScopeSilent() {
+            activeScope = null
+        }
+
+        /** Notifies open story lists, readers, and Style sheets after server view_settings sync lands. */
+        @JvmStatic
+        fun notifyViewSettingsSynced() {
+            notifyChanged(null)
+        }
+
+        // User-scoped settings never controlled by a Style preset or per-feed style override.
+        private val PRESET_EXCLUDED_KEYS =
+            setOf(
+                FEED_SIZE,
+                TITLE_SIZE,
+                "sm_width",
+                "sg_cols",
+                "sg_height",
+                "sd_sticky",
+                READING_FONT,
+            )
+
+        // Style-internal keys absent from the Customize UI; always read from the active override baseline.
+        private val STRUCTURAL_KEYS: Map<ReaderAppearanceArea, Set<String>> =
+            mapOf(
+                ReaderAppearanceArea.TITLES to
+                    setOf(
+                        "st_bar", "st_place", "st_meta", "st_size", "st_color",
+                        "st_mcolor", "st_msize", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
+                    ),
+                ReaderAppearanceArea.MAGAZINE to
+                    setOf("sm_bar", "sm_size", "sm_color", "sm_mcolor", "sm_msize", "sm_pcolor", "sm_psize"),
+                ReaderAppearanceArea.GRID to
+                    setOf("sg_bar", "sg_size", "sg_color", "sg_mcolor", "sg_msize", "sg_pcolor", "sg_psize"),
+                ReaderAppearanceArea.DETAIL to
+                    setOf(
+                        "sd_meta", "sd_tsize", "sd_tcolor", "sd_msize", "sd_mcolor",
+                        "sd_mweight", "sd_gsize", "sd_gcolor", "sd_gweight", "sd_tagsat",
+                    ),
+            )
+
+        private fun overrideShortKeys(area: ReaderAppearanceArea): Pair<String, String>? =
+            when (area) {
+                ReaderAppearanceArea.TITLES -> "st" to "stv"
+                ReaderAppearanceArea.MAGAZINE -> "sm" to "smv"
+                ReaderAppearanceArea.GRID -> "sg" to "sgv"
+                ReaderAppearanceArea.DETAIL -> "sd" to "sdv"
+                ReaderAppearanceArea.FEEDS -> null
+            }
+
+        private fun overridableAreaForKey(key: String): ReaderAppearanceArea? {
+            if (key in PRESET_EXCLUDED_KEYS) return null
+            return when {
+                key == PREVIEW_TEXT || key == PREVIEW_IMAGE || key == TITLE_SPACING || key.startsWith("st_") ->
+                    ReaderAppearanceArea.TITLES
+                key.startsWith("sm_") -> ReaderAppearanceArea.MAGAZINE
+                key.startsWith("sg_") -> ReaderAppearanceArea.GRID
+                key.startsWith("sd_") -> ReaderAppearanceArea.DETAIL
+                else -> null
+            }
+        }
 
         private val WEIGHT_KEYS =
             setOf(
@@ -1316,7 +1772,7 @@ class ReaderAppearance(
                     R.string.reader_style_row_wire,
                     mapOf(
                         "st_row" to "wire", "st_title" to "bold", "st_bar" to "none", "st_site" to "off", "st_author" to "off",
-                        "st_read" to "weight", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "none", TITLE_SPACING to "compact",
+                        "st_read" to "dim", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "none", TITLE_SPACING to "compact",
                     ),
                     family = "plain",
                     variants =
@@ -1521,7 +1977,7 @@ class ReaderAppearance(
                     mapOf(
                         "sm_layout" to "quiet", "sm_bar" to "none", "sm_title" to "medium",
                         "sm_pcolor" to "light", "sm_mcolor" to "lighter", "sm_dot" to "off", "sm_tag" to "off",
-                        "sm_read" to "weight", "sm_spacing" to "comfortable",
+                        "sm_read" to "dim", "sm_spacing" to "comfortable",
                     ),
                     family = "plain",
                     variants = listOf(v("default", "Default"), v("text-only", "Text only", mapOf("sm_image" to "none"))),

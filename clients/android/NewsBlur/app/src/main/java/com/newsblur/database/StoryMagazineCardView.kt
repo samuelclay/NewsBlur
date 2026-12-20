@@ -1,6 +1,10 @@
 package com.newsblur.database
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -60,8 +64,49 @@ class StoryMagazineCardView(
     internal var coverOutlineView: View? = null
 
     internal var lastBindData: StoryCardBindData? = null
-    internal var lastReadChoice: String = "fade"
+    internal var lastReadChoice: String = "dim"
     internal var lastImageFailedHash: String? = null
+
+    /** Base card elevations before whole-card read-alpha scaling. */
+    internal var baseSurfaceElevation: Float = 0f
+    internal var baseOverlapSheetElevation: Float = 0f
+    internal var baseOverlapPillElevation: Float = 0f
+
+    /** Whole-card read opacity in [0f, 1f]; fades card content while keeping host highlight, dividers, and selection ring crisp. */
+    var readAlpha: Float = 1f
+        set(value) {
+            val clamped = value.coerceIn(0f, 1f)
+            field = clamped
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                if (child.alpha != clamped) child.alpha = clamped
+            }
+            surface?.let {
+                val targetElevation = StoryCardChrome.elevationForReadAlpha(baseSurfaceElevation, clamped)
+                if (it.elevation != targetElevation) it.elevation = targetElevation
+            }
+            overlapSheetInner?.let {
+                val targetElevation = StoryCardChrome.elevationForReadAlpha(baseOverlapSheetElevation, clamped)
+                if (it.elevation != targetElevation) it.elevation = targetElevation
+            }
+            seamPill?.let {
+                val targetElevation = StoryCardChrome.elevationForReadAlpha(baseOverlapPillElevation, clamped)
+                if (it.elevation != targetElevation) it.elevation = targetElevation
+            }
+        }
+
+    /** Editorial divider hairlines drawn at 100% opacity outside the faded card surface. */
+    var edgeRightColor: Int = Color.TRANSPARENT
+    var edgeBottomColor: Int = Color.TRANSPARENT
+    var edgeStrokePx: Int = 1
+
+    /** Optional outer selection ring drawn at 100% opacity outside the faded card surface. */
+    var selectionColor: Int = Color.TRANSPARENT
+    var selectionStrokeWidth: Float = 0f
+    var selectionCornerRadius: Float = 0f
+
+    private val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val selectionRect = RectF()
 
     init {
         clipChildren = false
@@ -73,8 +118,47 @@ class StoryMagazineCardView(
             )
     }
 
+    internal fun setEdgeRules(
+        rightColor: Int = Color.TRANSPARENT,
+        bottomColor: Int = Color.TRANSPARENT,
+        strokePx: Int = 1,
+    ) {
+        if (edgeRightColor == rightColor && edgeBottomColor == bottomColor && edgeStrokePx == strokePx) return
+        edgeRightColor = rightColor
+        edgeBottomColor = bottomColor
+        edgeStrokePx = strokePx
+        invalidate()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        StoryCardChrome.drawCardOverlay(
+            canvas = canvas,
+            width = width,
+            height = height,
+            edgeRightColor = edgeRightColor,
+            edgeBottomColor = edgeBottomColor,
+            edgeStrokePx = edgeStrokePx,
+            selectionColor = selectionColor,
+            selectionStrokeWidth = selectionStrokeWidth,
+            selectionCornerRadius = selectionCornerRadius,
+            paint = overlayPaint,
+            rect = selectionRect,
+        )
+    }
+
     internal fun resetSlots() {
         removeAllViews()
+        readAlpha = 1f
+        baseSurfaceElevation = 0f
+        baseOverlapSheetElevation = 0f
+        baseOverlapPillElevation = 0f
+        edgeRightColor = Color.TRANSPARENT
+        edgeBottomColor = Color.TRANSPARENT
+        edgeStrokePx = 1
+        selectionColor = Color.TRANSPARENT
+        selectionStrokeWidth = 0f
+        selectionCornerRadius = 0f
         surface = null
         aspectHost = null
         topRuleView = null

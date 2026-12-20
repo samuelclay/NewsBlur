@@ -20,7 +20,6 @@ import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
 import com.newsblur.R
-import com.newsblur.design.StoryCardPalette
 import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
@@ -609,6 +608,7 @@ class StoryRowLayoutStyle(
         if (layout.isBlock) {
             val ground = views.blockGround ?: makeBlockGround(views)
             val cornerDp = if (layout == StoryRowLayout.TINTED || layout == StoryRowLayout.PULLQUOTE) 10f else 12f
+            val outline = if (cornerDp == 10f) blockOutline10 else blockOutline12
             ground.cornerRadius = dp(cornerDp).toFloat()
             when {
                 isBanner(layout) -> ground.setStroke(dp(1f), palette.ruleStrong)
@@ -621,16 +621,33 @@ class StoryRowLayoutStyle(
                 views.blockPressed = palette.pressed
                 views.blockRipple!!.setColor(ColorStateList.valueOf(palette.pressed))
             }
-            if (row.background !== views.blockRipple) row.background = views.blockRipple
-            row.outlineProvider = if (cornerDp == 10f) blockOutline10 else blockOutline12
+            // StoryRowLayoutStyle.kt attaches blockGround/blockRipple to StoryRowCanvas so read-story alpha
+            // composites the entire card surface + border + content in one pass, while row keeps elevation
+            // and ReturnedStoryHighlight cleanly on the rounded outer frame.
+            if (row.background != null) row.background = null
+            if (canvas.background !== views.blockRipple) canvas.background = views.blockRipple
+            canvas.isDuplicateParentStateEnabled = true
+            canvas.outlineProvider = outline
+            canvas.clipToOutline = true
+            canvas.elevation = 0f
+            row.outlineProvider = outline
             row.clipToOutline = true
             val isLight = theme != ThemeValue.DARK && theme != ThemeValue.BLACK
-            row.elevation = if ((layout == StoryRowLayout.CARD || layout == StoryRowLayout.DUPLEX) && isLight) dp(1.5f).toFloat() else 0f
+            val baseElevation = if ((layout == StoryRowLayout.CARD || layout == StoryRowLayout.DUPLEX) && isLight) dp(1.5f).toFloat() else 0f
+            views.blockBaseElevation = baseElevation
+            row.elevation = baseElevation
         } else {
+            if (canvas.background != null) canvas.background = null
+            if (canvas.clipToOutline) {
+                canvas.outlineProvider = ViewOutlineProvider.BACKGROUND
+                canvas.clipToOutline = false
+            }
+            if (canvas.elevation != 0f) canvas.elevation = 0f
             if (row.clipToOutline) {
                 row.outlineProvider = ViewOutlineProvider.BACKGROUND
                 row.clipToOutline = false
             }
+            views.blockBaseElevation = 0f
             if (row.elevation != 0f) row.elevation = 0f
         }
 
@@ -686,8 +703,8 @@ class StoryRowLayoutStyle(
     }
 
     /**
-     * Colors everything a layout draws with the site's color or fades when a story is read. StoryViewAdapter.kt
-     * calls it with the row's own title and byline colors each time it binds the row or its read state.
+     * Colors everything a layout draws with full unread contrast. Read dimming is applied once to the
+     * whole row via [applyReadAlpha] (StoryRowCanvas.kt), eliminating per-element fade hacks.
      */
     fun applyReadState(
         views: StoryRowViews,
@@ -700,7 +717,6 @@ class StoryRowLayoutStyle(
         val layout = views.layout
         val palette = colors(theme)
         val site = views.siteColor
-        val read = if (isRead) appearance.value("st_read") else null
         val canvas = views.canvas
 
         val activeVariant = variant()
@@ -708,24 +724,23 @@ class StoryRowLayoutStyle(
             when (layout) {
                 StoryRowLayout.CHIP -> {
                     if (activeVariant == "outline-chip") {
-                        val ink = palette.siteInk(site, read)
+                        val ink = palette.siteInk(site)
                         views.labelGround?.setColor(Color.TRANSPARENT)
                         views.labelGround?.setStroke(dp(1.2f).coerceAtLeast(2), ink)
                         label.setTextColor(ink)
                     } else {
-                        val ground = if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site)
+                        val ground = StoryRowLayoutPalette.chip(site)
                         views.labelGround?.setStroke(0, Color.TRANSPARENT)
                         views.labelGround?.setColor(ground)
-                        label.setTextColor(StoryRowLayoutPalette.chipText(ground, if (isRead) palette.siteInk(site, read) else Color.WHITE))
+                        label.setTextColor(StoryRowLayoutPalette.chipText(ground, Color.WHITE))
                     }
                 }
                 StoryRowLayout.INBOX -> {
-                    // Who it is from is as dark as the subject until the story is read, when it steps back.
-                    label.setTextColor(if (isRead) bylineColor else titleColor)
+                    label.setTextColor(titleColor)
                     label.typeface = if (isRead) ReaderTextStyle.typeface(context, "medium") else siteTypeface
                 }
-                StoryRowLayout.TINTED -> label.setTextColor(palette.textOnTint(site, read))
-                else -> label.setTextColor(palette.siteInk(site, read))
+                StoryRowLayout.TINTED -> label.setTextColor(palette.textOnTint(site))
+                else -> label.setTextColor(palette.siteInk(site))
             }
         }
         if (views.isChipIconOnly && views.bylineIcon.visibility == View.VISIBLE) {
@@ -734,10 +749,10 @@ class StoryRowLayoutStyle(
             canvas.chipIconPadV = dp(2f).toFloat()
             if (activeVariant == "outline-chip") {
                 canvas.chipIconFill = Color.TRANSPARENT
-                canvas.chipIconStroke = palette.siteInk(site, read)
+                canvas.chipIconStroke = palette.siteInk(site)
                 canvas.chipIconStrokeWidth = dp(1.2f).coerceAtLeast(2).toFloat()
             } else {
-                canvas.chipIconFill = if (isRead) palette.chipRead(site) else StoryRowLayoutPalette.chip(site)
+                canvas.chipIconFill = StoryRowLayoutPalette.chip(site)
                 canvas.chipIconStroke = Color.TRANSPARENT
                 canvas.chipIconStrokeWidth = 0f
             }
@@ -746,48 +761,46 @@ class StoryRowLayoutStyle(
         }
         views.kicker?.takeIf { it.visibility == View.VISIBLE }?.let { kicker ->
             if (layout == StoryRowLayout.SECTION && activeVariant == "pill-kicker") {
-                val pillFill = palette.wash(site, if (isRead) 0.06f else 0.14f)
+                val pillFill = palette.wash(site, 0.14f)
                 views.kickerMark?.setColor(pillFill)
                 views.kickerMark?.alpha = 255
-                kicker.setTextColor(palette.siteInk(site, read))
+                kicker.setTextColor(palette.siteInk(site))
             } else {
-                kicker.setTextColor(palette.siteInk(site, read))
+                kicker.setTextColor(palette.siteInk(site))
                 views.kickerMark?.let { mark ->
                     mark.setColor(site)
-                    mark.alpha = if (isRead) 102 else 255
+                    mark.alpha = 255
                 }
             }
         }
         views.clockLead?.takeIf { it.visibility == View.VISIBLE }?.setTextColor(titleColor)
         views.clockRest?.takeIf { it.visibility == View.VISIBLE }?.setTextColor(bylineColor)
-        views.emblem?.takeIf { it.visibility == View.VISIBLE }?.let { emblem ->
-            if (layout == StoryRowLayout.TIMELINE) {
+        views.emblem?.let { emblem ->
+            if (emblem.visibility == View.VISIBLE && layout == StoryRowLayout.TIMELINE) {
                 views.emblemGround?.setColor(palette.wash(site, StoryRowLayoutPalette.AVATAR_WASH))
-                emblem.alpha = if (isRead) 0.6f else 1f
-            } else {
-                emblem.alpha = 1f
             }
+            emblem.alpha = 1f
         }
 
-        canvas.blockColor = if (isRead) ReaderTextStyle.fade(site, 0.3f) else site
-        canvas.beadColor = if (isRead) bylineColor else site
-        if (layout == StoryRowLayout.INDEX) canvas.numeralColor = palette.siteInk(site, read)
+        canvas.blockColor = site
+        canvas.beadColor = site
+        if (layout == StoryRowLayout.INDEX) canvas.numeralColor = palette.siteInk(site)
 
         if (layout.isBlock) {
             val ground = views.blockGround
             if (ground != null) {
                 when (layout) {
                     StoryRowLayout.TINTED -> {
-                        ground.setColor(palette.wash(site, if (isRead) StoryRowLayoutPalette.TINT_READ else StoryRowLayoutPalette.TINT_UNREAD))
+                        ground.setColor(palette.wash(site, StoryRowLayoutPalette.TINT_UNREAD))
                         if (activeVariant == "framed-tint") {
-                            ground.setStroke(dp(1f), ReaderTextStyle.fade(site, if (isRead) 0.18f else 0.35f))
+                            ground.setStroke(dp(1f), ReaderTextStyle.fade(site, 0.35f))
                         }
                     }
                     StoryRowLayout.PULLQUOTE ->
                         if (activeVariant == "clean-quote") {
                             ground.setColor(palette.paper)
                         } else {
-                            ground.setColor(palette.wash(site, if (isRead) 0.03f else 0.07f))
+                            ground.setColor(palette.wash(site, 0.07f))
                         }
                     StoryRowLayout.COVER -> {
                         val ends = views.coverColors
@@ -795,7 +808,6 @@ class StoryRowLayoutStyle(
                         ends[1] = StoryRowLayoutPalette.coverFallbackEnd(site)
                         ground.orientation = GradientDrawable.Orientation.TL_BR
                         ground.colors = ends
-                        canvas.coverReadTint = StoryCardPalette.colors(theme).photoReadTint(appearance.value("st_read"), isRead)
                         canvas.coverDuotoneTint = if (activeVariant == "duotone") ReaderTextStyle.fade(site, 0.42f) else Color.TRANSPARENT
                     }
                     StoryRowLayout.CARD, StoryRowLayout.DUPLEX -> ground.setColor(palette.cardPaper)
@@ -804,6 +816,17 @@ class StoryRowLayoutStyle(
             }
         }
         canvas.invalidate()
+    }
+
+    /** Applies the single whole-row read alpha to [StoryRowCanvas] and scales block elevation cleanly. */
+    fun applyReadAlpha(
+        views: StoryRowViews,
+        alpha: Float,
+    ) {
+        val clamped = alpha.coerceIn(0f, 1f)
+        views.canvas.readAlpha = clamped
+        val targetElevation = StoryCardChrome.elevationForReadAlpha(views.blockBaseElevation, clamped)
+        if (views.row.elevation != targetElevation) views.row.elevation = targetElevation
     }
 
     // Making a layout's views, once for each row that needs them.

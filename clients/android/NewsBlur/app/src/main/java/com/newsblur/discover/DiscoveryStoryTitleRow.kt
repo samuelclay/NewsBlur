@@ -640,9 +640,9 @@ private fun bindDiscoveryStoryRow(
     }
 
     val isCover = layout == StoryRowLayout.COVER
-    val bylineColor = rowStyle.textColor("st_mcolor", theme, isRead = false, isCover = isCover)
-    val titleColor = rowStyle.textColor("st_color", theme, isRead = false, isCover = isCover)
-    val previewColor = rowStyle.textColor("st_pcolor", theme, isRead = false)
+    val bylineColor = rowStyle.textColor("st_mcolor", theme, isCover = isCover)
+    val titleColor = rowStyle.textColor("st_color", theme, isCover = isCover)
+    val previewColor = rowStyle.textColor("st_pcolor", theme)
     views.byline.setTextColor(bylineColor)
     views.bylineTime.setTextColor(bylineColor)
     views.title.setTextColor(titleColor)
@@ -654,6 +654,7 @@ private fun bindDiscoveryStoryRow(
     views.barOne.background?.alpha = 255
     views.barTwo.background?.alpha = 255
     rowLayouts.applyReadState(views, theme, isRead = false, titleColor = titleColor, bylineColor = bylineColor, siteTypeface = rowStyle.siteTypeface())
+    rowLayouts.applyReadAlpha(views, 1f)
 }
 
 private fun centeredThumbnailHeight(

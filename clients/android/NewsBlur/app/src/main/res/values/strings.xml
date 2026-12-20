@@ -246,6 +246,18 @@ people together to talk about the world.</string>
     <string name="list_style_grid_c">Grid (coarse)</string>
     <!-- strings.xml: Grid and Magazine Style menu labels and presets (ReaderAppearance.kt, ReaderStyleSheet.kt). -->
     <string name="reader_style_view">View</string>
+    <string name="reader_style_reset">Reset</string>
+    <string name="reader_style_saved_for">Saved for %1$s</string>
+    <string name="reader_style_make_default">Make default</string>
+    <string name="reader_style_using_default">Using default (%1$s) · per %2$s</string>
+    <string name="reader_style_scope_kind_feed">feed</string>
+    <string name="reader_style_scope_kind_folder">folder</string>
+    <string name="reader_style_scope_kind_view">view</string>
+    <string name="reader_style_scope_all_list">All List</string>
+    <string name="reader_style_scope_all_magazine">All Magazine</string>
+    <string name="reader_style_scope_all_grid">All Grid</string>
+    <string name="reader_style_scope_all_stories">All Stories</string>
+    <string name="reader_style_scope_just">Just %1$s</string>
     <string name="reader_style_group_grid">Grid</string>
     <string name="reader_style_group_magazine">Magazine</string>
     <string name="reader_style_group_card">Card</string>

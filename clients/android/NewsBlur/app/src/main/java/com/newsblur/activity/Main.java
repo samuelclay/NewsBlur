@@ -41,6 +41,7 @@ import com.newsblur.util.EdgeToEdgeUtil;
 import com.newsblur.util.FeedSet;
 import com.newsblur.util.FeedUtils;
 import com.newsblur.util.LastStoryList;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.ReaderAppearanceArea;
 import com.newsblur.util.ShortcutUtils;
 import com.newsblur.util.StateFilter;
@@ -203,6 +204,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         // As the tablet slide-over (FeedListDrawer.kt), the story list beneath still owns the reading session.
         if (!isFeedDrawer()) {
             syncServiceState.resetReadingSession(dbHelper); // TODO suspend
+            ReaderAppearance.setActiveScope(null);
         }
         syncServiceState.flushRecounts();
 

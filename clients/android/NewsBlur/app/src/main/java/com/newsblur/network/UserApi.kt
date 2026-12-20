@@ -43,5 +43,17 @@ interface UserApi {
     /** UserApi.kt saves several server preferences in one /profile/set_preference request. */
     suspend fun setPreferences(values: Map<String, String>): Boolean
 
+    /** UserApi.kt persists per-feed/folder layout and style overrides via /profile/set_view_setting. */
+    suspend fun setViewSetting(
+        feedId: String,
+        values: Map<String, String>,
+    ): Boolean
+
+    /** UserApi.kt clears a per-feed/folder (or all) view/style override via /profile/clear_view_setting. */
+    suspend fun clearViewSetting(
+        viewSettingType: String,
+        feedId: String? = null,
+    ): Boolean
+
     suspend fun importOpml(requestBody: RequestBody): NewsBlurResponse?
 }

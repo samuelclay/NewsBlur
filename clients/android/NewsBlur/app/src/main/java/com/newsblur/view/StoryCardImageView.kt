@@ -20,8 +20,8 @@ import kotlin.math.roundToInt
 /**
  * StoryCardImageView.kt draws rounded/aspect-locked thumbnails for Grid and Magazine cards
  * (StoryGridCardView.kt, StoryMagazineCardView.kt) with a subtle 1px inset image outline, cached
- * desaturation filters for read/Terminal states, and a failure callback when ImageLoader.java
- * falls back to its placeholder resource.
+ * Terminal desaturation filter, and a failure callback when ImageLoader.java falls back to its
+ * placeholder resource. Read dimming is applied once to the whole card rather than per-image.
  */
 class StoryCardImageView
     @JvmOverloads
@@ -31,9 +31,7 @@ class StoryCardImageView
     ) : AppCompatImageView(context, attrs) {
         enum class Tone {
             NORMAL,
-            READ,
             TERMINAL,
-            TERMINAL_READ,
         }
 
         /** Width over height, or 0f to take the layout's own measured height. */
@@ -83,9 +81,7 @@ class StoryCardImageView
                 colorFilter =
                     when (value) {
                         Tone.NORMAL -> null
-                        Tone.READ -> FILTER_READ
                         Tone.TERMINAL -> FILTER_TERMINAL
-                        Tone.TERMINAL_READ -> FILTER_TERMINAL_READ
                     }
             }
 
@@ -219,9 +215,7 @@ class StoryCardImageView
                 return ColorMatrixColorFilter(cm)
             }
 
-            private val FILTER_READ = saturationFilter(0.75f)
             private val FILTER_TERMINAL = saturationFilter(0.84f, 1.04f)
-            private val FILTER_TERMINAL_READ = saturationFilter(0.60f, 1.02f)
         }
     }
 

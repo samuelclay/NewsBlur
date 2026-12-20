@@ -45,7 +45,6 @@ object StoryCardPalette {
         val tintBorderPct: Float,
         val siteInkMix: Int,
         val siteInkPct: Float,
-        val readOpacity: Float,
         val cardElevationDp: Float,
         val floatElevationDp: Float,
         val isDark: Boolean,
@@ -54,26 +53,6 @@ object StoryCardPalette {
         val ink by lazy {
             val site = if (isDark) Color.WHITE else Color.BLACK
             ReaderTextStyle.StoryInk(text, spineNoImgGradient(site).first())
-        }
-
-        /** StoryRowCanvas.kt and the card binders fade the artwork away from the text color, including Poster’s dark ink. */
-        fun photoReadTint(
-            choice: String?,
-            isRead: Boolean,
-            ink: Int = Color.WHITE,
-        ): Int {
-            if (!isRead) return Color.TRANSPARENT
-            val strength =
-                when (choice) {
-                    "weight" -> 0.12f
-                    "soft" -> 0.30f
-                    "fade" -> 0.48f
-                    "dim" -> 0.65f
-                    "ghost" -> 0.82f
-                    else -> 0.65f
-                }
-            val tint = if (ink == Color.WHITE) 0xFF101012.toInt() else Color.WHITE
-            return ColorUtils.setAlphaComponent(tint, (255f * strength).roundToInt())
         }
 
         fun groundColor(ground: StoryCardGround): Int =
@@ -230,7 +209,6 @@ object StoryCardPalette {
             tintBorderPct = 0.20f,
             siteInkMix = 0xFF000000.toInt(),
             siteInkPct = 0.74f,
-            readOpacity = 0.52f,
             cardElevationDp = 1.5f,
             floatElevationDp = 3.5f,
             isDark = false,
@@ -264,7 +242,6 @@ object StoryCardPalette {
             tintBorderPct = 0.22f,
             siteInkMix = 0xFF2B1F12.toInt(),
             siteInkPct = 0.70f,
-            readOpacity = 0.54f,
             cardElevationDp = 1.5f,
             floatElevationDp = 3.5f,
             isDark = false,
@@ -298,7 +275,6 @@ object StoryCardPalette {
             tintBorderPct = 0.28f,
             siteInkMix = 0xFFFFFFFF.toInt(),
             siteInkPct = 0.62f,
-            readOpacity = 0.48f,
             cardElevationDp = 0f,
             floatElevationDp = 0f,
             isDark = true,
@@ -332,7 +308,6 @@ object StoryCardPalette {
             tintBorderPct = 0.32f,
             siteInkMix = 0xFFFFFFFF.toInt(),
             siteInkPct = 0.58f,
-            readOpacity = 0.44f,
             cardElevationDp = 0f,
             floatElevationDp = 0f,
             isDark = true,

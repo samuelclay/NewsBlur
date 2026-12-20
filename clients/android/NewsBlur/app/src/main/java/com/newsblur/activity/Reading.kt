@@ -72,7 +72,9 @@ import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.PendingTransitionUtils
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadTimeTracker
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.ReaderAppearanceScope
 import com.newsblur.util.ReaderTargetLoader
 import com.newsblur.util.StateFilter
 import com.newsblur.util.StoryButton
@@ -401,6 +403,10 @@ abstract class Reading :
             return
         }
 
+        if (!parked) {
+            updateActiveAppearanceScope()
+        }
+
         if (savedInstanceBundle != null && savedInstanceBundle.containsKey(BUNDLE_STARTING_UNREAD)) {
             startingUnreadCount = savedInstanceBundle.getInt(BUNDLE_STARTING_UNREAD)
         }
@@ -488,6 +494,7 @@ abstract class Reading :
         latestReaderRef = WeakReference(this)
         // A parked reader leaves the reading session, which now belongs to another feed, alone.
         if (parked) return
+        updateActiveAppearanceScope()
         // Reading.kt reapplies preferences after returning from Settings, preserving video suppression.
         endControls?.update()
         updateToolbarListenButton()
@@ -705,6 +712,28 @@ abstract class Reading :
 
     internal val currentStoryFeedId: String?
         get() = currentReadingStory()?.feedId
+
+    internal fun updateActiveAppearanceScope() {
+        val feedSet = fs ?: return
+        val initial = ReaderAppearanceScope.fromFeedSet(this, feedSet, dbHelper)
+        if (initial != null) {
+            ReaderAppearance.setActiveScope(initial)
+        }
+        val singleFeedId = feedSet.singleFeed
+        if (singleFeedId != null && (initial == null || initial.name == singleFeedId)) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val feed = feedUtils.getFeed(singleFeedId)
+                val title = feed?.title?.takeIf { it.isNotBlank() } ?: return@launch
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed && !parked && fs?.singleFeed == singleFeedId) {
+                        ReaderAppearance.setActiveScope(
+                            ReaderAppearanceScope(singleFeedId, title, ReaderAppearanceScope.KIND_FEED),
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     private fun currentReadingStory(): Story? {
         val visibleStory = preparedVisibleStory ?: activeReadingStory()

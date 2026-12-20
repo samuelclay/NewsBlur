@@ -2,7 +2,10 @@ package com.newsblur.database
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
@@ -25,10 +28,14 @@ import com.newsblur.util.StoryHeaderLayout
 import com.newsblur.util.StoryHeaderLead
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
+import com.newsblur.view.StoryCardImageView
+import com.newsblur.view.StoryRowCanvas
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -118,40 +125,70 @@ class Test_StoryRowStyle {
         }
 
     @Test
-    fun test_tinted_ghost_keeps_all_five_tones_distinct_and_visibly_dims_read_text() =
+    fun test_whole_story_read_alpha_fades_tinted_and_all_surfaces_toward_theme_background_without_charcoal() =
         withAndroidColors { context ->
-            val site = 0xFF11BBBB.toInt()
+            val site = 0xFF1E5AA8.toInt()
             val tones = listOf("black", "dark", "gray", "light", "lighter")
-            val reads = listOf("weight", "soft", "fade", "dim", "ghost")
-            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
-                val palette = StoryRowLayoutPalette.colors(context, theme)
-                val unreadPaper = ColorUtils.compositeColors(palette.wash(site, StoryRowLayoutPalette.TINT_UNREAD), palette.paper)
-                val readPaper = ColorUtils.compositeColors(palette.wash(site, StoryRowLayoutPalette.TINT_READ), palette.paper)
+            val choices = listOf("weight", "soft", "fade", "dim", "ghost")
+            val expectedAlphas = listOf(0.88f, 0.68f, 0.48f, 0.30f, 0.12f)
 
-                // Unread tones keep strong readability (>= 4.5) and strict tone order.
-                val unreadContrasts = tones.map { ColorUtils.calculateContrast(palette.textOnTint(site, null, it), unreadPaper) }
+            fun rgbDistance(a: Int, b: Int): Int =
+                abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b))
+
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+                val rowPalette = StoryRowLayoutPalette.colors(context, theme)
+                val cardPalette = StoryCardPalette.colors(theme)
+                val tintedPaper = ColorUtils.compositeColors(rowPalette.wash(site, StoryRowLayoutPalette.TINT_UNREAD), rowPalette.paper)
+
+                // Unread tones keep strong readability (>= 4.5) and strict tone order across all 4 themes.
+                val unreadContrasts = tones.map { ColorUtils.calculateContrast(rowPalette.textOnTint(site, it), tintedPaper) }
                 assertTrue("$theme unread $unreadContrasts", unreadContrasts.all { it >= 4.5 })
                 assertTrue("$theme unread $unreadContrasts", unreadContrasts.zipWithNext().all { (a, b) -> a > b })
 
-                // Read stories visibly dim across weight -> soft -> fade -> dim -> ghost while preserving tone order.
-                var prev: List<Double>? = null
-                val titleByRead = mutableMapOf<String, Double>()
-                for (read in reads) {
-                    val contrasts = tones.map { ColorUtils.calculateContrast(palette.textOnTint(site, read, it), readPaper) }
-                    assertTrue("$theme $read $contrasts", contrasts.all { it >= 1.15 })
-                    assertTrue("$theme $read $contrasts", contrasts.zipWithNext().all { (a, b) -> a > b })
-                    prev?.let { previous ->
-                        assertTrue("$theme $read must dim below prior step: $contrasts vs $previous", contrasts.zip(previous).all { (cur, p) -> cur < p })
-                    }
-                    titleByRead[read] = contrasts.first()
-                    prev = contrasts
+                val cardUnreadContrasts = tones.map { ColorUtils.calculateContrast(cardPalette.ink.tone(it), cardPalette.surface) }
+                assertTrue("$theme card unread $cardUnreadContrasts", cardUnreadContrasts.all { it >= 4.5 })
+                assertTrue("$theme card unread $cardUnreadContrasts", cardUnreadContrasts.zipWithNext().all { (a, b) -> a > b })
+
+                // Compositing any finished card/row surface (Split Glass, Cover, Poster, Block, Tinted) at the unified
+                // 5-step read alpha moves monotonically toward the theme canvas/paper — never darkening Light/Sepia toward #101012.
+                val surfaces =
+                    listOf(
+                        "glass" to ColorUtils.compositeColors(cardPalette.glassBg, cardPalette.glassGradient(site, site, hasImage = false).first()) to cardPalette.gridCanvas,
+                        "cover" to cardPalette.coverGradient(site).first() to cardPalette.gridCanvas,
+                        "poster" to cardPalette.posterGradient(site, site).first() to cardPalette.gridCanvas,
+                        "block" to site to rowPalette.paper,
+                        "block_tile" to StoryRowLayoutPalette.BLOCK_TILE to rowPalette.paper,
+                        "tinted" to tintedPaper to rowPalette.paper,
+                    )
+                for ((entry, background) in surfaces) {
+                    val (label, surfaceColor) = entry
+                    val unreadDist = rgbDistance(surfaceColor, background)
+                    if (unreadDist < 20) continue
+                    val distances =
+                        expectedAlphas.map { alpha ->
+                            val composited = ColorUtils.compositeColors(ReaderTextStyle.fade(surfaceColor, alpha), background)
+                            rgbDistance(composited, background)
+                        }
+                    assertTrue("$theme/$label Full must fade below unread: $distances vs $unreadDist", distances.first() < unreadDist)
+                    assertTrue("$theme/$label must move strictly toward theme background: $distances", distances.zipWithNext().all { (a, b) -> a > b })
+                    assertTrue("$theme/$label Ghost must closely approach theme background: ${distances.last()} vs $unreadDist", distances.last() < unreadDist * 0.20)
                 }
-                assertTrue("$theme ghost headline must visibly fade: ${titleByRead["ghost"]}", titleByRead.getValue("ghost") < 3.5)
-                assertTrue(
-                    "$theme fade headline must drop noticeably below weight: ${titleByRead["fade"]} vs ${titleByRead["weight"]}",
-                    titleByRead.getValue("fade") < titleByRead.getValue("weight") * 0.6,
-                )
+
+                // On Light & Sepia, Split Glass / Poster / Cover read fade must brighten toward paper, never drop luminance like a #101012 charcoal overlay.
+                if (theme == ThemeValue.LIGHT || theme == ThemeValue.SEPIA) {
+                    val darkPhotoSurface = cardPalette.coverGradient(site).first()
+                    val lumSteps =
+                        listOf(1.0f).plus(choices.map { ReaderTextStyle.readOpacity(it, isRead = true) }).map { alpha ->
+                            ColorUtils.calculateLuminance(ColorUtils.compositeColors(ReaderTextStyle.fade(darkPhotoSurface, alpha), cardPalette.gridCanvas))
+                        }
+                    assertTrue("$theme Cover/Glass read fade must lighten toward theme background, not darken to charcoal: $lumSteps", lumSteps.zipWithNext().all { (a, b) -> a < b })
+                }
             }
+
+            // StoryCardPalette must not expose any charcoal photoReadTint / coverReadTint overlay methods.
+            val paletteMethods = StoryCardPalette.Colors::class.java.declaredMethods.map { it.name }.toSet()
+            assertFalse("photoReadTint must be removed", "photoReadTint" in paletteMethods)
+            assertFalse("coverReadTint must be removed", "coverReadTint" in paletteMethods)
         }
 
     private fun inMemoryAppearance(initial: Map<String, String> = emptyMap()): ReaderAppearance {
@@ -174,65 +211,159 @@ class Test_StoryRowStyle {
     }
 
     @Test
-    fun test_story_text_preserves_tone_and_read_order_even_at_the_faintest_settings() {
-        val tones = listOf("black", "dark", "gray", "light", "lighter")
-        val reads = listOf("weight", "soft", "fade", "dim", "ghost")
-        for (tone in tones) {
-            val unread = ReaderTextStyle.storyFade(tone, null)
-            val fades = reads.map { ReaderTextStyle.storyFade(tone, it) }
-            assertTrue("$tone Full must fade gently below unread: $unread vs ${fades.first()}", unread < fades.first())
-            assertTrue("$tone $fades", fades.all { it in 0f..1f } && fades.zipWithNext().all { (a, b) -> a < b })
-            val steps = (listOf(unread) + fades).zipWithNext().map { (a, b) -> b - a }
-            assertTrue("$tone storyFade steps must be strictly linear: $steps", steps.all { abs(it - steps.first()) < 0.0001f })
-            assertEquals(ReaderTextStyle.storyFade(tone, "dim"), ReaderTextStyle.storyFade(tone, "unknown"), 0f)
+    fun test_read_scale_uses_exact_five_step_linear_alpha_across_list_grid_and_magazine() {
+        val choices = listOf("weight", "soft", "fade", "dim", "ghost")
+        val expected = listOf(0.88f, 0.68f, 0.48f, 0.30f, 0.12f)
+        val expectedBytes = listOf(224, 173, 122, 77, 31)
+
+        // Single source of truth in ReaderTextStyle.kt: 1.0f unread, 0.88 / 0.68 / 0.48 / 0.30 / 0.12 read, Dim (0.30f) default.
+        assertEquals(1.0f, ReaderTextStyle.readOpacity("dim", isRead = false), 0.0001f)
+        assertEquals(1.0f, ReaderTextStyle.readOpacity("ghost", isRead = false), 0.0001f)
+        assertEquals(expected, choices.map { ReaderTextStyle.readOpacity(it) })
+        assertEquals(0.30f, ReaderTextStyle.readOpacity(null), 0.0001f)
+        assertEquals(0.30f, ReaderTextStyle.readOpacity("unknown"), 0.0001f)
+
+        // List / Split (StoryRowStyle + StoryRowCanvas)
+        val appearance = inMemoryAppearance()
+        val rowStyle = StoryRowStyle(mockk(), appearance, mockk())
+        val rowAlphas =
+            choices.map { choice ->
+                appearance.set("st_read", choice)
+                assertEquals(1.0f, rowStyle.readOpacity(isRead = false), 0.0001f)
+                rowStyle.readOpacity(isRead = true)
+            }
+        assertEquals(expected, rowAlphas)
+        assertEquals(255, StoryRowCanvas.readLayerAlpha(1.0f))
+        assertEquals(expectedBytes, rowAlphas.map { StoryRowCanvas.readLayerAlpha(it) })
+
+        // Grid, Magazine, and shared Card Chrome all match the exact same 5-step scale with zero per-layout divergence.
+        for (choice in choices) {
+            assertEquals(1.0f, StoryCardChrome.readCardAlpha(choice, isRead = false), 0.0001f)
+            assertEquals(1.0f, StoryGridCardBinder.readCardAlpha(choice, isRead = false), 0.0001f)
+            assertEquals(1.0f, StoryMagazineCardBinder.readCardAlpha(choice, isRead = false), 0.0001f)
         }
-        for (read in reads) {
-            val fades = tones.map { ReaderTextStyle.storyFade(it, read) }
-            assertTrue("$read $fades", fades.zipWithNext().all { (a, b) -> a < b })
-        }
+        assertEquals(expected, choices.map { StoryCardChrome.readCardAlpha(it, isRead = true) })
+        assertEquals(expected, choices.map { StoryGridCardBinder.readCardAlpha(it, isRead = true) })
+        assertEquals(expected, choices.map { StoryMagazineCardBinder.readCardAlpha(it, isRead = true) })
+        assertEquals(0.30f, StoryGridCardBinder.readCardAlpha("unknown", isRead = true), 0.0001f)
+        assertEquals(0.30f, StoryMagazineCardBinder.readCardAlpha("unknown", isRead = true), 0.0001f)
+
+        // Elevated card shadows scale smoothly down to near-zero on Ghost so Light/Sepia Ghost cards cast no heavy halo.
+        val baseElevation = 10f
+        assertEquals(baseElevation, StoryCardChrome.elevationForReadAlpha(baseElevation, 1.0f), 0.0001f)
+        val elevations = expected.map { StoryCardChrome.elevationForReadAlpha(baseElevation, it) }
+        assertTrue("Elevations must strictly decrease with read alpha: $elevations", elevations.zipWithNext().all { (a, b) -> a > b })
+        assertTrue("Ghost elevation must be negligible (< 5% of base): ${elevations.last()}", elevations.last() < baseElevation * 0.05f)
+        assertEquals(0f, StoryCardChrome.elevationForReadAlpha(0f, 0.30f), 0.0001f)
     }
 
     @Test
-    fun test_read_scale_steps_linearly_across_all_five_options_with_dim_default() {
-        val choices = listOf("weight", "soft", "fade", "dim", "ghost")
+    fun test_inner_row_ink_and_card_image_tones_stay_unread_so_read_stories_never_double_dim() =
+        withAndroidColors { context ->
+            val appearance = inMemoryAppearance()
+            val layouts =
+                mockk<StoryRowLayoutStyle> {
+                    every { colors(any()) } answers { StoryRowLayoutPalette.colors(context, firstArg()) }
+                }
+            val rowStyle = StoryRowStyle(context, appearance, layouts)
+            val choices = listOf("weight", "soft", "fade", "dim", "ghost")
+            val site = 0xFF2B6CB0.toInt()
 
-        // ReaderTextStyle.readKeep: 1.0 unread, linear 0.88 / 0.70 / 0.52 / 0.35 / 0.18, Dim (0.35) default.
-        assertEquals(1.0f, ReaderTextStyle.readKeep(null), 0.0001f)
-        val keeps = choices.map { ReaderTextStyle.readKeep(it) }
-        assertEquals(listOf(0.88f, 0.70f, 0.52f, 0.35f, 0.18f), keeps)
-        assertEquals(ReaderTextStyle.readKeep("dim"), ReaderTextStyle.readKeep("unknown"), 0.0001f)
-        val keepDrops = keeps.zipWithNext().map { (a, b) -> a - b }
-        assertTrue("readKeep must drop linearly: $keepDrops", keepDrops.all { it in 0.16f..0.19f })
-
-        // StoryRowStyle.readOpacity & readBlendFor: unread stays 1f, Faded matches base, default matches Dim.
-        val base = StoryCardPalette.colors(ThemeValue.LIGHT).readOpacity
-        for (choice in choices) {
-            assertEquals(1f, StoryRowStyle.readOpacity(base, isRead = false, blend = StoryRowStyle.readBlendFor(choice)), 0.0001f)
-        }
-        val blends = choices.map { StoryRowStyle.readBlendFor(it) }
-        val blendSteps = blends.zipWithNext().map { (a, b) -> b - a }
-        assertTrue("readBlendFor must step linearly: $blends", blendSteps.all { abs(it - 0.36f) < 0.0001f })
-        assertEquals(StoryRowStyle.readBlendFor("dim"), StoryRowStyle.readBlendFor("unknown"), 0.0001f)
-
-        val opacities = choices.map { StoryRowStyle.readOpacity(base, isRead = true, blend = StoryRowStyle.readBlendFor(it)) }
-        assertEquals(base, opacities[2], 0.0001f)
-        assertTrue("$opacities", opacities.zipWithNext().all { (a, b) -> a > b } && opacities.last() > 0f)
-
-        // StoryRowStyle.readAlpha: 255 unread, strictly linear across all 5 read choices, default matches Dim.
-        val fadedAlpha = (255f * 0.35f).toInt()
-        val appearance = inMemoryAppearance()
-        val rowStyle = StoryRowStyle(mockk(), appearance, mockk())
-        val alphas =
-            choices.map { choice ->
-                appearance.set("st_read", choice)
-                assertEquals(255, rowStyle.readAlpha(fadedAlpha, isRead = false))
-                rowStyle.readAlpha(fadedAlpha, isRead = true)
+            // Changing st_read never alters inner row text colors — only the single outer StoryRowCanvas.readAlpha dims them.
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+                val baseTitle = rowStyle.textColor("st_color", theme)
+                val baseMeta = rowStyle.textColor("st_mcolor", theme)
+                val basePreview = rowStyle.textColor("st_pcolor", theme)
+                val baseTinted = rowStyle.textColor("st_color", theme, tint = site)
+                val baseCover = rowStyle.textColor("st_color", theme, isCover = true)
+                for (choice in choices) {
+                    appearance.set("st_read", choice)
+                    assertEquals("$theme/$choice title ink must not double-dim", baseTitle, rowStyle.textColor("st_color", theme))
+                    assertEquals("$theme/$choice meta ink must not double-dim", baseMeta, rowStyle.textColor("st_mcolor", theme))
+                    assertEquals("$theme/$choice preview ink must not double-dim", basePreview, rowStyle.textColor("st_pcolor", theme))
+                    assertEquals("$theme/$choice tinted ink must not double-dim", baseTinted, rowStyle.textColor("st_color", theme, tint = site))
+                    assertEquals("$theme/$choice cover ink must not double-dim", baseCover, rowStyle.textColor("st_color", theme, isCover = true))
+                }
             }
-        assertTrue("Full must gently dim images below 255: $alphas", alphas.first() < 255)
-        assertTrue("readAlpha must strictly decrease: $alphas", alphas.zipWithNext().all { (a, b) -> a > b } && alphas.last() >= 13)
-        val alphaDrops = alphas.zipWithNext().map { (a, b) -> a - b }
-        assertTrue("readAlpha drops must be linear within rounding: $alphaDrops", alphaDrops.max() - alphaDrops.min() <= 1)
-        assertEquals(alphas[3], StoryRowStyle.readAlpha(fadedAlpha, isRead = true, choice = "unknown"))
+
+            // StoryCardImageView has no Tone.READ or Tone.TERMINAL_READ filter that would double-dim read photos.
+            assertEquals(listOf(StoryCardImageView.Tone.NORMAL, StoryCardImageView.Tone.TERMINAL), StoryCardImageView.Tone.entries)
+        }
+
+    @Test
+    fun test_row_dividers_card_edge_rules_and_selection_ring_draw_outside_read_alpha_layer() {
+        val canvas = mockk<Canvas>(relaxed = true)
+        every { canvas.saveLayerAlpha(any(), any(), any(), any(), any()) } returns 42
+
+        // Unread (1.0f): skips saveLayerAlpha completely, draws content and crisp overlay directly.
+        val unreadEvents = mutableListOf<String>()
+        StoryRowCanvas.drawWithReadLayer(
+            canvas = canvas,
+            width = 400,
+            height = 120,
+            readAlpha = 1.0f,
+            drawContent = { faded -> unreadEvents += "content(faded=$faded)" },
+            drawCrispBorders = { unreadEvents += "borders" },
+            drawCrispOverlay = { unreadEvents += "overlay" },
+        )
+        verify(exactly = 0) { canvas.saveLayerAlpha(any(), any(), any(), any(), any()) }
+        assertEquals(listOf("content(faded=false)", "overlay"), unreadEvents)
+
+        // Read (Dim 0.30f -> 77): opens ONE saveLayerAlpha, draws row content inside, restores, then draws crisp dividers & selection ring.
+        val readEvents = mutableListOf<String>()
+        val readCanvas = mockk<Canvas>(relaxed = true)
+        every { readCanvas.saveLayerAlpha(0f, 0f, 400f, 120f, 77) } answers {
+            readEvents += "saveLayerAlpha(77)"
+            99
+        }
+        every { readCanvas.restoreToCount(99) } answers {
+            readEvents += "restoreToCount(99)"
+        }
+        StoryRowCanvas.drawWithReadLayer(
+            canvas = readCanvas,
+            width = 400,
+            height = 120,
+            readAlpha = ReaderTextStyle.readOpacity("dim", isRead = true),
+            drawContent = { faded -> readEvents += "content(faded=$faded)" },
+            drawCrispBorders = { readEvents += "borders" },
+            drawCrispOverlay = { readEvents += "overlay" },
+        )
+        assertEquals(
+            listOf("saveLayerAlpha(77)", "content(faded=true)", "restoreToCount(99)", "borders", "overlay"),
+            readEvents,
+        )
+        verifyOrder {
+            readCanvas.saveLayerAlpha(0f, 0f, 400f, 120f, 77)
+            readCanvas.restoreToCount(99)
+        }
+
+        // Card overlay draws Folio/editorial edge hairlines and outer selection ring at full paint color without touching card alpha.
+        val overlayCanvas = mockk<Canvas>(relaxed = true)
+        val overlayPaint = mockk<Paint>(relaxed = true)
+        val overlayRect = mockk<RectF>(relaxed = true)
+        StoryCardChrome.drawCardOverlay(
+            canvas = overlayCanvas,
+            width = 300,
+            height = 200,
+            edgeRightColor = 0xFFC6C3B7.toInt(),
+            edgeBottomColor = 0xFFDEDCD4.toInt(),
+            edgeStrokePx = 2,
+            selectionColor = 0xFF3B6FB8.toInt(),
+            selectionStrokeWidth = 4f,
+            selectionCornerRadius = 12f,
+            paint = overlayPaint,
+            rect = overlayRect,
+        )
+        verifyOrder {
+            overlayPaint.color = 0xFFC6C3B7.toInt()
+            overlayCanvas.drawRect(298f, 0f, 300f, 200f, overlayPaint)
+            overlayPaint.color = 0xFFDEDCD4.toInt()
+            overlayCanvas.drawRect(0f, 198f, 300f, 200f, overlayPaint)
+            overlayPaint.style = Paint.Style.STROKE
+            overlayPaint.strokeWidth = 4f
+            overlayPaint.color = 0xFF3B6FB8.toInt()
+            overlayCanvas.drawRoundRect(overlayRect, 10f, 10f, overlayPaint)
+        }
     }
 
     @Test
@@ -291,43 +422,6 @@ class Test_StoryRowStyle {
             cardRegular,
             StoryCardChrome.resolveTitleTypeface(cardTypefaces, weight = "bold", readChoice = "weight", isRead = true, forceLightRead = true),
         )
-    }
-
-    @Test
-    fun test_cover_and_glass_fades_progressively_darken_read_photos_and_leave_unread_photos_untinted() {
-        val choices = listOf("weight", "soft", "fade", "dim", "ghost")
-        for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
-            val palette = StoryCardPalette.colors(theme)
-            val strengths = choices.map { palette.photoReadTint(it, isRead = true) ushr 24 }
-            assertTrue("$theme Full must apply a gentle non-zero photo tint: $strengths", strengths.first() > 0)
-            assertTrue("$theme $strengths", strengths.zipWithNext().all { (a, b) -> a < b })
-            val tintSteps = strengths.zipWithNext().map { (a, b) -> b - a }
-            assertTrue("$theme photoReadTint steps must be linear: $tintSteps", tintSteps.max() - tintSteps.min() <= 3)
-            assertTrue(strengths.last() < 255)
-            assertEquals(strengths[3], palette.photoReadTint("unknown", isRead = true) ushr 24)
-            for (choice in choices) {
-                assertEquals(0, palette.photoReadTint(choice, isRead = false) ushr 24)
-                assertEquals(1f, StoryCardChrome.readContentAlpha(choice, palette.readOpacity, isRead = false), 0.0001f)
-            }
-            val opacity = choices.map { StoryCardChrome.readContentAlpha(it, palette.readOpacity, isRead = true) }
-            assertEquals(listOf(0.88f, 0.70f, 0.52f, 0.35f, 0.18f), opacity)
-            assertEquals(0.35f, StoryCardChrome.readContentAlpha("unknown", palette.readOpacity, isRead = true), 0.0001f)
-        }
-    }
-
-    @Test
-    fun test_poster_fade_preserves_the_same_strength_but_changes_direction_with_the_ink() {
-        val palette = StoryCardPalette.colors(ThemeValue.LIGHT)
-        for (choice in listOf("weight", "soft", "fade", "dim", "ghost")) {
-            val dark = palette.photoReadTint(choice, isRead = true, ink = Color.WHITE)
-            val light = palette.photoReadTint(choice, isRead = true, ink = Color.BLACK)
-            assertTrue((dark ushr 24) > 0)
-            assertEquals(dark ushr 24, light ushr 24)
-            for (shift in listOf(0, 8, 16)) {
-                assertTrue((dark ushr shift and 255) < 128)
-                assertTrue((light ushr shift and 255) > 128)
-            }
-        }
     }
 
     @Test

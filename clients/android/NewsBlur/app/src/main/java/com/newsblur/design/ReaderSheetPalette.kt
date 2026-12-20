@@ -128,6 +128,11 @@ object ReaderSheetPalette {
         val spectrumTrack: Color = chip,
         val spectrumPill: Color = cardBackground,
         val spectrumDefaultDot: Color = if (isDark) Color(0x70FFFFFF) else Color(0x4D000000),
+        // ReaderSheetPalette.kt: Variant B per-feed/folder scope pill and View scope badge tokens.
+        val scopeNeutralActive: Color = cardBackground,
+        val scopeBadgeBackground: Color = if (isDark) Color(0x334F86D4) else Color(0x1E3B6FB8),
+        val scopeBadgeBorder: Color = if (isDark) Color(0x5C6E9FE6) else Color(0x403B6FB8),
+        val scopeBadgeForeground: Color = action,
     )
 
     fun semanticTints(theme: ThemeValue): ShortcutTints =
@@ -170,6 +175,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x293F3124),
                     variantBarBackground = Color(0x0F3F3124),
                     spectrumDefaultDot = Color(0x5A3F3124),
+                    scopeNeutralActive = Color(0xFFFBF6EE),
+                    scopeBadgeBackground = Color(0x213F629A),
+                    scopeBadgeBorder = Color(0x453F629A),
+                    scopeBadgeForeground = Color(0xFF3F629A),
                 )
 
             ThemeValue.DARK ->
@@ -204,6 +213,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x2EFFFFFF),
                     variantBarBackground = Color(0x12FFFFFF),
                     spectrumDefaultDot = Color(0x75FFFFFF),
+                    scopeNeutralActive = Color(0xFF4B4D54),
+                    scopeBadgeBackground = Color(0x334F86D4),
+                    scopeBadgeBorder = Color(0x5C6E9FE6),
+                    scopeBadgeForeground = Color(0xFF6E9FE6),
                 )
 
             ThemeValue.BLACK ->
@@ -238,6 +251,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x33FFFFFF),
                     variantBarBackground = Color(0x14FFFFFF),
                     spectrumDefaultDot = Color(0x80FFFFFF),
+                    scopeNeutralActive = Color(0xFF383840),
+                    scopeBadgeBackground = Color(0x3D4F86D4),
+                    scopeBadgeBorder = Color(0x666E9FE6),
+                    scopeBadgeForeground = Color(0xFF7CABF0),
                 )
 
             else ->
@@ -271,6 +288,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x242A2C29),
                     variantBarBackground = Color(0x0A2A2C29),
                     spectrumDefaultDot = Color(0x522A2C29),
+                    scopeNeutralActive = Color(0xFFFFFFFF),
+                    scopeBadgeBackground = Color(0x1E3B6FB8),
+                    scopeBadgeBorder = Color(0x403B6FB8),
+                    scopeBadgeForeground = Color(0xFF3B6FB8),
                 )
         }
 

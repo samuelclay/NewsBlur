@@ -60,6 +60,7 @@ import com.newsblur.delegate.ItemListMenuPopup;
 import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.ItemSetFragment;
 import com.newsblur.fragment.ReaderStyleSheet;
+import com.newsblur.preference.ViewSettingsSync;
 import com.newsblur.service.SyncServiceState;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.EdgeToEdgeUtil;
@@ -73,6 +74,7 @@ import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
 import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.ReaderAppearanceArea;
+import com.newsblur.util.ReaderAppearanceScope;
 import com.newsblur.util.ReadingActionListener;
 import com.newsblur.util.Session;
 import com.newsblur.util.SessionDataSource;
@@ -124,6 +126,9 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
     @Inject
     com.newsblur.util.TryFeedStore relatedTryFeedStore;
+
+    @Inject
+    ViewSettingsSync viewSettingsSync;
 
     public static final String EXTRA_FEED_SET = "feed_set";
     public static final String EXTRA_STORY_HASH = "story_hash";
@@ -250,6 +255,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         viewModel = new ViewModelProvider(this).get(ItemListViewModel.class);
         fs = (FeedSet) getIntent().getSerializableExtra(EXTRA_FEED_SET);
         kind = StoryListKind.fromIntent(getIntent(), fs);
+        updateActiveAppearanceScope(null);
         sessionDataKey = getIntent().getStringExtra(EXTRA_SESSION_DATA_KEY);
         SessionDataSourceRegistry.Entry sessionDataEntry = SessionDataSourceRegistry.get(sessionDataKey);
         if (sessionDataEntry != null) {
@@ -393,11 +399,66 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     /** Persists a new List / Magazine / Grid mode for the active feed/folder and updates the live RecyclerView. */
     public void applyStoryListStyle(@NonNull StoryListStyle style) {
         if (fs == null) return;
-        prefsRepo.updateStoryListStyle(fs, style.canonical());
+        StoryListStyle canonical = style.canonical();
+        prefsRepo.updateStoryListStyle(fs, canonical);
+        if (viewSettingsSync != null) {
+            viewSettingsSync.saveLayoutOverride(fs, canonical);
+        }
+        refreshStoryListStyleFromPrefs();
+    }
+
+    /** Clears the active feed/folder's layout override locally + backend and applies the global default live. */
+    @NonNull
+    public StoryListStyle clearStoryListStyleOverride() {
+        if (fs == null) return prefsRepo.getDefaultStoryListStyle();
+        prefsRepo.clearStoryListStyleOverride(fs);
+        if (viewSettingsSync != null) {
+            viewSettingsSync.clearLayoutOverride(fs);
+        }
+        refreshStoryListStyleFromPrefs();
+        return prefsRepo.getStoryListStyle(fs);
+    }
+
+    /** Promotes the current layout to global default and clears the per-feed override locally + backend. */
+    public void makeCurrentStoryListStyleDefault(@NonNull StoryListStyle style) {
+        StoryListStyle canonical = style.canonical();
+        prefsRepo.setDefaultStoryListStyle(canonical);
+        if (fs != null) {
+            prefsRepo.clearStoryListStyleOverride(fs);
+            if (viewSettingsSync != null) {
+                viewSettingsSync.clearLayoutOverride(fs);
+            }
+        }
+        refreshStoryHeaderControls();
+    }
+
+    public void refreshStoryListStyleFromPrefs() {
         if (itemSetFragment != null) {
             itemSetFragment.updateListStyle();
         }
         refreshStoryHeaderControls();
+    }
+
+    private void updateActiveAppearanceScope(@Nullable String explicitFallbackName) {
+        if (fs == null) return;
+        String fallbackName = explicitFallbackName;
+        if (fallbackName == null || fallbackName.isEmpty()) {
+            if (fs.getSingleFeed() != null) {
+                com.newsblur.domain.Feed intentFeed =
+                        (com.newsblur.domain.Feed) getIntent().getSerializableExtra(FeedItemsList.EXTRA_FEED);
+                if (intentFeed != null && intentFeed.title != null && !intentFeed.title.isEmpty()) {
+                    fallbackName = intentFeed.title;
+                }
+            } else if (fs.getSingleSocialFeed() != null) {
+                com.newsblur.domain.SocialFeed intentSocial =
+                        (com.newsblur.domain.SocialFeed) getIntent().getSerializableExtra(SocialFeedItemsList.EXTRA_SOCIAL_FEED);
+                if (intentSocial != null && intentSocial.feedTitle != null && !intentSocial.feedTitle.isEmpty()) {
+                    fallbackName = intentSocial.feedTitle;
+                }
+            }
+        }
+        ReaderAppearanceScope scope = ReaderAppearanceScope.fromFeedSet(this, fs, dbHelper, fallbackName);
+        ReaderAppearance.setActiveScope(scope);
     }
 
     public static void putSessionDataKeyExtra(@NonNull Intent intent,
@@ -433,6 +494,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             leaveForRebuild();
         }
         applyStoryHeaderTheme();
+        updateActiveAppearanceScope(null);
         refreshStoryHeaderControls();
         updateStatusIndicators();
         if (itemSetFragment != null) {
@@ -570,6 +632,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         }
         if ((updateType & UPDATE_METADATA) != 0) {
             kind.onMetadataUpdated(this);
+            updateActiveAppearanceScope(null);
         }
     }
 
@@ -623,6 +686,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         closeSplitReader();
         // set the next session on the parent activity
         fs = session.getFeedSet();
+        String nextFallbackName = session.getFeed() != null ? session.getFeed().title : null;
+        updateActiveAppearanceScope(nextFallbackName);
         feedUtils.prepareReadingSession(fs, false);
         LastStoryList.remember(this, this, fs, session.getFolderName() != null ? session.getFolderName() : fs.getFolderName());
         triggerSync();
@@ -1438,6 +1503,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         storiesDeferred = false;
         fs = nextFs;
         kind = StoryListKind.fromIntent(next, fs);
+        updateActiveAppearanceScope(null);
         sessionDataKey = next.getStringExtra(EXTRA_SESSION_DATA_KEY);
         SessionDataSourceRegistry.Entry sessionDataEntry = SessionDataSourceRegistry.get(sessionDataKey);
         sessionDataSource = sessionDataEntry != null ? sessionDataEntry.getSessionDataSource() : null;

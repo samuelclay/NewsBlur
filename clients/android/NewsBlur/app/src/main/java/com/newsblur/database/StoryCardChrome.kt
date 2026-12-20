@@ -1,9 +1,12 @@
 package com.newsblur.database
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -161,13 +164,66 @@ internal object StoryCardChrome {
         return View(context).also { card.addView(it, size) }
     }
 
-    /** Computes the card body opacity for a read story under `sg_read` / `sm_read`. */
-    @Suppress("UNUSED_PARAMETER")
-    fun readContentAlpha(
+    /** Whole-card read opacity from the single five-step linear scale in ReaderTextStyle.kt (1.0f unread). */
+    fun readCardAlpha(
         readChoice: String?,
-        paletteReadOpacity: Float,
         isRead: Boolean,
-    ): Float = if (!isRead) 1f else ReaderTextStyle.readKeep(readChoice)
+    ): Float = ReaderTextStyle.readOpacity(readChoice, isRead)
+
+    /** Scales elevated card drop shadows down smoothly as a read card fades toward Ghost (0.12f). */
+    fun elevationForReadAlpha(
+        baseElevation: Float,
+        readAlpha: Float,
+    ): Float {
+        if (baseElevation <= 0f) return 0f
+        val clamped = readAlpha.coerceIn(0f, 1f)
+        return baseElevation * clamped * clamped
+    }
+
+    /**
+     * StoryCardChrome.kt draws shared grid/editorial divider hairlines and any outer selection ring on the
+     * card host view AFTER children so dividers and selection chrome stay crisp at 100% over faded read cards.
+     */
+    fun drawCardOverlay(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        edgeRightColor: Int,
+        edgeBottomColor: Int,
+        edgeStrokePx: Int,
+        selectionColor: Int,
+        selectionStrokeWidth: Float,
+        selectionCornerRadius: Float,
+        paint: Paint,
+        rect: RectF,
+    ) {
+        if (width <= 0 || height <= 0) return
+        if (edgeStrokePx > 0) {
+            paint.style = Paint.Style.FILL
+            if (edgeRightColor != Color.TRANSPARENT) {
+                paint.color = edgeRightColor
+                canvas.drawRect((width - edgeStrokePx).toFloat(), 0f, width.toFloat(), height.toFloat(), paint)
+            }
+            if (edgeBottomColor != Color.TRANSPARENT) {
+                paint.color = edgeBottomColor
+                canvas.drawRect(0f, (height - edgeStrokePx).toFloat(), width.toFloat(), height.toFloat(), paint)
+            }
+        }
+        if (selectionColor != Color.TRANSPARENT && selectionStrokeWidth > 0f) {
+            val inset = selectionStrokeWidth * 0.5f
+            rect.set(inset, inset, width - inset, height - inset)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = selectionStrokeWidth
+            paint.color = selectionColor
+            if (selectionCornerRadius > 0f) {
+                val radius = (selectionCornerRadius - inset).coerceAtLeast(0f)
+                canvas.drawRoundRect(rect, radius, radius, paint)
+            } else {
+                canvas.drawRect(rect, paint)
+            }
+            paint.style = Paint.Style.FILL
+        }
+    }
 
     /** True when the title typeface should drop to regular weight for a read story. */
     @Suppress("UNUSED_PARAMETER")

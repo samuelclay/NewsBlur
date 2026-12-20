@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.Layout
 import android.text.TextUtils
@@ -44,7 +45,7 @@ class StoryGridCardBinder(
 
     private fun hairline(): Int = StoryCardChrome.hairlinePx(context)
 
-    fun bind(
+    internal fun bind(
         cardView: StoryGridCardView,
         data: StoryCardBindData,
         isPhone: Boolean,
@@ -54,6 +55,10 @@ class StoryGridCardBinder(
         bindFavicon: (ImageView) -> Unit,
         onThumbnailFailed: (String) -> Unit,
         clearFavicon: (ImageView) -> Unit = {},
+        animator: StoryReadStateAnimator? = null,
+        animated: Boolean = false,
+        fromReadAlpha: Float = cardView.readAlpha,
+        durationMs: Long = StoryReadStateAnimator.DURATION_MS,
     ) {
         val rawLayout = currentLayout()
         val variant = appearance.value("sg_variant")
@@ -201,12 +206,12 @@ class StoryGridCardBinder(
                     }
                 }
                 img.outlineColor = if (isFullBleed || layout == StoryGridCardLayout.SIDECAR) 0 else p.imgOutline
-                img.colorFilter =
-                    if (layout == StoryGridCardLayout.COVER && variant == "duotone") {
-                        PorterDuffColorFilter(ColorUtils.setAlphaComponent(s1, 95), PorterDuff.Mode.SRC_ATOP)
-                    } else {
-                        null
-                    }
+                img.tone = if (layout == StoryGridCardLayout.TERMINAL) StoryCardImageView.Tone.TERMINAL else StoryCardImageView.Tone.NORMAL
+                if (layout == StoryGridCardLayout.COVER && variant == "duotone") {
+                    img.colorFilter = PorterDuffColorFilter(ColorUtils.setAlphaComponent(s1, 95), PorterDuff.Mode.SRC_ATOP)
+                } else if (layout != StoryGridCardLayout.TERMINAL) {
+                    img.colorFilter = null
+                }
                 val boundUrl = data.thumbnailUrl
                 val boundHash = data.story.storyHash
                 img.onImageFailed = {
@@ -421,19 +426,32 @@ class StoryGridCardBinder(
             isMono = isMono,
         )
 
-        applyReadState(cardView, data, sgRead, layout, hasImage)
+        applyReadState(
+            cardView = cardView,
+            data = data,
+            readChoice = sgRead,
+            layout = layout,
+            hasImage = hasImage,
+            animator = animator,
+            animated = animated,
+            fromReadAlpha = fromReadAlpha,
+            durationMs = durationMs,
+        )
     }
 
-    fun applyReadState(
+    internal fun applyReadState(
         cardView: StoryGridCardView,
         data: StoryCardBindData,
         readChoice: String = cardView.lastReadChoice,
         layout: StoryGridCardLayout = cardView.builtLayout ?: currentLayout(),
         hasImage: Boolean = cardView.lastHasImage,
+        animator: StoryReadStateAnimator? = null,
+        animated: Boolean = false,
+        fromReadAlpha: Float = cardView.readAlpha,
+        durationMs: Long = StoryReadStateAnimator.DURATION_MS,
     ) {
         val p = data.palette
         val isRead = data.isRead
-        val alpha = StoryCardChrome.readContentAlpha(readChoice, p.readOpacity, isRead)
         val isSerif = layout == StoryGridCardLayout.GAZETTE || layout == StoryGridCardLayout.POLAROID
         val sgTitle = appearance.value("sg_title")
         val variant = cardView.builtVariant
@@ -447,34 +465,20 @@ class StoryGridCardBinder(
                 serif = isSerif,
             )
 
-        bindTextColors(cardView, data, layout, hasImage, if (isRead) readChoice else null, variant)
-        when (layout) {
-            StoryGridCardLayout.COVER, StoryGridCardLayout.GLASS -> {
-                val tint = p.photoReadTint(readChoice, isRead)
-                (cardView.coverOutlineView?.background as? GradientDrawable)?.setColor(tint)
-                cardView.glassOverlay?.setBackgroundColor(tint)
-                cardView.imageView?.tone = StoryCardImageView.Tone.NORMAL
-            }
-            else -> {
-                cardView.imageView?.alpha = if (isRead) (alpha + 0.16f).coerceIn(0.28f, 0.95f) else 1f
-                cardView.imageView?.tone =
-                    when {
-                        layout == StoryGridCardLayout.TERMINAL && isRead -> StoryCardImageView.Tone.TERMINAL_READ
-                        layout == StoryGridCardLayout.TERMINAL -> StoryCardImageView.Tone.TERMINAL
-                        isRead -> StoryCardImageView.Tone.READ
-                        else -> StoryCardImageView.Tone.NORMAL
-                    }
-            }
-        }
+        // StoryGridCardBinder.kt renders all card interiors at full unread contrast/opacity;
+        // read dimming is applied once to the whole card surface via cardView.readAlpha.
+        bindTextColors(cardView, data, layout, hasImage, variant)
+        cardView.imageView?.alpha = 1f
+        cardView.faviconView?.alpha = 1f
+        cardView.imageView?.tone =
+            if (layout == StoryGridCardLayout.TERMINAL) StoryCardImageView.Tone.TERMINAL else StoryCardImageView.Tone.NORMAL
+        cardView.glassOverlay?.background = null
+        cardView.mastheadBar?.background?.colorFilter = null
+        cardView.surface?.background?.colorFilter = null
 
         val enabled = appearance.isOn("sg_dot")
         if (layout == StoryGridCardLayout.POSTER) {
-            // StoryGridCardBinder.kt uses the site's color on the masthead with a photo and across the card without one.
             val ink = p.posterInk(data.siteColor, !isFullPoster)
-            val tint = p.photoReadTint(readChoice, isRead, ink)
-            val filter = if (tint == Color.TRANSPARENT) null else PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_ATOP)
-            cardView.mastheadBar?.background?.colorFilter = if (!isFullPoster) filter else null
-            cardView.surface?.background?.colorFilter = if (!isFullPoster) null else filter
             cardView.dotView?.let {
                 StoryCardChrome.bindDot(it, data, enabled, StoryCardChrome.surfaceNeutralUnreadTint(ink))
             }
@@ -535,15 +539,23 @@ class StoryGridCardBinder(
                 }
             }
         }
+
+        val targetAlpha = readCardAlpha(readChoice, isRead)
+        if (animator != null) {
+            animator.animateFloat(fromReadAlpha, targetAlpha, animated, durationMs) { alpha ->
+                cardView.readAlpha = alpha
+            }
+        } else {
+            cardView.readAlpha = targetAlpha
+        }
     }
 
-    /** StoryViewAdapter.kt can toggle read state without rebinding the card or its photograph. */
+    /** StoryViewAdapter.kt renders every card's ink at full unread contrast; read dimming fades the whole card. */
     private fun bindTextColors(
         card: StoryGridCardView,
         data: StoryCardBindData,
         layout: StoryGridCardLayout,
         hasImage: Boolean,
-        read: String?,
         variant: String = card.builtVariant,
     ) {
         val p = data.palette
@@ -561,7 +573,7 @@ class StoryGridCardBinder(
                 layout == StoryGridCardLayout.COVER || darkGlass -> ReaderTextStyle.overlayTone(color)
                 layout == StoryGridCardLayout.GLASS -> p.glassTone(color)
                 isFullPoster -> ReaderTextStyle.overlayTone(color, p.posterInk(data.siteColor, false))
-                else -> p.ink.tone(color, read)
+                else -> p.ink.tone(color)
             }
 
         val preview = appearance.value("sg_pcolor")
@@ -577,13 +589,13 @@ class StoryGridCardBinder(
         card.glassQuoteView?.setTextColor(ReaderTextStyle.overlayTone(preview))
         // Poster’s masthead has its own site-colored background in StoryGridCardBinder.kt.
         if (poster) {
-            if (!isFullPoster) card.bodyTagView?.setTextColor(p.ink.tone("gray", read))
+            if (!isFullPoster) card.bodyTagView?.setTextColor(p.ink.tone("gray"))
             return
         }
 
-        fun siteInk(): Int = p.ink.site(p.siteInk(data.siteColor), read)
+        fun siteInk(): Int = p.ink.site(p.siteInk(data.siteColor))
         val meta = tone(appearance.value("sg_mcolor"))
-        val footer = if (terminal) p.ink.tone("lighter", read) else meta
+        val footer = if (terminal) p.ink.tone("lighter") else meta
         card.siteNameView?.setTextColor(
             when {
                 solidColorHead -> ReaderTextStyle.overlayTone(appearance.value("sg_mcolor"), colorHeadInk)
@@ -597,14 +609,14 @@ class StoryGridCardBinder(
         card.kickerLeftView?.setTextColor(if (layout == StoryGridCardLayout.GAZETTE) meta else siteInk())
         card.kickerTagView?.setTextColor(meta)
         card.indexView?.setTextColor(
-            if (layout == StoryGridCardLayout.FOLIO && variant == "tinted-num") siteInk() else p.ink.tone("lighter", read),
+            if (layout == StoryGridCardLayout.FOLIO && variant == "tinted-num") siteInk() else p.ink.tone("lighter"),
         )
         card.footerLeftView?.setTextColor(footer)
         card.footerRightView?.setTextColor(footer)
         if (layout != StoryGridCardLayout.GLASS) {
-            card.footerTagView?.setTextColor(if (tinted) siteInk() else p.ink.tone("gray", read))
+            card.footerTagView?.setTextColor(if (tinted) siteInk() else p.ink.tone("gray"))
         }
-        card.noImgPlateTag?.setTextColor(if (layout == StoryGridCardLayout.GALLERY) siteInk() else p.ink.tone("gray", read))
+        card.noImgPlateTag?.setTextColor(if (layout == StoryGridCardLayout.GALLERY) siteInk() else p.ink.tone("gray"))
     }
 
     fun renumber(
@@ -630,6 +642,7 @@ class StoryGridCardBinder(
         val h = hairline()
         val elevCard = dpF(p.cardElevationDp)
         val elevFloat = dpF(p.floatElevationDp)
+        cardView.setEdgeRules()
 
         when (layout) {
             StoryGridCardLayout.STANDARD, StoryGridCardLayout.SPINE -> {
@@ -694,7 +707,8 @@ class StoryGridCardBinder(
                     StoryCardChrome.applyCardOutline(surface, r)
                 } else {
                     surface.setPadding(0, 0, 0, dp((if (isPhone) 9f else 12f) * padScale))
-                    surface.background = StoryCardChrome.edgeRulesDrawable(Color.TRANSPARENT, bottomColor = p.rule, strokePx = h)
+                    surface.background = null
+                    cardView.setEdgeRules(bottomColor = p.rule, strokePx = h)
                     StoryCardChrome.applyCardOutline(surface, 0f)
                 }
                 surface.elevation = 0f
@@ -704,13 +718,8 @@ class StoryGridCardBinder(
                 val ph = dp((if (isPhone) 9f else 15f) * padScale)
                 val pv = dp((if (isPhone) 9f else 14f) * padScale)
                 surface.setPadding(ph, pv, ph, pv)
-                surface.background =
-                    StoryCardChrome.edgeRulesDrawable(
-                        fillColor = p.surface,
-                        rightColor = p.ruleStrong,
-                        bottomColor = p.ruleStrong,
-                        strokePx = h,
-                    )
+                surface.background = ColorDrawable(p.surface)
+                cardView.setEdgeRules(rightColor = p.ruleStrong, bottomColor = p.ruleStrong, strokePx = h)
                 StoryCardChrome.applyCardOutline(surface, 0f)
                 surface.elevation = 0f
                 cardView.imageView?.cornerRadiusPx = 0f
@@ -818,6 +827,7 @@ class StoryGridCardBinder(
                 cardView.imageView?.cornerRadiusPx = dpF(2f)
             }
         }
+        cardView.baseSurfaceElevation = surface.elevation
     }
 
     private fun bindHeaderAndMeta(
@@ -2439,12 +2449,6 @@ class StoryGridCardBinder(
         }
         host.addView(scrim)
 
-        val outline = View(context).apply {
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        }
-        host.addView(outline)
-        cardView.coverOutlineView = outline
-
         val padH = dp(if (isPhone) 9f else 13f)
         val padV = dp(if (isPhone) 8f else 12f)
         val overlay =
@@ -2454,6 +2458,14 @@ class StoryGridCardBinder(
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             }
         host.addCoverOverlay(overlay)
+
+        // StoryGridCardBinder.kt places coverOutlineView above overlay so the theme-background read veil
+        // washes photo, scrim, pills, favicon, title, and byline smoothly together inside the rounded card.
+        val outline = View(context).apply {
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        host.addView(outline)
+        cardView.coverOutlineView = outline
 
         val topRow =
             LinearLayout(context).apply {
@@ -2904,5 +2916,16 @@ class StoryGridCardBinder(
         row.addView(makeAuthorAndTag(cardView))
         cardView.footerRow = row
         return row
+    }
+
+    companion object {
+        /**
+         * StoryGridCardBinder.kt dims the entire card surface as one unified alpha layer using the
+         * single five-step linear scale in ReaderTextStyle.kt (1.0f unread; 0.88 / 0.68 / 0.48 / 0.30 / 0.12 read).
+         */
+        internal fun readCardAlpha(
+            readChoice: String?,
+            isRead: Boolean,
+        ): Float = StoryCardChrome.readCardAlpha(readChoice, isRead)
     }
 }

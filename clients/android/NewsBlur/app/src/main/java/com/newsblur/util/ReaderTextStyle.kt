@@ -42,52 +42,34 @@ object ReaderTextStyle {
 
     fun isHeavy(weight: String): Boolean = weight == "semibold" || weight == "bold"
 
-    /** ReaderTextStyle.kt reserves slightly more of the visible range for read state than for the Color setting. */
-    internal fun storyFade(
-        color: String,
-        read: String?,
+    /**
+     * ReaderTextStyle.kt maps the five Read stories choices onto the single unified whole-story
+     * alpha scale (0.88 / 0.68 / 0.48 / 0.30 / 0.12, default Dim 0.30; unread stays 1.0f).
+     */
+    fun readOpacity(
+        choice: String?,
+        isRead: Boolean = true,
     ): Float {
-        val tone =
-            when (color) {
-                "lighter" -> 4
-                "light" -> 3
-                "gray" -> 2
-                "dark" -> 1
-                else -> 0
-            }
-        val strength =
-            when (read) {
-                null -> 0
-                "weight" -> 1
-                "soft" -> 2
-                "fade" -> 3
-                "dim" -> 4
-                "ghost" -> 5
-                else -> 4
-            }
-        return (4 * tone + 5 * strength) / 41f
+        if (!isRead) return 1.0f
+        return when (choice) {
+            "weight" -> 0.88f
+            "soft" -> 0.68f
+            "fade" -> 0.48f
+            "dim" -> 0.30f
+            "ghost" -> 0.12f
+            else -> 0.30f
+        }
     }
 
-    /** How much of a story's unread ink remains after reading across all five Read stories choices. */
-    internal fun readKeep(read: String?): Float =
-        when (read) {
-            null -> 1.0f
-            "weight" -> 0.88f
-            "soft" -> 0.70f
-            "fade" -> 0.52f
-            "dim" -> 0.35f
-            "ghost" -> 0.18f
-            else -> 0.35f
-        }
-
-    /** StoryRowLayoutPalette.kt and StoryCardPalette.kt compute this range once for each paper color. */
+    /** StoryRowLayoutPalette.kt and StoryCardPalette.kt compute this unread range once for each paper color. */
     class StoryInk(
         private val strong: Int,
         private val paper: Int,
     ) {
         private val faint = blendForContrast(paper, strong) { ColorUtils.calculateContrast(it, paper) >= 4.8 }
 
-        private fun unreadTone(color: String): Int {
+        /** Unread ink tone for the chosen color step; read dimming is applied once to the whole story. */
+        fun tone(color: String): Int {
             val step =
                 when (color) {
                     "lighter" -> 4
@@ -99,23 +81,8 @@ object ReaderTextStyle {
             return ColorUtils.blendARGB(strong, faint, step / 4f)
         }
 
-        fun tone(
-            color: String,
-            read: String?,
-        ): Int {
-            val unread = unreadTone(color)
-            val keep = readKeep(read)
-            return if (keep >= 1f) unread else ColorUtils.blendARGB(paper, unread, keep)
-        }
-
-        fun site(
-            color: Int,
-            read: String?,
-        ): Int {
-            val ink = blendForContrast(color, strong) { ColorUtils.calculateContrast(it, paper) >= 6.5 }
-            val keep = readKeep(read)
-            return if (keep >= 1f) ink else ColorUtils.blendARGB(paper, ink, keep)
-        }
+        /** Unread site-colored ink guaranteed readable on [paper]. */
+        fun site(color: Int): Int = blendForContrast(color, strong) { ColorUtils.calculateContrast(it, paper) >= 6.5 }
     }
 
     /** Preserve the contrast of light text on a shaded image or dark text on a bright site color. */
@@ -130,18 +97,6 @@ object ReaderTextStyle {
             "dark" -> fade(ink, 0.95f)
             else -> ink
         }
-
-    /** Dim white/dark overlay text gently on read Cover rows alongside the shaded photo. */
-    fun overlayReadTone(
-        color: String,
-        read: String?,
-        ink: Int = Color.WHITE,
-    ): Int {
-        val base = overlayTone(color, ink)
-        val keep = readKeep(read)
-        if (keep >= 1f) return base
-        return fade(base, 0.40f + 0.60f * keep)
-    }
 
     /** ReaderTextStyle.kt keeps all five tones legible on a site's color, even when the feed supplies an alpha channel. */
     fun overlayBackground(

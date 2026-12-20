@@ -83,6 +83,7 @@ class StoryRowViews(
     var blockGround: GradientDrawable? = null
     var blockRipple: RippleDrawable? = null
     var blockPressed: Int = Color.TRANSPARENT
+    var blockBaseElevation: Float = 0f
     val coverColors: IntArray = IntArray(2)
     var insetBar: GradientDrawable? = null
 }
@@ -150,24 +151,20 @@ class StoryRowStyle internal constructor(
 
     private fun titleScale(): Float = appearance.titleScale()
 
-    /** Opacity (0 to 255) for a read story's image, site icon and marks, given the opacity they have when fully faded. */
-    fun readAlpha(
-        faded: Int,
-        isRead: Boolean,
-    ): Int = readAlpha(faded, isRead, appearance.value("st_read"))
+    /** Whole-row read opacity from the single five-step linear scale in ReaderTextStyle.kt (1.0f unread). */
+    fun readOpacity(isRead: Boolean): Float = ReaderTextStyle.readOpacity(appearance.value("st_read"), isRead)
 
+    /** Full unread ink color for a story row text element; read dimming is applied once to the whole row. */
     fun textColor(
         key: String,
         theme: ThemeValue,
-        isRead: Boolean,
         isCover: Boolean = false,
         tint: Int? = null,
     ): Int {
         val choice = appearance.value(key)
-        val read = if (isRead) appearance.value("st_read") else null
-        if (isCover) return ReaderTextStyle.overlayReadTone(choice, read)
+        if (isCover) return ReaderTextStyle.overlayTone(choice)
         val palette = layouts.colors(theme)
-        return if (tint == null) palette.ink.tone(choice, read) else palette.textOnTint(tint, read, choice)
+        return if (tint == null) palette.ink.tone(choice) else palette.textOnTint(tint, choice)
     }
 
     fun apply(
@@ -660,7 +657,6 @@ class StoryRowStyle internal constructor(
     companion object {
         private const val SEPARATOR = "  ·  "
         private const val TERMINAL_SEPARATOR = "   "
-        private const val MIN_READ_OPACITY = 13f / 255f
 
         /**
          * Resolves the 4-state Site icon (`st_siteicon`) x Site name (`st_site`) presentation for a List row
@@ -700,49 +696,6 @@ class StoryRowStyle internal constructor(
                 showSiteInByline = showSiteInByline,
                 isChipIconOnly = isChipIconOnly,
             )
-        }
-
-        /** StoryRowStyle.kt maps the 5 Read stories choices strictly linearly onto [minAlpha, maxAlpha] for images/marks. */
-        internal fun readAlpha(
-            faded: Int,
-            isRead: Boolean,
-            choice: String?,
-        ): Int {
-            if (!isRead) return 255
-            val stepT =
-                when (choice) {
-                    "weight" -> 0f
-                    "soft" -> 0.25f
-                    "fade" -> 0.5f
-                    "dim" -> 0.75f
-                    "ghost" -> 1f
-                    else -> 0.75f
-                }
-            val maxAlpha = 255f - (255f - faded) * 0.22f
-            val minAlpha = maxOf(13f, faded * 0.32f)
-            return (maxAlpha + (minAlpha - maxAlpha) * stepT).roundToInt()
-        }
-
-        /** StoryRowStyle.kt maps the stored st_read choice onto its linear fade multiplier (1f is Faded). */
-        internal fun readBlendFor(choice: String?): Float =
-            when (choice) {
-                "weight" -> 0.28f
-                "soft" -> 0.64f
-                "fade" -> 1.00f
-                "dim" -> 1.36f
-                "ghost" -> 1.72f
-                else -> 1.36f
-            }
-
-        /** StoryRowStyle.kt scales read opacity by [blend], keeping [faded] for Faded and 1f when unread. */
-        internal fun readOpacity(
-            faded: Float,
-            isRead: Boolean,
-            blend: Float,
-        ): Float {
-            if (!isRead) return 1f
-            if (blend <= 1f) return 1f - (1f - faded) * blend
-            return (faded * (2f - blend)).coerceAtLeast(MIN_READ_OPACITY)
         }
 
         // What a piece of the row is, for the room StoryRowStyle.kt leaves between one piece and the next.

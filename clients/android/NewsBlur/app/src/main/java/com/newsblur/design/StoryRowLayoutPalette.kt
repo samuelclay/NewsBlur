@@ -31,51 +31,30 @@ object StoryRowLayoutPalette {
         /** What the site's color is mixed toward for text, and how much of the site's color is kept. */
         private val siteInkToward: Int,
         private val siteInkKeeps: Float,
-        /** How much of the site's color a read Chip's pill keeps over the row's fill. */
-        private val fill: Int,
     ) {
         // StoryRowLayoutStyle.kt can wash the paper with a very light or dark favicon.
         val ink = ReaderTextStyle.StoryInk(siteInkToward, wash(siteInkToward, TINT_UNREAD))
 
-        fun siteInk(
-            site: Int,
-            read: String?,
-        ): Int = ink.site(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps), read)
+        fun siteInk(site: Int): Int = ink.site(ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps))
 
-        /**
-         * StoryRowLayoutStyle.kt washes Tinted rows less after reading; fade the unread ink smoothly
-         * toward the read wash surface using [ReaderTextStyle.readKeep] so read text visibly dims
-         * across Soft / Faded / Dim / Ghost while keeping all five tones strictly ordered.
-         */
+        /** Unread ink over Tinted's washed paper; read dimming is applied once to the whole row. */
         fun textOnTint(
             site: Int,
-            read: String?,
             tone: String? = null,
-        ): Int {
-            val unread = if (tone == null) siteInk(site, null) else ink.tone(tone, null)
-            val keep = ReaderTextStyle.readKeep(read)
-            if (keep >= 1f) return unread
-            val after = ColorUtils.compositeColors(wash(site, TINT_READ), paper)
-            return ColorUtils.blendARGB(after, unread, keep)
-        }
+        ): Int = if (tone == null) siteInk(site) else ink.tone(tone)
 
         /** The paper washed with [amount] of the site's color (Tinted's block, Timeline's avatar). */
         fun wash(
             site: Int,
             amount: Float,
         ): Int = ColorUtils.blendARGB(paper, site, amount)
-
-        /** A read Chip's pill: a pale tone of the site's color. */
-        fun chipRead(site: Int): Int =
-            ColorUtils.blendARGB(ColorUtils.compositeColors(fill, paper), ColorUtils.setAlphaComponent(site, 255), 0.34f)
     }
 
     /** The site color a row uses for a site that has none of its own. */
     const val SITE_FALLBACK: Int = 0xFF6F6E68.toInt()
 
-    /** How much of the site's color washes a Tinted block: unread, read and pressed. */
+    /** How much of the site's color washes a Tinted block. */
     const val TINT_UNREAD: Float = 0.11f
-    const val TINT_READ: Float = 0.04f
 
     /** How much of the site's color fills Timeline's round avatar. */
     const val AVATAR_WASH: Float = 0.16f
@@ -118,7 +97,6 @@ object StoryRowLayoutPalette {
                     pressed = 0x1F5A4628,
                     siteInkToward = 0xFF2B2318.toInt(),
                     siteInkKeeps = 0.70f,
-                    fill = 0x145A4628,
                 )
             }
             ThemeValue.DARK -> {
@@ -132,7 +110,6 @@ object StoryRowLayoutPalette {
                     pressed = 0x24FFFFFF,
                     siteInkToward = Color.WHITE,
                     siteInkKeeps = 0.58f,
-                    fill = 0x0FFFFFFF,
                 )
             }
             ThemeValue.BLACK ->
@@ -146,7 +123,6 @@ object StoryRowLayoutPalette {
                     pressed = 0x24FFFFFF,
                     siteInkToward = Color.WHITE,
                     siteInkKeeps = 0.58f,
-                    fill = 0x0FFFFFFF,
                 )
             else -> {
                 val paper = ContextCompat.getColor(context, R.color.story_background)
@@ -159,7 +135,6 @@ object StoryRowLayoutPalette {
                     pressed = 0x14000000,
                     siteInkToward = Color.BLACK,
                     siteInkKeeps = 0.72f,
-                    fill = 0xFFF1F0EA.toInt(),
                 )
             }
         }

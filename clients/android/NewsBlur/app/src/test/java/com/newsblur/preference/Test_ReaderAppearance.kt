@@ -1,14 +1,20 @@
 package com.newsblur.preference
 
 import android.content.SharedPreferences
+import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.newsblur.R
 import com.newsblur.fragment.ReaderStyleIcons
+import com.newsblur.network.domain.FeedFolderResponse
+import com.newsblur.service.SyncServiceState
 import com.newsblur.util.FeedListLayout
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ListTextSize
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.ReaderAppearanceScope
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryButtonLayout
@@ -20,11 +26,14 @@ import com.newsblur.util.StoryRowLayout
 import com.newsblur.util.StorySharingService
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
@@ -40,11 +49,16 @@ class Test_ReaderAppearance {
     private val editor =
         mockk<SharedPreferences.Editor>(relaxed = true).apply {
             every { putString(any(), any()) } answers {
-                values[firstArg()] = secondArg<String>()
+                val value = secondArg<String?>()
+                if (value == null) values.remove(firstArg()) else values[firstArg()] = value
                 this@apply
             }
             every { putFloat(any(), any()) } answers {
                 values[firstArg()] = secondArg<Float>()
+                this@apply
+            }
+            every { remove(any()) } answers {
+                values.remove(firstArg())
                 this@apply
             }
         }
@@ -56,6 +70,16 @@ class Test_ReaderAppearance {
             every { edit() } returns editor
         }
     private val appearance = ReaderAppearance(preferences)
+
+    @Before
+    fun setUp() {
+        ReaderAppearance.clearActiveScopeSilent()
+    }
+
+    @After
+    fun tearDown() {
+        ReaderAppearance.clearActiveScopeSilent()
+    }
 
     @Test
     fun test_story_list_follows_the_feed_list_size_only_until_the_feed_list_changes() {
@@ -839,6 +863,9 @@ class Test_ReaderAppearance {
 
         val expectedValues = listOf("weight", "soft", "fade", "dim", "ghost")
         val expectedLabels = listOf("Full", "Muted", "Faded", "Dim", "Ghost")
+        val expectedOpacities = listOf(0.88f, 0.68f, 0.48f, 0.30f, 0.12f)
+        assertEquals(expectedOpacities, expectedValues.map { ReaderTextStyle.readOpacity(it, isRead = true) })
+        assertEquals(1.0f, ReaderTextStyle.readOpacity("dim", isRead = false), 0.0001f)
         for ((area, key) in listOf(
             ReaderAppearanceArea.TITLES to "st_read",
             ReaderAppearanceArea.MAGAZINE to "sm_read",
@@ -854,23 +881,289 @@ class Test_ReaderAppearance {
             assertEquals("$area.$key default dot", "dim", instanceSetting.defaultOptionValue)
         }
 
-        // Standard and all presets without an override default to "dim"; Wire list and Quiet magazine keep "weight".
+        // Every preset across List, Magazine, and Grid (including Wire and Quiet) defaults to "dim", never "weight" or "soft".
         ReaderAppearance.presets(ReaderAppearanceArea.TITLES).forEach { style ->
             appearance.applyStyle(style.name, ReaderAppearanceArea.TITLES)
-            val expected = if (style.name == "wire") "weight" else "dim"
-            assertEquals("TITLES/${style.name} st_read", expected, appearance.value("st_read"))
+            assertEquals("TITLES/${style.name} st_read", "dim", appearance.value("st_read"))
+            assertNotEquals("weight", style.values["st_read"])
+            assertNotEquals("soft", style.values["st_read"])
             assertFalse("TITLES/${style.name} unmodified", appearance.isModified(ReaderAppearanceArea.TITLES))
         }
         ReaderAppearance.presets(ReaderAppearanceArea.MAGAZINE).forEach { style ->
             appearance.applyStyle(style.name, ReaderAppearanceArea.MAGAZINE)
-            val expected = if (style.name == "quiet") "weight" else "dim"
-            assertEquals("MAGAZINE/${style.name} sm_read", expected, appearance.value("sm_read"))
+            assertEquals("MAGAZINE/${style.name} sm_read", "dim", appearance.value("sm_read"))
+            assertNotEquals("weight", style.values["sm_read"])
+            assertNotEquals("soft", style.values["sm_read"])
             assertFalse("MAGAZINE/${style.name} unmodified", appearance.isModified(ReaderAppearanceArea.MAGAZINE))
         }
         ReaderAppearance.presets(ReaderAppearanceArea.GRID).forEach { style ->
             appearance.applyStyle(style.name, ReaderAppearanceArea.GRID)
             assertEquals("GRID/${style.name} sg_read", "dim", appearance.value("sg_read"))
+            assertNotEquals("weight", style.values["sg_read"])
+            assertNotEquals("soft", style.values["sg_read"])
             assertFalse("GRID/${style.name} unmodified", appearance.isModified(ReaderAppearanceArea.GRID))
         }
+    }
+
+    @Test
+    fun test_per_feed_style_overrides_isolate_across_areas_and_preserve_global_prefs() {
+        val savedCalls = mutableListOf<List<String>>()
+        val clearedCalls = mutableListOf<Pair<String, ReaderAppearanceArea>>()
+        val sync =
+            object : ReaderAppearance.StyleOverrideSync {
+                override fun onSaveStyleOverride(
+                    feedId: String,
+                    area: ReaderAppearanceArea,
+                    styleName: String,
+                    variantId: String,
+                ) {
+                    savedCalls += listOf(feedId, area.name, styleName, variantId)
+                }
+
+                override fun onClearStyleOverride(
+                    feedId: String,
+                    area: ReaderAppearanceArea,
+                ) {
+                    clearedCalls += feedId to area
+                }
+            }
+        val scoped = ReaderAppearance(preferences, sync)
+        val feed42 = ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED)
+        val cooking = ReaderAppearanceScope("river:Cooking", "Cooking", ReaderAppearanceScope.KIND_FOLDER)
+        val feed99 = ReaderAppearanceScope("99", "Daring Fireball", ReaderAppearanceScope.KIND_FEED)
+
+        // Start globally on Standard across all areas.
+        ReaderAppearanceArea.entries.forEach { scoped.applyStyle("standard", it) }
+
+        // Pin and override all 4 overridable areas on Feed 42.
+        ReaderAppearance.setActiveScope(feed42)
+        assertFalse("FEEDS must never allow per-feed override", scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.FEEDS))
+
+        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.TITLES))
+        scoped.applyStyle("wire", ReaderAppearanceArea.TITLES, "titles-only")
+
+        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.MAGAZINE))
+        scoped.applyStyle("broadsheet", ReaderAppearanceArea.MAGAZINE)
+        scoped.applyVariant("sunday", ReaderAppearanceArea.MAGAZINE)
+
+        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.GRID))
+        scoped.applyStyle("cover", ReaderAppearanceArea.GRID)
+        scoped.applyVariant("duotone", ReaderAppearanceArea.GRID)
+
+        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.DETAIL))
+        scoped.applyStyle("poster", ReaderAppearanceArea.DETAIL)
+        scoped.applyVariant("night", ReaderAppearanceArea.DETAIL)
+
+        // Feed 42 sees all 4 overrides and their variants, while global stays Standard.
+        assertEquals("wire", scoped.currentStyle(ReaderAppearanceArea.TITLES).name)
+        assertEquals("titles-only", scoped.currentVariant(ReaderAppearanceArea.TITLES).id)
+        assertEquals("broadsheet", scoped.currentStyle(ReaderAppearanceArea.MAGAZINE).name)
+        assertEquals("sunday", scoped.currentVariant(ReaderAppearanceArea.MAGAZINE).id)
+        assertEquals("cover", scoped.currentStyle(ReaderAppearanceArea.GRID).name)
+        assertEquals("duotone", scoped.currentVariant(ReaderAppearanceArea.GRID).id)
+        assertEquals("poster", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("night", scoped.currentVariant(ReaderAppearanceArea.DETAIL).id)
+        assertEquals("wire", scoped.value("st_row"))
+        assertEquals("titles-only", scoped.value("st_variant"))
+        assertEquals("broadsheet", scoped.value("sm_layout"))
+        assertEquals("sunday", scoped.value("sm_variant"))
+        assertEquals("cover", scoped.value("sg_card"))
+        assertEquals("duotone", scoped.value("sg_variant"))
+        assertEquals("poster", scoped.value("sd_header"))
+        assertEquals("night", scoped.value("sd_variant"))
+
+        // Folder Cooking gets its own independent overrides without touching Feed 42 or global.
+        ReaderAppearance.setActiveScope(cooking)
+        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        assertEquals("standard", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.DETAIL))
+        scoped.applyStyle("tinted", ReaderAppearanceArea.DETAIL)
+        assertEquals("tinted", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("light", scoped.value("sd_tint"))
+
+        // Untouched Feed 99 still inherits global Standard cleanly.
+        ReaderAppearance.setActiveScope(feed99)
+        for (area in listOf(ReaderAppearanceArea.TITLES, ReaderAppearanceArea.MAGAZINE, ReaderAppearanceArea.GRID, ReaderAppearanceArea.DETAIL)) {
+            assertFalse("$area should have no override on feed 99", scoped.hasStyleOverride(area))
+            assertEquals("standard", scoped.currentStyle(area).name)
+            assertEquals("standard", scoped.globalStyle(area).name)
+            assertEquals("default", scoped.globalVariant(area).id)
+        }
+        assertEquals("none", scoped.value("sd_tint"))
+
+        // Sync callback fired for each pin/style/variant change while overridden.
+        assertTrue(savedCalls.contains(listOf("42", "TITLES", "wire", "titles-only")))
+        assertTrue(savedCalls.contains(listOf("42", "MAGAZINE", "broadsheet", "sunday")))
+        assertTrue(savedCalls.contains(listOf("42", "GRID", "cover", "duotone")))
+        assertTrue(savedCalls.contains(listOf("42", "DETAIL", "poster", "night")))
+        assertTrue(savedCalls.contains(listOf("river:Cooking", "DETAIL", "tinted", "default")))
+
+        // Clearing DETAIL override on Feed 42 reverts DETAIL to global immediately while keeping GRID intact.
+        ReaderAppearance.setActiveScope(feed42)
+        assertTrue(scoped.clearStyleOverrideForActiveFeed(ReaderAppearanceArea.DETAIL))
+        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        assertEquals("standard", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("none", scoped.value("sd_tint"))
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.GRID))
+        assertEquals("cover", scoped.currentStyle(ReaderAppearanceArea.GRID).name)
+        assertEquals(listOf("42" to ReaderAppearanceArea.DETAIL), clearedCalls)
+    }
+
+    @Test
+    fun test_baseline_delta_tint_and_magazine_image_overrides_and_reset_keep_feed_override() {
+        val feed42 = ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED)
+        val feed99 = ReaderAppearanceScope("99", "Daring Fireball", ReaderAppearanceScope.KIND_FEED)
+
+        // Global DETAIL is Standard (sd_tint = "none").
+        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+        assertEquals("none", appearance.value("sd_tint"))
+
+        // Override Feed 42 DETAIL to Poster -> automatically inherits Poster's dark tint while global stays none.
+        ReaderAppearance.setActiveScope(feed42)
+        appearance.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.DETAIL)
+        appearance.applyStyle("poster", ReaderAppearanceArea.DETAIL)
+        assertEquals("dark", appearance.value("sd_tint"))
+        assertTrue("NB-sd-tint-dark" in appearance.storyBodyClasses().split(" "))
+        assertFalse("Fresh overridden Poster must not look Modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        // Global feed 99 stays unaffected with sd_tint = "none".
+        ReaderAppearance.setActiveScope(feed99)
+        assertEquals("none", appearance.value("sd_tint"))
+        assertTrue("NB-sd-tint-none" in appearance.storyBodyClasses().split(" "))
+
+        // Back on Feed 42: tapping "No tint" ("none") must take immediate effect without sticking on "dark"!
+        ReaderAppearance.setActiveScope(feed42)
+        appearance.set("sd_tint", "none")
+        assertEquals("Tapping No tint on overridden Poster must take immediate effect", "none", appearance.value("sd_tint"))
+        assertTrue("NB-sd-tint-none" in appearance.storyBodyClasses().split(" "))
+        assertTrue("Diverging from Poster baseline marks Modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        // Tapping Reset on Feed 42 restores Customize (clears pinned keys) while preserving Feed 42's Poster override!
+        appearance.resetStyle(ReaderAppearanceArea.DETAIL)
+        assertTrue("Reset must keep the feed's Poster override", appearance.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        assertEquals("poster", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("dark", appearance.value("sd_tint"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+
+        // Global remains cleanly Standard with no tint.
+        ReaderAppearance.setActiveScope(feed99)
+        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("none", appearance.value("sd_tint"))
+
+        // Magazine sm_image: overridden Broadsheet uses "top" when global Standard shows image ("right"),
+        // hides image when global sm_image_toggle is set to "none", and Quiet: Text only hides image until explicitly shown.
+        ReaderAppearance.setActiveScope(feed42)
+        appearance.applyStyle("standard", ReaderAppearanceArea.MAGAZINE)
+        appearance.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.MAGAZINE)
+        appearance.applyStyle("broadsheet", ReaderAppearanceArea.MAGAZINE)
+        assertEquals("top", appearance.value("sm_image"))
+        appearance.set("sm_image_toggle", "none")
+        assertEquals("none", appearance.value("sm_image"))
+        appearance.resetStyle(ReaderAppearanceArea.MAGAZINE)
+        assertEquals("top", appearance.value("sm_image"))
+
+        appearance.applyStyle("quiet", ReaderAppearanceArea.MAGAZINE, "text-only")
+        assertEquals("none", appearance.value("sm_image"))
+        appearance.set("sm_image_toggle", "show")
+        assertEquals("right", appearance.value("sm_image"))
+    }
+
+    @Test
+    fun test_canonical_view_settings_keys_cover_every_feed_set_type() {
+        assertNull(PrefsRepo.viewSettingsKey(null))
+        assertEquals("42", PrefsRepo.viewSettingsKey(FeedSet.singleFeed("42")))
+        assertEquals("river:Cooking", PrefsRepo.viewSettingsKey(FeedSet.folder("Cooking", setOf("1", "2"))))
+        assertEquals("river:Empty", PrefsRepo.viewSettingsKey(FeedSet.folder("Empty", emptySet())))
+        assertEquals("river:", PrefsRepo.viewSettingsKey(FeedSet.allFeeds()))
+        assertEquals("river:infrequent", PrefsRepo.viewSettingsKey(FeedSet.infrequentFeeds()))
+        assertEquals("river:blurblogs", PrefsRepo.viewSettingsKey(FeedSet.allSocialFeeds()))
+        assertEquals("river:global", PrefsRepo.viewSettingsKey(FeedSet.globalShared()))
+        assertEquals("social:123", PrefsRepo.viewSettingsKey(FeedSet.singleSocialFeed("123", "sam")))
+        assertEquals("social:123", PrefsRepo.viewSettingsKey(FeedSet.singleSocialFeed("social:123", "sam")))
+        assertEquals("read", PrefsRepo.viewSettingsKey(FeedSet.allRead()))
+        assertEquals("starred", PrefsRepo.viewSettingsKey(FeedSet.allSaved()))
+        assertEquals("starred:recipes", PrefsRepo.viewSettingsKey(FeedSet.singleSavedTag("recipes")))
+        assertEquals("river:daily-briefing", PrefsRepo.viewSettingsKey(FeedSet.dailyBriefing()))
+        assertEquals("trending:well_read", PrefsRepo.viewSettingsKey(FeedSet.widelyReadStories()))
+        assertEquals("trending:long_reads", PrefsRepo.viewSettingsKey(FeedSet.longReads()))
+        assertEquals("trending:good_reads", PrefsRepo.viewSettingsKey(FeedSet.goodReads()))
+    }
+
+    @Test
+    fun test_sync_view_settings_adopts_backend_json_and_respects_mobile_layout_and_local_edits() {
+        val repo = PrefsRepo(preferences, mockk<SyncServiceState>(relaxed = true))
+        val feed42 = FeedSet.singleFeed("42")
+        val cooking = FeedSet.folder("Cooking", setOf("1", "2"))
+        val feed77 = FeedSet.singleFeed("77")
+        val feed99 = FeedSet.singleFeed("99")
+
+        // FeedFolderResponse parses user_profile.view_settings into viewSettings for SyncService -> PrefsRepo.syncViewSettings.
+        val rawResponse =
+            """
+            {
+              "authenticated": true,
+              "folders": [],
+              "feeds": {},
+              "user_profile": {
+                "is_premium": true,
+                "premium_expire": 0,
+                "preferences": {},
+                "view_settings": {
+                  "42": {"l": "magazine", "st": "wire", "stv": "titles-only"},
+                  "river:Cooking": {"l": "grid", "sg": "cover", "sgv": "duotone", "sd": "poster", "sdv": "night"},
+                  "77": {"l": "split"}
+                }
+              }
+            }
+            """.trimIndent()
+        val parsedResponse = FeedFolderResponse(rawResponse, Gson())
+        assertNotNull(parsedResponse.viewSettings)
+        assertTrue(repo.syncViewSettings(parsedResponse.viewSettings))
+
+        // Adopted layout overrides + global default fallback.
+        assertEquals(StoryListStyle.LIST, repo.getDefaultStoryListStyle())
+        assertEquals(StoryListStyle.MAGAZINE, repo.getStoryListStyle(feed42))
+        assertTrue(repo.hasStoryListStyleOverride(feed42))
+        assertEquals(StoryListStyle.GRID, repo.getStoryListStyle(cooking))
+        assertTrue(repo.hasStoryListStyleOverride(cooking))
+        assertEquals(StoryListStyle.LIST, repo.getStoryListStyle(feed77))
+        assertFalse("split maps to LIST which equals global default LIST", repo.hasStoryListStyleOverride(feed77))
+        assertEquals(StoryListStyle.LIST, repo.getStoryListStyle(feed99))
+        assertFalse(repo.hasStoryListStyleOverride(feed99))
+
+        // Web mobile_utils.should_save_mobile_layout rule: never clobber desktop "split" with mobile "list".
+        assertFalse(repo.shouldSaveMobileLayout("77", StoryListStyle.LIST))
+        assertTrue(repo.shouldSaveMobileLayout("77", StoryListStyle.MAGAZINE))
+        assertTrue(repo.shouldSaveMobileLayout("42", StoryListStyle.LIST))
+        assertFalse(repo.shouldSaveMobileLayout("99", StoryListStyle.LIST))
+        assertTrue(repo.shouldSaveMobileLayout("99", StoryListStyle.GRID))
+
+        // Adopted style overrides resolve immediately in ReaderAppearance.
+        ReaderAppearance.setActiveScope(ReaderAppearanceScope("river:Cooking", "Cooking", ReaderAppearanceScope.KIND_FOLDER))
+        assertEquals("cover", appearance.currentStyle(ReaderAppearanceArea.GRID).name)
+        assertEquals("duotone", appearance.currentVariant(ReaderAppearanceArea.GRID).id)
+        assertEquals("poster", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("night", appearance.currentVariant(ReaderAppearanceArea.DETAIL).id)
+        assertEquals("dark", appearance.value("sd_tint"))
+
+        // "Make default" promotes Magazine to global default and clears Feed 42's override.
+        repo.setDefaultStoryListStyle(StoryListStyle.MAGAZINE)
+        repo.clearStoryListStyleOverride(feed42)
+        assertFalse(repo.hasStoryListStyleOverride(feed42))
+        assertEquals(StoryListStyle.MAGAZINE, repo.getStoryListStyle(feed42))
+        assertEquals(StoryListStyle.MAGAZINE, repo.getStoryListStyle(feed99))
+
+        // Stale sync with an outdated generation counter does NOT clobber newer local edits.
+        val staleGen = repo.currentViewSettingsGeneration()
+        repo.markViewSettingsLocalWrite()
+        val staleServer = JsonParser.parseString("""{"42": {"l": "grid", "sd": "terminal"}}""").asJsonObject
+        assertFalse(repo.syncViewSettings(staleServer, expectedGeneration = staleGen))
+        assertEquals(StoryListStyle.MAGAZINE, repo.getStoryListStyle(feed42))
+
+        // Fresh sync where server cleared Cooking's layout override removes local key so Cooking inherits default.
+        val clearedServer = JsonParser.parseString("""{"river:Cooking": {"sd": "poster"}}""").asJsonObject
+        assertTrue(repo.syncViewSettings(clearedServer))
+        assertFalse(repo.hasStoryListStyleOverride(cooking))
+        assertEquals(StoryListStyle.MAGAZINE, repo.getStoryListStyle(cooking))
     }
 }
