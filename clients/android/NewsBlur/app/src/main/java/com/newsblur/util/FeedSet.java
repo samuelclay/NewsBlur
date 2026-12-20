@@ -328,7 +328,7 @@ public class FeedSet implements Serializable {
     }
 
     public boolean isSingleNormal() {
-        return ((feeds != null) && (feeds.size() == 1));
+        return getSingleFeed() != null;
     }
 
     public boolean isSingleSocial() {
